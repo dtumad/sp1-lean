@@ -1,3 +1,4 @@
+import SP1Clean.Proofs.Operations.WritePlacementPlans
 import SP1Clean.Proofs.Operations.WriteRequestRows
 import SP1Clean.Proofs.Operations.WriteOctetRows
 import SP1Clean.Proofs.Completeness.WriteBlockLedgers
@@ -76,5 +77,14 @@ theorem groupTable_octets (rows : List (Group F)) (data : ProverData F) (fit) :
   apply Table.ofInputs_ledger groupComponent (WitnessGeneration.guardedRows rows) data
     ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial)
   exact group_octets_at
+
+/-- Every guest group consumes its own alignment plan, including ignored or empty windows. -/
+theorem groupTable_plans (rows : List (Group F)) (data : ProverData F) (fit) :
+    (groupTable rows data fit).interactionsWith sliceChannel.toRaw =
+      (WitnessGeneration.guardedRows rows).map (fun r => sliceChannel.pulledIfValue r.2 r.1.plan) := by
+  rw [List.map_eq_flatMap]
+  apply Table.ofInputs_ledger groupComponent (WitnessGeneration.guardedRows rows) data
+    ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial)
+  exact group_plan_at
 
 end SP1Clean.WriteEffects

@@ -1,13 +1,22 @@
+import SP1Clean.Export.InstalledImmutableLedger
 import SP1Clean.Export.WriteFundedInstallation
 import SP1Clean.Export.WriteObservationReadBuild
-import SP1Clean.Export.WriteMixedFixedResources
+import SP1Clean.Export.WriteMixedControlTables
 import SP1Clean.Export.WriteInstalledEffectJoins
+import SP1Clean.Export.WriteEndpointJoins
+import SP1Clean.Export.WritePermissionCapacity
+import SP1Clean.Export.WriteInstalledMetadata
+import SP1Clean.Proofs.Completeness.WriteStreamTerminal
+import SP1Clean.Proofs.Completeness.HintQueueFundedAllocations
 
 /-! # One native witness for guest reads, commitment banks and funded WRITE allocations
 
-The chronological execution determines the five Memory observer tables and all six funded
-allocation and block tables before the remaining generators run. Both public checks retain
-the read, commitment and allocation traffic on these same canonically installed arrays.
+The chronological execution supplies the immutable reader counts, the final private
+queue state, the outgoing walk and its seal, and every alignment plan requested by a
+guest group. The fixed stream metadata table counts the actual hook dispatches and allocation
+steps. The original state bump, checkpoint padding, HINT_READ and both HINT_LEN modes are generated from the same execution.
+This constructs all nineteen observer tables. Twenty-five original supervisor tables and the
+remaining shared-channel checks are still required for whole-assembly completeness.
 -/
 
 namespace SP1Clean.Export.WriteObservationAssembly
@@ -55,42 +64,71 @@ def effectDemandHeight {entries : List Entry} (r : Fin 4) : Nat :=
 
 attribute [local irreducible] base preprocessing assembly withSources WriteMixedSourceTables.ofExecution
 
-/-- A released run at the fixed-provider preset supplies fourteen observer tables and the
-entire original Memory and commitment families. Their fifteen channel results hold at once
-on one ordered physical witness for every completion of the remaining registry slots. -/
-theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+/-- One release-encodable run supplies all nineteen native observer tables, the Memory and
+commitment families, the private outgoing queue state and its immutable reader counts.
+The complete slice and queue-walk ledgers keep their exact physical occurrence counts. -/
+noncomputable def ObservationAllocation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (data : ProverData F) (hint : ProverHint F)
-    (nodeReads : HintQueue.NodeRecord F → F) (wordReads : HintQueue.WordRecord F → F) :
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (data : ProverData F) (hint : ProverHint F) : Prop :=
     let release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       ⟨run.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),run.2⟩
+    let uses := HintQueueReaders.freshDemand release.1
+    let final := outgoingState (ctx := ctx) release.1
+    let hints := outgoingTables (ctx := ctx) release.1 data
+    let close := WriteEffects.closeTable ctx.source ctx.target events data
     ∃ (rows : List MixedCompiledRow)
       (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows),
       ∃ packets, WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets ∧
       ∃ front : List (Table F), front.map Table.component = (tables ctx.source ctx.target).take 5 ∧
-      ∃ entries, native? ctx.image ctx.source events ⟨nodeReads,fun _ => 0,wordReads⟩ = some entries ∧
-      ∃ s : SixTables entries ctx.source.host ctx.target.host, InstalledAssembly.MatchedWriteAllocation s data ∧
+      ∃ (entries : List Entry) (collected : native? ctx.image ctx.source events uses.readers = some entries),
+      let metadata := Metadata.table release.1 uses.readers collected data
+      metadata.Constraints ∧ metadata.Guarantees ∧
+      metadata.length = (WriteEffects.streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height ∧
+      ∃ s : SixTables entries ctx.source.host ctx.target.host, InstalledAssembly.MatchedWriteAllocation s data ∧ HintQueueReaders.AllocationReads s uses data ∧
         ∃ cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host), cap.Realized data ∧
-        ∀ (final : HostHintQueue.State F) (header : SP1PublicIO F) (remaining : WriteMixedFixedResources.Remaining ctx.image ctx.source ctx.target final)
-          (metadata : Table F) (hints plans : List (Table F)),
-          metadata.component = WriteEffects.streamComponent ctx.source.host ctx.target.host →
-          hints.map Table.component = ((tables ctx.source ctx.target).drop 10).take 2 →
-          plans.map Table.component = ((tables ctx.source ctx.target).drop 13).take 2 →
-          let w := WriteMixedSourceTables.ofExecution release routed final data hint header (WriteMixedHostTables.install release.1 data (WriteMixedFixedResources.install release routed data hint packets remaining)) packets
+        ∃ plan : Table F, plan.component = WriteEffects.planComponent ∧ plan.Constraints ∧ plan.Guarantees ∧ plan.length = 512 ∧
+          (∀ t ∈ hints, t.Constraints ∧ t.Guarantees) ∧ close.Constraints ∧ close.Guarantees ∧
+        ∀ (header : SP1PublicIO F) (remaining : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target final),
+          let fixed := WriteMixedControlTables.install release routed data remaining
+          let plans := [plan,close]
+          let w := WriteMixedSourceTables.ofExecution release routed final data hint header (WriteMixedHostTables.install release.1 data (WriteMixedFixedResources.install release routed data hint packets fixed)) packets
           let suffix := front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans
           ∃ reg : suffix.map Table.component = tables ctx.source ctx.target,
             let pre := build w suffix reg
             let full := withPublicChecks pre
             (∀ t ∈ (full.tables.drop (installSources w).tables.length).take front.length, t.Constraints ∧ t.Guarantees) ∧
             (∀ id, WriteMixedHostTables.InstalledAt pre id (WriteMixedHostTables.table release.1 data id)) ∧
+            (∀ k, WriteMixedControlTables.InstalledAt pre k (WriteMixedControlTables.table release routed data k)) ∧
+            (MixedHaltPadding.inputs ctx.source ctx.target).map (fun _ => (0 : BitVec 32)) ++ events.filterMap (hostExitAfter none) =
+              [(SP1StateBoundary.haltCode ctx.source ctx.target).getD 0] ∧
             (∀ d, LogUpBalanced (full.interactionsWith (HostCommitChip.stateChannel d).toRaw)) ∧
+            CheckedLedger (full.interactionsWith HostHintQueue.nodeChannel.toRaw) (InstalledAssembly.immutableNodeSites release.1 data entries) ∧
+            CheckedLedger (full.interactionsWith HostHintQueue.wordChannel.toRaw) (InstalledAssembly.immutableWordSites release.1 data entries) ∧
+            CheckedLedger (full.interactionsWith HintReadWordChip.stateChannel.toRaw)
+              (2 * ((HintHandlers.readTable release.1 data).length + (HintHandlers.transferTable release.1 false data).length +
+                (HintHandlers.transferTable release.1 true data).length)) ∧
+            CheckedLedger (full.interactionsWith WritePermissionProvider.channel.toRaw) (WriteMixedPermissionLedger.occurrences events rows) ∧
             (∀ ch ∈ readProtocols, LogUpBalanced (full.interactionsWith ch)) ∧
             (∀ ch ∈ fundedProtocols, LogUpBalanced (full.interactionsWith ch) ∧
               (Balance.logUp (F := F)).fits (full.interactionsWith ch).length = true ∧ BalancedInteractions (full.interactionsWith ch)) ∧
+            CheckedLedger (full.interactionsWith WriteEffects.sliceChannel.toRaw)
+              (WitnessGeneration.demandHeight (WriteObservations.wordProbes (inputs entries).packets) + 512) ∧
+            CheckedLedger (full.interactionsWith HostHintSnapshot.channel.toRaw)
+              (2 * (HostHintSnapshot.inventory (p := SP1Prime) ctx.target.host.io.hints).height + 2) ∧
+            CheckedLedger (full.interactionsWith WriteEffects.recordChannel.toRaw)
+              ((WriteEffects.streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height +
+                3 * WitnessGeneration.demandHeight (inputs entries).dispatches.length + WitnessGeneration.demandHeight (inputs entries).nodes.length) ∧
             ∀ r : Fin 4, let ledger := full.interactionsWith (effectProtocols[r.val]'r.isLt)
               ledger.length = 2 * effectDemandHeight (entries := entries) r ∧ LogUpBalanced ledger ∧
-                (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger := by
-  intro release
+                (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger
+
+/-- Construct the mixed-execution tables and their shared physical ledgers from the chronological tape. -/
+theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+    (run : ReleaseAdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (data : ProverData F) (hint : ProverHint F) :
+    ObservationAllocation run preset data hint := by
+  unfold ObservationAllocation
+  intro release uses final hints close
   obtain ⟨rows,routed,packets,observed,requests,_,hc,hq,hp,hs,hw,physical,_,_,_,_,_,_,_,install⟩ := counted_packet_tables release data hint
   let generated := WriteMixedSourceTables.compiledSource release routed data hint packets
   let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
@@ -98,17 +136,28 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   let front := [Counted.table (allocated sources requests) data hc, WriteProbe.table (probes sources requests) data hq,
     WritePacket.table (batch.map fun r => WritePacket.fromHeader r.span.header) data hp,
     WriteBuffer.spanTable (batch.map WriteBuffer.PacketRows.span) data hs, WriteBuffer.wordTable (batch.flatMap WriteBuffer.PacketRows.steps) data hw]
-  obtain ⟨entries,collected,s,paid,installFunds⟩ := installed_funded_write_allocation run.1 preset data nodeReads wordReads
-  let readers : WriteAllocation.Readers := ⟨nodeReads,fun _ => 0,wordReads⟩
+  obtain ⟨entries,collected,s,paid,installFunds⟩ := installed_funded_write_allocation run.1 preset data uses.readers.nodes uses.readers.words
+  let readers := uses.readers
   obtain ⟨cap,realized⟩ := native_effect_tables release.1 readers collected data
   obtain ⟨other,built,_,seen,_⟩ := native_inputs release.1 readers
   cases Option.some.inj (collected.symm.trans built)
   obtain rfl := Option.some.inj (observed.symm.trans seen)
-  refine ⟨rows,routed,_,observed,front,physical,entries,collected,s,paid,cap,realized,?_⟩
-  intro final header remaining metadata hints plans hm hh hplans w suffix
+  have funding := HintQueueReaders.freshDemand_funded release.1 data collected s
+  obtain ⟨plan,planReg,planGood,planGuar,planSize,planCount,planSigned,planFit,planMatched⟩ :=
+    native_slice_table release.1 readers collected s data
+  obtain ⟨hintGood,hintMatch⟩ := outgoingTables_checked run.1 preset data
+  obtain ⟨closeGood,closeGuar⟩ := WriteEffects.closeTable_valid release.1 data
+  let metadata := Metadata.table release.1 readers collected data
+  have md := Metadata.checked release.1 readers collected s cap data
+  refine ⟨rows,routed,_,observed,front,physical,entries,collected,md.constraints,md.guarantees,md.height,s,paid,funding,cap,realized,
+    plan,planReg,planGood,planGuar,planSize,hintGood,closeGood,closeGuar,?_⟩
+  intro header remaining fixed plans w suffix
+  have hh : hints.map Table.component = ((tables ctx.source ctx.target).drop 10).take 2 := rfl
+  have hplans : plans.map Table.component = ((tables ctx.source ctx.target).drop 13).take 2 := by
+    simp only [plans,List.map_cons,List.map_nil,planReg]; rfl
   let effects := effectMiddle cap data metadata
   have he : effects.map Table.component = ((tables ctx.source ctx.target).drop 5).take 4 := by
-    simp only [effects,effectMiddle,List.map_cons,List.map_nil,hm]; rfl
+    simp only [effects,effectMiddle,List.map_cons,List.map_nil]; rfl
   have pfront : front.map Table.component = (tables ctx.source ctx.target).take 5 := physical
   have pe : (front ++ effects).map Table.component = (tables ctx.source ctx.target).take 9 := by
     rw [List.map_append,pfront,he]; rfl
@@ -120,23 +169,41 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
     rw [List.map_append,pfront,ptail,List.take_append_drop]
   refine ⟨reg,?_⟩
   intro pre full
-  obtain ⟨frontValid,banks,bankPaid,readPaid⟩ := install final header (WriteMixedFixedResources.install release routed data hint (inputs entries).packets remaining) tail ptail
-  refine ⟨frontValid,banks,?_,?_,?_,?_⟩
+  obtain ⟨frontValid,banks,bankPaid,readPaid⟩ := install final header (WriteMixedFixedResources.install release routed data hint (inputs entries).packets fixed) tail ptail
+  have endpoints := installed_endpoint_ledgers w suffix reg (s.groups data) plan _ _ rfl rfl rfl rfl
+  obtain ⟨nodeLedger,wordLedger,cursorLedger⟩ := installed_immutable_ledgers release routed data hint (inputs entries).packets header remaining
+    suffix reg s rfl rfl rfl
+  obtain ⟨_,nodePaid,wordPaid⟩ := InstalledAssembly.native_immutable_queue release.1 data collected s paid.toChecked
+  refine ⟨frontValid,banks,WriteMixedControlTables.installed_at release routed data hint _ header remaining suffix reg,
+    MixedHaltPadding.receipt release.1.1.2,?_,nodeLedger ▸ nodePaid,wordLedger ▸ wordPaid,?_,?_,?_,?_,?_,?_,?_,?_⟩
   · intro d
     change LogUpBalanced ((withPublicChecks pre).interactionsWith _)
     rw [public_bank pre d _ (banks (.bank d none))]
     exact bankPaid d
+  · obtain ⟨size,fit,matched⟩ := HintHandlers.transfer_matches release.1 data
+    rw [cursorLedger]
+    exact ⟨size,HintHandlers.transfer_closed release.1 data,fit,matched⟩
+  · exact WriteMixedPermissionLedger.public_checked release routed data hint (inputs entries).packets header fixed suffix reg run.1 preset
   · intro ch member
     change LogUpBalanced ((withPublicChecks pre).interactionsWith ch)
     rw [public_read pre ch member]
     exact readPaid ch member
   · have same : fundedSuffix s data (front ++ effects) hints plans = suffix := by
-      simp only [suffix,fundedSuffix,effects,List.append_assoc]
+      simp only [suffix,fundedSuffix,effects,metadata,readers,List.append_assoc]
     have witness : withPublicChecks (build w (fundedSuffix s data (front ++ effects) hints plans)
         (fundedSuffix_registered s data (front ++ effects) hints plans pe hh hplans)) = full :=
       congrArg withPublicChecks (by congr 1)
     rw [← witness]
     exact installFunds w (front ++ effects) hints plans pe hh hplans
+  · change CheckedLedger ((withPublicChecks (build w suffix reg)).interactionsWith _) _
+    rw [endpoints.1]
+    exact ⟨planCount,planSigned,planFit,planMatched⟩
+  · change CheckedLedger ((withPublicChecks (build w suffix reg)).interactionsWith _) _
+    rw [endpoints.2]
+    simpa only [outgoingTables,List.flatMap_cons,List.flatMap_nil,List.append_nil] using hintMatch
+  · change CheckedLedger ((withPublicChecks (build w suffix reg)).interactionsWith _) _
+    rw [installed_metadata_ledger w suffix reg metadata _ (s.nodes data) rfl rfl rfl]
+    exact ⟨md.count,md.signed,md.fits,md.matched⟩
   · obtain ⟨_,_,_,hspan,hword,hrequest,hoctets⟩ := realized
     exact installed_effect_joins w suffix reg _ _ _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl hspan hword hrequest hoctets
 
