@@ -1,3 +1,4 @@
+import SP1Clean.Proofs.Operations.WriteOctetRows
 import SP1Clean.Proofs.Completeness.WriteBlockLedgers
 import SP1Clean.Proofs.Completeness.WriteBufferTables
 import SP1Clean.Proofs.Completeness.WriteDispatchTable
@@ -76,22 +77,7 @@ theorem octetTable_words (rows : List (WordRow F)) (data : ProverData F) (fit) :
   rw [List.map_eq_flatMap]
   apply Table.ofInputs_ledger wordComponent (WitnessGeneration.guardedRows rows) data
     ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial)
-  intro env
-  let I := ProvablePair WordRow field
-  let input := varFromOffset I (F := F) 0
-  rw [Operations.interactionValuesWith,Component.interactionsWith_eq]
-  change ((Guarded.main wordCircuit wordGuardSupported input).operations (size I)).interactionValuesWith _ env =
-    [WriteBuffer.wordChannel.pulledIfValue (valueFromOffset I 0 env).2 (valueFromOffset I 0 env).1.read]
-  rw [Guarded.main_interactionValuesWith]
-  change (((wordMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
-  have raw : ((wordMain input.1).operations (size I)).interactionsWith WriteBuffer.wordChannel.toRaw =
-      [(WriteBuffer.wordChannel.pulled input.1.read).toRaw] := by
-    rw [word_interactions _ _ _ (by simp [WriteBuffer.wordChannel,Channels.byteChannel,circuit_norm])]
-    simp [WriteBuffer.wordChannel,octetsChannel,circuit_norm]
-  have proj (i : Var I F) : eval env i.1.read = (eval env i).1.read := by simp only [I,circuit_norm]
-  rw [Operations.interactionValuesWith,raw]
-  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.pulledValue,Channel.pulledIfValue,mul_one,
-    Guarded.eval_activity,proj,input,eval_varFromOffset_valueFromOffset]
+  exact decoder_word_at
 
 /-- The chronological dispatcher receives the complete request, including its classified route. -/
 theorem dispatchTable_requests (rows : List (Dispatch F)) (data : ProverData F) (fit) :
@@ -124,24 +110,7 @@ theorem octetTable_octets (rows : List (WordRow F)) (data : ProverData F) (fit) 
   rw [List.map_eq_flatMap]
   apply Table.ofInputs_ledger wordComponent (WitnessGeneration.guardedRows rows) data
     ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial)
-  intro env
-  let I := ProvablePair WordRow field
-  let input := varFromOffset I (F := F) 0
-  rw [Operations.interactionValuesWith,Component.interactionsWith_eq]
-  change ((Guarded.main wordCircuit wordGuardSupported input).operations (size I)).interactionValuesWith _ env =
-    [octetsChannel.pushedIfValue (valueFromOffset I 0 env).2 ((valueFromOffset I 0 env).1.octets (256 : F)⁻¹)]
-  rw [Guarded.main_interactionValuesWith]
-  change (((wordMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
-  have raw : ((wordMain input.1).operations (size I)).interactionsWith octetsChannel.toRaw =
-      [(octetsChannel.pushed (input.1.octets (.const (256 : F)⁻¹))).toRaw] := by
-    rw [word_interactions _ _ _ (by simp [octetsChannel,Channels.byteChannel,circuit_norm])]
-    simp [WriteBuffer.wordChannel,octetsChannel,circuit_norm]
-  have proj (i : Var I F) : eval env (i.1.octets (.const (256 : F)⁻¹)) = (eval env i).1.octets (256 : F)⁻¹ := by
-    rcases i with ⟨⟨⟨_,_,_⟩,_⟩,_⟩
-    simp only [I,WordRow.octets,U16toU8OperationSafe.bytes,circuit_norm]
-  rw [Operations.interactionValuesWith,raw]
-  simp only [List.map_cons,List.map_nil,Channel.eval_pushed,Channel.pushedValue,Channel.pushedIfValue,mul_one,
-    Guarded.eval_activity,proj,input,eval_varFromOffset_valueFromOffset]
+  exact decoder_octets_at
 
 /-- Even an ignored placement consumes its original full octet occurrence. -/
 theorem groupTable_octets (rows : List (Group F)) (data : ProverData F) (fit) :
@@ -150,21 +119,6 @@ theorem groupTable_octets (rows : List (Group F)) (data : ProverData F) (fit) :
   rw [List.map_eq_flatMap]
   apply Table.ofInputs_ledger groupComponent (WitnessGeneration.guardedRows rows) data
     ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial)
-  intro env
-  let I := ProvablePair Group field
-  let input := varFromOffset I (F := F) 0
-  rw [Operations.interactionValuesWith,Component.interactionsWith_eq]
-  change ((Guarded.main groupCircuit groupGuardSupported input).operations (size I)).interactionValuesWith _ env =
-    [octetsChannel.pulledIfValue (valueFromOffset I 0 env).2 (valueFromOffset I 0 env).1.octets]
-  rw [Guarded.main_interactionValuesWith]
-  change (((groupMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
-  have raw : ((groupMain input.1).operations (size I)).interactionsWith octetsChannel.toRaw =
-      [(octetsChannel.pulled input.1.octets).toRaw] := by
-    rw [Operations.interactionsWith,group_ledger]
-    simp [octetsChannel,sliceChannel,positionChannel,blockChannel,circuit_norm]
-  have proj (i : Var I F) : eval env i.1.octets = (eval env i).1.octets := by simp only [I,circuit_norm]
-  rw [Operations.interactionValuesWith,raw]
-  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.pulledValue,Channel.pulledIfValue,mul_one,
-    Guarded.eval_activity,proj,input,eval_varFromOffset_valueFromOffset]
+  exact group_octets_at
 
 end SP1Clean.WriteEffects
