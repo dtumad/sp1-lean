@@ -54,9 +54,11 @@ private theorem source_event_readsInWindow (valid : image.Valid)
   · obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp added
     exact ⟨(words row rowMem).1.read_lo, (words row rowMem).1.read_hi⟩
 
+omit [GroundingResources extra] in
 private theorem canonical_times
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (checked : (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).Constraints)
+    (ordering : LocalCore.OrderingChannels (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
     (event : ExecutionRow p)
     (member : event ∈ LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
     (words : List (HintReadCoverage.Row (p := p))) :
@@ -69,8 +71,7 @@ private theorem canonical_times
     StateMsg.pcBits (canonState (eventFacts witness.data words event).statePush) =
         StateMsg.pcBits (eventFacts witness.data words event).statePush := by
   have good := LocalCore.executionRows_good_of_orderingChannels _
-    (HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints witness constraints))
-    (HostHintQueueBoundary.SourceWitness.orderingChannels witness constraints balanced) member
+    checked ordering member
   rw [event.edge_setData (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data witness.data,
     ExecutionRow.edge_eq_facts] at good
   simp only [(eventFacts_state_fetch _ _ _).1, (eventFacts_state_fetch _ _ _).2.1]
@@ -113,14 +114,35 @@ theorem GroundingCarrier.cpuWalk
   rw [eventFacts_canonEdge] at walk
   exact walk
 
-/-- The installed host AIR supplies the final carrier, with all host Memory accesses retained.
-Ordering, read alignment, refresh elimination, and canonical State transport are internal. -/
-theorem source_grounding_carrier (valid : image.Valid)
+omit [GroundingResources extra] in
+/-- Assemble one chronological execution carrier from an exhaustive CPU walk, its
+aligned footprints, bounded records, and the actual Memory frontier balance. -/
+theorem grounding_carrier_of_channels
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) :
-    Nonempty (GroundingCarrier witness) := by
-  obtain ⟨ordered, rows, touches, frontier, exhaustive, walk, alignment, chronology,
-    rewrite, balance, _, finalRewrite⟩ := source_memory_refresh_free valid witness constraints balanced
+    (checked : (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).Constraints)
+    (ordering : LocalCore.OrderingChannels (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
+    (reads : ∀ event ∈ LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)),
+      ReadsInWindow (eventFacts witness.data (sourceWords witness) event))
+    (ordered : List (ExecutionRow p))
+    (exhaustive : ordered.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
+    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+      (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered)
+    (rows : List (RowFacts p))
+    (alignment : List.Forall₂ AlignedFacts rows (ordered.map (eventFacts witness.data
+      (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (wordTables (HostHintQueueBoundary.projected witness))))))
+    (chronology : LocalCore.MemoryChronology (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) rows)
+    (ledger : ∀ loc,
+    optMS (LocalCore.memoryInitialFrontier (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) loc) +
+      pushesAt rows loc + Multiset.filter (fun message => MemoryMsg.locOf message = loc)
+        (↑((LocalCore.memoryRefreshes (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))).map Prod.snd) : Multiset _) =
+    optMS (LocalCore.memoryFinalFrontier (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) loc) +
+      pullsAt rows loc + Multiset.filter (fun message => MemoryMsg.locOf message = loc)
+        (↑((LocalCore.memoryRefreshes (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))).map Prod.fst) : Multiset _)) : Nonempty (GroundingCarrier witness) := by
+  obtain ⟨touches, frontier, rewrite, balance, _, finalRewrite⟩ := refresh_free_of_balance rows
+    (LocalCore.memoryInitialFrontier (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
+    (LocalCore.memoryFinalFrontier (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
+    (LocalCore.memoryRefreshes (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
+    _ chronology.rowOK ledger (LocalCore.memoryRefreshes_preserve _) chronology.refreshOrder
   have paired : List.Forall₂ (fun newer original => WindowAligned newer original ∧
       RowOKCore (StateMsg.timeNat (initialBoundaryStateMessage witness.publicInput)) newer ∧
       newer.statePull = canonState original.statePull ∧ newer.statePush = canonState original.statePush)
@@ -132,12 +154,12 @@ theorem source_grounding_carrier (valid : image.Valid)
     have active := exhaustive.mem_iff.mp eventMem
     have ok := chronology.rowOK row rowMem
     rw [HostHintQueueBoundary.SourceWitness.localPublicInput] at ok
-    have canon := canonical_times witness constraints balanced event active
+    have canon := canonical_times witness checked ordering event active
       (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (wordTables (HostHintQueueBoundary.projected witness)))
     rw [← localAlignment.statePull, ← localAlignment.statePush] at canon
     have prior := fun pull member => (chronology.priorBounds row rowMem pull member).1
     have semantic := localAlignment.windowAligned
-      (source_event_readsInWindow valid witness constraints balanced event active)
+      (reads event active)
       (original_prior_bounds localAlignment prior)
     have transported := semantic.pullRewrite ok.touches.length_eq rewritten
     refine ⟨transported.stateRespell canon.1 canon.2.1 canon.2.2.1 canon.2.2.2,
@@ -165,6 +187,20 @@ theorem source_grounding_carrier (valid : image.Valid)
   · intro loc
     rw [(rewritten_memory rows touches loc).1, (rewritten_memory rows touches loc).2]
     exact balance loc
+
+/-- The installed host AIR supplies the final carrier, with all host Memory accesses retained.
+Ordering, read alignment, refresh elimination, and canonical State transport are internal. -/
+theorem source_grounding_carrier (valid : image.Valid)
+    (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
+    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) :
+    Nonempty (GroundingCarrier witness) := by
+  obtain ⟨ordered, rows, exhaustive, walk, alignment, chronology, projection⟩ :=
+    source_ordered_memory_rows valid witness constraints balanced
+  exact grounding_carrier_of_channels witness
+    (HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints witness constraints))
+    (HostHintQueueBoundary.SourceWitness.orderingChannels witness constraints balanced)
+    (source_event_readsInWindow valid witness constraints balanced) ordered exhaustive walk rows alignment
+    chronology (frontier_balance witness constraints balanced rows projection)
 
 /-- The checked source and complete host AIR supply genesis and all structural grounding facts.
 The remaining semantic premises are step/frame facts for the original events' full footprints.

@@ -101,6 +101,43 @@ theorem native_cpu_ordering (w : EnsembleWitness (assembly image source target f
     exact old_balance w fit raw _ (core_registered old core) (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1State") eq))
       (of_decide_eq_true rfl) (of_decide_eq_true rfl)
 
+/-- The complete set of observed channel facts used by the eight-handler CPU and Memory
+grounding. The original supervisor retains its own tables and canonical prover data. -/
+structure ReplayInputs (w : EnsembleWitness (assembly image source target final)) : Prop where
+  /-- The actual projected supervisor satisfies every original constraint. -/
+  checked : (supervisor (observed w)).Constraints
+  /-- Source, State and global Byte guarantees for the underlying CPU. -/
+  cpu : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness (supervisor (observed w))))
+  /-- All eight receivers balance the signed physical HostCall ledger. -/
+  calls : BalancedInteractions ((supervisor (observed w)).interactionsWith HostCallChip.channel.toRaw ++
+    ((packetSlot image source target final).table (observed w)).interactionsWith HostCallChip.channel.toRaw)
+  /-- The physical eighth receiver satisfies its own row constraints. -/
+  packet : ((packetSlot image source target final).table (observed w)).Constraints
+  /-- The complete original HINT_READ cursor ledger balances. -/
+  cursor : (supervisor (observed w)).BalancedChannel HintReadWordChip.stateChannel.toRaw
+  /-- Both original word tables read authentic old or freshly allocated words. -/
+  words : ∀ last, (WriteSourceRegistry.raw (supervisor (observed w)) (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw
+  /-- Every Byte lookup by one of the two original word tables has its provider. -/
+  bytes : ∀ last, (WriteSourceRegistry.raw (supervisor (observed w)) (.host (.word last))).ChannelGuarantees byteChannel.toRaw
+  /-- Original CPU, refresh and boundary Memory occurrences balance. -/
+  memory : (supervisor (observed w)).BalancedChannel memoryChannel.toRaw
+  /-- Fetches have their installed Program source. -/
+  program : (supervisor (observed w)).BalancedChannel programChannel.toRaw
+  /-- Every fixed source membership and both Memory order channels balance. -/
+  boundaries : ∀ ch ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
+    (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
+    (supervisor (observed w)).BalancedChannel ch
+
+/-- The native installation discharges every grounding input directly from physical acceptance. -/
+theorem native_replay_inputs (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (paid : w.Balanced .logUp) : ReplayInputs w := by
+  have checked := (observed_constraints w).mp ok
+  exact ⟨supervisor_constraints _ checked,native_cpu_ordering w ok fit paid,native_packet_balance w fit paid,
+    (packetSlot image source target final).table_constraints _ checked,replay_hint_cursor w fit paid,
+    assembled_hint_word_data w ok fit paid,assembled_hint_word_bytes w ok fit paid,replay_core_balances w fit paid _ List.mem_cons_self,
+    replay_core_balances w fit paid _ (List.mem_cons_of_mem _ List.mem_cons_self),fun ch m => replay_core_balances w fit paid ch
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m))⟩
+
 /-- The complete original CPU and HINT read inventories of this physical witness, including
 refresh edges at their actual positions in the per-location Memory replay. -/
 noncomputable def replayEntries (w : EnsembleWitness (assembly image source target final)) (aligned : List (RowFacts SP1Prime)) :=
@@ -123,13 +160,10 @@ theorem native_cut_histories (w : EnsembleWitness (assembly image source target 
         (LocalCore.memoryFinalFrontier core loc) (locContent source.sail.realize loc) (QueryAt (WriteSourceRegistry.raw old) loc) := by
   let old := supervisor (observed w)
   let core := HostFinalMemory.coreWitness (HostObserved.baseWitness old)
-  have checked := (observed_constraints w).mp ok
-  have ordering := native_cpu_ordering w ok fit paid
-  have valid := (LocalCore.public_contract_of_byte core ordering.sourceChecks ordering.verifierByte).2.1.1.1
+  have evidence := native_replay_inputs w ok fit paid
+  have valid := (LocalCore.public_contract_of_byte core evidence.cpu.sourceChecks evidence.cpu.verifierByte).2.1.1.1
   let z := packetSlot image source target final
-  exact physical_cut_values valid old (supervisor_constraints _ checked) (z.table (observed w)) (z.table_component _) (z.table_constraints _ checked)
-    (native_packet_balance w fit paid) (replay_hint_cursor w fit paid) (assembled_hint_word_data w ok fit paid) (assembled_hint_word_bytes w ok fit paid)
-    ordering (replay_core_balances w fit paid _ List.mem_cons_self) (replay_core_balances w fit paid _ (List.mem_cons_of_mem _ List.mem_cons_self))
-    (fun ch member => replay_core_balances w fit paid ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ member)))
+  exact physical_cut_values valid old evidence.checked (z.table (observed w)) (z.table_component _) evidence.packet evidence.calls evidence.cursor
+    evidence.words evidence.bytes evidence.cpu evidence.memory evidence.program evidence.boundaries
 
 end SP1Clean.Export.WriteObservationAssembly
