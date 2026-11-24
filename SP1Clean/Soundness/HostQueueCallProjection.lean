@@ -291,10 +291,10 @@ theorem calls_split
   exact (List.Perm.refl _).append List.perm_append_comm |>.trans
     (List.Perm.of_eq (List.append_assoc _ _ _).symm)
 
-private theorem control_calls
+private theorem control_calls_of_guarantees
     (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels))
-    (interface : ExtensionInterface (HostCallReceivers.availableFor includeVerify) resources)
-    (constraints : witness.Constraints) (balanced : witness.BalancedChannel Channels.byteChannel.toRaw) :
+    (constraints : witness.Constraints)
+    (bytes : ∀ table ∈ witness.tables, table.ChannelGuarantees Channels.byteChannel.toRaw) :
     ∀ message ∈ ReceiverView.messages ((HostCallReceivers.availableFor (p := p) includeVerify).take 18) (controlTables witness),
       safe message ∧ project message = none ∧ HostReceiptProfile.code includeVerify (Word.toBitVec64 message.code) := by
   have aligned := ReceiverView.aligned_of_map_eq ((HostCallReceivers.availableFor (p := p) includeVerify).take 18)
@@ -303,14 +303,14 @@ private theorem control_calls
         List.map_cons, List.drop_succ_cons, List.drop_zero])
   exact controls_projection _ _ aligned (fun _ present => present)
     (fun table present => constraints table (controlTables_mem witness table present))
-    (fun table present => byte_guarantees witness interface constraints balanced table
+    (fun table present => bytes table
       (controlTables_mem witness table present))
 
-/-- Every message received by the selected handler inventory has a unique registered full code. -/
-theorem calls_code
+/-- The registered host codes follow from the control Byte guarantees and actual guarded queue specifications. -/
+theorem calls_code_of_guarantees
     (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels))
-    (interface : ExtensionInterface (HostCallReceivers.availableFor includeVerify) resources)
-    (constraints : witness.Constraints) (balanced : witness.BalancedChannel Channels.byteChannel.toRaw)
+    (constraints : witness.Constraints)
+    (bytes : ∀ table ∈ witness.tables, table.ChannelGuarantees Channels.byteChannel.toRaw)
     (specs : ∀ table ∈ queueTables witness, table.Spec)
     (message : HostCallChip.Message (ZMod p)) (member : message ∈ HostLocalHandoff.calls witness) :
     HostReceiptProfile.code includeVerify (Word.toBitVec64 message.code) := by
@@ -329,7 +329,50 @@ theorem calls_code
       have valid := length_active_spec empty env valid active
       refine ⟨.hintLength, by decide, (SyscallKind.decode?_eq_some_iff _ _).mpr ?_⟩
       simp only [call, valid.1, HostHintLengthChip.codeWord, Target.toBitVec64_bitVecToWord]
-  · exact (control_calls witness interface constraints balanced message control).2.2
+  · exact (control_calls_of_guarantees witness constraints bytes message control).2.2
+
+/-- Every message received by the selected handler inventory has a unique registered full code. -/
+theorem calls_code
+    (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels))
+    (interface : ExtensionInterface (HostCallReceivers.availableFor includeVerify) resources)
+    (constraints : witness.Constraints) (balanced : witness.BalancedChannel Channels.byteChannel.toRaw)
+    (specs : ∀ table ∈ queueTables witness, table.Spec)
+    (message : HostCallChip.Message (ZMod p)) (member : message ∈ HostLocalHandoff.calls witness) :
+    HostReceiptProfile.code includeVerify (Word.toBitVec64 message.code) := by
+  exact calls_code_of_guarantees witness constraints (byte_guarantees witness interface constraints balanced) specs message member
+
+/-- Every nonqueue control receiver operates on the concrete running host from its own Byte guarantees. -/
+theorem calls_run_or_queue_of_guarantees
+    (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels))
+    (constraints : witness.Constraints)
+    (bytes : ∀ table ∈ witness.tables, table.ChannelGuarantees Channels.byteChannel.toRaw)
+    (message : HostCallChip.Message (ZMod p)) (member : message ∈ HostLocalHandoff.calls witness) :
+    (∃ row ∈ HostQueueOrder.activeRows (queueTables witness), message = call row) ∨
+    (Word.toBitVec64 message.code ≠ SyscallKind.hintRead.code ∧
+      ∀ (host : HostState), host.exitCode = none → ∀ (policy : HostPolicy), policy.characteristic = p →
+      ∀ (context : HostReadContext),
+        (context.register 5 = some (Word.toBitVec64 message.code) ∧
+          context.register 10 = some (Word.toBitVec64 message.arg1) ∧
+          context.register 11 = some (Word.toBitVec64 message.arg2)) →
+        ∃ execution, host.run policy context = some execution ∧
+          execution.result = Word.toBitVec64 message.result ∧ execution.effect.write = none) := by
+  rcases List.mem_append.mp ((calls_split witness).mem_iff.mp member) with queue | control
+  · obtain ⟨row, rowMem, same⟩ := List.mem_map.mp queue
+    exact Or.inl ⟨row, rowMem, same.symm⟩
+  · right
+    constructor
+    · have projected := (control_calls_of_guarantees witness constraints bytes message control).2.1
+      intro read
+      simp only [project, read, queueCallEvent?, SyscallKind.code, BitVec.reduceEq, ↓reduceIte] at projected
+      cases projected
+    · have aligned := ReceiverView.aligned_of_map_eq ((HostCallReceivers.availableFor (p := p) includeVerify).take 18)
+        (controlTables witness) (by
+          simp only [controlTables, List.map_take, List.map_drop, HostLocalHandoff.receiverTables_components,
+            List.map_cons, List.drop_succ_cons, List.drop_zero])
+      exact controls_run _ _ aligned (fun _ present => present)
+        (fun table present => constraints table (controlTables_mem witness table present))
+        (fun table present => bytes table
+          (controlTables_mem witness table present)) message control
 
 /-- Every installed call is either an actual queue-handler row or a control call whose
 dispatch succeeds on the observed registers of any running host. Control dispatch modifies
@@ -348,23 +391,7 @@ theorem calls_run_or_queue
           context.register 11 = some (Word.toBitVec64 message.arg2)) →
         ∃ execution, host.run policy context = some execution ∧
           execution.result = Word.toBitVec64 message.result ∧ execution.effect.write = none) := by
-  rcases List.mem_append.mp ((calls_split witness).mem_iff.mp member) with queue | control
-  · obtain ⟨row, rowMem, same⟩ := List.mem_map.mp queue
-    exact Or.inl ⟨row, rowMem, same.symm⟩
-  · right
-    constructor
-    · have projected := (control_calls witness interface constraints balanced message control).2.1
-      intro read
-      simp only [project, read, queueCallEvent?, SyscallKind.code, BitVec.reduceEq, ↓reduceIte] at projected
-      cases projected
-    · have aligned := ReceiverView.aligned_of_map_eq ((HostCallReceivers.availableFor (p := p) includeVerify).take 18)
-        (controlTables witness) (by
-          simp only [controlTables, List.map_take, List.map_drop, HostLocalHandoff.receiverTables_components,
-            List.map_cons, List.drop_succ_cons, List.drop_zero])
-      exact controls_run _ _ aligned (fun _ present => present)
-        (fun table present => constraints table (controlTables_mem witness table present))
-        (fun table present => byte_guarantees witness interface constraints balanced table
-          (controlTables_mem witness table present)) message control
+  exact calls_run_or_queue_of_guarantees witness constraints (byte_guarantees witness interface constraints balanced) message member
 
 /-- Keep the call clock with its queue observation, so order comparison retains event contents. -/
 def stamped (message : HostCallChip.Message (ZMod p)) : Option (ℕ × HintQueue.Event) :=
@@ -415,7 +442,7 @@ theorem calls_projection
     refine ⟨facts.1, ?_⟩
     simp only [stamped, facts.2, Option.map_some, call_time]
   · intro message member
-    have facts := control_calls witness interface constraints balanced message member
+    have facts := control_calls_of_guarantees witness constraints (byte_guarantees witness interface constraints balanced) message member
     exact ⟨facts.1, by simp only [stamped, facts.2.1, Option.map_none]⟩
 
 end SP1Clean.Soundness.HostQueueCallProjection

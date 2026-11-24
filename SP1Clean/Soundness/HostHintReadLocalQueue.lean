@@ -155,6 +155,39 @@ theorem queue_interactions
   rw [word_queue_silent, List.nil_append]
   simp only [queueTables, List.flatMap_cons, extraTables, List.append_assoc]
 
+/-- All three physical queue-handler specifications follow from the channel guarantees of
+their own rows, independently of whether their immutable providers are fixed or allocated. -/
+theorem queue_specs_of_guarantees
+    (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels))
+    (constraints : witness.Constraints)
+    (bytes : (handlerTable witness).ChannelGuarantees Channels.byteChannel.toRaw)
+    (words : (handlerTable witness).ChannelGuarantees wordChannel.toRaw)
+    (nodes : ∀ table ∈ queueTables witness, table.ChannelGuarantees nodeChannel.toRaw) :
+    ∀ table ∈ queueTables witness, table.Spec := by
+  intro table member
+  have present := queueTables_mem witness table member
+  rcases List.mem_cons.mp member with rfl | member
+  · intro r mr
+    have ok := constraints _ present r mr
+    have byte := bytes r mr
+    have word := words r mr
+    have node := nodes _ List.mem_cons_self r mr
+    rw [handlerTable_component] at ok byte node word ⊢
+    exact handler_spec_of_channels _ ok byte node word
+  have mapped := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
+  simp only [List.map_drop, HostLocalHandoff.receiverTables_components] at mapped
+  change table.component ∈ [(HostCallReceivers.hintLength false).component, (HostCallReceivers.hintLength true).component] at mapped
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at mapped
+  have nodeGuarantee := nodes table (List.mem_cons_of_mem _ member)
+  have checked := constraints table present
+  rcases mapped with component | component
+  all_goals
+    intro physical physicalMem
+    have rowChecked := checked physical physicalMem
+    have rowNode := nodeGuarantee physical physicalMem
+    rw [component] at rowChecked rowNode ⊢
+    exact HostHintLengthChip.component_spec_of_node _ _ rowChecked rowNode
+
 /-- The installed AIR supplies all three queue-handler contracts without Memory assumptions. -/
 theorem queue_specs
     (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels))
@@ -162,23 +195,10 @@ theorem queue_specs
     (authenticated : RecordAuthentication witness store)
     (constraints : witness.Constraints) (balanced : RecordChannels witness) :
     ∀ table ∈ queueTables witness, table.Spec := by
-  intro table member
-  have present := queueTables_mem witness table member
-  rcases List.mem_cons.mp member with rfl | member
-  · exact handler_spec witness interface store authenticated constraints balanced
-  have mapped := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
-  simp only [List.map_drop, HostLocalHandoff.receiverTables_components] at mapped
-  change table.component ∈ [(HostCallReceivers.hintLength false).component, (HostCallReceivers.hintLength true).component] at mapped
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at mapped
-  have nodes := node_guarantees witness store authenticated balanced.node table present
-  have checked := constraints table present
-  rcases mapped with component | component
-  all_goals
-    intro physical physicalMem
-    have rowChecked := checked physical physicalMem
-    have rowNode := nodes physical physicalMem
-    rw [component] at rowChecked rowNode ⊢
-    exact HostHintLengthChip.component_spec_of_node _ _ rowChecked rowNode
+  exact queue_specs_of_guarantees witness constraints
+    (byte_guarantees witness interface constraints balanced.byte _ (handlerTable_mem witness))
+    (word_guarantees witness store authenticated balanced.word _ (handlerTable_mem witness))
+    (fun t m => node_guarantees witness store authenticated balanced.node t (queueTables_mem witness t m))
 
 /-- Once actual extra resources supply exactly the two queue endpoints, the installed AIR
 orders every queue-handler occurrence. Endpoint authentication and construction remain explicit. -/
