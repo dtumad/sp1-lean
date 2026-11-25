@@ -66,6 +66,13 @@ construction fits them. Independent per-table or per-channel `p - 1` ceilings do
 a bound on their combined expansion. A conservative estimate may justify numeric parameters;
 it must not become a per-execution readiness condition in the public equivalence.
 
+The native eight-handler verifier measures an independent event ceiling by summing the
+multiplicities in the fixed Program ROM at slot 6. Every active ordinary, HALT and ECALL row
+consumes a fetch. The complete Program ledger fits below the field characteristic, so its
+weighted sum recovers a natural count. The appended scalar table checks the advertised natural
+ceiling, including zero and ceilings above the field. Its row increases the height vector by
+one final entry of height one. [Physical fetch count](../SP1Clean/Soundness/LocalCoreProgramCount.lean) · [Counter compiler](../SP1Clean/Export/ProgramCounterCompilation.lean)
+
 Host effects include padding writes, peak queue/output/request resources, ordered byte streams
 and fresh allocation history. Popping a hint does not authorize reusing its node.
 WRITE must distinguish exact 64-bit descriptor branches from low32 branches and authenticate
@@ -130,10 +137,13 @@ Current Rust evidence is tied to the single released-SP1 revision in
 [provenance](../scripts/provenance.json). A release upgrade must review loader/host behavior as
 well as AIR equations; it cannot be achieved by changing a version string.
 
-Fresh hint allocation authentication, WRITE installation, complete resource enforcement,
-joint physical capacity and a total mixed compiler remain open. The seven-handler soundness theorem
-already identifies the complete supplied target and recovers its private hint cursor from the witness. No caller-supplied grounding, provider validity, syscall inactivity or
-compiler-success premise may replace those obligations.
+The 118-table observation and declaration verifier recovers the complete supplied endpoints
+and the public commitment and elapsed-time facts. Its statement is invariant under changing
+the event ceiling alone. The 119-table verifier also bounds the length of that same recovered
+tape. A checked one-HINT_READ execution distinguishes ceilings one and zero. The full
+equivalence still requires the remaining cumulative host charges, intermediate peak occupancy
+and a compiler funding every registered channel within the joint physical capacity.
+[Eight-handler execution](../SP1Clean/Export/NativeShardSoundness.lean) · [Counted soundness](../SP1Clean/Export/NativeEventSoundness.lean) · [HINT_READ regression](../SP1CleanTest/Alignment/Core/EventBudget.lean)
 
 ## Separate long-term claims
 

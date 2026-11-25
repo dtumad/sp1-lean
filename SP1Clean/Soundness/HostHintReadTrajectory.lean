@@ -60,7 +60,8 @@ theorem GroundingCarrier.trajectory_zero (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness) :
     carrier.trajectory valid 0 = some source.sail.realize := rfl
 
-private theorem source_running
+/-- A nonempty ordered execution starts from a running host. -/
+theorem GroundingCarrier.source_running
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     {event : ExecutionRow p}
@@ -95,7 +96,7 @@ theorem GroundingCarrier.pairedTrajectory_running_of_fetch (valid : image.Valid)
     {pc : BitVec 64} {word : BitVec 32}
     (atPc : state.sail.regs.get? LeanRV64D.Register.PC = some pc)
     (fetched : (image.toGuestProgram valid).fetchWord pc = some word) : state.host.exitCode = none := by
-  exact replayEvents?_running_of_fetch (source_running carrier constraints balanced member) present atPc fetched
+  exact replayEvents?_running_of_fetch (carrier.source_running constraints balanced member) present atPc fetched
 
 omit [GroundingResources extra] in
 private theorem prefix_of_state (valid : image.Valid)
@@ -193,7 +194,7 @@ theorem GroundingCarrier.hintLength_run (valid : image.Valid)
   simp only [HostHintQueueBoundary.projected_data] at committed
   have fetched := ((committed physical active).ecall_of_opcode rfl).1
   rw [sameEvent] at pc
-  have running := replayEvents?_running_of_fetch (source_running carrier constraints balanced member) replayed pc fetched
+  have running := replayEvents?_running_of_fetch (carrier.source_running constraints balanced member) replayed pc fetched
   have before : carrier.trajectory valid n = some current.sail := by
     simp only [GroundingCarrier.trajectory, paired, Option.map_some]
   have time := ExecutionCarrier.time_of_ordered_at carrier atIndex
@@ -260,7 +261,7 @@ theorem GroundingCarrier.hintRead_run (valid : image.Valid)
   simp only [HostHintQueueBoundary.projected_data] at committed
   have fetch := ((committed physical active).ecall_of_opcode rfl).1
   rw [sameEvent] at pc
-  have running := replayEvents?_running_of_fetch (source_running carrier constraints balanced member) replayed pc fetch
+  have running := replayEvents?_running_of_fetch (carrier.source_running constraints balanced member) replayed pc fetch
   have original : ∀ mp ∈ (event.facts witness.data).memPulls,
       LocalValueAt (carrier.trajectory valid) source.sail.realize carrier.timeline (MemoryMsg.locOf mp.1) mp.2 mp.1.value :=
     fun mp present => currency mp (List.mem_append_left _ present)

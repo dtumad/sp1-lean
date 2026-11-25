@@ -98,6 +98,13 @@ def table (data : ProverData F) : Table F :=
   FixedProgramProvider.Preprocessed.countedTable image
     (FixedProgramProvider.Preprocessed.fetchIndices image run.1.1.1.1 ms (messages_covered run routed)) data
 
+/-- The compiled ROM's physical weighted emissions count the same tape as the mixed
+executor, even when distinct fetch occurrences use the same instruction. -/
+theorem event_weight (data : ProverData F) :
+    (((table run routed data).interactionsWith programChannel.toRaw).map Interaction.signedMult).sum = (events.length : F) := by
+  rw [table,FixedProgramProvider.Preprocessed.counted_weight,← messages_length run routed]
+  simp only [FixedProgramProvider.Preprocessed.fetchIndices,List.length_map,List.length_attach]
+
 /-- Its fixed layout and counted Program ledger cover every genuine semantic fetch. -/
 theorem funded (data : ProverData F) :
     let rom := table run routed data

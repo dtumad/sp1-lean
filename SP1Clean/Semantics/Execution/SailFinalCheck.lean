@@ -18,6 +18,21 @@ namespace SP1Clean.Semantics.SailSnapshot
 
 open LeanRV64D
 
+/-- A register outside the execution footprint differs from every dynamic Sail slot and
+every addressable integer register, including Sail's alias for register index zero. -/
+theorem fixed_register {reg : Register} (frozen : executionRegister reg = false) :
+    reg ≠ Register.PC ∧ reg ≠ Register.nextPC ∧ reg ≠ Register.minstret ∧
+    reg ≠ Register.minstret_increment ∧ reg ≠ Register.mip ∧ reg ≠ Register.written_event_index ∧
+    ∀ index : BitVec 5, reg ≠ reg_idx_to_Register index := by
+  simp only [executionRegister, decide_eq_false_iff_not, not_or, not_exists, not_and] at frozen
+  obtain ⟨pc, next, retired, increment, interrupts, eventIndex, gprs⟩ := frozen
+  refine ⟨pc, next, retired, increment, interrupts, eventIndex, ?_⟩
+  intro index same
+  by_cases zero : index = 0
+  · subst zero
+    exact gprs 31#5 (by decide) (by simpa using same)
+  · exact gprs index zero same
+
 /-- Retain exactly the register-map entries preserved by the supported execution semantics. -/
 def frameRegisters (snapshot : SailSnapshot) : SailRegisterFile.Map :=
   snapshot.registers.filter (fun reg _ => !executionRegister reg)

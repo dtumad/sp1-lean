@@ -20,7 +20,7 @@ def GuestByteAt (w : EnsembleWitness (native image source target)) (d : Dispatch
 /-- A byte of any dispatched WRITE selects a real nonempty placement, a valid absolute
 destination offset, and the matching guest Memory observation. -/
 theorem native_guest_lane (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
     (i : Nat) (hi : i < Address.toNat d.length) :
     ∃ g ∈ allocationGroups (observed w), g.previous.sink = d.flags.sink ∧ g.previous.owner = d.owner d.flags ∧
       ∃ j : Fin 8, j.val < g.plan.size.val ∧ Address.toNat g.previous.position + j.val = Address.toNat (d.start d.flags).position + i ∧

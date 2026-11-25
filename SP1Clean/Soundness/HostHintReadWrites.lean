@@ -51,16 +51,16 @@ theorem complete_writes (env : Environment (ZMod p)) (rows : List (HintReadCover
     (balanced : BalancedInteractions
       (handler.operations.interactionValuesWith HintReadWordChip.stateChannel.toRaw env ++
         HintReadCoverage.interactions rows HintReadWordChip.stateChannel.toRaw))
-    (store : Store) (hints : List Bytes) (current : (input env).previous.Binds store hints)
+    (store : Store) (hints : List Bytes) (current : Represents store (Address.toNat (input env).previous.head) hints)
     (header : (input env).node.Binds store) (ending : (input env).endStep.word.Binds store)
     (words : ∀ row ∈ HintReadCoverage.activeRows rows,
       ((HintReadCoverage.rowInput row).step row.1).word.Binds store) :
-    ∃ bytes rest, hints = bytes :: rest ∧ (input env).next.Binds store rest ∧
+    ∃ bytes rest, hints = bytes :: rest ∧ Represents store (Address.toNat (input env).next.head) rest ∧
       Word.toNat (input env).span.length.value = bytes.length ∧
       ((HintReadCoverage.activeRows rows).map HintReadWrites.produced).Perm
         (wordWrites (Address.toNat (input env).span.start) bytes) := by
   obtain ⟨node, rest, read, head, next, length, count⟩ :=
-    HostHintReadChip.node_effect_of_spec (input env) (active_spec env valid enabled) store hints current header ending
+    HostHintReadChip.head_effect_of_spec (input env) (active_spec env valid enabled) store hints current header ending
   rw [handler_cursor,enabled] at balanced
   obtain ⟨path, perm, _, inventory, _⟩ := HintReadWrites.ordered_writes rows
     (input env).first (input env).final wordSpecs balanced store node read words
@@ -73,7 +73,7 @@ theorem complete_writes (env : Environment (ZMod p)) (rows : List (HintReadCover
 omit [Fact (2 ^ 25 < p)] in
 private theorem run_of_hint [Fact (2 ^ 17 < p)]
     (input : HostHintReadChip.Inputs (ZMod p)) (valid : HostHintReadChip.Spec input)
-    (host : HostState) (store : Store) (current : input.previous.Binds store host.io.hints)
+    (host : HostState) (store : Store) (current : Represents store (Address.toNat input.previous.head) host.io.hints)
     (header : input.node.Binds store) (ending : input.endStep.word.Binds store)
     (bytes : Bytes) (rest : List Bytes) (hints : host.io.hints = bytes :: rest)
     (length : Word.toNat input.span.length.value = bytes.length)
@@ -84,7 +84,7 @@ private theorem run_of_hint [Fact (2 ^ 17 < p)]
     (arg2 : context.register 11 = some (Word.toBitVec64 input.call.arg2)) :
     host.run policy context = some (HostHintReadChip.execution input host bytes rest) := by
   rw [hintWriteBytes_length, ← length] at permitted
-  obtain ⟨actual, suffix, actualHints, _, _, executed⟩ := HostHintReadChip.run_of_spec input valid
+  obtain ⟨actual, suffix, actualHints, _, _, executed⟩ := HostHintReadChip.run_of_head input valid
     host store current header ending running policy context permitted code arg1 arg2
   obtain ⟨rfl, rfl⟩ := List.cons.inj (hints.symm.trans actualHints)
   exact executed
@@ -96,7 +96,7 @@ theorem run_of_rows (env : Environment (ZMod p)) (rows : List (HintReadCoverage.
     (balanced : BalancedInteractions
       (handler.operations.interactionValuesWith HintReadWordChip.stateChannel.toRaw env ++
         HintReadCoverage.interactions rows HintReadWordChip.stateChannel.toRaw))
-    (host : HostState) (store : Store) (current : (input env).previous.Binds store host.io.hints)
+    (host : HostState) (store : Store) (current : Represents store (Address.toNat (input env).previous.head) host.io.hints)
     (header : (input env).node.Binds store) (ending : (input env).endStep.word.Binds store)
     (words : ∀ row ∈ HintReadCoverage.activeRows rows,
       ((HintReadCoverage.rowInput row).step row.1).word.Binds store)
@@ -107,7 +107,7 @@ theorem run_of_rows (env : Environment (ZMod p)) (rows : List (HintReadCoverage.
     (code : context.register 5 = some (Word.toBitVec64 (input env).call.code))
     (arg1 : context.register 10 = some (Word.toBitVec64 (input env).call.arg1))
     (arg2 : context.register 11 = some (Word.toBitVec64 (input env).call.arg2)) :
-    ∃ bytes rest, host.io.hints = bytes :: rest ∧ (input env).next.Binds store rest ∧
+    ∃ bytes rest, host.io.hints = bytes :: rest ∧ Represents store (Address.toNat (input env).next.head) rest ∧
       host.run policy context = some (HostHintReadChip.execution (input env) host bytes rest) ∧
       ((HintReadCoverage.activeRows rows).map HintReadWrites.produced).Perm
         (wordWrites (Address.toNat (input env).span.start) bytes) := by

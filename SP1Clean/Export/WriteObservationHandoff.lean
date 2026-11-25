@@ -5,7 +5,7 @@ import SP1Clean.Export.WriteObservationSources
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
-open Circuit Air.Flat Semantics WriteProbe WriteSourceRegistry
+open Circuit Air.Flat Semantics Soundness WriteProbe WriteSourceRegistry
 
 private abbrev F := ZMod SP1Prime
 
@@ -15,9 +15,35 @@ variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : Hos
 def packetSlot : TableSlot (preprocessing image source target final).tables WritePacket.component :=
   slot image source target final 2
 
-attribute [local irreducible] base withSources preprocessing
-
 variable {image source target final}
+
+/-- Original host channels outside the three outgoing Memory protocols and the two
+ordinary observation protocols retain their complete ledger, including the public endpoints. -/
+theorem host_boundary_ledger (w : EnsembleWitness (HostObserved.ensemble image source target final)) (ch : RawChannel F)
+    (reg : ch ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
+      HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot))
+    (apart : ch.name ∉ [(FinalMemoryValue.channel (p := SP1Prime) false).name,(FinalMemoryValue.channel (p := SP1Prime) true).name,
+      (FinalMemoryChange.channel (p := SP1Prime)).name,(InstructionReceipt.channel (p := SP1Prime)).name,
+      (SP1Clean.OrdinaryObservation.stateChannel (p := SP1Prime)).name]) :
+    (HostFinalMemory.baseWitness (HostObserved.baseWitness w)).interactionsWith ch = w.interactionsWith ch := by
+  simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at apart
+  have eqn := HostFinalMemory.baseWitness_silent_interactions (HostObserved.baseWitness w) ch
+    (List.mem_append_left _ (List.mem_append_left _ reg))
+    (ne_of_apply_ne RawChannel.name apart.1) (ne_of_apply_ne RawChannel.name apart.2.1) (ne_of_apply_ne RawChannel.name apart.2.2.1)
+  exact eqn.trans (HostObserved.baseWitness_interactions w ch
+    (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ reg)))
+    (ne_of_apply_ne RawChannel.name apart.2.2.2.1) (ne_of_apply_ne RawChannel.name apart.2.2.2.2))
+
+/-- Restoring the original Memory/Sail wrappers retains the complete bank ledger and both fixed endpoints. -/
+theorem bank_boundary_ledger (w : EnsembleWitness (HostObserved.ensemble image source target final)) (d : Bool) :
+    (HostFinalMemory.baseWitness (HostObserved.baseWitness w)).interactionsWith (HostCommitChip.stateChannel d).toRaw = w.interactionsWith (HostCommitChip.stateChannel d).toRaw := by
+  let ch := (HostCommitChip.stateChannel (p := SP1Prime) d).toRaw
+  have reg : ch ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
+      HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot) := by
+    cases d <;> simp [ch, HostLocalCore.registry, HostFinalMemory.sourceChannels]
+  exact host_boundary_ledger w ch reg (by cases d <;> decide)
+
+attribute [local irreducible] base withSources preprocessing
 
 /-- A channel unused by the observer suffix retains its exact original signed ledger. -/
 theorem unchanged_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
@@ -142,7 +168,7 @@ theorem hostCall_ledger (w : EnsembleWitness (preprocessing image source target 
 
 /-- The complete raw HostCall ledger balances all original operations and the true eighth receiver. -/
 theorem native_packet_balance (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (paid : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) :
     BalancedInteractions ((supervisor (observed w)).interactionsWith HostCallChip.channel.toRaw ++
       ((packetSlot image source target final).table (observed w)).interactionsWith HostCallChip.channel.toRaw) := by
   let z := packetSlot image source target final

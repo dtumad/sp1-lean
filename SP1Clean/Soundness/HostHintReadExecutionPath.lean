@@ -22,23 +22,6 @@ namespace SP1Clean.Soundness.HostHintReadCPU
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGrounding
 open LeanRV64D (Register)
 
-private theorem path_of_replay {policy : HostPolicy} {program : Target.GuestProgram}
-    {source target : ExecutionState} {events : List Machine.ExecutionEvent}
-    (success : replayEvents? policy program source events = some target)
-    (sound : ∀ n current next event, events[n]? = some event →
-      replayEvents? policy program source (events.take n) = some current →
-      replayStep? policy program current event = some next →
-        ExecutionStep policy program current event next) :
-    ExecutionPath policy program source events target := by
-  induction events generalizing source with
-  | nil => cases success; exact .nil _
-  | cons event rest ih =>
-    obtain ⟨middle, step, suffix⟩ := Option.bind_eq_some_iff.mp success
-    refine .cons (sound 0 source middle event rfl rfl step) (ih suffix ?_)
-    intro n current next label atLabel prefixReplay replay
-    apply sound (n + 1) current next label (by simpa only [List.getElem?_cons_succ] using atLabel) _ replay
-    simpa only [List.take_succ_cons, replayEvents?, step, Option.bind_some] using prefixReplay
-
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
@@ -81,29 +64,46 @@ theorem GroundingCarrier.instruction_step_at (valid : image.Valid)
     intro mp mem
     apply grounded.2 mp
     exact List.mem_append_left _ mem
-  exact carrier.instruction_step_effect valid constraints balanced member grounded.1 currency prefixReplay time
+  exact carrier.instruction_step_effect valid (carrier.source_running constraints balanced member)
+    (source_instruction_inputs valid witness constraints balanced member) grounded.1 currency prefixReplay time
 
-/-- The registered chip effect at an actual replayed instruction occurrence. All incoming
-truth and operand currency are supplied by the same installed grounding proof. -/
-theorem GroundingCarrier.instruction_effect_at (valid : image.Valid)
-    {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
-    {n : ℕ} {current next : ExecutionState} {row : DecodedInstructionRow p}
-    (atRow : carrier.ordered[n]? = some (.instruction row))
-    (prefixReplay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
-      source.realize (carrier.events.take n) = some current)
-    (replay : replayStep? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
-      current .ordinary = some next) :
+/-- Per-occurrence ordinary retirement, registered chip effect and write authorization on
+a fixed CPU tape. All host events are justified by their concrete host replay. -/
+def GroundingCarrier.OrdinarySteps (valid : image.Valid)
+    {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness) : Prop :=
+  ∀ {n : ℕ} {current next : ExecutionState} {row : DecodedInstructionRow p},
+    carrier.ordered[n]? = some (.instruction row) →
+    replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
+      source.realize (carrier.events.take n) = some current →
+    replayStep? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) current .ordinary = some next →
     ExecutionStep ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) current .ordinary next ∧
-      Target.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail := by
-  obtain ⟨target, step, effect, _⟩ := carrier.instruction_step_at valid constraints balanced atRow prefixReplay
-  have same : target = next := Option.some.inj (step.replay.symm.trans replay)
-  subst target
-  exact ⟨step, effect⟩
+      Target.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
+      Target.RowWriteAuthorized image (row.toChipRow witness.data).view
 
+/-- The source-hint registry derives every ordinary step and permission from its own physical rows. -/
+theorem GroundingCarrier.ordinarySteps (valid : image.Valid)
+    {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
+    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) : carrier.OrdinarySteps valid := by
+  intro n current next row atRow prefixReplay replay
+  obtain ⟨actual, step, effect, _⟩ := carrier.instruction_step_at valid constraints balanced atRow prefixReplay
+  obtain rfl := Option.some.inj (step.replay.symm.trans replay)
+  have member := carrier.exhaustive.mem_iff.mp (List.mem_of_getElem? atRow)
+  have active : row ∈ LocalCore.instructionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) ∧
+      (row.toChipRow (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data).is_real = 1 := by
+    simpa [LocalCore.executionRows, LocalCore.activeInstructionRows] using member
+  have authorized := HostLocalCore.instructionRows_write_authorized (HostHintQueueBoundary.projected witness)
+    (auxiliary_permission_pulls (HostQueueCurrent.source_permission_pulls source))
+    (auxiliary_membership_silent (HostQueueCurrent.source_membership_silent image source))
+    (HostHintQueueBoundary.projected_constraints witness constraints)
+    (HostHintQueueBoundary.projected_permission_balancedChannel witness balanced)
+    (HostHintQueueBoundary.projected_permission_membership_balancedChannel witness balanced) active.1 active.2
+  rw [row.toChipRow_setData (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data witness.data] at authorized
+  exact ⟨step, effect, authorized⟩
+
+omit [GroundingResources extra] in
 private theorem step_of_replay (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (ordinary : carrier.OrdinarySteps valid)
     (n : ℕ) (current next : ExecutionState) (event : Machine.ExecutionEvent)
     (atEvent : carrier.events[n]? = some event)
     (prefixReplay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
@@ -118,23 +118,10 @@ private theorem step_of_replay (valid : image.Valid)
           next.sail.regs.get? R = current.sail.regs.get? R := by
   simp only [ExecutionCarrier.events, List.getElem?_map] at atEvent
   obtain ⟨row, atRow, rfl⟩ := Option.map_eq_some_iff.mp atEvent
-  have member := carrier.exhaustive.mem_iff.mp (List.mem_of_getElem? atRow)
   cases row with
   | instruction row =>
-    obtain ⟨step, effect⟩ := carrier.instruction_effect_at valid constraints balanced atRow prefixReplay replay
-    refine ⟨step, ?_, effect.runtime, effect.otherRegs⟩
-    have active : row ∈ LocalCore.instructionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) ∧
-        (row.toChipRow (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data).is_real = 1 := by
-      simpa [LocalCore.executionRows, LocalCore.activeInstructionRows] using member
-    have authorization := HostLocalCore.instructionRows_write_authorized (HostHintQueueBoundary.projected witness)
-      (auxiliary_permission_pulls (HostQueueCurrent.source_permission_pulls source))
-      (auxiliary_membership_silent (HostQueueCurrent.source_membership_silent image source))
-      (HostHintQueueBoundary.projected_constraints witness constraints)
-      (HostHintQueueBoundary.projected_permission_balancedChannel witness balanced)
-      (HostHintQueueBoundary.projected_permission_membership_balancedChannel witness balanced) active.1 active.2
-    rw [row.toChipRow_setData (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data witness.data]
-      at authorization
-    exact effect.memory_outside_of_writeAuthorization valid authorization
+    obtain ⟨step, effect, authorized⟩ := ordinary atRow prefixReplay replay
+    exact ⟨step, effect.memory_outside_of_writeAuthorization valid authorized, effect.runtime, effect.otherRegs⟩
   | syscall row | halt row =>
     have step := (replayHost?_eq_some_iff _ _ _ _ _).mp replay
     refine ⟨step, ?_⟩
@@ -151,9 +138,12 @@ private theorem step_of_replay (valid : image.Valid)
         rw [sail]
         exact execution.other_register_frame current.sail pc R notPc (notGpr 5)
 
-private theorem final_replay (valid : image.Valid)
+omit [GroundingResources extra] in
+/-- The true outgoing State record fixes the endpoint of the actual paired replay at the
+physical final clock, with its precise program counter. -/
+theorem GroundingCarrier.final_replay_of_timeline (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (timed : carrier.timeline = eventTimeline carrier.events source.clock)
     (truth : LocalStateTruth (image.toGuestProgram valid) (carrier.trajectory valid) carrier.timeline
       (finalBoundaryStateMessage witness.publicInput)) :
     ∃ target, carrier.pairedTrajectory valid carrier.events.length = some target ∧
@@ -169,7 +159,7 @@ private theorem final_replay (valid : image.Valid)
   · have clock := replayEvents?_clock paired
     rw [List.take_length] at clock
     have timeline := congrArg (fun tl : Timeline => tl.start carrier.events.length)
-      (carrier.timeline_events constraints balanced)
+      timed
     rw [eventTimeline_start_le _ _ _ le_rfl, List.take_length, carrier.events_length, carrier.finalClock] at timeline
     exact clock.trans timeline.symm
   · rwa [sail]
@@ -188,13 +178,13 @@ theorem GroundingCarrier.execution (valid : image.Valid)
           (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) loc = some message →
         locContent target.sail loc = some (Word.toBitVec64 message.value) := by
   have grounded := carrier.ground valid constraints balanced
-  obtain ⟨target, present, clock, pc⟩ := final_replay valid carrier constraints balanced grounded.2.1
+  obtain ⟨target, present, clock, pc⟩ := carrier.final_replay_of_timeline valid (carrier.timeline_events constraints balanced) grounded.2.1
   have replay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events = some target := by
     simpa only [GroundingCarrier.pairedTrajectory, ExecutionCarrier.pairedTrajectory,
       executionTrajectory, List.take_length] using present
-  refine ⟨target, path_of_replay replay (fun n current next event atEvent prefixReplay replay =>
-    (step_of_replay valid carrier constraints balanced n current next event atEvent prefixReplay replay).1), clock, pc, ?_⟩
+  refine ⟨target, ExecutionPath.of_replay replay (fun n current next event atEvent prefixReplay replay =>
+    (step_of_replay valid carrier (carrier.ordinarySteps valid constraints balanced) n current next event atEvent prefixReplay replay).1), clock, pc, ?_⟩
   intro loc message finalRecord
   have value := grounded.2.2 loc message finalRecord
   have before : carrier.trajectory valid carrier.events.length = some target.sail := by
@@ -202,36 +192,39 @@ theorem GroundingCarrier.execution (valid : image.Valid)
   rw [← carrier.finalClock, ← carrier.events_length] at value
   exact (localValueAt_stepStart_iff before).mp value
 
+omit [GroundingResources extra] in
 /-- The same actual replay preserves the full Sail memory map outside the native address range. -/
 theorem GroundingCarrier.memory_outside (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (ordinary : carrier.OrdinarySteps valid)
     {target : ExecutionState}
     (replay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events = some target) (address : ℕ) (outside : 2 ^ 48 ≤ address) :
     target.sail.mem.get? address = source.sail.realize.mem.get? address := by
   exact replayEvents?_preserves (fun state => state.sail.mem.get? address) replay
     (fun n current next event atEvent prefixReplay replay =>
-      (step_of_replay valid carrier constraints balanced n current next event atEvent prefixReplay replay).2.1 address outside)
+      (step_of_replay valid carrier ordinary n current next event atEvent prefixReplay replay).2.1 address outside)
 
+omit [GroundingResources extra] in
 /-- Native instruction and host steps preserve Sail's simulator counter and output exactly. -/
 theorem GroundingCarrier.runtime (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (ordinary : carrier.OrdinarySteps valid)
     {target : ExecutionState}
     (replay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events = some target) :
     target.sail.cycleCount = source.sail.cycleCount ∧ target.sail.sailOutput = source.sail.output := by
   have same := replayEvents?_preserves (fun state => (state.sail.cycleCount, state.sail.sailOutput)) replay
     (fun n current next event atEvent prefixReplay replay => Prod.ext
-      (step_of_replay valid carrier constraints balanced n current next event atEvent prefixReplay replay).2.2.1.1
-      (step_of_replay valid carrier constraints balanced n current next event atEvent prefixReplay replay).2.2.1.2)
+      (step_of_replay valid carrier ordinary n current next event atEvent prefixReplay replay).2.2.1.1
+      (step_of_replay valid carrier ordinary n current next event atEvent prefixReplay replay).2.2.1.2)
   exact Prod.mk.inj same
 
+omit [GroundingResources extra] in
 /-- Every Sail register outside the GPR/PC/retirement footprint retains its complete source observation. -/
 theorem GroundingCarrier.other_registers (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (ordinary : carrier.OrdinarySteps valid)
     {target : ExecutionState}
     (replay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events = some target)
@@ -242,7 +235,7 @@ theorem GroundingCarrier.other_registers (valid : image.Valid)
     target.sail.regs.get? R = source.sail.registers.get? R := by
   exact replayEvents?_preserves (fun state => state.sail.regs.get? R) replay
     (fun n current next event atEvent prefixReplay replay =>
-      (step_of_replay valid carrier constraints balanced n current next event atEvent prefixReplay replay).2.2.2
+      (step_of_replay valid carrier ordinary n current next event atEvent prefixReplay replay).2.2.2
         R notPc notNext notRetired notIncrement notMip notEvent notGpr)
 
 /-- The installed ensemble proves a local RISC-V/host path without caller-supplied ordering,
