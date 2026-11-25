@@ -387,6 +387,7 @@ import SP1Clean.Export.WritePlacementWalks
 import SP1Clean.Export.WritePublicBlockLanes
 import SP1Clean.Export.WritePublicSlices
 import SP1Clean.Export.WriteRealizedBuffers
+import SP1Clean.Export.WriteQuietReplay
 import SP1Clean.Export.WriteRealizedReplay
 import SP1Clean.Export.WriteRealizedTranscript
 import SP1Clean.Export.WriteReplayChannels
