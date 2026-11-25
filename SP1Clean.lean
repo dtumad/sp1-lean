@@ -234,6 +234,7 @@ import SP1Clean.Proofs.Completeness.WritePacketInputs
 import SP1Clean.Proofs.Completeness.WritePacketTables
 import SP1Clean.Proofs.Completeness.WritePacketAssembly
 import SP1Clean.Export.WriteProbeCapacity
+import SP1Clean.Export.WritePacketReadCapacity
 import SP1Clean.Export.WriteQuietCapacity
 import SP1Clean.Proofs.Completeness.WriteSparseBoundaries
 import SP1Clean.Proofs.Completeness.WriteFinalSourceBounds

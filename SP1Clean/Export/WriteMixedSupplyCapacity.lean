@@ -81,7 +81,7 @@ theorem compiled_supply_fit :
   have height (id : Source) : (generated id).length ≤ 2 ^ 50 := by
     rcases finalizer_or_later id with ⟨ram, rfl⟩ | after
     · change (compiledSource run routed data hint packets (.finalizer ram)).table.length ≤ _
-      rw [compiledSource, finalTable_length]
+      rw [compiledSource, sourcesForKeys, finalTable_length]
       exact (demandHeight_le_pow (terminal_count_bound ram _ _ _ (MixedMemoryHistory.canonical run.1 routed) data hint)).trans (by decide)
     · change (compiledSource run routed data hint packets id).length ≤ _
       rw [compiledSource_later run routed data hint packets id after]

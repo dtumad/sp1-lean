@@ -73,7 +73,7 @@ theorem counted_packet_tables {events : List ExecutionEvent}
   refine ⟨requests, routed, ?_⟩
   let inputs := probes sourceRows requests
   have emitted : inputs.map Inputs.read = reads := (route?_spec sourceRows reads routed).2
-  obtain ⟨hq, qh, readBus⟩ := pays inputs emitted
+  obtain ⟨hq, qh, readBus⟩ := pays inputs (.of_eq emitted)
   have hc : WitnessGeneration.demandHeight (allocated sourceRows requests).length ≤ UInt64.size :=
     by simpa only [Counted.allocated, List.length_ofFn] using WriteMixedSourceTables.compiled_supply_fit run compiled data hint packets
   obtain ⟨cc, cg, qc, qg, readback, versions, _, _⟩ := physical_tables generated
