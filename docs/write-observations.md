@@ -122,9 +122,9 @@ adds the opening and its fixed word source at 118 and 119. The event counter occ
 slot 120. Its complete event ledger contains one site per padded ROM row and one
 terminal debit for the routed tape. The constructor also checks all seven read tables
 and their six local protocols.
-For versions, read receipts, packet headers, buffer cursors and fixed aligned words,
-the compiler proves balance and field fit for the entire shard ledger. The original
-readback publishers, ordered gaps and shared Byte budget still need joint funding.
+The compiler proves whole-shard balance and field fit for the 31-publisher readback
+channel, versions, read receipts, packet headers, buffer cursors and fixed aligned
+words. Ordered gaps and the shared Byte budget still need joint funding.
 [Six-table compiler](../SP1Clean/Export/WriteSplitPacketTables.lean) · [Physical installation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Gap funding](../SP1Clean/Export/OrderedMemoryGapFunding.lean)
 
 ## Physical buffer coverage

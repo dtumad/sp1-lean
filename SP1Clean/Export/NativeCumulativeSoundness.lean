@@ -15,6 +15,7 @@ local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {ctx : InstalledAssembly.Context}
 
+/-- Recover the WRITE observer on the original rows of an event-counted public witness. -/
 def originalObserver (w : EnsembleWitness (withEventCounter ctx)) :=
   projectObserver (declarationsOf (ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w))
 
@@ -127,5 +128,20 @@ theorem withCumulativeResources_soundness {header : SP1PublicIO F} {heights : Li
       executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes := by
   obtain ⟨size,w,rfl,rfl,checked,raw⟩ := accepted
   exact cumulativeWitness_soundness w checked ((w.interactionsFit_iff .logUp).mp size) raw
+
+/-- Exact residual resource obligations for that same event- and read-bounded execution. -/
+theorem ExecutionFacts.readBounded_release_iff {header : SP1PublicIO F} {events : List ExecutionEvent}
+    (facts : ExecutionFacts ctx header events) (count : events.length ≤ ctx.limits.events)
+    (reads : executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes) :
+    ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ↔
+      ∀ k ∈ [ResourceKind.writeBytes,.allocatedHints,.liveHints,.liveHintBytes,.boundaryBytes],
+        executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events k ≤ ctx.limits.ceiling k := by
+  constructor
+  · intro release k _
+    exact (facts.release_iff_fits.mp release) k
+  · intro residual
+    apply (facts.counted_release_iff count).mpr
+    intro k nEvents nTicks nRequests nOutput
+    cases k <;> first | contradiction | exact reads | exact residual _ (by decide)
 
 end SP1Clean.Export.NativeShard
