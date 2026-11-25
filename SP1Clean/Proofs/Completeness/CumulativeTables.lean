@@ -111,6 +111,7 @@ private theorem terminalInputs_fixed {n : ℕ} (limits totals : Vector ℕ n) (f
   rw [terminalInputs_get (p := p) limits totals i h hi]
   exact terminal_fill names limits fits ⟨i,h⟩ (Address.ofNat totals[i])
 
+/-- Build one physical terminal row per public resource from its final natural total. -/
 def terminalTable {n : ℕ} (limits totals : Vector ℕ n) (fits : n < UInt64.size) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := terminalComponent names limits fits
   let rows := terminalInputs (p := p) limits totals

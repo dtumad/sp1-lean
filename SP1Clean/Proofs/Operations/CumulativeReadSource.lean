@@ -13,6 +13,7 @@ lookups, and the added occurrence retains the original activity even on padding.
 namespace SP1Clean.CumulativeBudget.ReadSource
 open Circuit Air.Flat WriteEffects
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)
+/-- Original WRITE dispatch columns paired with their activity bit. -/
 abbrev Input := ProvablePair Dispatch field
 
 /-- Resource key zero owns the recorded WRITE length. -/

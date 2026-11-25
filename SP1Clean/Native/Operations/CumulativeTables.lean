@@ -15,12 +15,16 @@ ordinary generation modes, including a single generator-owned count per terminal
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat WitnessGeneration
 
+/-- A resource key paired with a three-limb quantity. -/
 abbrev KeyAmount := ProvablePair field (fields 3)
+/-- A resource key and source clock paired with the amount charged. -/
 abbrev Charge := ProvablePair KeyAmount (fields 3)
 
 /-- The two resource-wide channels and the components answering their demand. -/
 structure Names where
+  /-- Name shared by the charge channel and its addition component. -/
   charges : String
+  /-- Name shared by the running-total channel and its terminal component. -/
   totals : String
 deriving DecidableEq
 
@@ -47,19 +51,27 @@ def stateChannel {p : ℕ} (names : Names) : Channel (ZMod p) KeyAmount where
 
 /-- An actual occurrence advances its resource's total by the authenticated charge. -/
 structure Addition (F : Type) where
+  /-- Resource whose running total this row advances. -/
   key : F
+  /-- Clock of the dispatcher row that issued the charge. -/
   clock : fields 3 F
+  /-- Previous total, charge and next total with witnesses for limb addition. -/
   sum : AddressSum.Inputs F
+  /-- Activity bit for the charge and both state occurrences. -/
   active : F
 deriving ProvableStruct
 provable_struct_eval_lemmas Addition
 
+/-- Charge consumed by an enabled addition row. -/
 def Addition.receipt {T : Type} (r : Addition T) : Charge T := ((r.key,r.clock),r.sum.right)
+/-- Keyed total consumed immediately before the addition. -/
 def Addition.prior {T : Type} (r : Addition T) : KeyAmount T := (r.key,r.sum.left)
+/-- Keyed total published immediately after the addition. -/
 def Addition.next {T : Type} (r : Addition T) : KeyAmount T := (r.key,r.sum.result)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)
 
+/-- Constrain the unsigned sum and connect its operands to the charge and state channels. -/
 def additionMain (r : Var Addition (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool r.active
   assertion AddressSum.circuit r.sum
@@ -94,8 +106,10 @@ def additionComponent : Component (ZMod p) where
   generation := Witgen.HintIndex.unitDemandKeys names.charges (chargeChannel names) .push
     (fun m => [m.1.1.val,stampKey m.1.2]) Addition.receipt Addition.active
 
+/-- Fixed resource key and ceiling, followed by the final total and its multiplicity. -/
 abbrev Terminal := ProvablePair KeyAmount (ProvablePair (fields 3) field)
 
+/-- Start a resource at zero and close it at a total bounded by its public ceiling. -/
 def terminalMain (r : Var Terminal (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (r.2.2-1)
   assertion WordRangeCheck.circuit (Address.asWord r.1.2)
@@ -114,6 +128,7 @@ omit [Fact (2^17 < p)] in
 private theorem eval_word (env : Environment (ZMod p)) (a : fields 3 (Expression (ZMod p))) :
     eval env (Address.asWord a) = Address.asWord (eval env a) := by simp only [Address.asWord,circuit_norm]
 
+/-- Bundled circuit checking the inclusive ceiling and unit terminal multiplicity. -/
 def terminalCircuit : GeneralFormalCircuit (ZMod p) Terminal unit where
   name := names.totals
   main := terminalMain names

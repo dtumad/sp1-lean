@@ -14,12 +14,19 @@ private abbrev F := ZMod SP1Prime
 
 /-- The five original packet consumers and suppliers, the quiet opening and its fixed source. -/
 structure Block where
+  /-- Temporal versions backed by the original physical Memory publishers. -/
   point : Table F
+  /-- Version reads for the packet length and aligned buffer words. -/
   probe : Table F
+  /-- Packet headers recovered from the authenticated length reads. -/
   packet : Table F
+  /-- Buffer spans connecting packet headers to the word cursor. -/
   spans : Table F
+  /-- Aligned word reads and their successive cursor positions. -/
   words : Table F
+  /-- Counted versions of unchanged words over a gap in ordered Memory. -/
   opening : Table F
+  /-- Aligned source-word membership table for the opening rows. -/
   fixed : Table F
 
 /-- The native order of the five existing observer roles. -/

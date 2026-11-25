@@ -19,7 +19,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 local notation "F" => ZMod p
 private abbrev Edge := ProvablePair Word Word
 
-private def packed {p : ℕ} [Fact p.Prime] (w : Var Word (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+private def packed {p : ℕ} (w : Var Word (ZMod p)) : Witgen.U64Expr (ZMod p) :=
   w[0].val + w[1].val * 65536 + w[2].val * 4294967296 + w[3].val * 281474976710656
 
 private def decoded {p : ℕ} (w : Word (ZMod p)) : UInt64 :=
@@ -47,7 +47,7 @@ private def terminalCount : CountedReceipt.CountHint F OrderedBoundary.TerminalI
   value _ hint := ((hint (countsName s!"sp1.native.{channelName}.terminal") 1)[0]?.getD default)[0]
   eval_eq _ _ := rfl
 
-private def providerProjection {Payload : TypeMap} [ProvableType Payload] :
+private def providerProjection {Payload : TypeMap} :
     Receipt.Projection F (OrderedMemoryProvider.RowInput Payload) Edge where
   gate row _ := row.2
   message row _ := (row.1.link.previous, row.1.link.current)

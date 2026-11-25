@@ -64,6 +64,7 @@ instance guardSupported (memory : ByteMemory) : Guarded.Supported (circuit (p :=
 /-- The physical activity bit guards the counted version as well as both of its source reads. -/
 abbrev RowInput := ProvablePair Inputs field
 
+/-- Gate both reads and the counted version publication with the physical row activity bit. -/
 def guarded (memory : ByteMemory) : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Guarded.circuit (circuit memory) (guardSupported memory)
 

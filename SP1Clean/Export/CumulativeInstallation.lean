@@ -61,6 +61,7 @@ private theorem marked_names : (marked base slot).tables.map (·.circuit.name) =
 def extra {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : List (Component (ZMod p)) :=
   [additionComponent (names base),terminalComponent (names base) limits fits]
 
+/-- Mark the original dispatcher and append the shared addition and fixed terminal components. -/
 def assembly {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : Ensemble (ZMod p) P :=
   let old := marked base slot
   { old with
