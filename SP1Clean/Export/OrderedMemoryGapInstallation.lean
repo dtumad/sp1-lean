@@ -21,7 +21,8 @@ private abbrev sources (s : MemorySnapshot) := sourceIds.map (OrderedMemoryGapPr
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] NativeShard.assembly
 
-private theorem new_channels (s : MemorySnapshot) (id : TableId) {ch : RawChannel F}
+/-- Widening a Memory source adds just the rank-pair channel to that source's original channels. -/
+theorem provider_channels (s : MemorySnapshot) (id : TableId) {ch : RawChannel F}
     (used : ch ∈ (OrderedMemoryGapProviders.component s id).circuit.channels) :
     ch ∈ (viewFor s id).component.circuit.channels ∨ ch = gap := by
   change ch ∈ (viewFor s id).component.circuit.channelsWithGuarantees ++ ((viewFor s id).component.circuit.channelsWithRequirements ++ [gap]) at used
@@ -46,7 +47,7 @@ def assembly : Ensemble F SP1PublicIO :=
       intro c hc ch used
       rcases List.mem_append.mp hc with head | tail
       · obtain ⟨id,hi,rfl⟩ := List.mem_map.mp head
-        rcases new_channels s id used with prior | rfl
+        rcases provider_channels s id used with prior | rfl
         · have h : (viewFor (p := SP1Prime) s id).component ∈ old.tables.take 3 := by
             rw [original_prefix]; exact List.mem_map_of_mem hi
           exact List.mem_cons_of_mem _ (old.tables_channels _ (List.mem_of_mem_take h) prior)

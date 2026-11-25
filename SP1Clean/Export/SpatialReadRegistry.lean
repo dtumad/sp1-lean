@@ -58,6 +58,14 @@ private theorem wordChannelFresh : wordName ∉ (NativeShard.assembly ctx).chann
   exact ⟨⟨⟨⟨by decide,by decide,original⟩,verifier_name _ _⟩,verifier_name _ _⟩,verifier_name _ _⟩
 
 
+/-- The aligned-word snapshot channel is genuinely fresh in the ordered shard. -/
+theorem word_channel_absent : (source ctx).channel.toRaw ∉ (OrderedGaps.assembly ctx).channels := by
+  intro listed
+  have name := List.mem_map_of_mem (f := RawChannel.name) listed
+  change (source ctx).name ∈ (OrderedMemoryGap.channel (p := SP1Prime)).name :: (NativeShard.assembly ctx).channels.map RawChannel.name at name
+  rw [source_name,List.mem_cons] at name
+  exact name.elim (by decide : wordName ≠ (OrderedMemoryGap.channel (p := SP1Prime)).name) (wordChannelFresh ctx)
+
 private theorem names_unchanged :
     (OrderedGaps.assembly ctx).tables.map (·.circuit.name) = (NativeShard.assembly ctx).tables.map (·.circuit.name) := by
   change ((_ ++ (NativeShard.assembly ctx).tables.drop 3).map (·.circuit.name)) = _
