@@ -16,7 +16,8 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact (2 ^ 25 < p)] in
-private theorem register_key {r : Terminal (ZMod p)} (valid : r.Valid) (tag : r.ram = false) : r.key < 32 := by
+/-- An actual register terminal has one of the 32 register keys. -/
+theorem Terminal.Valid.register_key {r : Terminal (ZMod p)} (valid : r.Valid) (tag : r.ram = false) : r.key < 32 := by
   have d := valid.2.2.2
   rw [tag] at d
   change FinalRegisterProvider.Domain r.record at d
@@ -24,7 +25,8 @@ private theorem register_key {r : Terminal (ZMod p)} (valid : r.Valid) (tag : r.
   simpa [MemoryBoundary.address, Word.toNat, d.2.1, d.2.2] using d.1
 
 omit [Fact (2 ^ 25 < p)] in
-private theorem ram_key {r : Terminal (ZMod p)} (valid : r.Valid) (tag : r.ram = true) :
+/-- An actual RAM terminal carries an aligned key in the guest address window. -/
+theorem Terminal.Valid.ram_key {r : Terminal (ZMod p)} (valid : r.Valid) (tag : r.ram = true) :
     2 ^ 16 ≤ r.key ∧ r.key < 2 ^ 48 ∧ r.key % 8 = 0 := by
   have d := valid.2.2.2
   rw [tag] at d
@@ -51,13 +53,13 @@ theorem initialInput_valid (snapshot : MemorySnapshot) (ram : Bool) (previous : 
     | false => (source snapshot false).circuit.ProverAssumptions (initialInput snapshot false previous r, 1) data hint
     | true => (source snapshot true).circuit.ProverAssumptions (initialInput snapshot true previous r, 1) data hint := by
   cases ram
-  · have small := register_key valid tag
+  · have small := valid.register_key tag
     have key : (BitVec.ofNat 5 r.key).toNat = r.key := Nat.mod_eq_of_lt small
     have ready := OrderedSnapshotProvider.populateRegister_assumptions (p := p) SnapshotMemoryEnsemble.channelName snapshot
       (BitVec.ofNat 5 r.key) previous (by rw [key]; exact ordered) data hint
     rw [key] at ready
     exact ready
-  · have ⟨lower, upper, aligned⟩ := ram_key valid tag
+  · have ⟨lower, upper, aligned⟩ := valid.ram_key tag
     apply OrderedSnapshotProvider.populateRam?_sound SnapshotMemoryEnsemble.channelName snapshot previous r.key _ _ data hint
     simp [OrderedSnapshotProvider.populateRam?, ordered, SnapshotRamProvider.populate?, aligned,
       InitialMemoryRead.populate?, initialInput, OrderedMemoryProvider.populate]
