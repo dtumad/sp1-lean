@@ -185,6 +185,7 @@ import SP1Clean.Proofs.Completeness.WriteQuietOpeningTable
 import SP1Clean.Proofs.Completeness.WriteQuietRows
 import SP1Clean.Proofs.Completeness.WriteQuietBatch
 import SP1Clean.Proofs.Completeness.WriteQuietLedgers
+import SP1Clean.Proofs.Completeness.WriteQuietByteCost
 import SP1Clean.Proofs.Completeness.WriteQuietProbes
 import SP1Clean.Proofs.Completeness.WriteQuietProbeBatch
 import SP1Clean.Proofs.Completeness.WriteQuietPacketReads
@@ -233,6 +234,7 @@ import SP1Clean.Proofs.Completeness.WritePacketInputs
 import SP1Clean.Proofs.Completeness.WritePacketTables
 import SP1Clean.Proofs.Completeness.WritePacketAssembly
 import SP1Clean.Export.WriteProbeCapacity
+import SP1Clean.Export.WriteQuietCapacity
 import SP1Clean.Proofs.Completeness.WriteSparseBoundaries
 import SP1Clean.Proofs.Completeness.WriteFinalSourceBounds
 import SP1Clean.Proofs.Completeness.WriteSparseFinalizers
