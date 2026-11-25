@@ -18,7 +18,7 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 private theorem range_bytes (r : Var QuietRange.Inputs (ZMod p)) (n : ℕ) :
-    ((QuietRange.main r).operations n).interactions.map (·.channel) = List.replicate 8 byteChannel.toRaw := by
+    ((QuietRange.main r).operations n).interactions.map (fun i => (i.channel,i.direction)) = List.replicate 8 (byteChannel.toRaw,.pull) := by
   have word (i : Var Word (ZMod p)) (off : ℕ) :
       ((WordRangeCheck.circuit.main i).operations off).interactions = [] :=
     WordRangeCheck.circuit.base.interactions_eq_nil_of_channels_eq_nil rfl i off
@@ -33,16 +33,35 @@ private theorem range_bytes (r : Var QuietRange.Inputs (ZMod p)) (n : ℕ) :
     List.map_cons,List.map_nil,List.nil_append,List.append_nil,List.ofFn_succ,List.ofFn_zero,circuit_norm]
   rfl
 
-/-- The exact private and Byte channel occurrences of a guarded physical opening row. -/
-theorem physical_channels (memory : ByteMemory) :
-    (component (p := p) memory).operations.interactions.map (·.channel) =
-      [(source memory).channel.toRaw,OrderedMemoryGap.channel.toRaw] ++ List.replicate 8 byteChannel.toRaw ++ [versionChannel.toRaw] := by
+/-- The fixed word, gap and eight Byte operations are reads. The closing version
+publication carries the count of word probes that use this opening. -/
+theorem physical_sites (memory : ByteMemory) :
+    (component (p := p) memory).operations.interactions.map (fun i => (i.channel,i.direction)) =
+      [((source memory).channel.toRaw,.pull),(OrderedMemoryGap.channel.toRaw,.pull)] ++
+        List.replicate 8 (byteChannel.toRaw,.pull) ++ [(versionChannel.toRaw,.push)] := by
   rw [Component.interactions_eq]
   change (((Guarded.main (circuit memory) (guardSupported memory) (varFromOffset RowInput 0)).operations (size RowInput)).interactions.map _) = _
   rw [Guarded.main_interactions,List.map_map]
-  change (((main memory _).operations _).interactions.map (·.channel)) = _
+  change (((main memory _).operations _).interactions.map (fun i => (i.channel,i.direction))) = _
   rw [main_interactions,List.map_append,List.map_append,range_bytes]
   rfl
+
+/-- The channel inventory of the complete guarded row, with repetitions in physical order. -/
+theorem physical_channels (memory : ByteMemory) :
+    (component (p := p) memory).operations.interactions.map (·.channel) =
+      [(source memory).channel.toRaw,OrderedMemoryGap.channel.toRaw] ++ List.replicate 8 byteChannel.toRaw ++ [versionChannel.toRaw] := by
+  simpa only [List.map_map,List.map_append,List.map_cons,List.map_nil,List.map_replicate,Function.comp_def] using
+    congrArg (List.map Prod.fst) (physical_sites (p := p) memory)
+
+/-- Each abstract Byte occurrence is a reader, including when the entire physical row is disabled. -/
+theorem byte_direction (memory : ByteMemory) (i : AbstractInteraction (ZMod p))
+    (member : i ∈ (component memory).operations.interactionsWith byteChannel.toRaw) : i.direction = .pull := by
+  have actual := List.mem_map_of_mem (f := fun a : AbstractInteraction (ZMod p) => (a.channel,a.direction)) (List.mem_of_mem_filter member)
+  rw [physical_sites,Operations.channel_eq_of_mem_interactionsWith member] at actual
+  have different : byteChannel.toRaw ≠ (versionChannel (p := p)).toRaw :=
+    fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq)
+  simp [different] at actual
+  exact actual.elim And.right (fun rest => rest.elim And.right id)
 
 /-- Count every Byte occurrence, including disabled rows, directly on the generated table. -/
 theorem byte_cost (memory : ByteMemory) (rows : List (Inputs (ZMod p))) (data : ProverData (ZMod p)) (height) :
@@ -77,8 +96,7 @@ theorem byte_fit_iff (memory : ByteMemory) (rows : List (Inputs (ZMod SP1Prime))
     rw [size,Nat.pow_lt_pow_iff_right (by decide)] at lt
     have floor : 2^28 ≤ 2^e := Nat.pow_le_pow_right (by decide) lt
     rw [size] at fits
-    change 2^e * 8 < 2130706433 at fits
-    omega
+    exact Nat.not_lt_of_ge ((by decide : SP1Prime ≤ 2^28 * 8).trans (Nat.mul_le_mul_right 8 floor)) fits
   · intro small
     exact (Nat.mul_le_mul_right 8 (WitnessGeneration.demandHeight_le_pow small)).trans_lt (by decide)
 

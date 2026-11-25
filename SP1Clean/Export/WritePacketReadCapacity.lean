@@ -61,17 +61,14 @@ theorem compiled {image : ProgramImage} {source target : ExecutionSnapshot} {eve
       WriteBuffer.wordTable_reads,← List.map_eq_flatMap,List.length_append,List.length_map,WriteProbe.physicalInputs_length,
       guardedRows_length,inputLen,packetsLen,batch,wordLen]
   · change probes ≤ 2^28 at q
-    change probes + calls + cells < 2130706433
-    omega
+    exact (Nat.add_le_add (Nat.add_le_add q hc) hcels).trans_lt (by decide)
   · simp only [packet,spans,calls,WritePacket.table_headers,WriteBuffer.spanTable_headers,← List.map_eq_flatMap,
       List.length_append,List.length_map,guardedRows_length,packetsLen]
-  · change calls + calls < 2130706433
-    omega
+  · exact (Nat.add_le_add hc hc).trans_lt (by decide)
   · simp only [spans,words,calls,cells,WriteBuffer.spanTable_cursors,WriteBuffer.wordTable_cursors,
       List.length_append,List.length_flatMap,WriteBuffer.spanCursors,WriteBuffer.wordCursors,List.length_cons,List.length_nil,
       List.map_const',List.sum_replicate,smul_eq_mul,guardedRows_length,List.length_map,packetsLen,batch,wordLen]
     omega
-  · change 2 * (calls + cells) < 2130706433
-    omega
+  · exact (Nat.mul_le_mul_left 2 (Nat.add_le_add hc hcels)).trans_lt (by decide)
 
 end SP1Clean.Export.WritePacketReadCapacity
