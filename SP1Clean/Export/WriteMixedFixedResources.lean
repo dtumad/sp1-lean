@@ -43,7 +43,8 @@ def position : Index → ℕ
 def indexAt (i : ℕ) : Option Index :=
   [.program,.initial false,.initial true,.permission false,.permission true,.hint false,.hint true,.check false,.check true,.final false,.final true].find? (fun id => position id == i)
 
-private theorem position_of_indexAt {i : ℕ} {id : Index} (found : indexAt i = some id) : position id = i :=
+/-- A selected fixed resource occupies precisely its registered physical slot. -/
+theorem position_of_indexAt {i : ℕ} {id : Index} (found : indexAt i = some id) : position id = i :=
   eq_of_beq (List.find?_some (p := fun it => position it == i) found)
 
 variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
@@ -99,6 +100,7 @@ theorem remaining_count :
   decide
 
 variable {image source target finish} {events : List ExecutionEvent}
+    (native : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
@@ -114,48 +116,49 @@ private theorem fixed_fits (source target : ExecutionSnapshot) (closing ram : Bo
   · exact members_fit _ ram
   · exact MixedTargetMemory.targetMembers_fit _ ram
 
+variable (keys : List ℕ)
+
 /-- The original checker or initializer supplying the actual signed reads for the fixed table. -/
 noncomputable def client (closing ram : Bool) : Table F :=
-  let keys := WriteBoundaryBuild.demandKeys events packets
-  if closing then MixedTargetMemory.fromExecution run.1 routed keys data hint ram else
+  if closing then MixedTargetMemory.fromExecution native routed keys data hint ram else
     let stream := MixedMemoryHistory.stream image source events rows
     initialTable source.sail.memorySnapshot ram (terminals source.sail.memorySnapshot stream keys data hint) data
-      (terminal_count_fit ram _ _ _ (MixedMemoryHistory.canonical run.1 routed) data hint)
+      (terminal_count_fit ram _ _ _ (MixedMemoryHistory.canonical native routed) data hint)
 
 private theorem readers (closing ram : Bool) :
     let t := fixed source target closing ram
-    let c := client run routed data hint packets closing ram
+    let c := client native routed data hint keys closing ram
     ∃ ids, t.readers? (c.interactionsWith t.channel.toRaw) = some ids ∧
       let provider := t.buildMembership (fixed_fits source target closing ram) (fun i => ((ReaderCounts.counts ids)[i] : F)) data
       provider.Constraints ∧ provider.Guarantees ∧ provider.length = t.height ∧
         LogUpBalanced (provider.interactionsWith t.channel.toRaw ++ c.interactionsWith t.channel.toRaw) := by
   cases closing
-  · exact initial_memberships source.sail.memorySnapshot _ (WriteBoundaryBuild.demandKeys events packets)
-      (MixedMemoryHistory.addresses_in_layout run.1 routed) data hint ram
-  · exact MixedTargetMemory.target_memberships run.1 routed (WriteBoundaryBuild.demandKeys events packets) data hint ram
+  · exact initial_memberships source.sail.memorySnapshot _ keys
+      (MixedMemoryHistory.addresses_in_layout native routed) data hint ram
+  · exact MixedTargetMemory.target_memberships native routed keys data hint ram
 
 private theorem funded_readers (closing ram : Bool) :
     let t := fixed source target closing ram
-    (t.readers? ((client run routed data hint packets closing ram).interactionsWith t.channel.toRaw)).isSome := by
-  obtain ⟨ids, found, _⟩ := readers run routed data hint packets closing ram
+    (t.readers? ((client native routed data hint keys closing ram).interactionsWith t.channel.toRaw)).isSome := by
+  obtain ⟨ids, found, _⟩ := readers native routed data hint keys closing ram
   exact Option.isSome_iff_exists.mpr ⟨ids, found⟩
 
 /-- Allocate every physical membership count using the original source or target reader. -/
-private noncomputable def provider (closing ram : Bool) : Table F :=
+noncomputable def provider (closing ram : Bool) : Table F :=
   let t := fixed source target closing ram
-  let ledger := (client run routed data hint packets closing ram).interactionsWith t.channel.toRaw
-  let ids := (t.readers? ledger).get (funded_readers run routed data hint packets closing ram)
+  let ledger := (client native routed data hint keys closing ram).interactionsWith t.channel.toRaw
+  let ids := (t.readers? ledger).get (funded_readers native routed data hint keys closing ram)
   t.buildMembership (fixed_fits _ _ closing ram) (fun i => ((ReaderCounts.counts ids)[i] : F)) data
 
 /-- Every original snapshot provider is locally valid and funds its entire client ledger. -/
 theorem funded (closing ram : Bool) :
     let t := fixed source target closing ram
-    let physical := provider run routed data hint packets closing ram
+    let physical := provider native routed data hint keys closing ram
     physical.Constraints ∧ physical.Guarantees ∧ physical.length = t.height ∧
       LogUpBalanced (physical.interactionsWith t.channel.toRaw ++
-        (client run routed data hint packets closing ram).interactionsWith t.channel.toRaw) := by
-  obtain ⟨ids, selected, valid⟩ := readers run routed data hint packets closing ram
-  have chosen := Option.some_get (funded_readers run routed data hint packets closing ram)
+        (client native routed data hint keys closing ram).interactionsWith t.channel.toRaw) := by
+  obtain ⟨ids, selected, valid⟩ := readers native routed data hint keys closing ram
+  have chosen := Option.some_get (funded_readers native routed data hint keys closing ram)
   have eqIds := Option.some.inj (chosen.trans selected)
   simp only [provider, eqIds]
   exact valid
@@ -163,11 +166,11 @@ theorem funded (closing ram : Bool) :
 /-- Generate the fixed Program or private snapshot provider from this execution. -/
 noncomputable def table : Index → Table F
   | .program => MixedProgramFetches.table run.1 routed data
-  | .initial ram => provider run routed data hint packets false ram
+  | .initial ram => provider run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) false ram
   | .permission fixed => if fixed then MixedPermissionDemand.membershipTable run.1 routed data else MixedPermissionDemand.guardTable run.1 routed data
   | .hint word => if word then HintQueueReaders.fixedWords run.1 data else HintQueueReaders.fixedNodes run.1 data
-  | .check ram => client run routed data hint packets true ram
-  | .final ram => provider run routed data hint packets true ram
+  | .check ram => client run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) true ram
+  | .final ram => provider run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) true ram
 
 /-- Every selected table retains its exact original circuit and witness scheduler. -/
 theorem table_component (id : Index) : (table run routed data hint packets id).component = component image source target id := by
@@ -182,7 +185,7 @@ theorem table_valid (id : Index) :
     (table run routed data hint packets id).Constraints ∧ (table run routed data hint packets id).Guarantees := by
   cases id with
   | program => exact ⟨(MixedProgramFetches.funded run.1 routed data).1,(MixedProgramFetches.funded run.1 routed data).2.1⟩
-  | initial ram => exact ⟨(funded run routed data hint packets false ram).1,(funded run routed data hint packets false ram).2.1⟩
+  | initial ram => exact ⟨(funded run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) false ram).1,(funded run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) false ram).2.1⟩
   | permission fixed =>
     cases fixed
     · exact MixedPermissionDemand.guard_valid run.1 routed data
@@ -195,7 +198,7 @@ theorem table_valid (id : Index) :
     · have good := HintQueueReaders.fixedWords_checked run.1 data
       exact ⟨good.constraints,good.guarantees⟩
   | check ram => exact MixedTargetMemory.fromExecution_valid run.1 routed _ data hint ram
-  | final ram => exact ⟨(funded run routed data hint packets true ram).1,(funded run routed data hint packets true ram).2.1⟩
+  | final ram => exact ⟨(funded run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) true ram).1,(funded run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) true ram).2.1⟩
 
 /-- Install each generated fixed table at its authenticated position in the supervisor. -/
 noncomputable def install (remaining : Remaining image source target finish) :
