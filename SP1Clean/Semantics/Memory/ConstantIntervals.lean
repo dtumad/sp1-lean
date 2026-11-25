@@ -33,6 +33,10 @@ def Contains (interval : MemoryInterval α) (address : ℕ) : Prop :=
 instance (interval : MemoryInterval α) (address : ℕ) : Decidable (interval.Contains address) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
+/-- Select all nonempty intersections in physical order from a prepared row inventory. -/
+def intersectingRows (rows : List (MemoryInterval α)) (first stop : ℕ) : List (MemoryInterval α) :=
+  rows.filter fun r => decide (max first r.lower < min stop r.upper)
+
 end MemoryInterval
 
 /-- The finite addresses at which a bounded read function changes from its preceding value. -/
@@ -209,11 +213,11 @@ theorem covers (cuts : ChangePoints read limit) {q : ℕ} (inside : q < limit) :
 
 /-- The rows needed for a half-open query, in order, retaining the complete fixed payload of each row. -/
 def intersecting (cuts : ChangePoints read limit) (first stop : ℕ) : List (MemoryInterval α) :=
-  cuts.rows.filter fun r => decide (max first r.lower < min stop r.upper)
+  intersectingRows cuts.rows first stop
 
 @[simp] theorem mem_intersecting (cuts : ChangePoints read limit) (first stop : ℕ) (r : MemoryInterval α) :
     r ∈ cuts.intersecting first stop ↔ r ∈ cuts.rows ∧ max first r.lower < min stop r.upper := by
-  simp [intersecting]
+  simp [intersecting,intersectingRows]
 
 /-- An empty or reversed query demands no fixed rows. -/
 theorem intersecting_empty (cuts : ChangePoints read limit) {first stop : ℕ} (empty : stop ≤ first) :
@@ -248,7 +252,7 @@ theorem intersecting_length (cuts : ChangePoints read limit) {first stop : ℕ} 
     (inside : stop ≤ limit) : (cuts.intersecting first stop).length =
       (cuts.points.filter (fun i => first < i ∧ i < stop)).card + 1 := by
   have num := intersect_count read limit 0 first stop _ cuts.ordered cuts.bounded nonempty inside
-  rw [intersecting, ← List.countP_eq_length_filter]
+  rw [intersecting, intersectingRows, ← List.countP_eq_length_filter]
   rw [rows, num, ite_eq_left (by omega : 0 < stop)]
   congr 1
   rw [List.countP_eq_length_filter]

@@ -79,7 +79,7 @@ theorem compiledInput_valid (snapshot : MemorySnapshot) (stream : List MemoryHis
   obtain ⟨fixed,member,single,sourceLo,sourceHi⟩ := QuietWordIntervals.opening_source _ _ _ _ used
   rw [single,List.mem_singleton] at selected
   subst fixed
-  obtain ⟨aligned,bufferLo,nonempty,stop,_,_⟩ := QuietWordIntervals.opening_geometry _ _ _ _ used
+  obtain ⟨aligned,bufferLo,nonempty,_,stop,_,_⟩ := QuietWordIntervals.opening_geometry _ _ _ _ used
   have ⟨originalLo,originalHi,_⟩ := (snapshot.memory.wordPartition (2^45)).bounds member
   let edge := SparseBoundary.gapAt keys (SparseBoundary.gapPosition keys s.address).position
   have bounds : ∀ k ∈ keys, k < 2^48 := by
