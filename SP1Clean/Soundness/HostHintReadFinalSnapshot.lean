@@ -67,8 +67,8 @@ theorem GroundingCarrier.memory_of_checkFinal (valid : image.Valid)
       targetMemory.read loc at values
     rw [carrier.final_memory valid constraints balanced target replay loc bound, ← values]
     cases LocalCore.memoryFinalFrontier (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) loc <;> rfl
-  have realizes := targetMemory.realizes_of_observations target.sail observed
-  exact ⟨realizes, targetMemory.memory_eq_of_realizes target.sail realizes
+  have realizes := MemorySnapshotRealization.realizes_of_observations targetMemory target.sail observed
+  exact ⟨realizes, MemorySnapshotRealization.memory_eq_of_realizes targetMemory target.sail realizes
     (carrier.final_memory_domain valid constraints balanced replay)⟩
 
 /-- The finite comparison accepts exactly the complete Memory observations of this execution.

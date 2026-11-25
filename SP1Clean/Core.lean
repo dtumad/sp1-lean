@@ -74,6 +74,7 @@ import SP1Clean.Proofs.Operations.WriteAllocation
 import SP1Clean.Proofs.Operations.WriteAllocationWords
 import SP1Clean.Proofs.Operations.WriteGroup
 import SP1Clean.Semantics.Host.WriteStreamBlocks
+import SP1Clean.Semantics.Host.HookReplyReplay
 import SP1Clean.Semantics.Host.WriteStreamMetadata
 import SP1Clean.FormalModel.Contracts.WritePlacement
 import SP1Clean.Native.Operations.AddressSum

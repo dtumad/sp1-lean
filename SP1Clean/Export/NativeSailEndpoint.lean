@@ -41,8 +41,8 @@ theorem NativeRealizedExecution.target_sail {valid : image.Valid} {c : Grounding
   have boundary := native_sail_boundary w fit raw
   have dynamic := native_sail_dynamic w checked fit raw c
   have cpu := execution.path.replay
-  have realized := target.sail.memorySnapshot.realizes_of_observations last.sail (execution.target_words replay checked fit raw)
-  have memory := target.sail.memorySnapshot.memory_eq_of_realizes last.sail realized (by
+  have realized := MemorySnapshotRealization.realizes_of_observations target.sail.memorySnapshot last.sail (execution.target_words replay checked fit raw)
+  have memory := MemorySnapshotRealization.memory_eq_of_realizes target.sail.memorySnapshot last.sail realized (by
     intro address high
     rw [c.memory_outside valid steps cpu address high]
     exact (source.sail.memory.toSailMemory_get? (2 ^ 48) address).trans (ite_eq_right (by omega)))

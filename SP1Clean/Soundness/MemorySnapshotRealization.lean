@@ -4,8 +4,8 @@ import SP1Clean.Semantics.Memory.SailMemory
 
 /-! # Reconstructing the complete Sail RAM map from aligned word observations -/
 
-namespace SP1Clean.Semantics.MemorySnapshot
-open SP1Clean.Soundness
+namespace SP1Clean.Soundness.MemorySnapshotRealization
+open SP1Clean.Semantics
 
 /-- Observing the right complete word at every bounded native location realizes the snapshot. -/
 theorem realizes_of_observations (snapshot : MemorySnapshot) (state : SailState)
@@ -40,4 +40,4 @@ theorem memory_eq_of_realizes (snapshot : MemorySnapshot) (state : SailState)
   next bound => exact realizes.2 address bound
   next unbounded => exact outside address (by omega)
 
-end SP1Clean.Semantics.MemorySnapshot
+end SP1Clean.Soundness.MemorySnapshotRealization
