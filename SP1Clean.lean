@@ -232,6 +232,8 @@ import SP1Clean.Proofs.Completeness.WriteSparseFinalizers
 import SP1Clean.Proofs.Completeness.WriteSparseInitializers
 import SP1Clean.Proofs.Completeness.WriteSparseMemory
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapFunding
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapSources
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapTables
 import SP1Clean.Proofs.Completeness.WriteSparseOrder
 import SP1Clean.Proofs.Completeness.WriteAccessIntervals
 import SP1Clean.Proofs.Completeness.WriteOrdinaryTables

@@ -1,5 +1,6 @@
 import SP1Clean.Soundness.OrderedMemoryGapProviders
 import ToClean.Air.PayloadReadCounts
+import ToClean.Air.GuardedDemandTable
 
 /-! # Funding quiet openings at the physical Memory source
 
@@ -76,14 +77,16 @@ private theorem input_push (c : Component (ZMod p)) (row : Array (ZMod p)) (amou
   simp only [Component.rowInput,valueFromOffset_fromArray]
   rw [prefix_push _ _ (by rw [← bound, Component.width, GeneralFormalCircuit.size_eq]; omega : size c.Input ≤ row.size)]
 
-private def inputEdge (s : MemorySnapshot) (id : TableId) :
+/-- The rank payload decoded from the original typed input. -/
+def inputEdge (s : MemorySnapshot) (id : TableId) :
     (viewFor (p := p) s id).component.Input (ZMod p) → Word (ZMod p) × Word (ZMod p) :=
   match id with
   | .registers => fun i => (i.1.link.previous,i.1.link.current)
   | .ram => fun i => (i.1.link.previous,i.1.link.current)
   | .terminal => fun i => (i.previous, OrderedMemoryEnsemble.endKey)
 
-private def inputActivity (s : MemorySnapshot) (id : TableId) :
+/-- Original ordered-provider selector, or one for the fixed terminal. -/
+def inputActivity (s : MemorySnapshot) (id : TableId) :
     (viewFor (p := p) s id).component.Input (ZMod p) → ZMod p :=
   match id with
   | .registers => fun i => i.2
@@ -144,5 +147,31 @@ theorem fundedTable_ledger (s : MemorySnapshot) (id : TableId) (t : Table (ZMod 
       (v.edge (Environment.fromArray (row.push amount) t.data)) = _
   rw [edge,selector,below,Array.getElem?_push_size]
   rfl
+
+/-- The exact count ledger of a certified table built from the original typed inputs.
+No multiplicity depends on a prover-selected reconstruction of the source rows. -/
+theorem fundedInputs (s : MemorySnapshot) (id : TableId)
+    (inputs : List ((viewFor (p := p) s id).component.Input (ZMod p))) (data : ProverData (ZMod p))
+    (bound : inputs.length ≤ UInt64.size) (demand : ∀ rs, (viewFor (p := p) s id).component.FixedRowsMatch rs)
+    (reads : Edges p) :
+    let old := Table.ofInputs (viewFor (p := p) s id).component inputs data bound demand
+    (fundedTable s id old rfl reads).interactionsWith OrderedMemoryGap.channel.toRaw =
+      inputs.map (fun i => OrderedMemoryGap.channel.emittedValue
+        (inputActivity s id i * (count reads (inputEdge s id i) : ZMod p)) (inputEdge s id i)) := by
+  intro old
+  refine (fundedTable_ledger s id old rfl reads).trans ?_
+  let c := (viewFor (p := p) s id).component
+  let publish := fun i : c.Input (ZMod p) => OrderedMemoryGap.channel.emittedValue
+    (inputActivity s id i * (count reads (inputEdge s id i) : ZMod p)) (inputEdge s id i)
+  have decoded : old.table.map (fun r => c.rowInput (old.environment r)) = inputs :=
+    Table.build_inputs c inputs (c.inputData inputs data) (.empty _) bound (demand _) _ _
+  calc
+    _ = (old.table.map (fun r => c.rowInput (old.environment r))).map publish := by
+      rw [List.map_map]
+      apply List.map_congr_left
+      intro r _
+      simp only [edge_input,activity_input]
+      rfl
+    _ = _ := congrArg (List.map publish) decoded
 
 end SP1Clean.Soundness.OrderedMemoryGapProviders

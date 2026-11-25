@@ -1,0 +1,88 @@
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapSources
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapFunding
+import ToClean.Air.GuardedLedger
+
+/-! # Exact gap weights of the three canonical source tables
+
+The previous and current words come from the same typed inputs as the original Memory
+walk. Padding and every unread edge stay in the physical tables. Their zero contributions
+drop out only when computing the signed total at an individual message.
+-/
+
+namespace SP1Clean.WriteProbe.SparseBoundary
+
+open Circuit Air.Flat Semantics Soundness OrderedMemoryGapProviders
+
+variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
+local instance : Fact (2^17 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
+
+private abbrev gap (p : ℕ) := OrderedMemoryGap.channel (p := p)
+private abbrev Edge (p : ℕ) := Word (ZMod p) × Word (ZMod p)
+
+private def sourceId : Bool → SnapshotMemoryEnsemble.TableId
+  | false => .registers
+  | true => .ram
+
+/-- Widen the canonical register or RAM initializer, preserving every scheduled row. -/
+def fundedInitial (s : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p))
+    (fit : WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
+    (reads : List (Edge p)) : Table (ZMod p) :=
+  fundedTable s (sourceId ram) (initialTable s ram rows data fit) (by cases ram <;> rfl) reads
+
+/-- Widen the canonical one-row terminal, including for an empty inventory. -/
+def fundedTerminal (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (reads : List (Edge p)) : Table (ZMod p) :=
+  fundedTable s .terminal (terminalTable SnapshotMemoryEnsemble.channelName (by decide) rows data) rfl reads
+
+private def fromInput {Payload : TypeMap} (i : OrderedMemoryProvider.Inputs Payload (ZMod p)) :
+    Edge p := (i.link.previous,i.link.current)
+
+private theorem initial_ledger (s : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (fit) (reads : List (Edge p)) :
+    (fundedInitial s ram rows data fit reads).interactionsWith (gap p).toRaw =
+      (WitnessGeneration.guardedRows (F := ZMod p) (orderedInputs ram (initialInput s ram) 0 rows)).map
+        (fun r => (gap p).emittedValue (r.2 * (count reads (fromInput r.1) : ZMod p)) (fromInput r.1)) := by
+  cases ram with
+  | false => exact fundedInputs s .registers _ data _ (fun _ => trivial) reads
+  | true => exact fundedInputs s .ram _ data _ (fun _ => trivial) reads
+
+private theorem map_inputs {I J T : Type} (ram : Bool) (f : I → J) (g : ℕ → Terminal T → I)
+    (prev : ℕ) (rows : List (Terminal T)) :
+    (orderedInputs ram g prev rows).map f = orderedInputs ram (fun prev r => f (g prev r)) prev rows := by
+  induction rows generalizing prev with
+  | nil => rfl
+  | cons r rs ih =>
+    simp only [orderedInputs]
+    split <;> simp only [List.map_cons,ih]
+
+/-- Actual source pushes reduce at each message to its counted active ordered edges. -/
+theorem fundedInitial_sum (s : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (fit) (reads : List (Edge p)) (msg : Array (ZMod p)) :
+    balanceOf ((fundedInitial s ram rows data fit reads).interactionsWith (gap p).toRaw) msg =
+      balanceOf (((orderedInputs ram (fun prev r => (prev,r.key+1)) 0 rows).map encodeGap).map
+        (fun e => (gap p).emittedValue (count reads e : ZMod p) e)) msg := by
+  rw [initial_ledger,WitnessGeneration.guarded_emit_sum (gap p) _ (fun i => (count reads (fromInput i) : ZMod p)) fromInput]
+  apply congrArg (balanceOf · msg)
+  rw [List.map_map,map_inputs,map_inputs]
+  cases ram <;> rfl
+
+omit [Fact (2^25 < p)] in
+private theorem cursor_end : cursor (p := p) (2^48+1) = OrderedMemoryEnsemble.endKey := by
+  norm_num [cursor,Target.bitVecToWord,OrderedMemoryEnsemble.endKey]
+
+/-- The single terminal emits the exact reader tally for the true closing gap. -/
+theorem fundedTerminal_ledger (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (reads : List (Edge p)) :
+    let e := encodeGap (p := p) (lastCursor 0 rows,2^48+1)
+    (fundedTerminal s rows data reads).interactionsWith (gap p).toRaw =
+      [(gap p).emittedValue (count reads e : ZMod p) e] := by
+  intro e
+  have h := fundedInputs s .terminal [OrderedBoundaryEnd.populate (cursor (lastCursor 0 rows)) OrderedMemoryEnsemble.endKey]
+    data (by change 1 ≤ UInt64.size; decide) (fun _ => trivial) reads
+  refine h.trans ?_
+  change [(gap p).emittedValue (1 * (count reads (cursor (lastCursor 0 rows),OrderedMemoryEnsemble.endKey) : ZMod p))
+    (cursor (lastCursor 0 rows),OrderedMemoryEnsemble.endKey)] = _
+  simp only [e,encodeGap,cursor_end,one_mul]
+
+end SP1Clean.WriteProbe.SparseBoundary

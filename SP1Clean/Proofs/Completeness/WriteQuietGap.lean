@@ -70,7 +70,8 @@ def HasEdge {F : Type} (start : ℕ) (rows : List (Terminal F)) (edge : ℕ × �
   (∃ ram, edge ∈ orderedInputs ram (fun previous r => (previous,r.key + 1)) start rows) ∨
     edge = (lastCursor start rows,2^48 + 1)
 
-private def rowEdges {F : Type} (previous : ℕ) : List (Terminal F) → List (ℕ × ℕ)
+/-- All consecutive rank pairs in their original cursor order, followed by the terminal. -/
+def rowEdges {F : Type} (previous : ℕ) : List (Terminal F) → List (ℕ × ℕ)
   | [] => [(previous,2^48 + 1)]
   | row :: rows => (previous,row.key + 1) :: rowEdges (row.key + 1) rows
 
