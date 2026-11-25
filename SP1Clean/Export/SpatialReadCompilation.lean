@@ -124,15 +124,6 @@ structure Block.Placed (b : Block) (w : EnsembleWitness (withEventCounter ctx)) 
   packet_cells : ((w.tables.map Table.table).drop 98).take 5 = b.previous.map Table.table
   opening_cells : ((w.tables.map Table.table).drop 118).take 2 = b.added.map Table.table
 
-private theorem position_lt (id : Source) : position id < 98 := by
-  cases id with
-  | ordinary chip => cases chip <;> decide
-  | host family => cases family with
-    | ecall => decide
-    | word last => cases last <;> decide
-  | refresh => decide
-  | finalizer ram => cases ram <;> decide
-
 private theorem slice_prefix {α : Type*} (xs tail : List α) (start width : ℕ) (inside : start + width ≤ xs.length) :
     ((xs ++ tail).drop start).take width = (xs.drop start).take width := by
   rw [List.drop_append_of_le_length (by omega),List.take_append_of_le_length (by rw [List.length_drop]; omega)]
@@ -153,7 +144,7 @@ private theorem place
   change full.tables.map Table.table = _ at arrays
   constructor
   · intro id
-    have small := position_lt id
+    have small : position id < 98 := (publisherIndex id).isLt
     rw [arrays,List.getElem?_append_left (by omega),install_original _ _ _ _ _ _ _ small,sourceCells]
   · rw [arrays,slice_prefix _ _ _ _ (by omega)]
     exact placed.1

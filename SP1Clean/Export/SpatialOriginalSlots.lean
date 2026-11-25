@@ -18,6 +18,19 @@ private abbrev finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.targe
 def originalTable (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) : Table F :=
   w.tables[i.val]'(by rw [← w.same_length,withCumulativeResources_count]; omega)
 
+private theorem publisher_position (id : WriteProbe.AccessInventory.Source) :
+    3 ≤ position id ∧ position id ≠ 6 ∧ position id < 98 := by
+  cases id with
+  | ordinary chip => cases chip <;> decide
+  | host family => cases family with
+    | ecall => decide
+    | word last => cases last <;> decide
+  | refresh => decide
+  | finalizer ram => cases ram <;> decide
+
+/-- Physical index of any of the 31 original Memory publishers, including ECALL and both HINT_READ transfers. -/
+def publisherIndex (id : WriteProbe.AccessInventory.Source) : Fin 98 := ⟨position id,(publisher_position id).2.2⟩
+
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   withEventCounter withCumulativeResources WriteSourceRegistry.base WriteSourceRegistry.withSources
 
@@ -56,6 +69,15 @@ theorem original_table_ledger (w : EnsembleWitness (withCumulativeResources ctx)
   apply Table.interactionsWith_eq_of_rows _ _ _ (Option.some.inj cells)
   apply same_operations (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)) registered _ ch keep
   exact (original_component_at ctx i afterBoundary rom).symm.trans who
+
+/-- Every unchanged channel sees the signed occurrences of the original publisher on these exact cells. -/
+theorem publisher_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (id : WriteProbe.AccessInventory.Source)
+    (generated : Table F) (registered : generated.component = WriteProbe.AccessInventory.original id)
+    (cells : (w.tables.map Table.table)[position id]? = some generated.table)
+    (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
+    (originalTable ctx w (publisherIndex id)).interactionsWith ch = generated.interactionsWith ch := by
+  apply original_table_ledger ctx w (publisherIndex id) (publisher_position id).1 (publisher_position id).2.1 _ _ cells ch keep
+  exact (WriteSourceRegistry.original_at ctx.image ctx.source ctx.target (finish ctx) id).trans (congrArg some registered.symm)
 
 /-- All original cells before the packet window survive replacement and event counting. -/
 theorem event_original_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block added : List (Table F))

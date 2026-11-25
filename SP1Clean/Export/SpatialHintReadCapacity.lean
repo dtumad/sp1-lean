@@ -14,15 +14,11 @@ private abbrev F := ZMod SP1Prime
 private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
-/-- Physical position of a continuing or final HINT_READ transfer in the original registry. -/
-def hintWordIndex (last : Bool) : Fin 98 :=
-  ⟨WriteSourceRegistry.position (.host (.word last)),by cases last <;> decide⟩
-
 /-- Exact original HINT_READ row arrays at the three physical indices, including all padding. -/
 structure HintReadRows (cells : List (List (Array F)))
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events) (data : ProverData F) : Prop where
   handler : cells[63]? = some (HintHandlers.readTable run data).table
-  transfer : ∀ last, cells[(hintWordIndex last).val]? = some (HintHandlers.transferTable run last data).table
+  transfer : ∀ last, cells[(publisherIndex (.host (.word last))).val]? = some (HintHandlers.transferTable run last data).table
 
 variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime))
@@ -69,14 +65,14 @@ theorem compiled_hint_read_rows (block added : List (Table F)) (roles extra) :
   · intro last
     let id := WriteProbe.AccessInventory.Source.host (.word last)
     have same := funded_source_arrays (ctx := ctx) execution bounds routed data hint packets prepared id
-    exact (retained (hintWordIndex last) (by cases last <;> decide) (by cases last <;> decide)).trans same
+    exact (retained (publisherIndex (.host (.word last))) (by cases last <;> decide) (by cases last <;> decide)).trans same
 
 /-- Appending cumulative resources retains all three exact arrays on the final witness. -/
 theorem HintReadRows.cumulative {w : EnsembleWitness (withEventCounter ctx)} {run data}
     (h : HintReadRows (ctx := ctx) (events := events) (w.tables.map Table.table) run data) :
     let full := CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) w ctx.limits.readBytes
     HintReadRows (ctx := ctx) (events := events) (full.tables.map Table.table) run data :=
-  ⟨(cumulative_original_cells ctx w 63).trans h.handler,fun last => (cumulative_original_cells ctx w (hintWordIndex last)).trans (h.transfer last)⟩
+  ⟨(cumulative_original_cells ctx w 63).trans h.handler,fun last => (cumulative_original_cells ctx w (publisherIndex (.host (.word last)))).trans (h.transfer last)⟩
 
 /-- Physical HINT_READ heights are the three separately rounded semantic demands. This
 accessor applies before and after the cumulative installation. -/
@@ -84,7 +80,7 @@ theorem HintReadRows.heights {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness
     (h : HintReadRows (ctx := ctx) (events := events) (w.tables.map Table.table) run data) :
     let lengths := events.filterMap HintReadDemand.length?
     w.heights[63]? = some (WitnessGeneration.demandHeight lengths.length) ∧ ∀ last,
-      w.heights[(hintWordIndex last).val]? = some (WitnessGeneration.demandHeight
+      w.heights[(publisherIndex (.host (.word last))).val]? = some (WitnessGeneration.demandHeight
         (if last then lengths.length else HintReadDemand.continuing lengths)) := by
   intro lengths
   have height {i : ℕ} {t : Table F} (found : (w.tables.map Table.table)[i]? = some t.table) :
@@ -112,8 +108,8 @@ theorem HintReadRows.ledger {w : EnsembleWitness (withCumulativeResources ctx)} 
   let finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   have handler := original_table_ledger ctx w 63 (by decide) (by decide) (HintHandlers.readTable run data)
     (WriteMixedControlTables.registered_at ctx.image ctx.source ctx.target finish .hintRead) h.handler ch keep
-  have word (last : Bool) : (originalTable ctx w (hintWordIndex last)).interactionsWith ch = (HintHandlers.transferTable run last data).interactionsWith ch := by
-    apply original_table_ledger ctx w (hintWordIndex last) (by cases last <;> decide) (by cases last <;> decide) _ _ (h.transfer last) ch keep
+  have word (last : Bool) : (originalTable ctx w (publisherIndex (.host (.word last)))).interactionsWith ch = (HintHandlers.transferTable run last data).interactionsWith ch := by
+    apply original_table_ledger ctx w (publisherIndex (.host (.word last))) (by cases last <;> decide) (by cases last <;> decide) _ _ (h.transfer last) ch keep
     exact WriteSourceRegistry.original_at ctx.image ctx.source ctx.target finish (.host (.word last))
   simp only [hintReadTables,List.flatMap_cons,List.flatMap_nil,List.append_nil]
   exact congrArg₂ List.append handler (congrArg₂ List.append (word false) (word true))

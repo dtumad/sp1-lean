@@ -374,6 +374,8 @@ EXPECTED_ROOTS = {
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_shared_byte_reservation",
     "SP1Clean.Export.NativeShard.SpatialReads.CumulativeByteReservation.fits",
     "SP1Clean.Export.NativeShard.SpatialReads.CumulativeByteReservation.with_hint_reads",
+    "SP1Clean.Export.NativeShard.SpatialReads.Block.Placed.instruction_ledger",
+    "SP1Clean.Export.NativeShard.SpatialReads.Block.Placed.byte_reservation",
     "SP1Clean.Export.NativeShard.SpatialReads.HintReadRows.ledger",
     "SP1Clean.Export.NativeShard.SpatialReads.HintReadRows.byte_reservation",
     "SP1Clean.WriteEffects.decoder_constraints_of_inactive",
