@@ -1,3 +1,4 @@
+import SP1Clean.Export.WriteObservationHandoff
 import SP1Clean.Export.WriteMixedHostData
 import SP1Clean.Soundness.HostHintReadBanks
 import SP1Clean.Soundness.HostObservedProducers
@@ -20,22 +21,6 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : Ho
 
 private abbrev boundary (w : EnsembleWitness (base image source target finish)) :=
   HostFinalMemory.baseWitness (HostObserved.baseWitness w)
-
-private theorem boundary_ledger (w : EnsembleWitness (base image source target finish)) (d : Bool) :
-    (boundary w).interactionsWith (HostCommitChip.stateChannel d).toRaw = w.interactionsWith (HostCommitChip.stateChannel d).toRaw := by
-  let ch := (HostCommitChip.stateChannel (p := SP1Prime) d).toRaw
-  have reg : ch ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
-      HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot) := by
-    cases d <;> simp [ch, HostLocalCore.registry, HostFinalMemory.sourceChannels]
-  have eqn := HostFinalMemory.baseWitness_silent_interactions (HostObserved.baseWitness w) ch
-    (List.mem_append_left _ (List.mem_append_left _ reg))
-    (by apply ne_of_apply_ne RawChannel.name; cases d <;> decide)
-    (by apply ne_of_apply_ne RawChannel.name; cases d <;> decide)
-    (by apply ne_of_apply_ne RawChannel.name; cases d <;> decide)
-  exact eqn.trans (HostObserved.baseWitness_interactions w ch
-    (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ reg)))
-    (by apply ne_of_apply_ne RawChannel.name; cases d <;> decide)
-    (by apply ne_of_apply_ne RawChannel.name; cases d <;> decide))
 
 private theorem bank_silent (d : Bool) (suffix : List (Table F))
     (physical : suffix.map Table.component = WriteObservationAssembly.tables source target) :
@@ -64,9 +49,10 @@ theorem installed_bank_balances (suffix : List (Table F)) (physical : suffix.map
   intro w full
   let ch := (HostCommitChip.stateChannel (p := SP1Prime) d).toRaw
   change LogUpBalanced ((WriteObservationAssembly.build w suffix physical).interactionsWith ch)
+  have baseLedger : (boundary w).interactionsWith ch = w.interactionsWith ch := WriteObservationAssembly.bank_boundary_ledger w d
   rw [WriteObservationAssembly.build_ledger,
     show suffix.flatMap (·.interactionsWith ch) = [] from bank_silent d suffix physical, List.append_nil,
-    installSources_ledger w _ (by apply ne_of_apply_ne RawChannel.name; cases d <;> decide), ← boundary_ledger w d]
+    installSources_ledger w _ (by apply ne_of_apply_ne RawChannel.name; cases d <;> decide), ← baseLedger]
   have ledger := HostHintReadBanks.interactions (extra := FinalMemoryChecks.checkTables target.sail.memorySnapshot)
     (sourceNames := HostFinalMemory.source_unique_names image source target.sail.memorySnapshot) d (boundary w)
   have arrays := (HostFinalMemory.baseWitness_rows (HostObserved.baseWitness w)).trans (HostObserved.baseWitness_rows w)

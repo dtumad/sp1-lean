@@ -169,8 +169,7 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
 
 private theorem controls_interactions
     (witness : EnsembleWitness (ensemble image source HostCallReceivers.available resources channels names channelNames tableChannels))
-    (interface : ExtensionInterface HostCallReceivers.available resources)
-    (constraints : witness.Constraints) (balanced : witness.BalancedChannel byteChannel.toRaw) :
+    (constraints : witness.Constraints) (bytes : ∀ t ∈ witness.tables, t.ChannelGuarantees byteChannel.toRaw) :
     (controlTables witness).flatMap (·.interactionsWith HostExitBoundary.channel.toRaw) =
       ((ReceiverView.messages ((HostCallReceivers.available (p := p)).take 18)
         (controlTables witness)).filterMap receipt?).map HostExitBoundary.channel.pushedValue := by
@@ -181,7 +180,7 @@ private theorem controls_interactions
   exact receiver_values _ _ aligned receipt? (fun receiver member => control_values receiver member)
     (fun receiver member => inactive_control_silent receiver member)
     (fun table present => constraints table (controlTables_mem witness table present))
-    (fun table present => byte_guarantees witness interface constraints balanced table
+    (fun table present => bytes table
       (controlTables_mem witness table present))
 
 omit [Fact (2 ^ 25 < p)] in
@@ -280,7 +279,9 @@ private theorem wrapper_exit_silent :
 /-- Only checked HALT calls produce terminal receipts; the verifier supplies one possibly disabled pull. -/
 theorem interactions
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) :
+    (constraints : witness.Constraints)
+    (bytes : ∀ t ∈ (HostHintQueueBoundary.projected witness).tables, t.ChannelGuarantees byteChannel.toRaw)
+    (specs : ∀ t ∈ queueTables (HostHintQueueBoundary.projected witness), t.Spec) :
     (witness.interactionsWith HostExitBoundary.channel.toRaw).Perm
       ((((HostLocalHandoff.calls (HostHintQueueBoundary.projected witness)).filterMap receipt?).map
         HostExitBoundary.channel.pushedValue) ++
@@ -300,12 +301,9 @@ theorem interactions
       witness.tables.drop 63 := HostHintQueueBoundary.projected_drop witness 63 (by decide)
   rw [tail, auxiliary_controls] at split
   have checks := HostHintQueueBoundary.projected_constraints witness constraints
-  have records := HostHintQueueBoundary.record_channels witness balanced
-  have interface := GroundingResources.sourceInterface (p := p) source.host.io.hints extra
-  have controls := controls_interactions (HostHintQueueBoundary.projected witness) interface checks records.byte
+  have controls := controls_interactions (HostHintQueueBoundary.projected witness) checks bytes
   rw [controls] at split
-  have selected := calls_receipts (HostHintQueueBoundary.projected witness)
-    (queue_specs _ interface _ (HostHintQueueBoundary.source_authentication witness constraints) checks records)
+  have selected := calls_receipts (HostHintQueueBoundary.projected witness) specs
   have ledger := HostHintQueueBoundary.interactions_split witness HostExitBoundary.channel.toRaw
     (List.mem_append_left _ (sourceRegistration.boundary (by simp)))
   rw [split, ClosedVerifier.interactionsWith, ClosedVerifier.operations, HostBoundary.closed_main,
@@ -335,16 +333,30 @@ private theorem balanced_receipts (produced : List (Word (ZMod p)))
   simpa only [List.filter_append, active, endpoint] using balanced.filter_nonzero
 
 /-- The actual HALT-call inventory is empty or the exact advertised terminal word. -/
+theorem receipts_of_channels
+    (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
+    (constraints : witness.Constraints)
+    (bytes : ∀ t ∈ (HostHintQueueBoundary.projected witness).tables, t.ChannelGuarantees byteChannel.toRaw)
+    (specs : ∀ t ∈ queueTables (HostHintQueueBoundary.projected witness), t.Spec)
+    (exitPaid : witness.BalancedChannel HostExitBoundary.channel.toRaw) :
+    ((HostLocalHandoff.calls (HostHintQueueBoundary.projected witness)).filterMap receipt?).Perm
+      (if source.host.exitCode = none then bankFinal.exitCode.toList.map HostExitBoundary.encode else []) := by
+  apply balanced_receipts
+  exact BalancedInteractions.of_perm exitPaid (interactions witness constraints bytes specs)
+
+/-- The original source-hint installation funds the HALT receipt through its own closed channels. -/
 theorem receipts
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) :
     ((HostLocalHandoff.calls (HostHintQueueBoundary.projected witness)).filterMap receipt?).Perm
       (if source.host.exitCode = none then bankFinal.exitCode.toList.map HostExitBoundary.encode else []) := by
-  apply balanced_receipts
-  apply BalancedInteractions.of_perm (balanced HostExitBoundary.channel.toRaw ?_
-    (HostHintQueueBoundary.visible_of_name _ (of_decide_eq_true rfl)))
-    (interactions witness constraints balanced)
-  exact List.mem_append_left _ (List.mem_append_left _ (sourceRegistration.boundary (by simp)))
+  have checks := HostHintQueueBoundary.projected_constraints witness constraints
+  have records := HostHintQueueBoundary.record_channels witness balanced
+  have interface := GroundingResources.sourceInterface (p := p) source.host.io.hints extra
+  exact receipts_of_channels witness constraints (byte_guarantees _ interface checks records.byte)
+    (queue_specs _ interface _ (HostHintQueueBoundary.source_authentication witness constraints) checks records)
+    (balanced _ (List.mem_append_left _ (List.mem_append_left _ (sourceRegistration.boundary (by simp))))
+      (HostHintQueueBoundary.visible_of_name _ (of_decide_eq_true rfl)))
 
 omit [GroundingResources extra] in
 /-- A stopped source's supplied endpoint must retain its exact optional exit code. -/

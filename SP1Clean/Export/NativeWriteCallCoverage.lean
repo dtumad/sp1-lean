@@ -49,6 +49,21 @@ theorem native_cpu_calls (w : EnsembleWitness (native image source target)) (che
   rw [packet_calls] at allCalls
   exact allCalls
 
+/-- Filtering away WRITE by its full code keeps exactly the original seven receivers,
+with their true multiplicities, even when the included WRITE packet table is nonempty. -/
+theorem native_nonwrite_projection {α : Type*} (w : EnsembleWitness (native image source target))
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (select : HostCallChip.Message F → Option α) (quiet : ∀ call, writeCall call = true → select call = none) :
+    ((HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data).filterMap select).Perm
+      ((HostLocalHandoff.calls (nativeHost w)).filterMap select) := by
+  have projected := (native_cpu_calls w checked fit raw).filterMap select
+  have empty : ((physicalPackets (observed w)).map WritePacket.Inputs.call).filterMap select = [] := by
+    apply List.filterMap_eq_nil_iff.mpr
+    intro call m
+    obtain ⟨row,_,rfl⟩ := List.mem_map.mp m
+    exact quiet _ (packet_is_write row)
+  simpa only [List.filterMap_append,empty,List.append_nil] using projected
+
 /-- Every non-WRITE original ECALL has a matching original guarded receiver even when
 the same segment contains dynamic WRITEs and physically padded packets. -/
 theorem native_nonwrite_call (w : EnsembleWitness (native image source target)) (checked : w.Constraints)

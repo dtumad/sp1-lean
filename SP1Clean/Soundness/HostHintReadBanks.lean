@@ -249,7 +249,9 @@ theorem interactions (deferred : Bool)
 The fold here contains the selected bank's calls; `HostBankCPUReplay` supplies CPU-order agreement. -/
 theorem ordered_history (deferred : Bool)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (constraints : witness.Constraints)
+    (bytes : ∀ t ∈ (HostHintQueueBoundary.projected witness).tables, t.ChannelGuarantees Channels.byteChannel.toRaw)
+    (funded : witness.BalancedChannel (HostCommitChip.stateChannel deferred).toRaw)
     (policy : HostPolicy) (characteristic : policy.characteristic = p) (context : HostReadContext) :
     ∃ path : List (Row (p := p)),
       path.Perm (TransitionView.readIndexedActiveRows indices (view deferred) (bankTables deferred witness)) ∧
@@ -259,18 +261,9 @@ theorem ordered_history (deferred : Bool)
       path.foldlM (execute deferred policy context) source.host =
         some ((HostCommitBoundary.final (HostCommitEnsemble.sourceValues (p := p) deferred bankFinal)).apply deferred source.host) := by
   have checked := HostHintQueueBoundary.projected_constraints witness constraints
-  have bytes := byte_guarantees (HostHintQueueBoundary.projected witness)
-    (GroundingResources.sourceInterface source.host.io.hints extra) (HostHintQueueBoundary.projected_constraints witness constraints)
-    (HostHintQueueBoundary.record_channels witness balanced).byte
   have physical (table : Table (ZMod p)) (member : table ∈ bankTables deferred witness) :
       table ∈ (HostHintQueueBoundary.projected witness).tables := bank_mem deferred witness table member
-  have member : (HostCommitChip.stateChannel deferred).toRaw ∈
-      (HostHintQueueBoundary.ensemble image source final bankFinal HostCallReceivers.available
-        (sourceResources source.host.io.hints ++ extra) channels
-        sourceNames sourceRegistration.unique sourceRegistration.tables sourceRegistration.boundary).channels := by
-    exact List.mem_append_left _ (List.mem_append_left _ (sourceRegistration.boundary (by cases deferred <;> simp)))
-  have bank := BalancedInteractions.of_perm (balanced _ member (HostHintQueueBoundary.visible_of_name _ (by
-    cases deferred <;> exact of_decide_eq_true rfl))) (interactions deferred witness)
+  have bank := BalancedInteractions.of_perm funded (interactions deferred witness)
   have history := HostCommitBank.ordered_history deferred (bankTables deferred witness)
     (HostCommitEnsemble.sourceValues deferred source.host) (HostCommitEnsemble.sourceValues deferred bankFinal)
     (tables_aligned deferred witness) (fun table member => checked table (physical table member))
@@ -280,6 +273,31 @@ theorem ordered_history (deferred : Bool)
 /-- The actual bank calls, in strict clock order, execute from the source bank to its committed
 final words. Only the administrative terminal is erased. `HostBankCPUReplay` connects this fold
 to the CPU tape; neither a call-order premise nor a local specification is supplied here. -/
+theorem ordered_calls_of_channels (deferred : Bool)
+    (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
+    (constraints : witness.Constraints)
+    (bytes : ∀ t ∈ (HostHintQueueBoundary.projected witness).tables, t.ChannelGuarantees Channels.byteChannel.toRaw)
+    (funded : witness.BalancedChannel (HostCommitChip.stateChannel deferred).toRaw)
+    (policy : HostPolicy) (characteristic : policy.characteristic = p) (context : HostReadContext) :
+    ∃ calls : List (HostCallChip.Message (ZMod p)),
+      calls.Perm ((TransitionView.readIndexedActiveRows indices (view deferred) (bankTables deferred witness)).filterMap call?) ∧
+      (calls.map fun call => Semantics.clkNat call.clk_high call.clk_low).Pairwise (· < ·) ∧
+      calls.foldlM (executeCall deferred policy context) source.host =
+        some ((HostCommitBoundary.final (HostCommitEnsemble.sourceValues (p := p) deferred bankFinal)).apply
+          deferred source.host) := by
+  obtain ⟨path, perm, walk, executed⟩ :=
+    ordered_history deferred witness constraints bytes funded policy characteristic context
+  have checked := HostHintQueueBoundary.projected_constraints witness constraints
+  have physical (table : Table (ZMod p)) (member : table ∈ bankTables deferred witness) :
+      table ∈ (HostHintQueueBoundary.projected witness).tables := bank_mem deferred witness table member
+  have specs := rows_spec_of_byte deferred (bankTables deferred witness)
+    (tables_aligned deferred witness) (fun table member => checked table (physical table member))
+    (fun table member => bytes table (physical table member))
+  refine ⟨path.filterMap call?, perm.filterMap call?,
+    calls_pairwise deferred walk (fun row member => specs row (perm.mem_iff.mp member)), ?_⟩
+  rw [fold_calls, executed]
+
+/-- Complete source-hint registry funding specializes the bank history to the original host assembly. -/
 theorem ordered_calls (deferred : Bool)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
@@ -290,20 +308,16 @@ theorem ordered_calls (deferred : Bool)
       calls.foldlM (executeCall deferred policy context) source.host =
         some ((HostCommitBoundary.final (HostCommitEnsemble.sourceValues (p := p) deferred bankFinal)).apply
           deferred source.host) := by
-  obtain ⟨path, perm, walk, executed⟩ :=
-    ordered_history deferred witness constraints balanced policy characteristic context
-  have checked := HostHintQueueBoundary.projected_constraints witness constraints
-  have bytes := byte_guarantees (HostHintQueueBoundary.projected witness)
-    (GroundingResources.sourceInterface source.host.io.hints extra) (HostHintQueueBoundary.projected_constraints witness constraints)
-    (HostHintQueueBoundary.record_channels witness balanced).byte
-  have physical (table : Table (ZMod p)) (member : table ∈ bankTables deferred witness) :
-      table ∈ (HostHintQueueBoundary.projected witness).tables := bank_mem deferred witness table member
-  have specs := rows_spec_of_byte deferred (bankTables deferred witness)
-    (tables_aligned deferred witness) (fun table member => checked table (physical table member))
-    (fun table member => bytes table (physical table member))
-  refine ⟨path.filterMap call?, perm.filterMap call?,
-    calls_pairwise deferred walk (fun row member => specs row (perm.mem_iff.mp member)), ?_⟩
-  rw [fold_calls, executed]
+  have member : (HostCommitChip.stateChannel deferred).toRaw ∈
+      (HostHintQueueBoundary.ensemble image source final bankFinal HostCallReceivers.available
+        (sourceResources source.host.io.hints ++ extra) channels
+        sourceNames sourceRegistration.unique sourceRegistration.tables sourceRegistration.boundary).channels := by
+    exact List.mem_append_left _ (List.mem_append_left _ (sourceRegistration.boundary (by cases deferred <;> simp)))
+  exact ordered_calls_of_channels deferred witness constraints
+    (byte_guarantees (HostHintQueueBoundary.projected witness) (GroundingResources.sourceInterface source.host.io.hints extra)
+      (HostHintQueueBoundary.projected_constraints witness constraints) (HostHintQueueBoundary.record_channels witness balanced).byte)
+    (balanced _ member (HostHintQueueBoundary.visible_of_name _ (by cases deferred <;> exact of_decide_eq_true rfl)))
+    policy characteristic context
 
 /-- An active slot row is a physical handler row of the witness. It satisfies its call
 specification and requests its slot's declaration with the call's own argument word. -/

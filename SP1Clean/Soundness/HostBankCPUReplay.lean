@@ -203,8 +203,7 @@ private theorem project_split {Message Row Label : Type*}
 
 private theorem control_calls (deferred : Bool)
     (witness : EnsembleWitness (ensemble image source HostCallReceivers.available resources channels names channelNames tableChannels))
-    (interface : ExtensionInterface HostCallReceivers.available resources)
-    (constraints : witness.Constraints) (bytes : witness.BalancedChannel Channels.byteChannel.toRaw) :
+    (constraints : witness.Constraints) (bytes : ∀ t ∈ witness.tables, t.ChannelGuarantees Channels.byteChannel.toRaw) :
     (ReceiverView.messages ((HostCallReceivers.available (p := p)).take 18) (controlTables witness)).filterMap
       (stamped deferred) =
       (ReceiverView.messages (List.ofFn fun slot => HostCallReceivers.commit deferred slot)
@@ -215,12 +214,11 @@ private theorem control_calls (deferred : Bool)
         List.map_cons, List.drop_succ_cons, List.drop_zero])
   exact control_projection deferred _ aligned
     (fun table member => constraints table (controlTables_mem witness table member))
-    (fun table member => byte_guarantees _ interface constraints bytes table (controlTables_mem witness table member))
+    (fun table member => bytes table (controlTables_mem witness table member))
 
 private theorem calls_projection_generic (deferred : Bool)
     (witness : EnsembleWitness (ensemble image source HostCallReceivers.available resources channels names channelNames tableChannels))
-    (interface : ExtensionInterface HostCallReceivers.available resources)
-    (constraints : witness.Constraints) (bytes : witness.BalancedChannel Channels.byteChannel.toRaw)
+    (constraints : witness.Constraints) (bytes : ∀ t ∈ witness.tables, t.ChannelGuarantees Channels.byteChannel.toRaw)
     (specs : ∀ table ∈ queueTables witness, table.Spec) :
     ((HostLocalHandoff.calls witness).filterMap (stamped deferred)).Perm
       ((ReceiverView.messages (List.ofFn fun slot => HostCallReceivers.commit deferred slot)
@@ -230,7 +228,7 @@ private theorem calls_projection_generic (deferred : Bool)
     exact queue_silent deferred row (HostQueueOrder.rows_spec _ (queueTables_aligned witness) specs row member)
       (TransitionView.mem_readIndexedActiveRows.mp member).2
   · simpa only [controlTables, control_slot_tables] using
-      control_calls deferred witness interface constraints bytes
+      control_calls deferred witness constraints bytes
 
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]
@@ -249,7 +247,7 @@ theorem calls_projection (deferred : Bool)
   have records := HostHintQueueBoundary.record_channels witness balanced
   have interface := GroundingResources.sourceInterface (p := p) source.host.io.hints extra
   rw [HostHintReadBanks.calls_eq_slot_tables]
-  have projected := calls_projection_generic deferred (HostHintQueueBoundary.projected witness) interface checks records.byte
+  have projected := calls_projection_generic deferred (HostHintQueueBoundary.projected witness) checks (byte_guarantees _ interface checks records.byte)
     (queue_specs _ interface _ (HostHintQueueBoundary.source_authentication witness constraints) checks records)
   simpa only [HostHintQueueBoundary.projected_data] using projected
 
@@ -314,27 +312,25 @@ private theorem ordered_projection (deferred : Bool) (data : ProverData (ZMod p)
 
 private theorem cpu_calls (deferred : Bool)
     (witness : EnsembleWitness (ensemble image source HostCallReceivers.available resources channels names channelNames tableChannels))
-    (interface : ExtensionInterface HostCallReceivers.available resources)
-    (constraints : witness.Constraints) (calls : witness.BalancedChannel HostCallChip.channel.toRaw)
-    (bytes : witness.BalancedChannel Channels.byteChannel.toRaw)
+    (constraints : witness.Constraints) (handoff : ((HostCallLedger.calls (HostLocalCore.hostCallTable witness) witness.data).filterMap (stamped deferred)).Perm
+      ((HostLocalHandoff.calls witness).filterMap (stamped deferred)))
+    (bytes : ∀ t ∈ witness.tables, t.ChannelGuarantees Channels.byteChannel.toRaw)
     (specs : ∀ table ∈ queueTables witness, table.Spec)
     {cpu : List (ExecutionRow p)}
     (exhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness witness))) :
     (cpu.filterMap (stampedCPU deferred witness.data)).Perm
       ((ReceiverView.messages (List.ofFn fun slot => HostCallReceivers.commit deferred slot)
         (((HostLocalHandoff.receiverTables witness).drop (if deferred then 11 else 3)).take 8)).map label) := by
-  have handoff := HostLocalHandoff.calls_perm_of_balancedChannel witness (resources_hostCall_silent interface)
-    constraints calls
   exact (exhaustive.filterMap (stampedCPU deferred witness.data)).trans
     ((List.Perm.of_eq (cpu_inventory deferred witness constraints)).trans
-      ((handoff.filterMap (stamped deferred)).trans
-        (calls_projection_generic deferred witness interface constraints bytes specs)))
+      (handoff.trans
+        (calls_projection_generic deferred witness constraints bytes specs)))
 
 private theorem cpu_ordered (deferred : Bool)
     (witness : EnsembleWitness (ensemble image source HostCallReceivers.available resources channels names channelNames tableChannels))
-    (interface : ExtensionInterface HostCallReceivers.available resources)
-    (constraints : witness.Constraints) (handoff : witness.BalancedChannel HostCallChip.channel.toRaw)
-    (bytes : witness.BalancedChannel Channels.byteChannel.toRaw)
+    (constraints : witness.Constraints) (handoff : ((HostCallLedger.calls (HostLocalCore.hostCallTable witness) witness.data).filterMap (stamped deferred)).Perm
+      ((HostLocalHandoff.calls witness).filterMap (stamped deferred)))
+    (bytes : ∀ t ∈ witness.tables, t.ChannelGuarantees Channels.byteChannel.toRaw)
     (ordering : LocalCore.OrderingChannels (HostLocalCore.localWitness witness))
     (specs : ∀ table ∈ queueTables witness, table.Spec)
     {cpu : List (ExecutionRow p)}
@@ -347,7 +343,7 @@ private theorem cpu_ordered (deferred : Bool)
         (((HostLocalHandoff.receiverTables witness).drop (if deferred then 11 else 3)).take 8)))
     (bankSorted : (calls.map fun call => clkNat call.clk_high call.clk_low).Pairwise (· < ·)) :
     cpu.filterMap (stampedCPU deferred witness.data) = calls.map label := by
-  have projected := cpu_calls deferred witness interface constraints handoff bytes specs exhaustive
+  have projected := cpu_calls deferred witness constraints handoff bytes specs exhaustive
   have edgeData : ExecutionRow.canonEdge (HostLocalCore.localWitness witness).data =
       ExecutionRow.canonEdge witness.data := funext fun row => row.canonEdge_setData _ _
   have publicInput : (HostLocalCore.localWitness witness).publicInput = witness.publicInput := rfl
@@ -358,8 +354,38 @@ private theorem cpu_ordered (deferred : Bool)
   exact ordered_projection deferred witness.data cpu calls (projected.trans (bankExhaustive.map label).symm)
     cpuSorted bankSorted
 
+omit [GroundingResources extra] in
 /-- Every ordered bank history is the same subsequence of the exhaustive CPU tape, including
 the argument values and incoming clocks of repeated updates. -/
+theorem cpu_projection_of_channels (deferred : Bool)
+    (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
+    (checked : witness.Constraints)
+    (bytes : ∀ t ∈ (HostHintQueueBoundary.projected witness).tables, t.ChannelGuarantees Channels.byteChannel.toRaw)
+    (ordering : LocalCore.OrderingChannels (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
+    (specs : ∀ t ∈ queueTables (HostHintQueueBoundary.projected witness), t.Spec)
+    (handoff : let host := HostHintQueueBoundary.projected witness
+      ((HostCallLedger.calls (HostLocalCore.hostCallTable host) host.data).filterMap (stamped deferred)).Perm
+        ((HostLocalHandoff.calls host).filterMap (stamped deferred)))
+    {cpu : List (ExecutionRow p)}
+    (exhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
+    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+      (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
+    {calls : List (HostCallChip.Message (ZMod p))}
+    (bankExhaustive : calls.Perm ((TransitionView.readIndexedActiveRows HostCommitBank.indices (HostCommitBank.view deferred)
+      (HostHintReadBanks.bankTables deferred witness)).filterMap HostCommitBank.call?))
+    (bankSorted : (calls.map fun call => clkNat call.clk_high call.clk_low).Pairwise (· < ·)) :
+    cpu.filterMap (stampedCPU deferred witness.data) = calls.map label := by
+  let retained := HostHintQueueBoundary.projected witness
+  have sameData : retained.data = witness.data := HostHintQueueBoundary.projected_data witness
+  have samePublic : retained.publicInput = witness.publicInput := HostHintQueueBoundary.projected_publicInput witness
+  rw [HostHintReadBanks.calls_eq_slot_tables deferred witness] at bankExhaustive
+  have ordered := by
+    exact cpu_ordered deferred retained (HostHintQueueBoundary.projected_constraints witness checked) handoff bytes ordering specs
+      (cpu := cpu) (calls := calls)
+  rw [sameData, samePublic] at ordered
+  exact ordered exhaustive walk bankExhaustive bankSorted
+
+/-- In the original source-hint assembly all bank projections follow from its closed HostCall handoff. -/
 theorem cpu_projection (deferred : Bool)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
@@ -373,25 +399,18 @@ theorem cpu_projection (deferred : Bool)
     (bankSorted : (calls.map fun call => clkNat call.clk_high call.clk_low).Pairwise (· < ·)) :
     cpu.filterMap (stampedCPU deferred witness.data) = calls.map label := by
   let retained := HostHintQueueBoundary.projected witness
-  have sameData : retained.data = witness.data := HostHintQueueBoundary.projected_data witness
-  have samePublic : retained.publicInput = witness.publicInput := HostHintQueueBoundary.projected_publicInput witness
   have checks := by
     exact HostHintQueueBoundary.projected_constraints witness constraints
   have records := by
     exact HostHintQueueBoundary.record_channels witness balanced
   have interface := by
     exact GroundingResources.sourceInterface (p := p) source.host.io.hints extra
-  have handoff := by
-    exact HostHintQueueBoundary.projected_hostCall_balancedChannel witness balanced
   have ordering := by
     exact HostHintQueueBoundary.projected_orderingChannels witness interface constraints balanced
-  rw [HostHintReadBanks.calls_eq_slot_tables deferred witness] at bankExhaustive
-  have ordered := by
-    exact cpu_ordered deferred retained interface checks handoff records.byte ordering
-      (queue_specs _ interface _ (HostHintQueueBoundary.source_authentication witness constraints) checks records)
-      (cpu := cpu) (calls := calls)
-  rw [sameData, samePublic] at ordered
-  exact ordered exhaustive walk bankExhaustive bankSorted
+  apply cpu_projection_of_channels deferred witness constraints (byte_guarantees _ interface checks records.byte) ordering
+    (queue_specs _ interface _ (HostHintQueueBoundary.source_authentication witness constraints) checks records) _ exhaustive walk bankExhaustive bankSorted
+  exact (HostLocalHandoff.calls_perm_of_balancedChannel retained (resources_hostCall_silent interface) checks
+    (HostHintQueueBoundary.projected_hostCall_balancedChannel witness balanced)).filterMap (stamped deferred)
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem executeCall_bank (deferred : Bool) (policy : HostPolicy) (context : HostReadContext)
@@ -424,6 +443,24 @@ private theorem final_bank (deferred : Bool) (host target : HostState) :
     HostCommitChip.State.apply, HostCommitChip.State.decode, HostState.bank,
     Vector.map_map, Function.comp_def, Target.toBitVec64_bitVecToWord]
 
+/-- A bank's chronological executed calls fix its value along the genuine mixed CPU replay. -/
+theorem bank_of_replay (deferred : Bool)
+    {cpu : List (ExecutionRow p)} (data : ProverData (ZMod p)) {calls : List (HostCallChip.Message (ZMod p))}
+    (projected : cpu.filterMap (stampedCPU deferred data) = calls.map label)
+    (policy : HostPolicy) (context : HostReadContext) (program : Target.GuestProgram)
+    (target : ExecutionState) (executed : calls.foldlM (HostCommitBank.executeCall deferred policy context) source.host =
+      some ((HostCommitBoundary.final (HostCommitEnsemble.sourceValues (p := p) deferred bankFinal)).apply deferred source.host))
+    (replay : replayEvents? policy program source.realize (cpu.map ExecutionRow.event) = some target) :
+    target.host.bank deferred = bankFinal.bank deferred := by
+  have erased := congrArg (List.map Prod.snd) projected
+  simp only [stampedCPU, List.map_filterMap, Option.map_map, Function.comp_def,
+    Option.map_id_fun', id_eq, List.map_map] at erased
+  have actual := replayEvents?_bank replay deferred
+  simp only [List.filterMap_map, Function.comp_def] at actual
+  rw [erased] at actual
+  exact actual.symm.trans ((fold_bank deferred policy context calls source.host _ executed).trans
+    (final_bank deferred source.host bankFinal))
+
 /-- The bank endpoints authenticated by the installed AIR equal the banks of its actual replay.
 The CPU walk and successful replay here are supplied internally by the execution capstone. -/
 theorem replay_bank (deferred : Bool)
@@ -440,13 +477,6 @@ theorem replay_bank (deferred : Bool)
   obtain ⟨calls, bankExhaustive, bankSorted, executed⟩ := HostHintReadBanks.ordered_calls deferred witness
     constraints balanced policy characteristic (.ofSail source.sail.realize)
   have projected := cpu_projection deferred witness constraints balanced exhaustive walk bankExhaustive bankSorted
-  have erased := congrArg (List.map Prod.snd) projected
-  simp only [stampedCPU, List.map_filterMap, Option.map_map, Function.comp_def,
-    Option.map_id_fun', id_eq, List.map_map] at erased
-  have actual := replayEvents?_bank replay deferred
-  simp only [List.filterMap_map, Function.comp_def] at actual
-  rw [erased] at actual
-  exact actual.symm.trans ((fold_bank deferred policy (.ofSail source.sail.realize) calls source.host _ executed).trans
-    (final_bank deferred source.host bankFinal))
+  exact bank_of_replay deferred witness.data projected policy (.ofSail source.sail.realize) program target executed replay
 
 end SP1Clean.Soundness.HostBankCPUReplay
