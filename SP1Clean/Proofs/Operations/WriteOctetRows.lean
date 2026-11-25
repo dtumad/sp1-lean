@@ -102,4 +102,23 @@ theorem decoder_valid_at (env : Environment F) (checked : (wordComponent (p := S
   refine ⟨result.1,fun on => ⟨WordRow.valid_of_bounded _ ((result.2 on).1),?_⟩⟩
   exact congrArg (fun bs => (⟨r.1.read.key,r.1.read.clock,bs⟩ : Octets F)) (result.2 on).2
 
+/-- At zero activity, every assignment to the keyed read and all 64 local bit cells satisfies
+the physical decoder constraints. -/
+theorem decoder_constraints_of_inactive (env : Environment F)
+    (inactive : (valueFromOffset (ProvablePair WordRow field) 0 env).2 = 0) :
+    (wordComponent (p := SP1Prime)).operations.ConstraintsHold env := by
+  let I := ProvablePair WordRow field
+  let input := varFromOffset I (F := F) 0
+  have off : env input.2 = 0 := by
+    rw [Guarded.eval_activity]
+    simpa only [input,eval_varFromOffset_valueFromOffset] using inactive
+  apply (Component.constraintsHold_iff _).mpr
+  apply Circuit.constraintsHold_toFlat_iff.mp
+  change ConstraintsHoldFlat env ((Guarded.main wordCircuit wordGuardSupported input).operations (size I)).toFlat
+  rw [Guarded.main_toFlat]
+  have lookupFree : FlatOperation.lookups ((wordCircuit.main input.1).operations (size I)).toFlat = [] := by
+    rw [← GeneralFormalCircuit.toSubcircuit_toFlat]
+    exact wordGuardSupported.noLookups _ _
+  exact ⟨by simp [Expression.eval,off],FlatOperation.constraints_guard_zero input.2 _ lookupFree env off⟩
+
 end SP1Clean.WriteEffects
