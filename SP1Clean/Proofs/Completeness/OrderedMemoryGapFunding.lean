@@ -1,4 +1,5 @@
 import SP1Clean.Soundness.OrderedMemoryGapProviders
+import SP1Clean.Soundness.SnapshotMemoryScope
 import ToClean.Air.PayloadReadCounts
 import ToClean.Air.GuardedDemandTable
 import ToClean.Air.BuiltRowSuffix
@@ -148,6 +149,37 @@ theorem fundedTable_ledger (s : MemorySnapshot) (id : TableId) (t : Table (ZMod 
       (v.edge (Environment.fromArray (row.push amount) t.data)) = _
   rw [edge,selector,below,Array.getElem?_push_size]
   rfl
+
+/-- Each original channel retains its literal evaluated ledger on the wider array.
+Clean's scope check covers every original message limb and multiplicity before the count cell. -/
+theorem fundedTable_preserves (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p))
+    (same : t.component = (viewFor (p := p) s id).component)
+    (reads : List (Word (ZMod p) × Word (ZMod p))) (ch : RawChannel (ZMod p))
+    (different : ch ≠ OrderedMemoryGap.channel.toRaw) :
+    (fundedTable s id t same reads).interactionsWith ch = t.interactionsWith ch := by
+  have scope := SnapshotMemoryEnsemble.interaction_scope (p := p) s id
+  dsimp only at scope
+  rw [← same] at scope
+  unfold Table.interactionsWith
+  change (t.table.map (fun r => r.push (count reads ((viewFor s id).edge (t.environment r)) : ZMod p))).flatMap
+      (fun r => (component s id).operations.interactionValuesWith ch (Environment.fromArray r t.data)) = _
+  rw [List.flatMap_map]
+  apply List.flatMap_congr
+  intro row used
+  simp only [Operations.interactionValuesWith,interactions s id ch different,← same]
+  apply List.map_congr_left
+  intro i inside
+  have check : Backends.expressionsBadVariable t.component.width (i.mult :: i.msg.toList) = none := by
+    apply List.findSome?_eq_none_iff.mpr
+    intro v member
+    exact List.findSome?_eq_none_iff.mp scope _ (List.mem_flatMap.mpr ⟨i,List.mem_of_mem_filter inside,member⟩)
+  let extended := row.push (count reads ((viewFor s id).edge (t.environment row)) : ZMod p)
+  have original : extended.extract 0 t.component.width = row := by
+    rw [← t.uniform_width row used]
+    simp [extended]
+  have value := Backends.interaction_eval_extract extended t.data t.data i check
+  rw [original] at value
+  exact value.symm
 
 /-- The exact count ledger of a certified table built from the original typed inputs.
 No multiplicity depends on a prover-selected reconstruction of the source rows. -/

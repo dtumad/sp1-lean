@@ -707,6 +707,7 @@ import SP1Clean.Soundness.Shard.Contract
 import SP1Clean.Soundness.Shard.TargetEndpoint
 import SP1Clean.Soundness.Shard.Trace
 import SP1Clean.Soundness.SnapshotMemoryEnsemble
+import SP1Clean.Soundness.SnapshotMemoryScope
 import SP1Clean.Soundness.StateCanon
 import SP1Clean.Soundness.StateChronology
 import SP1Clean.Soundness.StatePcClass
