@@ -22,23 +22,6 @@ namespace SP1Clean.Soundness.HostHintReadCPU
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGrounding
 open LeanRV64D (Register)
 
-private theorem path_of_replay {policy : HostPolicy} {program : Target.GuestProgram}
-    {source target : ExecutionState} {events : List Machine.ExecutionEvent}
-    (success : replayEvents? policy program source events = some target)
-    (sound : ∀ n current next event, events[n]? = some event →
-      replayEvents? policy program source (events.take n) = some current →
-      replayStep? policy program current event = some next →
-        ExecutionStep policy program current event next) :
-    ExecutionPath policy program source events target := by
-  induction events generalizing source with
-  | nil => cases success; exact .nil _
-  | cons event rest ih =>
-    obtain ⟨middle, step, suffix⟩ := Option.bind_eq_some_iff.mp success
-    refine .cons (sound 0 source middle event rfl rfl step) (ih suffix ?_)
-    intro n current next label atLabel prefixReplay replay
-    apply sound (n + 1) current next label (by simpa only [List.getElem?_cons_succ] using atLabel) _ replay
-    simpa only [List.take_succ_cons, replayEvents?, step, Option.bind_some] using prefixReplay
-
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
@@ -152,9 +135,12 @@ private theorem step_of_replay (valid : image.Valid)
         rw [sail]
         exact execution.other_register_frame current.sail pc R notPc (notGpr 5)
 
-private theorem final_replay (valid : image.Valid)
+omit [GroundingResources extra] in
+/-- The true outgoing State record fixes the endpoint of the actual paired replay at the
+physical final clock, with its precise program counter. -/
+theorem GroundingCarrier.final_replay_of_timeline (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (timed : carrier.timeline = eventTimeline carrier.events source.clock)
     (truth : LocalStateTruth (image.toGuestProgram valid) (carrier.trajectory valid) carrier.timeline
       (finalBoundaryStateMessage witness.publicInput)) :
     ∃ target, carrier.pairedTrajectory valid carrier.events.length = some target ∧
@@ -170,7 +156,7 @@ private theorem final_replay (valid : image.Valid)
   · have clock := replayEvents?_clock paired
     rw [List.take_length] at clock
     have timeline := congrArg (fun tl : Timeline => tl.start carrier.events.length)
-      (carrier.timeline_events constraints balanced)
+      timed
     rw [eventTimeline_start_le _ _ _ le_rfl, List.take_length, carrier.events_length, carrier.finalClock] at timeline
     exact clock.trans timeline.symm
   · rwa [sail]
@@ -189,12 +175,12 @@ theorem GroundingCarrier.execution (valid : image.Valid)
           (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) loc = some message →
         locContent target.sail loc = some (Word.toBitVec64 message.value) := by
   have grounded := carrier.ground valid constraints balanced
-  obtain ⟨target, present, clock, pc⟩ := final_replay valid carrier constraints balanced grounded.2.1
+  obtain ⟨target, present, clock, pc⟩ := carrier.final_replay_of_timeline valid (carrier.timeline_events constraints balanced) grounded.2.1
   have replay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events = some target := by
     simpa only [GroundingCarrier.pairedTrajectory, ExecutionCarrier.pairedTrajectory,
       executionTrajectory, List.take_length] using present
-  refine ⟨target, path_of_replay replay (fun n current next event atEvent prefixReplay replay =>
+  refine ⟨target, ExecutionPath.of_replay replay (fun n current next event atEvent prefixReplay replay =>
     (step_of_replay valid carrier constraints balanced n current next event atEvent prefixReplay replay).1), clock, pc, ?_⟩
   intro loc message finalRecord
   have value := grounded.2.2 loc message finalRecord
