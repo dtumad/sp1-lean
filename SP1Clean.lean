@@ -71,6 +71,7 @@ import SP1Clean.Export.CumulativeCompilation
 import SP1Clean.Export.CumulativeStatement
 import SP1Clean.Export.NativeCumulativeShard
 import SP1Clean.Export.NativeCumulativeSoundness
+import SP1Clean.Export.NativeCumulativeCompilation
 import SP1Clean.Export.NativeBankEndpoint
 import SP1Clean.Export.NativeControlGrounding
 import SP1Clean.Export.NativeCpuGrounding
