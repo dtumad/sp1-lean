@@ -68,6 +68,7 @@ import SP1Clean.Export.CumulativeInstallation
 import SP1Clean.Export.CumulativeProjection
 import SP1Clean.Export.CumulativeSoundness
 import SP1Clean.Export.CumulativeCompilation
+import SP1Clean.Export.CumulativeStatement
 import SP1Clean.Export.NativeCumulativeShard
 import SP1Clean.Export.NativeCumulativeSoundness
 import SP1Clean.Export.NativeBankEndpoint

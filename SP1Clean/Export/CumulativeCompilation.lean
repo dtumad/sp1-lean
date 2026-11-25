@@ -18,7 +18,8 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] {P : TypeMap} [ProvableType 
 def stamps : List (Stamped p) :=
   ((sourceRows base slot w).filter (fun r => decide (r.2 = 1))).map fun r => (r.1.request.header.clock,Address.toNat r.1.payloadLength)
 
-private theorem stamps_length : (stamps base slot w).length ≤ (slot.table w).table.length := by
+/-- The exact charged sequence uses at most the original physical dispatcher height. -/
+theorem stamps_length : (stamps base slot w).length ≤ (slot.table w).table.length := by
   rw [stamps,List.length_map]
   exact List.length_filter_le .. |>.trans (List.length_map ..).le
 
