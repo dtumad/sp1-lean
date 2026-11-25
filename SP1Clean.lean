@@ -589,6 +589,7 @@ import SP1Clean.Soundness.MixedRowTransport
 import SP1Clean.Soundness.OrderedBoundaryEnsemble
 import SP1Clean.Soundness.OrderedMemoryEnsemble
 import SP1Clean.Soundness.OrderedMemoryGapProviders
+import SP1Clean.Soundness.OrderedMemoryGapLedger
 import SP1Clean.Soundness.OrderedMemoryGaps
 import SP1Clean.Soundness.ProtectedLocalCore
 import SP1Clean.Soundness.ProtectedLocalCorePermissions
