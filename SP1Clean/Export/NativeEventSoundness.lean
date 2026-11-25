@@ -33,7 +33,8 @@ attribute [local irreducible] WriteObservationAssembly.withCursors WriteObservat
   WriteObservationAssembly.assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private def declarationsOf (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withDeclarations ctx) :=
+/-- Recover the native declaration witness under the two verifier-only boundary checks. -/
+def declarationsOf (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withDeclarations ctx) :=
   (CommitmentBoundary.checker ctx.commitments).project ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project w)
 
 private theorem program_rows (w : EnsembleWitness (assembly ctx)) :
