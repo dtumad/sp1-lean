@@ -183,6 +183,7 @@ import SP1Clean.Proofs.Completeness.WriteWitnessPosition
 import SP1Clean.Proofs.Completeness.WriteWitnessTape
 import SP1Clean.Proofs.Completeness.WritePlacementCapacity
 import SP1Clean.Proofs.Completeness.WriteStreamCapacity
+import SP1Clean.Proofs.Completeness.WriteStreamPeaks
 import SP1Clean.Proofs.Completeness.WriteStreamExecution
 import SP1Clean.Proofs.Completeness.WriteSourceCoverage
 import SP1Clean.Proofs.Completeness.WriteSourceCuts

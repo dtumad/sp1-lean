@@ -1,3 +1,4 @@
+import SP1Clean.Proofs.Completeness.WriteStreamPeaks
 import SP1Clean.Export.NativeProgramCounter
 import SP1Clean.Export.NativeShardSoundness
 import SP1Clean.Soundness.LocalCoreProgramCount
@@ -119,21 +120,31 @@ theorem withEventCounter_soundness {header : SP1PublicIO F} {heights : List ℕ}
   obtain ⟨events,facts,count,_⟩ := eventWitness_soundness w ok ((w.interactionsFit_iff .logUp).mp size) raw
   exact ⟨events,facts,count⟩
 
+/-- Output and hook-request occupancy at every CPU cut respects its public ceiling. -/
+theorem ExecutionFacts.stream_peaks {header : SP1PublicIO F} {events : List ExecutionEvent}
+    (facts : ExecutionFacts ctx header events) (kind : ResourceKind) (stream : kind = .requests ∨ kind = .outputBytes) :
+    executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events kind ≤ ctx.limits.ceiling kind := by
+  have cap := WriteEffects.execution_stream_peaks facts.executes.2 kind stream
+  rw [ExecutionSnapshot.resources_realize] at cap
+  exact cap.trans (facts.resources.1.2.1 kind)
+
 /-- On this exact counted execution, the remaining release obligations are cumulative
 host work and peak live occupancy. Event count and elapsed time have already been measured. -/
 theorem ExecutionFacts.counted_release_iff {header : SP1PublicIO F} {events : List ExecutionEvent}
     (facts : ExecutionFacts ctx header events) (count : events.length ≤ ctx.limits.events) :
     ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ↔
-      ∀ k : ResourceKind, k ≠ .events → k ≠ .ticks →
+      ∀ k : ResourceKind, k ≠ .events → k ≠ .ticks → k ≠ .requests → k ≠ .outputBytes →
         executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events k ≤ ctx.limits.ceiling k := by
   rw [facts.release_iff_fits]
-  refine ⟨fun fit k _ _ => fit k,?_⟩
+  refine ⟨fun fit k _ _ _ _ => fit k,?_⟩
   intro rest k
   cases k with
   | events =>
     rw [facts.executes.2.resources_events]
     exact count
   | ticks => exact facts.ticks
-  | _ => exact rest _ (by decide) (by decide)
+  | requests => exact facts.stream_peaks _ (Or.inl rfl)
+  | outputBytes => exact facts.stream_peaks _ (Or.inr rfl)
+  | _ => exact rest _ (by decide) (by decide) (by decide) (by decide)
 
 end SP1Clean.Export.NativeShard
