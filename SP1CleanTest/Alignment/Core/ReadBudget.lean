@@ -2,7 +2,7 @@ import SP1Clean.FormalModel.ShardRelease
 import SP1Clean.Math.SP1Field
 import SP1Clean.Export.NativeReadBudget
 import SP1Clean.Proofs.Operations.CumulativeBudget
-import SP1Clean.Export.NativeShardSoundness
+import SP1Clean.Export.NativeCumulativeSoundness
 
 /-! # A one-byte stdout write distinguishes independent public read limits -/
 
@@ -83,22 +83,36 @@ private theorem costs_one :
   rw [measured]
   native_decide
 
-private theorem zero_blocks_all :
-    ¬ ∃ events, ReleaseStatementExecution {limits with readBytes := 0} SP1Prime commitments image source target events := by
-  rintro ⟨events,run⟩
-  have small : events.length ≤ 1 := run.1.1.work.1
+private theorem tape_cost (events : List ExecutionEvent) (run : Executes SP1Prime image source target events) (small : events.length ≤ 1) :
+    executionResources (policy SP1Prime image) image.program source.realize events .readBytes = 1 := by
   have nonempty : events ≠ [] := by
     rintro rfl
-    have clock := run.1.1.1.clock
+    have clock := run.clock
     change target.clock = source.clock + _ at clock
     simp only [List.map_nil, List.sum_nil, Nat.add_zero] at clock
     exact (by decide : target.clock ≠ source.clock) clock
   have pos := List.length_pos_iff.mpr nonempty
-  have eq := (run.1.1.1.2.deterministic admissible.1.2 (by simpa using Nat.le_antisymm small pos)).1
+  have eq := (run.2.deterministic admissible.1.2 (by simpa using Nat.le_antisymm small pos)).1
   subst events
+  exact costs_one
+
+private theorem zero_blocks_all :
+    ¬ ∃ events, ReleaseStatementExecution {limits with readBytes := 0} SP1Prime commitments image source target events := by
+  rintro ⟨events,run⟩
+  have exactCost := tape_cost events run.1.1.1 run.1.1.work.1
   have bound := run.1.1.2.2.1 .readBytes
-  change executionResources (policy SP1Prime image) image.program source.realize [.syscall event] .readBytes ≤ 0 at bound
-  rw [costs_one] at bound
+  change executionResources (policy SP1Prime image) image.program source.realize events .readBytes ≤ 0 at bound
+  omega
+
+/-- The same one-byte stdout execution is rejected at zero by the installed resource verifier
+on every physical header and height assignment. -/
+theorem cumulative_rejects_zero :
+    let ctx : InstalledAssembly.Context := ⟨image,source,target,commitments,{limits with readBytes := 0}⟩
+    ∀ header heights, ¬ (NativeShard.withCumulativeResources ctx).Statement .logUp header heights := by
+  intro ctx header heights accepted
+  obtain ⟨events,facts,count,reads⟩ := NativeShard.withCumulativeResources_soundness accepted
+  have cost := tape_cost events facts.executes count
+  change executionResources (policy SP1Prime image) image.program source.realize events .readBytes ≤ 0 at reads
   omega
 
 /-- The event-counted verifier cannot both compile this genuine one-byte stdout WRITE and
