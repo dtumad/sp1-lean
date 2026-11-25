@@ -39,12 +39,10 @@ def octetsChannel {p : Nat} : Channel (ZMod p) Octets where
   name := "sp1.native.write_effect_octets"
   Guarantees _ _ := True
 
-/-- Low-byte columns used by the ordinary SP1 safe byte decoder. -/
+/-- The decoder input is the entire keyed word supplied by the guest-memory receipt. -/
 structure WordRow (F : Type) where
   /-- Original keyed word receipt before byte decomposition. -/
   read : WriteProbe.Read F
-  /-- Low byte of each 16-bit input limb. -/
-  low : Word F
 deriving ProvableStruct
 provable_struct_eval_lemmas WordRow
 

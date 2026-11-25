@@ -1,8 +1,7 @@
 import SP1Clean.FormalModel.Contracts.WriteEffects
 import SP1Clean.FormalModel.Contracts.WriteBuffer
 import SP1Clean.Native.Operations.WriteDescriptor
-import SP1Clean.Circuits.Gadgets.U16toU8Safe
-import SP1Clean.Semantics.Specs.U16toU8Bytes
+import SP1Clean.Native.Operations.WriteWordOctets
 
 /-! # Header and word receipts for released WRITE effects
 
@@ -53,58 +52,48 @@ def requestCircuit : GeneralFormalCircuit (ZMod p) Request unit where
     circuit_proof_start [requestMain, WriteDescriptor.circuit, WriteBuffer.effectHeaderChannel, requestChannel]
     exact ⟨h_assumptions.1, sub_eq_zero.mpr (h_assumptions.2.trans (h_env h_assumptions.1).2.symm)⟩
 
-/-- The bus payload shares the raw word's exact clock and absolute aligned key. -/
-def WordRow.octets {F : Type} [Sub F] [Mul F] (inverse : F) (r : WordRow F) : Octets F :=
-  ⟨r.read.key, r.read.clock, U16toU8OperationSafe.bytes inverse r.read.value r.low⟩
+/-- The decoded payload preserves the key and incoming clock from the word read. -/
+def WordRow.octets (r : WordRow (ZMod p)) : Octets (ZMod p) :=
+  ⟨r.read.key,r.read.clock,WordOctets.decode r.read.value⟩
 
-/-- Compute the four low-byte witnesses from the observed word. -/
-def WordRow.populate (read : WriteProbe.Read (ZMod p)) : WordRow (ZMod p) :=
-  ⟨read, (U16toU8OperationSafe.populate read.value).low_bytes⟩
+/-- Copy the complete observed read into the decoder. All bit witnesses are generated locally. -/
+def WordRow.populate (read : WriteProbe.Read (ZMod p)) : WordRow (ZMod p) := ⟨read⟩
 
-/-- The emitted bytes are exactly the eight extracted lanes, including both partial endpoints. -/
+/-- Every lane is the correct bounded extraction from the authenticated word. -/
 def WordRow.Valid (r : WordRow (ZMod p)) : Prop :=
-  ∀ i : Fin 8, (r.octets (256 : ZMod p)⁻¹).bytes[i].val < 256 ∧
-    BitVec.ofNat 8 (r.octets (256 : ZMod p)⁻¹).bytes[i].val = r.read.value.toBitVec64.extractLsb' (8 * i.val) 8
+  ∀ i : Fin 8, r.octets.bytes[i].val < 256 ∧
+    BitVec.ofNat 8 r.octets.bytes[i].val = r.read.value.toBitVec64.extractLsb' (8 * i.val) 8
 
-theorem WordRow.valid_of_decomp (r : WordRow (ZMod p))
-    (split : U16toU8OperationSafe.DecompSpec r.read.value ⟨r.low⟩) : r.Valid := by
-  obtain ⟨bound, word⟩ := split.bytes
-  intro i
-  refine ⟨bound i, ?_⟩
-  rw [word, Word.bytesValue_extract]
-  simp only [Fin.getElem_fin, Vector.getElem_map]
-  rfl
+theorem WordRow.valid_of_bounded (r : WordRow (ZMod p)) (bound : r.read.value.isU64) : r.Valid :=
+  WordOctets.valid r.read bound
 
-/-- Decode the word and publish its ordered byte lanes at the original address and clock. -/
-def wordMain (r : Var WordRow (ZMod p)) : Circuit (ZMod p) Unit := do
+/-- Decode the authenticated limbs and publish the resulting octets at the sampled read's clock. -/
+def wordMain (r : Var WordRow (ZMod p)) : Circuit (ZMod p) (Var (fields 8) (ZMod p)) := do
   WriteBuffer.wordChannel.pull r.read
-  assertion U16toU8OperationSafe.circuit ⟨r.read.value, ⟨r.low⟩, 1⟩
-  octetsChannel.push (r.octets (.const (256 : ZMod p)⁻¹))
+  let bytes ← WordOctets.circuit r.read.value
+  octetsChannel.push ⟨r.read.key,r.read.clock,bytes⟩
+  return bytes
 
-instance wordElaborated : ElaboratedCircuit (ZMod p) WordRow unit wordMain := by elaborate_circuit
+instance wordElaborated : ElaboratedCircuit (ZMod p) WordRow (fields 8) wordMain := by elaborate_circuit
 
-/-- Reuses the ordinary safe SP1 byte decoder for every physical word sampled by WRITE. -/
-def wordCircuit : GeneralFormalCircuit (ZMod p) WordRow unit where
+/-- The returned octets are the same expressions sent by the enabled native decoder. -/
+def wordCircuit : GeneralFormalCircuit (ZMod p) WordRow (fields 8) where
   name := "sp1.native.write_octets"
   main := wordMain
   elaborated := wordElaborated
-  computableWitnesses := by computable_witnesses [WordRow.octets, U16toU8OperationSafe.bytes]
-  Spec r _ _ := r.Valid
-  ProverAssumptions r _ _ := r.read.value.isU64 ∧ r.low = (U16toU8OperationSafe.populate r.read.value).low_bytes
+  computableWitnesses := by computable_witnesses
+  Spec r bytes _ := r.read.value.isU64 ∧ bytes = WordOctets.decode r.read.value
+  ProverAssumptions r _ _ := r.read.value.isU64
   channelsWithRequirements := [octetsChannel.toRaw]
   soundness := by
-    circuit_proof_start [wordMain, U16toU8OperationSafe.circuit, U16toU8OperationSafe.Assumptions,
-      WriteBuffer.wordChannel, octetsChannel]
-    exact WordRow.valid_of_decomp _ (h_holds rfl)
+    circuit_proof_start [wordMain,WordOctets.circuit,WriteBuffer.wordChannel,octetsChannel]
+    exact h_holds
   completeness := by
-    circuit_proof_start [wordMain, U16toU8OperationSafe.circuit, U16toU8OperationSafe.Assumptions,
-      WriteBuffer.wordChannel, octetsChannel]
-    obtain ⟨bound, low⟩ := h_assumptions
-    rw [low]
-    exact U16toU8OperationSafe.spec_populate (bound 0) (bound 1) (bound 2) (bound 3) 1
+    circuit_proof_start [wordMain,WordOctets.circuit,WriteBuffer.wordChannel,octetsChannel]
+    exact h_assumptions
 
 theorem WordRow.populate_honest (read : WriteProbe.Read (ZMod p)) (bound : read.value.isU64)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
-    wordCircuit.ProverAssumptions (WordRow.populate read) data hint := ⟨bound, rfl⟩
+    wordCircuit.ProverAssumptions (WordRow.populate read) data hint := bound
 
 end SP1Clean.WriteEffects

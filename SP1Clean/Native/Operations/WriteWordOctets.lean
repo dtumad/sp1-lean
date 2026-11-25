@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.WriteEffects
+import SP1Clean.FormalModel.Contracts.WriteEffects
+import SP1Clean.Circuits.Gadgets.U16toU8Safe
+import SP1Clean.Semantics.Specs.U16toU8Bytes
 import SP1Clean.Native.Operations.WordRangeCheck
 import ToClean.Gadgets.UInt16Octets
 
@@ -80,8 +82,9 @@ private theorem high_eq (x : ZMod p) :
 /-- Equality with the actual existing WRITE output, including the incoming address and clock. -/
 theorem receipt_eq (read : WriteProbe.Read (ZMod p)) :
     (⟨read.key,read.clock,decode read.value⟩ : Octets (ZMod p)) =
-      (WordRow.populate read).octets (256 : ZMod p)⁻¹ := by
-  simp only [decode,lanes,UInt16Octets.decode,WordRow.populate,WordRow.octets,
+      ⟨read.key,read.clock,U16toU8OperationSafe.bytes (256 : ZMod p)⁻¹ read.value
+        (U16toU8OperationSafe.populate read.value).low_bytes⟩ := by
+  simp only [decode,lanes,UInt16Octets.decode,
     U16toU8OperationSafe.populate,U16toU8OperationSafe.bytes,circuit_norm,high_eq]
 
 /-- Each emitted lane is a bounded byte and the corresponding extraction from the authenticated word. -/
@@ -91,6 +94,10 @@ theorem valid (read : WriteProbe.Read (ZMod p)) (bound : read.value.isU64) (lane
   have same := congrArg Octets.bytes (receipt_eq read)
   have split := (U16toU8OperationSafe.spec_populate (bound 0) (bound 1) (bound 2) (bound 3) 1) rfl
   rw [show decode read.value = _ from same]
-  exact WordRow.valid_of_decomp (WordRow.populate read) split lane
+  obtain ⟨bounded,packed⟩ := split.bytes
+  refine ⟨bounded lane,?_⟩
+  rw [packed,Word.bytesValue_extract]
+  simp only [Fin.getElem_fin,Vector.getElem_map]
+  rfl
 
 end SP1Clean.WriteEffects.WordOctets

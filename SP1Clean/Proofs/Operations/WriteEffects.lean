@@ -23,7 +23,7 @@ private theorem request_lookups (input : Var Request (ZMod p)) (offset : ℕ) :
 
 private theorem word_lookups (input : Var WordRow (ZMod p)) (offset : ℕ) :
     ((wordMain input).operations offset).lookups = [] := by
-  simp [wordMain, U16toU8OperationSafe.circuit, U16toU8OperationSafe.main, circuit_norm, Operations.lookups]
+  simp [wordMain,WordOctets.circuit,circuit_norm,Operations.lookups]
 
 /-- Full unguarded ledger of the request row. The deterministic classifier adds no interactions. -/
 theorem request_interactions (r : Var Request (ZMod p)) (offset : Nat) (ch : RawChannel (ZMod p)) :
@@ -37,15 +37,13 @@ theorem request_interactions (r : Var Request (ZMod p)) (offset : Nat) (ch : Raw
       (by simp [WriteDescriptor.circuit, WriteDescriptor.elaborated, circuit_norm])
   simp only [requestMain, circuit_norm, empty, List.nil_append, List.filter_cons, List.filter_nil]
 
-/-- The only transfers other than the shared SP1 Byte requests use the original read and its entire byte vector. -/
-theorem word_interactions (r : Var WordRow (ZMod p)) (offset : Nat) (ch : RawChannel (ZMod p)) (other : ch ≠ byteChannel.toRaw) :
-    ((wordMain r).operations offset).interactionsWith ch =
-      [(WriteBuffer.wordChannel.pulled r.read).toRaw, (octetsChannel.pushed (r.octets (.const (256 : ZMod p)⁻¹))).toRaw].filter
-        (fun i => decide (i.channel = ch)) := by
-  have empty := InteractionRecovery.filter_interactions_formalAssertion_eq_nil U16toU8OperationSafe.circuit ch
-    (n := offset) ⟨r.read.value, ⟨r.low⟩, 1⟩ (by simpa [U16toU8OperationSafe.circuit, circuit_norm] using other) List.not_mem_nil
-  simp only [wordMain, circuit_norm, List.nil_append]
-  simp only [Nat.add_zero, empty, List.nil_append, List.filter_cons, List.filter_nil, circuit_norm]
+/-- Every symbolic occurrence of the word decoder, including its actual local output bits. -/
+theorem word_ledger (r : Var WordRow (ZMod p)) (offset : Nat) :
+    ((wordMain r).operations offset).interactions =
+      [(WriteBuffer.wordChannel.pulled r.read).toRaw,(octetsChannel.pushed
+        ⟨r.read.key,r.read.clock,WordOctets.circuit.output r.read.value offset⟩).toRaw] := by
+  simp only [wordMain,circuit_norm,GeneralFormalCircuit.toSubcircuit_interactions,WordOctets.circuit,
+    WordOctets.interactions]
 
 instance requestGuardSupported : Guarded.Supported (requestCircuit (p := p)) :=
   Guarded.Supported.of_emitted_requirements _ request_lookups
@@ -68,14 +66,14 @@ instance wordGuardSupported : Guarded.Supported (wordCircuit (p := p)) :=
   Guarded.Supported.of_emitted_requirements _ word_lookups
     (by
       intro ch mem
-      have known : ch = WriteBuffer.wordChannel.toRaw ∨ ch = byteChannel.toRaw ∨ ch = octetsChannel.toRaw := by
-        simpa [GeneralFormalCircuit.channels, wordCircuit, wordElaborated, circuit_norm, or_assoc, or_comm, or_left_comm] using mem
-      rcases known with rfl | rfl | rfl <;> infer_instance)
+      have known : ch = WriteBuffer.wordChannel.toRaw ∨ ch = octetsChannel.toRaw := by
+        simpa [GeneralFormalCircuit.channels, wordCircuit, wordElaborated, WordOctets.circuit,circuit_norm, or_comm] using mem
+      rcases known with rfl | rfl <;> infer_instance)
     (by
       intro input offset selected required _ interaction member
       obtain rfl := List.mem_singleton.mp required
       change interaction ∈ ((wordMain input).operations offset).interactionsWith octetsChannel.toRaw at member
-      rw [word_interactions _ _ _ (by simp [octetsChannel, byteChannel, circuit_norm])] at member
+      rw [Operations.interactionsWith,word_ledger] at member
       simp [WriteBuffer.wordChannel, octetsChannel, circuit_norm] at member
       subst interaction
       rfl)
@@ -95,5 +93,18 @@ def wordComponent : Component (ZMod p) where
     (fun r => [WriteBuffer.hintKey r.clock, WriteBuffer.hintKey r.key]) (fun row => row.1.read) (fun row => row.2)
   Assumptions := (Guarded.circuit wordCircuit inferInstance).Assumptions
   circuit_assumptions_of_assumptions := fun _ _ _ _ _ assumed => assumed
+
+/-- Ten read cells, one activity cell and 64 local bit witnesses constitute each physical row. -/
+theorem wordComponent_width : (wordComponent (p := p)).width = 75 := by
+  rw [Component.width,GeneralFormalCircuit.size_eq]
+  rfl
+
+/-- The original activity gate masks the 68 decoder assertions and adds its own boolean check. -/
+theorem wordComponent_constraints : (wordComponent (p := p)).operations.constraints.length = 69 := by
+  rw [Component.constraints_eq]
+  change ((Guarded.main wordCircuit wordGuardSupported (varFromOffset (ProvablePair WordRow field) 0)).operations
+    (size (ProvablePair WordRow field))).constraints.length = 69
+  rw [Guarded.main_constraints,List.length_cons,List.length_map]
+  simp only [wordCircuit,wordMain,circuit_norm,WordOctets.circuit,WordOctets.constraint_count]
 
 end SP1Clean.WriteEffects
