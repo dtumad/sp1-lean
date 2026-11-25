@@ -29,6 +29,28 @@ private theorem queue_tail {store : Store} {head : ℕ} {hints : List Bytes} {no
 
 omit [Fact (2 ^ 17 < p)] in
 /-- The checked handler consumes exactly the current node, including its true natural extent. -/
+theorem head_effect_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
+    (store : Store) (hints : List Bytes) (current : Represents store (Address.toNat input.previous.head) hints)
+    (header : input.node.Binds store) (word : input.endStep.word.Binds store) :
+    ∃ node rest, node? store (Address.toNat input.node.pointer) = some node ∧
+      hints = node.bytes :: rest ∧ Represents store (Address.toNat input.next.head) rest ∧
+      Word.toNat input.call.arg2 = node.bytes.length ∧
+      Address.toNat input.span.count = wordCount node.bytes := by
+  obtain ⟨_, _, _, length, nodeLength, head, _, span, ending, nodeValid⟩ := valid
+  have headerBinding := header
+  obtain ⟨node, read, tail, _⟩ := header
+  have currentHead := current
+  rw [head] at currentHead
+  obtain ⟨rest, hints, suffix⟩ := queue_tail currentHead read
+  have extent := span.node_end input.node headerBinding nodeValid nodeLength input.endStep.word
+    word ending.1 rfl rfl read
+  refine ⟨node, rest, read, hints, ?_, ?_, extent.2.1⟩
+  · exact tail.symm ▸ suffix
+  · rw [length]
+    exact extent.1
+
+omit [Fact (2 ^ 17 < p)] in
+/-- A read also preserves the original allocation frontier in a prefix store. -/
 theorem node_effect_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
     (store : Store) (hints : List Bytes) (current : input.previous.Binds store hints)
     (header : input.node.Binds store) (word : input.endStep.word.Binds store) :
@@ -36,18 +58,9 @@ theorem node_effect_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
       hints = node.bytes :: rest ∧ input.next.Binds store rest ∧
       Word.toNat input.call.arg2 = node.bytes.length ∧
       Address.toNat input.span.count = wordCount node.bytes := by
-  obtain ⟨_, _, _, length, nodeLength, head, _, span, ending, nodeValid⟩ := valid
-  have headerBinding := header
-  obtain ⟨node, read, tail, _⟩ := header
-  have currentHead := current.2.2.2
-  rw [head] at currentHead
-  obtain ⟨rest, hints, suffix⟩ := queue_tail currentHead read
-  have extent := span.node_end input.node headerBinding nodeValid nodeLength input.endStep.word
-    word ending.1 rfl rfl read
-  refine ⟨node, rest, read, hints, ?_, ?_, extent.2.1⟩
-  · exact ⟨nodeValid.2.1, current.2.1, current.2.2.1, tail.symm ▸ suffix⟩
-  · rw [length]
-    exact extent.1
+  obtain ⟨node,rest,found,hintsEq,next,len,count⟩ :=
+    head_effect_of_spec input valid store hints current.2.2.2 header word
+  exact ⟨node,rest,found,hintsEq,⟨valid.2.2.2.2.2.2.2.2.2.2.1,current.2.1,current.2.2.1,next⟩,len,count⟩
 
 def execution (input : Inputs (ZMod p)) (host : HostState) (bytes : Bytes) (rest : List Bytes) :
     HostExecution :=
@@ -56,8 +69,8 @@ def execution (input : Inputs (ZMod p)) (host : HostState) (bytes : Bytes) (rest
       some ⟨Address.toNat input.span.start, hintWriteBytes bytes⟩⟩⟩
 
 /-- A full interpreter call follows from authenticated records and permissions for the checked span. -/
-theorem run_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
-    (host : HostState) (store : Store) (current : input.previous.Binds store host.io.hints)
+theorem run_of_head (input : Inputs (ZMod p)) (valid : Spec input)
+    (host : HostState) (store : Store) (current : Represents store (Address.toNat input.previous.head) host.io.hints)
     (header : input.node.Binds store) (word : input.endStep.word.Binds store)
     (running : host.exitCode = none) (policy : HostPolicy) (context : HostReadContext)
     (permitted : policy.memory.permits (Address.toNat input.span.start)
@@ -65,11 +78,11 @@ theorem run_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
     (code : context.register 5 = some (Word.toBitVec64 input.call.code))
     (arg1 : context.register 10 = some (Word.toBitVec64 input.call.arg1))
     (arg2 : context.register 11 = some (Word.toBitVec64 input.call.arg2)) :
-    ∃ bytes rest, host.io.hints = bytes :: rest ∧ input.next.Binds store rest ∧
+    ∃ bytes rest, host.io.hints = bytes :: rest ∧ Represents store (Address.toNat input.next.head) rest ∧
       Address.toNat input.span.count = wordCount bytes ∧
       host.run policy context = some (execution input host bytes rest) := by
   obtain ⟨node, rest, _, hints, next, length, count⟩ :=
-    node_effect_of_spec input valid store host.io.hints current header word
+    head_effect_of_spec input valid store host.io.hints current header word
   obtain ⟨hcode, result, address, argLength, _, _, _, span, _⟩ := valid
   have addressNat : (Word.toBitVec64 input.call.arg1).toNat = Address.toNat input.span.start := by
     rw [address, Word.toBitVec64_toNat (Address.isU64_asWord span.1), Address.toNat_asWord]
@@ -89,5 +102,22 @@ theorem run_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
   · apply (host.execute_hintRead_iff policy context _ _ _).mpr
     exact ⟨node.bytes, rest, hints, lengthNat.symm,
       addressNat ▸ span.2.2.1.2.1, addressNat ▸ permission, by simp only [execution, addressNat]⟩
+
+/-- In a prefix store the same concrete read also preserves the current allocation frontier. -/
+theorem run_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
+    (host : HostState) (store : Store) (current : input.previous.Binds store host.io.hints)
+    (header : input.node.Binds store) (word : input.endStep.word.Binds store)
+    (running : host.exitCode = none) (policy : HostPolicy) (context : HostReadContext)
+    (permitted : policy.memory.permits (Address.toNat input.span.start)
+      (8 * (Word.toNat input.span.length.value / 8 + 1)) = true)
+    (code : context.register 5 = some (Word.toBitVec64 input.call.code))
+    (arg1 : context.register 10 = some (Word.toBitVec64 input.call.arg1))
+    (arg2 : context.register 11 = some (Word.toBitVec64 input.call.arg2)) :
+    ∃ bytes rest, host.io.hints = bytes :: rest ∧ input.next.Binds store rest ∧
+      Address.toNat input.span.count = wordCount bytes ∧
+      host.run policy context = some (execution input host bytes rest) := by
+  obtain ⟨bytes,rest,hints,next,count,ran⟩ := run_of_head input valid host store current.2.2.2 header word
+    running policy context permitted code arg1 arg2
+  exact ⟨bytes,rest,hints,⟨valid.2.2.2.2.2.2.2.2.2.2.1,current.2.1,current.2.2.1,next⟩,count,ran⟩
 
 end SP1Clean.HostHintReadChip

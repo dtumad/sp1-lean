@@ -9,7 +9,8 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : Ensembl
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private theorem permission_channel (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+/-- The full native assembly balances both original physical permission channels. -/
+theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
     (ch : RawChannel F) (which : ch = WritePermissionProvider.channel.toRaw ∨ ch = image.writePermissionTable.channel.toRaw) :
     (nativeHost w).BalancedChannel ch := by
   let old := supervisor (observed w)
@@ -43,7 +44,7 @@ theorem native_instruction_permission (checked : w.Constraints) (fit : w.Interac
   have permission := HostLocalCore.instructionRows_write_permitted host
     (HostHintReadLocal.auxiliary_permission_pulls (HostQueueCurrent.source_permission_pulls source))
     (HostHintReadLocal.auxiliary_membership_silent (HostQueueCurrent.source_membership_silent image source)) localOK
-    (permission_channel fit raw _ (Or.inl rfl)) (permission_channel fit raw _ (Or.inr rfl)) active.1 active.2
+    (native_permission_balance fit raw _ (Or.inl rfl)) (native_permission_balance fit raw _ (Or.inr rfl)) active.1 active.2
   rw [row.toChipRow_setData (HostLocalCore.localWitness host).data (cpuBoundary w).data] at permission
   exact permission
 
