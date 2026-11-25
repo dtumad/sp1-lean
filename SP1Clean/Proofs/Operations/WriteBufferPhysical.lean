@@ -46,21 +46,17 @@ theorem span_nonbyte (s : Var Span (ZMod p)) (offset : ℕ) (target : RawChannel
   simp only [endpoint, range, order, sum, List.filter_cons, List.filter_nil, List.nil_append, circuit_norm]
   simp [FormalAssertion.toSubcircuit_interactions, circuit_norm, Operations.interactions]
 
-/-- Every non-Byte word occurrence in actual circuit order. -/
-theorem step_nonbyte (s : Var Step (ZMod p)) (offset : ℕ) (target : RawChannel (ZMod p))
-    (other : target ≠ byteChannel.toRaw) :
-    ((stepMain s).operations offset).interactionsWith target =
-      [(channel.pulled s.source).toRaw, (WriteProbe.readChannel.pulled s.read).toRaw, (channel.pushed s.target).toRaw,
-       (wordChannel.pushed s.read).toRaw].filter
-        (fun i => decide (i.channel = target)) := by
-  have division := no_general (AddressDiv8.circuit (p := p)) target (by simp [GeneralFormalCircuit.channels,
-    AddressDiv8.circuit, AddressDiv8.elaborated, circuit_norm])
-  have sum (args : Var AddrAddOperation.Inputs (ZMod p)) (n : ℕ) :=
-    InteractionRecovery.filter_interactions_formalAssertion_eq_nil AddrAddOperation.circuit target args
-      (by simpa [AddrAddOperation.circuit, circuit_norm] using other) List.not_mem_nil (n := n)
-  simp only [stepMain, circuit_norm, List.nil_append]
-  simp only [division, sum, List.filter_cons, List.filter_nil, List.nil_append, circuit_norm]
-  simp [Gadgets.Equality.circuit, circuit_norm]
+/-- The complete word row consumes one cursor and one authenticated read, then publishes
+the successor cursor and the same read. Both arithmetic subcircuits are channel-free. -/
+theorem step_interactions (s : Var Step (ZMod p)) (offset : ℕ) :
+    ((stepMain s).operations offset).interactions =
+      [(channel.pulled s.source).toRaw, (WriteProbe.readChannel.pulled s.read).toRaw,
+       (channel.pushed s.target).toRaw, (wordChannel.pushed s.read).toRaw] := by
+  have division := (AddressDiv8.circuit (p := p)).base.interactions_eq_nil_of_channels_eq_nil rfl
+  have successor := (AddressSuccessor.circuit (p := p)).base.interactions_eq_nil_of_channels_eq_nil rfl
+  simp [stepMain, circuit_norm, GeneralFormalCircuit.toSubcircuit_interactions,
+    FormalCircuit.toSubcircuit_interactions, FormalAssertion.toSubcircuit_interactions, division, successor,
+    Gadgets.Equality.circuit, Gadgets.Equality.main, Operations.interactions]
 
 private theorem span_lookups (input : Var Span (ZMod p)) (offset : ℕ) :
     ((spanMain input).operations offset).lookups = [] := by
@@ -72,8 +68,8 @@ private theorem span_lookups (input : Var Span (ZMod p)) (offset : ℕ) :
 
 private theorem step_lookups (input : Var Step (ZMod p)) (offset : ℕ) :
     ((stepMain input).operations offset).lookups = [] := by
-  simp [stepMain, circuit_norm, AddressDiv8.circuit, AddressDiv8.main, AddrAddOperation.circuit,
-    AddrAddOperation.main, Gadgets.Equality.main, Gadgets.ToBits.rangeCheck,
+  simp [stepMain, circuit_norm, AddressDiv8.circuit, AddressDiv8.main, AddressSuccessor.circuit,
+    AddressSuccessor.lookups, Gadgets.Equality.main, Gadgets.ToBits.rangeCheck,
     Gadgets.ToBits.toBits, Gadgets.ToBits.main, Operations.lookups]
 
 instance spanGuardSupported : Guarded.Supported (spanCircuit (p := p)) :=
@@ -100,10 +96,10 @@ instance stepGuardSupported : Guarded.Supported (stepCircuit (p := p)) :=
   Guarded.Supported.of_emitted_requirements _ step_lookups
     (by
       intro selected member
-      have registered : selected = byteChannel.toRaw ∨ selected = channel.toRaw ∨ selected = WriteProbe.readChannel.toRaw ∨ selected = wordChannel.toRaw := by
+      have registered : selected = channel.toRaw ∨ selected = WriteProbe.readChannel.toRaw ∨ selected = wordChannel.toRaw := by
         simpa [GeneralFormalCircuit.channels, stepCircuit, stepElaborated, circuit_norm,
           or_assoc, or_left_comm, or_comm] using member
-      rcases registered with rfl | rfl | rfl | rfl <;> infer_instance)
+      rcases registered with rfl | rfl | rfl <;> infer_instance)
     (by
       intro input offset selected required outside interaction present
       change selected ∈ [channel.toRaw, wordChannel.toRaw] at required
@@ -111,7 +107,7 @@ instance stepGuardSupported : Guarded.Supported (stepCircuit (p := p)) :=
       · exact (outside (by simp [stepCircuit, stepElaborated, circuit_norm])).elim
       obtain rfl := List.mem_singleton.mp required
       change interaction ∈ ((stepMain input).operations offset).interactionsWith wordChannel.toRaw at present
-      rw [step_nonbyte _ _ _ (by simp [wordChannel, byteChannel, circuit_norm])] at present
+      rw [Operations.interactionsWith, step_interactions] at present
       simp [channel, WriteProbe.readChannel, wordChannel, circuit_norm] at present
       subst interaction
       rfl)

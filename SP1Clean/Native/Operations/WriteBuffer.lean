@@ -2,6 +2,7 @@ import SP1Clean.Proofs.Operations.WriteCellEndpoint
 import SP1Clean.Proofs.Operations.AddOperation.Formal
 import SP1Clean.Native.Operations.WordRangeCheck
 import SP1Clean.Native.Operations.AddressOrder
+import SP1Clean.Native.Operations.AddressSuccessor
 
 /-! # Native WRITE buffer span and aligned-word cursor
 
@@ -47,7 +48,8 @@ def stepMain (s : Var Step (ZMod p)) : Circuit (ZMod p) Unit := do
   let div ← AddressDiv8.circuit s.division
   div.quotient === s.index
   assertZero div.remainder
-  assertion AddrAddOperation.circuit ⟨Address.asWord s.index, #v[1, 0, 0, 0], ⟨s.next⟩, 1⟩
+  let next ← AddressSuccessor.circuit div.quotient
+  next === s.next
   channel.pull s.source
   WriteProbe.readChannel.pull s.read
   channel.push s.target
