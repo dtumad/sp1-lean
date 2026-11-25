@@ -193,6 +193,5 @@ channels and the external block channel balance and satisfy Clean’s field-coun
 The table heights bound the full block ledger by 939,524,096 occurrences, including
 inactive rows and repeated lookups. [Preset bound](../SP1Clean/Export/WriteBlockPreset.lean) · [Physical installation](../SP1Clean/Export/WriteFundedInstallation.lean)
 
-The full host soundness statement must still identify each raw WRITE with its ordered
-guest bytes, stream position and descriptor effect. The stock verifier exposes the public
-values digest. [Stock public statement](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
+The native host contract requires the ordered guest bytes, stream position and descriptor
+effect of each WRITE to agree with the execution. The released SP1 verifier exposes the committed public-values digest. [Stock public statement](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
