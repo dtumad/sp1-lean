@@ -137,6 +137,10 @@ abbrev main := orderMain (p := p) false
 /-- The elaborated inclusive address row. -/
 abbrev elaborated := orderElaborated (p := p) false
 
+/-- Address order relies entirely on its local witnesses and carries no guarantee channels. -/
+@[circuit_norm] theorem channelsWithGuarantees :
+    ElaboratedCircuit.channelsWithGuarantees (Input := Inputs) (Output := unit) (main (p := p)) = [] := rfl
+
 /-- Inclusive native comparison for address intervals. -/
 def circuit : FormalAssertion (ZMod p) Inputs where
   main
