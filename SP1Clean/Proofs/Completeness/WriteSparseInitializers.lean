@@ -76,12 +76,17 @@ def initialTable (snapshot : MemorySnapshot) (ram : Bool) (rows : List (Terminal
     Table.ofInputs (source snapshot true) (WitnessGeneration.guardedRows inputs) data
       ((WitnessGeneration.guardedRows_length inputs).trans_le ((orderedInputs_length true _ rows 0) ▸ fit)) (fun _ => trivial)
 
-/-- All generated rows satisfy the original snapshot-provider constraints and channel
-guarantees, at their canonical private input data. -/
-theorem initialTable_valid (snapshot : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p)) (fit)
+/-- Every active source input has its actual sorted predecessor. The same Boolean guard
+makes all canonical padding inputs honest, for any prover data and hint. -/
+theorem initialInputs_valid (snapshot : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (ordered : rows.Pairwise (fun a b => a.key < b.key)) (valid : ∀ r ∈ rows, r.Valid) :
-    (initialTable snapshot ram rows data fit).Constraints ∧ (initialTable snapshot ram rows data fit).Guarantees := by
-  cases ram <;> unfold initialTable <;> apply Table.ofInputs_valid <;> intro row member
+    match ram with
+    | false => ∀ i ∈ WitnessGeneration.guardedRows (orderedInputs false (initialInput snapshot false) 0 rows),
+        (source snapshot false).circuit.ProverAssumptions i data hint
+    | true => ∀ i ∈ WitnessGeneration.guardedRows (orderedInputs true (initialInput snapshot true) 0 rows),
+        (source snapshot true).circuit.ProverAssumptions i data hint := by
+  cases ram <;> intro row member
   all_goals
     rcases List.mem_append.mp member with active | pad
     · obtain ⟨input, inside, rfl⟩ := List.mem_map.mp active
@@ -94,6 +99,15 @@ theorem initialTable_valid (snapshot : MemorySnapshot) (ram : Bool) (rows : List
       exact initialInput_valid snapshot _ previous r (valid r hr) tag before _ _
     · obtain ⟨_, rfl⟩ := List.mem_replicate.mp pad
       exact ⟨Or.inl rfl, fun h => (zero_ne_one h).elim⟩
+
+/-- All generated rows satisfy the original snapshot-provider constraints and channel
+guarantees, at their canonical private input data. -/
+theorem initialTable_valid (snapshot : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p)) (fit)
+    (ordered : rows.Pairwise (fun a b => a.key < b.key)) (valid : ∀ r ∈ rows, r.Valid) :
+    (initialTable snapshot ram rows data fit).Constraints ∧ (initialTable snapshot ram rows data fit).Guarantees := by
+  cases ram <;> unfold initialTable <;> apply Table.ofInputs_valid
+  · exact initialInputs_valid snapshot false rows _ _ ordered valid
+  · exact initialInputs_valid snapshot true rows _ _ ordered valid
 
 /-- Each incoming table has the same genuine active count and demand height as its finalizer. -/
 theorem initialTable_length (snapshot : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p)) (fit) :

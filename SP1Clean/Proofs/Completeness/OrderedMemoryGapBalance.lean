@@ -29,6 +29,18 @@ def gapTables (s : MemorySnapshot) (rows : List (Terminal (ZMod p))) (data : Pro
   [fundedInitial s false rows data (fits false) reads, fundedInitial s true rows data (fits true) reads,
     fundedTerminal s rows data reads]
 
+/-- Every installed counted source row satisfies its complete local circuit contract. -/
+theorem gapTables_valid (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
+    (ordered : rows.Pairwise (fun a b => a.key < b.key)) (valid : ∀ r ∈ rows,r.Valid)
+    (data : ProverData (ZMod p)) (fits) (openings : List (QuietOpening.Inputs (ZMod p))) :
+    ∀ t ∈ gapTables s rows data fits openings, t.Constraints ∧ t.Guarantees := by
+  intro t used
+  simp only [gapTables,List.mem_cons,List.not_mem_nil,or_false] at used
+  rcases used with rfl | rfl | rfl
+  · exact fundedInitial_valid s false rows data (fits false) _ ordered valid
+  · exact fundedInitial_valid s true rows data (fits true) _ ordered valid
+  · exact fundedTerminal_valid s rows data _ (fun r inside => (valid r inside).key_lt)
+
 /-- Both physical ledgers balance at every eight-limb payload, using the tally computed
 from the actual opening list and the terminal even when no RAM row was scheduled. -/
 theorem gapTables_balanced (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))

@@ -145,4 +145,25 @@ theorem row_gap (s : MemorySnapshot) (id : TableId) (env : Environment F) :
   rw [← eval_edge s id env]
   cases id <;> rfl
 
+/-- Adding a counted push preserves the original local constraint and guarantee checks
+on the very same wider row environment. -/
+theorem row_valid (s : MemorySnapshot) (id : TableId) (env : Environment F)
+    (checked : (viewFor s id).component.operations.ConstraintsHold env)
+    (guarantees : (viewFor s id).component.operations.FullGuarantees env) :
+    (component s id).operations.ConstraintsHold env ∧ (component s id).operations.FullGuarantees env := by
+  refine ⟨by simpa only [Operations.ConstraintsHold,constraints,lookups] using checked,?_⟩
+  intro i member pull
+  have selected : i ∈ (component s id).operations.interactionsWith i.channel :=
+    List.mem_filter.mpr ⟨member,by simp⟩
+  by_cases same : i.channel = OrderedMemoryGap.channel.toRaw
+  · rw [same] at selected
+    have mapped := List.mem_map_of_mem (f := AbstractInteraction.eval env) selected
+    change i.eval env ∈ (component s id).operations.interactionValuesWith OrderedMemoryGap.channel.toRaw env at mapped
+    rw [row_gap] at mapped
+    have dir := congrArg Interaction.direction (List.mem_singleton.mp mapped)
+    change i.direction = .push at dir
+    cases pull.symm.trans dir
+  · rw [interactions s id i.channel same] at selected
+    exact guarantees i (List.mem_filter.mp selected).1 pull
+
 end SP1Clean.Soundness.OrderedMemoryGapProviders

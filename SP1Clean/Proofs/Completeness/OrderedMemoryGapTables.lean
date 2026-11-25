@@ -85,4 +85,28 @@ theorem fundedTerminal_ledger (s : MemorySnapshot) (rows : List (Terminal (ZMod 
     (cursor (lastCursor 0 rows),OrderedMemoryEnsemble.endKey)] = _
   simp only [e,encodeGap,cursor_end,one_mul]
 
+/-- Count funding preserves the full local checks on both original initializer tables. -/
+theorem fundedInitial_valid (s : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (fit) (reads : List (Edge p))
+    (ordered : rows.Pairwise (fun a b => a.key < b.key)) (valid : ∀ r ∈ rows, r.Valid) :
+    let t := fundedInitial s ram rows data fit reads
+    t.Constraints ∧ t.Guarantees := by
+  cases ram with
+  | false =>
+    exact fundedInputs_valid s .registers _ data _ (fun _ => trivial)
+      (initialInputs_valid s false rows _ _ ordered valid) reads
+  | true =>
+    exact fundedInputs_valid s .ram _ data _ (fun _ => trivial)
+      (initialInputs_valid s true rows _ _ ordered valid) reads
+
+/-- Any number of terminal-gap readers is compatible with the true canonical final row. -/
+theorem fundedTerminal_valid (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (reads : List (Edge p)) (bounded : ∀ r ∈ rows,r.key < 2^48) :
+    let t := fundedTerminal s rows data reads
+    t.Constraints ∧ t.Guarantees := by
+  apply fundedInputs_valid s .terminal _ data (by change 1 ≤ UInt64.size; decide) (fun _ => trivial) _ reads
+  intro input mem
+  obtain rfl := List.mem_singleton.mp mem
+  exact terminalInput_valid _ rows bounded _ _
+
 end SP1Clean.WriteProbe.SparseBoundary

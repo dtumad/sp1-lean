@@ -64,6 +64,7 @@ public import ToClean.Air.GuardedDemandTable
 public import ToClean.Air.GuardedLedger
 public import ToClean.Circuit.StaticTable
 public import ToClean.Air.TableBuild
+public import ToClean.Air.BuiltRowSuffix
 public import ToClean.Air.LookupFree
 public import ToClean.Air.TableEvaluation
 public import ToClean.Air.UnitBalance

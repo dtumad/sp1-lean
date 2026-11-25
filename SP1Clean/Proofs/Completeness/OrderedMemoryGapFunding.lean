@@ -1,6 +1,7 @@
 import SP1Clean.Soundness.OrderedMemoryGapProviders
 import ToClean.Air.PayloadReadCounts
 import ToClean.Air.GuardedDemandTable
+import ToClean.Air.BuiltRowSuffix
 
 /-! # Funding quiet openings at the physical Memory source
 
@@ -173,5 +174,31 @@ theorem fundedInputs (s : MemorySnapshot) (id : TableId)
       simp only [edge_input,activity_input]
       rfl
     _ = _ := congrArg (List.map publish) decoded
+
+/-- Every cell in a funded table built from honest original inputs satisfies the full
+widened circuit. This uses computability of the original witnesses through their last
+offset, so the appended count may have any value. -/
+theorem fundedInputs_valid (s : MemorySnapshot) (id : TableId)
+    (inputs : List ((viewFor (p := p) s id).component.Input (ZMod p))) (data : ProverData (ZMod p))
+    (bound : inputs.length ≤ UInt64.size) (demand : ∀ rs, (viewFor (p := p) s id).component.FixedRowsMatch rs)
+    (honest : ∀ i ∈ inputs, (viewFor s id).component.circuit.ProverAssumptions i
+      ((viewFor (p := p) s id).component.inputData inputs data) (.empty _)) (reads : Edges p) :
+    let old := Table.ofInputs (viewFor (p := p) s id).component inputs data bound demand
+    let t := fundedTable s id old rfl reads
+    t.Constraints ∧ t.Guarantees := by
+  intro old t
+  have all (row : Array (ZMod p)) (mem : row ∈ t.table) :
+      t.component.operations.ConstraintsHold (t.environment row) ∧
+        t.component.operations.FullGuarantees (t.environment row) := by
+    let c := (viewFor (p := p) s id).component
+    change row ∈ (inputs.map (c.buildRow · (c.inputData inputs data) (.empty _))).map
+      (fundedRow s id old.data (count reads)) at mem
+    rw [List.map_map] at mem
+    obtain ⟨i,used,rfl⟩ := List.mem_map.mp mem
+    let built := c.buildRow i (c.inputData inputs data) (.empty _)
+    let weight : ZMod p := count reads ((viewFor s id).edge (Environment.fromArray built old.data))
+    have checked := c.buildRow_push_valid i (c.inputData inputs data) (.empty _) weight (honest i used)
+    exact row_valid s id _ checked.1 checked.2
+  exact ⟨fun r m => (all r m).1,fun r m => (all r m).2⟩
 
 end SP1Clean.Soundness.OrderedMemoryGapProviders
