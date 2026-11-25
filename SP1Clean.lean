@@ -50,6 +50,7 @@ import SP1Clean.Export.WriteJointObservation
 import SP1Clean.Export.OrderedMemoryGapRegistry
 import SP1Clean.Export.OrderedSnapshotClients
 import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Export.OrderedRamCapacity
 import SP1Clean.Export.OrderedMemoryGapInstallation
 import SP1Clean.Export.OrderedMemoryGapFunding
 import SP1Clean.Export.NativeShardBoundary
@@ -314,6 +315,7 @@ import SP1Clean.Proofs.Completeness.OrderedMemoryGapTables
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapBalance
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
 import SP1Clean.Proofs.Completeness.OrderedMemoryRamCount
+import SP1Clean.Proofs.Completeness.MixedRamFootprint
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapExecution
 import SP1Clean.Proofs.Completeness.WriteSparseOrder
 import SP1Clean.Proofs.Completeness.WriteAccessIntervals
