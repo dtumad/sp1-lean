@@ -125,6 +125,20 @@ structure SailWrites (w : EnsembleWitness (native image source target)) (valid :
     current.host.executeKind (FormalModel.Shard.policy SP1Prime image) (.ofSail current.sail) .write
       ds[k.val].request.header.descriptor.toBitVec64 ds[k.val].request.header.address.toBitVec64 = some ⟨after,none⟩
 
+/-- The number of hooks on the actual CPU tape equals the whole verified reply prefix,
+including hooks that consume one reply and return zero buffers. -/
+theorem SailWrites.hook_count {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+    {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
+    (checked : w.Constraints) {store : Store} (tape : ObservedWriteTape w store ds) :
+    c.events.countP consumesHookReply = (WriteStreams.fromEndpoints source.host target.host).hooks.length := by
+  have count := List.countP_of_positions ds c.ordered (fun d => d.route.consumesReply)
+    (fun row => consumesHookReply row.event) position writes.increasing.injective (fun k => hook_at (writes.atCall k))
+    (fun j yes => ((writes.covers j).mp (write_of_hook checked yes)).exists)
+  have total := congrArg StreamCounts.hooks tape.totals
+  change (dispatchCounts ds).hooks = _ at total
+  rw [hooks_count, Nat.zero_add] at total
+  simpa only [ExecutionCarrier.events, List.countP_map, Function.comp_def, StreamCounts.ofStreams] using count.symm.trans total
+
 private theorem source_reply {paths : MemoryPaths} {store : Store} {d : Dispatch F}
     (inputs : RealizedWriteInput paths image source target store d) {bytes : Bytes}
     (read : paths.writeBytes? image source d = some bytes) (fd : BitVec 32) (selected : d.route = .hook fd) :

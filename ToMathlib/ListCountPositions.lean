@@ -18,7 +18,8 @@ private theorem countP_card_positions {α : Type*} (xs : List α) (p : α → Bo
   rw [← List.toFinset_finRange,(List.nodup_finRange _).card_eq_countP]
   simpa only [List.countP_map,Function.comp_def,Bool.decide_eq_true] using congrArg (List.countP p) (List.map_get_finRange xs).symm
 
-private theorem countP_of_positions {α β : Type*} (xs : List α) (ys : List β) (p : α → Bool) (q : β → Bool)
+/-- An injective embedding that covers the selected indices preserves the total selected count. -/
+theorem countP_of_positions {α β : Type*} (xs : List α) (ys : List β) (p : α → Bool) (q : β → Bool)
     (f : Fin xs.length → Fin ys.length) (inj : Function.Injective f)
     (agrees : ∀ i, p (xs.get i) = q (ys.get (f i))) (covers : ∀ j, q (ys.get j) = true → ∃ i, f i = j) :
     xs.countP p = ys.countP q := by

@@ -33,6 +33,16 @@ private theorem gather_eq {R : Type} (selected : R → Bool) (read : R → Optio
     · simp [gather,e,tail,head.1 e]
     · simp [gather,e,tail,head.2 e]
 
+/-- When every selected guest read succeeds, the interpreter result is exactly the ordered
+concatenation of those buffers. Failure cannot introduce a shorter output. -/
+theorem MemoryPaths.output_of_reads (paths : MemoryPaths) (image : ProgramImage) (s : ExecutionSnapshot)
+    (rows : List (Dispatch F)) (route : WriteRoute) (total : ∀ d ∈ rows, ∃ bytes, paths.writeBytes? image s d = some bytes) :
+    paths.output? image s route rows = some (rows.flatMap (fun d => if d.route = route then (paths.writeBytes? image s d).getD [] else [])) := by
+  apply gather_eq
+  intro d m
+  obtain ⟨b, read⟩ := total d m
+  exact ⟨fun no => by simp [of_decide_eq_false no],fun yes => by simp [of_decide_eq_true yes,read]⟩
+
 private theorem read_output {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {rows : List (Dispatch F)}
     (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
     (all : rows.Perm (physicalDispatches (observed w))) {route : WriteRoute} {stream : Bytes} (emitted : OutputTranscript w rows route stream) :

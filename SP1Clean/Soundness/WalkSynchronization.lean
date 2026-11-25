@@ -74,4 +74,43 @@ theorem synchronize {Row State : Type*} (edge : Row → State × State) (stamp :
       obtain ⟨m,late⟩ := (members a).mp List.mem_cons_self
       exact (Nat.not_lt_of_ge late (gone a m)).elim
 
+private def foldEdges {α σ : Type*} (update : σ → α → σ) (state : σ) : List α → List (α × σ × σ)
+  | [] => []
+  | row :: rest => (row, state, update state row) :: foldEdges update (update state row) rest
+
+private theorem foldEdges_spec {α σ : Type*} (update : σ → α → σ) (state : σ) (rows : List α) :
+    (foldEdges update state rows).map Prod.fst = rows ∧
+    IsWalk Prod.snd state (rows.foldl update state) (foldEdges update state rows) ∧
+    ∀ r ∈ foldEdges update state rows, r.2.2 = update r.2.1 r.1 := by
+  induction rows generalizing state with
+  | nil => exact ⟨rfl,rfl,by simp [foldEdges]⟩
+  | cons r rs ih =>
+    obtain ⟨projected,trail,updates⟩ := ih (update state r)
+    exact ⟨congrArg (List.cons r) projected,⟨rfl,trail⟩,fun _ hit => (List.mem_cons.mp hit).elim (fun same => same ▸ rfl) (updates _)⟩
+
+/-- A sparse ordered list of semantic updates folds over a dense trace. The invariant
+advances at its actual positions and is preserved at every intervening cut. -/
+theorem synchronize_fold {α σ : Type*} (update : σ → α → σ) (stamp : α → ℕ) (rows : List α)
+    (start : σ) (limit : ℕ) (sorted : rows.Pairwise (fun a b => stamp a < stamp b))
+    (inside : ∀ r ∈ rows, stamp r < limit) (invariant : ℕ → σ → Prop) (initial : invariant 0 start)
+    (advance : ∀ r ∈ rows, ∀ state, invariant (stamp r) state → invariant (stamp r+1) (update state r))
+    (preserve : ∀ k < limit, (∀ r ∈ rows, stamp r ≠ k) → ∀ state, invariant k state → invariant (k+1) state) :
+    invariant limit (rows.foldl update start) := by
+  obtain ⟨projection,trail,steps⟩ := foldEdges_spec update start rows
+  let stamps (edge : α × σ × σ) := stamp edge.1
+  have order : (foldEdges update start rows).Pairwise (fun a b => stamps a < stamps b) := by
+    rwa [← projection,List.pairwise_map] at sorted
+  have present r (member : r ∈ foldEdges update start rows) : r.1 ∈ rows :=
+    projection ▸ List.mem_map_of_mem (f := Prod.fst) member
+  apply (synchronize Prod.snd stamps _ trail order limit invariant initial ?_ ?_).2
+    (fun r m => inside _ (present r m))
+  · intro r m _ prior
+    rw [steps r m]
+    exact advance _ (present r m) _ prior
+  · intro k before absent
+    apply preserve k before
+    intro r m
+    obtain ⟨edge,live,rfl⟩ := List.mem_map.mp (show r ∈ (foldEdges update start rows).map Prod.fst by rwa [projection])
+    exact absent _ live
+
 end SP1Clean.Soundness.Walk
