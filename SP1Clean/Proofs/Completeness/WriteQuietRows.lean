@@ -1,12 +1,10 @@
 import SP1Clean.Proofs.Completeness.WriteQuietGap
-import SP1Clean.Proofs.Completeness.WriteQuietOpeningTable
-import SP1Clean.Proofs.Completeness.WriteBufferBatch
+import SP1Clean.Proofs.Completeness.WriteQuietProbes
 
 /-! # Funding untouched regions of native WRITE packets
 
-The packet's physical first and stop cursors determine the exact read footprint. The
-compiler clips it at original Memory touches and source-word changes, and selects the
-two genuine original ranks around each resulting opening.
+The compiler selects the source word and the adjacent ranks around each region of
+guest memory that remains untouched throughout the shard.
 -/
 
 namespace SP1Clean.WriteProbe.QuietOpening
@@ -15,64 +13,27 @@ open Circuit Semantics Machine TraceGen Soundness.Target FormalModel.Shard
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The aligned bytes fetched by the real word walk, including an aligned word for an
-unaligned zero-length slice. The stop cursor may equal the end of guest memory. -/
-def footprint (packet : WriteBuffer.PacketRows (ZMod p)) : MemorySpan :=
-  let first := Address.toNat packet.span.first
-  let stop := Address.toNat packet.span.stop
-  ⟨first * 8, (stop - first) * 8⟩
-
-/-- Every real packet opens precisely the words charged by its released buffer walk. -/
-theorem footprint_of_packet [Fact (2^17 < p)] {limits : ResourceLimits} {image : ProgramImage}
-    {source target : ExecutionSnapshot} {events : List ExecutionEvent} {packets : List WriteObservations.Packet}
-    (run : AdmissibleExecution limits p image source target events)
-    (collected : WriteObservations.packets? (policy p image) image.program source.realize events = some packets)
-    {packet : WriteBuffer.PacketRows (ZMod p)} (member : packet ∈ WriteBuffer.packetRows events packets) :
-    2^16 ≤ (footprint packet).address / 8 * 8 ∧ (footprint packet).pastLastCell ≤ 2^45 ∧
-      (footprint packet).length = packet.steps.length * 8 := by
-  obtain ⟨cut,call,current,_,len,words,_,_,_,_,read,rfl⟩ := WriteBuffer.packetRows_member run collected member
-  let packet := WriteBuffer.makePacketRows (p := p) (cut,call) (len,words)
-  have valid : packet.span.Valid := (WriteBuffer.rows_of_read (p := p) read call.clock).1.1
-  obtain ⟨_,_,_,guest,finish,bounded,_,_,first,stop⟩ := valid
-  obtain ⟨_,_,_,_,count,_⟩ := WriteObservations.read?_eq_some_iff.mp read
-  have addr : packet.span.header.address.toNat = call.arg2.toNat := by
-    change (bitVecToWord (p := p) call.arg2).toNat = _
-    rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _),toBitVec64_bitVecToWord]
-  have size : packet.span.header.length.toNat = len.toNat := by
-    change (bitVecToWord (p := p) len).toNat = _
-    rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _),toBitVec64_bitVecToWord]
-  have steps : packet.steps.length = words.length := by simp [packet,WriteBuffer.makePacketRows,WriteBuffer.wordSteps]
-  rw [addr,size] at stop finish
-  rw [addr] at first guest
-  change 2^16 ≤ (footprint packet).address / 8 * 8 ∧ (footprint packet).pastLastCell ≤ 2^45 ∧
-    (footprint packet).length = packet.steps.length * 8
-  simp only [footprint,MemorySpan.pastLastCell,first,stop,Nat.mul_div_cancel _ (by decide : 0 < 8)]
-  change words.length = (call.arg2.toNat % 8 + len.toNat + 7) / 8 at count
-  rw [steps]
-  split <;> omega
-
-/-- Construct the checked row from the source interval and the adjacent original ranks.
-The supply weight counts every aligned read inside this opening. -/
-def compiledInput (keys : Array ℕ) (span : MemorySpan) (original : MemoryInterval (BitVec 64)) : Inputs (ZMod p) :=
+/-- Clip the fixed source and original Memory ranks to this packet's word window. -/
+def compiledOpening (keys : Array ℕ) (clock : fields 3 (ZMod p)) (span : MemorySpan)
+    (original : MemoryInterval (BitVec 64)) : PacketOpening (ZMod p) :=
   let edge := SparseBoundary.gapAt keys (SparseBoundary.gapPosition keys span.address).position
-  (⟨SparseBoundary.cursor edge.1, SparseBoundary.cursor edge.2, original.encodeWords,
-    Address.ofNat span.address, Address.ofNat ((span.pastLastCell - 1) * 8)⟩,
-    (span.pastLastCell - span.address / 8 : ℕ))
+  ⟨span,clock,⟨SparseBoundary.cursor edge.1, SparseBoundary.cursor edge.2, original.encodeWords,
+    Address.ofNat span.address, Address.ofNat ((span.pastLastCell - 1) * 8)⟩⟩
 
 variable [Fact (2^25 < p)]
 local instance : Fact (2^17 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 /-- Compiling a selected opening discharges every prover assumption of its physical table
 and identifies the exact original register, RAM or terminal edge used by the gap lookup. -/
-theorem compiledInput_valid (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess)
+theorem compiledOpening_valid (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess)
     (layout : MemoryAddressesInLayout stream) (needsLength : Bool)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (buffer : MemorySpan) (guest : 2^16 ≤ buffer.address / 8 * 8) {s : MemorySpan}
+    (clock : fields 3 (ZMod p)) (buffer : MemorySpan) (guest : 2^16 ≤ buffer.address / 8 * 8) {s : MemorySpan}
     (used : s ∈ QuietWordIntervals.openings snapshot.memory (2^45) (QuietWordIntervals.touchedCells stream) buffer)
     {original : MemoryInterval (BitVec 64)} (selected : original ∈ WordIntervalReads.sourceRows snapshot.memory (2^45) s) :
     let rows := SparseBoundary.terminals snapshot stream (SparseBoundary.registerRequests needsLength) data hint
     let keys := (rows.map SparseBoundary.Terminal.key).toArray
-    let input := (compiledInput (p := p) keys s original).1
+    let input := (compiledOpening keys clock s original).range
     (source snapshot.memory).Spec input.source ∧ QuietRange.Spec input ∧ Word.isU64 input.previous ∧ Word.isU64 input.current ∧
       SparseBoundary.HasEdge 0 rows (input.previous.toNat,input.current.toNat) := by
   intro rows keys input

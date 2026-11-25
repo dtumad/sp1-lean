@@ -1,3 +1,4 @@
+import SP1Clean.Proofs.Completeness.WritePacketWordSpan
 import SP1Clean.Proofs.Completeness.WriteQuietRows
 
 /-! # A physical table for the untouched regions of all actual WRITE buffers
@@ -10,23 +11,58 @@ the aligned words in that region at the packet's own cut.
 namespace SP1Clean.WriteProbe.QuietOpening
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard
+open WriteBuffer.PacketRows (footprint)
+open WriteBuffer (footprint_of_packet)
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Compile the packets in execution order, retaining independent occurrences even when
 two packets select exactly the same source interval. -/
-def inputs (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
-    (packets : List (WriteBuffer.PacketRows (ZMod p))) : List (Inputs (ZMod p)) :=
+def packetOpenings (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
+    (packets : List (WriteBuffer.PacketRows (ZMod p))) : List (PacketOpening (ZMod p)) :=
   let quiet := (QuietWordIntervals.partition memory (2^45) touched).rows
   let fixed := (memory.wordPartition (2^45)).rows
   packets.flatMap fun packet => (QuietWordIntervals.openingsFromRows quiet (footprint packet)).flatMap fun span =>
-    (MemoryInterval.intersectingRows fixed (span.address / 8) span.pastLastCell).map (compiledInput keys span)
+    (MemoryInterval.intersectingRows fixed (span.address / 8) span.pastLastCell).map
+      (compiledOpening keys packet.span.header.clock span)
+
+/-- One weighted supply row per actual opening. The same openings drive the probe table. -/
+def inputs (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
+    (packets : List (WriteBuffer.PacketRows (ZMod p))) : List (Inputs (ZMod p)) :=
+  (packetOpenings memory touched keys packets).map PacketOpening.supply
 
 private theorem inputs_eq (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
     (packets : List (WriteBuffer.PacketRows (ZMod p))) :
     inputs memory touched keys packets = packets.flatMap fun packet =>
       (QuietWordIntervals.openings memory (2^45) touched (footprint packet)).flatMap fun s =>
-        (WordIntervalReads.sourceRows memory (2^45) s).map (compiledInput keys s) := rfl
+        (WordIntervalReads.sourceRows memory (2^45) s).map (fun original =>
+          (compiledOpening keys packet.span.header.clock s original).supply) := by
+  simp only [inputs,packetOpenings,List.map_flatMap,List.map_map,Function.comp_def]
+  rfl
+
+/-- The actual compiled openings select authenticated original source words. -/
+theorem inputs_source (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
+    (packets : List (WriteBuffer.PacketRows (ZMod p))) {r : Inputs (ZMod p)} (used : r ∈ inputs memory touched keys packets) :
+    (source memory).Spec r.1.source := by
+  rw [inputs_eq] at used
+  obtain ⟨packet,_,fromPacket⟩ := List.mem_flatMap.mp used
+  obtain ⟨s,_,selected⟩ := List.mem_flatMap.mp fromPacket
+  obtain ⟨original,found,rfl⟩ := List.mem_map.mp selected
+  exact (memory.wordTable_spec ..).mpr ⟨original,(List.mem_filter.mp found).1,rfl⟩
+
+/-- The fixed table that pays the compiled opening table's actual lookup traffic. The
+compiler selects the original rows itself, including when several packets share a row. -/
+theorem inputs_source_funded [Fact (2^17 < p)] (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
+    (packets : List (WriteBuffer.PacketRows (ZMod p))) (data : ProverData (ZMod p)) (height) :
+    let rows := inputs memory touched keys packets
+    let t := source (p := p) memory
+    let reads := (table memory rows data height).interactionsWith t.channel.toRaw
+    ∃ ids, t.readers? reads = some ids ∧
+      let fixed := t.buildMembership (WordIntervalReads.index_bound memory _) (fun i => ((ReaderCounts.counts ids)[i] : ZMod p)) data
+      fixed.Constraints ∧ fixed.Guarantees ∧
+        (fixed.interactionsWith t.channel.toRaw ++ reads).length = t.height + WitnessGeneration.demandHeight rows.length ∧
+        LogUpBalanced (fixed.interactionsWith t.channel.toRaw ++ reads) :=
+  source_funded memory _ (fun _ hr => inputs_source memory touched keys packets hr) data height
 
 /-- The constructor emits exactly one row per clipped quiet span. -/
 theorem inputs_length (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
@@ -40,7 +76,8 @@ theorem inputs_length (memory : ByteMemory) (touched : Finset ℕ) (keys : Array
   let spans := QuietWordIntervals.openings memory (2^45) touched (footprint packet)
   rw [List.length_flatMap]
   have one (s : MemorySpan) (inside : s ∈ spans) :
-      ((WordIntervalReads.sourceRows memory (2^45) s).map (compiledInput (p := p) keys s)).length = 1 :=
+      ((WordIntervalReads.sourceRows memory (2^45) s).map (fun original =>
+        (compiledOpening keys packet.span.header.clock s original).supply)).length = 1 :=
     (List.length_map ..).trans (QuietWordIntervals.opening_length _ _ _ _ inside)
   change (spans.map _).sum = spans.length
   rw [List.map_congr_left (g := fun _ => (1 : ℕ)) one,List.map_const',List.sum_replicate_nat,Nat.mul_one]
@@ -100,7 +137,8 @@ theorem compiled_table {image : ProgramImage} {source target : ExecutionSnapshot
     ∃ fits : height ≤ UInt64.size, height ≤ 2^28 ∧
       (table source.sail.memory rows data fits).Constraints ∧ (table source.sail.memory rows data fits).Guarantees ∧
       (table source.sail.memory rows data fits).length = height ∧
-      ∀ r ∈ rows, SparseBoundary.HasEdge 0 terminals (r.1.previous.toNat,r.1.current.toNat) := by
+      ∀ r ∈ rows, Word.isU64 r.1.previous ∧ Word.isU64 r.1.current ∧
+        SparseBoundary.HasEdge 0 terminals (r.1.previous.toNat,r.1.current.toNat) := by
   intro stream batch terminals rows height
   have ticks := run.2.2.1 .ticks
   rw [run.1.2.resources_ticks] at ticks
@@ -116,12 +154,12 @@ theorem compiled_table {image : ProgramImage} {source target : ExecutionSnapshot
     obtain ⟨packet,member,fromPacket⟩ := List.mem_flatMap.mp inside
     obtain ⟨s,used,selected⟩ := List.mem_flatMap.mp fromPacket
     obtain ⟨original,found,rfl⟩ := List.mem_map.mp selected
-    exact compiledInput_valid source.sail.memorySnapshot stream (MixedMemoryHistory.addresses_in_layout run routed)
-      (!batch.isEmpty) data hint (footprint packet) (footprint_of_packet run collected member).1 used found
+    exact compiledOpening_valid source.sail.memorySnapshot stream (MixedMemoryHistory.addresses_in_layout run routed)
+      (!batch.isEmpty) data hint packet.span.header.clock (footprint packet) (footprint_of_packet run collected member).1 used found
   have valid := table_valid source.sail.memory rows data fits (fun r hr => by
     obtain ⟨mem,geometry,lo,hi,_⟩ := all r hr
     exact ⟨mem,geometry,lo,hi⟩)
-  refine ⟨fits,small,valid.1,valid.2,?_,fun r hr => (all r hr).2.2.2.2⟩
+  refine ⟨fits,small,valid.1,valid.2,?_,fun r hr => (all r hr).2.2⟩
   exact (List.length_map ..).trans (WitnessGeneration.guardedRows_length rows)
 
 end SP1Clean.WriteProbe.QuietOpening
