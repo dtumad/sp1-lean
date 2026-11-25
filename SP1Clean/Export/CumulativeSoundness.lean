@@ -20,7 +20,8 @@ def readSource (w : EnsembleWitness base) : List (Source p) :=
 
 attribute [local irreducible] valueFromOffset ReadSource.receipt
 
-private theorem source_bits (w : EnsembleWitness base) (ok : w.Constraints) :
+/-- Original guarded row assertions force every published source gate to be Boolean. -/
+theorem source_bits (w : EnsembleWitness base) (ok : w.Constraints) :
     ∀ x ∈ readSource base slot w, IsBool x.2 := by
   intro x m
   change x ∈ (sourceRows base slot w).map (fun r => (ReadSource.receipt r.1,r.2)) at m
@@ -37,7 +38,8 @@ private theorem source_bits (w : EnsembleWitness base) (ok : w.Constraints) :
   rw [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at bit
   exact bit
 
-private theorem marked_state (w : EnsembleWitness (marked base slot)) :
+/-- The dispatcher-decorated prefix contains no funding for its fresh accumulator state. -/
+theorem marked_state (w : EnsembleWitness (marked base slot)) :
     w.interactionsWith (stateChannel (names base)).toRaw = [] := by
   let ch := (stateChannel (p := p) (names base)).toRaw
   have prior : ∀ c ∈ base.channels, c ≠ ch := by

@@ -52,7 +52,7 @@ def project {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size} (w : Ense
 
 variable {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size}
 
-private theorem suffix_silent (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
+theorem suffix_silent (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
     ∀ c ∈ extra base limits fits, ch ∉ c.circuit.channels := by
   obtain ⟨a,b⟩ := old_distinct base ch old
   intro c m

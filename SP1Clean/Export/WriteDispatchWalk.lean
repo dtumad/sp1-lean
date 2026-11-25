@@ -36,22 +36,19 @@ private theorem public_start (w : EnsembleWitness (assembly image source target 
   rw [onlyStart,← List.append_assoc]
   exact (List.perm_append_comm ..).append_right _
 
-private theorem stream_funding (w : EnsembleWitness (assembly image source target final)) (fit : w.InteractionsFit .logUp)
-    (raw : DeclarationsOpen w) :
+private theorem cursor_occurrences (w : EnsembleWitness (assembly image source target final)) :
     let seen := observed w
     let d := slot image source target final 8
     let c := slot image source target final 14
     let stop := finalCursor (p := SP1Prime) target.clock (.fromEndpoints source.host target.host)
-    BalancedInteractions ([cursorChannel.pushedValue (initialCursor source.clock)] ++ (guardedInputs Dispatch (d.table seen)).flatMap dispatchCursors ++
+    (w.interactionsWith cursorChannel.toRaw).Perm ([cursorChannel.pushedValue (initialCursor source.clock)] ++ (guardedInputs Dispatch (d.table seen)).flatMap dispatchCursors ++
       (c.table seen).table.map (fun r => cursorChannel.pulledValue ((valueFromOffset CloseInput 0 ((c.table seen).environment r)).source stop))) := by
   let ch := (cursorChannel (p := SP1Prime)).toRaw
   let seen := observed w
   let d : TableSlot (preprocessing image source target final).tables dispatchComponent := slot image source target final 8
   let c : TableSlot (preprocessing image source target final).tables (closeComponent source target) := slot image source target final 14
   let stop := finalCursor (p := SP1Prime) target.clock (.fromEndpoints source.host target.host)
-  have funded := raw.channel fit ch (by
-    unfold assembly withCursors; exact List.mem_append_left _ (protocol_installed image source target final _ registered)) (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl))
-  have paid := BalancedInteractions.of_perm funded (public_start w)
+  have order := public_start w
   have useOnly : selectedSlots source target ch = [8,14] := rfl
   have parts := fresh_slots_ledger seen ch registered
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
@@ -66,9 +63,47 @@ private theorem stream_funding (w : EnsembleWitness (assembly image source targe
     exact List.flatMap_congr fun r _ => close_cursor_at source target _
   simp only [List.flatMap_cons,List.flatMap_nil,List.append_nil] at parts
   change (seen.interactionsWith ch) = (d.table seen).interactionsWith ch ++ (c.table seen).interactionsWith ch at parts
-  change BalancedInteractions ([cursorChannel.pushedValue (initialCursor source.clock)] ++ seen.interactionsWith ch) at paid
-  rw [parts,dl,cl,← List.append_assoc] at paid
-  exact paid
+  change (w.interactionsWith ch).Perm ([cursorChannel.pushedValue (initialCursor source.clock)] ++ seen.interactionsWith ch) at order
+  rw [parts,dl,cl,← List.append_assoc] at order
+  exact order
+
+private theorem stream_funding (w : EnsembleWitness (assembly image source target final)) (fit : w.InteractionsFit .logUp)
+    (raw : DeclarationsOpen w) :
+    let seen := observed w
+    let d := slot image source target final 8
+    let c := slot image source target final 14
+    let stop := finalCursor (p := SP1Prime) target.clock (.fromEndpoints source.host target.host)
+    BalancedInteractions ([cursorChannel.pushedValue (initialCursor source.clock)] ++ (guardedInputs Dispatch (d.table seen)).flatMap dispatchCursors ++
+      (c.table seen).table.map (fun r => cursorChannel.pulledValue ((valueFromOffset CloseInput 0 ((c.table seen).environment r)).source stop))) := by
+  let ch := (cursorChannel (p := SP1Prime)).toRaw
+  have funded := raw.channel fit ch (by
+    unfold assembly withCursors; exact List.mem_append_left _ (protocol_installed image source target final _ registered)) (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl))
+  exact BalancedInteractions.of_perm funded (cursor_occurrences w)
+
+/-- The existing stream cursor includes two occurrences per dispatcher row, the public initial
+cursor, and the single fixed close row. This bounds both shared accounting channels at the
+original dispatcher height, even for realizations with arbitrary inactive padding. -/
+theorem dispatch_height_fit (w : EnsembleWitness (assembly image source target final)) (fit : w.InteractionsFit .logUp) :
+    2*(((slot image source target final 8).table (observed w)).table.length+1) < SP1Prime := by
+  let ch := (cursorChannel (p := SP1Prime)).toRaw
+  let seen := observed w
+  let d := slot image source target final 8
+  let c := slot image source target final 14
+  have sized := of_decide_eq_true (fit ch (by
+    unfold assembly withCursors; exact List.mem_append_left _ (protocol_installed image source target final _ registered)))
+  change (w.interactionsWith ch).length < SP1Prime at sized
+  rw [(cursor_occurrences w).length_eq] at sized
+  have each (rs : List (Dispatch F × F)) : (rs.flatMap dispatchCursors).length = 2*rs.length := by
+    induction rs with
+    | nil => rfl
+    | cons r rs ih => simp only [List.flatMap_cons,List.length_append,List.length_cons,ih]; change 2+_ = _; omega
+  have fixed := (c.table seen).fixed_rows_match
+  rw [c.table_component] at fixed
+  have one : (c.table seen).table.length = 1 := fixed.1
+  simp only [List.length_append,List.length_singleton,List.length_map,each,guardedInputs] at sized
+  change 1+2*(d.table seen).table.length+(c.table seen).table.length < SP1Prime at sized
+  change 2*((d.table seen).table.length+1) < SP1Prime
+  omega
 
 private theorem close_once (start : StreamCursor F) (ds : List (Dispatch F × F)) (ends : List (StreamCursor F))
     (bits : ∀ r ∈ ds, IsBool r.2)
