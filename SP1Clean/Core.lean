@@ -645,6 +645,7 @@ import SP1Clean.Proofs.Operations.WriteBufferPhysical
 import SP1Clean.Proofs.Operations.WriteCellEndpoint
 import SP1Clean.Proofs.Operations.WriteProbe
 import SP1Clean.Proofs.Operations.WriteProbeLedger
+import SP1Clean.Proofs.Operations.WriteQuietOpening
 import SP1Clean.Proofs.Chips.WriteProbeRefresh
 import SP1Clean.Proofs.Chips.WriteProbeFinal
 import SP1Clean.Proofs.Operations.DivRemOperation.Compare

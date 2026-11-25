@@ -1,5 +1,5 @@
 import SP1Clean.Proofs.Operations.WriteProbeLedger
-import SP1Clean.Native.Operations.WriteQuietOpening
+import SP1Clean.Proofs.Operations.WriteQuietOpening
 import SP1Clean.Math.SP1Field
 import Clean.Circuit.WitnessExport
 import Clean.Air.WitnessGeneration
@@ -130,6 +130,33 @@ example :
       quietRow 65529 (top+1) 65536 top (top-8) (top-8)]
     rs.map (fun r => quietCheck r 3) =
       [(true,true),(false,true),(false,true),(false,true),(false,true),(false,true),(true,true)] := by native_decide
+
+open Air.Flat.WitnessGeneration in
+private def countQuiet : Except String (ℕ × F × F × F × Bool) := do
+  let r := quietRow 65529 65561 65536 65560 65536 65552
+  let c := QuietOpening.component (p := SP1Prime) ⟨[]⟩
+  let key := [UInt64.ofNat (Address.toNat r.firstKey), UInt64.ofNat (Address.toNat r.lastKey)]
+  let idx ← Witgen.HintIndex.prepareKeys (Input := ProvablePair QuietRange.Inputs field) [(key,(r,1))]
+  let name := c.circuit.name
+  let hints : ProverHint F := readNamedRows [
+    (name ++ ".index", .ofRows (idx.index.map (·.toArray)) 1),
+    (name, .ofRows (idx.inputs.map (·.toArray)) (size (ProvablePair QuietRange.Inputs field)))]
+  let column ← (validateComponent c).mapError toString
+  let state := ComponentState.initial c column
+  let query (v : Version F) (mult : ℤ) : Demand F := ⟨(versionChannel (p := SP1Prime)).name, (toElements v).toArray, mult⟩
+  let some added := state.answer? (query r.version (-1)) (.empty F) hints | throw "missing quiet version"
+  let state := state.applyChange added
+  let some repeated := state.answer? (query r.version (-2)) (.empty F) hints | throw "missing repeated quiet version"
+  let state := state.applyChange repeated
+  let some row := state.rows[0]? | throw "missing counted opening"
+  let privateReads := (rowInteractions state row (.empty F)).filter (fun i => i.channel.name != "SP1Byte")
+  let [fixed,gap,version] := privateReads | throw "wrong quiet opening traffic"
+  return (state.rows.size,fixed.mult,gap.mult,version.mult,
+    (state.answer? (query { r.version with value := forged } (-1)) (.empty F) hints).isNone)
+
+/-- Real demand routing coalesces repeated pulls into one counted version. Both original
+source requests stay at unit weight and a forged value at the same endpoints is rejected. -/
+example : countQuiet = .ok (1,1,1,3,true) := by native_decide
 
 /-- Run the registered demand guard with actual private index pages and canonical row inputs. -/
 private def routing (request : Read F) : Except String Bool := do
