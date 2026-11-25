@@ -127,8 +127,9 @@ the host-effect receivers. [Physical components](../SP1Clean/Proofs/Operations/W
 
 ## Native stream and queue endpoints
 
-The native observer decorates 31 of the supervisor’s 98 tables and registers 15 additional
-tables. Its classified WRITE header opens a guest interval at the incoming ECALL clock.
+The native observer extends the 98 supervisor tables with 19 observation and allocation
+tables. The public native shard adds the immutable commitment-declaration source as its
+118th table. Its classified WRITE header opens a guest interval at the incoming ECALL clock.
 Each grouped word consumes its original eight observed lanes. The receipt checks the selected
 lanes against one or two aligned destination blocks and checks the last block's actual extent.
 This preserves empty and ignored writes, repeated positions, and writes crossing a block
@@ -143,11 +144,10 @@ visits each CPU event once, carrying the previous WRITE clock and persistent que
 A missing required guest read fails the same replay.
 [Dispatcher construction](../SP1Clean/Proofs/Completeness/WriteDispatchTable.lean) · [Ordered replay](../SP1Clean/Proofs/Completeness/WriteDispatchReplay.lean)
 
-A direct hint or a
-hook emits a queue-allocation ticket. The current registry has no receiver for that ticket.
-A nonempty direct hint also needs a block producer for its fresh pointer. These two obligations
-remain before the assembled eight-call statement can cover queue-changing writes.
-[Observer assembly](../SP1Clean/Export/WriteObservationAssembly.lean) · [Grouped row construction](../SP1Clean/Proofs/Completeness/WriteGroupRows.lean) · [Rows from an admitted WRITE](../SP1Clean/Proofs/Completeness/WriteWindowTape.lean)
+A direct hint or hook emits a queue-allocation ticket. The opening table consumes
+the ticket, and the step table authenticates the new nodes. The seed and word tables supply the payload
+blocks of the fresh pointers from the same funded word array used by the guest reader.
+[Observer assembly](../SP1Clean/Export/WriteObservationAssembly.lean) · [Allocation and block ledgers](../SP1Clean/Export/WriteFundedInstallation.lean)
 
 At the native read and tick limits the call demand pads to at most `2^16` rows and grouped
 word demand to at most `2^28`. Each word emits two physical block occurrences. Decoding
