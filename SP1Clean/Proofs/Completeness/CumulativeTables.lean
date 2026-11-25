@@ -58,6 +58,14 @@ def additionTable (key : ZMod p) (work : List (Stamped p)) (height : ℕ) (enoug
   have bound : rows.length ≤ UInt64.size := by simp only [rows,List.length_append,additions_length,List.length_replicate]; omega
   Table.ofInputs (additionComponent names) rows data bound (fun _ => trivial)
 
+theorem additionTable_height (key : ZMod p) (work : List (Stamped p)) (height : ℕ) (enough : work.length ≤ height)
+    (fitsHeight : height ≤ UInt64.size) (data : ProverData (ZMod p)) :
+    (additionTable names key work height enough fitsHeight data).table.length = height := by
+  apply (List.length_map ..).trans
+  change (additions key 0 work ++ List.replicate (height-work.length) padding).length = height
+  simp only [List.length_append,additions_length,List.length_replicate]
+  omega
+
 theorem additionTable_valid (key : ZMod p) (work : List (Stamped p)) (height : ℕ) (enough : work.length ≤ height)
     (fitsHeight : height ≤ UInt64.size) (data : ProverData (ZMod p)) (fits : (work.map Prod.snd).sum < 2^48) :
     (additionTable names key work height enough fitsHeight data).Constraints ∧
@@ -117,6 +125,10 @@ def terminalTable {n : ℕ} (limits totals : Vector ℕ n) (fits : n < UInt64.si
   let own := c.inputData rows data
   Table.build c rows own (.empty _) ((terminalInputs_length limits totals).le.trans fits.le)
     (terminalInputs_fixed names limits totals fits own _) (c.inputData_consistent rows data)
+
+theorem terminalTable_height {n : ℕ} (limits totals : Vector ℕ n) (fits : n < UInt64.size) (data : ProverData (ZMod p)) :
+    (terminalTable names limits totals fits data).table.length = n :=
+  (List.length_map ..).trans (terminalInputs_length limits totals)
 
 theorem terminalTable_valid {n : ℕ} (limits totals : Vector ℕ n) (fits : n < UInt64.size) (data : ProverData (ZMod p))
     (width : ∀ i : Fin n, totals[i.val] < 2^48) (within : ∀ i : Fin n, totals[i.val] ≤ limits[i.val]) :

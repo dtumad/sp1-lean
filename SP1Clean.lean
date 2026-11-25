@@ -67,6 +67,7 @@ import SP1Clean.Export.NativeReadBudget
 import SP1Clean.Export.CumulativeInstallation
 import SP1Clean.Export.CumulativeProjection
 import SP1Clean.Export.CumulativeSoundness
+import SP1Clean.Export.CumulativeCompilation
 import SP1Clean.Export.NativeCumulativeShard
 import SP1Clean.Export.NativeCumulativeSoundness
 import SP1Clean.Export.NativeBankEndpoint
@@ -124,6 +125,7 @@ import SP1Clean.Proofs.Completeness.WriteAllocationSix
 import SP1Clean.Proofs.Completeness.WriteSlicePlans
 import SP1Clean.Proofs.Completeness.WriteStreamTerminal
 import SP1Clean.Proofs.Completeness.CumulativeTables
+import SP1Clean.Proofs.Completeness.CumulativeFunding
 import SP1Clean.Proofs.Completeness.WriteBlockCapacity
 import SP1Clean.Export.WriteObservationProjection
 import SP1Clean.Export.WriteObservationBuild
