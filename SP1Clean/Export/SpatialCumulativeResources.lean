@@ -1,6 +1,6 @@
 import SP1Clean.Export.SpatialReadInstallation
 import SP1Clean.Export.NativeCumulativeShard
-import SP1Clean.Export.CumulativeProjection
+import SP1Clean.Export.CumulativeSoundness
 
 /-! # Shared resource charges on the spatial WRITE shard
 
@@ -29,6 +29,36 @@ def withCumulativeResources : Ensemble F SP1PublicIO :=
 /-- The common registry has the 121 spatial event-counted tables and two resource tables. -/
 theorem withCumulativeResources_count : (withCumulativeResources ctx).tables.length = 123 := by
   rw [withCumulativeResources,CumulativeInstallation.table_count,withEventCounter_count]
+
+private theorem spatial_lookupFree : LookupFree (assembly ctx).tables := by
+  let original := NativeShard.endpoint_lookup_free ctx
+  have widened : LookupFree (OrderedGaps.assembly ctx).tables := by
+    apply LookupFree.append
+    · apply LookupFree.map
+      intro id member
+      rw [OrderedMemoryGapProviders.lookups]
+      apply original _ ∘ List.mem_of_mem_take (i := 3)
+      rw [OrderedGaps.original_prefix]
+      exact List.mem_map_of_mem member
+    · exact fun _ member => original _ (List.mem_of_mem_drop member)
+  rw [(appended ctx).tables]
+  apply widened.append
+  apply LookupFree.cons _ (LookupFree.cons _ LookupFree.nil)
+  · apply Component.lookups_eq_nil_of_main
+    exact Guarded.main_lookups _ (WriteProbe.QuietOpening.guardSupported _)
+  · rw [Component.lookups_eq]
+    rfl
+
+/-- Acceptance of the common physical witness enforces the public read-byte ceiling on
+the sum of lengths of its active WRITE dispatcher rows. -/
+theorem read_bound (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    let base := withEventCounter ctx
+    let slot := dispatchSlot ctx
+    CumulativeBudget.activeReads (CumulativeInstallation.readSource base slot
+      (CumulativeInstallation.project base slot w)) ≤ ctx.limits.readBytes :=
+  CumulativeInstallation.project_read_bound _ _ _ w
+    (ProgramCounterInstallation.lookupFree _ _ _ _ (spatial_lookupFree ctx)) checked fit raw
 
 /-- Each previously registered physical ledger is preserved on projection, with the same
 sequence of interactions and multiplicities. -/

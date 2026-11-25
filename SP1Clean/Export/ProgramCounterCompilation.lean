@@ -147,19 +147,24 @@ theorem prior_ledger (limit : ℕ) (ch : RawChannel F) (reg : ch ∈ base.channe
     exact List.mem_map_of_mem (f := RawChannel.name) (same ▸ reg)
   exact VerifierChannel.freshName_not_mem _ _ (List.mem_append_left _ existing)
 
+/-- Marking the ROM and appending its scalar counter preserves the absence of legacy lookups. -/
+theorem lookupFree (limit : ℕ) (free : LookupFree base.tables) : LookupFree (assembly base image slot limit).tables := by
+  rw [(appended base image slot limit).tables]
+  apply ((decoration base image slot).lookupFree free).append
+  apply LookupFree.cons _ LookupFree.nil
+  apply Component.lookups_eq_nil_of_main
+  change ∀ (value : Expression F) (offset : ℕ), (((WeightedCounter.circuit (p := SP1Prime) (name base) limit).main value).operations offset).lookups = []
+  intro value offset
+  simp only [WeightedCounter.circuit,WeightedCounter.contribute,Gadgets.BoundedNatural.circuit,
+    Gadgets.BoundedNatural.main,Gadgets.ToBits.rangeCheck,Gadgets.toBits,Gadgets.ToBits.main,Gadgets.Equality.main,
+    circuit_norm,Operations.lookups]
+
 /-- Constructing the constrained counter requires only the existing physical constraints
 and its public bound. It preserves the original verifier's partially funded ledgers too. -/
 theorem compile_constraints (limit : ℕ) (free : LookupFree base.tables) (ok : w.Constraints)
     (bounded : (weights base image slot w).sum.val ≤ limit) : (compile base image slot w limit).Constraints := by
   apply (appended base image slot limit).extend_constraints (marked base image slot w) [_] (budget_registered base image slot w limit)
-  · apply ((decoration base image slot).lookupFree free).append
-    apply LookupFree.cons _ LookupFree.nil
-    apply Component.lookups_eq_nil_of_main
-    change ∀ (value : Expression F) (offset : ℕ), (((WeightedCounter.circuit (p := SP1Prime) (name base) limit).main value).operations offset).lookups = []
-    intro value offset
-    simp only [WeightedCounter.circuit,WeightedCounter.contribute,Gadgets.BoundedNatural.circuit,
-      Gadgets.BoundedNatural.main,Gadgets.ToBits.rangeCheck,Gadgets.toBits,Gadgets.ToBits.main,Gadgets.Equality.main,
-      circuit_norm,Operations.lookups]
+  · exact lookupFree base image slot limit free
   · exact (decoration base image slot).symm.constraints w ok
   · intro t member
     obtain rfl := List.mem_singleton.mp member

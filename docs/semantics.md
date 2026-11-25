@@ -149,11 +149,12 @@ execution at a ceiling of one and no release execution at zero. Its placement le
 the total below four field characteristics, so three 16-bit limbs suffice. The shared
 cumulative-resource protocol proves that a balanced terminal accounts for the natural sum
 at arbitrary public limits. A native extension attaches charges to the dispatcher at slot 106
-and installs a shared addition table and a verifier-fixed terminal table. Deriving the
-semantic read ceiling from acceptance and compiling the two ledgers on the same spatial
-witness remain open. The full equivalence also requires bounds on padded writes, allocations,
+and installs a shared addition table and a verifier-fixed terminal table. The common
+123-table spatial verifier checks the sum of the lengths on the active WRITE rows
+against the public ceiling. Whole-shard completeness still needs a construction that
+funds both resource ledgers on the spatial witness. The full equivalence also requires bounds on padded writes, allocations,
 live hints, live hint bytes and boundary payload, plus a compiler funding every channel.
-[Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Dispatcher installation](../SP1Clean/Export/NativeCumulativeShard.lean)
+[Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean)
 
 For a release execution in the fixed-provider preset, the mixed compiler constructs all
 119 constrained tables at the canonical header. Its full Byte and event-counter ledgers
