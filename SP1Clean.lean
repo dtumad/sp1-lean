@@ -54,6 +54,7 @@ import SP1Clean.Export.OrderedRamCapacity
 import SP1Clean.Export.OrderedSnapshotSources
 import SP1Clean.Export.SpatialReadRegistry
 import SP1Clean.Export.SpatialReadInstallation
+import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadCompilation
 import SP1Clean.Export.OrderedMemoryGapInstallation
 import SP1Clean.Export.OrderedMemoryGapFunding

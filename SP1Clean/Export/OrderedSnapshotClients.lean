@@ -153,6 +153,12 @@ theorem install_arrays (w : EnsembleWitness (NativeShard.assembly ctx)) (role : 
     List.getElem?_map,List.getElem?_mapIdx,List.getElem?_eq_getElem inside,Option.map_some,
     select,pos,roleAtposition,Option.elim_some]
 
+/-- Every position outside the six endpoint roles retains its original physical array. -/
+theorem install_other_arrays (w : EnsembleWitness (NativeShard.assembly ctx)) (i : ℕ) (other : roleAt i = none) :
+    ((install ctx run routed data hint keys w).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
+  simp only [install,EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.getElem?_map,List.getElem?_mapIdx]
+  cases w.tables[i]? <;> simp only [Option.map_none,Option.map_some,select,other,Option.elim_none]
+
 /-- Funding the six endpoint clients keeps the rows at every original Memory publisher. -/
 theorem install_source_arrays (w : EnsembleWitness (NativeShard.assembly ctx)) (id : WriteProbe.AccessInventory.Source) :
     ((install ctx run routed data hint keys w).tables.map Table.table)[position id]? = (w.tables.map Table.table)[position id]? := by
@@ -164,8 +170,7 @@ theorem install_source_arrays (w : EnsembleWitness (NativeShard.assembly ctx)) (
       | word last => cases last <;> decide
     | refresh => decide
     | finalizer ram => cases ram <;> decide
-  simp only [install,EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.getElem?_map,List.getElem?_mapIdx]
-  cases w.tables[position id]? <;> simp only [Option.map_none,Option.map_some,select,other,Option.elim_none]
+  exact install_other_arrays ctx run routed data hint keys w _ other
 
 /-- Derived data preserve the generated height at each of the six selected positions. -/
 theorem install_height (w : EnsembleWitness (NativeShard.assembly ctx)) (role : Role) (ram : Bool) :

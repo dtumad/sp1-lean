@@ -29,6 +29,18 @@ private theorem keep_after (ctx : InstalledAssembly.Context) (w : EnsembleWitnes
   congr 2
   omega
 
+/-- All original positions after the Memory boundary, outside the six regenerated
+fixed snapshot roles, keep their physical arrays when the gap publishers are installed. -/
+theorem retained_arrays (ctx : InstalledAssembly.Context) {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
+    {mixed : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
+    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (w : EnsembleWitness (NativeShard.assembly ctx)) (i : ℕ) (later : 6 ≤ i) (other : SnapshotClients.roleAt i = none) :
+    ((withSnapshots ctx run routed data hint packets w).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
+  unfold withSnapshots
+  rw [keep_after _ _ _ _ _ _ i later,SnapshotClients.install_other_arrays _ _ _ _ _ _ _ _ other]
+
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime))
