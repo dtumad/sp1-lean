@@ -64,7 +64,8 @@ private theorem address (i : Var AddressOperation.Inputs F) (n : ℕ) :
 
 private theorem lookup (m : ByteMemory) (k : String) (apart : k ≠ "SP1Byte") (i : Var Word F) (n : ℕ) :
     ((InitialMemoryLookup.main m (2^48) i k).operations n).interactions.countP onByte = 2 := by
-  simp only [InitialMemoryLookup.main,circuit_norm,FormalAssertion.toSubcircuit_interactions,
+  simp only [InitialMemoryLookup.main, LtOperationUnsigned.compareCircuit, LtOperationUnsigned.compareMain,
+    FormalCircuit.toSubcircuit_interactions,circuit_norm,FormalAssertion.toSubcircuit_interactions,
     List.countP_append,word,cmp,List.countP_cons]
   simp [onByte,InitialMemoryLookup.membership,StaticTable.channel,apart,circuit_norm]
 

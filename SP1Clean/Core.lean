@@ -443,6 +443,7 @@ import SP1Clean.Native.Operations.SyscallCodeGuard
 import SP1Clean.Circuits.Gadgets.U16Compare
 import SP1Clean.Circuits.Gadgets.U16MSB
 import SP1Clean.Circuits.Gadgets.U16toU8Safe
+import SP1Clean.Native.Operations.UnsignedWordComparison
 import SP1Clean.Native.Operations.WordRangeCheck
 import SP1Clean.Native.Operations.WriteBuffer
 import SP1Clean.Native.Operations.WriteCellEndpoint
