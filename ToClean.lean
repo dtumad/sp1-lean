@@ -70,6 +70,8 @@ public import ToClean.Air.ReceiverView
 public import ToClean.Air.MessageFilter
 public import ToClean.Tactic.GetElemFastPath
 public import ToClean.Air.Realizes
+public import ToClean.Air.WeightedBalance
+public import ToClean.Air.WeightedCounter
 
 public import ToClean.Gadgets.Equality
 public import ToClean.Specs.BLAKE3
