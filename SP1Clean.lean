@@ -46,6 +46,7 @@ import SP1Clean.Export.WriteInstalledMetadata
 import SP1Clean.Export.WriteJointObservation
 import SP1Clean.Export.NativeShardBoundary
 import SP1Clean.Export.ProgramCounterInstallation
+import SP1Clean.Export.ProgramCounterProjection
 import SP1Clean.Export.NativeBankEndpoint
 import SP1Clean.Export.NativeControlGrounding
 import SP1Clean.Export.NativeCpuGrounding

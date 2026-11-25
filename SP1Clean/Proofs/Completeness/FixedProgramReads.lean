@@ -54,27 +54,13 @@ private theorem indices_messages (image : ProgramImage) (valid : image.Valid) (f
     (fetchIndices image valid fetches covered).map (fun i => message image i.val) = fetches := by
   simp only [fetchIndices, List.map_map, Function.comp_def, message_indexOfFetch, List.attach_map_subtype_val]
 
-private theorem emitted (image : ProgramImage) (env : Environment (ZMod p)) :
-    let c := component (p := p) image
-    c.operations.interactionValuesWith programChannel.toRaw env =
-      [programChannel.emittedValue (c.rowInput env).2 (c.rowInput env).1] := by
-  let c := component (p := p) image
-  let input := varFromOffset Input (F := ZMod p) 0
-  change c.operations.interactionValuesWith programChannel.toRaw env = _
-  rw [Operations.interactionValuesWith, Component.interactionsWith_eq]
-  change ((((circuit image).main input).operations (size Input)).interactionsWith programChannel.toRaw).map _ = _
-  rw [main_program_interactions, List.map_singleton, Channel.eval_pushedIf]
-  have coords := eval_varFromOffset_valueFromOffset (F := ZMod p) Input 0 env
-  simp only [CircuitType.eval_provablePair_dispatch] at coords
-  exact congrArg (fun r : Input (ZMod p) => [programChannel.emittedValue r.2 r.1]) coords
-
 /-- Original row order, all padding multiplicities and the complete weighted Program ledger. -/
 theorem counted_interactions (image : ProgramImage) (ids : List (Fin (height (p := p) image))) (data : ProverData (ZMod p)) :
     (countedTable image ids data).interactionsWith programChannel.toRaw =
       List.ofFn (fun i : Fin (height (p := p) image) => programChannel.emittedValue ((ReaderCounts.counts ids)[i] : ZMod p) (message image i.val)) := by
   unfold countedTable
   refine (Table.build_interactions _ _ _ _ _ _ _ programChannel.toRaw).trans ?_
-  simp only [emitted, Component.rowInput_buildRow]
+  simp only [program_emission, Component.rowInput_buildRow]
   let emit (r : Input (ZMod p)) := programChannel.emittedValue r.2 r.1
   change (List.ofFn _).flatMap (fun r => [emit r]) = _
   rw [← List.map_eq_flatMap, List.map_ofFn]

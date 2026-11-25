@@ -1,5 +1,6 @@
 import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
 import ToClean.Air.WeightedCounter
+import ToClean.Air.EnsembleRelabel
 import ToClean.Circuit.InteractionRecovery
 
 /-! # Counting all fetches from the fixed Program ROM
@@ -104,5 +105,40 @@ theorem added (name : String) (image : ProgramImage)
   rw [row_ledger,quiet,List.nil_append,ite_eq_left rfl,List.map_singleton]
   rw [WeightedCounter.eval_symbolic]
   exact congrArg (fun count => [WeightedCounter.occurrence name .push count]) (read_count Channels.ProgramMsg env)
+
+/-- Physical inputs and both local constraint systems are shared with the original ROM.
+This equivalence transports witnesses in either direction on all previously registered channels. -/
+theorem sameRows (name : String) (image : ProgramImage) :
+    Component.SameRows (fun ch => ch ≠ WeightedCounter.channel (ZMod p) name)
+      (component name image) (Preprocessed.component image) where
+  name := rfl
+  width := by rfl
+  fixed := rfl
+  constraints := by
+    rw [Component.constraints_eq,Component.constraints_eq]
+    let input := varFromOffset Preprocessed.Input (F := ZMod p) 0
+    change (((circuit name image).main input).operations (size Preprocessed.Input)).constraints =
+      (((Preprocessed.circuit image).main input).operations (size Preprocessed.Input)).constraints
+    simp only [circuit,main,circuit_norm,GeneralFormalCircuit.toSubcircuit,GeneralFormalCircuit.toWithHint,
+      GeneralFormalCircuit.WithHint.toSubcircuit,Operations.toNested_toFlat,List.append_nil]
+  lookups := by
+    rw [Component.lookups_eq,Component.lookups_eq]
+    let input := varFromOffset Preprocessed.Input (F := ZMod p) 0
+    change (((circuit name image).main input).operations (size Preprocessed.Input)).lookups =
+      (((Preprocessed.circuit image).main input).operations (size Preprocessed.Input)).lookups
+    simp only [circuit,main,circuit_norm,GeneralFormalCircuit.toSubcircuit,GeneralFormalCircuit.toWithHint,
+      GeneralFormalCircuit.WithHint.toSubcircuit,Operations.toNested_toFlat,List.append_nil]
+  interactions := retained name image
+
+/-- Each counter addition is the signed weight read from the original physical Program
+occurrence, in the same row environment on the same committed cells. -/
+theorem added_program_weight (name : String) (image : ProgramImage)
+    (fresh : WeightedCounter.channel (ZMod p) name ≠ Channels.programChannel.toRaw) (env : Environment (ZMod p)) :
+    (component name image).operations.interactionValuesWith (WeightedCounter.channel (ZMod p) name) env =
+      ((Preprocessed.component image).operations.interactionValuesWith Channels.programChannel.toRaw env).map
+        (fun i => WeightedCounter.occurrence name .push i.signedMult) := by
+  rw [added name image fresh,Preprocessed.program_emission]
+  simp only [List.map_singleton,Interaction.signedMult,Channel.emittedValue,Component.rowInput]
+  rfl
 
 end SP1Clean.FixedProgramProvider.EventCount
