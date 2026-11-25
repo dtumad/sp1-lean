@@ -1,5 +1,5 @@
 import SP1Clean.Export.NativeProgramCounter
-import SP1Clean.Export.NativeShardCompilation
+import SP1Clean.Export.NativeShardSourceCells
 import SP1Clean.Proofs.Completeness.MixedProgramFetches
 
 /-! # Counting the canonical mixed compiler's actual events on the public shard
@@ -24,30 +24,6 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
   {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
   (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-
-private theorem append_at {α : Type*} {i : ℕ} {xs : List α} {a : α} (member : xs[i]? = some a) (tail : List α) :
-    (xs ++ tail)[i]? = some a := by
-  rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp member).1]
-  exact member
-
-private theorem build_at {image : ProgramImage} {source target : ExecutionSnapshot} {last : HostHintQueue.State F}
-    (original : EnsembleWitness (base image source target last)) (suffix : List (Table F))
-    (registered : suffix.map Table.component = tables source target) {i : ℕ} {cells : List (Array F)}
-    (found : (original.tables.map Table.table)[i]? = some cells) :
-    ((build original suffix registered).tables.map Table.table)[i]? = some cells := by
-  unfold build
-  rw [Ensemble.AppendedTables.extend_arrays]
-  apply append_at
-  rw [installSources,Ensemble.SameRows.arrays]
-  exact found
-
-private theorem declarations_at (obs : EnsembleWitness (observer ctx)) {i : ℕ} {cells : List (Array F)}
-    (found : (obs.tables.map Table.table)[i]? = some cells) :
-    ((statementWitness (ctx := ctx) execution obs data).tables.map Table.table)[i]? = some cells := by
-  change ((withFundedDeclarations (ctx := ctx) execution obs data).tables.map Table.table)[i]? = _
-  unfold withFundedDeclarations appendDeclaration
-  rw [Ensemble.AppendedTables.extend_arrays]
-  exact append_at found _
 
 attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
   WriteObservationAssembly.withCursors WriteObservationAssembly.assembly HostLocalCore.tables LocalCore.tables
@@ -83,9 +59,8 @@ theorem fundedWitness_event_weight :
   let rom := MixedProgramFetches.table run.1 routed data
   have source : (original.tables.map Table.table)[6]? = some rom.table :=
     original_at routed data hint packets run last input typed
-  have built := build_at original suffix prepared.registered source
   have atSlot : (full.tables.map Table.table)[6]? = some rom.table :=
-    declarations_at execution data (withPublicChecks (build original suffix prepared.registered)) built
+    assembled_original_cells execution data original suffix prepared.registered source
   have cells := cells_of_at (programSlot ctx) full atSlot
   have ledger := Table.interactionsWith_eq_of_rows ((programSlot ctx).table full) rom programChannel.toRaw cells (by
     rw [(programSlot ctx).table_component full]; rfl)

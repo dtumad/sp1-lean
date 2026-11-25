@@ -50,6 +50,9 @@ import SP1Clean.Export.WriteJointObservation
 import SP1Clean.Export.OrderedMemoryGapRegistry
 import SP1Clean.Export.OrderedSnapshotClients
 import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Export.OrderedSnapshotSources
+import SP1Clean.Export.SpatialReadRegistry
+import SP1Clean.Export.SpatialReadInstallation
 import SP1Clean.Export.OrderedMemoryGapInstallation
 import SP1Clean.Export.OrderedMemoryGapFunding
 import SP1Clean.Export.NativeShardBoundary
@@ -58,6 +61,7 @@ import SP1Clean.Export.CommitmentReaderLedger
 import SP1Clean.Export.NativeShardCommitments
 import SP1Clean.Export.NativeShardRows
 import SP1Clean.Export.NativeShardCompilation
+import SP1Clean.Export.NativeShardSourceCells
 import SP1Clean.Export.WriteInstalledDeclarationLanes
 import SP1Clean.Export.ProgramCounterCompilation
 import SP1Clean.Export.ProgramCounterInstallation
