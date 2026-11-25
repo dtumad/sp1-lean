@@ -16,7 +16,8 @@ private theorem host_registered (w : EnsembleWitness (base image source target f
     (reg : ch ∈ registry (hostWitness w)) : ch ∈ registry w := by
   exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ reg))
 
-private theorem core_registered (w : EnsembleWitness (base image source target final)) {ch : RawChannel F}
+/-- An original CPU base protocol remains registered throughout the host and snapshot extensions. -/
+theorem core_registered (w : EnsembleWitness (base image source target final)) {ch : RawChannel F}
     (core : ch ∈ (LocalCore.baseEnsemble image source).channels) : ch ∈ registry w := by
   apply host_registered w
   exact List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ core))))
