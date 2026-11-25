@@ -13,12 +13,6 @@ open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WitnessGenera
 
 private abbrev F := ZMod SP1Prime
 
-private theorem checked {xs : List (Interaction F)} {n : Nat} (size : xs.length = n)
-    (small : n < SP1Prime) (paid : LogUpBalanced xs) : CheckedLedger xs n := by
-  have fit : (Balance.logUp (F := F)).fits xs.length := by
-    simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n,size] using small
-  exact ⟨size,paid,fit,Balance.logUp.balancedInteractions_of_balanced _ fit paid⟩
-
 /-- Funding an arbitrary physical ordering of the genuine packet reads pays all three
 protocols. The exact counts include both sides and every zero-weight occurrence. -/
 theorem compiled {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
@@ -54,9 +48,9 @@ theorem compiled {image : ProgramImage} {source target : ExecutionSnapshot} {eve
   have hcels : cells ≤ 2^28 := demandHeight_le_pow (by omega)
   have clocks := WritePacket.batch_clocks run collected
   have all := WriteBuffer.packetRows_valid run collected
-  refine ⟨checked ?_ ?_ (WritePacket.probe_packet_words_balanced batch clocks inputs emitted data hq hp hw),
-    checked ?_ ?_ (WritePacket.packet_span_balanced batch clocks data hp hs),
-    checked ?_ ?_ (WriteBuffer.batch_cursor batch all data hs hw)⟩
+  refine ⟨CheckedLedger.of_size_lt ?_ ?_ (WritePacket.probe_packet_words_balanced batch clocks inputs emitted data hq hp hw),
+    CheckedLedger.of_size_lt ?_ ?_ (WritePacket.packet_span_balanced batch clocks data hp hs),
+    CheckedLedger.of_size_lt ?_ ?_ (WriteBuffer.batch_cursor batch all data hs hw)⟩
   · simp only [probe,packet,words,probes,calls,cells,WriteProbe.table_reads,WritePacket.table_reads,
       WriteBuffer.wordTable_reads,← List.map_eq_flatMap,List.length_append,List.length_map,WriteProbe.physicalInputs_length,
       guardedRows_length,inputLen,packetsLen,batch,wordLen]
