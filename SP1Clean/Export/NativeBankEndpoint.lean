@@ -1,5 +1,5 @@
 import SP1Clean.Export.NativeSailEndpoint
-import SP1Clean.Soundness.HostBankCPUReplay
+import SP1Clean.Soundness.HostCommitDeclarations
 
 /-! # Authentic outgoing committed and deferred word banks on the complete mixed trace -/
 
@@ -27,12 +27,15 @@ private theorem bank_paid (w : EnsembleWitness (native image source target)) (fi
   · cases d <;> exact of_decide_eq_true rfl
   · cases d <;> exact of_decide_eq_true rfl
 
-/-- Every bank handler and its original clock is matched against the actual CPU event before
-folding the physical transitions. WRITEs can occur anywhere between repeated slot updates. -/
-theorem NativeRealizedExecution.target_bank {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
-    {paths : MemoryPaths} {last : ExecutionState} {store : Store} (execution : NativeRealizedExecution w valid c paths last)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (stored : PersistentQueue w store)
-    (deferred : Bool) : last.host.bank deferred = target.host.bank deferred := by
+/-- The ordered bank rows are exactly the corresponding stamped calls in the physical CPU
+carrier. Folding those rows performs every physical bank transition. -/
+private theorem bank_history {c : GroundingCarrier (cpuBoundary w)} {store : Store} (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (stored : PersistentQueue w store) (deferred : Bool) :
+    ∃ calls : List (HostCallChip.Message F), calls.Perm ((TransitionView.readIndexedActiveRows HostCommitBank.indices (HostCommitBank.view deferred)
+      (HostHintReadBanks.bankTables deferred (cpuBoundary w))).filterMap HostCommitBank.call?) ∧
+      c.ordered.filterMap (stampedCPU deferred (cpuBoundary w).data) = calls.map label ∧
+      calls.foldlM (HostCommitBank.executeCall deferred (FormalModel.Shard.policy SP1Prime image) (HostReadContext.ofSail source.sail.realize)) source.host =
+        some ((HostCommitBoundary.final (HostCommitEnsemble.sourceValues (p := SP1Prime) deferred target.host)).apply deferred source.host) := by
   let cut := cpuBoundary w
   have inputs := native_replay_inputs w checked fit raw
   have validRows := HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ inputs.checked)
@@ -47,6 +50,29 @@ theorem NativeRealizedExecution.target_bank {valid : image.Valid} {c : Grounding
       change call.code.toBitVec64 = SyscallKind.write.code at code
       cases deferred <;> simp [stamped,bankCall?,bankKind,code,SyscallKind.code]))
     c.exhaustive c.cpuWalk allCalls inOrder
-  exact bank_of_replay deferred cut.data projected policy context (image.toGuestProgram valid) last executed execution.path.replay
+  exact ⟨calls,allCalls,projected,executed⟩
+
+/-- Every bank handler and its original clock is matched against the actual CPU event before
+folding the physical transitions. WRITEs can occur anywhere between repeated slot updates. -/
+theorem NativeRealizedExecution.target_bank {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
+    {paths : MemoryPaths} {last : ExecutionState} {store : Store} (execution : NativeRealizedExecution w valid c paths last)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (stored : PersistentQueue w store)
+    (deferred : Bool) : last.host.bank deferred = target.host.bank deferred := by
+  obtain ⟨_,_,projected,executed⟩ := bank_history (c := c) checked fit raw stored deferred
+  exact bank_of_replay deferred (cpuBoundary w).data projected (FormalModel.Shard.policy SP1Prime image)
+    (HostReadContext.ofSail source.sail.realize) (image.toGuestProgram valid) last executed execution.path.replay
+
+/-- Each actual COMMIT or COMMIT_DEFERRED CPU event reads the immutable slot and word from
+the genuine signed declaration ledger, even in a trace containing WRITE calls. -/
+theorem native_commitment_reads {c : GroundingCarrier (cpuBoundary w)} {store : Store}
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (stored : PersistentQueue w store) :
+    CommitmentEnsemble.Declared (cpuBoundary w) c.events := by
+  intro d call member code
+  obtain ⟨_,allCalls,projected,_⟩ := bank_history (c := c) checked fit raw stored d
+  have inputs := native_replay_inputs w checked fit raw
+  have checkedRows := HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ inputs.checked)
+  exact HostCommitDeclarations.call_declared d (cpuBoundary w) checkedRows (native_host_bytes w checked fit raw)
+    allCalls projected call member code
+
 
 end SP1Clean.Export.WriteObservationAssembly

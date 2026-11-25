@@ -319,11 +319,13 @@ theorem ordered_calls (deferred : Bool)
     (balanced _ member (HostHintQueueBoundary.visible_of_name _ (by cases deferred <;> exact of_decide_eq_true rfl)))
     policy characteristic context
 
+omit [GroundingResources extra] in
 /-- An active slot row is a physical handler row of the witness. It satisfies its call
 specification and requests its slot's declaration with the call's own argument word. -/
-theorem active_slot (deferred : Bool)
+theorem active_slot_of_byte (deferred : Bool)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (constraints : witness.Constraints)
+    (bytes : ∀ t ∈ (HostHintQueueBoundary.projected witness).tables, t.ChannelGuarantees Channels.byteChannel.toRaw)
     {slot : Fin 8} {env : Environment (ZMod p)}
     (member : (some slot, env) ∈
       TransitionView.readIndexedActiveRows indices (view deferred) (bankTables deferred witness)) :
@@ -332,9 +334,6 @@ theorem active_slot (deferred : Bool)
           ⟨if deferred then 1 else 0, slot.val, (valueFromOffset HostCommitChip.RowInput 0 env).1.call.arg2, 1⟩ ∈
         witness.interactionsWith CommitmentDeclaration.channel.toRaw := by
   have checked := HostHintQueueBoundary.projected_constraints witness constraints
-  have bytes := byte_guarantees (HostHintQueueBoundary.projected witness)
-    (GroundingResources.sourceInterface source.host.io.hints extra) checked
-    (HostHintQueueBoundary.record_channels witness balanced).byte
   have specs := rows_spec_of_byte deferred (bankTables deferred witness) (tables_aligned deferred witness)
     (fun table member => checked table (bank_mem deferred witness table member))
     (fun table member => bytes table (bank_mem deferred witness table member))
@@ -376,5 +375,22 @@ theorem active_slot (deferred : Bool)
     rcases List.mem_append.mp tableMem with within | within <;>
       exact List.mem_of_mem_drop (List.mem_of_mem_drop (List.mem_of_mem_take within))
   exact EnsembleWitness.mem_interactionsWith.mpr (Or.inr ⟨table, physical, emitted⟩)
+
+/-- On the closed seven-handler registry the projected Byte source supplies each active commitment slot. -/
+theorem active_slot (deferred : Bool)
+    (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
+    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    {slot : Fin 8} {env : Environment (ZMod p)}
+    (member : (some slot, env) ∈
+      TransitionView.readIndexedActiveRows indices (view deferred) (bankTables deferred witness)) :
+    HostCommitChip.Spec deferred slot (valueFromOffset HostCommitChip.RowInput 0 env).1 ∧
+      CommitmentDeclaration.channel.pulledValue
+          ⟨if deferred then 1 else 0, slot.val, (valueFromOffset HostCommitChip.RowInput 0 env).1.call.arg2, 1⟩ ∈
+        witness.interactionsWith CommitmentDeclaration.channel.toRaw := by
+  have checked := HostHintQueueBoundary.projected_constraints witness constraints
+  have bytes := byte_guarantees (HostHintQueueBoundary.projected witness)
+    (GroundingResources.sourceInterface source.host.io.hints extra) checked
+    (HostHintQueueBoundary.record_channels witness balanced).byte
+  exact active_slot_of_byte deferred witness constraints bytes member
 
 end SP1Clean.Soundness.HostHintReadBanks
