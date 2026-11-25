@@ -54,16 +54,17 @@ theorem terminal_source_counts (s : MemorySnapshot) (stream : List MemoryHistory
         cases needed <;> simp [registerRequests] at asked
         omega
 
-/-- All gap occurrences, including the real terminal and every zero-weight padding
-row in the three variable-height tables, fit the KoalaBear field. -/
-theorem gapCost_lt {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+/-- The native execution bounds pay for the genuine padded register and RAM boundary tables
+without charging RAM keys for otherwise untouched WRITE words. -/
+theorem terminal_native_heights {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
-    (needed : Bool) (data : ProverData F) (hint : ProverHint F)
-    (openings : ℕ) (height : WitnessGeneration.demandHeight openings ≤ 2^28) :
-    gapCost (terminals source.sail.memorySnapshot (MixedMemoryHistory.stream image source events mixed)
-      (registerRequests needed) data hint) openings < SP1Prime := by
+    (needed : Bool) (data : ProverData F) (hint : ProverHint F) :
+    let rows := terminals source.sail.memorySnapshot (MixedMemoryHistory.stream image source events mixed)
+      (registerRequests needed) data hint
+    WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == false)).length ≤ 2^5 ∧
+    WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == true)).length ≤ 2^29 := by
   let stream := MixedMemoryHistory.stream image source events mixed
   have counts := terminal_source_counts source.sail.memorySnapshot stream needed
     (MixedMemoryHistory.addresses_in_layout run routed) data hint
@@ -80,8 +81,20 @@ theorem gapCost_lt {image : ProgramImage} {source target : ExecutionSnapshot} {e
   have limit : 6 * 2^21 + (SP1Prime - 1) / 8 ≤ 2^29 := by decide
   have ramHeight := WitnessGeneration.demandHeight_le_pow (exponent := 29)
     (counts.2.trans (unique.trans (total.trans (by omega))))
+  exact ⟨registers,ramHeight⟩
+
+/-- All gap occurrences, including the real terminal and every zero-weight padding
+row in the three variable-height tables, fit the KoalaBear field. -/
+theorem gapCost_lt {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
+    {mixed : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
+    (needed : Bool) (data : ProverData F) (hint : ProverHint F)
+    (openings : ℕ) (height : WitnessGeneration.demandHeight openings ≤ 2^28) :
+    gapCost (terminals source.sail.memorySnapshot (MixedMemoryHistory.stream image source events mixed)
+      (registerRequests needed) data hint) openings < SP1Prime := by
+  obtain ⟨registers,ramHeight⟩ := terminal_native_heights run routed needed data hint
   have cost : 2^5 + 2^29 + 1 + 2^28 < SP1Prime := by decide
-  dsimp only [stream] at registers ramHeight
   unfold gapCost
   omega
 

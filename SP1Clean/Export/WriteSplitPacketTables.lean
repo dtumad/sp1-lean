@@ -1,5 +1,6 @@
 import SP1Clean.Export.WriteSplitProbeTables
 import SP1Clean.Export.WritePacketReadCapacity
+import SP1Clean.Export.WriteSplitSourceLedgers
 
 /-! # Compiling the complete WRITE read block from a released execution
 
@@ -16,8 +17,8 @@ open WriteBuffer WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
 private abbrev F := ZMod SP1Prime
 
 /-- A released mixed execution constructs the two suppliers, the joint probe and all three packet
-consumers. The read-back and version traffic balances, and every packet protocol has its exact
-physical size, field fit and matching occurrences. -/
+consumers. All five read protocols have their exact physical sizes, field fit, signed balance
+and matching occurrences. -/
 theorem split_packet_tables {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     (data : ProverData F) (hint : ProverHint F) :
@@ -45,9 +46,10 @@ theorem split_packet_tables {image : ProgramImage} {source target : ExecutionSna
             let cells := demandHeight (WriteObservations.wordProbes packets)
             let probes := demandHeight (WriteObservations.wordProbes packets + packets.length)
             (∀ t ∈ [supply, opening, probe, packet, spans, words], t.Constraints ∧ t.Guarantees) ∧
-            LogUpBalanced (AccessInventory.ledger original (sourcesForKeys_registered run routed data hint keys) supply) ∧
-            LogUpBalanced (supply.interactionsWith versionChannel.toRaw ++ opening.interactionsWith versionChannel.toRaw ++
-              probe.interactionsWith versionChannel.toRaw) ∧
+            CheckedLedger (AccessInventory.ledger original (sourcesForKeys_registered run routed data hint keys) supply)
+              (demandHeight physical.length + (records original).length) ∧
+            CheckedLedger (supply.interactionsWith versionChannel.toRaw ++ opening.interactionsWith versionChannel.toRaw ++
+              probe.interactionsWith versionChannel.toRaw) (demandHeight physical.length + demandHeight openings.length + probes) ∧
             (inputs.map WriteProbe.Inputs.read).Perm ((readDemand batch).map Prod.snd) ∧
             CheckedLedger (probe.interactionsWith readChannel.toRaw ++ packet.interactionsWith readChannel.toRaw ++
               words.interactionsWith readChannel.toRaw) (probes + calls + cells) ∧
@@ -58,11 +60,21 @@ theorem split_packet_tables {image : ProgramImage} {source target : ExecutionSna
     WritePacket.native_packet_buffer_tables run.1 data
   refine ⟨mixed,routed,packets,collected,?_⟩
   intro stream touched batch keys terminals openings original physical
-  obtain ⟨requests,route,hs,ho,hq,sc,sg,oc,og,pc,pg,sourcePaid,versionPaid,emitted,_⟩ :=
+  obtain ⟨requests,route,hs,ho,hq,sc,sg,oc,og,pc,pg,sourcePaid,versionPaid,emitted,_,small⟩ :=
     split_probe_tables run routed collected data hint
   refine ⟨requests,route,hs,ho,hq,hp,hspan,hw,?_⟩
   intro supply opening inputs probe packet spans words calls cells probes
-  refine ⟨?_,sourcePaid,versionPaid,emitted,WritePacketReadCapacity.compiled run.1 collected data inputs emitted hq hp hspan hw⟩
+  let opens := openings.map QuietOpening.PacketOpening.supply
+  obtain ⟨_,openBound,_⟩ := QuietOpening.compiled_table run.1 routed collected data hint
+  obtain ⟨checkedSource,checkedVersions⟩ := checked_point_protocols run routed (!batch.isEmpty) data hint
+    opens inputs openBound small requests hs ho hq sourcePaid versionPaid
+  have exactInputs : inputs.length = WriteObservations.wordProbes packets + packets.length :=
+    (show inputs.length = (readDemand batch).length by simpa only [List.length_map] using emitted.length_eq).trans (readDemand_length collected)
+  have count : demandHeight physical.length + demandHeight opens.length + demandHeight inputs.length =
+      demandHeight physical.length + demandHeight openings.length + probes := by
+    simp only [opens,List.length_map,exactInputs,probes]
+  refine ⟨?_,checkedSource,count ▸ checkedVersions,emitted,
+    WritePacketReadCapacity.compiled run.1 collected data inputs emitted hq hp hspan hw⟩
   intro t present
   simp only [List.mem_cons,List.not_mem_nil,or_false] at present
   rcases present with rfl | rfl | rfl | rfl | rfl | rfl

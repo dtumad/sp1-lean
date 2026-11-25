@@ -135,6 +135,7 @@ import SP1Clean.Soundness.WriteSourcePulls
 import SP1Clean.Soundness.WriteSourceRows
 import SP1Clean.Export.WriteSourceRegistry
 import SP1Clean.Export.WriteSplitPacketTables
+import SP1Clean.Export.WriteSplitSourceLedgers
 import SP1Clean.Export.WriteSplitProbeTables
 import SP1Clean.Export.WriteSourceGrounding
 import SP1Clean.Export.WriteBoundarySourceGrounding
@@ -226,6 +227,7 @@ import SP1Clean.Soundness.MemoryWordRanges
 import SP1Clean.Soundness.LocalCoreWordRanges
 import SP1Clean.Export.WriteMemoryRecordChain
 import SP1Clean.Export.WritePhysicalCuts
+import SP1Clean.Export.WritePointSourceCapacity
 import SP1Clean.Export.WritePointRouting
 import SP1Clean.Export.WritePhysicalCoverage
 import SP1Clean.Export.WritePhysicalKeys
