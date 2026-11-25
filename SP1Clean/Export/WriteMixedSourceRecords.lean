@@ -50,17 +50,20 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
 
 /-- The 31 original read-back providers generated before assembling any other supervisor component. -/
-noncomputable def compiledSource : Source → Table F
+noncomputable def sourcesForKeys (requested : List ℕ) : Source → Table F
   | .finalizer ram =>
     let stream := MixedMemoryHistory.stream image source events rows
-    let keys := WriteBoundaryBuild.demandKeys events packets
-    finalTable ram (terminals source.sail.memorySnapshot stream keys data hint) data
+    finalTable ram (terminals source.sail.memorySnapshot stream requested data hint) data
       (terminals_fit ram _ _ _ (MixedMemoryHistory.canonical run.1 routed) data hint)
   | .refresh => table rows _ (heights run routed) data hint .refresh (by decide)
   | .host id => table rows _ (heights run routed) data hint (.host id) (by cases id with
       | ecall => decide
       | word last => cases last <;> decide)
   | .ordinary id => table rows _ (heights run routed) data hint (.ordinary id) (by change 6 ≤ 7 + _; omega)
+
+/-- Temporal sources of the point-per-word compiler, including all packet keys in the boundary. -/
+noncomputable def compiledSource : Source → Table F :=
+  sourcesForKeys run routed data hint (WriteBoundaryBuild.demandKeys events packets)
 
 /-- Exactly the two ordered finalizers precede the post-boundary Memory-source block. -/
 theorem finalizer_or_later (id : Source) : (∃ ram, id = .finalizer ram) ∨ 6 ≤ position id := by
@@ -73,13 +76,18 @@ theorem finalizer_or_later (id : Source) : (∃ ram, id = .finalizer ram) ∨ 6 
   | finalizer ram => exact Or.inl ⟨ram,rfl⟩
 
 /-- Every post-boundary entry of the source inventory uses its native bucket constructor. -/
-theorem compiledSource_later (id : Source) (after : 6 ≤ position id) :
-    compiledSource run routed data hint packets id = table rows _ (heights run routed) data hint id after := by
+theorem sourcesForKeys_later (requested : List ℕ) (id : Source) (after : 6 ≤ position id) :
+    sourcesForKeys run routed data hint requested id = table rows _ (heights run routed) data hint id after := by
   cases id with
   | ordinary id => rfl
   | host family => rfl
   | refresh => rfl
   | finalizer ram => cases ram <;> contradiction
+
+/-- The dense compiler uses the same original post-boundary sources for every packet list. -/
+theorem compiledSource_later (id : Source) (after : 6 ≤ position id) :
+    compiledSource run routed data hint packets id = table rows _ (heights run routed) data hint id after :=
+  sourcesForKeys_later run routed data hint _ id after
 
 /-- Every original generated publisher has its registered native component. -/
 theorem compiledSource_registered (id : Source) : (compiledSource run routed data hint packets id).component = original id := by
