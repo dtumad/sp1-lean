@@ -22,6 +22,19 @@ private theorem wordSteps_cons (clock : fields 3 (ZMod p)) (first : ℕ) (x : Wo
     wordSteps clock first (x :: xs) = Step.populate clock first x :: wordSteps clock (first + 1) xs := by
   simp [wordSteps, List.zipIdx_cons, List.zipIdx_succ, Function.comp_def, Nat.add_assoc, Nat.add_comm 1]
 
+/-- The physical word receipts contain the complete consecutive list of byte addresses,
+in order and once per position, throughout the representable guest window. -/
+theorem wordSteps_keys (clock : fields 3 (ZMod p)) (first : ℕ) (words : List (Word (ZMod p)))
+    (fits : first + words.length ≤ 2^45) :
+    (wordSteps clock first words).map (fun step => Address.toNat step.read.key) =
+      (List.range' first words.length).map (8 * ·) := by
+  induction words generalizing first with
+  | nil => simp [wordSteps]
+  | cons x xs ih =>
+    rw [wordSteps_cons,List.length_cons,List.range'_succ,List.map_cons,List.map_cons]
+    simp only [List.length_cons] at fits
+    exact congrArg₂ List.cons (Address.toNat_ofNat _ (by omega)) (ih (first+1) (by omega))
+
 omit [Fact (2 ^ 17 < p)] in
 /-- The actual receipt at position `i` binds all address, time, and word limbs. -/
 theorem wordSteps_getElem? (clock : fields 3 (ZMod p)) (first : ℕ) (words : List (Word (ZMod p))) (index : ℕ) :

@@ -94,6 +94,28 @@ theorem funded_openings {p : ℕ} [Fact p.Prime] (memory : ByteMemory) (stream :
   rw [List.length_append,t.buildMembership_interactions,List.length_ofFn]
   exact congrArg (t.height + ·) (requests_length (p := p) memory (2^45) (touchedCells stream) name buffers)
 
+/-- At an address absent from the complete physical Memory stream, every reachable Sail
+state reads the same four-limb word as the incoming sparse snapshot. -/
+theorem untouched_at_cut {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
+    {cut : ℕ} {current : ExecutionState} {frontier : AccessFrontier}
+    (atCut : mixedAccessPrefix (policy SP1Prime image) image.program source.realize events cut = some (current,frontier))
+    (cell : RamCell) (valid : (MemLoc.ram cell).CanonicalAddress)
+    (absent : cell.toNat ∉ touchedCells (MixedMemoryHistory.stream image source events rows)) :
+    locContent current.sail (.ram cell) = some (source.sail.memory.readWord (cell.toNat * 8)) := by
+  let stream := MixedMemoryHistory.stream image source events rows
+  have untouched := mt (mem_touchedCells stream cell).mpr absent
+  have empty : memoryHistoryAt stream (.ram cell) = [] := by
+    apply List.eq_nil_iff_forall_not_mem.mpr
+    intro a used
+    obtain ⟨present, same⟩ := List.mem_filter.mp used
+    exact untouched (mem_touchedMemoryLocations.mpr ⟨a,present,of_decide_eq_true same⟩)
+  have held := MixedMemoryHistory.heldAt_cut run routed atCut (.ram cell) valid
+  change locContent current.sail (.ram cell) = some (MemoryHistoryAccess.heldAt _ _ (memoryHistoryAt stream (.ram cell))) at held
+  rw [empty] at held
+  exact held
+
 /-- At every CPU cut the actual Sail value throughout any selected quiet row equals its word. -/
 theorem sail_at_cut {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
@@ -108,17 +130,8 @@ theorem sail_at_cut {image : ProgramImage} {source target : ExecutionSnapshot} {
   let stream := MixedMemoryHistory.stream image source events rows
   let part := partition source.sail.memory (2^45) (touchedCells stream)
   have absent := (quiet_row source.sail.memory _ _ member quiet).1 cell.toNat inside
-  have untouched := mt (mem_touchedCells stream cell).mpr absent
-  have empty : memoryHistoryAt stream (.ram cell) = [] := by
-    apply List.eq_nil_iff_forall_not_mem.mpr
-    intro a used
-    obtain ⟨present, same⟩ := List.mem_filter.mp used
-    exact untouched (mem_touchedMemoryLocations.mpr ⟨a,present,of_decide_eq_true same⟩)
   have original := (part.sound member cell.toNat inside).2.trans quiet
   rw [sourceValue,ite_eq_right absent] at original
-  have held := MixedMemoryHistory.heldAt_cut run routed atCut (.ram cell) valid
-  change locContent current.sail (.ram cell) = some (MemoryHistoryAccess.heldAt _ _ (memoryHistoryAt stream (.ram cell))) at held
-  rw [empty] at held
-  exact held.trans original
+  exact (untouched_at_cut run routed atCut cell valid absent).trans original
 
 end SP1Clean.TraceGen.QuietWordIntervals
