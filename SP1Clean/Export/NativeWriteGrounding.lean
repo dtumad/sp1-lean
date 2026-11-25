@@ -30,7 +30,8 @@ theorem native_nonread_words (checked : w.Constraints) (fit : w.InteractionsFit 
   rw [Table.environment,shared,handlerTable_component,same] at guard
   exact nonread _ atCpu (read_call_code _ _ call (HostHintReadCoverage.active_spec _ guard (of_decide_eq_true (List.mem_filter.mp mh).2)))
 
-private theorem physical_inputs (h : ReplayInputs w) (event : ExecutionRow SP1Prime) (row : SyscallInstrsChip.Inputs F)
+/-- The physical syscall row and its original HINT word transfers supply the common timed grounding inputs. -/
+theorem ReplayInputs.syscall_grounding (h : ReplayInputs w) (event : ExecutionRow SP1Prime) (row : SyscallInstrsChip.Inputs F)
     (live : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w)) (valid : image.Valid) :
     SyscallGroundingInputs (cpuBoundary w).data (cpuWords w) event row := by
   have active : row ∈ activeSystemRows (LocalCore.systemTable (cpuCore w) 3) (syscallInstrsRow (cpuCore w).data) (·.is_real) := by
@@ -64,7 +65,7 @@ theorem SailWrites.engineFacts {valid : image.Valid} {c : GroundingCarrier (cpuB
     change Word.toBitVec64 (HostCallChip.message row).code ≠ SyscallKind.hintRead.code
     rw [code]
     decide)
-  apply c.syscall_engineFacts_of_effects valid event member row eq (physical_inputs h event row (eq ▸ member) valid)
+  apply c.syscall_engineFacts_of_effects valid event member row eq (h.syscall_grounding event row (eq ▸ member) valid)
   intro pull currency
   obtain ⟨current,_,next,paired,successor,_,_,step,unchanged⟩ := writes.cpu_step h k earlier pull currency
   refine ⟨i.val,current,next,List.getElem?_eq_getElem i.isLt,paired,successor,step,?_,fun cell _ => unchanged cell⟩

@@ -34,6 +34,32 @@ private theorem packet_is_write (p : WritePacket.Inputs F) : writeCall p.call = 
   change decide (Word.toBitVec64 (#v[2,0,0,0] : Word F) = SyscallKind.write.code) = true
   decide
 
+/-- The exact signed HostCall balance matches every original ECALL occurrence with
+one guarded receiver among all eight, retaining repeats and the precise WRITE packets. -/
+theorem native_cpu_calls (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data).Perm
+      (HostLocalHandoff.calls (nativeHost w) ++ (physicalPackets (observed w)).map WritePacket.Inputs.call) := by
+  let slot := packetSlot image source target (SP1Clean.HostHintQueueBoundary.initial target.host.io.hints)
+  have seen := (observed_constraints w).mp checked
+  have prior := supervisor_constraints _ seen
+  have allCalls := eight_calls _ prior (slot.table (observed w)) (slot.table_component _) (slot.table_constraints _ seen)
+    (native_packet_balance w fit raw)
+  change (HostCallLedger.calls _ _).Perm (HostLocalHandoff.calls _ ++ ReceiverView.tableMessages WritePacket.receiver _) at allCalls
+  rw [packet_calls] at allCalls
+  exact allCalls
+
+/-- Every non-WRITE original ECALL has a matching original guarded receiver even when
+the same segment contains dynamic WRITEs and physically padded packets. -/
+theorem native_nonwrite_call (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) {call : HostCallChip.Message F}
+    (cpu : call ∈ HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data)
+    (nonwrite : call.code.toBitVec64 ≠ SyscallKind.write.code) : call ∈ HostLocalHandoff.calls (nativeHost w) := by
+  rcases List.mem_append.mp ((native_cpu_calls w checked fit raw).mem_iff.mp cpu) with original | packet
+  · exact original
+  · obtain ⟨row, _, rfl⟩ := List.mem_map.mp packet
+    exact (nonwrite (of_decide_eq_true (packet_is_write row))).elim
+
 /-- Filtering the complete original HostCall inventory by the released WRITE code returns
 exactly the active native receiver packets, preserving every physical occurrence. -/
 theorem native_cpu_write_calls (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
@@ -42,7 +68,6 @@ theorem native_cpu_write_calls (w : EnsembleWitness (native image source target)
       ((physicalPackets (observed w)).map WritePacket.Inputs.call) := by
   let old := supervisor (observed w)
   let host := nativeHost w
-  let slot := packetSlot image source target (SP1Clean.HostHintQueueBoundary.initial target.host.io.hints)
   have seen := (observed_constraints w).mp checked
   have prior := supervisor_constraints _ seen
   have localOK := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints old prior))
@@ -53,14 +78,8 @@ theorem native_cpu_write_calls (w : EnsembleWitness (native image source target)
     apply List.filter_eq_nil_iff.mpr
     intro m mm yes
     exact HostReceiptProfile.ne_write (permitted m mm) (of_decide_eq_true yes)
-  have dispatch := eight_calls old prior (slot.table (observed w)) (slot.table_component _) (slot.table_constraints _ seen)
-    (native_packet_balance w fit raw)
-  have filtered := dispatch.filter writeCall
-  change ((HostCallLedger.calls (HostLocalCore.hostCallTable host) host.data).filter writeCall).Perm
-    ((HostLocalHandoff.calls host ++ ReceiverView.tableMessages WritePacket.receiver (slot.table (observed w))).filter writeCall) at filtered
-  rw [List.filter_append,oldEmpty,List.nil_append,packet_calls] at filtered
-  change ((HostCallLedger.calls (HostLocalCore.hostCallTable host) host.data).filter writeCall).Perm
-    (((physicalPackets (observed w)).map WritePacket.Inputs.call).filter writeCall) at filtered
+  have filtered := (native_cpu_calls w checked fit raw).filter writeCall
+  rw [List.filter_append, oldEmpty, List.nil_append] at filtered
   have all : (((physicalPackets (observed w)).map WritePacket.Inputs.call).filter writeCall) =
       ((physicalPackets (observed w)).map WritePacket.Inputs.call) := by
     apply List.filter_eq_self.mpr
