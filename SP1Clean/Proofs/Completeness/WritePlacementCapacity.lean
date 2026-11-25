@@ -33,16 +33,15 @@ theorem request_channels :
   simp only [requestMain,circuit_norm,empty,List.nil_append]
   rfl
 
-/-- Every decoded word spends the four genuine paired-byte requests of the released decoder. -/
+/-- Each decoder transfers one source word and one eight-octet payload. Its local bits
+introduce zero Byte-channel occurrences, including on disabled positions. -/
 theorem word_channels :
     (wordComponent (p := p)).operations.interactions.map (·.channel) =
-      [WriteBuffer.wordChannel.toRaw,Channels.byteChannel.toRaw,Channels.byteChannel.toRaw,
-       Channels.byteChannel.toRaw,Channels.byteChannel.toRaw,octetsChannel.toRaw] := by
+      [WriteBuffer.wordChannel.toRaw,octetsChannel.toRaw] := by
   rw [Component.interactions_eq]
   simp only [Component.rowOperations,wordComponent,Guarded.circuit]
   rw [Guarded.main_interactions]
-  simp only [wordCircuit,wordMain,FormalAssertion.toSubcircuit_interactions,U16toU8OperationSafe.circuit,
-    U16toU8OperationSafe.main,circuit_norm]
+  simp only [wordCircuit,word_ledger,List.map_cons,List.map_nil]
   rfl
 
 /-- Complete physical dispatcher row, including the four range checks on the raw SP1 pointer. -/
@@ -117,7 +116,7 @@ theorem placement_occurrences (source target : ExecutionSnapshot)
       hit queueEffectChannel.toRaw * dispatch.length +
       hit cursorChannel.toRaw * (1 + terminal.length + 2 * dispatch.length) +
       hit closeChannel.toRaw * (1 + terminal.length) +
-      hit Channels.byteChannel.toRaw * (4 * word.length + 4 * dispatch.length) := by
+      hit Channels.byteChannel.toRaw * (4 * dispatch.length) := by
   dsimp only
   have width (ops : Operations (ZMod p)) :
       (ops.interactionsWith ch).length = (ops.interactions.map (·.channel)).countP (fun k => decide (k = ch)) := by

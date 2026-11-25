@@ -1113,16 +1113,11 @@ fn native_write_packet_and_octets_reproduce_released_public_output() {
         {
             let key = &word(base + 8 * index as u64)[..3];
             let read = [key, time, &word(*value)].concat();
-            let low_bytes: Vec<_> = value
-                .to_le_bytes()
-                .chunks_exact(2)
-                .map(|pair| F::from_u8(pair[0]))
-                .collect();
-            let row = octets.build(&[read.as_slice(), &low_bytes, &[F::ONE]].concat());
+            let row = octets.build(&[read.as_slice(), &[F::ONE]].concat());
             assert!(octets.valid(&row));
             let bytes = value.to_le_bytes().map(F::from_u8);
             same_ledger(
-                nonbyte((octets.ledger)(&row)),
+                (octets.ledger)(&row),
                 vec![
                     entry("sp1.native.write_buffer_value", -F::ONE, &read),
                     entry(

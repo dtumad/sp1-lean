@@ -1,4 +1,4 @@
-import SP1Clean.Native.Operations.WriteWordOctets
+import SP1Clean.Proofs.Operations.WriteEffects
 import SP1CleanTest.Core.ComponentExport
 import Clean.Circuit.WitnessExport
 
@@ -17,8 +17,13 @@ private abbrev Fp := ZMod SP1Prime
 #guard_msgs in
 #assert_exportable (WriteEffects.WordOctets.circuit (p := SP1Prime))
 
+/-- info: exportable ✓ (64 witness cells) -/
+#guard_msgs in
+#assert_exportable (WriteEffects.wordComponent (p := SP1Prime)).circuit
+
 /-- Native AIR and every witness block lower through the pinned Plonky3 Rust emitter. -/
-theorem lowersToRust : (ComponentExport.exportRust (WriteEffects.WordOctets.circuit (p := SP1Prime))).isOk = true := by
+theorem lowersToRust : (ComponentExport.exportRust (WriteEffects.WordOctets.circuit (p := SP1Prime))).isOk = true ∧
+    (ComponentExport.exportRust (WriteEffects.wordComponent (p := SP1Prime)).circuit).isOk = true := by
   native_decide
 
 private def evaluate (input : Word Fp) : Bool × Vector Fp 8 :=

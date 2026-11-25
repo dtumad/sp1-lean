@@ -1,6 +1,6 @@
 module
 
-public import ToClean.Air.TableBuild
+public import ToClean.Air.GuardedDemandTable
 public import ToClean.Circuit.Guarded
 
 /-! # Decoded outputs of honestly generated guarded rows
@@ -51,3 +51,21 @@ theorem generated_child_spec (provider : GeneralFormalCircuit F I O) (supported 
   exact (provider.original_full_soundness offset env.toEnvironment input.1 assumed valid.1 valid.2).1
 
 end Circuit.Guarded
+
+namespace Air.Flat.Table
+open Circuit
+variable {F : Type} [FiniteField F]
+
+/-- Identify the ledger of a demand table from its actual generated rows, including outputs
+that use local witness cells outside the input prefix. -/
+theorem ofInputs_built_ledger (c : Component F) (inputs : List (c.Input F)) (data : ProverData F)
+    (bound demand) (channel : RawChannel F) (values : c.Input F → List (Interaction F))
+    (point : ∀ input ∈ inputs, let committed := c.inputData inputs data
+      c.operations.interactionValuesWith channel (.fromArray (c.buildRow input committed (.empty _)) committed) =
+        values input) :
+    (ofInputs c inputs data bound demand).interactionsWith channel = inputs.flatMap values := by
+  unfold ofInputs
+  rw [build_interactions]
+  exact List.flatMap_congr point
+
+end Air.Flat.Table

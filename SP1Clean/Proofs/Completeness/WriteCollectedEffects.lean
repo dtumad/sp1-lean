@@ -61,7 +61,7 @@ theorem native_collected_effects {image : ProgramImage} {source target : Executi
     simp only [effectRows,WriteBuffer.makePacketRows,WriteBuffer.wordSteps,List.zipIdx_map,List.map_map,clock]
     rfl
 
-/-- The private word decoder always receives its actual four bounded limbs and their canonical low bytes. -/
+/-- The private word decoder always receives the four bounded limbs of its actual guest word. -/
 theorem Entry.decoderRows_honest (entry : Entry) (data : ProverData F) (hint : ProverHint F) :
     ∀ r ∈ entry.decoderRows, wordCircuit.ProverAssumptions r data hint := by
   intro r mem
@@ -73,7 +73,7 @@ theorem effect_projections {batch : List (WriteBuffer.PacketRows F)} {entries : 
     (matched : List.Forall₂ MatchesBuffer batch entries) (streams : WriteStreams) :
     (batch.map (fun p => p.span.header)) = (entries.map (fun e => e.dispatch.request.header)) ∧
     ((batch.flatMap WriteBuffer.PacketRows.steps).map WriteBuffer.Step.read) = ((entries.flatMap Entry.decoderRows).map WordRow.read) ∧
-    ((entries.flatMap Entry.decoderRows).map (WordRow.octets (256 : F)⁻¹)) = ((entries.flatMap (Entry.placementGroups streams)).map Group.octets) ∧
+    ((entries.flatMap Entry.decoderRows).map WordRow.octets) = ((entries.flatMap (Entry.placementGroups streams)).map Group.octets) ∧
     ∀ e ∈ entries, e.dispatch.request.Valid := by
   induction matched with
   | nil => simp
