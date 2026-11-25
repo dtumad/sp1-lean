@@ -1,4 +1,5 @@
 import SP1Clean.Export.NativeReadCharges
+import SP1Clean.Proofs.Operations.CumulativeBudget
 
 /-! # Native read accumulation fits a nonwrapping three-limb counter
 
@@ -75,5 +76,12 @@ theorem physicalReadBytes_capacity (checked : w.Constraints) (fit : w.Interactio
   have bytes := (readBytes_placement checked fit raw).2
   unfold SP1Prime at *
   omega
+
+/-- The shared accumulator ledgers admit exactly the allowed totals for this observer's
+actual physical byte charges. The placement inventory supplies their representation bound. -/
+theorem readAccounts_iff (limit : ℕ) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (∃ rows terminal, CumulativeBudget.Accounts (p := SP1Prime) limit
+      ((physicalDispatches (observed w)).map fun d => d.request.header.length.toNat) rows terminal) ↔ physicalReadBytes w ≤ limit :=
+  CumulativeBudget.accounts_iff _ _ (physicalReadBytes_capacity checked fit raw).2
 
 end SP1Clean.Export.WriteObservationAssembly

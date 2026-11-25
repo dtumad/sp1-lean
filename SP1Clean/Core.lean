@@ -78,6 +78,9 @@ import SP1Clean.Semantics.Host.HookReplyReplay
 import SP1Clean.Semantics.Host.WriteStreamMetadata
 import SP1Clean.FormalModel.Contracts.WritePlacement
 import SP1Clean.Native.Operations.AddressSum
+import SP1Clean.Native.Operations.CumulativeBudget
+import SP1Clean.Proofs.Operations.CumulativeBudget
+import SP1Clean.Proofs.Operations.CumulativeLedgers
 import SP1Clean.Native.Operations.WriteDescriptor
 import SP1Clean.Native.Operations.WriteEffects
 import SP1Clean.Native.Operations.WriteStreamBoundary

@@ -1,6 +1,7 @@
 import SP1Clean.FormalModel.ShardRelease
 import SP1Clean.Math.SP1Field
 import SP1Clean.Export.NativeReadBudget
+import SP1Clean.Proofs.Operations.CumulativeBudget
 import SP1Clean.Export.NativeShardSoundness
 
 /-! # A one-byte stdout write distinguishes independent public read limits -/
@@ -115,5 +116,17 @@ theorem one_read_requires_count_check :
   rw [NativeShard.withEventCounter_readBytes] at sound
   obtain ⟨events,h⟩ := sound ctx.header heights trivial accepted
   exact zero_blocks_all ⟨events,(Shard.interpretation_iff.mp h).2⟩
+
+/-- Two representable charges can sum to zero as a field element. The shared accumulator
+still requires the full natural budget, and accepts an independently larger ceiling. -/
+theorem accumulator_crosses_characteristic :
+    let charges := [SP1Prime-1,1]
+    (charges.map (fun n => (n : ZMod SP1Prime))).sum = 0 ∧
+      (∃ rows stop, CumulativeBudget.Accounts (p := SP1Prime) (SP1Prime+9) charges rows stop) ∧
+      ¬∃ rows stop, CumulativeBudget.Accounts (p := SP1Prime) 0 charges rows stop := by
+  dsimp only
+  have fit : [SP1Prime-1,1].sum < 2^48 := by decide
+  rw [CumulativeBudget.accounts_iff _ _ fit,CumulativeBudget.accounts_iff _ _ fit]
+  decide
 
 end SP1CleanTest.Alignment.ReadBudget
