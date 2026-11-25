@@ -80,6 +80,13 @@ theorem counted_interactions (image : ProgramImage) (ids : List (Fin (height (p 
   rw [← List.map_eq_flatMap, List.map_ofFn]
   rfl
 
+/-- The physical Program emissions of the compiled ROM have exactly the field weight
+of the chronological fetch count, including repeated, unused and padding rows. -/
+theorem counted_weight (image : ProgramImage) (ids : List (Fin (height (p := p) image))) (data : ProverData (ZMod p)) :
+    (((countedTable image ids data).interactionsWith programChannel.toRaw).map Interaction.signedMult).sum = (ids.length : ZMod p) := by
+  rw [counted_interactions,List.map_ofFn,List.sum_ofFn,← ReaderCounts.total ids,Nat.cast_sum]
+  rfl
+
 /-- Build an honest fixed ROM provider for the exact ordered sequence of decoded fetches.
 An empty ROM has one inert row, and every fetch on a nonempty ROM uses an original entry. -/
 theorem counted_fetches (image : ProgramImage) (valid : image.Valid) (fetches : List (ProgramMsg (ZMod p)))
