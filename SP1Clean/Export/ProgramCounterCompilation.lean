@@ -147,9 +147,9 @@ theorem prior_ledger (limit : ℕ) (ch : RawChannel F) (reg : ch ∈ base.channe
     exact List.mem_map_of_mem (f := RawChannel.name) (same ▸ reg)
   exact VerifierChannel.freshName_not_mem _ _ (List.mem_append_left _ existing)
 
-/-- Marking the ROM and appending its scalar counter preserves the absence of legacy lookups. -/
-theorem lookupFree (limit : ℕ) (free : LookupFree base.tables) : LookupFree (assembly base image slot limit).tables := by
-  rw [(appended base image slot limit).tables]
+/-- The bounded counter and its ROM decoration preserve a lookup-free package. -/
+theorem assembly_lookupFree (limit : ℕ) (free : LookupFree base.tables) :
+    LookupFree (assembly base image slot limit).tables := by
   apply ((decoration base image slot).lookupFree free).append
   apply LookupFree.cons _ LookupFree.nil
   apply Component.lookups_eq_nil_of_main
@@ -164,7 +164,7 @@ and its public bound. It preserves the original verifier's partially funded ledg
 theorem compile_constraints (limit : ℕ) (free : LookupFree base.tables) (ok : w.Constraints)
     (bounded : (weights base image slot w).sum.val ≤ limit) : (compile base image slot w limit).Constraints := by
   apply (appended base image slot limit).extend_constraints (marked base image slot w) [_] (budget_registered base image slot w limit)
-  · exact lookupFree base image slot limit free
+  · exact assembly_lookupFree base image slot limit free
   · exact (decoration base image slot).symm.constraints w ok
   · intro t member
     obtain rfl := List.mem_singleton.mp member

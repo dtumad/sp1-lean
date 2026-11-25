@@ -1,0 +1,123 @@
+import SP1Clean.Export.NativeCumulativeShard
+import SP1Clean.Export.CumulativeSoundness
+
+/-! # The native event and read ceilings on one complete endpoint execution
+
+Slot 106 is the very same dispatcher through the Program decoration, declaration prefix
+and WRITE observer. Its checked payload is the recorded x12 length, so the installed
+cumulative read bound applies to the semantic tape reconstructed from this witness.
+-/
+
+namespace SP1Clean.Export.NativeShard
+open Circuit Air.Flat CumulativeBudget Semantics Machine FormalModel.Shard Soundness WriteEffects WriteObservationAssembly
+private abbrev F := ZMod SP1Prime
+local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
+attribute [local instance 2000] FiniteField.instDecidableEq
+variable {ctx : InstalledAssembly.Context}
+
+def originalObserver (w : EnsembleWitness (withEventCounter ctx)) :=
+  projectObserver (declarationsOf (ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w))
+
+attribute [local irreducible] WriteObservationAssembly.preprocessing WriteObservationAssembly.withCursors
+  WriteObservationAssembly.assembly WriteSourceRegistry.withSources WriteSourceRegistry.base
+  SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
+
+/-- The projected read interpreter sees the actual funded and checked observation history. -/
+theorem originalObserver_valid (w : EnsembleWitness (withEventCounter ctx)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (originalObserver w).Constraints ∧ (originalObserver w).InteractionsFit .logUp ∧ DeclarationsOpen (originalObserver w) := by
+  let prior := ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w
+  let dec := declarationsOf prior
+  have ok : dec.Constraints := ProgramCounterInstallation.project_constraints _ _ _ w (endpoint_lookup_free ctx) checked
+  have sized : dec.InteractionsFit .logUp := (CommitmentBoundary.checker ctx.commitments).project_fit
+    ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_fit (ProgramCounterInstallation.project_fit _ _ _ w fit))
+  have paid : dec.Balanced .logUp := (CommitmentBoundary.checker ctx.commitments).project_balance
+    ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_balance (ProgramCounterInstallation.project_balance _ _ _ w raw))
+  exact ⟨(declarationLayout ctx).constraints dec (observer_lookup_free ctx) ok,projectObserver_fit dec sized,projectObserver_open dec paid⟩
+
+private theorem dispatcher_arrays (w : EnsembleWitness (withEventCounter ctx)) :
+    ((slot ctx.image ctx.source ctx.target _ 8).table (observed (originalObserver w))).table = ((eventDispatchSlot ctx).table w).table := by
+  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let supplied := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final
+  let dis := slot ctx.image ctx.source ctx.target final 8
+  have size : supplied.tables.length = 98 := by
+    rw [show supplied.tables = _ from WriteSourceRegistry.tables_eq ..,List.length_mapIdx,WriteSourceRegistry.base_length]
+  have idx : dis.index.val = 106 := by
+    change supplied.tables.length + 8 = 106
+    rw [size]
+  let lay := ProgramCounterInstallation.appended (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
+  let dec := ProgramCounterInstallation.decoration (assembly ctx) ctx.image (programSlot ctx)
+  let mark := lay.project w
+  let orig := dec.transport mark
+  have obsSize : (observer ctx).tables.length = 117 := by
+    rw [observer_tables,List.length_append,size]; rfl
+  have iObs : 106 < (observer ctx).tables.length := by omega
+  have iOld : 106 < (assembly ctx).tables.length := by rw [table_count]; decide
+  have iMark : 106 < (ProgramCounterInstallation.recorded (assembly ctx) ctx.image (programSlot ctx)).tables.length := dec.length ▸ iOld
+  have a := (declarationLayout ctx).rows (declarationsOf orig) ⟨106,iObs⟩
+  have b := dec.rows mark ⟨106,iOld⟩
+  have c := lay.rows w ⟨106,iMark⟩
+  have inside : dis.index.val < (observed (originalObserver w)).tables.length := by rw [← EnsembleWitness.same_length]; exact dis.index.isLt
+  exact (congrArg Table.table (getElem_congr_idx (c := (observed (originalObserver w)).tables) (w := inside) idx)).trans (a.trans (b.trans c))
+
+/-- All gated rows supplied to the new accounting mechanism are exactly the observer's
+original physical dispatcher inputs, independent of data-store projection. -/
+theorem event_dispatch_rows (w : EnsembleWitness (withEventCounter ctx)) :
+    CumulativeInstallation.sourceRows _ (eventDispatchSlot ctx) w =
+      guardedInputs Dispatch ((slot ctx.image ctx.source ctx.target _ 8).table (observed (originalObserver w))) := by
+  unfold CumulativeInstallation.sourceRows guardedInputs
+  simp only [Table.environment,valueFromOffset_fromArray,dispatcher_arrays]
+
+private theorem read_rows (rows : List (ReadSource.Input F))
+    (valid : ∀ r ∈ rows, IsBool r.2 ∧ (r.2 = 1 → r.1.Valid)) :
+    activeReads (rows.map fun r => (ReadSource.receipt r.1,r.2)) =
+      ((enabledInputs rows).map (fun d => d.request.header.length.toNat)).sum := by
+  simp only [activeReads,enabledInputs,List.filter_map,List.map_map,Function.comp_def,ReadSource.receipt]
+  apply congrArg List.sum
+  apply List.map_congr_left
+  intro r mem
+  obtain ⟨member,on⟩ := List.mem_filter.mp mem
+  have localRow := (valid r member).2 (of_decide_eq_true on)
+  exact (congrArg Address.toNat localRow.2.2.1).trans localRow.guest_length.symm
+
+attribute [local irreducible] originalObserver
+
+/-- Exact equality of the physically charged total and semantic observer sum, with its
+physical width derived from the independent WRITE placement inventory. -/
+theorem original_read_work (w : EnsembleWitness (withEventCounter ctx)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    let work := CumulativeInstallation.readSource _ (eventDispatchSlot ctx) w
+    activeReads work = eventWitnessReadBytes w ∧ activeReads work < 2^48 := by
+  obtain ⟨ok,room,paid⟩ := originalObserver_valid w checked fit raw
+  let obs := originalObserver w
+  have valid := native_dispatch_input_facts obs ok room paid
+  let rows := guardedInputs Dispatch ((slot ctx.image ctx.source ctx.target _ 8).table (observed obs))
+  have eqRows := read_rows rows valid
+  have value : activeReads (CumulativeInstallation.readSource _ (eventDispatchSlot ctx) w) = physicalReadBytes obs := by
+    unfold CumulativeInstallation.readSource
+    rw [event_dispatch_rows]
+    exact eqRows
+  have eqObserver : physicalReadBytes obs = eventWitnessReadBytes w := by
+    unfold obs originalObserver eventWitnessReadBytes
+    rfl
+  exact ⟨value.trans eqObserver,value.trans_lt (physicalReadBytes_capacity ok room paid).2⟩
+
+/-- The native verifier enforces both arbitrary public cumulative ceilings on one tape,
+including when a particular WRITE exceeds the chosen byte budget. -/
+theorem cumulativeWitness_soundness (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    ∃ events, ExecutionFacts ctx w.publicInput events ∧ events.length ≤ ctx.limits.events ∧
+      executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes := by
+  let base := withEventCounter ctx
+  let slot := eventDispatchSlot ctx
+  let old := CumulativeInstallation.project base slot w
+  have free := ProgramCounterInstallation.assembly_lookupFree (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events (endpoint_lookup_free ctx)
+  have ok := CumulativeInstallation.project_constraints base slot w free checked
+  have room := CumulativeInstallation.project_fit base slot w fit
+  have paid := CumulativeInstallation.project_balance base slot w raw
+  obtain ⟨events,facts,count,reads⟩ := eventWitness_soundness old ok room paid
+  have same := (original_read_work old ok room paid).1
+  have limit := CumulativeInstallation.project_read_bound base slot ctx.limits.readBytes w free checked fit raw
+  exact ⟨events,facts,count,reads.trans_le (same ▸ limit)⟩
+
+end SP1Clean.Export.NativeShard

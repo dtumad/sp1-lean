@@ -58,7 +58,7 @@ theorem read_bound (w : EnsembleWitness (withCumulativeResources ctx)) (checked 
     CumulativeBudget.activeReads (CumulativeInstallation.readSource base slot
       (CumulativeInstallation.project base slot w)) ≤ ctx.limits.readBytes :=
   CumulativeInstallation.project_read_bound _ _ _ w
-    (ProgramCounterInstallation.lookupFree _ _ _ _ (spatial_lookupFree ctx)) checked fit raw
+    (ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)) checked fit raw
 
 /-- Each previously registered physical ledger is preserved on projection, with the same
 sequence of interactions and multiplicities. -/
