@@ -60,27 +60,41 @@ private theorem decorated_verifier (k : Protocol) (env : Environment F) :
     simpa using different
   exact congrArg (List.map (AbstractInteraction.eval env)) empty
 
-/-- None of the four private packet protocols receives any verifier interaction. -/
-theorem verifier_silent (k : Protocol) (env : Environment F) :
-    (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith k.channel env = [] := by
+private theorem public_silent (ch : RawChannel F) (env : Environment F) (inPre : ch ∈ (obs ctx).channels)
+    (empty : (obs ctx).verifierOperations.interactionValuesWith ch env = [])
+    (cursor : (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ≠ ch) (close : (WriteEffects.closeChannel (p := SP1Prime)).toRaw ≠ ch) :
+    (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith ch env = [] := by
   let declarations := NativeShard.withDeclarations ctx
   let commit := CommitmentBoundary.checker (p := SP1Prime) ctx.commitments
   let budget := ResourceBoundary.checker (p := SP1Prime) ctx.limits ctx.source ctx.target
   let host := WriteEffects.checker (p := SP1Prime) ctx.source.host ctx.target.host
   let cursors := withCursors ctx.image ctx.source ctx.target (finish ctx)
-  have withCursor : k.channel ∈ cursors.channels := registered_pre ctx k
-  have reg : k.channel ∈ declarations.channels := List.mem_append_left _ withCursor
+  have withCursor : ch ∈ cursors.channels := inPre
+  have reg : ch ∈ declarations.channels := List.mem_append_left _ withCursor
   change (budget.install (commit.install declarations)).verifierOperations.interactionValuesWith _ env = []
   rw [budget.install_verifier_interactions_of_mem _ _ _ (List.mem_append_left _ reg),commit.install_verifier_interactions_of_mem _ _ _ reg]
   change (host.install cursors).verifierOperations.interactionValuesWith _ env = []
-  rw [host.install_verifier_interactions_of_mem _ _ _ withCursor,withCursors_ledger,decorated_verifier,List.nil_append]
-  have cursor : (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ≠ k.channel := by
-    apply ne_of_apply_ne RawChannel.name
-    cases k <;> decide
-  have close : (WriteEffects.closeChannel (p := SP1Prime)).toRaw ≠ k.channel := by
-    apply ne_of_apply_ne RawChannel.name
-    cases k <;> decide
+  rw [host.install_verifier_interactions_of_mem _ _ _ withCursor,withCursors_ledger,empty,List.nil_append]
   simp [Channel.pushedValue,Channel.pulledValue,cursor,close]
+
+/-- None of the four private packet protocols receives any verifier interaction. -/
+theorem verifier_silent (k : Protocol) (env : Environment F) :
+    (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith k.channel env = [] := by
+  apply public_silent ctx k.channel env (registered_pre ctx k) (decorated_verifier ctx k env)
+  all_goals apply ne_of_apply_ne RawChannel.name; cases k <;> decide
+
+/-- Reading the 31 original publishers introduces no public boundary occurrences. -/
+theorem readback_verifier_silent (env : Environment F) :
+    (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith readbackChannel.toRaw env = [] := by
+  apply public_silent ctx _ env WriteObservationAssembly.readback_registered
+  · exact WriteSourceRegistry.verifier_silent ctx.image ctx.source ctx.target (finish ctx) env
+  all_goals apply ne_of_apply_ne RawChannel.name; decide
+
+theorem readback_registered : readbackChannel.toRaw ∈ (assembly ctx).channels := by
+  have earlier : readbackChannel.toRaw ∈ (obs ctx).channels := WriteObservationAssembly.readback_registered
+  have upper : readbackChannel.toRaw ∈ (NativeShard.assembly ctx).channels :=
+    List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ earlier))
+  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ upper)
 
 private abbrev gapPrefix := OrderedGaps.sourceIds.map (OrderedMemoryGapProviders.component (p := SP1Prime) ctx.source.sail.memorySnapshot)
 private abbrev front := gapPrefix ctx ++ (old ctx).tables.drop 3
@@ -94,6 +108,12 @@ private theorem layout : (OrderedGaps.assembly ctx).tables = front ctx ++ suffix
 private theorem front_size : (front ctx).length = 98 := by
   rw [front,List.length_append,List.length_drop,old_size]
   rfl
+
+/-- The actual publisher prefix consists of three widened boundary sources followed
+by the remaining physical arrays of the decorated original supervisor. -/
+theorem source_prefix (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
+    (w.tables.take 98).map Table.component = gapPrefix ctx ++ (old ctx).tables.drop 3 := by
+  rw [List.map_take,w.tables_map_component,layout,List.take_left' (front_size ctx)]
 
 private theorem old_starts : (old ctx).tables.take 3 = OrderedGaps.originalComponents ctx.source.sail.memorySnapshot := by
   have eq := OrderedGaps.original_prefix ctx
@@ -116,6 +136,21 @@ private theorem after (k : Protocol) :
     k.channel.name ∉ ((suffix ctx).drop 5).flatMap (fun c => c.circuit.channels.map RawChannel.name) := by
   cases k <;> exact of_decide_eq_true rfl
 
+private theorem tail_silent (ch : RawChannel F) (w : EnsembleWitness (OrderedGaps.assembly ctx))
+    (notUsed : ch.name ∉ ((suffix ctx).drop 5).flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
+    (w.tables.drop 103).flatMap (·.interactionsWith ch) = [] := by
+  apply List.flatMap_eq_nil_iff.mpr
+  intro t used
+  apply t.interactionsWith_nil_of_channel_not_mem
+  intro included
+  have member := List.mem_map_of_mem (f := Table.component) used
+  rw [List.map_drop,w.tables_map_component,layout,show 103 = (front ctx).length + 5 by rw [front_size],List.drop_length_add_append] at member
+  exact notUsed (List.mem_flatMap.mpr ⟨t.component,member,List.mem_map_of_mem included⟩)
+
+theorem readback_tail (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
+    (w.tables.drop 103).flatMap (·.interactionsWith readbackChannel.toRaw) = [] :=
+  tail_silent ctx _ w (of_decide_eq_true rfl)
+
 theorem quiet_parts (k : Protocol) (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
     (w.tables.take 98).flatMap (·.interactionsWith k.channel) = [] ∧
       (w.tables.drop 103).flatMap (·.interactionsWith k.channel) = [] := by
@@ -127,12 +162,6 @@ theorem quiet_parts (k : Protocol) (w : EnsembleWitness (OrderedGaps.assembly ct
     have member := List.mem_map_of_mem (f := Table.component) used
     rw [List.map_take,w.tables_map_component,layout,List.take_left' (front_size ctx)] at member
     exact member
-  · apply List.flatMap_eq_nil_iff.mpr
-    intro t used
-    apply t.interactionsWith_nil_of_channel_not_mem
-    intro included
-    have member := List.mem_map_of_mem (f := Table.component) used
-    rw [List.map_drop,w.tables_map_component,layout,show 103 = (front ctx).length + 5 by rw [front_size],List.drop_length_add_append] at member
-    exact after ctx k (List.mem_flatMap.mpr ⟨t.component,member,List.mem_map_of_mem included⟩)
+  · exact tail_silent ctx _ w (after ctx k)
 
 end SP1Clean.Export.NativeShard.SpatialReads
