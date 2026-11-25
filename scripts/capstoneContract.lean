@@ -57,6 +57,19 @@ import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
 import SP1Clean.Soundness.HostRegisteredCalls
 import SP1Clean.Export.ShortShardChain
 import SP1CleanTest.Alignment.Core.FixedRamCapacity
+import SP1CleanTest.Alignment.Core.SparseWriteCapacity
+import SP1Clean.Proofs.Completeness.WriteQuietReceiptBalance
+import SP1Clean.Export.WriteQuietCapacity
+import SP1Clean.Export.NativeCumulativeCompilation
+import SP1Clean.Export.SpatialCumulativeResources
+import SP1Clean.Export.CumulativeProjection
+import SP1Clean.Proofs.Completeness.CumulativeTables
+import SP1Clean.Export.MixedInstructionCapacity
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapFunding
+import SP1Clean.Export.OrderedRamCapacity
+import SP1Clean.Export.SpatialReadCompilation
+import SP1Clean.Export.WritePacketReadCapacity
+import SP1Clean.Proofs.Completeness.WriteProbeBatchLedger
 import SP1Clean.Export.FixedImageCapacity
 import SP1Clean.Export.FixedHintCapacity
 import SP1Clean.Proofs.Completeness.HintReadLedger
@@ -484,6 +497,62 @@ def roots : Array Name := #[
   ``SP1Clean.TraceGen.HintReadCapacity.table_counts,
   ``SP1Clean.TraceGen.HintReadCapacity.padded_counts_le,
   ``SP1Clean.FormalModel.Shard.AdmissibleExecution.fixed_image_capacity,
+  ``SP1Clean.TraceGen.QuietWordIntervals.funded_openings,
+  ``SP1Clean.TraceGen.QuietWordIntervals.opening_cells,
+  ``SP1Clean.TraceGen.QuietWordIntervals.sail_at_cut,
+  ``SP1Clean.WriteBuffer.footprint_keys,
+  ``SP1Clean.WriteProbe.QuietOpening.compiled_table,
+  ``SP1Clean.WriteProbe.QuietOpening.inputs_source_funded,
+  ``SP1Clean.WriteProbe.QuietOpening.PacketOpening.probe_receipts,
+  ``SP1Clean.WriteProbe.QuietOpening.compiled_probes,
+  ``SP1Clean.WriteProbe.QuietOpening.compiled_receipts,
+  ``SP1Clean.Export.WriteQuietCapacity.compiled_private_fit,
+  ``SP1Clean.WriteProbe.SparseBoundary.compiled_gaps,
+  ``SP1Clean.Export.NativeShard.OrderedGaps.compiled,
+  ``SP1Clean.Export.NativeShard.OrderedGaps.boundary_heights,
+  ``SP1Clean.TraceGen.MixedMemoryHistory.touched_cells_le,
+  ``SP1Clean.Export.NativeShard.OrderedGaps.ram_byte_reservation,
+  ``SP1CleanTest.Alignment.Core.SparseWriteCapacity.zero_ram_rows_at_all_three_sites,
+  ``SP1Clean.WriteBuffer.pointReads_partition,
+  ``SP1Clean.WriteProbe.joint_ledgers,
+  ``SP1Clean.Export.WritePacketReadCapacity.compiled,
+  ``SP1Clean.Export.WriteQuietCapacity.byte_readers,
+  ``SP1Clean.Soundness.ByteProviderDemand.supply_height_le,
+  ``SP1Clean.Export.WriteMixedSourceTables.point_source_capacity,
+  ``SP1Clean.Export.WriteMixedSourceTables.split_packet_tables,
+  ``SP1Clean.Export.NativeShard.OrderedGaps.source_arrays,
+  ``SP1Clean.Soundness.OrderedMemoryGapProviders.fundedTable_preserves,
+  ``SP1Clean.Export.NativeShard.SpatialReads.withEventCounter_count,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled,
+  ``SP1Clean.Export.WriteMixedSourceTables.instruction_reservation,
+  ``SP1Clean.Export.NativeShard.SpatialReads.event_ledger,
+  ``SP1Clean.Export.NativeShard.SpatialReads.whole_packet_ledgers,
+  ``SP1Clean.Export.NativeShard.SpatialReads.whole_word_ledger,
+  ``SP1Clean.Export.NativeShard.SpatialReads.withCumulativeResources_count,
+  ``SP1Clean.Export.NativeShard.SpatialReads.read_bound,
+  ``SP1Clean.Export.NativeShard.SpatialReads.whole_readback,
+  ``SP1Clean.Export.NativeShard.SpatialReads.whole_gap,
+  ``SP1Clean.Export.NativeShard.SpatialReads.shared_byte_lower_bound,
+  ``SP1Clean.Export.NativeShard.SpatialReads.no_statement_at_compiler_heights,
+  ``SP1Clean.Export.NativeShard.withCumulativeResources_soundness,
+  ``SP1Clean.Export.NativeShard.withCumulativeResources_compile,
+  ``SP1Clean.Export.CumulativeInstallation.compile_statement,
+  ``SP1Clean.Semantics.ExecutionPath.deterministic_of_final_clock,
+  ``SP1Clean.Export.NativeShard.ExecutionFacts.readBounded_release_iff,
+  ``SP1CleanTest.Alignment.ReadBudget.cumulative_rejects_zero,
+  ``SP1Clean.Export.NativeShard.SpatialReads.cumulative_ledger,
+  ``SP1Clean.Export.NativeShard.withCumulativeResources_table_count,
+  ``SP1Clean.CumulativeBudget.additions_paid,
+  ``SP1Clean.CumulativeBudget.additionTable_valid,
+  ``SP1Clean.CumulativeBudget.terminal_fixed,
+  ``SP1Clean.CumulativeBudget.terminalTable_valid,
+  ``SP1Clean.Export.CumulativeInstallation.project_ledger,
+  ``SP1Clean.Export.CumulativeInstallation.issued_ledger,
+  ``SP1Clean.WriteProbe.QuietOpening.byte_fit_iff,
+  ``SP1CleanTest.Alignment.Core.SparseWriteCapacity.admissible,
+  ``SP1CleanTest.Alignment.Core.SparseWriteCapacity.one_quiet_opening,
+  ``SP1CleanTest.Alignment.Core.SparseWriteCapacity.one_physical_opening,
+  ``SP1CleanTest.Alignment.Core.SparseWriteCapacity.original_height_obstruction,
   ``SP1CleanTest.FixedRamCapacity.empty_large_ram_provider_height,
   ``SP1Clean.FormalModel.Shard.AdmissibleExecution.endpoint_ram_capacity,
   ``SP1CleanTest.FixedRamCapacity.empty_release_without_raw_statement,
