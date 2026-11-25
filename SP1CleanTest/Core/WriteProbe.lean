@@ -16,12 +16,12 @@ open Circuit SP1Clean SP1Clean.WriteProbe
 
 private abbrev F := ZMod SP1Prime
 
-/-- info: exportable ✓ (346 witness cells) -/
+/-- info: exportable ✓ (514 witness cells) -/
 #guard_msgs in
 #assert_exportable (guarded (p := SP1Prime))
 
 private def version (key lower upper : ℕ) (value : Word F) : Version F :=
-  ⟨Address.ofNat key, Address.ofNat lower, Address.ofNat upper, value⟩
+  Version.atKey (Address.ofNat key) (Address.ofNat lower) (Address.ofNat upper) value
 
 private def read (key clock : ℕ) (value : Word F) : Read F := ⟨Address.ofNat key, Address.ofNat clock, value⟩
 
@@ -42,7 +42,7 @@ private def evaluate (input : RowInput F) (supplied : Version F) (requested : Re
     ((readChannel (p := SP1Prime)).name, .push, expectedMultiplicity, (toElements requested).toArray)])
 
 private def check (candidate : Version F) (time : ℕ) (supplied : Version F) (requested : Read F) : Bool × Bool :=
-  evaluate (populate candidate (Address.ofNat time), 1) supplied requested
+  evaluate (populate candidate requested.key (Address.ofNat time), 1) supplied requested
 
 private def held : Word F := #v[7, 11, 23, 65535]
 private def forged : Word F := #v[7, 11, 24, 65535]
@@ -54,6 +54,13 @@ theorem acceptsLegalProbes :
       let v := version key lo hi held
       check v clock v (read key clock held) == (true, true)) = true := by native_decide
 
+/-- The guarded AIR accepts all three aligned keys on one genuine range and excludes its
+neighbors, an unaligned interior address and an x12 read with the same returned word. -/
+example :
+    let v : Version F := ⟨Address.ofNat 65536, Address.ofNat 65552, Address.ofNat 0, Address.ofNat 64, held⟩
+    ([65536,65544,65552,65560,65537,12].map fun key => (check v 32 v (read key 32 held)).1) =
+      [true,true,true,false,false,false] := by native_decide
+
 /-- A later genuine interval, a reversed interval, misaligned RAM, another register, and
 noncanonical clock/value limbs fail even when the advertised supply matches the row. -/
 theorem rejectsMalformedRows :
@@ -64,17 +71,17 @@ theorem rejectsMalformedRows :
      !(check (version 65536 33 17 held) 24 ram (read 65536 24 held)).1,
      !(check (version 65537 17 32 held) 24 ram (read 65537 24 held)).1,
      !(check (version 11 17 32 held) 24 ram (read 11 24 held)).1,
-     !(evaluate ({ populate ram (Address.ofNat 24) with quotients := #v[1, 0, 0] }, 1) ram (read 65536 24 held)).1,
+     !(evaluate ({ populate ram ram.firstKey (Address.ofNat 24) with quotients := #v[1, 0, 0] }, 1) ram (read 65536 24 held)).1,
      !(check badWord 24 badWord (read 65536 24 badWord.value)).1,
-     !(evaluate (populate ram badClock, 1) ram ⟨ram.key, badClock, held⟩).1,
-     !(evaluate (populate ram (Address.ofNat 24), 2) ram (read 65536 24 held)).1].all id = true := by
+     !(evaluate (populate ram ram.firstKey badClock, 1) ram ⟨ram.firstKey, badClock, held⟩).1,
+     !(evaluate (populate ram ram.firstKey (Address.ofNat 24), 2) ram (read 65536 24 held)).1].all id = true := by
   native_decide
 
 /-- A disabled row retains the two correctly shaped occurrences with zero weight, even when
 its unconstrained payload would fail an active address and clock check. -/
 theorem paddingEmitsZeroWeight :
     let unused := version 11 33 17 forged
-    evaluate (populate unused (Address.ofNat 42), 0) unused (read 11 42 forged) 0 = (true, true) := by
+    evaluate (populate unused (Address.ofNat 11) (Address.ofNat 42), 0) unused (read 11 42 forged) 0 = (true, true) := by
   native_decide
 
 /-- A well-formed alternate value or shifted clock is caught by the full private receipts.
@@ -92,7 +99,7 @@ private def routing (request : Read F) : Except String Bool := do
   let clock : UInt64 := 2 ^ 32 + 17
   let ram : UInt64 := 2 ^ 40 + 8
   let input (key time : UInt64) (value : Word F) : RowInput F :=
-    (populate (version key.toNat 0 (2 ^ 48 - 1) value) (Address.ofNat time.toNat), 1)
+    (populate (version key.toNat 0 (2 ^ 48 - 1) value) (Address.ofNat key.toNat) (Address.ofNat time.toNat), 1)
   let indexed ← Witgen.HintIndex.prepareKeys (Input := RowInput)
     [([clock, 12], input 12 clock held), ([clock, ram], input ram clock forged),
      ([clock + 1, ram], input ram (clock + 1) held)]

@@ -43,7 +43,7 @@ def Inputs.receipt {F} [Add F] [Mul F] [OfNat F 256] [OfNat F 65536] (r : Inputs
 
 /-- Probe version using the same clock chunks, address and word. -/
 def Inputs.version {F} [Add F] [Mul F] [OfNat F 256] (r : Inputs F) : Version F :=
-  ⟨r.key, r.previous.address, r.current.address, r.value⟩
+  Version.atKey r.key r.previous.address r.current.address r.value
 
 /-- Binary activity, disabled counts and canonical clock chunks for one physical row. -/
 def Valid (r : Inputs (ZMod p)) : Prop :=
@@ -100,10 +100,10 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
 /-- A counted supply row has a mandatory original receipt with the same address and unchanged
 word, and the closed interval is the actual pair of natural Memory timestamps. -/
 theorem Valid.counted {r : Inputs (ZMod p)} (valid : Valid r) (counted : r.count ≠ 0) :
-    r.active = 1 ∧ r.version.key = r.receipt.key ∧ r.version.value = r.receipt.value ∧
+    r.active = 1 ∧ r.version.IsPointAt r.receipt.key ∧ r.version.value = r.receipt.value ∧
       Address.toNat r.version.lower = clkNat r.receipt.previousHigh r.receipt.previousLow ∧
       Address.toNat r.version.upper = clkNat r.receipt.currentHigh r.receipt.currentLow :=
-  ⟨valid.1.resolve_left (fun off => counted (valid.2.1 off)), rfl, rfl,
+  ⟨valid.1.resolve_left (fun off => counted (valid.2.1 off)), ⟨rfl,rfl⟩, rfl,
     r.previous.time valid.2.2.1, r.current.time valid.2.2.2⟩
 
 /-- Query multiplicity is the only freely selected datum of an active source row. -/

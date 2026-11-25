@@ -19,11 +19,11 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- x12 at the first cut, including an empty segment. -/
 def incomingX12 (source : MemorySnapshot) (clock : ℕ) : Version (ZMod p) :=
-  ⟨Address.ofNat 12, Address.ofNat 0, Address.ofNat clock, bitVecToWord (source.read (.reg 12))⟩
+  Version.atKey (Address.ofNat 12) (Address.ofNat 0) (Address.ofNat clock) (bitVecToWord (source.read (.reg 12)))
 
 /-- x12 at the last cut. The represented time domain ends at the maximal 48-bit timestamp. -/
 def outgoingX12 (target : MemorySnapshot) (clock : ℕ) : Version (ZMod p) :=
-  ⟨Address.ofNat 12, Address.ofNat clock, Address.ofNat (2 ^ 48 - 1), bitVecToWord (target.read (.reg 12))⟩
+  Version.atKey (Address.ofNat 12) (Address.ofNat clock) (Address.ofNat (2 ^ 48 - 1)) (bitVecToWord (target.read (.reg 12)))
 
 /-- The immutable pair retains both occurrences, including when the boundary values agree. -/
 def registerBoundaries (source target : MemorySnapshot) (first last : ℕ) : StaticTable (ZMod p) Version :=

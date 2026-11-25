@@ -31,7 +31,7 @@ theorem covers_record (r : Readback (ZMod p)) (bounded : Bounded r)
   have high := (ClockParts.split r.currentHigh r.currentLow).time current
   rw [prevHigh, prevLow] at low
   rw [currHigh, currLow] at high
-  refine ⟨⟨keyBound, legal, word, ClockParts.address_bounded _ previous, Address.bounded_ofNat _, ClockParts.address_bounded _ current, ?_, ?_⟩, rfl⟩
+  refine ⟨⟨keyBound, legal, word, ClockParts.address_bounded _ previous, Address.bounded_ofNat _, ClockParts.address_bounded _ current, ?_, ?_, keyBound, keyBound, le_rfl, le_rfl⟩, rfl⟩
   · change Address.toNat (ClockParts.split r.previousHigh r.previousLow).address ≤ Address.toNat (Address.ofNat clock)
     simpa only [low, Address.toNat_ofNat _ fits] using within.1
   · change Address.toNat (Address.ofNat clock) ≤ Address.toNat (ClockParts.split r.currentHigh r.currentLow).address

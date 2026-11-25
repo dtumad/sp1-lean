@@ -86,7 +86,7 @@ def component : Component (ZMod p) where
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_read (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
     Eval.eval env input.read = (ProvableStruct.eval env input).read := by
-  rcases input with ⟨⟨_, _, _, _⟩, _, _⟩
+  rcases input with ⟨⟨_, _, _, _, _⟩, _, _, _⟩
   simp only [Inputs.read, circuit_norm]
 
 private theorem version_values (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
