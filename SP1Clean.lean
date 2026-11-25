@@ -588,6 +588,7 @@ import SP1Clean.Soundness.LocalCoreMemory
 import SP1Clean.Soundness.LocalCoreMemoryOrder
 import SP1Clean.Soundness.LocalCoreOrder
 import SP1Clean.Soundness.LocalCoreProgram
+import SP1Clean.Soundness.LocalCoreProgramCount
 import SP1Clean.Soundness.LocalCoreRowBalance
 import SP1Clean.Soundness.LocalCoreRows
 import SP1Clean.Soundness.LocalCoreSourceGrounding
