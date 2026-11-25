@@ -72,14 +72,6 @@ theorem additionTable_valid (key : ZMod p) (work : List (Stamped p)) (height : �
     exact ⟨Or.inl rfl,AddressSum.spec_ofNat 0 0 (by decide)⟩
 
 omit [Fact (2^17 < p)] in
-/-- On every possible assignment the fixed prefix gives the actual public key and ceiling. -/
-theorem terminal_fixed {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) (i : Fin n)
-    (r : Terminal (ZMod p)) (fixed : (terminalMode names limits fits).FixedAt (UInt64.ofNat i.val) r) :
-    r.1 = (registry limits)[i.val] := by
-  exact (fixed.typed_prefix (row := Witgen.literalRow (registry limits) .idx) rfl).trans
-    (Witgen.literalRow_evalRow _ fits i)
-
-omit [Fact (2^17 < p)] in
 private theorem terminal_fill {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) (i : Fin n)
     (last : fields 3 (ZMod p)) :
     (terminalMode names limits fits).FixedAt (UInt64.ofNat i.val) ((registry limits)[i],last,1) := by
