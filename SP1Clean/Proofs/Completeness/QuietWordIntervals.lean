@@ -10,7 +10,7 @@ the actual compiled accesses, including refreshes and padded HINT_READ writes.
 
 namespace SP1Clean.TraceGen.QuietWordIntervals
 
-open Semantics Machine FormalModel.Shard
+open Circuit Air.Flat Semantics Machine FormalModel.Shard
 
 /-- The aligned indices of original RAM accesses. Register keys occupy a separate address space. -/
 def touchedCells (stream : List MemoryHistoryAccess) : Finset ℕ :=
@@ -91,15 +91,16 @@ theorem cover (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span :
   rw [same]
   by_cases used : cell ∈ touched <;> simp [sourceValue,used]
 
-/-- All aligned words of a nonempty quiet block incur exactly one source membership request. -/
+/-- Every nonempty subrange of a quiet block incurs exactly one source membership request. -/
 theorem single_opening (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ)
     {row : MemoryInterval (Option (BitVec 64))} (member : row ∈ (partition memory limit touched).rows)
-    {value : BitVec 64} (quiet : row.value = some value) :
-    ((memory.wordPartition limit).intersecting row.lower row.upper).length = 1 := by
-  obtain ⟨_,original,existsRow,lo,hi,same⟩ := quiet_row memory limit touched member quiet
+    {value : BitVec 64} (quiet : row.value = some value)
+    {first stop : ℕ} (lo : row.lower ≤ first) (hi : stop ≤ row.upper) (nonempty : first < stop) :
+    ((memory.wordPartition limit).intersecting first stop).length = 1 := by
+  obtain ⟨_,original,existsRow,lower,upper,_⟩ := quiet_row memory limit touched member quiet
   have bounds := (partition memory limit touched).bounds member
-  rw [(memory.wordPartition limit).intersecting_length bounds.1 bounds.2.1]
-  have empty : ((memory.wordPartition limit).points.filter (fun i => row.lower < i ∧ i < row.upper)) = ∅ := by
+  rw [(memory.wordPartition limit).intersecting_length nonempty (hi.trans bounds.2.1)]
+  have empty : ((memory.wordPartition limit).points.filter (fun i => first < i ∧ i < stop)) = ∅ := by
     apply Finset.eq_empty_iff_forall_notMem.mpr
     intro i present
     obtain ⟨change,after,before⟩ := Finset.mem_filter.mp present
@@ -107,6 +108,69 @@ theorem single_opening (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ
     exact different (((memory.wordPartition limit).sound existsRow (i-1) ⟨by omega,by omega⟩).2.trans
       ((memory.wordPartition limit).sound existsRow i ⟨by omega,by omega⟩).2.symm)
   simp [empty]
+
+/-- The aligned byte footprint of the intersection with a caller's buffer. -/
+private def clip (span : MemorySpan) (row : MemoryInterval (Option (BitVec 64))) : MemorySpan :=
+  let first := max (span.address / 8) row.lower
+  let stop := min span.pastLastCell row.upper
+  ⟨first * 8, (stop - first) * 8⟩
+
+/-- Emit one original source opening for each quiet region of the buffer, in physical order. -/
+def openings (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan) : List MemorySpan :=
+  (((partition memory limit touched).intersecting (span.address / 8) span.pastLastCell).filter
+    (fun r => r.value.isSome)).map (clip span)
+
+/-- A lookup request from a clipped quiet region always selects exactly one fixed source row. -/
+theorem opening_length (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan)
+    {s : MemorySpan} (used : s ∈ openings memory limit touched span) :
+    (WordIntervalReads.sourceRows memory limit s).length = 1 := by
+  obtain ⟨row,selected,rfl⟩ := List.mem_map.mp used
+  obtain ⟨intersection,enabled⟩ := List.mem_filter.mp selected
+  obtain ⟨member,nonempty⟩ := ((partition memory limit touched).mem_intersecting ..).mp intersection
+  obtain ⟨value,quiet⟩ := Option.isSome_iff_exists.mp enabled
+  let first := max (span.address / 8) row.lower
+  let stop := min span.pastLastCell row.upper
+  have ordered : first < stop := nonempty
+  have bottom : (clip span row).address / 8 = first := by simp [clip,first]
+  have top : (clip span row).pastLastCell = stop := by
+    change (if (stop - first) * 8 = 0 then _ else (first * 8 + (stop - first) * 8 - 1) / 8 + 1) = stop
+    split <;> omega
+  unfold WordIntervalReads.sourceRows
+  rw [bottom,top]
+  exact single_opening memory limit touched member quiet (le_max_right ..) (min_le_right ..) ordered
+
+/-- Counting the genuine fixed requests across all buffers preserves duplicate quiet openings. -/
+theorem requests_length {p : ℕ} [Fact p.Prime] (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ)
+    (name : String) (buffers : List MemorySpan) :
+    (WordIntervalReads.requests (p := p) memory limit name (buffers.flatMap (openings memory limit touched))).length =
+      (buffers.flatMap (openings memory limit touched)).length := by
+  let spans := buffers.flatMap (openings memory limit touched)
+  have one (s : MemorySpan) (mem : s ∈ spans) : (WordIntervalReads.sourceRows memory limit s).length = 1 := by
+    obtain ⟨buffer,_,inside⟩ := List.mem_flatMap.mp mem
+    exact opening_length memory limit touched buffer inside
+  change (WordIntervalReads.requests (p := p) memory limit name spans).length = spans.length
+  rw [WordIntervalReads.requests,List.length_map,List.length_flatMap]
+  change (spans.map (fun s => (WordIntervalReads.sourceRows memory limit s).length)).sum = spans.length
+  rw [List.map_congr_left (g := fun _ => (1 : ℕ)) one, List.map_const', List.sum_replicate_nat]
+  omega
+
+/-- Build the padded source table for these openings with exact signed balance and size. -/
+theorem funded_openings {p : ℕ} [Fact p.Prime] (memory : ByteMemory) (stream : List MemoryHistoryAccess)
+    (name : String) (buffers : List MemorySpan) (data : ProverData (ZMod p)) :
+    let spans := buffers.flatMap (openings memory (2^45) (touchedCells stream))
+    let t := memory.wordTable (p := p) (2^45) name
+    let reads := WordIntervalReads.requests memory (2^45) name spans
+    ∃ ids, t.readers? reads = some ids ∧
+      let table := t.buildMembership (WordIntervalReads.index_bound memory name)
+        (fun i => ((ReaderCounts.counts ids)[i] : ZMod p)) data
+      table.Constraints ∧ table.Guarantees ∧ table.length = t.height ∧
+        (table.interactionsWith t.channel.toRaw ++ reads).length = t.height + spans.length ∧
+        LogUpBalanced (table.interactionsWith t.channel.toRaw ++ reads) := by
+  intro spans t reads
+  obtain ⟨ids,selected,good,valid,height,paid⟩ := WordIntervalReads.funded memory name spans data
+  refine ⟨ids,selected,good,valid,height,?_,paid⟩
+  rw [List.length_append,t.buildMembership_interactions,List.length_ofFn]
+  exact congrArg (t.height + ·) (requests_length (p := p) memory (2^45) (touchedCells stream) name buffers)
 
 /-- At every CPU cut the actual Sail value throughout any selected quiet row equals its word. -/
 theorem sail_at_cut {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}

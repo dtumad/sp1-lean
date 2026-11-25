@@ -27,4 +27,12 @@ example : (SP1Clean.TraceGen.QuietWordIntervals.partition ⟨[]⟩ 5 {2}).rows =
 example : (SP1Clean.TraceGen.QuietWordIntervals.partition memory 4 {1,2}).rows =
     [⟨0,1,some 0x8000000000000001⟩,⟨1,3,none⟩,⟨3,4,some 7⟩] := by native_decide
 
+/-- Only the first two aligned words and the final word need source openings for this read. -/
+example : SP1Clean.TraceGen.QuietWordIntervals.openings memory 5 {2} ⟨6,23⟩ =
+    [⟨0,16⟩,⟨24,8⟩] := by native_decide
+
+/-- The large sparse buffer has one opening, irrespective of its number of aligned words. -/
+example : SP1Clean.TraceGen.QuietWordIntervals.openings ⟨[(65536,0x73)]⟩ (2^45) ∅ ⟨131072,8*(2^24+1)⟩ =
+    [⟨131072,8*(2^24+1)⟩] := by native_decide
+
 end SP1CleanTest.Alignment.WordIntervalReads
