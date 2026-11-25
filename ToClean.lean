@@ -41,6 +41,7 @@ public import ToClean.Circuit.InteractionRecovery
 public import ToClean.Circuit.EmittedInteraction
 public import ToClean.Gadgets.LookupProjection
 public import ToClean.Gadgets.BitwiseByte
+public import ToClean.Gadgets.UInt16Octets
 public import ToClean.Gadgets.OneHot
 public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural

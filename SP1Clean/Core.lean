@@ -87,6 +87,7 @@ import SP1Clean.Proofs.Operations.CumulativePhysicalRows
 import SP1Clean.Proofs.Operations.CumulativeFunding
 import SP1Clean.Native.Operations.WriteDescriptor
 import SP1Clean.Native.Operations.WriteEffects
+import SP1Clean.Native.Operations.WriteWordOctets
 import SP1Clean.Native.Operations.WriteStreamBoundary
 import SP1Clean.Native.Operations.WriteStreamSource
 import SP1Clean.Proofs.Operations.WriteEffects
