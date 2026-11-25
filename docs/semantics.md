@@ -96,7 +96,7 @@ Adjacent segments use the same statement; cutting a segment preserves declaratio
 |---|---|
 | 25 instruction chips | Native soundness/completeness and Sail bridges; exported rows have separate released-Rust comparison tests |
 | Execution model | Complete steps/paths, finite boundaries, split/join, semantic boot/HALT, independent ROM/frame/fetch preservation and PolyFun connections |
-| Construction builders | Every admissible mixed execution determines one routed row per ordinary occurrence at its actual source PC and clock. The observation consumer has valid constraints and balanced receipt and state ledgers at the demand-mode height. Host and mixed Memory tables still need a joint construction. [Observation completeness](../SP1Clean/Proofs/Completeness/ExecutionObservation.lean) |
+| Native shard construction | For a release execution within the fixed-provider preset, the compiler builds one witness at the canonical public header. All 118 tables satisfy their row constraints. The complete Byte ledger balances and the commitment-declaration ledger pays the actual declaration sites. Raw acceptance additionally requires field-count bounds and balance on every registered channel. [Native shard compiler](../SP1Clean/Export/NativeShardCompilation.lean) |
 | Installed host assembly | Raw acceptance derives a valid source, the public clock, PC and execution flag, and a PolyFun trace covering all 25 ordinary families and the seven installed syscalls. Both digests, both flags and each actual declaration agree with the verifier-owned commitment statement. [Trace theorem](../SP1Clean/Soundness/Shard/Trace.lean) |
 | Outgoing host and clock | The production verifier decodes the ordered target hint suffix in the immutable incoming queue and checks the preserved host fields. The recovered trace reaches the supplied host and clock within the elapsed-tick budget. Every prefix respects the incoming limits on hint count, hint bytes, requests and output bytes. A single fixed terminal row binds the public queue head and allocation frontier to a private 48-bit timestamp. The witness generator recovers that timestamp from the physical HINT_LEN and HINT_READ responses, with zero for an untouched queue. [Installed assembly](../SP1Clean/Export/InstalledAssembly.lean) |
 | Complete Memory boundary | Installed target values and untouched-location coverage imply the finite comparison, and the accepted execution ends with exactly the supplied integer registers and RAM; the complete Memory ensemble retains its separate public verifier |
@@ -126,14 +126,16 @@ Writing x0 disables the addition, and an enabled write from `2^48 − 8` still f
 and empty paths have no link writes. The existing branch check uses the selected destination.
 [Replay condition](../SP1Clean/Semantics/Execution/ReleaseLinks.lean) · [Physical row proofs](../SP1Clean/Proofs/Chips/JumpLinkBound.lean) · [Boot regressions](../SP1CleanTest/Alignment/Core/JumpLinkBoundary.lean)
 
-Current Rust evidence is tied to the single released-SP1 revision in
-[provenance](../scripts/provenance.json). A release upgrade must review loader/host behavior as
-well as AIR equations; it cannot be achieved by changing a version string.
+The Rust fixtures compare exported components and supervisor assemblies with the pinned SP1
+release. The 118-table construction theorem is checked in Lean. An end-to-end comparison
+of its exported layout and generated witnesses remains open. [Released inputs](../scripts/provenance.json)
 
-Fresh hint allocation authentication, WRITE installation, complete resource enforcement,
-joint physical capacity and a total mixed compiler remain open. The seven-handler soundness theorem
-already identifies the complete supplied target and recovers its private hint cursor from the witness. No caller-supplied grounding, provider validity, syscall inactivity or
-compiler-success premise may replace those obligations.
+Full native completeness requires a compiler that supplies the raw verifier's complete
+channel balances and occurrence bounds for every admitted segment. A checked single-call
+WRITE reads 128 MiB plus eight bytes from almost-empty RAM. The sparse boundary compiler
+charges a RAM location for each distinct read key. A shared opening can instead cover each
+untouched constant interval while the ordinary probe rows still read every requested
+word. [Sparse RAM cost](../SP1Clean/Export/WriteSparseByteCapacity.lean) · [WRITE regression](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Physical opening and probe ledgers](../SP1Clean/Proofs/Completeness/WriteQuietProbes.lean)
 
 ## Separate long-term claims
 

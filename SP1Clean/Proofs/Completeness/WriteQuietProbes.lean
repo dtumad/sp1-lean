@@ -1,3 +1,4 @@
+import SP1Clean.Math.WordEquality
 import SP1Clean.Proofs.Completeness.WriteQuietLedgers
 import SP1Clean.Proofs.Completeness.WriteProbeTable
 import SP1Clean.Semantics.Memory.MemorySpan
@@ -16,8 +17,11 @@ open Circuit Air.Flat Semantics
 
 /-- A shared source interval clipped to a single real packet's word window. -/
 structure PacketOpening (F : Type) where
+  /-- Aligned word window inside both the packet footprint and one constant source run. -/
   span : MemorySpan
+  /-- Incoming clock of the actual WRITE packet. -/
   clock : fields 3 F
+  /-- Fixed word, inclusive keys and adjacent original Memory ranks supplied on the wire. -/
   range : QuietRange.Inputs F
 
 namespace PacketOpening
@@ -58,6 +62,30 @@ theorem probes_honest [Fact (2^17 < p)] (o : PacketOpening (ZMod p)) (valid : Qu
     Address.toNat_ofNat _ (by decide : 2^48-1 < 2^48)]
   exact ⟨Address.bounded_ofNat _,Or.inr ⟨by omega,keyBound,by omega⟩,sourceWord,Address.bounded_ofNat _,time,
     Address.bounded_ofNat _,Nat.zero_le _,by omega,valid.firstBound,valid.lastBound,by omega,by omega⟩
+
+/-- The physical read receipts carry the exact fixed memory words, in increasing address
+order and at the original packet clock. All four word limbs participate in this equality. -/
+theorem probe_receipts [Fact (2^17 < p)] (o : PacketOpening (ZMod p)) (memory : ByteMemory)
+    (member : (source memory).Spec o.range.source) (valid : QuietRange.Spec o.range) (time : Address.Bounded o.clock)
+    (first : Address.toNat o.range.firstKey = 8 * (o.span.address / 8))
+    (last : Address.toNat o.range.lastKey = (o.span.pastLastCell - 1) * 8) :
+    o.probes.map WriteProbe.Inputs.read = o.span.cells.map (fun i =>
+      WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Soundness.Target.bitVecToWord (memory.readWord (8 * i)))) := by
+  rw [probes,List.map_map]
+  apply List.map_congr_left
+  intro i inside
+  let q := populate o.range.version (Address.ofNat (8 * i)) o.clock
+  have word := (memory.wordTable_bounds _ _ member).2.2
+  have occurs : q ∈ o.probes := List.mem_map.mpr ⟨i,inside,rfl⟩
+  have probe := (o.probes_honest valid word time first last q occurs).1
+  have sampled := (valid.read memory _ member probe rfl).2.2.2.2
+  have edge := Address.toNat_lt valid.lastBound
+  have stop := ((o.span.mem_cells_iff_range i).mp inside).2
+  change Word.toBitVec64 o.range.source.value = memory.readWord (Address.toNat (Address.ofNat (p := p) (8 * i))) at sampled
+  rw [Address.toNat_ofNat _ (by omega)] at sampled
+  have same := Word.eq_of_toBitVec64_eq word (Soundness.Target.isU64_bitVecToWord _)
+    (sampled.trans (Soundness.Target.toBitVec64_bitVecToWord _).symm)
+  exact congrArg (WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock) same
 
 private theorem pull_cells (o : PacketOpening (ZMod p)) (msg : Array (ZMod p)) :
     balanceOf ((o.probes.map (·.version)).map versionChannel.pulledValue) msg =
