@@ -248,6 +248,7 @@ import SP1Clean.Proofs.Completeness.OrderedMemoryGapSources
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapTables
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapBalance
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
+import SP1Clean.Proofs.Completeness.OrderedMemoryRamCount
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapExecution
 import SP1Clean.Proofs.Completeness.WriteSparseOrder
 import SP1Clean.Proofs.Completeness.WriteAccessIntervals
