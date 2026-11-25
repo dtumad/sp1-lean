@@ -17,7 +17,7 @@ theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : Declar
   have reg : ch ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot) := by
     rcases which with rfl | rfl <;> simp [HostLocalCore.registry]
-  have apart : ch.name ∉ (HostHintQueueBoundary.boundaryChannels (p := SP1Prime) ++ HostHintQueueBoundary.hiddenChannels).map RawChannel.name := by
+  have apart : ch.name ∉ projectionChannels.map RawChannel.name := by
     rcases which with rfl | rfl
     · decide
     · unfold ProgramImage.writePermissionTable; exact of_decide_eq_true rfl

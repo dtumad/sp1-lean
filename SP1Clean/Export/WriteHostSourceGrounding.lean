@@ -291,17 +291,22 @@ theorem host_core_ledger (witness : EnsembleWitness (HostObserved.ensemble image
     (different _ (by simp [HostHintQueueBoundary.hiddenChannels, HostFinalMemory.externalChannels]))
   exact (HostHintQueueBoundary.projected_core_interactions boundary channel original).trans (fm.trans obs)
 
+/-- The queue endpoint, final-memory consumers and ordinary observation wrappers change
+these physical ledgers when projecting the supervisor onto its host tables. -/
+def projectionChannels : List (RawChannel Fp) :=
+  HostHintQueueBoundary.boundaryChannels ++ HostFinalMemory.receiptChannels ++
+    [InstructionReceipt.channel.toRaw, OrdinaryObservation.stateChannel.toRaw]
+
 /-- Registered host channels whose names occur in none of the three outer boundary
 registries preserve their entire raw ledgers under the original supervisor projections. -/
 theorem host_channel_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (channel : RawChannel Fp)
     (reg : channel ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot))
-    (apart : channel.name ∉ (HostHintQueueBoundary.boundaryChannels (p := SP1Prime) ++ HostHintQueueBoundary.hiddenChannels).map RawChannel.name) :
+    (apart : channel.name ∉ projectionChannels.map RawChannel.name) :
     (hostWitness witness).interactionsWith channel = witness.interactionsWith channel := by
   let memory := HostObserved.baseWitness witness
   let boundary := HostFinalMemory.baseWitness memory
-  have different (other : RawChannel Fp) (member : other ∈ (HostHintQueueBoundary.boundaryChannels (p := SP1Prime) ++
-      HostHintQueueBoundary.hiddenChannels)) : channel ≠ other :=
+  have different (other : RawChannel Fp) (member : other ∈ projectionChannels) : channel ≠ other :=
     fun eq => apart (eq ▸ List.mem_map_of_mem (f := RawChannel.name) member)
   refine (HostHintQueueBoundary.projected_silent_interactions boundary channel (List.mem_append_left _ reg)
     (HostHintQueueBoundary.boundary_silent _ (different _ ?_) (different _ ?_) (different _ ?_) (different _ ?_))).trans
@@ -309,8 +314,7 @@ theorem host_channel_ledger (witness : EnsembleWitness (HostObserved.ensemble im
       (different _ ?_) (different _ ?_) (different _ ?_)).trans
     (HostObserved.baseWitness_interactions witness channel (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ reg)))
       (different _ ?_) (different _ ?_)))
-  all_goals simp [HostHintQueueBoundary.boundaryChannels,HostHintQueueBoundary.hiddenChannels,
-    HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels]
+  all_goals simp [projectionChannels,HostHintQueueBoundary.boundaryChannels,HostFinalMemory.receiptChannels]
 
 /-- The signed host protocols and original Memory ledger retain
 all physical occurrences when removing the observation, final-memory and queue endpoints. -/
