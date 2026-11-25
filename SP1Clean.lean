@@ -57,6 +57,7 @@ import SP1Clean.Export.WriteInstalledDeclarationLanes
 import SP1Clean.Export.ProgramCounterCompilation
 import SP1Clean.Export.ProgramCounterInstallation
 import SP1Clean.Export.ProgramCounterProjection
+import SP1Clean.Export.NativeMixedEventCounter
 import SP1Clean.Export.NativeEventSoundness
 import SP1Clean.Export.NativeProgramCounter
 import SP1Clean.Export.NativeBankEndpoint

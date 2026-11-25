@@ -68,8 +68,8 @@ it must not become a per-execution readiness condition in the public equivalence
 
 The native eight-handler verifier measures an independent event ceiling by summing the
 multiplicities in the fixed Program ROM at slot 6. Every active ordinary, HALT and ECALL row
-consumes a fetch. The complete Program ledger fits below the field characteristic, so its
-weighted sum recovers a natural count. The appended scalar table checks the advertised natural
+consumes a fetch. On an accepting trace the complete Program ledger has fewer occurrences
+than the field characteristic, so its weighted sum recovers a natural count. The appended scalar table checks the advertised natural
 ceiling, including zero and ceilings above the field. Its row increases the height vector by
 one final entry of height one. [Physical fetch count](../SP1Clean/Soundness/LocalCoreProgramCount.lean) · [Counter compiler](../SP1Clean/Export/ProgramCounterCompilation.lean)
 
@@ -144,6 +144,12 @@ tape. A checked one-HINT_READ execution distinguishes ceilings one and zero. The
 equivalence still requires the remaining cumulative host charges, intermediate peak occupancy
 and a compiler funding every registered channel within the joint physical capacity.
 [Eight-handler execution](../SP1Clean/Export/NativeShardSoundness.lean) · [Counted soundness](../SP1Clean/Export/NativeEventSoundness.lean) · [HINT_READ regression](../SP1CleanTest/Alignment/Core/EventBudget.lean)
+
+For a release execution in the fixed-provider preset, the mixed compiler constructs all
+119 constrained tables at the canonical header. Its full Byte and event-counter ledgers
+balance. The immutable declaration ledger also has a checked physical count and field fit. Copying
+the original ROM rows through the observer and declaration builders proves that their field
+weight equals the routed event count reduced modulo the characteristic. [Canonical mixed compiler](../SP1Clean/Export/NativeMixedEventCounter.lean)
 
 ## Separate long-term claims
 
