@@ -90,21 +90,17 @@ private theorem sentinel_high (mode : Mode) : 2 ^ 24 ≤ (mode.sentinel (R := ZM
 /-- The same physical witness has exactly one selected terminal across all three tables.
 Its incoming state balances the guarded ordinary consumer on the verifier's actual start. -/
 theorem selected_terminal (witness : EnsembleWitness (ensemble image source target final)) (checked : witness.Constraints)
-    (funded : DeclarationsOpen witness) :
+    (validTable : (observationTable witness 0).Spec)
+    (balanced : witness.BalancedChannel SP1Clean.OrdinaryObservation.stateChannel.toRaw) :
     ∃ tagged, terminals witness = [tagged] ∧ (terminalEdge tagged.1 tagged.2).2 = finalFor source.sail target.sail ∧
       BalancedInteractions ([SP1Clean.OrdinaryObservation.stateChannel.pushedValue (startFor source.sail),
         SP1Clean.OrdinaryObservation.stateChannel.pulledValue tagged.2.previous] ++
         (observationTable witness 0).interactionsWith SP1Clean.OrdinaryObservation.stateChannel.toRaw) := by
-  have valid := consumer_spec witness checked funded
-  have balanced : witness.BalancedChannel SP1Clean.OrdinaryObservation.stateChannel.toRaw := by
-    apply funded
-    · exact external_registered (by simp [HostFinalMemory.externalChannels])
-    · simp [SP1Clean.OrdinaryObservation.stateChannel, CommitmentDeclaration.channel, Channel.toRaw]
   let table := observationTable witness 0
   let ordinary := OrdinaryObservation.rows table witness.data
   let active := ordinary.filter fun row => decide (row.2 = 1)
   let terms := terminals witness
-  have specs := OrdinaryObservation.rows_spec table witness.data ((observationSlot 0).table_component witness) valid
+  have specs := OrdinaryObservation.rows_spec table witness.data ((observationSlot 0).table_component witness) validTable
   have binary (row) (member : row ∈ ordinary) : row.2 = 0 ∨ row.2 = 1 := (specs row member).1
   have perStep (row) (member : row ∈ physicalSteps witness) : weight row = 0 ∨ weight row = 1 := by
     simp only [physicalSteps, List.mem_append, List.mem_map] at member
@@ -174,16 +170,16 @@ structure OrderedHistory (source target : SailSnapshot) (inventory : List (Input
 /-- The actual ledger recovers the verifier-selected mode and a complete ordered walk ending at
 the incoming state of its sole terminal. The count includes only active ordinary inputs. -/
 theorem ordered_history (witness : EnsembleWitness (ensemble image source target final))
-    (checked : witness.Constraints) (funded : DeclarationsOpen witness) :
+    (checked : witness.Constraints) (validTable : (observationTable witness 0).Spec)
+    (balanced : witness.BalancedChannel SP1Clean.OrdinaryObservation.stateChannel.toRaw) :
     Nonempty (OrderedHistory source.sail target.sail
       (OrdinaryObservation.activeRows (observationTable witness 0) witness.data) (terminals witness)) := by
-  obtain ⟨⟨mode, terminal⟩, sole, output, linkBalance⟩ := selected_terminal witness checked funded
+  obtain ⟨⟨mode, terminal⟩, sole, output, linkBalance⟩ := selected_terminal witness checked validTable balanced
   have sameMode : mode = Mode.of source.sail target.sail := sentinel_injective
     (congrArg SP1Clean.OrdinaryObservation.State.clkHigh output)
   subst mode
   have terminalValid := terminals_valid witness checked (Mode.of source.sail target.sail, terminal) (by rw [sole]; simp)
   let table := observationTable witness 0
-  have validTable := consumer_spec witness checked funded
   have registered : table.component = OrdinaryObservation.consumer := (observationSlot 0).table_component witness
   obtain ⟨path, exhaustive, walk, sorted, _, counter, _⟩ := OrdinaryObservation.ordered_history table witness.data
     registered validTable (startFor source.sail) terminal.previous linkBalance

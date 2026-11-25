@@ -87,16 +87,15 @@ theorem byte_guarantees (witness : EnsembleWitness (ensemble image source target
 
 /-- Raw constraints and balance establish the row specification of the installed guarded consumer. -/
 theorem consumer_spec (witness : EnsembleWitness (ensemble image source target final))
-    (checked : witness.Constraints) (funded : DeclarationsOpen witness) :
+    (checked : witness.Constraints) (bytes : ((observationSlot 0).table witness).ChannelGuarantees byteChannel.toRaw) :
     ((observationSlot 0).table witness).Spec := by
   let slot := observationSlot (image := image) (source := source) (target := target) (final := final) 0
   let table := slot.table witness
   have component : table.component = OrdinaryObservation.consumer := slot.table_component witness
   have constraints := slot.table_constraints witness checked
-  have byte := slot.table_channelGuarantees witness byteChannel.toRaw (byte_guarantees witness checked funded)
   intro row member
   have valid := constraints row member
-  have authentic := byte row member
+  have authentic := bytes row member
   change table.component.Spec (table.environment row)
   rw [component] at valid authentic ⊢
   have assumptions : OrdinaryObservation.consumer.CircuitAssumptions (table.environment row) := by
