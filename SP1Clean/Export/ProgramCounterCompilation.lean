@@ -102,6 +102,13 @@ def compile (limit : ℕ) : EnsembleWitness (assembly base image slot limit) :=
   (appended base image slot limit).extend (marked base image slot w)
     [WeightedCounter.table (name base) limit (weights base image slot w).sum w.data] (budget_registered base image slot w limit)
 
+/-- Decorating the ROM and appending the counter preserve every original physical array. -/
+theorem compile_arrays (limit : ℕ) :
+    (compile base image slot w limit).tables.map Table.table = w.tables.map Table.table ++
+      [(WeightedCounter.table (name base) limit (weights base image slot w).sum w.data).table] := by
+  rw [compile,Ensemble.AppendedTables.extend_arrays,marked,Ensemble.SameRows.arrays]
+  rfl
+
 /-- The single-row counter appends one to the installed height vector without changing
 any existing table height. -/
 theorem compile_heights (limit : ℕ) : (compile base image slot w limit).heights = w.heights ++ [1] := by

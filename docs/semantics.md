@@ -159,12 +159,15 @@ balance. The immutable declaration ledger also has a checked physical count and 
 the original ROM rows through the observer and declaration builders proves that their field
 weight equals the routed event count reduced modulo the characteristic. [Canonical mixed compiler](../SP1Clean/Export/NativeMixedEventCounter.lean)
 
-Full native completeness requires a compiler that supplies the raw verifier's complete
-channel balances and occurrence bounds for every admitted segment. A checked single-call
-WRITE reads 128 MiB plus eight bytes from almost-empty RAM. The sparse boundary compiler
-charges a RAM location for each distinct read key. A shared opening can instead cover each
-untouched constant interval while the ordinary probe rows still read every requested
-word. [Sparse RAM cost](../SP1Clean/Export/WriteSparseByteCapacity.lean) · [WRITE regression](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Physical opening and probe ledgers](../SP1Clean/Proofs/Completeness/WriteQuietProbes.lean)
+Full native completeness requires simultaneous funding and capacity for all registered
+channels on one witness. An admitted single-call WRITE reads 128 MiB plus eight bytes
+from almost-empty RAM. At the original compiler's generated heights, every public
+header fails the occurrence check. The spatial compiler serves its 16,777,217 word
+reads with one opening. All three RAM boundary tables have height zero on this run.
+For any run in the fixed-provider preset, their combined Byte cost is at most
+444,596,224 sites. The complete Byte channel also includes the instruction tables,
+host observers, public checks and lookup providers.
+[Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean)
 
 ## Separate long-term claims
 
