@@ -43,21 +43,22 @@ def unitRequests (rows : List (Interaction F)) : ℕ := rows.countP (·.mult == 
 
 /-- A Boolean-gated pull contributes one negative unit precisely when enabled. -/
 theorem signed_sum_pulls (rows : List (Interaction F))
-    (pulls : ∀ i ∈ rows, i.direction = .pull ∧ IsBool i.mult) :
+    (pulls : ∀ i ∈ rows, i.mult = 0 ∨ i.Pull) :
     (rows.map Interaction.signedMult).sum = -(unitRequests rows : F) := by
   induction rows with
   | nil => simp [unitRequests]
   | cons row rest ih =>
-    obtain ⟨dir,bit⟩ := pulls row List.mem_cons_self
     rw [List.map_cons,List.sum_cons,ih (fun i h => pulls i (List.mem_cons_of_mem _ h))]
     simp only [unitRequests,List.countP_cons]
-    rcases bit with bit | bit <;> simp [Interaction.signedMult,dir,bit]
+    rcases pulls row List.mem_cons_self with off | ⟨dir,on⟩
+    · cases dir : row.direction <;> simp [Interaction.signedMult,dir,off]
+    · simp [Interaction.signedMult,dir,on]
 
 /-- The representative of the provider's total field weight is the exact number of
 active requests, even when individual providers' counts are noncanonical as a family. -/
 theorem natural_request_count {p : ℕ} [Fact p.Prime] {providers requests : List (Interaction (ZMod p))}
     (balanced : LogUpBalanced (providers ++ requests)) (fits : (providers ++ requests).length < p)
-    (pulls : ∀ i ∈ requests, i.direction = .pull ∧ IsBool i.mult) :
+    (pulls : ∀ i ∈ requests, i.mult = 0 ∨ i.Pull) :
     (providers.map Interaction.signedMult).sum.val = unitRequests requests := by
   have mass := balanced.signed_sum
   rw [List.map_append,List.sum_append,signed_sum_pulls requests pulls,← sub_eq_add_neg,sub_eq_zero] at mass
