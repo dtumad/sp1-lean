@@ -1,4 +1,6 @@
 import SP1Clean.Export.NativeShardCompilation
+import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Proofs.Completeness.OrderedMemoryRamCount
 import SP1Clean.Export.InstalledFixedPreset
 import SP1Clean.Proofs.Completeness.WriteQuietBatch
 import SP1Clean.Proofs.Completeness.WriteQuietByteCost
@@ -76,6 +78,53 @@ theorem admissible : ReleaseAdmissibleExecution InstalledAssembly.fixedProviderP
 
 open TraceGen
 
+private def originalRows : List MixedCompiledRow := [.syscall AccessFrontier.initial source.clock event]
+
+private theorem original_route : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial
+    source.realize [.syscall event] = some originalRows := by
+  simp [originalRows,routeMixedRows?,emitMixedAccessStep?,step.replay]
+  rfl
+
+private theorem no_ram_touches :
+    QuietWordIntervals.touchedCells (MixedMemoryHistory.stream image source [.syscall event] originalRows) = ∅ := by
+  have tape : MixedMemoryHistory.stream image source [.syscall event] originalRows =
+      MixedMemoryHistory.cpu (.syscall AccessFrontier.initial source.clock event) := by
+    have skip : event.rawCode ≠ SyscallKind.hintRead.code := by decide
+    simp [originalRows,MixedMemoryHistory.stream,MixedMemoryHistory.batch,List.finRange_succ,HintReadTransfers.rowsAt?,skip]
+  rw [tape]
+  native_decide
+
+/-- On the admitted 128 MiB WRITE, the replacement simultaneously uses zero RAM
+rows in the initializer, the finalizer and the target checker. This tests the actual
+physical slots 1, 4 and 95 of the same native shard used by the obstruction. -/
+theorem zero_ram_rows_at_all_three_sites (commitments : CommitmentStatement)
+    (data : ProverData (ZMod SP1Prime)) (hint : ProverHint (ZMod SP1Prime)) :
+    let context : InstalledAssembly.Context := ⟨image,source,target,commitments,InstalledAssembly.fixedProviderPreset⟩
+    let run := admissible.1.mono InstalledAssembly.fixedProviderPreset_le_native
+    ∃ mixed, ∃ routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial
+        source.realize [.syscall event] = some mixed,
+      ∃ packets, WriteObservations.packets? (policy SP1Prime image) image.program source.realize [.syscall event] = some packets ∧
+        ∀ w : Air.Flat.EnsembleWitness (NativeShard.assembly context),
+          let replacement := NativeShard.OrderedGaps.withSnapshots context run routed data hint packets w
+          replacement.heights[1]? = some 0 ∧ replacement.heights[4]? = some 0 ∧ replacement.heights[95]? = some 0 := by
+  intro context run
+  obtain ⟨packets,collected⟩ := WriteObservations.admissible_packets run
+  refine ⟨originalRows,original_route,packets,collected,?_⟩
+  intro w replacement
+  let stream := MixedMemoryHistory.stream image source [.syscall event] originalRows
+  let need := !(WriteBuffer.packetRows (p := SP1Prime) [.syscall event] packets).isEmpty
+  let ts := WriteProbe.SparseBoundary.terminals source.sail.memorySnapshot stream (WriteProbe.SparseBoundary.registerRequests need) data hint
+  have zero : (ts.filter (fun r => r.ram == true)).length = 0 := by
+    rw [show (ts.filter (fun r => r.ram == true)).length = _ from
+      WriteProbe.SparseBoundary.ram_count_eq source.sail.memorySnapshot stream need (MixedMemoryHistory.addresses_in_layout run original_route) data hint,
+      no_ram_touches,Finset.card_empty]
+  have heights := NativeShard.OrderedGaps.boundary_heights context run original_route data hint packets w true
+  have none : Air.Flat.WitnessGeneration.demandHeight (ts.filter (fun r => r.ram == true)).length = 0 := by
+    rw [zero]; decide
+  have atSite (i : ℕ) (found : replacement.heights[i]? = some (Air.Flat.WitnessGeneration.demandHeight
+      (ts.filter (fun r => r.ram == true)).length)) : replacement.heights[i]? = some 0 := found.trans (congrArg some none)
+  exact ⟨atSite 1 heights.1,atSite 4 heights.2.1,atSite 95 heights.2.2⟩
+
 /-- The actual mixed compiler emits only register accesses for this admitted WRITE. Its entire
 guest buffer therefore uses one fixed opening in the quiet-region construction. -/
 theorem one_quiet_opening :
@@ -83,16 +132,9 @@ theorem one_quiet_opening :
       QuietWordIntervals.openings source.sail.memory (2^45)
         (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream image source [.syscall event] rows))
         ⟨131072,byteCount⟩ = [⟨131072,byteCount⟩] := by
-  let rows : List MixedCompiledRow := [.syscall AccessFrontier.initial source.clock event]
-  refine ⟨rows,?_,?_⟩
-  · simp [rows,routeMixedRows?,emitMixedAccessStep?,step.replay]
-    rfl
-  · have original : MixedMemoryHistory.stream image source [.syscall event] rows =
-        MixedMemoryHistory.cpu (.syscall AccessFrontier.initial source.clock event) := by
-      have skip : event.rawCode ≠ SyscallKind.hintRead.code := by decide
-      simp [rows,MixedMemoryHistory.stream,MixedMemoryHistory.batch,List.finRange_succ,HintReadTransfers.rowsAt?,skip]
-    rw [original]
-    native_decide
+  refine ⟨originalRows,original_route,?_⟩
+  rw [no_ram_touches]
+  native_decide
 
 private theorem single_write_footprint {limits : ResourceLimits} {img : ProgramImage} {a b : ExecutionSnapshot}
     {e : CoreSyscallEvent} {length : BitVec 64} {packets : List WriteObservations.Packet}
