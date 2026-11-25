@@ -45,6 +45,7 @@ import SP1Clean.Export.WriteInstalledEffectJoins
 import SP1Clean.Export.WriteInstalledMetadata
 import SP1Clean.Export.WriteJointObservation
 import SP1Clean.Export.NativeShardBoundary
+import SP1Clean.Export.ProgramCounterCompilation
 import SP1Clean.Export.ProgramCounterInstallation
 import SP1Clean.Export.ProgramCounterProjection
 import SP1Clean.Export.NativeBankEndpoint

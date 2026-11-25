@@ -21,7 +21,8 @@ omit [Fact (2 ^ 17 < p)] [Fact (2 < p)] in
 private theorem channel_fresh : name base ∉ base.channels.map (·.name) :=
   fun old => VerifierChannel.freshName_not_mem _ _ (List.mem_append_left _ old)
 
-private abbrev recorded := decorated base image slot (name base) (channel_fresh base)
+/-- The accounting ROM replaces the old slot while all original channels remain registered. -/
+abbrev recorded := decorated base image slot (name base) (channel_fresh base)
 
 omit [Fact (2 ^ 17 < p)] [Fact (2 < p)] in
 private theorem distinct (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channels) :
@@ -117,7 +118,8 @@ private theorem program_registered : Channels.programChannel.toRaw ∈ base.chan
   exact List.mem_cons_self
 
 omit [Fact (2 < p)] in
-private theorem recorded_ledger (w : EnsembleWitness (recorded base image slot)) :
+/-- The in-place ROM decoration contributes precisely the signed weights of its original Program rows. -/
+theorem recorded_ledger (w : EnsembleWitness (recorded base image slot)) :
     w.interactionsWith (WeightedCounter.channel (ZMod p) (name base)) =
       ((slot.table ((decoration base image slot).transport w)).interactionsWith Channels.programChannel.toRaw).map
         (fun i => WeightedCounter.occurrence (name base) .push i.signedMult) := by
