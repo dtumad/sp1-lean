@@ -241,6 +241,7 @@ import SP1Clean.Semantics.Memory.Memory
 import SP1Clean.Semantics.Memory.MemoryEquality
 import SP1Clean.Semantics.Memory.MemoryFinalCheck
 import SP1Clean.Semantics.Execution.SailFinalCheck
+import SP1Clean.Semantics.Memory.ConstantIntervals
 import SP1Clean.Semantics.Memory.MemoryIntervals
 import SP1Clean.Semantics.Memory.MemorySnapshot
 import SP1Clean.Semantics.Memory.ChangeCapacity
@@ -248,6 +249,8 @@ import SP1Clean.Semantics.Memory.MemorySpan
 import SP1Clean.Semantics.Memory.MemorySupport
 import SP1Clean.Semantics.Memory.MemoryTable
 import SP1Clean.Semantics.Memory.MemoryWord
+import SP1Clean.Semantics.Memory.WordIntervals
+import SP1Clean.Semantics.Memory.WordIntervalTable
 import SP1Clean.Semantics.Memory.NativeLayout
 import SP1Clean.Semantics.Execution.ProgramImage
 import SP1Clean.Semantics.Execution.ProgramTable

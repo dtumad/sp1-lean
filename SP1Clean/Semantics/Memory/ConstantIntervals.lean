@@ -1,0 +1,261 @@
+module
+
+public import Mathlib.Data.Finset.Sort
+
+/-! # Canonical constant runs of a bounded memory view
+
+An exact finite set of interior changes determines a minimal partition. Byte and aligned
+word addresses use the same construction, including the zero-length domain.
+-/
+
+@[expose] public section
+
+namespace SP1Clean.Semantics
+
+/-- A constant memory value on a half-open interval in the corresponding address units. -/
+structure MemoryInterval (α : Type := BitVec 8) where
+  /-- Inclusive first address. -/
+  lower : ℕ
+  /-- Exclusive end address. -/
+  upper : ℕ
+  /-- The common value throughout the interval. -/
+  value : α
+deriving DecidableEq, Repr
+
+namespace MemoryInterval
+
+variable {α : Type}
+
+/-- Membership in a half-open interval. -/
+def Contains (interval : MemoryInterval α) (address : ℕ) : Prop :=
+  interval.lower ≤ address ∧ address < interval.upper
+
+instance (interval : MemoryInterval α) (address : ℕ) : Decidable (interval.Contains address) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+end MemoryInterval
+
+/-- The finite addresses at which a bounded read function changes from its preceding value. -/
+structure MemoryInterval.ChangePoints {α : Type} (read : ℕ → α) (limit : ℕ) where
+  /-- Strictly interior changes in the represented address window. -/
+  points : Finset ℕ
+  /-- Every genuine change occurs in the inventory. -/
+  mem_iff : ∀ i, i ∈ points ↔ 0 < i ∧ i < limit ∧ read (i - 1) ≠ read i
+
+namespace MemoryInterval.ChangePoints
+
+variable {α : Type} {read : ℕ → α} {limit : ℕ}
+
+/-- An interior change is either in the sparse support or immediately after it. -/
+def ofSupport [Zero α] [DecidableEq α] (read : ℕ → α) (limit : ℕ) (support : Finset ℕ)
+    (outside : ∀ n < limit, n ∉ support → read n = 0) : ChangePoints read limit where
+  points := (support ∪ support.image Nat.succ).filter fun n => 0 < n ∧ n < limit ∧ read (n-1) ≠ read n
+  mem_iff n := by
+    rw [Finset.mem_filter]
+    refine ⟨And.right, fun h => ⟨?_, h⟩⟩
+    by_cases live : n ∈ support
+    · exact Finset.mem_union_left _ live
+    · apply Finset.mem_union_right _
+      refine Finset.mem_image.mpr ⟨n-1, ?_, by omega⟩
+      by_contra absent
+      exact h.2.2 ((outside _ (by omega) absent).trans (outside n h.2.1 live).symm)
+
+/-- The number of changes is bounded by twice the number of possible nonzero positions. -/
+theorem ofSupport_card [Zero α] [DecidableEq α] (read : ℕ → α) (limit : ℕ) (support : Finset ℕ)
+    (outside : ∀ n < limit, n ∉ support → read n = 0) :
+    (ofSupport read limit support outside).points.card ≤ 2 * support.card := by
+  have bound : (support.image Nat.succ).card ≤ support.card := Finset.card_image_le
+  calc
+    _ ≤ (support ∪ support.image Nat.succ).card := Finset.card_filter_le ..
+    _ ≤ support.card + (support.image Nat.succ).card := Finset.card_union_le ..
+    _ ≤ _ := by omega
+
+/-- Emit one row for each consecutive pair of boundaries, ending at the public limit. -/
+private def runRows (read : ℕ → α) (limit lower : ℕ) : List ℕ → List (MemoryInterval α)
+  | [] => if lower < limit then [⟨lower, limit, read lower⟩] else []
+  | next :: rest => ⟨lower, next, read lower⟩ :: runRows read limit next rest
+
+private theorem runRows_length (read : ℕ → α) (limit lower : ℕ) (cuts : List ℕ)
+    (ordered : (lower :: cuts).Pairwise (· < ·)) (bounded : ∀ n ∈ cuts, n < limit) :
+    (runRows read limit lower cuts).length = cuts.length + if lower < limit then 1 else 0 := by
+  induction cuts generalizing lower with
+  | nil => simp only [runRows, List.length_nil, Nat.zero_add]; split <;> rfl
+  | cons next rest ih =>
+    have low := (List.pairwise_cons.mp ordered).1 next (by simp)
+    have hi := bounded next (by simp)
+    simp [runRows, ih next (List.pairwise_cons.mp ordered).2 (fun n hn => bounded n (List.mem_cons_of_mem _ hn)),
+      hi, low.trans hi, Nat.add_assoc]
+
+private theorem runRows_bounds (read : ℕ → α) (limit lower : ℕ) (cuts : List ℕ)
+    (ordered : (lower :: cuts).Pairwise (· < ·)) (bounded : ∀ n ∈ cuts, n < limit)
+    (row : MemoryInterval α) (member : row ∈ runRows read limit lower cuts) :
+    lower ≤ row.lower ∧ row.lower < row.upper ∧ row.upper ≤ limit ∧ row.value = read row.lower ∧
+    (row.upper = limit ∨ row.upper ∈ cuts) ∧
+    ∀ n ∈ cuts, ¬ (row.lower < n ∧ n < row.upper) := by
+  induction cuts generalizing lower with
+  | nil =>
+    simp only [runRows] at member
+    split at member
+    · obtain rfl := List.mem_singleton.mp member
+      simp_all
+    · simp at member
+  | cons next rest ih =>
+    have first := (List.pairwise_cons.mp ordered).1 next (by simp)
+    have tail := (List.pairwise_cons.mp ordered).2
+    have nextBound := bounded next (by simp)
+    rcases List.mem_cons.mp member with rfl | later
+    · refine ⟨le_rfl, first, nextBound.le, rfl, Or.inr (by simp), ?_⟩
+      intro n hn between
+      rcases List.mem_cons.mp hn with rfl | hn
+      · exact (lt_irrefl _) between.2
+      · exact (lt_asymm between.2) ((List.pairwise_cons.mp tail).1 _ hn)
+    · obtain ⟨lo, nonempty, hi, value, upper, absent⟩ :=
+        ih next tail (fun n hn => bounded n (List.mem_cons_of_mem _ hn)) later
+      refine ⟨first.le.trans lo, nonempty, hi, value,
+        upper.imp_right (List.mem_cons_of_mem _), ?_⟩
+      intro n hn between
+      rcases List.mem_cons.mp hn with rfl | hn
+      · omega
+      · exact absent n hn between
+
+private theorem runRows_count (read : ℕ → α) (limit lower query : ℕ) (cuts : List ℕ)
+    (ordered : (lower :: cuts).Pairwise (· < ·)) (bounded : ∀ n ∈ cuts, n < limit) :
+    (runRows read limit lower cuts).countP (fun row => decide (row.Contains query)) =
+      if lower ≤ query ∧ query < limit then 1 else 0 := by
+  have indicator (lo hi : ℕ) :
+      (if decide ((MemoryInterval.mk lo hi (read lo)).Contains query) then (1 : ℕ) else 0) =
+        if lo ≤ query ∧ query < hi then 1 else 0 := by
+    change (if decide (lo ≤ query ∧ query < hi) = true then 1 else 0) = _
+    split
+    · next h => exact (ite_eq_left (of_decide_eq_true h)).symm
+    · next h => exact (ite_eq_right (fun inside => h (decide_eq_true inside))).symm
+  induction cuts generalizing lower with
+  | nil =>
+    rw [runRows]
+    split
+    · rw [List.countP_cons, List.countP_nil, Nat.zero_add, indicator]
+    · simp only [List.countP_nil]
+      rw [ite_eq_right (by omega)]
+  | cons next rest ih =>
+    have first := (List.pairwise_cons.mp ordered).1 next (by simp)
+    have hi := bounded next (by simp)
+    rw [runRows, List.countP_cons, ih next (List.pairwise_cons.mp ordered).2 (fun n hn => bounded n (List.mem_cons_of_mem _ hn)), indicator]
+    split_ifs <;> omega
+
+/-- Sorted, nonempty constant intervals covering the entire address window. -/
+@[no_expose] def rows (cuts : ChangePoints read limit) : List (MemoryInterval α) :=
+  runRows read limit 0 cuts.points.sort
+
+private theorem ordered (cuts : ChangePoints read limit) : (0 :: cuts.points.sort).Pairwise (· < ·) :=
+  List.pairwise_cons.mpr ⟨fun n hn => ((cuts.mem_iff n).mp ((Finset.mem_sort _).mp hn)).1,
+    cuts.points.sortedLT_sort.pairwise⟩
+
+private theorem bounded (cuts : ChangePoints read limit) : ∀ n ∈ cuts.points.sort, n < limit :=
+  fun n hn => ((cuts.mem_iff n).mp ((Finset.mem_sort _).mp hn)).2.1
+
+/-- The partition has one row per run in a nonempty window. -/
+theorem length (cuts : ChangePoints read limit) : cuts.rows.length = cuts.points.card + if 0 < limit then 1 else 0 := by
+  simpa [rows] using runRows_length read limit 0 _ cuts.ordered cuts.bounded
+
+/-- Every in-range address selects exactly one row. -/
+theorem count (cuts : ChangePoints read limit) (q : ℕ) :
+    cuts.rows.countP (fun r => decide (r.Contains q)) = if q < limit then 1 else 0 := by
+  simpa [rows] using runRows_count read limit 0 q _ cuts.ordered cuts.bounded
+
+/-- Each row ends at an actual change or at the end of the window. -/
+theorem bounds (cuts : ChangePoints read limit) {r : MemoryInterval α} (member : r ∈ cuts.rows) :
+    r.lower < r.upper ∧ r.upper ≤ limit ∧ (r.upper = limit ∨ r.upper ∈ cuts.points) := by
+  obtain ⟨_,lo,hi,_,last,_⟩ := runRows_bounds read limit 0 _ cuts.ordered cuts.bounded r member
+  exact ⟨lo,hi,last.imp_right (Finset.mem_sort _).mp⟩
+
+/-- Reading an address in a row yields the common value of that row. -/
+theorem sound (cuts : ChangePoints read limit) {r : MemoryInterval α} (member : r ∈ cuts.rows)
+    (q : ℕ) (inside : r.Contains q) : q < limit ∧ read q = r.value := by
+  obtain ⟨_, _, hi, value, _, absent⟩ := runRows_bounds read limit 0 _ cuts.ordered cuts.bounded r member
+  refine ⟨inside.2.trans_le hi, ?_⟩
+  obtain ⟨lo, lt⟩ := inside
+  induction q, lo using Nat.le_induction with
+  | base => exact value.symm
+  | succ q low ih =>
+    have unchanged : read q = read (q + 1) := by
+      by_contra differs
+      apply absent (q + 1) ((Finset.mem_sort _).mpr ((cuts.mem_iff _).mpr ⟨by omega, by omega, by simpa using differs⟩))
+      exact ⟨by omega, lt⟩
+    exact unchanged.symm.trans (ih (by omega))
+
+/-- Every bounded address has an interval in the generated partition. -/
+theorem covers (cuts : ChangePoints read limit) {q : ℕ} (inside : q < limit) : ∃ r ∈ cuts.rows, r.Contains q := by
+  by_contra! none
+  have empty : cuts.rows.countP (fun row => decide (row.Contains q)) = 0 :=
+    List.countP_eq_zero.mpr (fun row hr => by simpa using none row hr)
+  rw [cuts.count, ite_eq_left inside] at empty
+  contradiction
+
+/-- A nonempty span uses a single row exactly when every value throughout that span agrees. -/
+theorem covers_span_iff (cuts : ChangePoints read limit) {first stop : ℕ} (nonempty : first < stop)
+    (bounded : stop ≤ limit) (value : α) :
+    (∃ r ∈ cuts.rows, r.lower ≤ first ∧ stop ≤ r.upper ∧ r.value = value) ↔
+      ∀ i, first ≤ i → i < stop → read i = value := by
+  constructor
+  · rintro ⟨r,member,lo,hi,rfl⟩ i before after
+    exact (cuts.sound member i ⟨lo.trans before, after.trans_le hi⟩).2
+  · intro constant
+    obtain ⟨r,member,lo,inside⟩ := cuts.covers (nonempty.trans_le bounded)
+    refine ⟨r, member, lo, ?_, ((cuts.sound member first ⟨lo,inside⟩).2).symm.trans (constant first le_rfl nonempty)⟩
+    by_contra! endsEarly
+    rcases (cuts.bounds member).2.2 with endWindow | change
+    · omega
+    · exact ((cuts.mem_iff _).mp change).2.2
+        ((constant (r.upper - 1) (by omega) (by omega)).trans (constant r.upper inside.le endsEarly).symm)
+
+/-- Equal bounded read functions give identical partitions, independent of their sparse representations. -/
+theorem congr {other : ℕ → α} (left : ChangePoints read limit) (right : ChangePoints other limit)
+    (same : ∀ n < limit, read n = other n) : left.rows = right.rows := by
+  have eqn : left.points = right.points := by
+    ext a
+    rw [left.mem_iff, right.mem_iff]
+    by_cases h : a < limit
+    · rw [same a h, same (a-1) (by omega)]
+    · simp [h]
+  rw [rows,rows,eqn]
+  have aux (lo : ℕ) (points : List ℕ) (inside : ∀ a ∈ points, a < limit)
+      (begins : lo < limit) : runRows read limit lo points = runRows other limit lo points := by
+    induction points generalizing lo with
+    | nil => simp [runRows, same lo begins]
+    | cons next rest ih =>
+      rw [runRows, runRows, same lo begins, ih next (fun a ha => inside a (List.mem_cons_of_mem _ ha)) (inside next (by simp))]
+  by_cases positive : 0 < limit
+  · exact aux _ _ right.bounded positive
+  · obtain rfl : limit = 0 := by omega
+    have empty : right.points = ∅ := by ext a; simp [right.mem_iff]
+    simp [empty, runRows]
+
+/-- A sound interval cover requires a distinct start address for each real change. -/
+theorem minimal (cuts : ChangePoints read limit) (rs : List (MemoryInterval α))
+    (cover : ∀ a < limit, ∃ r ∈ rs, r.Contains a)
+    (agrees : ∀ r ∈ rs, ∀ a, r.Contains a → read a = r.value) : cuts.rows.length ≤ rs.length := by
+  rw [cuts.length]
+  by_cases positive : 0 < limit
+  · rw [ite_eq_left positive]
+    have begins : insert 0 cuts.points ⊆ (rs.map MemoryInterval.lower).toFinset := by
+      intro a ha
+      rcases Finset.mem_insert.mp ha with rfl | change
+      · obtain ⟨r,mem,lo,_⟩ := cover 0 positive
+        exact List.mem_toFinset.mpr (List.mem_map.mpr ⟨r,mem,Nat.eq_zero_of_le_zero lo⟩)
+      · have h := (cuts.mem_iff _).mp change
+        obtain ⟨r,mem,lo,hi⟩ := cover a h.2.1
+        have starts : r.lower = a := by
+          by_contra different
+          exact h.2.2 ((agrees r mem (a-1) ⟨by omega, by omega⟩).trans (agrees r mem a ⟨lo,hi⟩).symm)
+        exact List.mem_toFinset.mpr (List.mem_map.mpr ⟨r,mem,starts⟩)
+    have start : 0 ∉ cuts.points := by simp [cuts.mem_iff]
+    have lower := Finset.card_le_card begins
+    rw [Finset.card_insert_of_notMem start] at lower
+    simpa only [List.length_map] using lower.trans (List.toFinset_card_le _)
+  · obtain rfl : limit = 0 := by omega
+    have empty : cuts.points = ∅ := by ext a; simp [cuts.mem_iff]
+    simp [empty]
+
+end MemoryInterval.ChangePoints
+
+end SP1Clean.Semantics

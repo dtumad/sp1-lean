@@ -1,4 +1,4 @@
-import SP1Clean.Semantics.Memory.MemoryIntervals
+import SP1Clean.Semantics.Memory.WordIntervals
 import SP1Clean.Semantics.Memory.SailMemory
 
 /-! # Sparse memory lookup and Sail-map regressions -/
@@ -45,5 +45,19 @@ example : (memory.toSailMemory 16).get? 7 = some 42 := by native_decide
 example : (memory.toSailMemory 16).get? 16 = none := by native_decide
 
 example : ((memory.writeBytes 6 [1, 2, 3]).toSailMemory 16).get? 7 = some 2 := by native_decide
+
+/-- Equal mixed-byte words form a single run. Newer zero entries and out-of-window bytes
+leave its value and endpoints unchanged. -/
+private def repeatedWords : ByteMemory :=
+  ⟨[(0,1),(7,128),(8,1),(15,128),(16,0),(16,255),(25,255)]⟩
+
+example : (repeatedWords.wordPartition 3).rows = [⟨0,2,0x8000000000000001⟩, ⟨2,3,0⟩] := by
+  native_decide
+
+example : (repeatedWords.wordPartition 0).rows = [] := by native_decide
+
+/-- The entire zero-filled guest range shares one fixed row even at the full 48-bit byte limit. -/
+example : ((ByteMemory.mk [(7,42)]).wordPartition (2^45)).rows =
+    [⟨0,1,0x2a00000000000000⟩, ⟨1,2^45,0⟩] := by native_decide
 
 end SP1CleanTest.Core.MemoryIntervals
