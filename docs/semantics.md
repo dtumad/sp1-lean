@@ -174,12 +174,13 @@ reads with one opening. All three RAM boundary tables have height zero on this r
 For any run in the fixed-provider preset, their combined Byte cost is at most
 444,596,224 sites. The 25 ordinary instruction tables and the ECALL table together
 use at most 528,482,304 Byte sites. The 23 lookup providers use at most 459,007.
-A lower bound on the common Byte ledger is 106 times the padded touched-RAM height
-plus seven times the padded aligned-word height. If the corresponding unpadded
-counts exceed 2²¹ and 2²⁷ together, no header can be accepted at the heights the
-spatial compiler generates. Reachability of that joint demand in an admitted execution
-is a separate obligation.
-[Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean) · [Joint compiler-height bound](../SP1Clean/Export/SpatialReadCompilation.lean)
+On the generated 123-table witness the three RAM tables, WRITE cursor and octet
+decoder together use at most 1,518,338,048 Byte sites. The cursor computes its next
+word index from the authenticated address quotient with four local carry-test cells.
+This consumes zero Byte sites per aligned word. The octet decoder uses four. The
+whole-ledger bound also needs the quiet-opening rows, the remaining consumers,
+the providers and the verifier.
+[Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean) · [Joint physical reservation](../SP1Clean/Export/SpatialReadCompilation.lean)
 
 ## Separate long-term claims
 

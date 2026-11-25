@@ -130,35 +130,4 @@ theorem shared_byte_lower_bound (w : EnsembleWitness (withCumulativeResources ct
   simp only [Table.interactionsWith_length]
   exact (w.selected_table_cost_le _ unique byte).trans_eq (w.channelOccurrences_eq_length byte)
 
-private theorem next_height {n k : ℕ} (large : 2^k < n) : 2^(k+1) ≤ WitnessGeneration.demandHeight n := by
-  obtain ⟨e,eq⟩ := WitnessGeneration.demandHeight_power (Nat.ne_of_gt ((Nat.zero_le _).trans_lt large))
-  have lt := large.trans_le (WitnessGeneration.demandHeight_bounds n).1
-  rw [eq,Nat.pow_lt_pow_iff_right (by decide)] at lt
-  exact eq ▸ Nat.pow_le_pow_right (by decide) lt
-
-/-- No public header can pass this registry at the compiler's padded RAM and aligned-read
-heights above the two thresholds, irrespective of the other 118 physical heights. -/
-theorem no_statement_at_shared_byte_heights {heights : List ℕ} {touched probes : ℕ}
-    (sites : SharedByteHeights heights (WitnessGeneration.demandHeight touched) (WitnessGeneration.demandHeight probes))
-    (ram : 2^21 < touched) (words : 2^27 < probes) (header : SP1PublicIO F) :
-    ¬ (withCumulativeResources ctx).Statement .logUp header heights := by
-  rintro ⟨fit,w,_,rfl,_,_⟩
-  have lower := shared_byte_lower_bound ctx w sites
-  change 106 * _ + 7 * _ ≤ _ at lower
-  have wc := shared_byte_widths ctx
-  have tbl := List.getElem?_map ▸ wc.1
-  obtain ⟨c,registered,hw⟩ := Option.map_eq_some_iff.mp tbl
-  have positive : 0 < (c.operations.interactionsWith byte).length := by change 0 < c.channelWidth byte; omega
-  obtain ⟨i,member⟩ := List.length_pos_iff_exists_mem.mp positive
-  have selected := List.mem_filter.mp member
-  have same : i.channel = byte := by simpa using selected.2
-  have declared := (withCumulativeResources ctx).tables_channels c (List.mem_of_getElem? registered)
-    (c.circuit.channels_subset c.rowInputVar c.rowOffset (List.mem_map_of_mem (c.interactions_eq ▸ selected.1)))
-  have cap := of_decide_eq_true ((w.interactionsFit_iff .logUp).mp fit byte (same ▸ declared))
-  change (w.interactionsWith byte).length < SP1Prime at cap
-  have a := next_height ram
-  have b := next_height words
-  have field : SP1Prime ≤ 106 * 2^22 + 7 * 2^28 := by decide
-  omega
-
 end SP1Clean.Export.NativeShard.SpatialReads

@@ -162,9 +162,52 @@ private theorem place
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
+/-- Attach the shared resource rows to this particular spatial event-counted witness. -/
+def accountReads (base : EnsembleWitness (withEventCounter ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
+  CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) base ctx.limits.readBytes
+
+/-- The same extended witness preserves every previously registered ledger and pays
+the selected table costs at its actual physical heights. -/
+structure CumulativeByteReservation (base : EnsembleWitness (withEventCounter ctx)) : Prop where
+  /-- Every original interaction is preserved in order, including zero multiplicities. -/
+  ledger : ∀ ch ∈ (withEventCounter ctx).channels, (accountReads base).interactionsWith ch = base.interactionsWith ch
+  /-- Joint contribution of the RAM and aligned-word tables, including padding. -/
+  cost : ((sharedByteSlots ctx (accountReads base)).map (fun i =>
+    ((accountReads base).tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)).sum ≤
+      444596224 + WriteObservationAssembly.alignedWordByteWidth * 2^28
+
+/-- The selected physical ledgers fit the field on this very resource witness. -/
+theorem CumulativeByteReservation.fits {base : EnsembleWitness (withEventCounter ctx)} (reservation : CumulativeByteReservation base) :
+    ((sharedByteSlots ctx (accountReads base)).map (fun i =>
+      ((accountReads base).tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)).sum < SP1Prime :=
+  reservation.cost.trans_lt (by decide)
+
+include execution preset routed collected in
+/-- Actual event and packet demands pay the joint reservation on the cumulative extension
+of any spatial witness with those generated heights. -/
+theorem compiled_shared_byte_reservation (base : EnsembleWitness (withEventCounter ctx))
+    (heights : SharedByteHeights base.heights
+      (WitnessGeneration.demandHeight (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events mixed)).card)
+      (WitnessGeneration.demandHeight (WriteObservations.wordProbes packets))) : CumulativeByteReservation base := by
+  let next := accountReads base
+  have retain {i n : ℕ} (old : base.heights[i]? = some n) : next.heights[i]? = some n := by
+    rw [show next.heights = _ from CumulativeInstallation.compile_heights ..,
+      List.getElem?_append_left (List.getElem?_eq_some_iff.mp old).1,old]
+  have ram := OrderedGaps.touched_height execution.1.1 preset routed
+  obtain ⟨observed,found,_,_,_,_,words,_⟩ := InstalledAssembly.fixedProviderPreset_write_probe_bound ctx execution.1.1 preset
+  cases Option.some.inj (collected.symm.trans found)
+  have padded : WitnessGeneration.demandHeight (WriteObservations.wordProbes packets) ≤ 2^28 :=
+    WitnessGeneration.demandHeight_le_pow (by omega)
+  refine ⟨CumulativeInstallation.compile_prior _ _ base _,?_⟩
+  change ((sharedByteSlots ctx next).map _).sum ≤ _
+  rw [shared_byte_cost ctx next ⟨retain heights.initializer,retain heights.finalizer,retain heights.target,
+    retain heights.buffer,retain heights.decoder⟩]
+  exact Nat.add_le_add (by omega) (Nat.mul_le_mul_left _ padded)
+
 /-- A release statement execution alone constructs the physical point/quiet packet block
 on a single 121-table event-counted witness at the canonical public header. Its two
-funding sources and all five read protocols satisfy their complete local ledgers. -/
+funding sources and all five read protocols satisfy their complete local ledgers. Its
+123-table resource extension preserves them and meets the joint physical reservation. -/
 theorem compiled :
     let run := release (ctx := ctx) execution preset
     ∃ (mixed : List MixedCompiledRow)
@@ -182,7 +225,7 @@ theorem compiled :
             (gapSites ctx events mixed packets data hint) ∧
           SharedByteHeights w.heights
             (WitnessGeneration.demandHeight (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events mixed)).card)
-            (WitnessGeneration.demandHeight (WriteObservations.wordProbes packets)) := by
+            (WitnessGeneration.demandHeight (WriteObservations.wordProbes packets)) ∧ CumulativeByteReservation w := by
   intro run
   obtain ⟨rows,route,packets,collect,front,registered,entries,emitted,_,_,_,alloc,_,_,cap,realized,plan,_,_,_,_,_,_,_,prepared,_⟩ :=
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
@@ -206,7 +249,11 @@ theorem compiled :
   · have paid := source_gap_funded ctx events rows packets data hint run.1 route collect initial b openingOrigin
     have placed := whole_gap ctx ordered b cert
     exact Eq.mpr (congrArg (fun xs => CheckedLedger xs (gapSites ctx events rows packets data hint)) placed) paid
-  · apply compiled_byte_heights (ctx := ctx) execution data native route hint packets prepared b cert.previous_roles cert.added_roles wordHeight
+  · suffices heights : SharedByteHeights full.heights
+        (WitnessGeneration.demandHeight (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events rows)).card)
+        (WitnessGeneration.demandHeight (WriteObservations.wordProbes packets)) from
+      ⟨heights,compiled_shared_byte_reservation execution preset route collect full heights⟩
+    apply compiled_byte_heights (ctx := ctx) execution data native route hint packets prepared b cert.previous_roles cert.added_roles wordHeight
     let readers := (HintQueueReaders.freshDemand run.1).readers
     obtain ⟨other,built,_,seen,_⟩ := WriteEffects.Witness.native_inputs run.1 readers
     have sameEntries := Option.some.inj (emitted.symm.trans built)
@@ -214,53 +261,5 @@ theorem compiled :
     rw [← sameEntries] at samePackets
     rw [wordHeight,samePackets]
     exact observation_decoder_height data front registered alloc cap realized _ _ _
-
-include execution preset data hint in
-/-- The cumulative witness built from the same release run pays the actual joint Byte
-cost of its three RAM tables and two aligned-word tables at the canonical header. -/
-theorem compiled_shared_byte_reservation :
-    ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = ctx.header ∧
-      ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)).sum ≤
-        444596224 + WriteObservationAssembly.alignedWordByteWidth * 2^28 := by
-  obtain ⟨mixed,route,packets,seen,base,_,header,_,_,_,_,_,_,_,_,heights⟩ := compiled (ctx := ctx) execution preset data hint
-  let slot := dispatchSlot ctx
-  let next := CumulativeInstallation.compile (withEventCounter ctx) slot base ctx.limits.readBytes
-  have retain {i n : ℕ} (old : base.heights[i]? = some n) : next.heights[i]? = some n := by
-    rw [show next.heights = _ from CumulativeInstallation.compile_heights ..,
-      List.getElem?_append_left (List.getElem?_eq_some_iff.mp old).1,old]
-  have ram := OrderedGaps.touched_height execution.1.1 preset route
-  obtain ⟨observed,found,_,_,_,_,words,_⟩ := InstalledAssembly.fixedProviderPreset_write_probe_bound ctx execution.1.1 preset
-  cases Option.some.inj (seen.symm.trans found)
-  have padded : WitnessGeneration.demandHeight (WriteObservations.wordProbes packets) ≤ 2^28 :=
-    WitnessGeneration.demandHeight_le_pow (by omega)
-  refine ⟨next,header,?_⟩
-  rw [shared_byte_cost ctx next ⟨retain heights.initializer,retain heights.finalizer,retain heights.target,
-    retain heights.buffer,retain heights.decoder⟩]
-  exact Nat.add_le_add (by omega) (Nat.mul_le_mul_left _ padded)
-
-include execution preset routed collected data hint in
-/-- At the heights produced from this mixed route and genuine WRITE packet tape,
-neither of the last two resource heights nor the choice of header can recover Byte capacity. -/
-theorem no_statement_at_compiler_heights
-    (largeRam : 2^21 < (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events mixed)).card)
-    (largeReads : 2^27 < WriteObservations.wordProbes packets) :
-    ∃ w : EnsembleWitness (withEventCounter ctx), w.publicInput = ctx.header ∧
-      SharedByteHeights w.heights
-        (WitnessGeneration.demandHeight (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events mixed)).card)
-        (WitnessGeneration.demandHeight (WriteObservations.wordProbes packets)) ∧
-      ∀ (addition terminal : ℕ) (header : SP1PublicIO F),
-        ¬ (withCumulativeResources ctx).Statement .logUp header (w.heights ++ [addition,terminal]) := by
-  obtain ⟨actual,route,observed,seen,w,b,header,_,_,_,_,_,_,_,_,heights⟩ := compiled (ctx := ctx) execution preset data hint
-  have sameRows := Option.some.inj (route.symm.trans routed)
-  have samePackets := Option.some.inj (seen.symm.trans collected)
-  subst actual
-  subst observed
-  refine ⟨w,header,heights,?_⟩
-  intro addition terminal publicInput
-  apply no_statement_at_shared_byte_heights ctx _ largeRam largeReads
-  have retain {i n : ℕ} (placed : w.heights[i]? = some n) :
-      (w.heights ++ [addition,terminal])[i]? = some n := by
-    rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp placed).1,placed]
-  exact ⟨retain heights.initializer,retain heights.finalizer,retain heights.target,retain heights.buffer,retain heights.decoder⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads

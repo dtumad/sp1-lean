@@ -33,12 +33,11 @@ local macro "check_observer_profile" c:ident : tactic => `(tactic| (
   first | rfl | decide +kernel))
 
 private theorem span_profile : profile WriteBuffer.spanComponent 10 = true := by check_observer_profile WriteBuffer.spanComponent
-private theorem word_profile : profile WriteBuffer.wordComponent 3 = true := by check_observer_profile WriteBuffer.wordComponent
 private theorem octet_profile : profile WriteEffects.wordComponent 4 = true := by check_observer_profile WriteEffects.wordComponent
 private theorem dispatch_profile : profile WriteEffects.dispatchComponent 4 = true := by check_observer_profile WriteEffects.dispatchComponent
 private theorem allocation_profile : profile WriteAllocation.stepComponent 3 = true := by check_observer_profile WriteAllocation.stepComponent
 
-/-- The five physical circuits that interact with Byte use it only as a reader. -/
+/-- Every observer circuit that interacts with Byte uses it only as a reader. -/
 theorem observer_byte_direction {source target : ExecutionSnapshot} (c : Component F)
     (installed : c ∈ tables source target) (i : AbstractInteraction F)
     (emitted : i ∈ c.operations.interactionsWith byteChannel.toRaw) : i.direction = .pull := by
@@ -48,16 +47,15 @@ theorem observer_byte_direction {source target : ExecutionSnapshot} (c : Compone
     apply c.circuit.channels_subset c.rowInputVar c.rowOffset
     exact List.mem_map.mpr ⟨i, c.interactions_eq ▸ raw, onByte⟩
   let hasByte (c : Component F) := (c.circuit.channels.map RawChannel.name).contains (byteChannel (p := SP1Prime)).name
-  have readers : (tables source target).filter hasByte = [WriteBuffer.spanComponent, WriteBuffer.wordComponent,
+  have readers : (tables source target).filter hasByte = [WriteBuffer.spanComponent,
       WriteEffects.wordComponent, WriteEffects.dispatchComponent, WriteAllocation.stepComponent] := rfl
   have found : c ∈ (tables source target).filter hasByte :=
     List.mem_filter.mpr ⟨installed, List.contains_iff_mem.mpr (List.mem_map_of_mem used)⟩
   rw [readers] at found
   simp only [List.mem_cons, List.not_mem_nil, or_false] at found
   have measured : ∃ width, profile c width = true := by
-    rcases found with h | h | h | h | h <;> rw [h]
+    rcases found with h | h | h | h <;> rw [h]
     · exact ⟨_,span_profile⟩
-    · exact ⟨_,word_profile⟩
     · exact ⟨_,octet_profile⟩
     · exact ⟨_,dispatch_profile⟩
     · exact ⟨_,allocation_profile⟩
@@ -80,7 +78,7 @@ theorem generated_byte_readers {source target : ExecutionSnapshot} (suffix : Lis
   exact fun row present => observer_byte_requirements source target t.component installed _ (constraints row present)
 
 /-- Widths in physical observer order. Each width is charged on every padded row. -/
-def observerByteWidths : List Nat := [0,0,0,10,3,0,4,0,4,0,0,0,0,0,0,0,3,0,0]
+def observerByteWidths : List Nat := [0,0,0,10,0,0,4,0,4,0,0,0,0,0,0,0,3,0,0]
 
 /-- Combined per-word Byte occurrences of the buffer cursor and the little-endian
 decoder in the installed observer inventory. Both use the same padded word height. -/
@@ -119,13 +117,12 @@ private theorem observer_site_widths (source target : ExecutionSnapshot) :
   repeat' apply And.intro
   all_goals try exact silent_width _ (of_decide_eq_true rfl)
   · exact checked_width span_profile
-  · exact checked_width word_profile
   · exact checked_width octet_profile
   · exact checked_width dispatch_profile
   · exact checked_width allocation_profile
 
-/-- The typed widths used by the native Byte balance agree with the five measured circuits
-and vanish on the other fourteen observer slots. -/
+/-- The typed widths used by the native Byte balance agree with the circuit inventory
+at each physical position. -/
 theorem observer_byte_widths (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State F) :
     (tables source target).map (·.channelWidth byteChannel.toRaw) = observerByteWidths := by
   let ens := preprocessing image source target final
@@ -161,8 +158,8 @@ theorem generated_byte_count (image : ProgramImage) {source target : ExecutionSn
   rw [physical_count, ← observer_byte_widths image source target final, ← registered, List.map_map]
   rfl
 
-/-- The complete observer Byte ledger charges its actual five circuits at their actual padded
-heights. The other fourteen slots spend no Byte sites, regardless of their height. -/
+/-- The complete observer Byte ledger charges each physical circuit at its actual padded
+height, including disabled rows in its demand bucket. -/
 theorem observer_byte_count {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
     (w : EnsembleWitness (assembly image source target final)) :
     ((w.tables.drop 98).flatMap (·.interactionsWith byteChannel.toRaw)).length =
