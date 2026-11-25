@@ -83,6 +83,7 @@ import SP1Clean.Proofs.Operations.CumulativeBudget
 import SP1Clean.Proofs.Operations.CumulativeLedgers
 import SP1Clean.Native.Operations.CumulativeTables
 import SP1Clean.Proofs.Operations.CumulativeReadSource
+import SP1Clean.Proofs.Operations.CumulativePhysicalRows
 import SP1Clean.Native.Operations.WriteDescriptor
 import SP1Clean.Native.Operations.WriteEffects
 import SP1Clean.Native.Operations.WriteStreamBoundary
