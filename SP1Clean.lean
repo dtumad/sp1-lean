@@ -47,6 +47,7 @@ import SP1Clean.Export.WriteInstalledEffectJoins
 import SP1Clean.Export.WriteInstalledMetadata
 import SP1Clean.Export.WriteObserverRows
 import SP1Clean.Export.WriteJointObservation
+import SP1Clean.Export.OrderedMemoryGapRegistry
 import SP1Clean.Export.NativeShardBoundary
 import SP1Clean.Export.CommitmentReaders
 import SP1Clean.Export.CommitmentReaderLedger
