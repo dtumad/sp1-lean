@@ -27,7 +27,8 @@ private theorem original_call {row : SyscallInstrsChip.Inputs F}
   obtain ⟨env, present, rfl⟩ := List.mem_map.mp active
   exact List.mem_map_of_mem (f := HostCallLedger.call) present
 
-private theorem control_or_queue (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+/-- A non-WRITE native call matches an active hint or has a fully executable control receiver. -/
+theorem native_control_or_queue (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
     {row : SyscallInstrsChip.Inputs F} (member : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w))
     (nonwrite : (HostCallChip.message row).code.toBitVec64 ≠ SyscallKind.write.code) :
     (∃ q, QueueMatches w row q) ∨
@@ -58,7 +59,7 @@ theorem native_control_grounding (valid : image.Valid) (c : GroundingCarrier (cp
       LocalStepFact (image.toGuestProgram valid) (c.trajectory valid) source.sail.realize c.timeline facts ∧
         FrameFact (image.toGuestProgram valid) (c.trajectory valid) source.sail.realize c.timeline facts := by
   have member := c.exhaustive.mem_iff.mp (atRow ▸ List.getElem_mem i.isLt)
-  rcases control_or_queue checked fit raw member nonwrite with queue | ⟨notRead,dispatch⟩
+  rcases native_control_or_queue checked fit raw member nonwrite with queue | ⟨notRead,dispatch⟩
   · exact Or.inl queue
   right
   have h := native_replay_inputs w checked fit raw

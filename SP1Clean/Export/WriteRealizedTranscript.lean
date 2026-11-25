@@ -56,7 +56,8 @@ def RealizedWriteInput (paths : MemoryPaths) (image : ProgramImage) (source targ
       target.host.requests[source.host.requests.length + Address.toNat d.previous.replies]? = some reply.request ∧
         reply.request = ⟨fd,bytes⟩)
 
-private theorem read_input {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {store : Store} {rows : List (Dispatch F)}
+/-- On a fixed observed tape, the realized Memory path supplies the complete request and direct-node bytes. -/
+theorem RealizedMemoryReplay.read_input {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {store : Store} {rows : List (Dispatch F)}
     (replay : RealizedMemoryReplay w paths) (tape : ObservedWriteTape w store rows) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (mr : d ∈ rows) :
     RealizedWriteInput paths image source target store d := by
@@ -86,7 +87,7 @@ theorem native_realized_write_tape (w : EnsembleWitness (native image source tar
   obtain ⟨store,⟨stored,rows,tape⟩,unique⟩ := native_observed_write_tape w ok fit raw
   obtain ⟨paths,replay⟩ := native_realized_memory w ok fit raw
   obtain ⟨out,err,pub⟩ := tape.outputs
-  refine ⟨store,⟨stored,rows,paths,tape,replay,read_input replay tape ok fit raw,
+  refine ⟨store,⟨stored,rows,paths,tape,replay,replay.read_input tape ok fit raw,
     read_output replay ok fit raw tape.exhaustive out,read_output replay ok fit raw tape.exhaustive err,
     read_output replay ok fit raw tape.exhaustive pub⟩,?_⟩
   rintro other ⟨persisted,tape,_,seen,_⟩
