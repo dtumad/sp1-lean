@@ -41,6 +41,7 @@ public import ToClean.Gadgets.LookupProjection
 public import ToClean.Gadgets.BitwiseByte
 public import ToClean.Gadgets.OneHot
 public import ToClean.Gadgets.VariableRange
+public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry
 public import ToClean.Air.EnsembleBuild
 public import ToClean.Air.VerifierExtension
