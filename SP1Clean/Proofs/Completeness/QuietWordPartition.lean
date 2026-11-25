@@ -187,4 +187,23 @@ theorem opening_count (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ)
     rw [← held] at enabled
     simp [sourceValue,used] at enabled
 
+private theorem count_cells (spans : List MemorySpan) (cell : ℕ) :
+    (spans.flatMap MemorySpan.cells).count cell = spans.countP (fun s => decide (cell ∈ s.cells)) := by
+  induction spans with
+  | nil => rfl
+  | cons s rest ih =>
+    rw [List.flatMap_cons,List.count_append,ih,List.countP_cons,s.nodup_cells.count]
+    by_cases mem : cell ∈ s.cells <;> simp [mem,Nat.add_comm]
+
+/-- The reads funded by expanding all selected openings are exactly the untouched part
+of the original packet, with every occurrence retained. -/
+theorem opening_cells (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (buffer : MemorySpan)
+    (bounded : buffer.pastLastCell ≤ limit) :
+    ((openings memory limit touched buffer).flatMap MemorySpan.cells).Perm
+      (buffer.cells.filter fun i => decide (i ∉ touched)) := by
+  apply List.perm_iff_count.mpr
+  intro cell
+  rw [count_cells,opening_count _ _ _ _ bounded,(buffer.nodup_cells.filter _).count]
+  simp only [List.mem_filter,decide_eq_true_eq]
+
 end SP1Clean.TraceGen.QuietWordIntervals
