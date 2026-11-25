@@ -91,7 +91,7 @@ def allocationInputs (w : EnsembleWitness (preprocessing image source target fin
 /-- Every physical unit node is a checked fresh append. Every first or successor cursor
 is matched to a final or predecessor cursor at its complete typed value. -/
 theorem allocation_endpoints (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     let ins := allocationInputs (observed w)
     (ins.1.map Open.first ++ ins.2.map Step.after).Perm (ins.1.map Open.last ++ ins.2.map Step.before) ∧
       ∀ r ∈ ins.2, r.Valid := by
@@ -169,7 +169,7 @@ theorem allocation_walk_progress {rows : List (Step F)} {start finish : Cursor F
 walks in physical opening order. Each consumes exactly the authorised number of fresh nodes,
 including zero on empty hooks. Final cursors retain their full source, clock and state. -/
 theorem native_allocation_walks (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     let ins := allocationInputs (observed w)
     ∃ paths : List (List (Step F) × Cursor F),
       List.Forall₂ (fun (call : Open F) path =>

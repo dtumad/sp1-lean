@@ -88,6 +88,15 @@ theorem rows (w : EnsembleWitness b) (i : Fin a.tables.length) :
       (w.tables[i.val]'(by rw [← EnsembleWitness.same_length, ← same.length]; exact i.isLt)).table :=
   w.projectPrefix_getElem_rows_of_width_eq _ _ _ i (same.slot i).width
 
+/-- The entire ordered physical row inventory is identical after decoration or erasure. -/
+theorem arrays (w : EnsembleWitness b) : (same.transport w).tables.map Table.table = w.tables.map Table.table := by
+  apply List.ext_getElem
+  · simp only [List.length_map, ← EnsembleWitness.same_length, same.length]
+  · intro i left _
+    have inside : i < a.tables.length := by simpa only [List.length_map, ← EnsembleWitness.same_length] using left
+    simp only [List.getElem_map]
+    exact same.rows w ⟨i,inside⟩
+
 /-- A component rebuilt from a transported slot agrees with the physical source table
 when it restores the component registered there and retains the physical rows and data. -/
 theorem reattach {old new : Component F} (left : TableSlot a.tables old) (right : TableSlot b.tables new)

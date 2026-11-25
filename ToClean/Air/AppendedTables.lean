@@ -52,6 +52,12 @@ theorem constraints (w : EnsembleWitness whole) (free : LookupFree base.tables) 
   rw [← width, Array.extract_size]
   exact free.constraintsHold_setData (List.getElem_mem _) valid
 
+/-- Every retained physical slot keeps all its row arrays in order under projection. -/
+theorem rows (w : EnsembleWitness whole) (i : Fin base.tables.length) :
+    ((layout.project w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
+      (w.tables[i.val]'(by rw [← w.same_length]; exact i.isLt.trans_le layout.prefix_length)).table :=
+  w.projectPrefix_getElem_rows_of_width_eq _ _ _ i (congrArg Component.width (layout.prefix_component i)).symm
+
 include layout in
 /-- Reading the omitted tables recovers exactly the new installed components. -/
 theorem suffix_components (w : EnsembleWitness whole) :

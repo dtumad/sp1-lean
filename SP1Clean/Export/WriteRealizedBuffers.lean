@@ -67,7 +67,7 @@ private theorem assemble_bytes (n : Nat) (P : Nat → BitVec 8 → Prop) (values
 /-- The host read returns any complete sequence of the authenticated original bytes.
 The checked span supplies both memory-window bounds even for an empty read. -/
 theorem RealizedMemoryReplay.read_buffer {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {d : Dispatch F} (md : d ∈ physicalDispatches (observed w)) {bytes : Bytes}
     (size : bytes.length = d.request.header.length.toNat) (read : ∀ i : Fin bytes.length, GuestByteAt w d i.val bytes[i.val]) :
     paths.writeBytes? image source d = some bytes := by
@@ -81,7 +81,7 @@ theorem RealizedMemoryReplay.read_buffer {w : EnsembleWitness (native image sour
 /-- Every physical dispatcher completes the actual interpreter reads. Ignored descriptors
 and empty intervals occur here as well as the four transcript routes and direct hints. -/
 theorem RealizedMemoryReplay.buffer_exists {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {d : Dispatch F} (md : d ∈ physicalDispatches (observed w)) :
     ∃ bytes, paths.writeBytes? image source d = some bytes ∧ bytes.length = d.request.header.length.toNat ∧
       ∀ i : Fin bytes.length, GuestByteAt w d i.val bytes[i.val] := by

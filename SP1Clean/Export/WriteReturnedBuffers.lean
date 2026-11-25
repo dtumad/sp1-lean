@@ -17,7 +17,7 @@ private theorem returned_reply (n : Step F) (hook : n.direct = 0) : n.contents.r
 /-- The physical word partition contains one complete walk for each actual node. Its
 members are all enabled rows of the installed immutable-word table. -/
 theorem node_word_walk (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (n : Step F) (mem : n ∈ (allocationInputs (observed w)).2) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (n : Step F) (mem : n ∈ (allocationInputs (observed w)).2) :
     ∃ path, Walk.IsWalk Words.wordEdge (some (Words.start n.contents)) none path ∧
       ∀ r ∈ path, r ∈ allocationWords (observed w) := by
   obtain ⟨paths,paired,used⟩ := native_allocation_word_walks w ok fit raw
@@ -43,7 +43,7 @@ private theorem empty_lanes {r : Words.Row F} (v : r.Valid) (empty : Address.toN
 buffer at its public reply and hint ordinals, with its allocated tail. This includes empty
 buffers and nodes that have already been popped at the final snapshot. -/
 theorem native_returned_buffer (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) {store : Store} (stored : PersistentQueue w store)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store} (stored : PersistentQueue w store)
     (n : Step F) (mn : n ∈ (allocationInputs (observed w)).2) (hook : n.direct = 0) :
     ∃ bytes, (StreamKey.returned (Address.toNat n.reply) (Address.toNat n.index)).contents
       (.fromEndpoints source.host target.host) = some bytes ∧

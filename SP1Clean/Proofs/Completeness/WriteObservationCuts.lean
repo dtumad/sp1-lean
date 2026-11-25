@@ -63,11 +63,7 @@ private theorem installed_held (witness : HostHintQueueBoundary.SourceWitness im
   have before : carrier.trajectory valid cut = some current.sail := congrArg (Option.map ExecutionState.sail) atCut
   refine ⟨current, atCut, fun loc bound => ?_⟩
   have held := wordAt_carrier carrier (carrier.trajectory_zero valid) sourceValid.memory initialState initialMemory
-    (fun event member => by
-      cases event with
-      | instruction row => exact carrier.instruction_engineFacts valid checked balanced member
-      | syscall row => exact carrier.syscall_engineFacts valid checked balanced member
-      | halt row => exact carrier.halt_engineFacts valid checked balanced member) within loc bound
+    (carrier.event_engineFacts valid checked balanced) within loc bound
   exact ⟨held.1, (localValueAt_stepStart_iff before).mp held.2⟩
 
 /-- Every probe on the physical host assembly selects one genuine version defined by its

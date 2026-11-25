@@ -66,6 +66,13 @@ construction fits them. Independent per-table or per-channel `p - 1` ceilings do
 a bound on their combined expansion. A conservative estimate may justify numeric parameters;
 it must not become a per-execution readiness condition in the public equivalence.
 
+The native eight-handler verifier measures an independent event ceiling by summing the
+multiplicities in the fixed Program ROM at slot 6. Every active ordinary, HALT and ECALL row
+consumes a fetch. On an accepting trace the complete Program ledger has fewer occurrences
+than the field characteristic, so its weighted sum recovers a natural count. The appended scalar table checks the advertised natural
+ceiling, including zero and ceilings above the field. Its row increases the height vector by
+one final entry of height one. [Physical fetch count](../SP1Clean/Soundness/LocalCoreProgramCount.lean) · [Counter compiler](../SP1Clean/Export/ProgramCounterCompilation.lean)
+
 Host effects include padding writes, peak queue/output/request resources, ordered byte streams
 and fresh allocation history. Popping a hint does not authorize reusing its node.
 WRITE must distinguish exact 64-bit descriptor branches from low32 branches and authenticate
@@ -129,6 +136,28 @@ and empty paths have no link writes. The existing branch check uses the selected
 The Rust fixtures compare exported components and supervisor assemblies with the pinned SP1
 release. The 118-table construction theorem is checked in Lean. An end-to-end comparison
 of its exported layout and generated witnesses remains open. [Released inputs](../scripts/provenance.json)
+
+The 118-table observation and declaration verifier recovers the complete supplied endpoints
+and the public commitment and elapsed-time facts. Its statement is invariant under changing
+the event ceiling alone. The 119-table verifier also bounds the length of that same recovered
+tape. A checked one-HINT_READ execution distinguishes ceilings one and zero. The append-only
+output streams and hook journal respect their endpoint ceilings at every CPU cut. [Eight-handler execution](../SP1Clean/Export/NativeShardSoundness.lean) · [Counted soundness](../SP1Clean/Export/NativeEventSoundness.lean) · [HINT_READ regression](../SP1CleanTest/Alignment/Core/EventBudget.lean)
+
+The 119-table verifier recovers cumulative WRITE read bytes from the actual x12 lengths.
+Its physical assembly is identical at any read ceiling. A one-byte stdout WRITE has a release
+execution at a ceiling of one and no release execution at zero. Its placement ledger bounds
+the total below four field characteristics, so three 16-bit limbs suffice. The shared
+cumulative-resource protocol proves that a balanced terminal accounts for the natural sum
+at arbitrary public limits. Installing its source charges and state transitions in the native
+shard remains open. The full equivalence also requires bounds on padded writes, allocations,
+live hints, live hint bytes and boundary payload, plus a compiler funding every channel.
+[Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean)
+
+For a release execution in the fixed-provider preset, the mixed compiler constructs all
+119 constrained tables at the canonical header. Its full Byte and event-counter ledgers
+balance. The immutable declaration ledger also has a checked physical count and field fit. Copying
+the original ROM rows through the observer and declaration builders proves that their field
+weight equals the routed event count reduced modulo the characteristic. [Canonical mixed compiler](../SP1Clean/Export/NativeMixedEventCounter.lean)
 
 Full native completeness requires a compiler that supplies the raw verifier's complete
 channel balances and occurrence bounds for every admitted segment. A checked single-call

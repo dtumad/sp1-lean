@@ -140,4 +140,14 @@ theorem Spec.memorySnapshot_realizes {p : ℕ} [Fact p.Prime]
     target.sail.memorySnapshot.Realizes target.sail.realize :=
   target.sail.memorySnapshot_realizes spec.initialized
 
+/-- A checked target stores the PC it reports. -/
+theorem Spec.pc_present {p : ℕ} [Fact p.Prime] {source target : ExecutionSnapshot} {header : SP1PublicIO (ZMod p)}
+    (boundary : SailBoundary.Spec source target header) :
+    target.sail.registers.get? Register.PC = some target.pc := by
+  have present : (target.sail.registers.get? Register.PC).isSome :=
+    Std.ExtDHashMap.isSome_get?_iff_mem.mpr (boundary.initialized Register.PC)
+  cases stored : target.sail.registers.get? Register.PC with
+  | none => simp [stored] at present
+  | some value => simp [ExecutionSnapshot.pc, stored]
+
 end SP1Clean.SailBoundary

@@ -210,8 +210,8 @@ theorem grounding_balance (witness : EnsembleWitness (ensemble image source targ
   exact balanced _ (List.mem_append_left _ registered) (neq _ (by simp [HostFinalMemory.externalChannels]))
 
 /-- The Sail checker in this same assembly authenticates the supplied snapshot frame and endpoints. -/
-theorem target_spec (witness : EnsembleWitness (ensemble image source target final))
-    (balanced : DeclarationsOpen witness) : SailBoundary.Spec source target witness.publicInput := by
+theorem target_spec_of_assertion (witness : EnsembleWitness (ensemble image source target final))
+    (balanced : witness.BalancedChannel ((SailBoundary.checker source target).channel (HostFinalMemory.Installed image source target final))) : SailBoundary.Spec source target witness.publicInput := by
   let check := SailBoundary.checker (p := p) source target
   let original := HostFinalMemory.Installed image source target final
   let selected := check.channel original
@@ -220,9 +220,7 @@ theorem target_spec (witness : EnsembleWitness (ensemble image source target fin
   have outside (channel) (registered : channel ∈ HostFinalMemory.externalChannels (p := p)) :
       selected ≠ channel := fresh _ (base_external_registered image source target final _ registered)
   let sail := HostOrdinaryReceipts.baseWitness (producerWitness witness)
-  have h := balanced selected (List.mem_append_right _ (List.mem_singleton_self selected))
-    (outside _ (by simp [HostFinalMemory.externalChannels]))
-  change BalancedInteractions (witness.interactionsWith selected) at h
+  have h : BalancedInteractions (witness.interactionsWith selected) := balanced
   rw [← producerWitness_interactions witness selected (outside _ (by simp [HostFinalMemory.externalChannels])),
       ← HostOrdinaryReceipts.baseWitness_interactions _ selected (outside _ (by simp [HostFinalMemory.externalChannels]))] at h
   have same : sail.interactionsWith selected = _ := check.installed_check_interactions (ens := original) sail
@@ -231,5 +229,15 @@ theorem target_spec (witness : EnsembleWitness (ensemble image source target fin
   have spec := (SailBoundary.checks_iff source target sail.publicInput sail.data).mp
     ((check.program_balanced_iff original _ _).mp h)
   simpa only [sail, HostOrdinaryReceipts.baseWitness_publicInput, producerWitness, EnsembleWitness.withEnsemble] using spec
+
+/-- Original funding supplies the verifier-private outgoing Sail assertion. -/
+theorem target_spec (witness : EnsembleWitness (ensemble image source target final))
+    (balanced : DeclarationsOpen witness) : SailBoundary.Spec source target witness.publicInput := by
+  let check := SailBoundary.checker (p := p) source target
+  let original := HostFinalMemory.Installed image source target final
+  apply target_spec_of_assertion witness
+  exact balanced _ (List.mem_append_right _ (List.mem_singleton_self _)) (fun same =>
+    check.channel_not_mem original (same ▸ base_external_registered image source target final _
+      (by simp [HostFinalMemory.externalChannels])))
 
 end SP1Clean.Soundness.HostObserved

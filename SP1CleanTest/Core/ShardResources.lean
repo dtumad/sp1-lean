@@ -1,4 +1,4 @@
-import SP1Clean.FormalModel.ShardResources
+import SP1Clean.FormalModel.ShardRelease
 import SP1Clean.Math.SP1Field
 import SP1Clean.Native.Operations.ResourceBoundary
 
@@ -65,6 +65,22 @@ theorem paddedHint_admissible : AdmissibleExecution limits SP1Prime image source
   · rw [ExecutionSnapshot.resources_realize]
     intro kind
     cases kind <;> native_decide
+
+/-- A concrete single-event release statement for testing independent verifier work ceilings. -/
+theorem one_hint_release :
+    ∃ (image : ProgramImage) (source target : ExecutionSnapshot) (limits : ResourceLimits) (commitments : CommitmentStatement)
+      (call : CoreSyscallEvent), source.clock < target.clock ∧ limits.events = 1 ∧
+      ReleaseStatementExecution limits SP1Prime commitments image source target [.syscall call] := by
+  let zero : CommitmentStatement := ⟨Vector.replicate 8 0,Vector.replicate 8 0,false,false⟩
+  refine ⟨image,source,target,limits,zero,event,by decide,rfl,⟨paddedHint_admissible,ExecutionPath.releaseLinks_of_no_ordinary (by simp)⟩,?_,?_⟩
+  · intro i
+    change (Vector.replicate 8 (0 : BitVec 32))[i].toNat < SP1Prime
+    simp [SP1Prime]
+  · intro e member
+    obtain rfl := List.mem_singleton.mp member
+    have noCommit : event.rawCode ≠ SyscallKind.commit.code := by native_decide
+    have noDeferred : event.rawCode ≠ SyscallKind.commitDeferred.code := by native_decide
+    exact ⟨fun code => (noCommit code).elim,fun code => (noDeferred code).elim⟩
 
 /-- Tight work limits reject the same actual path, independently of its endpoint or compiler. -/
 theorem rejectsTickOverflow :

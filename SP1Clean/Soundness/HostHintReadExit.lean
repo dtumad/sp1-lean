@@ -27,7 +27,8 @@ variable [sourceRegistration : HostFinalMemory.Registration image source extra H
   {sourceNames : HostFinalMemory.UniqueNames image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints)}
 
-private theorem source_exit_silent :
+/-- The original resource and host tables are silent on the numerical Exit protocol. -/
+theorem source_exit_silent :
     ∀ component ∈ (HostHintReadHandoff.receiver (p := p) :: HostCallReceivers.available).map (·.component) ++
       (HostHintReadHandoff.wordResources ++ (sourceResources source.host.io.hints ++ extra)),
       exitChannel.toRaw ∉ component.circuit.channels := by
@@ -76,22 +77,21 @@ private theorem halt_selector (row : SyscallInstrsChip.Inputs (ZMod p))
     rw [(selectors.2.1 real).1, ite_eq_left field]
   rw [selectors.2.2.2.1, selected, real, one_mul]
 
-private theorem GroundingCarrier.halt_field (valid : image.Valid)
+omit [GroundingResources extra] in
+/-- The real HALT control row on a CPU carrier binds the event argument to the public Exit value.
+The integer-word and program evidence belongs to the actual incoming occurrence. -/
+theorem GroundingCarrier.halt_field_of_channels
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (checked : (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).Constraints)
+    (ordering : LocalCore.OrderingChannels (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
+    (programBalance : (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).BalancedChannel programChannel.toRaw)
+    (exitBalance : (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).BalancedChannel exitChannel.toRaw)
+    (words : ∀ row ∈ carrier.ordered, ∀ mp ∈ (row.facts witness.data).memPulls, MemoryMsg.isU64 mp.1 ∧ MemoryMsg.ClkBound mp.1)
     {call : Machine.CoreSyscallEvent} (member : .syscall call ∈ carrier.events)
     (zero : call.rawCode = 0) : (call.arg1.toNat : ZMod p) = witness.publicInput.exit_code := by
-  obtain ⟨event, eventMem, same⟩ := List.mem_map.mp member
+  obtain ⟨event,eventMem,same⟩ := List.mem_map.mp member
   have actual := carrier.exhaustive.mem_iff.mp eventMem
-  have incoming := (carrier.ground valid constraints balanced).1 event actual
-  have original : ∀ mp ∈ (event.facts witness.data).memPulls,
-      MemoryMsg.isU64 mp.1 ∧ MemoryMsg.ClkBound mp.1 := by
-    intro mp present
-    have current := incoming.2 mp (List.mem_append_left _ present)
-    exact ⟨current.1, current.2.1⟩
-  have checks := HostHintQueueBoundary.projected_constraints witness constraints
-  have checked := HostLocalCore.localWitness_constraints _ checks
-  have exitBalance := source_exit_balance witness balanced
+  have original := words event eventMem
   cases event with
   | instruction row => cases same
   | halt row =>
@@ -112,15 +112,6 @@ private theorem GroundingCarrier.halt_field (valid : image.Valid)
         (LocalCore.systemTable (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) 3)
         (syscallInstrsRow (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data) (·.is_real) := by simpa [LocalCore.executionRows] using actual
     obtain ⟨physical, physicalMem, rowEq, real⟩ := activeSystemRows_member _ _ _ active
-    have interface := GroundingResources.sourceInterface (p := p) source.host.io.hints extra
-    have ordering := HostHintQueueBoundary.projected_orderingChannels witness interface constraints balanced
-    have programBalance : (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).BalancedChannel
-        programChannel.toRaw := by
-      change BalancedInteractions
-        ((HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).interactionsWith programChannel.toRaw)
-      rw [HostLocalCore.localWitness_program _ (source_program_silent source)]
-      exact HostHintQueueBoundary.projected_core_balancedChannel witness balanced _
-        (by simp [LocalCore.baseEnsemble, sp1Ensemble_channels])
     have program := LocalCore.program_guarantees_of_balance image source _ checked programBalance
     have contract := syscallInstrsRow_contract_of_component _
       (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data (LocalCore.systemTable_component _ 3)
@@ -136,6 +127,28 @@ private theorem GroundingCarrier.halt_field (valid : image.Valid)
     rw [SyscallInstrsChip.exitMessage, Word.reduce_eq_toBitVec64 _ small] at emitted
     rw [HostLocalCore.localWitness_publicInput, HostHintQueueBoundary.projected_publicInput] at emitted
     exact emitted
+
+private theorem GroundingCarrier.halt_field (valid : image.Valid)
+    {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
+    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    {call : Machine.CoreSyscallEvent} (member : .syscall call ∈ carrier.events)
+    (zero : call.rawCode = 0) : (call.arg1.toNat : ZMod p) = witness.publicInput.exit_code := by
+  have checks := HostHintQueueBoundary.projected_constraints witness constraints
+  have checked := HostLocalCore.localWitness_constraints _ checks
+  have interface := GroundingResources.sourceInterface (p := p) source.host.io.hints extra
+  have ordering := HostHintQueueBoundary.projected_orderingChannels witness interface constraints balanced
+  have programBalance : (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).BalancedChannel
+      programChannel.toRaw := by
+    change BalancedInteractions
+      ((HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).interactionsWith programChannel.toRaw)
+    rw [HostLocalCore.localWitness_program _ (source_program_silent source)]
+    exact HostHintQueueBoundary.projected_core_balancedChannel witness balanced _
+      (by simp [LocalCore.baseEnsemble, sp1Ensemble_channels])
+  apply carrier.halt_field_of_channels checked ordering programBalance (source_exit_balance witness balanced) _ member zero
+  intro event used mp present
+  have incoming := (carrier.ground valid constraints balanced).1 event (carrier.exhaustive.mem_iff.mp used)
+  have current := incoming.2 mp (List.mem_append_left _ present)
+  exact ⟨current.1,current.2.1⟩
 
 /-- Every newly halted endpoint has exactly the public Exit value, with no modular alias.
 A stopped source instead admits only the existing identity path and preserves its prior status. -/

@@ -61,7 +61,7 @@ private theorem step_no_push (t : Table F) (installed : t.component = stepCompon
 /-- A real physical unit metadata read resolves to its public endpoint query and bounded
 value. The only supplier is the verifier table. -/
 theorem native_metadata_record (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (r : Record F)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (r : Record F)
     (read : recordChannel.pulledValue r ∈ (observed w).interactionsWith recordChannel.toRaw) :
     r.Binds (.fromEndpoints source.host target.host) := by
   let seen := observed w
@@ -86,7 +86,7 @@ theorem native_metadata_record (w : EnsembleWitness (assembly image source targe
 /-- Every active hook allocation reads its authentic public hint length, even when the
 buffer is empty and there are no occupied data blocks to request. -/
 theorem native_returned_length (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (r : Step F) (mem : r ∈ (allocationInputs (observed w)).2)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (r : Step F) (mem : r ∈ (allocationInputs (observed w)).2)
     (hook : r.direct = 0) :
     ∃ bytes, (StreamKey.returned (Address.toNat r.reply) (Address.toNat r.index)).contents
       (.fromEndpoints source.host target.host) = some bytes ∧ bytes.length = Address.toNat r.length := by
