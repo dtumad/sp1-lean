@@ -57,6 +57,7 @@ import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadBlock
 import SP1Clean.Export.SpatialReadLedgerRegistry
 import SP1Clean.Export.SpatialReadLedgers
+import SP1Clean.Export.SpatialReadbackLedger
 import SP1Clean.Export.SpatialReadCompilation
 import SP1Clean.Export.OrderedMemoryGapInstallation
 import SP1Clean.Export.OrderedMemoryGapFunding

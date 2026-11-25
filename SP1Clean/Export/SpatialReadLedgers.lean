@@ -39,18 +39,32 @@ private def sites : Protocol → List Bool
   | .reads => [false,true,true,false,true,false,false]
   | .versions => [true,true,false,false,false,true,false]
 
-private theorem sites_eq (ctx : InstalledAssembly.Context) (k : Protocol) :
-    (packetComponents ++ extra ctx).map (select k.channel) = sites k := by
+private theorem protocol_slots (ctx : InstalledAssembly.Context) (ch : RawChannel F) :
+    (packetComponents ++ extra ctx).map (select ch) = packetComponents.map (select ch) ++
+      [["sp1.native.write_source_words",(OrderedMemoryGap.channel (p := SP1Prime)).name] ++
+        List.replicate 8 (Channels.byteChannel (p := SP1Prime)).name ++ [(versionChannel (p := SP1Prime)).name],
+        ["sp1.native.write_source_words"]].map (fun ns => ns.contains ch.name) := by
   let names := (QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).channel.toRaw.name
   have same : names = "sp1.native.write_source_words" := by
     change (QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).name = _
     simp only [QuietOpening.source,ByteMemory.wordTable,StaticTable.ofRows]
-  let listing := List.replicate 8 (Channels.byteChannel (p := SP1Prime)).name
-  let head := packetComponents.map (select k.channel)
-  change head ++ [[names,(OrderedMemoryGap.channel (p := SP1Prime)).name] ++ listing ++ [(versionChannel (p := SP1Prime)).name],
-    [names]].map (fun ns => ns.contains k.channel.name) = _
+  change packetComponents.map (select ch) ++ [[names,(OrderedMemoryGap.channel (p := SP1Prime)).name] ++
+    List.replicate 8 (Channels.byteChannel (p := SP1Prime)).name ++ [(versionChannel (p := SP1Prime)).name],
+    [names]].map (fun (ns : List String) => ns.contains ch.name) = _
   rw [same]
+
+private theorem sites_eq (ctx : InstalledAssembly.Context) (k : Protocol) :
+    (packetComponents ++ extra ctx).map (select k.channel) = sites k := by
+  rw [protocol_slots]
   cases k <;> rfl
+
+/-- The counted temporal supplier is the sole added readback owner. -/
+theorem readback_role (b : Block) {ctx : InstalledAssembly.Context} (roles : b.previous.map Table.component = packetComponents)
+    (added : b.added.map Table.component = extra ctx) :
+    ((b.previous ++ b.added).flatMap (·.interactionsWith readbackChannel.toRaw)) = b.point.interactionsWith readbackChannel.toRaw := by
+  rw [only_registered,List.map_append,roles,added,protocol_slots]
+  change (chosen (b.previous ++ b.added) [true,false,false,false,false,false,false]).flatMap _ = _
+  simp [chosen,Block.previous,Block.added]
 
 /-- The four complete private packet ledgers use the original issued receipt ordering. -/
 noncomputable def Block.ledger (b : Block) : Protocol → List (Interaction F)

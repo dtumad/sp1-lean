@@ -1,5 +1,5 @@
 import SP1Clean.Export.SpatialReadEvents
-import SP1Clean.Export.SpatialReadLedgers
+import SP1Clean.Export.SpatialReadbackLedger
 import SP1Clean.Export.WriteSplitPacketTables
 import SP1Clean.Export.WriteQuietCapacity
 
@@ -171,7 +171,8 @@ theorem compiled :
           b.Placed w original ∧ b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
           EventLedger ctx events w ∧ (∀ k : Protocol, CheckedLedger (w.interactionsWith k.channel) (b.siteCount k)) ∧
           let src := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
-          CheckedLedger (w.interactionsWith src.channel.toRaw) (src.height + b.opening.length) := by
+          CheckedLedger (w.interactionsWith src.channel.toRaw) (src.height + b.opening.length) ∧
+          CheckedLedger (w.interactionsWith readbackChannel.toRaw) (b.point.length + (records original).length) := by
   intro run
   obtain ⟨rows,route,packets,collect,front,_,entries,_,_,_,_,alloc,_,_,cap,_,plan,_,_,_,_,_,_,_,prepared,_⟩ :=
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
@@ -183,12 +184,13 @@ theorem compiled :
   let ordered := OrderedGaps.withSnapshots ctx run.1 route data hint packets initial
   let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles
   let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
-  refine ⟨full,b,?_,?_,cert,event_ledger execution preset route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles,
-    whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert⟩
+  have actual := OrderedGaps.source_arrays (ctx := ctx) execution native route data hint packets prepared
+  refine ⟨full,b,?_,place ordered b original _ cert actual,cert,
+    event_ledger execution preset route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles,
+    whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert,whole_readback ordered b cert actual⟩
   · have orderedHeader := OrderedGaps.withSnapshots_publicInput ctx run.1 route data hint packets initial
     have spatialHeader := install_header ctx ordered b.previous b.added cert.previous_roles cert.added_roles
     have fullHeader := ProgramCounterInstallation.compile_publicInput (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     exact fullHeader.trans (spatialHeader.trans (orderedHeader.trans (fundedWitness_rows (ctx := ctx) execution native route data hint packets prepared).1))
-  · exact place ordered b original _ cert (OrderedGaps.source_arrays (ctx := ctx) execution native route data hint packets prepared)
 
 end SP1Clean.Export.NativeShard.SpatialReads
