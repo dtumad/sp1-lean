@@ -62,6 +62,7 @@ import SP1Clean.Export.NativeEventSoundness
 import SP1Clean.Export.NativeProgramCounter
 import SP1Clean.Soundness.SparseResourceAccounting
 import SP1Clean.Export.NativeReadCharges
+import SP1Clean.Export.NativeReadCapacity
 import SP1Clean.Export.NativeReadBudget
 import SP1Clean.Export.NativeBankEndpoint
 import SP1Clean.Export.NativeControlGrounding

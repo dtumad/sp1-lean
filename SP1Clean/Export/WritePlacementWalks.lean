@@ -84,16 +84,14 @@ private theorem increased (g : WriteEffects.Group F) (v : g.Valid) {first size o
   rw [advance,encoded]
   exact Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero nonzero)
 
-/-- Every active dispatcher opens a complete placement walk for its byte window. The
-partition uses every nonempty physical position row and every closing occurrence exactly
-once and rules out disconnected groups by strictly increasing stream positions. -/
-theorem native_placement_walks (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
+/-- Complete extents of dispatchers and placement steps, including every repeated endpoint.
+Public resource accounting can sum a potential over this same physical permutation. -/
+theorem native_placement_inventory (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
-    let seen := observed w
-    ∃ paths : List (List (WriteEffects.Group F) × Placement F),
-      List.Forall₂ (fun d path => Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) path.2 path.1)
-        (physicalDispatches seen) paths ∧ (paths.map Prod.snd).Perm ((physicalDispatches seen).map fun d => d.finish d.flags) ∧
-        (paths.flatMap Prod.fst).Perm (placementSteps seen) := by
+    let ds := physicalDispatches (observed w)
+    let rows := placementSteps (observed w)
+    ((ds.map fun d => d.start d.flags) ++ rows.map (·.next)).Perm
+      ((ds.map fun d => d.finish d.flags) ++ rows.map (·.previous)) := by
   let seen := observed w
   let ch := (positionChannel (p := SP1Prime)).toRaw
   let d := slot image source target final 8
@@ -119,13 +117,51 @@ theorem native_placement_walks (w : EnsembleWitness (assembly image source targe
     · simpa only [nonempty,on,one_mul] using (v on).2.2.2.1
   have ends := gated_walk_endpoints positionChannel ds Prod.snd (fun x => x.1.start x.1.flags) (fun x => x.1.finish x.1.flags)
     hs nonempty (fun x => x.1.previous) (fun x => x.1.next) (fun r m => (native_dispatch_input_facts w ok fit raw r m).1) bits paid
+  simpa only [physicalDispatches,enabledInputs,placementSteps,List.map_map,Function.comp_def] using ends
+
+/-- The placement table consumes two position occurrences per physical row, including padding. -/
+theorem placement_count_lt (w : EnsembleWitness (assembly image source target final)) (fit : w.InteractionsFit .logUp) :
+    2 * (placementSteps (observed w)).length < SP1Prime := by
+  let ch := (positionChannel (p := SP1Prime)).toRaw
+  let group := slot image source target final 9
+  let seen := observed w
+  have used := protocol_installed image source target final _ position_registered
+  have limit : (w.interactionsWith ch).length < SP1Prime :=
+    of_decide_eq_true (fit ch (List.mem_append_left _ used))
+  rw [← observed_ledger w ch used (of_decide_eq_true rfl),position_ledger,List.length_append] at limit
+  have lanes : ((group.table seen).interactionsWith ch).length = (group.table seen).length * 2 := by
+    have inputs : (group.table seen).interactionsWith ch =
+        (guardedInputs WriteEffects.Group (group.table seen)).flatMap groupPositions := by
+      simp only [Table.interactionsWith,guardedInputs,List.flatMap_map,group.table_component seen]
+      exact List.flatMap_congr fun row _ => group_positions_at _
+    rw [inputs]
+    simp [List.length_flatMap,groupPositions,guardedInputs,Table.length,Function.comp_def,List.map_const']
+  have small : (placementSteps seen).length ≤ (group.table seen).length := by
+    unfold placementSteps
+    rw [List.length_map]
+    exact (List.length_filter_le ..).trans_eq (List.length_map ..)
+  change _ + ((group.table seen).interactionsWith ch).length < SP1Prime at limit
+  rw [lanes] at limit
+  change 2 * (placementSteps seen).length < SP1Prime
+  omega
+
+/-- Every active dispatcher opens a complete placement walk for its byte window. The
+partition uses every nonempty physical position row and every closing occurrence exactly
+once and rules out disconnected groups by strictly increasing stream positions. -/
+theorem native_placement_walks (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    let seen := observed w
+    ∃ paths : List (List (WriteEffects.Group F) × Placement F),
+      List.Forall₂ (fun d path => Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) path.2 path.1)
+        (physicalDispatches seen) paths ∧ (paths.map Prod.snd).Perm ((physicalDispatches seen).map fun d => d.finish d.flags) ∧
+        (paths.flatMap Prod.fst).Perm (placementSteps seen) := by
+  let seen := observed w
+  have checks := (observed_constraints w).mp ok
   let edge := fun g : WriteEffects.Group F => (g.previous,g.next)
   let starts := (physicalDispatches seen).map (fun d => d.start d.flags)
   let stops := (physicalDispatches seen).map (fun d => d.finish d.flags)
   let rows := placementSteps seen
-  have paired : (starts ++ rows.map (fun r => (edge r).2)).Perm (stops ++ rows.map (fun r => (edge r).1)) := by
-    simp only [starts,stops,rows,edge,physicalDispatches,enabledInputs,placementSteps,List.map_map,Function.comp_def]
-    exact ends
+  have paired := native_placement_inventory w ok fit raw
   have grows (g) (m : g ∈ rows) : Address.toNat g.previous.position < Address.toNat g.next.position := by
     obtain ⟨present,flag⟩ := placement_step_active seen checks g m
     obtain ⟨v,f,s,o,_,bound,_,plan⟩ := native_group_plan w ok fit raw g present
