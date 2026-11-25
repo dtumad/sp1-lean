@@ -89,21 +89,33 @@ theorem compiledSource_later (id : Source) (after : 6 ≤ position id) :
     compiledSource run routed data hint packets id = table rows _ (heights run routed) data hint id after :=
   sourcesForKeys_later run routed data hint _ id after
 
-/-- Every original generated publisher has its registered native component. -/
-theorem compiledSource_registered (id : Source) : (compiledSource run routed data hint packets id).component = original id := by
+/-- Selecting supplementary boundary keys preserves all 31 registered source components. -/
+theorem sourcesForKeys_registered (requested : List ℕ) (id : Source) :
+    (sourcesForKeys run routed data hint requested id).component = original id := by
   rcases finalizer_or_later id with ⟨ram, rfl⟩ | after
   · rfl
-  · rw [compiledSource_later run routed data hint packets id after]
+  · rw [sourcesForKeys_later run routed data hint requested id after]
     exact registered rows _ (heights run routed) data hint id after
+
+/-- Every original generated publisher has its registered native component. -/
+theorem compiledSource_registered (id : Source) : (compiledSource run routed data hint packets id).component = original id :=
+  sourcesForKeys_registered run routed data hint _ id
+
+/-- Each physical row satisfies its original component constraints and channel guarantees
+on the same canonical Memory stream for any supplementary boundary keys. -/
+theorem sourcesForKeys_valid (requested : List ℕ) (id : Source) :
+    let t := sourcesForKeys run routed data hint requested id
+    t.Constraints ∧ t.Guarantees := by
+  rcases finalizer_or_later id with ⟨ram, rfl⟩ | after
+  · exact (compiled_finalizers_valid _ _ _ (MixedMemoryHistory.addresses_in_layout run.1 routed) data hint ram).2
+  · rw [sourcesForKeys_later run routed data hint requested id after]
+    exact valid run routed data hint id after
 
 /-- Each of the 31 physical publisher tables satisfies its constraints and channel guarantees. -/
 theorem compiledSource_valid (id : Source) :
     let t := compiledSource run routed data hint packets id
-    t.Constraints ∧ t.Guarantees := by
-  rcases finalizer_or_later id with ⟨ram, rfl⟩ | after
-  · exact (compiled_finalizers_valid _ _ _ (MixedMemoryHistory.addresses_in_layout run.1 routed) data hint ram).2
-  · rw [compiledSource_later run routed data hint packets id after]
-    exact valid run routed data hint id after
+    t.Constraints ∧ t.Guarantees :=
+  sourcesForKeys_valid run routed data hint _ id
 
 variable (finish : HostHintQueue.State F) (header : SP1PublicIO F) (remaining : Remaining image source target finish)
 
