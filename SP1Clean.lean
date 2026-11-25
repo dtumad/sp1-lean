@@ -186,6 +186,7 @@ import SP1Clean.Proofs.Completeness.WriteQuietOpeningTable
 import SP1Clean.Proofs.Completeness.WriteQuietRows
 import SP1Clean.Proofs.Completeness.WriteQuietBatch
 import SP1Clean.Proofs.Completeness.WriteQuietLedgers
+import SP1Clean.Proofs.Completeness.WriteQuietByteCost
 import SP1Clean.Proofs.Completeness.WriteQuietProbes
 import SP1Clean.Proofs.Completeness.WriteQuietProbeBatch
 import SP1Clean.Proofs.Completeness.WriteQuietPacketReads
@@ -235,11 +236,19 @@ import SP1Clean.Proofs.Completeness.WritePacketInputs
 import SP1Clean.Proofs.Completeness.WritePacketTables
 import SP1Clean.Proofs.Completeness.WritePacketAssembly
 import SP1Clean.Export.WriteProbeCapacity
+import SP1Clean.Export.WritePacketReadCapacity
+import SP1Clean.Export.WriteQuietCapacity
 import SP1Clean.Proofs.Completeness.WriteSparseBoundaries
 import SP1Clean.Proofs.Completeness.WriteFinalSourceBounds
 import SP1Clean.Proofs.Completeness.WriteSparseFinalizers
 import SP1Clean.Proofs.Completeness.WriteSparseInitializers
 import SP1Clean.Proofs.Completeness.WriteSparseMemory
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapFunding
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapSources
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapTables
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapBalance
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapExecution
 import SP1Clean.Proofs.Completeness.WriteSparseOrder
 import SP1Clean.Proofs.Completeness.WriteAccessIntervals
 import SP1Clean.Proofs.Completeness.WriteOrdinaryTables
@@ -601,6 +610,9 @@ import SP1Clean.Soundness.MemoryFrontier
 import SP1Clean.Soundness.MixedRowTransport
 import SP1Clean.Soundness.OrderedBoundaryEnsemble
 import SP1Clean.Soundness.OrderedMemoryEnsemble
+import SP1Clean.Soundness.OrderedMemoryGapProviders
+import SP1Clean.Soundness.OrderedMemoryGapLedger
+import SP1Clean.Soundness.OrderedMemoryGaps
 import SP1Clean.Soundness.ProtectedLocalCore
 import SP1Clean.Soundness.ProtectedLocalCorePermissions
 import SP1Clean.Soundness.ProtectedLocalCoreProjection

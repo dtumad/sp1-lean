@@ -44,6 +44,29 @@ end SP1Clean.InitialMemoryLookup
 namespace SP1Clean.FormalModel.Shard
 open Semantics Machine
 
+/-- Each live endpoint byte can change a constant-run source at its own address and
+the following address. The boundary payload leaves room for this many change points
+even when every supported byte is isolated. -/
+theorem AdmissibleExecution.endpoint_change_count {limits : ResourceLimits} {image : ProgramImage}
+    {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (execution : AdmissibleExecution limits SP1Prime image source target events)
+    (ceiling : limits.boundaryBytes ≤ 2 ^ 29 + 124) {endpoint : ExecutionSnapshot}
+    (member : endpoint ∈ [source,target]) :
+    2 * (endpoint.sail.memory.supportBelow NativeLayout.sailMemory.upper).card + 1 ≤ 2^30 := by
+  have checked : endpoint.realize.resources.Fits limits := by
+    rcases List.mem_cons.mp member with rfl | last
+    · exact execution.2.2.2.1
+    · obtain rfl := List.mem_singleton.mp last
+      exact execution.2.2.2.2.1
+  rw [endpoint.resources_realize] at checked
+  have payload := checked .boundaryBytes
+  change endpoint.resources .boundaryBytes ≤ limits.boundaryBytes at payload
+  have overhead : (endpoint.sail.memory.supportBelow NativeLayout.sailMemory.upper).card + 125 ≤
+      endpoint.resources .boundaryBytes := by
+    simp only [ExecutionSnapshot.resources, HostState.payloadCost, hintPayloadCost, bytePayloadCost]
+    omega
+  omega
+
 /-- A public ceiling on total boundary payload bounds the preallocated RAM provider at both
 complete endpoints. The field has the stated remaining capacity even at maximum padded height;
 for any independent strict capacity, the last equivalence gives the exact budget left after
@@ -60,20 +83,7 @@ theorem AdmissibleExecution.endpoint_ram_capacity {limits : ResourceLimits} {ima
       ∀ capacity other : ℕ, height + other < capacity ↔
         height < capacity ∧ other ≤ capacity - 1 - height := by
   intro endpoint member name
-  have checked : endpoint.realize.resources.Fits limits := by
-    rcases List.mem_cons.mp member with rfl | last
-    · exact execution.2.2.2.1
-    · obtain rfl := List.mem_singleton.mp last
-      exact execution.2.2.2.2.1
-  rw [endpoint.resources_realize] at checked
-  have payload := checked .boundaryBytes
-  change endpoint.resources .boundaryBytes ≤ limits.boundaryBytes at payload
-  have overhead : (endpoint.sail.memory.supportBelow NativeLayout.sailMemory.upper).card + 125 ≤
-      endpoint.resources .boundaryBytes := by
-    simp only [ExecutionSnapshot.resources, HostState.payloadCost, hintPayloadCost, bytePayloadCost]
-    omega
-  have count : 2 * (endpoint.sail.memory.supportBelow NativeLayout.sailMemory.upper).card + 1 ≤ 2 ^ 30 := by
-    omega
+  have count := execution.endpoint_change_count ceiling member
   have rows := (endpoint.sail.memory.intervals_length_le NativeLayout.sailMemory.upper).trans count
   have padded := Nat.pow_le_pow_right (by decide : 0 < 2) ((Nat.clog_le_iff_le_pow (by decide)).mpr rows)
   dsimp only
