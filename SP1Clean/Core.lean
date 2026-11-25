@@ -74,6 +74,7 @@ import SP1Clean.Proofs.Operations.WriteAllocation
 import SP1Clean.Proofs.Operations.WriteAllocationWords
 import SP1Clean.Proofs.Operations.WriteGroup
 import SP1Clean.Semantics.Host.WriteStreamBlocks
+import SP1Clean.Semantics.Host.HookReplyReplay
 import SP1Clean.Semantics.Host.WriteStreamMetadata
 import SP1Clean.FormalModel.Contracts.WritePlacement
 import SP1Clean.Native.Operations.AddressSum
@@ -521,6 +522,7 @@ import SP1Clean.Proofs.Chips.DivRemChip.Populate.Signs
 import SP1Clean.Proofs.Chips.DivRemChip.Soundness
 import SP1Clean.Proofs.Chips.FinalRamProvider
 import SP1Clean.Proofs.Chips.FinalRegisterProvider
+import SP1Clean.Proofs.Chips.FixedProgramProvider.EventCount
 import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
 import SP1Clean.Proofs.Chips.HaltChip.Formal
 import SP1Clean.Proofs.Chips.HaltChip.Witgen

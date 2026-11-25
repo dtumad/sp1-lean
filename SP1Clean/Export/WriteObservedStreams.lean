@@ -34,7 +34,7 @@ structure ObservedWriteTape (w : EnsembleWitness (native image source target)) (
   /-- Each consumed hook reply contributes exactly its returned buffers, in the released order. -/
   returned : ∀ d ∈ path, ∀ fd, d.route = .hook fd → ReturnedBatchAt w store d
 
-private theorem final_counts (w : EnsembleWitness (native image source target)) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+private theorem final_counts (w : EnsembleWitness (native image source target)) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (prior : fields 3 F) :
     let streams := WriteStreams.fromEndpoints source.host target.host
     StreamCounts.ofCursor ({finalCursor (p := SP1Prime) target.clock streams with clock := prior}) = StreamCounts.ofStreams streams := by
@@ -52,7 +52,7 @@ private theorem final_counts (w : EnsembleWitness (native image source target)) 
 tape that authenticates every selected guest-to-public byte and every direct or returned
 hint. Exact natural totals exclude omitted and leftover output bytes and hook replies. -/
 theorem native_observed_write_tape (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ path, ObservedWriteTape w store path := by
   obtain ⟨store,⟨stored,path,all,⟨prior,walk⟩,sorted,_,calls⟩,_⟩ := native_allocated_payloads w ok fit raw
   have each (d) (m : d ∈ path) := (native_dispatch_origin w ok fit raw d (all.mem_iff.mp m))

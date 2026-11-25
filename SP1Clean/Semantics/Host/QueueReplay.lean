@@ -98,6 +98,26 @@ theorem replayStep?_queue {policy : HostPolicy} {program : GuestProgram}
         exact congrArg SyscallKind.code equal
       simpa only [queueEvent?, eventEq, HostExecution.toEvent, hostEq] using HostState.run_queueReplay run noWrite
 
+/-- A successful ordinary or non-WRITE, non-HINT_READ event preserves the entire hint
+list. HINT_LEN may validate its result, even though it leaves the list untouched. -/
+theorem replayStep?_hints_unchanged {policy : HostPolicy} {program : GuestProgram}
+    {source target : ExecutionState} {event : ExecutionEvent}
+    (unchanged : ∀ call, event = .syscall call →
+      call.rawCode ≠ SyscallKind.write.code ∧ call.rawCode ≠ SyscallKind.hintRead.code)
+    (success : replayStep? policy program source event = some target) : target.host.io.hints = source.host.io.hints := by
+  cases event with
+  | ordinary =>
+    exact (Option.some.inj (replayStep?_queue (event := .ordinary) (by trivial) success)).symm
+  | syscall call =>
+    obtain ⟨nonwrite,nonread⟩ := unchanged call rfl
+    cases (replayHost?_eq_some_iff _ _ _ _ _).mp success with
+    | syscall run =>
+      obtain ⟨pc,execution,_,_,ran,hostEq,_,label⟩ := HostState.step_observations run
+      have kindWrite (eq : execution.kind = .write) : False := nonwrite (label ▸ congrArg SyscallKind.code eq)
+      have kindRead (eq : execution.kind = .hintRead) : False := nonread (label ▸ congrArg SyscallKind.code eq)
+      rw [hostEq]
+      exact HostState.executeKind_hints_eq ((source.host.run_eq_some_iff ..).mp ran).2.2.2.2.2 kindWrite kindRead
+
 /-- A successful prefix's full host state contains exactly the bytes obtained from its queue
 observations/reads. The caller must prove the tape contains no WRITE allocation event. -/
 theorem replayEvents?_queue {policy : HostPolicy} {program : GuestProgram}

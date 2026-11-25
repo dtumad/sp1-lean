@@ -37,7 +37,7 @@ private theorem checked_gate {r : Dispatch F × F} (v : IsBool r.2 ∧ (r.2 = 1 
 multisets. Every dispatch supplying such a ticket is enabled and satisfies the real classifier
 and all chronological address, length and clock constraints. -/
 theorem native_allocation_tickets (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ((allocatingDispatches (observed w)).map (fun d => d.ticket d.flags)).Perm
       ((allocationInputs (observed w)).1.map Open.ticket) ∧
     ∀ d ∈ allocatingDispatches (observed w), d.Valid ∧ d.flags.direct + d.flags.hook = 1 := by

@@ -199,6 +199,22 @@ theorem project_interactions {ens : Ensemble F PublicIO}
   rw [check.install_verifier_interactions ens _ selected different]
   rfl
 
+/-- Every registered ledger of the original verifier retains its exact checked capacity. -/
+theorem project_fit {ens : Ensemble F PublicIO}
+    {witness : EnsembleWitness (check.install ens)} {balance : Balance F}
+    (fit : witness.InteractionsFit balance) : (check.project witness).InteractionsFit balance := by
+  intro channel member
+  rw [check.project_interactions witness channel (fun eq => check.channel_not_mem ens (eq ▸ member))]
+  exact fit channel (List.mem_append_left _ member)
+
+/-- Every registered ledger retains its raw balance on the same projected witness. -/
+theorem project_balance {ens : Ensemble F PublicIO}
+    {witness : EnsembleWitness (check.install ens)} {balance : Balance F}
+    (raw : witness.Balanced balance) : (check.project witness).Balanced balance := by
+  intro channel member
+  rw [check.project_interactions witness channel (fun eq => check.channel_not_mem ens (eq ▸ member))]
+  exact raw channel (List.mem_append_left _ member)
+
 /-- On the fresh channel, the installed ledger is exactly the public check program. -/
 theorem installed_check_interactions {ens : Ensemble F PublicIO}
     (witness : EnsembleWitness (check.install ens)) :
@@ -275,21 +291,8 @@ theorem statement_iff [ComputableRingChar F] (ens : Ensemble F PublicIO)
       (witness.interactionsFit_iff .logUp).mp (sameHeights ▸ fit)
     have logical := EnsembleWitness.balancedChannels_of_balanced fits balanced
     obtain ⟨_, checked⟩ := (check.project_balanced_iff witness).mp logical
-    have oldFits : (check.project witness).InteractionsFit .logUp := by
-      intro channel member
-      have different : check.channel ens ≠ channel := by
-        intro equal
-        exact check.channel_not_mem ens (equal ▸ member)
-      rw [check.project_interactions witness channel different]
-      exact fits channel (List.mem_append_left _ member)
-    have oldBalanced : (check.project witness).Balanced .logUp := by
-      intro channel member
-      have different : check.channel ens ≠ channel := by
-        intro equal
-        exact check.channel_not_mem ens (equal ▸ member)
-      change LogUpBalanced ((check.project witness).interactionsWith channel)
-      rw [check.project_interactions witness channel different]
-      exact balanced channel (List.mem_append_left _ member)
+    have oldFits := check.project_fit fits
+    have oldBalanced := check.project_balance balanced
     refine ⟨⟨?_, check.project witness, same, sameHeights, constraints, oldBalanced⟩, ?_⟩
     · rw [← sameHeights]
       exact ((check.project witness).interactionsFit_iff .logUp).mpr oldFits

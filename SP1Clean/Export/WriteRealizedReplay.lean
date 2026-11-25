@@ -51,7 +51,7 @@ private theorem select_path {entries : List Pair} {initial final : Option (Memor
 /-- Raw native acceptance selects a complete family of physical Memory histories once,
 before any WRITE call, guest byte, or register is chosen. -/
 theorem native_realized_memory (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) : ∃ paths, RealizedMemoryReplay w paths := by
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) : ∃ paths, RealizedMemoryReplay w paths := by
   obtain ⟨aligned,paired,all⟩ := native_cut_histories w ok fit raw
   choose paths spec using (fun loc => select_path (all loc))
   exact ⟨paths,aligned,paired,spec⟩

@@ -143,9 +143,11 @@ private theorem pull_mem
   exact EnsembleWitness.mem_interactionsWith.mpr (Or.inr ⟨table, queueTables_mem witness table tableMem, present⟩)
 
 /-- Authentication follows the very node/word pulls made by each physical queue row. -/
-theorem records_of_witness
+theorem records_of_pulls
     (witness : EnsembleWitness (ensemble image source HostCallReceivers.available resources channels names channelNames tableChannels))
-    (store : Store) (authenticated : RecordAuthentication witness store) (balanced : RecordChannels witness)
+    (store : Store)
+    (nodes : ∀ n, nodeChannel.pulledValue n ∈ witness.interactionsWith nodeChannel.toRaw → n.Binds store)
+    (words : ∀ r, wordChannel.pulledValue r ∈ witness.interactionsWith wordChannel.toRaw → r.Binds store)
     (row : Row (p := p)) (member : row ∈ HostQueueOrder.activeRows (queueTables witness)) :
     Records store row := by
   rcases row with ⟨index, env⟩
@@ -154,12 +156,12 @@ theorem records_of_witness
     have active : env HostHintReadCoverage.activity = 1 := by
       simpa only [view,readView] using (TransitionView.mem_readIndexedActiveRows.mp member).2
     constructor
-    · apply (node_authenticated witness store authenticated balanced.node _ ?_).2
+    · apply nodes _
       apply pull_mem witness (none, env) member
       change _ ∈ HostHintReadCoverage.handler.operations.interactionValuesWith nodeChannel.toRaw env
       rw [(handler_records env active).1]
       exact List.mem_cons_self ..
-    · apply (word_authenticated witness store authenticated balanced.word _ ?_).2
+    · apply words _
       apply pull_mem witness (none, env) member
       change _ ∈ HostHintReadCoverage.handler.operations.interactionValuesWith wordChannel.toRaw env
       rw [(handler_records env active).2]
@@ -167,9 +169,18 @@ theorem records_of_witness
   | some empty =>
     intro nonempty
     subst empty
-    apply (node_authenticated witness store authenticated balanced.node _ ?_).2
+    apply nodes _
     apply pull_mem witness (some false, env) member
     rw [show (view (some false)).component = (lengthView false).component from rfl, length_record env (by simpa only [view,lengthView] using (TransitionView.mem_readIndexedActiveRows.mp member).2)]
     exact List.mem_cons_self ..
+
+/-- Standalone record-channel balance supplies the original queue authentication proof. -/
+theorem records_of_witness
+    (witness : EnsembleWitness (ensemble image source HostCallReceivers.available resources channels names channelNames tableChannels))
+    (store : Store) (authenticated : RecordAuthentication witness store) (balanced : RecordChannels witness)
+    (row : Row (p := p)) (member : row ∈ HostQueueOrder.activeRows (queueTables witness)) :
+    Records store row :=
+  records_of_pulls witness store (fun n m => (node_authenticated witness store authenticated balanced.node n m).2)
+    (fun r m => (word_authenticated witness store authenticated balanced.word r m).2) row member
 
 end SP1Clean.Soundness.HostQueueHistory

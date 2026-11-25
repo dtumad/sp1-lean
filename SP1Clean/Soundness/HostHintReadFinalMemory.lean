@@ -83,11 +83,7 @@ theorem GroundingCarrier.untouched_memory (valid : image.Valid)
     rw [← carrier.timeline_start, localValueAt_stepStart_iff (carrier.trajectory_zero valid),
       Target.toBitVec64_bitVecToWord]
     exact content
-  have preserved := carrier.frame_of_no_push current (fun event member => by
-    cases event with
-    | instruction row => exact (carrier.instruction_engineFacts valid constraints balanced member).2
-    | syscall row => exact (carrier.syscall_engineFacts valid constraints balanced member).2
-    | halt row => exact (carrier.halt_engineFacts valid constraints balanced member).2)
+  have preserved := carrier.frame_of_no_push current (fun event member => (carrier.event_engineFacts valid constraints balanced event member).2)
     loc (Target.bitVecToWord (p := p) value) (source_no_push_of_final_none valid witness constraints balanced loc absent) start
   have atEnd : carrier.trajectory valid carrier.events.length = some target.sail := by
     simp only [GroundingCarrier.trajectory, GroundingCarrier.pairedTrajectory,
@@ -133,7 +129,7 @@ theorem GroundingCarrier.final_memory_domain (valid : image.Valid)
     (replay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events = some target) (address : ℕ) (outside : 2 ^ 48 ≤ address) :
     target.sail.mem.get? address = none := by
-  rw [carrier.memory_outside valid constraints balanced replay address outside]
+  rw [carrier.memory_outside valid (carrier.ordinarySteps valid constraints balanced) replay address outside]
   exact (source.sail.memory.toSailMemory_get? (2 ^ 48) address).trans (ite_eq_right (by omega))
 
 

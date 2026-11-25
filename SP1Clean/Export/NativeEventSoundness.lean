@@ -1,0 +1,123 @@
+import SP1Clean.Export.NativeProgramCounter
+import SP1Clean.Export.NativeShardSoundness
+import SP1Clean.Soundness.LocalCoreProgramCount
+
+/-! # Event-bounded public soundness for the native eight-handler shard
+
+The Program ROM at slot six keeps the same arrays through the observer, host and CPU
+projections. The scalar counter bounds the fetch weight of that exact ROM. The full
+registered fetch ledger then bounds the length of the recovered semantic tape in ℕ.
+-/
+
+namespace SP1Clean.Export.NativeShard
+open Circuit Air.Flat Channels Semantics Machine FormalModel.Shard Soundness HostHintReadCPU NativeCore WriteObservationAssembly
+private abbrev F := ZMod SP1Prime
+local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
+private abbrev program := (programChannel (p := SP1Prime)).toRaw
+variable {ctx : InstalledAssembly.Context}
+
+private theorem observer_length : (observer ctx).tables.length = 117 :=
+  WriteObservationAssembly.table_count ctx.image ctx.source ctx.target _
+
+private theorem registered_observer {ch : RawChannel F}
+    (used : ch ∈ (preprocessing ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).channels) :
+    ch ∈ (observer ctx).channels := List.mem_append_left _ used
+
+private theorem registered_preprocessing {image : ProgramImage} {source target : ExecutionSnapshot}
+    {final : HostHintQueue.State F} {ch : RawChannel F}
+    (used : ch ∈ (WriteSourceRegistry.base image source target final).channels) :
+    ch ∈ (preprocessing image source target final).channels := List.mem_append_right _ (List.mem_cons_of_mem _ used)
+
+attribute [local irreducible] WriteObservationAssembly.withCursors WriteObservationAssembly.preprocessing
+  WriteObservationAssembly.assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
+  HostLocalCore.tables LocalCore.tables
+
+private def declarationsOf (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withDeclarations ctx) :=
+  (CommitmentBoundary.checker ctx.commitments).project ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project w)
+
+private theorem program_rows (w : EnsembleWitness (assembly ctx)) :
+    (LocalCore.programTable (cpuCore (projectObserver (declarationsOf w)))).table = ((programSlot ctx).table w).table := by
+  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let obs := projectObserver (declarationsOf w)
+  let src := (appended ctx.image ctx.source ctx.target final).project (observed obs)
+  let old := supervisor (observed obs)
+  have before (i : ℕ) (h : i < 57) : i < (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).tables.length := by
+    change i < (HostObserved.ensemble ctx.image ctx.source ctx.target final).tables.length
+    rw [HostObserved.tables_length]
+    omega
+  have a := HostObserved.core_rows_before_halt old ⟨6,by decide⟩
+    (by rw [← EnsembleWitness.same_length]; exact (LocalCore.tables_length (p := SP1Prime) ctx.image ctx.source).symm ▸ (by decide : 6 < 61))
+    (by rw [← old.same_length]; exact before 6 (by decide))
+  have b := (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).rows src ⟨6,before 6 (by decide)⟩
+  have c := (appended ctx.image ctx.source ctx.target final).rows (observed obs) ⟨6,by
+    rw [← (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).length]
+    exact before 6 (by decide)⟩
+  have d := (declarationLayout ctx).rows (declarationsOf w) ⟨6,by
+    rw [observer_length]; decide⟩
+  exact a.trans (b.trans (c.trans d))
+
+private theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (c : GroundingCarrier (cpuBoundary w)) :
+    c.events.length ≤ (((LocalCore.programTable (cpuCore w)).interactionsWith program).map Interaction.signedMult).sum.val := by
+  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let old := supervisor (observed w)
+  have original : program ∈ (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).channels :=
+    core_registered old (by simp [program,LocalCore.baseEnsemble,sp1Ensemble_channels])
+  have funded : program ∈ (preprocessing ctx.image ctx.source ctx.target final).channels :=
+    registered_preprocessing original
+  have registered : program ∈ (observer ctx).channels := registered_observer funded
+  have ledger : (cpuCore w).interactionsWith program = w.interactionsWith program :=
+    (WriteSourceRegistry.core_program_ledger old).trans ((unchanged_ledger (observed w) program
+      (fun eq => Bool.noConfusion (congrArg (fun k => k.name == "sp1.native.write_readback") eq))
+      (of_decide_eq_true rfl)).symm.trans (observed_ledger w program funded (of_decide_eq_true rfl)))
+  have bounded : (w.interactionsWith program).length < SP1Prime := of_decide_eq_true (fit program registered)
+  have full : LogUpBalanced (w.interactionsWith program) := raw program registered
+    (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl))
+  simp only [ExecutionCarrier.events,List.length_map]
+  rw [c.exhaustive.length_eq]
+  exact LocalCore.events_le_program_weight (cpuCore w) (native_replay_inputs w ok fit raw).coreChecked
+    (ledger ▸ bounded) (ledger ▸ full)
+
+/-- Every accepting public witness yields a complete normally retiring execution that
+also obeys the independently advertised event ceiling, including ceilings above the field. -/
+theorem withEventCounter_soundness {header : SP1PublicIO F} {heights : List ℕ}
+    (accepted : (withEventCounter ctx).Statement .logUp header heights) :
+    ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events := by
+  obtain ⟨oldHeight,previous⟩ := endpoint_of_event_statement ctx accepted
+  obtain ⟨_,declared,resources⟩ := (statement_iff ctx header oldHeight).mp previous
+  obtain ⟨size,w,publicAt,rfl,checked,funded⟩ := accepted
+  let prior := ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w
+  let dec := declarationsOf prior
+  have ok : dec.Constraints := ProgramCounterInstallation.project_constraints _ _ _ w (endpoint_lookup_free ctx) checked
+  have fit : dec.InteractionsFit .logUp := (CommitmentBoundary.checker ctx.commitments).project_fit
+    ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_fit
+      (ProgramCounterInstallation.project_fit _ _ _ w ((w.interactionsFit_iff .logUp).mp size)))
+  have raw : dec.Balanced .logUp := (CommitmentBoundary.checker ctx.commitments).project_balance
+    ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_balance
+      (ProgramCounterInstallation.project_balance _ _ _ w funded))
+  obtain ⟨c,facts⟩ := soundness_of_declarations dec publicAt ok fit raw declared resources
+  have tape := carrier_fetch_bound (projectObserver dec) ((declarationLayout ctx).constraints dec
+    (observer_lookup_free ctx) ok) (projectObserver_fit dec fit) (projectObserver_open dec raw) c
+  have ledger := Table.interactionsWith_eq_of_rows _ _ program (program_rows prior) (by
+    rw [LocalCore.programTable_component,(programSlot ctx).table_component prior])
+  rw [ledger] at tape
+  exact ⟨c.events,facts,tape.trans (ProgramCounterInstallation.project_program_budget _ _ _ w checked funded)⟩
+
+/-- On this exact counted execution, the remaining release obligations are cumulative
+host work and peak live occupancy. Event count and elapsed time have already been measured. -/
+theorem ExecutionFacts.counted_release_iff {header : SP1PublicIO F} {events : List ExecutionEvent}
+    (facts : ExecutionFacts ctx header events) (count : events.length ≤ ctx.limits.events) :
+    ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ↔
+      ∀ k : ResourceKind, k ≠ .events → k ≠ .ticks →
+        executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events k ≤ ctx.limits.ceiling k := by
+  rw [facts.release_iff_fits]
+  refine ⟨fun fit k _ _ => fit k,?_⟩
+  intro rest k
+  cases k with
+  | events =>
+    rw [facts.executes.2.resources_events]
+    exact count
+  | ticks => exact facts.ticks
+  | _ => exact rest _ (by decide) (by decide)
+
+end SP1Clean.Export.NativeShard

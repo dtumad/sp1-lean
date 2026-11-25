@@ -291,31 +291,42 @@ theorem host_core_ledger (witness : EnsembleWitness (HostObserved.ensemble image
     (different _ (by simp [HostHintQueueBoundary.hiddenChannels, HostFinalMemory.externalChannels]))
   exact (HostHintQueueBoundary.projected_core_interactions boundary channel original).trans (fm.trans obs)
 
+/-- The queue endpoint, final-memory consumers and ordinary observation wrappers change
+these physical ledgers when projecting the supervisor onto its host tables. -/
+def projectionChannels : List (RawChannel Fp) :=
+  HostHintQueueBoundary.boundaryChannels ++ HostFinalMemory.receiptChannels ++
+    [InstructionReceipt.channel.toRaw, OrdinaryObservation.stateChannel.toRaw]
+
+/-- Registered host channels whose names occur in none of the three outer boundary
+registries preserve their entire raw ledgers under the original supervisor projections. -/
+theorem host_channel_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (channel : RawChannel Fp)
+    (reg : channel ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
+      HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot))
+    (apart : channel.name ∉ projectionChannels.map RawChannel.name) :
+    (hostWitness witness).interactionsWith channel = witness.interactionsWith channel := by
+  let memory := HostObserved.baseWitness witness
+  let boundary := HostFinalMemory.baseWitness memory
+  have different (other : RawChannel Fp) (member : other ∈ projectionChannels) : channel ≠ other :=
+    fun eq => apart (eq ▸ List.mem_map_of_mem (f := RawChannel.name) member)
+  refine (HostHintQueueBoundary.projected_silent_interactions boundary channel (List.mem_append_left _ reg)
+    (HostHintQueueBoundary.boundary_silent _ (different _ ?_) (different _ ?_) (different _ ?_) (different _ ?_))).trans
+    ((HostFinalMemory.baseWitness_silent_interactions memory channel (List.mem_append_left _ (List.mem_append_left _ reg))
+      (different _ ?_) (different _ ?_) (different _ ?_)).trans
+    (HostObserved.baseWitness_interactions witness channel (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ reg)))
+      (different _ ?_) (different _ ?_)))
+  all_goals simp [projectionChannels,HostHintQueueBoundary.boundaryChannels,HostFinalMemory.receiptChannels]
+
 /-- The signed host protocols and original Memory ledger retain
 all physical occurrences when removing the observation, final-memory and queue endpoints. -/
 theorem host_protocol_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (channel : RawChannel Fp)
     (protocol : channel ∈ [HostCallChip.channel.toRaw, HintReadWordChip.stateChannel.toRaw, HostHintQueue.wordChannel.toRaw, memoryChannel.toRaw, HostHintQueue.nodeChannel.toRaw, CommitmentDeclaration.channel.toRaw]) :
     (hostWitness witness).interactionsWith channel = witness.interactionsWith channel := by
-  let memory := HostObserved.baseWitness witness
-  let boundary := HostFinalMemory.baseWitness memory
-  have names := List.mem_map_of_mem (f := RawChannel.name) protocol
-  have different (other : RawChannel Fp) (fresh : other.name ∉ ([HostCallChip.channel.toRaw, HintReadWordChip.stateChannel.toRaw,
-      HostHintQueue.wordChannel.toRaw, memoryChannel.toRaw, HostHintQueue.nodeChannel.toRaw, CommitmentDeclaration.channel.toRaw] : List (RawChannel Fp)).map RawChannel.name) : channel ≠ other :=
-    fun same => fresh (same ▸ names)
-  have reg : channel ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
-      HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot) := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at protocol
+  apply host_channel_ledger
+  · simp only [List.mem_cons,List.not_mem_nil,or_false] at protocol
     rcases protocol with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp [HostLocalCore.registry, HostFinalMemory.externalChannels, HostFinalMemory.sourceChannels, LocalCore.baseEnsemble, sp1Ensemble_channels]
-  have qa := HostHintQueueBoundary.projected_silent_interactions boundary channel (List.mem_append_left _ reg)
-    (HostHintQueueBoundary.boundary_silent _ (different _ (by decide)) (different _ (by decide))
-      (different _ (by decide)) (different _ (by decide)))
-  have fm := HostFinalMemory.baseWitness_silent_interactions memory channel (List.mem_append_left _ (List.mem_append_left _ reg))
-    (different _ (by decide)) (different _ (by decide)) (different _ (by decide))
-  have obs := HostObserved.baseWitness_interactions witness channel
-    (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ reg)))
-    (different _ (by decide)) (different _ (by decide))
-  exact qa.trans (fm.trans obs)
+      simp [HostLocalCore.registry,HostFinalMemory.externalChannels,HostFinalMemory.sourceChannels,LocalCore.baseEnsemble,sp1Ensemble_channels]
+  · simp only [List.mem_cons,List.not_mem_nil,or_false] at protocol
+    rcases protocol with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 private theorem hostWitness_data (witness : EnsembleWitness (HostObserved.ensemble image source target final)) :
     (hostWitness witness).data = witness.data := by

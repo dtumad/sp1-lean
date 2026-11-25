@@ -66,6 +66,13 @@ construction fits them. Independent per-table or per-channel `p - 1` ceilings do
 a bound on their combined expansion. A conservative estimate may justify numeric parameters;
 it must not become a per-execution readiness condition in the public equivalence.
 
+The native eight-handler verifier measures an independent event ceiling by summing the
+multiplicities in the fixed Program ROM at slot 6. Every active ordinary, HALT and ECALL row
+consumes a fetch. On an accepting trace the complete Program ledger has fewer occurrences
+than the field characteristic, so its weighted sum recovers a natural count. The appended scalar table checks the advertised natural
+ceiling, including zero and ceilings above the field. Its row increases the height vector by
+one final entry of height one. [Physical fetch count](../SP1Clean/Soundness/LocalCoreProgramCount.lean) · [Counter compiler](../SP1Clean/Export/ProgramCounterCompilation.lean)
+
 Host effects include padding writes, peak queue/output/request resources, ordered byte streams
 and fresh allocation history. Popping a hint does not authorize reusing its node.
 WRITE must distinguish exact 64-bit descriptor branches from low32 branches and authenticate
@@ -136,6 +143,20 @@ WRITE reads 128 MiB plus eight bytes from almost-empty RAM. The sparse boundary 
 charges a RAM location for each distinct read key. A shared opening can instead cover each
 untouched constant interval while the ordinary probe rows still read every requested
 word. [Sparse RAM cost](../SP1Clean/Export/WriteSparseByteCapacity.lean) · [WRITE regression](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Physical opening and probe ledgers](../SP1Clean/Proofs/Completeness/WriteQuietProbes.lean)
+
+The 118-table observation and declaration verifier recovers the complete supplied endpoints
+and the public commitment and elapsed-time facts. Its statement is invariant under changing
+the event ceiling alone. The 119-table verifier also bounds the length of that same recovered
+tape. A checked one-HINT_READ execution distinguishes ceilings one and zero. The full
+equivalence still requires the remaining cumulative host charges, intermediate peak occupancy
+and a compiler funding every registered channel within the joint physical capacity.
+[Eight-handler execution](../SP1Clean/Export/NativeShardSoundness.lean) · [Counted soundness](../SP1Clean/Export/NativeEventSoundness.lean) · [HINT_READ regression](../SP1CleanTest/Alignment/Core/EventBudget.lean)
+
+For a release execution in the fixed-provider preset, the mixed compiler constructs all
+119 constrained tables at the canonical header. Its full Byte and event-counter ledgers
+balance. The immutable declaration ledger also has a checked physical count and field fit. Copying
+the original ROM rows through the observer and declaration builders proves that their field
+weight equals the routed event count reduced modulo the characteristic. [Canonical mixed compiler](../SP1Clean/Export/NativeMixedEventCounter.lean)
 
 ## Separate long-term claims
 

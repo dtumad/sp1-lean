@@ -43,6 +43,7 @@ public import ToClean.Gadgets.LookupProjection
 public import ToClean.Gadgets.BitwiseByte
 public import ToClean.Gadgets.OneHot
 public import ToClean.Gadgets.VariableRange
+public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry
 public import ToClean.Air.EnsembleBuild
 public import ToClean.Air.VerifierExtension
@@ -73,6 +74,9 @@ public import ToClean.Air.ReceiverView
 public import ToClean.Air.MessageFilter
 public import ToClean.Tactic.GetElemFastPath
 public import ToClean.Air.Realizes
+public import ToClean.Air.WeightedBalance
+public import ToClean.Air.WeightedCounter
+public import ToClean.Air.WeightedCounterTable
 
 public import ToClean.Gadgets.Equality
 public import ToClean.Specs.BLAKE3

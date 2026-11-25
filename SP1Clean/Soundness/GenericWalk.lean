@@ -233,26 +233,28 @@ whatever `LocalStepFact` supplies. The Sail-specific reasoning all lives in the 
 discharge `LocalStepFact`, which is exactly where a syscall row differs. -/
 
 omit [Fact (2 ^ 17 < p)] in
-/-- **The grounding walk, over any trajectory.** Every pull's guarantee holds for the rows of a
-shard whose step and frame facts, row shapes, timeline, head, genesis frontier and balances hold. -/
-theorem walk (program : GuestProgram) (traj : Trajectory) (initial : SailState) (tl : Timeline)
+/-- A dependent grounding walk threads a semantic invariant through the actual State
+edges. The current row obtains its step and frame from the incoming invariant and gives
+the next row the invariant only after physical Memory has grounded its complete footprint. -/
+theorem walk_with_invariant (program : GuestProgram) (traj : Trajectory) (initial : SailState) (tl : Timeline)
     (initialClock : ℕ) (fin : StateMsg (ZMod p))
-    (finM : MemLoc → Option (MemoryMsg (ZMod p))) :
+    (finM : MemLoc → Option (MemoryMsg (ZMod p))) (invariant : StateMsg (ZMod p) → Prop) :
     ∀ (N : ℕ) (rows : List (RowFacts p)) (head : StateMsg (ZMod p))
       (live : MemLoc → Option (MemoryMsg (ZMod p))),
       rows.length = N →
-      (∀ r ∈ rows, LocalStepFact program traj initial tl r) →
-      (∀ r ∈ rows, FrameFact program traj initial tl r) →
+      (∀ r ∈ rows, invariant r.statePull →
+        LocalStepFact program traj initial tl r ∧ FrameFact program traj initial tl r ∧
+          (Grounded program traj initial tl r → invariant r.statePush)) →
       (∀ r ∈ rows, RowOKCore initialClock r) →
       (∀ r ∈ rows, ∀ n : ℕ, StateMsg.timeNat r.statePull = tl.start n →
         StateMsg.timeNat r.statePush = tl.start (n + 1)) →
-      LocalStateTruth program traj tl head →
+      invariant head → LocalStateTruth program traj tl head →
       LiveOK traj initial tl (StateMsg.timeNat head) live →
       (head ::ₘ (↑(rows.map (·.statePush)) : Multiset (StateMsg (ZMod p)))
         = fin ::ₘ ↑(rows.map (·.statePull))) →
       (∀ loc : MemLoc, optMS (live loc) + pushesAt rows loc
         = optMS (finM loc) + pullsAt rows loc) →
-      (∀ r ∈ rows, Grounded program traj initial tl r) ∧
+      invariant fin ∧ (∀ r ∈ rows, Grounded program traj initial tl r) ∧
         LocalStateTruth program traj tl fin ∧
         ∀ (loc : MemLoc) (m : MemoryMsg (ZMod p)), finM loc = some m →
           MemoryMsg.locOf m = loc ∧
@@ -262,11 +264,11 @@ theorem walk (program : GuestProgram) (traj : Trajectory) (initial : SailState) 
   intro N
   induction N with
   | zero =>
-    intro rows head live hlen _ _ _ _ h_head h_live h_sbal h_mbal
+    intro rows head live hlen _ _ _ prior h_head h_live h_sbal h_mbal
     obtain rfl : rows = [] := List.length_eq_zero_iff.mp hlen
     have h_fin : head = fin := by simpa using h_sbal
     subst h_fin
-    refine ⟨by simp, h_head, fun loc m hm => ?_⟩
+    refine ⟨prior, by simp, h_head, fun loc m hm => ?_⟩
     have h_fm : optMS (live loc) = optMS (finM loc) := by
       simpa [pullsAt, pushesAt] using h_mbal loc
     rw [hm, optMS_some] at h_fm
@@ -277,7 +279,7 @@ theorem walk (program : GuestProgram) (traj : Trajectory) (initial : SailState) 
       subst h_fm
       exact h_live loc m' hlv
   | succ N ih =>
-    intro rows head live hlen h_step h_frame h_ok h_tl h_head h_live h_sbal h_mbal
+    intro rows head live hlen advance h_ok h_tl prior h_head h_live h_sbal h_mbal
     have hne : rows ≠ [] := fun h => by simp [h] at hlen
     -- (A) the row with minimal state-pull time pulls `head`: any other candidate match in the
     -- balance would be a push, at least eight ticks after its own pull ≥ the minimum.
@@ -397,7 +399,8 @@ theorem walk (program : GuestProgram) (traj : Trajectory) (initial : SailState) 
         · rw [← hpull_start]; exact hlo
         · rw [← hpull_start]; exact hhi
     -- (C) fire the row's StepFact
-    have h_after := h_step r hr_mem h_rtruth h_curr
+    obtain ⟨step, frame, preserve⟩ := advance r hr_mem (hr_pull ▸ prior)
+    have h_after := step h_rtruth h_curr
     -- the row is Grounded: head pulls are true frontier records, tail pulls are the row's own
     -- (just-fired) read-back pushes
     have h_ground_r : Grounded program traj initial tl r := by
@@ -417,7 +420,7 @@ theorem walk (program : GuestProgram) (traj : Trajectory) (initial : SailState) 
         simp only [List.getLast?_nil, Option.map_none, Option.none_or] at hm
         obtain ⟨hloc_m, hmt_m, hval_m, htime_m⟩ := h_live loc m hm
         refine ⟨hloc_m, hmt_m, ?_, by omega⟩
-        refine h_frame r hr_mem h_rtruth h_curr loc m.value ?_ ?_
+        refine frame h_rtruth h_curr loc m.value ?_ ?_
         · intro m' hm' hml
           exfalso
           have hmem' : m' ∈ rowPushesAt r loc := List.mem_filter.mpr ⟨hm', by simpa using hml⟩
@@ -442,7 +445,7 @@ theorem walk (program : GuestProgram) (traj : Trajectory) (initial : SailState) 
           -- value — frame across
           obtain ⟨-, -, hval₀, -⟩ := h_live loc _ hlive_eq
           have hpushv := chain_push_values _ (hcok loc) hlink hemp hv
-          refine h_frame r hr_mem h_rtruth h_curr loc
+          refine frame h_rtruth h_curr loc
             ((rowTouchesAt r loc).getLast hemp).2.value ?_ ?_
           · intro m' hm' hml
             have hmem' : m' ∈ rowPushesAt r loc := List.mem_filter.mpr ⟨hm', by simpa using hml⟩
@@ -483,18 +486,50 @@ theorem walk (program : GuestProgram) (traj : Trajectory) (initial : SailState) 
         simp only [Option.map_some, Option.some_or, optMS_some, Multiset.singleton_add]
         exact hcancel
     -- recurse on the rest
-    obtain ⟨hg_rest, hfin, hfinM⟩ := ih (l1 ++ l2) r.statePush
+    obtain ⟨atEnd, hg_rest, hfin, hfinM⟩ := ih (l1 ++ l2) r.statePush
       (fun loc => ((rowTouchesAt r loc).getLast?.map (·.2)).or (live loc)) hlen'
-      (fun r' h => h_step r' (hsub r' h)) (fun r' h => h_frame r' (hsub r' h))
+      (fun r' h => advance r' (hsub r' h))
       (fun r' h => h_ok r' (hsub r' h)) (fun r' h => h_tl r' (hsub r' h))
-      h_after.1 h_liveOK' h_sbal' h_mbal'
-    refine ⟨?_, hfin, hfinM⟩
+      (preserve h_ground_r) h_after.1 h_liveOK' h_sbal' h_mbal'
+    refine ⟨atEnd, ?_, hfin, hfinM⟩
     intro r' hr'
     rcases List.mem_append.mp hr' with h | h
     · exact hg_rest r' (List.mem_append_left _ h)
     · rcases List.mem_cons.mp h with rfl | h
       · exact h_ground_r
       · exact hg_rest r' (List.mem_append_right _ h)
+
+omit [Fact (2 ^ 17 < p)] in
+/-- **The grounding walk, over any trajectory.** Every pull's guarantee holds for the rows of a
+shard whose step and frame facts, row shapes, timeline, head, genesis frontier and balances hold. -/
+theorem walk (program : GuestProgram) (traj : Trajectory) (initial : SailState) (tl : Timeline)
+    (initialClock : ℕ) (fin : StateMsg (ZMod p))
+    (finM : MemLoc → Option (MemoryMsg (ZMod p))) :
+    ∀ (N : ℕ) (rows : List (RowFacts p)) (head : StateMsg (ZMod p))
+      (live : MemLoc → Option (MemoryMsg (ZMod p))),
+      rows.length = N →
+      (∀ r ∈ rows, LocalStepFact program traj initial tl r) →
+      (∀ r ∈ rows, FrameFact program traj initial tl r) →
+      (∀ r ∈ rows, RowOKCore initialClock r) →
+      (∀ r ∈ rows, ∀ n : ℕ, StateMsg.timeNat r.statePull = tl.start n →
+        StateMsg.timeNat r.statePush = tl.start (n + 1)) →
+      LocalStateTruth program traj tl head →
+      LiveOK traj initial tl (StateMsg.timeNat head) live →
+      (head ::ₘ (↑(rows.map (·.statePush)) : Multiset (StateMsg (ZMod p)))
+        = fin ::ₘ ↑(rows.map (·.statePull))) →
+      (∀ loc : MemLoc, optMS (live loc) + pushesAt rows loc
+        = optMS (finM loc) + pullsAt rows loc) →
+      (∀ r ∈ rows, Grounded program traj initial tl r) ∧
+        LocalStateTruth program traj tl fin ∧
+        ∀ (loc : MemLoc) (m : MemoryMsg (ZMod p)), finM loc = some m →
+          MemoryMsg.locOf m = loc ∧
+          LocalMemTruth traj initial tl m ∧
+          LocalValueAt traj initial tl loc (StateMsg.timeNat fin) m.value ∧
+          MemoryMsg.timeNat m ≤ StateMsg.timeNat fin := by
+  intro N rows head live len step frame shape timing genesis memory stateBalance memoryBalance
+  exact (walk_with_invariant program traj initial tl initialClock fin finM (fun _ => True) N rows head live len
+    (fun r inside _ => ⟨step r inside,frame r inside,fun _ => trivial⟩)
+    shape timing trivial genesis memory stateBalance memoryBalance).2
 
 end SP1Clean.Soundness.TimedGrounding
 

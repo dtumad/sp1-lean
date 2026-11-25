@@ -247,7 +247,8 @@ theorem source_execution_memory_balance
   exact balance
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
-private theorem append_aligned {aligned original : RowFacts p} (facts : AlignedFacts aligned original)
+/-- Extend an aligned CPU row by disjoint, locally ordered physical Memory accesses. -/
+theorem append_aligned {aligned original : RowFacts p} (facts : AlignedFacts aligned original)
     (extra : List (Touch p)) (keys : PreservesAddresses extra)
     (localOK : ∀ access ∈ extra, TouchOK (StateMsg.timeNat original.statePull) access.1 access.2)
     (chain : ∀ loc, List.IsChain (fun a b : Touch p => MemoryMsg.timeNat a.2 < MemoryMsg.timeNat b.2)
@@ -314,7 +315,8 @@ private theorem append_aligned {aligned original : RowFacts p} (facts : AlignedF
     · exact facts.slot access old low high
     · exact slot access added
 
-private theorem syscall_register_pushes (row : SyscallInstrsChip.Inputs (ZMod p))
+/-- Every Memory push of an ECALL with committed operands addresses a register. -/
+theorem syscall_register_pushes (row : SyscallInstrsChip.Inputs (ZMod p))
     (operands : row.op_a = 5 ∧ row.op_b = 10 ∧ row.op_c = 11)
     (message : MemoryMsg (ZMod p)) (member : message ∈ (syscallRowFacts row).memPushes) :
     ∃ index, MemoryMsg.locOf message = MemLoc.reg index := by
@@ -329,7 +331,8 @@ private theorem syscall_register_pushes (row : SyscallInstrsChip.Inputs (ZMod p)
   exacts [⟨_, a⟩, ⟨_, b⟩, ⟨_, c⟩]
 
 omit [Fact (2 ^ 25 < p)] in
-private theorem ram_not_register (input : HostRamAccessChip.Inputs (ZMod p))
+/-- A canonical host RAM write is disjoint from every register address. -/
+theorem ram_not_register (input : HostRamAccessChip.Inputs (ZMod p))
     (facts : HostRamTouches.AccessFacts input) (index : BitVec 5) :
     MemoryMsg.locOf input.pushed ≠ MemLoc.reg index := by
   intro same
@@ -339,7 +342,8 @@ private theorem ram_not_register (input : HostRamAccessChip.Inputs (ZMod p))
   have := index.isLt
   omega
 
-private theorem time_of_clock (data : ProverData (ZMod p)) (left right : ExecutionRow p)
+/-- Equality of both CPU clock limbs implies equality of the decoded incoming time. -/
+theorem time_of_clock (data : ProverData (ZMod p)) (left right : ExecutionRow p)
     (same : cpuClock data left = cpuClock data right) :
     StateMsg.timeNat (left.edge data).1 = StateMsg.timeNat (right.edge data).1 := by
   have values := congrArg (fun key : ZMod p × ZMod p => clkNat key.1 key.2) same
@@ -453,7 +457,8 @@ theorem source_event_aligned (valid : image.Valid)
   exact ⟨_, by simpa only [eventFacts, List.map_map, Function.comp_def] using combined⟩
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
-private theorem align_facts (originals : List (RowFacts p))
+/-- Choose one aligned footprint for every occurrence of an original CPU row. -/
+theorem align_facts (originals : List (RowFacts p))
     (available : ∀ original ∈ originals, ∃ aligned, AlignedFacts aligned original) :
     ∃ rows, List.Forall₂ AlignedFacts rows originals := by
   induction originals with
