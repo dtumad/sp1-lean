@@ -11,7 +11,8 @@ variable {w : EnsembleWitness (assembly image source target final)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   LocalCore.tables HostLocalCore.tables
 
-private theorem core_checked (h : ReplayInputs w) : (cpuCore w).Constraints :=
+/-- Every original CPU constraint is retained by its physical native table projection. -/
+theorem ReplayInputs.core_checked (h : ReplayInputs w) : (cpuCore w).Constraints :=
   HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ h.checked)))
 
@@ -24,7 +25,7 @@ theorem native_timeline_events (h : ReplayInputs w) (c : GroundingCarrier (cpuBo
   rw [same] at encoding
   apply ExecutionCarrier.timeline_eq_events c source.clock encoding.1
   intro event member
-  have duration := (LocalCore.executionRows_advancing_of_orderingChannels (cpuCore w) (core_checked h) h.cpu member).2
+  have duration := (LocalCore.executionRows_advancing_of_orderingChannels (cpuCore w) h.core_checked h.cpu member).2
   rw [event.edge_setData (cpuCore w).data (cpuBoundary w).data,ExecutionRow.edge_eq_facts] at duration
   exact duration
 
@@ -56,7 +57,7 @@ theorem native_syscall_contract (h : ReplayInputs w) (row : SyscallInstrsChip.In
     (currency : ∀ mp ∈ (syscallRowFacts row).memPulls, MemoryMsg.isU64 mp.1 ∧ MemoryMsg.ClkBound mp.1) :
     SyscallInstrsChip.Spec row ∧ SyscallInstrsChip.PulledFacts row := by
   let core := cpuCore w
-  have checked := core_checked h
+  have checked := h.core_checked
   have programBalance : core.BalancedChannel programChannel.toRaw :=
     Eq.mpr (congrArg BalancedInteractions (core_program_ledger (supervisor (observed w)))) h.program
   have program := LocalCore.program_guarantees_of_balance image source core checked programBalance

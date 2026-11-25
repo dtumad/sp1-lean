@@ -81,7 +81,8 @@ theorem GroundingCarrier.instruction_step_at (valid : image.Valid)
     intro mp mem
     apply grounded.2 mp
     exact List.mem_append_left _ mem
-  exact carrier.instruction_step_effect valid constraints balanced member grounded.1 currency prefixReplay time
+  exact carrier.instruction_step_effect valid (carrier.source_running constraints balanced member)
+    (source_instruction_inputs valid witness constraints balanced member) grounded.1 currency prefixReplay time
 
 /-- The registered chip effect at an actual replayed instruction occurrence. All incoming
 truth and operand currency are supplied by the same installed grounding proof. -/

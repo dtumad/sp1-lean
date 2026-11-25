@@ -133,7 +133,10 @@ theorem GroundingCarrier.ground (valid : image.Valid)
   apply carrier.ground_of_steps valid constraints balanced _ (carrier.trajectory_zero valid)
   intro event member
   cases event with
-  | instruction row => exact carrier.instruction_engineFacts valid constraints balanced member
+  | instruction row =>
+    exact carrier.instruction_engineFacts valid (carrier.source_running constraints balanced member) member
+      (source_instruction_inputs valid witness constraints balanced member)
+      (source_wordsAt_nil_of_not_read witness constraints balanced _ member (fun _ impossible => by cases impossible))
   | syscall row => exact carrier.syscall_engineFacts valid constraints balanced member
   | halt row => exact carrier.halt_engineFacts valid constraints balanced member
 
