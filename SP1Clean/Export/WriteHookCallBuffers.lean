@@ -137,7 +137,7 @@ def ReturnedBatchAt (w : EnsembleWitness (native image source target)) (store : 
     ∃ call ∈ (allocationInputs (observed w)).1, call.ticket = d.ticket d.flags ∧ ∃ reply rows,
       (WriteStreams.fromEndpoints source.host target.host).hooks[Address.toNat d.previous.replies]? = some reply ∧
       Walk.IsWalk (fun n : Step F => (n.before,n.after)) call.first call.last rows ∧
-      rows.length = reply.hints.length ∧ ∀ i : Fin rows.length, let n := rows[i.val]
+      rows.length = reply.hints.length ∧ (∀ n ∈ rows, n ∈ (allocationInputs (observed w)).2) ∧ ∀ i : Fin rows.length, let n := rows[i.val]
         n.direct = 0 ∧ n.reply = d.previous.replies ∧ Address.toNat n.index = rows.length-(i.val+1) ∧
         ∃ bytes, reply.hints[rows.length-(i.val+1)]? = some bytes ∧
           node? store (Address.toNat n.node.node.pointer) = some ⟨bytes,Address.toNat n.node.node.tail⟩
@@ -155,7 +155,7 @@ theorem native_hook_batch (w : EnsembleWitness (native image source target)) (ok
   have notDirect : d.flags.direct = 0 := add_right_cancel (show d.flags.direct + 1 = 0+1 by simpa only [zero_add] using gate)
   obtain ⟨call,mc,ticket,rows,walk,size,phys⟩ := native_dispatch_batch w ok fit raw d md
   have count := hook_count ticket hook notDirect
-  refine ⟨call,mc,ticket,reply,rows,found,walk,(size.trans (congrArg Address.toNat count)).trans number.symm,?_⟩
+  refine ⟨call,mc,ticket,reply,rows,found,walk,(size.trans (congrArg Address.toNat count)).trans number.symm,phys,?_⟩
   intro i
   let r := rows[i.val]
   have mem := phys r (List.getElem_mem i.isLt)
