@@ -78,30 +78,46 @@ private theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w
   exact LocalCore.events_le_program_weight (cpuCore w) (native_replay_inputs w ok fit raw).coreChecked
     (ledger ▸ bounded) (ledger ▸ full)
 
-/-- Every accepting public witness yields a complete normally retiring execution that
-also obeys the independently advertised event ceiling, including ceilings above the field. -/
-theorem withEventCounter_soundness {header : SP1PublicIO F} {heights : List ℕ}
-    (accepted : (withEventCounter ctx).Statement .logUp header heights) :
-    ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events := by
+/-- The exact WRITE dispatcher sum projected from this particular 119-table witness. -/
+def eventWitnessReadBytes (w : EnsembleWitness (withEventCounter ctx)) : ℕ :=
+  physicalReadBytes (projectObserver (declarationsOf (ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w)))
+
+/-- The supplied table assignment determines a complete endpoint execution, its bounded
+event count and its exact cumulative read work, without a field-width assumption on the sum. -/
+theorem eventWitness_soundness (w : EnsembleWitness (withEventCounter ctx)) (checked : w.Constraints)
+    (fitAll : w.InteractionsFit .logUp) (funded : w.Balanced .logUp) :
+    ∃ events, ExecutionFacts ctx w.publicInput events ∧ events.length ≤ ctx.limits.events ∧
+      executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes =
+        eventWitnessReadBytes w := by
+  have accepted : (withEventCounter ctx).Statement .logUp w.publicInput w.heights :=
+    ⟨(w.interactionsFit_iff .logUp).mpr fitAll,w,rfl,rfl,checked,funded⟩
   obtain ⟨oldHeight,previous⟩ := endpoint_of_event_statement ctx accepted
-  obtain ⟨_,declared,resources⟩ := (statement_iff ctx header oldHeight).mp previous
-  obtain ⟨size,w,publicAt,rfl,checked,funded⟩ := accepted
+  obtain ⟨_,declared,resources⟩ := (statement_iff ctx w.publicInput oldHeight).mp previous
   let prior := ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w
   let dec := declarationsOf prior
   have ok : dec.Constraints := ProgramCounterInstallation.project_constraints _ _ _ w (endpoint_lookup_free ctx) checked
   have fit : dec.InteractionsFit .logUp := (CommitmentBoundary.checker ctx.commitments).project_fit
     ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_fit
-      (ProgramCounterInstallation.project_fit _ _ _ w ((w.interactionsFit_iff .logUp).mp size)))
+      (ProgramCounterInstallation.project_fit _ _ _ w fitAll))
   have raw : dec.Balanced .logUp := (CommitmentBoundary.checker ctx.commitments).project_balance
     ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_balance
       (ProgramCounterInstallation.project_balance _ _ _ w funded))
-  obtain ⟨c,facts⟩ := soundness_of_declarations dec publicAt ok fit raw declared resources
+  obtain ⟨c,facts,reads⟩ := soundness_of_declarations dec rfl ok fit raw declared resources
   have tape := carrier_fetch_bound (projectObserver dec) ((declarationLayout ctx).constraints dec
     (observer_lookup_free ctx) ok) (projectObserver_fit dec fit) (projectObserver_open dec raw) c
   have ledger := Table.interactionsWith_eq_of_rows _ _ program (program_rows prior) (by
     rw [LocalCore.programTable_component,(programSlot ctx).table_component prior])
   rw [ledger] at tape
-  exact ⟨c.events,facts,tape.trans (ProgramCounterInstallation.project_program_budget _ _ _ w checked funded)⟩
+  exact ⟨c.events,facts,tape.trans (ProgramCounterInstallation.project_program_budget _ _ _ w checked funded),reads⟩
+
+/-- Raw acceptance supplies the counted execution independently of the physical heights
+and the size of the advertised event ceiling. -/
+theorem withEventCounter_soundness {header : SP1PublicIO F} {heights : List ℕ}
+    (accepted : (withEventCounter ctx).Statement .logUp header heights) :
+    ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events := by
+  obtain ⟨size,w,rfl,rfl,ok,raw⟩ := accepted
+  obtain ⟨events,facts,count,_⟩ := eventWitness_soundness w ok ((w.interactionsFit_iff .logUp).mp size) raw
+  exact ⟨events,facts,count⟩
 
 /-- On this exact counted execution, the remaining release obligations are cumulative
 host work and peak live occupancy. Event count and elapsed time have already been measured. -/
