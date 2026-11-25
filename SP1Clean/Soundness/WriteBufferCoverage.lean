@@ -28,21 +28,18 @@ def wordInput (env : Environment (ZMod p)) : WordRow (ZMod p) := valueFromOffset
 /-- Decode the physical span at its own witness environment. -/
 def spanInput (env : Environment (ZMod p)) : SpanRow (ZMod p) := valueFromOffset SpanRow 0 env
 
-/-- Raw word constraints and the installed Byte provider give the active row's contract. -/
-theorem wordInput_valid (env : Environment (ZMod p)) (checked : wordComponent.operations.ConstraintsHold env)
-    (bytes : wordComponent.operations.ChannelGuarantees Channels.byteChannel.toRaw env) :
+/-- The guarded word row proves its cursor and aligned-read contract from local constraints. -/
+theorem wordInput_valid (env : Environment (ZMod p)) (checked : wordComponent.operations.ConstraintsHold env) :
     IsBool (wordInput env).2 ∧ ((wordInput env).2 = 1 → (wordInput env).1.Valid) := by
   have assumed : wordComponent.CircuitAssumptions env := fun _ => trivial
   apply (Component.weakSoundness assumed checked ?_).1
   rw [Operations.guarantees_iff _ _ _ (wordComponent.inChannelsOrGuarantees env)]
   intro selected member
-  have classified : selected = Channels.byteChannel.toRaw ∨ selected = WriteProbe.readChannel.toRaw ∨ selected = channel.toRaw := by
-    change selected ∈ [Channels.byteChannel.toRaw, channel.toRaw, WriteProbe.readChannel.toRaw] at member
-    simpa [or_assoc, or_left_comm, or_comm] using member
-  rcases classified with rfl | rfl | rfl
-  · exact bytes
-  · exact Operations.channelGuarantees_of_trivial _ (by simp [WriteProbe.readChannel, Channel.toRaw]) _ _
+  change selected ∈ [channel.toRaw, WriteProbe.readChannel.toRaw] at member
+  rcases List.mem_cons.mp member with rfl | member
   · exact Operations.channelGuarantees_of_trivial _ (by simp [channel, Channel.toRaw]) _ _
+  obtain rfl := List.mem_singleton.mp member
+  exact Operations.channelGuarantees_of_trivial _ (by simp [WriteProbe.readChannel, Channel.toRaw]) _ _
 
 /-- Raw span constraints and the installed Byte provider give the active row's contract. -/
 theorem spanInput_valid (env : Environment (ZMod p)) (checked : spanComponent.operations.ConstraintsHold env)

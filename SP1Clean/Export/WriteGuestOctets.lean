@@ -32,9 +32,8 @@ theorem native_guest_octets (w : EnsembleWitness (assembly image source target f
   have buf := guarded_table_facts (I := WriteBuffer.Step) (t := b.table seen) (P := WriteBuffer.Step.Valid) (by
     intro row m
     have c := b.table_constraints seen checked row m
-    have v := byte _ (b.table_mem seen) row m
-    rw [b.table_component seen] at c v
-    exact WriteBuffer.wordInput_valid _ c v)
+    rw [b.table_component seen] at c
+    exact WriteBuffer.wordInput_valid _ c)
   have dec := guarded_table_facts (I := WordRow) (t := d.table seen) (P := WordRow.Valid) (by
     intro row m
     have c := d.table_constraints seen checked row m
