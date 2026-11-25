@@ -64,6 +64,8 @@ import SP1Clean.Soundness.SparseResourceAccounting
 import SP1Clean.Export.NativeReadCharges
 import SP1Clean.Export.NativeReadCapacity
 import SP1Clean.Export.NativeReadBudget
+import SP1Clean.Export.CumulativeInstallation
+import SP1Clean.Export.NativeCumulativeShard
 import SP1Clean.Export.NativeBankEndpoint
 import SP1Clean.Export.NativeControlGrounding
 import SP1Clean.Export.NativeCpuGrounding
@@ -118,6 +120,7 @@ import SP1Clean.Soundness.AllocationWalks
 import SP1Clean.Proofs.Completeness.WriteAllocationSix
 import SP1Clean.Proofs.Completeness.WriteSlicePlans
 import SP1Clean.Proofs.Completeness.WriteStreamTerminal
+import SP1Clean.Proofs.Completeness.CumulativeTables
 import SP1Clean.Proofs.Completeness.WriteBlockCapacity
 import SP1Clean.Export.WriteObservationProjection
 import SP1Clean.Export.WriteObservationBuild
