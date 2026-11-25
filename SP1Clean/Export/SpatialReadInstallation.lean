@@ -51,6 +51,16 @@ theorem packet_registered {c : Component F} (listed : c ∈ packetComponents) : 
   rw [← packet_component_window ctx] at listed
   exact List.mem_of_mem_drop (List.mem_of_mem_take listed)
 
+/-- The five original packet roles also occur on the endpoint layout before the gap
+publishers are introduced. -/
+theorem packet_in_native {c : Component F} (listed : c ∈ packetComponents) : c ∈ (NativeShard.assembly ctx).tables := by
+  rw [← packet_component_window ctx,gap_drop ctx 98 (by decide)] at listed
+  exact List.mem_of_mem_drop (List.mem_of_mem_take listed)
+
+theorem original_packet_window (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
+    ((w.tables.drop 98).take 5).map Table.component = packetComponents := by
+  rw [List.map_take,List.map_drop,w.tables_map_component,packet_component_window]
+
 private theorem parts {α : Type*} (ts : List α) :
     ts.take 98 ++ ((ts.drop 98).take 5 ++ ts.drop 103) = ts := by
   have step := List.take_append_drop 5 (ts.drop 98)
@@ -93,6 +103,16 @@ theorem install_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block e
   change actual.verifierInteractionsWith ch ++ actual.tables.flatMap (·.interactionsWith ch) = _
   rw [verifier]
   simp only [actual,install,EnsembleWitness.ofTables_tables,withDerivedData_interactionsWith,updated,List.flatMap_append]
+
+/-- Replacing the five packet roles preserves the complete earlier ledger whenever
+those five arrays have the same channel traffic before and after replacement. -/
+theorem retain_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix)
+    (ch : RawChannel F) (same : ((w.tables.drop 98).take 5).flatMap (·.interactionsWith ch) = block.flatMap (·.interactionsWith ch)) :
+    (install ctx w block extraRows registered suffix).interactionsWith ch = w.interactionsWith ch ++ extraRows.flatMap (·.interactionsWith ch) := by
+  have original := congrArg (List.flatMap (fun t : Table F => t.interactionsWith ch)) (parts w.tables)
+  rw [List.flatMap_append,List.flatMap_append,same] at original
+  rw [install_ledger,original,← List.append_assoc]
+  rfl
 
 /-- Every earlier publisher and the fixed ROM keep their exact canonical arrays. -/
 theorem install_original (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix)

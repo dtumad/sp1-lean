@@ -1,5 +1,6 @@
 import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadbackLedger
+import SP1Clean.Export.SpatialOpeningRows
 import SP1Clean.Export.WriteSplitPacketTables
 import SP1Clean.Export.WriteQuietCapacity
 
@@ -42,7 +43,8 @@ private theorem generated :
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     let keys := registerRequests (!batch.isEmpty)
     let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
-    ∃ b : Block, b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) := by
+    ∃ b : Block, b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
+      b.FromOpenings ctx events mixed packets data hint := by
   intro run batch keys original
   let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
   let touched := QuietWordIntervals.touchedCells stream
@@ -98,7 +100,7 @@ private theorem generated :
     change (WriteBuffer.wordTable _ data hw).table.length = _
     rw [WriteBuffer.wordTable_length]
     exact congrArg ht wordCount
-  refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩⟩
+  refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩,⟨ho,rfl⟩⟩
   · rw [pointLen]; exact readback
   · rw [pointLen,openingLen,probeLen,show rows.length = opens.length from List.length_map ..]; exact versions
   · rw [probeLen,packetLen,wordLen]; exact reads
@@ -172,13 +174,15 @@ theorem compiled :
           EventLedger ctx events w ∧ (∀ k : Protocol, CheckedLedger (w.interactionsWith k.channel) (b.siteCount k)) ∧
           let src := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
           CheckedLedger (w.interactionsWith src.channel.toRaw) (src.height + b.opening.length) ∧
-          CheckedLedger (w.interactionsWith readbackChannel.toRaw) (b.point.length + (records original).length) := by
+          CheckedLedger (w.interactionsWith readbackChannel.toRaw) (b.point.length + (records original).length) ∧
+          b.FromOpenings ctx events mixed packets data hint ∧ CheckedLedger (w.interactionsWith OrderedMemoryGap.channel.toRaw)
+            (gapSites ctx events mixed packets data hint) := by
   intro run
   obtain ⟨rows,route,packets,collect,front,_,entries,_,_,_,_,alloc,_,_,cap,_,plan,_,_,_,_,_,_,_,prepared,_⟩ :=
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
   refine ⟨rows,route,packets,collect,?_⟩
   intro keys original
-  obtain ⟨b,cert⟩ := generated (ctx := ctx) execution preset route collect data hint
+  obtain ⟨b,cert,openingOrigin⟩ := generated (ctx := ctx) execution preset route collect data hint
   let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
   let initial := fundedWitness (ctx := ctx) execution native route data hint packets prepared
   let ordered := OrderedGaps.withSnapshots ctx run.1 route data hint packets initial
@@ -187,10 +191,14 @@ theorem compiled :
   have actual := OrderedGaps.source_arrays (ctx := ctx) execution native route data hint packets prepared
   refine ⟨full,b,?_,place ordered b original _ cert actual,cert,
     event_ledger execution preset route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles,
-    whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert,whole_readback ordered b cert actual⟩
+    whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert,whole_readback ordered b cert actual,openingOrigin,?_⟩
   · have orderedHeader := OrderedGaps.withSnapshots_publicInput ctx run.1 route data hint packets initial
     have spatialHeader := install_header ctx ordered b.previous b.added cert.previous_roles cert.added_roles
     have fullHeader := ProgramCounterInstallation.compile_publicInput (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     exact fullHeader.trans (spatialHeader.trans (orderedHeader.trans (fundedWitness_rows (ctx := ctx) execution native route data hint packets prepared).1))
+
+  · have paid := source_gap_funded ctx events rows packets data hint run.1 route collect initial b openingOrigin
+    have placed := whole_gap ctx ordered b cert
+    exact Eq.mpr (congrArg (fun xs => CheckedLedger xs (gapSites ctx events rows packets data hint)) placed) paid
 
 end SP1Clean.Export.NativeShard.SpatialReads
