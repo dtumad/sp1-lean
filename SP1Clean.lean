@@ -240,6 +240,12 @@ import SP1Clean.Proofs.Completeness.WriteFinalSourceBounds
 import SP1Clean.Proofs.Completeness.WriteSparseFinalizers
 import SP1Clean.Proofs.Completeness.WriteSparseInitializers
 import SP1Clean.Proofs.Completeness.WriteSparseMemory
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapFunding
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapSources
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapTables
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapBalance
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
+import SP1Clean.Proofs.Completeness.OrderedMemoryGapExecution
 import SP1Clean.Proofs.Completeness.WriteSparseOrder
 import SP1Clean.Proofs.Completeness.WriteAccessIntervals
 import SP1Clean.Proofs.Completeness.WriteOrdinaryTables
@@ -600,6 +606,9 @@ import SP1Clean.Soundness.MemoryFrontier
 import SP1Clean.Soundness.MixedRowTransport
 import SP1Clean.Soundness.OrderedBoundaryEnsemble
 import SP1Clean.Soundness.OrderedMemoryEnsemble
+import SP1Clean.Soundness.OrderedMemoryGapProviders
+import SP1Clean.Soundness.OrderedMemoryGapLedger
+import SP1Clean.Soundness.OrderedMemoryGaps
 import SP1Clean.Soundness.ProtectedLocalCore
 import SP1Clean.Soundness.ProtectedLocalCorePermissions
 import SP1Clean.Soundness.ProtectedLocalCoreProjection
