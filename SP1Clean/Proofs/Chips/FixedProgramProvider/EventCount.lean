@@ -46,6 +46,15 @@ def component [Fact (2 ^ 17 < p)] (name : String) (image : ProgramImage) : Compo
   Assumptions := (Preprocessed.component image).Assumptions
   circuit_assumptions_of_assumptions := (Preprocessed.component image).circuit_assumptions_of_assumptions
 
+/-- The ROM contributes on exactly its original Program channel and the counter. -/
+theorem channels (name : String) (image : ProgramImage) : (circuit (p := p) name image).channels =
+    [Channels.programChannel.toRaw,WeightedCounter.channel (ZMod p) name] := by
+  change _ ++ ((Preprocessed.circuit image).channelsWithRequirements ++ _) = _
+  rw [Preprocessed.circuit_requirements]
+  change (Preprocessed.circuit image).channelsWithGuarantees ++ _ = _
+  rw [Preprocessed.circuit_guarantees,List.nil_append]
+  rfl
+
 open Classical in
 private theorem row_ledger (name : String) (image : ProgramImage)
     (input : Var Preprocessed.Input (ZMod p)) (offset : ℕ) (selected : RawChannel (ZMod p)) :
