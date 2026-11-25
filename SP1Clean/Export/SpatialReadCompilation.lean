@@ -1,7 +1,9 @@
+import SP1Clean.Export.CumulativeCompilation
 import SP1Clean.Export.SpatialCompilerHeights
 import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadbackLedger
 import SP1Clean.Export.SpatialOpeningRows
+import SP1Clean.Export.WriteProbeCapacity
 import SP1Clean.Export.WriteSplitPacketTables
 import SP1Clean.Export.WriteQuietCapacity
 
@@ -212,6 +214,29 @@ theorem compiled :
     rw [← sameEntries] at samePackets
     rw [wordHeight,samePackets]
     exact observation_decoder_height data front registered alloc cap realized _ _ _
+
+include execution preset data hint in
+/-- The cumulative witness built from the same release run pays the actual joint Byte
+cost of its three RAM tables and two aligned-word tables at the canonical header. -/
+theorem compiled_shared_byte_reservation :
+    ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = ctx.header ∧
+      ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)).sum ≤
+        444596224 + WriteObservationAssembly.alignedWordByteWidth * 2^28 := by
+  obtain ⟨mixed,route,packets,seen,base,_,header,_,_,_,_,_,_,_,_,heights⟩ := compiled (ctx := ctx) execution preset data hint
+  let slot := dispatchSlot ctx
+  let next := CumulativeInstallation.compile (withEventCounter ctx) slot base ctx.limits.readBytes
+  have retain {i n : ℕ} (old : base.heights[i]? = some n) : next.heights[i]? = some n := by
+    rw [show next.heights = _ from CumulativeInstallation.compile_heights ..,
+      List.getElem?_append_left (List.getElem?_eq_some_iff.mp old).1,old]
+  have ram := OrderedGaps.touched_height execution.1.1 preset route
+  obtain ⟨observed,found,_,_,_,_,words,_⟩ := InstalledAssembly.fixedProviderPreset_write_probe_bound ctx execution.1.1 preset
+  cases Option.some.inj (seen.symm.trans found)
+  have padded : WitnessGeneration.demandHeight (WriteObservations.wordProbes packets) ≤ 2^28 :=
+    WitnessGeneration.demandHeight_le_pow (by omega)
+  refine ⟨next,header,?_⟩
+  rw [shared_byte_cost ctx next ⟨retain heights.initializer,retain heights.finalizer,retain heights.target,
+    retain heights.buffer,retain heights.decoder⟩]
+  exact Nat.add_le_add (by omega) (Nat.mul_le_mul_left _ padded)
 
 include execution preset routed collected data hint in
 /-- At the heights produced from this mixed route and genuine WRITE packet tape,

@@ -82,6 +82,16 @@ theorem generated_byte_readers {source target : ExecutionSnapshot} (suffix : Lis
 /-- Widths in physical observer order. Each width is charged on every padded row. -/
 def observerByteWidths : List Nat := [0,0,0,10,3,0,4,0,4,0,0,0,0,0,0,0,3,0,0]
 
+/-- Combined per-word Byte occurrences of the buffer cursor and the little-endian
+decoder in the installed observer inventory. Both use the same padded word height. -/
+def alignedWordByteWidth : ℕ := observerByteWidths[4] + observerByteWidths[6]
+
+/-- Only three physical heights vary among the observer's Byte clients. Each slot
+uses the width certified against its installed circuit by `observer_byte_widths`. -/
+def observerByteCost (calls words nodes : ℕ) : ℕ :=
+  (observerByteWidths[3] + observerByteWidths[8]) * calls +
+    alignedWordByteWidth * words + observerByteWidths[16] * nodes
+
 private def byteSites (c : Component F) : Nat :=
   c.operations.interactions.countP (·.channel.name == (byteChannel (p := SP1Prime)).name)
 

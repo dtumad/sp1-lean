@@ -34,6 +34,20 @@ private theorem byte_count_at {ens : Ensemble F SP1PublicIO} (w : EnsembleWitnes
   rw [List.getElem?_map,placed,Option.map_some,Option.some.injEq] at size
   rw [placed,Option.map_some,Table.interactionsWith_length,size,cost]
 
+/-- The padded touched-cell demand fits the ordered RAM tables at the installed preset. -/
+theorem touched_height {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+    (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed) :
+    WitnessGeneration.demandHeight
+      (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events mixed)).card ≤ 2^22 := by
+  have work := MixedMemoryHistory.touched_cells_le (run.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)) routed
+  have cpu : events.length ≤ 2^21 := run.work.1.trans preset.1
+  have writes : executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .writeBytes ≤ 2^24 :=
+    (run.2.2.1 .writeBytes).trans preset.2.2.2.1
+  apply WitnessGeneration.demandHeight_le_pow
+  omega
+
 /-- At the fixed-provider preset the three actual Byte ledgers cost exactly 106 sites
 per padded distinct touched cell. Together they use at most 444,596,224 occurrences. -/
 theorem ram_byte_reservation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -49,12 +63,7 @@ theorem ram_byte_reservation {ctx : InstalledAssembly.Context} {events : List Ex
     ht ≤ 2^22 ∧ cost 1 = some (ht * 53) ∧ cost 4 = some (ht * 9) ∧ cost 95 = some (ht * 44) ∧
       ht * 53 + ht * 9 + ht * 44 ≤ 444596224 := by
   intro native trace ht w cost
-  have work := MixedMemoryHistory.touched_cells_le native routed
-  change (QuietWordIntervals.touchedCells trace).card ≤ _ at work
-  have cpu : events.length ≤ 2^21 := run.work.1.trans preset.1
-  have writes : executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .writeBytes ≤ 2^24 :=
-    (run.2.2.1 .writeBytes).trans preset.2.2.2.1
-  have bounded : ht ≤ 2^22 := WitnessGeneration.demandHeight_le_pow (by omega)
+  have bounded : ht ≤ 2^22 := touched_height run preset routed
   let s := ctx.source.sail.memorySnapshot
   let last := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   obtain ⟨first,final,target⟩ := WriteSparseByteCapacity.ram_widths ctx.image ctx.source ctx.target last
