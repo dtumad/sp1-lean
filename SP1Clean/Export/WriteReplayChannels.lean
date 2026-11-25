@@ -41,7 +41,9 @@ private theorem host_assertion (w : EnsembleWitness (assembly image source targe
   change BalancedInteractions (old.interactionsWith ch) at paid
   exact Eq.mpr (congrArg BalancedInteractions (host.trans (fm.trans obs))) paid
 
-private theorem old_balance (w : EnsembleWitness (assembly image source target final))
+/-- Raw native balance restricts exactly to the registered original supervisor channels
+whose ledgers contain no newly installed source or verifier occurrences. -/
+theorem supervisor_balance_of_silence (w : EnsembleWitness (assembly image source target final))
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (ch : RawChannel F)
     (reg : ch ∈ registry (supervisor (observed w))) (original : ch ≠ WriteProbe.readbackChannel.toRaw)
     (verifier : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.closeChannel (p := SP1Prime)).name])
@@ -60,7 +62,7 @@ private theorem replay_core_balances (w : EnsembleWitness (assembly image source
   simp only [SnapshotMemoryEnsemble.membershipChannels,List.mem_cons,List.not_mem_nil,or_false] at member
   rcases member with rfl|rfl|rfl|rfl|rfl|rfl
   all_goals
-    apply old_balance w fit paid _ (core_registered _ (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]))
+    apply supervisor_balance_of_silence w fit paid _ (core_registered _ (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]))
     all_goals try unfold MemorySnapshot.registerTable
     · exact fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq)
     · exact of_decide_eq_true rfl
@@ -73,7 +75,7 @@ private theorem replay_hint_cursor (w : EnsembleWitness (assembly image source t
     apply host_registered (supervisor (observed w))
     apply List.mem_append_left
     simp [HostLocalCore.baseEnsemble,HostLocalCore.registry]
-  apply old_balance w fit paid _ old
+  apply supervisor_balance_of_silence w fit paid _ old
   · exact fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq)
   · exact of_decide_eq_true rfl
   · exact of_decide_eq_true rfl
@@ -98,7 +100,7 @@ theorem native_cpu_ordering (w : EnsembleWitness (assembly image source target f
   · have core : stateChannel.toRaw ∈ (LocalCore.baseEnsemble (p := SP1Prime) image source).channels := by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]
     change BalancedInteractions (host.interactionsWith stateChannel.toRaw)
     rw [host_core_ledger old _ core]
-    exact old_balance w fit raw _ (core_registered old core) (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1State") eq))
+    exact supervisor_balance_of_silence w fit raw _ (core_registered old core) (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1State") eq))
       (of_decide_eq_true rfl) (of_decide_eq_true rfl)
 
 /-- The complete set of observed channel facts used by the eight-handler CPU and Memory
