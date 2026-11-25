@@ -20,26 +20,23 @@ def effectSink : WriteRoute → Nat
 
 private def observedOctets (clock word : Nat) (w : BitVec 64) : Octets (ZMod p) :=
   let row := WordRow.populate ⟨Address.ofNat (8*word),Address.ofNat clock,bitVecToWord w⟩
-  row.octets (256 : ZMod p)⁻¹
+  row.octets
 
 private theorem observed_lane (clock word : Nat) (w : BitVec 64) (lane : Fin 8) :
     (observedOctets (p := p) clock word w).bytes[lane] = ((Soundness.wordBytes w)[lane].toNat : ZMod p) := by
   let read : WriteProbe.Read (ZMod p) := ⟨Address.ofNat (8*word),Address.ofNat clock,bitVecToWord w⟩
   let row := WordRow.populate read
-  have valid : row.Valid := by
-    apply WordRow.valid_of_decomp
-    have small := isU64_bitVecToWord (p := p) w
-    exact (U16toU8OperationSafe.spec_populate (small 0) (small 1) (small 2) (small 3) 1) rfl
+  have valid : row.Valid := WordRow.valid_of_bounded _ (isU64_bitVecToWord w)
   obtain ⟨bound,value⟩ := valid lane
   have exactByte := congrArg BitVec.toNat value
-  change (row.octets _).bytes[lane].val % 256 = _ at exactByte
+  change row.octets.bytes[lane].val % 256 = _ at exactByte
   rw [Nat.mod_eq_of_lt bound] at exactByte
   have decode : row.read.value.toBitVec64 = w := toBitVec64_bitVecToWord _
   rw [decode] at exactByte
   apply ZMod.val_injective p
   have hp : 2^17 < p := Fact.out
   rw [ZMod.val_natCast_of_lt (by have := (Soundness.wordBytes w)[lane].isLt; omega)]
-  change (row.octets _).bytes[lane].val = _
+  change row.octets.bytes[lane].val = _
   rw [exactByte]
   fin_cases lane <;> rfl
 
@@ -61,7 +58,7 @@ omit [Fact (2^17 < p)] in
 theorem packetGroups_octets (clk : Nat) (fd address length : BitVec 64) (sink : ZMod p) (owner : fields 3 (ZMod p))
     (buffer : List (BitVec 64)) (start : Nat) (destination : Bytes) :
     (packetGroups clk address.toNat length.toNat sink owner buffer start destination).map (·.octets) =
-      (effectRows (p := p) clk fd address length buffer).2.map (WordRow.octets (256 : ZMod p)⁻¹) := by
+      (effectRows (p := p) clk fd address length buffer).2.map WordRow.octets := by
   simp only [packetGroups,effectRows,List.map_map]
   rfl
 
@@ -121,7 +118,7 @@ theorem groups_of_admissibleExecution {limits : ResourceLimits} {image : Program
       route.Effect current.host bytes next.host ∧
       ∀ owner : fields 3 (ZMod p), let groups := packetGroups current.clock call.arg2.toNat length.toNat (effectSink route : ZMod p) owner buffer 0 bytes
         groups.length = wordCount call.arg2.toNat length.toNat ∧
-        groups.map (·.octets) = (effectRows (p := p) current.clock call.arg1 call.arg2 length buffer).2.map (WordRow.octets (256 : ZMod p)⁻¹) ∧
+        groups.map (·.octets) = (effectRows (p := p) current.clock call.arg1 call.arg2 length buffer).2.map WordRow.octets ∧
         ∀ r ∈ groups, r.Valid ∧ r.HonestCoordinates := by
   obtain ⟨current,next,frontier,length,buffer,pre,post,_,read,count,_,_,_,_,ran,_⟩ :=
     WriteObservations.of_admissibleExecution run present write

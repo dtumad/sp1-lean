@@ -63,6 +63,7 @@ public import ToClean.Air.EnsembleCheck
 public import ToClean.Air.DemandHeightInterval
 public import ToClean.Air.DemandPadding
 public import ToClean.Air.GuardedDemandTable
+public import ToClean.Air.GuardedOutput
 public import ToClean.Air.GuardedLedger
 public import ToClean.Circuit.StaticTable
 public import ToClean.Air.TableBuild

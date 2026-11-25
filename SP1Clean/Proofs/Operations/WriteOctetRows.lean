@@ -23,35 +23,44 @@ theorem decoder_word_at (env : Environment F) :
   change (((wordMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   have raw : ((wordMain input.1).operations (size I)).interactionsWith WriteBuffer.wordChannel.toRaw =
       [(WriteBuffer.wordChannel.pulled input.1.read).toRaw] := by
-    rw [word_interactions _ _ _ (by simp [WriteBuffer.wordChannel,Channels.byteChannel,circuit_norm])]
+    rw [Operations.interactionsWith,word_ledger]
     simp [WriteBuffer.wordChannel,octetsChannel,circuit_norm]
   have proj (i : Var I F) : eval env i.1.read = (eval env i).1.read := by simp only [I,circuit_norm]
   rw [Operations.interactionValuesWith,raw]
   simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.pulledValue,Channel.pulledIfValue,mul_one,
     Guarded.eval_activity,proj,input,eval_varFromOffset_valueFromOffset]
 
-/-- A guarded decoder publishes all eight lanes at the original key and clock. -/
+/-- The literal event uses the physical bit cells even when its multiplicity is zero. -/
+def physicalOctets (env : Environment F) : Octets F :=
+  let r := valueFromOffset (ProvablePair WordRow field) 0 env
+  ⟨r.1.read.key,r.1.read.clock,(wordComponent (p := SP1Prime)).rowOutput env⟩
+
+/-- The two signed occurrences see the same input and exactly the eight evaluated output lanes. -/
 theorem decoder_octets_at (env : Environment F) :
     let r := valueFromOffset (ProvablePair WordRow field) 0 env
     (wordComponent (p := SP1Prime)).operations.interactionValuesWith octetsChannel.toRaw env =
-      [octetsChannel.pushedIfValue r.2 (r.1.octets (256 : F)⁻¹)] := by
+      [octetsChannel.pushedIfValue r.2 (physicalOctets env)] := by
   let I := ProvablePair WordRow field
   let input := varFromOffset I (F := F) 0
+  let bytes := WordOctets.circuit.output input.1.read.value (size I)
+  let out : Var Octets F := ⟨input.1.read.key,input.1.read.clock,bytes⟩
   rw [Operations.interactionValuesWith,Component.interactionsWith_eq]
-  change ((Guarded.main wordCircuit wordGuardSupported input).operations (size I)).interactionValuesWith _ env =
-    [octetsChannel.pushedIfValue (valueFromOffset I 0 env).2 ((valueFromOffset I 0 env).1.octets (256 : F)⁻¹)]
+  change ((Guarded.main wordCircuit wordGuardSupported input).operations (size I)).interactionValuesWith _ env = _
   rw [Guarded.main_interactionValuesWith]
   change (((wordMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
-  have raw : ((wordMain input.1).operations (size I)).interactionsWith octetsChannel.toRaw =
-      [(octetsChannel.pushed (input.1.octets (.const (256 : F)⁻¹))).toRaw] := by
-    rw [word_interactions _ _ _ (by simp [octetsChannel,Channels.byteChannel,circuit_norm])]
-    simp [WriteBuffer.wordChannel,octetsChannel,circuit_norm]
-  have proj (i : Var I F) : eval env (i.1.octets (.const (256 : F)⁻¹)) = (eval env i).1.octets (256 : F)⁻¹ := by
-    rcases i with ⟨⟨⟨_,_,_⟩,_⟩,_⟩
-    simp only [I,WordRow.octets,U16toU8OperationSafe.bytes,circuit_norm]
+  have raw : ((wordMain input.1).operations (size I)).interactionsWith octetsChannel.toRaw = [(octetsChannel.pushed out).toRaw] := by
+    rw [Operations.interactionsWith,word_ledger]
+    simp [WriteBuffer.wordChannel,octetsChannel,circuit_norm,out,bytes]
+  have output : (wordComponent (p := SP1Prime)).rowOutput env = eval env bytes := rfl
+  have decodedInput : eval env input = valueFromOffset I 0 env := eval_varFromOffset_valueFromOffset I 0 env
+  have proj : eval env out = physicalOctets env := by
+    unfold physicalOctets
+    rw [output,← decodedInput]
+    simp only [out,I,circuit_norm]
   rw [Operations.interactionValuesWith,raw]
   simp only [List.map_cons,List.map_nil,Channel.eval_pushed,Channel.pushedValue,Channel.pushedIfValue,mul_one,
     Guarded.eval_activity,proj,input,eval_varFromOffset_valueFromOffset]
+  rfl
 
 /-- A physical placement consumes the complete word including unused lanes. -/
 theorem group_octets_at (env : Environment F) :
@@ -74,23 +83,23 @@ theorem group_octets_at (env : Environment F) :
   simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.pulledValue,Channel.pulledIfValue,mul_one,
     Guarded.eval_activity,proj,input,eval_varFromOffset_valueFromOffset]
 
-/-- Every enabled physical decoder extracts the eight bytes of its full read word. -/
-theorem decoder_valid_at (env : Environment F) (checked : (wordComponent (p := SP1Prime)).operations.ConstraintsHold env)
-    (bytes : wordComponent.operations.ChannelGuarantees Channels.byteChannel.toRaw env) :
+/-- Raw constraints alone authenticate the actual bit output whenever the decoder is enabled. -/
+theorem decoder_valid_at (env : Environment F) (checked : (wordComponent (p := SP1Prime)).operations.ConstraintsHold env) :
     let r := valueFromOffset (ProvablePair WordRow field) 0 env
-    IsBool r.2 ∧ (r.2 = 1 → r.1.Valid) := by
-  let I := ProvablePair WordRow field
-  let input := varFromOffset I (F := F) 0
-  let g := Guarded.circuit (wordCircuit (p := SP1Prime)) wordGuardSupported
-  have valid : IsBool (eval env input).2 ∧ ((eval env input).2 = 1 → (eval env input).1.Valid) := by
-    apply (g.original_full_soundness (size I) env input (fun _ => trivial) ((Component.constraintsHold_iff _).mp checked) ?_).1
-    rw [Operations.guarantees_iff _ _ _ (g.in_channels_or_guarantees_full input _ env)]
-    intro ch member
-    have known : ch = WriteBuffer.wordChannel.toRaw ∨ ch = Channels.byteChannel.toRaw := by
-      simpa [g,wordCircuit,wordElaborated,U16toU8OperationSafe.circuit,circuit_norm,or_comm] using member
-    rcases known with rfl | rfl
-    · exact Operations.channelGuarantees_of_trivial _ (by simp [WriteBuffer.wordChannel,Channel.toRaw]) _ _
-    · exact (Component.channelGuarantees_iff _ _).mp bytes
-  simpa only [input,eval_varFromOffset_valueFromOffset,I] using valid
+    IsBool r.2 ∧ (r.2 = 1 → r.1.Valid ∧ physicalOctets env = r.1.octets) := by
+  let c := wordComponent (p := SP1Prime)
+  have guarantees : c.operations.FullGuarantees env := by
+    rw [Component.guarantees_iff,Component.rowOperations,Operations.guarantees_iff _ _ _ (c.circuit.in_channels_or_guarantees_full _ _ env)]
+    intro ch mem
+    have known : ch = WriteBuffer.wordChannel.toRaw := by
+      change ch ∈ [WriteBuffer.wordChannel.toRaw] at mem
+      exact List.mem_singleton.mp mem
+    subst ch
+    exact Operations.channelGuarantees_of_trivial _ (by simp [WriteBuffer.wordChannel,Channel.toRaw]) _ _
+  have result := (c.weakSoundness (fun _ => trivial) checked guarantees).1
+  let r := valueFromOffset (ProvablePair WordRow field) 0 env
+  change IsBool r.2 ∧ (r.2 = 1 → r.1.read.value.isU64 ∧ c.rowOutput env = WordOctets.decode r.1.read.value) at result
+  refine ⟨result.1,fun on => ⟨WordRow.valid_of_bounded _ ((result.2 on).1),?_⟩⟩
+  exact congrArg (fun bs => (⟨r.1.read.key,r.1.read.clock,bs⟩ : Octets F)) (result.2 on).2
 
 end SP1Clean.WriteEffects

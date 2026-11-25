@@ -20,7 +20,7 @@ def payload (rows : List (Octets (ZMod p))) (address length : Nat) : Bytes :=
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem word_bytes (r : WordRow (ZMod p)) (valid : r.Valid) :
-    ((r.octets (256 : ZMod p)⁻¹).bytes.map fun b => BitVec.ofNat 8 b.val) = wordBytes r.read.value.toBitVec64 := by
+    (r.octets.bytes.map fun b => BitVec.ofNat 8 b.val) = wordBytes r.read.value.toBitVec64 := by
   apply Vector.ext
   intro i hi
   have nth := (valid ⟨i, hi⟩).2
@@ -30,10 +30,10 @@ private theorem word_bytes (r : WordRow (ZMod p)) (valid : r.Valid) :
 omit [Fact (2 ^ 17 < p)] in
 /-- Word order is preserved and every active word contributes all its checked lanes before trimming. -/
 theorem payload_eq (rows : List (WordRow (ZMod p))) (address length : Nat) (checked : ∀ r ∈ rows, r.Valid) :
-    payload (rows.map (WordRow.octets (256 : ZMod p)⁻¹)) address length =
+    payload (rows.map WordRow.octets) address length =
       WriteObservations.payload (rows.map fun r => r.read.value.toBitVec64) address length := by
   have packed :
-      (rows.map (WordRow.octets (256 : ZMod p)⁻¹)).flatMap (fun r => (r.bytes.map fun b => BitVec.ofNat 8 b.val).toList) =
+      (rows.map WordRow.octets).flatMap (fun r => (r.bytes.map fun b => BitVec.ofNat 8 b.val).toList) =
       (rows.map fun r => r.read.value.toBitVec64).flatMap (fun w => (wordBytes w).toList) := by
     induction rows with
     | nil => rfl
@@ -53,8 +53,7 @@ def effectRows (clock : Nat) (fd address length : BitVec 64) (words : List (BitV
 
 private theorem pop_valid (read : WriteProbe.Read (ZMod p)) (bound : read.value.isU64) :
     (WordRow.populate read).Valid := by
-  apply WordRow.valid_of_decomp
-  exact (U16toU8OperationSafe.spec_populate (bound 0) (bound 1) (bound 2) (bound 3) 1) rfl
+  exact WordRow.valid_of_bounded _ bound
 
 private theorem effectRows_honest (clock : Nat) (fd addr len : BitVec 64) (words : List (BitVec 64)) :
     let prepared := effectRows (p := p) clock fd addr len words
@@ -79,7 +78,7 @@ theorem of_admissibleExecution {limits : ResourceLimits} {image : ProgramImage}
       mixedAccessPrefix policy image.program source.realize events (cut+1) = some (next, syscallFrontier frontier current.clock call) ∧
       WriteObservations.read? current.sail call = some (length, words) ∧
       let rows := effectRows (p := p) current.clock call.arg1 call.arg2 length words
-      let bytes := payload (rows.2.map (WordRow.octets (256 : ZMod p)⁻¹)) call.arg2.toNat length.toNat
+      let bytes := payload (rows.2.map WordRow.octets) call.arg2.toNat length.toNat
       rows.1.Valid ∧ (∀ r ∈ rows.2, r.Valid) ∧
       (WriteRoute.ofDescriptor call.arg1).Effect current.host bytes next.host ∧
       WriteStreams.fromEndpoints current.host next.host = WriteStreams.ofEvent (WriteRoute.ofDescriptor call.arg1) current.host bytes := by

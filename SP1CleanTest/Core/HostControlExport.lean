@@ -24,30 +24,26 @@ namespace SP1CleanTest.Core.HostControlExport
 
 open Circuit Air.Flat SP1Clean ComponentExport
 
-private def exportCircuit {Input : TypeMap} [ProvableType Input]
-    (circuit : GeneralFormalCircuit Fp Input unit) : Except String String :=
-  exportRust circuit
-
 private def commitName (deferred : Bool) (slot : Fin 8) : String :=
   s!"host_{if deferred then "deferred" else "commit"}_{slot.val}"
 
 /-- Installed host components and the VERIFY no-effect receiver. -/
 def rustExports : List (String × Except String String) :=
-  [("write_packet.rs", exportCircuit WritePacket.component.circuit),
-   ("write_route.rs", exportCircuit WriteEffects.requestComponent.circuit),
-   ("write_octets.rs", exportCircuit WriteEffects.wordComponent.circuit),
-   ("host_halt.rs", exportCircuit HostHaltChip.circuit),
-   ("host_enter.rs", exportCircuit (HostNoopChip.circuit .enter)),
-   ("host_verify.rs", exportCircuit (HostNoopChip.circuit .verify)),
-   ("host_enter_or_verify.rs", exportCircuit HostNoopChip.choiceCircuit)] ++
+  [("write_packet.rs", exportRust WritePacket.component.circuit),
+   ("write_route.rs", exportRust WriteEffects.requestComponent.circuit),
+   ("write_octets.rs", exportRust WriteEffects.wordComponent.circuit),
+   ("host_halt.rs", exportRust HostHaltChip.circuit),
+   ("host_enter.rs", exportRust (HostNoopChip.circuit .enter)),
+   ("host_verify.rs", exportRust (HostNoopChip.circuit .verify)),
+   ("host_enter_or_verify.rs", exportRust HostNoopChip.choiceCircuit)] ++
   [false, true].flatMap (fun deferred =>
     (List.finRange 8).map fun slot =>
-      (s!"{commitName deferred slot}.rs", exportCircuit (HostCommitChip.circuit deferred slot))) ++
-  [("host_commit_terminal.rs", exportCircuit (HostCommitBoundary.terminal false)),
-   ("host_deferred_terminal.rs", exportCircuit (HostCommitBoundary.terminal true)),
-   ("host_hint_length_empty.rs", exportCircuit (HostHintLengthChip.guardedCircuit true)),
-   ("host_hint_length.rs", exportCircuit (HostHintLengthChip.guardedCircuit false)),
-   ("host_hint_read.rs", exportCircuit HostHintReadChip.guardedCircuit)]
+      (s!"{commitName deferred slot}.rs", exportRust (HostCommitChip.circuit deferred slot))) ++
+  [("host_commit_terminal.rs", exportRust (HostCommitBoundary.terminal false)),
+   ("host_deferred_terminal.rs", exportRust (HostCommitBoundary.terminal true)),
+   ("host_hint_length_empty.rs", exportRust (HostHintLengthChip.guardedCircuit true)),
+   ("host_hint_length.rs", exportRust (HostHintLengthChip.guardedCircuit false)),
+   ("host_hint_read.rs", exportRust HostHintReadChip.guardedCircuit)]
 
 private def word (value : ℕ) : Word Fp := Soundness.Target.bitVecToWord (BitVec.ofNat 64 value)
 

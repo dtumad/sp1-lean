@@ -124,7 +124,7 @@ theorem native_destination_groups {image : ProgramImage} {source target : Execut
         (Address.ofNat (destinationOwner route earlier cursor.1)) buffer (destinationOffset route earlier) dest
       (∀ key, destinationKey route earlier.hooks.length = some key → key.contents full = some dest) ∧
       groups.length = buffer.length ∧ groups.map (·.octets) =
-        (effectRows (p := SP1Prime) current.clock call.arg1 call.arg2 length buffer).2.map (WordRow.octets (256 : ZMod SP1Prime)⁻¹) ∧
+        (effectRows (p := SP1Prime) current.clock call.arg1 call.arg2 length buffer).2.map WordRow.octets ∧
       (∀ row ∈ groups, row.Valid ∧ row.HonestCoordinates) ∧
       ∀ key, destinationKey route earlier.hooks.length = some key → ∀ row ∈ groups, ∀ right : Bool,
         (if right then row.rightGate else row.leftGate) = 1 → (blockTable (p := SP1Prime) full).Contains (row.block right) := by
