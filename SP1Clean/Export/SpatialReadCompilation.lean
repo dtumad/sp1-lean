@@ -1,5 +1,6 @@
 import SP1Clean.Export.CumulativeCompilation
 import SP1Clean.Export.SpatialCompilerHeights
+import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadbackLedger
 import SP1Clean.Export.SpatialOpeningRows
@@ -204,10 +205,27 @@ theorem compiled_shared_byte_reservation (base : EnsembleWitness (withEventCount
     retain heights.buffer,retain heights.decoder⟩]
   exact Nat.add_le_add (by omega) (Nat.mul_le_mul_left _ padded)
 
-/-- A release statement execution alone constructs the physical point/quiet packet block
-on a single 121-table event-counted witness at the canonical public header. Its two
-funding sources and all five read protocols satisfy their complete local ledgers. Its
-123-table resource extension preserves them and meets the joint physical reservation. -/
+/-- The RAM, aligned WRITE words and HINT_READ transfers are paid on the very same
+cumulative witness. The eight physical slots include both continuing and final transfers. -/
+theorem CumulativeByteReservation.with_hint_reads {base : EnsembleWitness (withEventCounter ctx)}
+    (reservation : CumulativeByteReservation base)
+    (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {data : ProverData F}
+    (rows : HintReadRows (ctx := ctx) (events := events) (base.tables.map Table.table)
+      (run.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)) data) :
+    let w := accountReads base
+    let ch := (Channels.byteChannel (p := SP1Prime)).toRaw
+    ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith ch).length)).sum +
+      ((hintReadTables w).flatMap (·.interactionsWith ch)).length ≤
+        496500736 + WriteObservationAssembly.alignedWordByteWidth * 2^28 := by
+  have hints := (rows.cumulative.byte_reservation run preset).2
+  have both := Nat.add_le_add reservation.cost hints
+  exact both.trans_eq (by omega)
+
+/-- The release execution constructs one event-counted witness at the canonical header
+with all packet ledgers and the original HINT_READ handler and transfer arrays. Its resource
+extension preserves the ledgers and pays the generated RAM, aligned words and HINT_READ
+tables at their real padded heights. -/
 theorem compiled :
     let run := release (ctx := ctx) execution preset
     ∃ (mixed : List MixedCompiledRow)
@@ -223,6 +241,7 @@ theorem compiled :
           CheckedLedger (w.interactionsWith readbackChannel.toRaw) (b.point.length + (records original).length) ∧
           b.FromOpenings ctx events mixed packets data hint ∧ CheckedLedger (w.interactionsWith OrderedMemoryGap.channel.toRaw)
             (gapSites ctx events mixed packets data hint) ∧
+          HintReadRows (ctx := ctx) (events := events) (w.tables.map Table.table) run.1 data ∧
           SharedByteHeights w.heights
             (WitnessGeneration.demandHeight (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events mixed)).card)
             (WitnessGeneration.demandHeight (WriteObservations.wordProbes packets)) ∧ CumulativeByteReservation w := by
@@ -240,7 +259,8 @@ theorem compiled :
   have actual := OrderedGaps.source_arrays (ctx := ctx) execution native route data hint packets prepared
   refine ⟨full,b,?_,place ordered b original _ cert actual,cert,
     event_ledger execution preset route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles,
-    whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert,whole_readback ordered b cert actual,openingOrigin,?_,?_⟩
+    whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert,whole_readback ordered b cert actual,openingOrigin,?_,
+    compiled_hint_read_rows (ctx := ctx) execution native route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles,?_⟩
   · have orderedHeader := OrderedGaps.withSnapshots_publicInput ctx run.1 route data hint packets initial
     have spatialHeader := install_header ctx ordered b.previous b.added cert.previous_roles cert.added_roles
     have fullHeader := ProgramCounterInstallation.compile_publicInput (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events

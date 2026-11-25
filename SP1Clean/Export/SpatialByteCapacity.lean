@@ -18,7 +18,8 @@ private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 variable (ctx : InstalledAssembly.Context)
 
-private theorem retains (i : ℕ) (inside : i < 120) (rom : i ≠ 6) (dispatcher : i ≠ 106) :
+/-- Both counter decorations preserve every other installed spatial component at its original index. -/
+theorem resource_component_at (i : ℕ) (inside : i < 120) (rom : i ≠ 6) (dispatcher : i ≠ 106) :
     (withCumulativeResources ctx).tables[i]? = (assembly ctx).tables[i]? := by
   change (((withEventCounter ctx).tables.set 106 _ ++ [_,_])[i]?) = _
   rw [List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; omega),List.getElem?_set_ne dispatcher.symm]
@@ -64,13 +65,13 @@ theorem shared_byte_widths :
   have octet := congrArg (fun xs : List ℕ => xs[6]?) widths
   dsimp only [ws]
   simp only [List.getElem?_map] at word octet ⊢
-  rw [retains ctx 1 (by decide) (by decide) (by decide),first,Option.map_some,init,
-      retains ctx 4 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),
-      fourth,Option.map_some,fin,retains ctx 95 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),
+  rw [resource_component_at ctx 1 (by decide) (by decide) (by decide),first,Option.map_some,init,
+      resource_component_at ctx 4 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),
+      fourth,Option.map_some,fin,resource_component_at ctx 95 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),
       show (NativeShard.assembly ctx).tables[95]? = some (MixedTargetMemory.checkComponent ctx.target.sail.memorySnapshot true)
         from SnapshotClients.registered ctx .check true,Option.map_some,check,
-      retains ctx 102 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),observer_at ctx 4 (by decide),
-      retains ctx 104 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),observer_at ctx 6 (by decide)]
+      resource_component_at ctx 102 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),observer_at ctx 4 (by decide),
+      resource_component_at ctx 104 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),observer_at ctx 6 (by decide)]
   exact ⟨rfl,rfl,rfl,word,octet⟩
 
 /-- The physical heights of the three RAM clients and the two aligned-word clients. -/

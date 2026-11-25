@@ -1,0 +1,79 @@
+import SP1Clean.Export.SpatialByteCapacity
+import SP1Clean.Export.CumulativeCompilation
+
+/-! # Original supervisor tables on the spatial resource witness
+
+After both counter installations, an original row array at a retained index still evaluates
+the same complete ledger on every channel preserved by the WRITE readback decoration.
+-/
+
+namespace SP1Clean.Export.NativeShard.SpatialReads
+open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
+private abbrev F := ZMod SP1Prime
+variable (ctx : InstalledAssembly.Context)
+
+private abbrev finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+
+/-- Read an original supervisor position on the final 123-table witness. -/
+def originalTable (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) : Table F :=
+  w.tables[i.val]'(by rw [← w.same_length,withCumulativeResources_count]; omega)
+
+attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
+  withEventCounter withCumulativeResources WriteSourceRegistry.base WriteSourceRegistry.withSources
+
+private theorem original_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) (rom : i.val ≠ 6) :
+    (withCumulativeResources ctx).tables[i.val]? =
+      (withSources ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? := by
+  let src := withSources ctx.image ctx.source ctx.target (finish ctx)
+  have count : src.tables.length = 98 :=
+    (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)).length.symm.trans (base_length ..)
+  rw [resource_component_at ctx i.val (by omega) rom (by omega),retained_at ctx afterBoundary (by omega),original_components]
+  change ((src.tables ++ _) ++ _)[i.val]? = src.tables[i.val]?
+  rw [List.getElem?_append_left (by rw [List.length_append]; omega),List.getElem?_append_left (by omega)]
+
+private theorem same_operations {a b : Ensemble F SP1PublicIO} {keep : RawChannel F → Prop} (same : Ensemble.SameRows keep a b)
+    {i : ℕ} {old new : Component F} (source : a.tables[i]? = some old) (dest : b.tables[i]? = some new)
+    (ch : RawChannel F) (retained : keep ch) : new.operations.interactionsWith ch = old.operations.interactionsWith ch := by
+  have bound := (List.getElem?_eq_some_iff.mp source).1
+  have oldEq := Option.some.inj ((List.getElem?_eq_getElem bound).symm.trans source)
+  have newEq := Option.some.inj ((List.getElem?_eq_getElem (same.length ▸ bound)).symm.trans dest)
+  rw [← oldEq,← newEq]
+  exact ((same.slot ⟨i,bound⟩).interactions ch retained).symm
+
+/-- A retained original array evaluates its original signed ledger in the final data store.
+Readback publication is the sole additional channel on the original source rows. -/
+theorem original_table_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98)
+    (afterBoundary : 3 ≤ i.val) (rom : i.val ≠ 6) (generated : Table F)
+    (registered : (base ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? = some generated.component)
+    (cells : (w.tables.map Table.table)[i.val]? = some generated.table)
+    (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
+    (originalTable ctx w i).interactionsWith ch = generated.interactionsWith ch := by
+  have size : i.val < w.tables.length := by rw [← w.same_length,withCumulativeResources_count]; omega
+  have found : w.tables[i.val]? = some (originalTable ctx w i) := List.getElem?_eq_getElem size
+  have who : (withCumulativeResources ctx).tables[i.val]? = some (originalTable ctx w i).component := by
+    rw [← w.tables_map_component,List.getElem?_map,found,Option.map_some]
+  rw [List.getElem?_map,found,Option.map_some] at cells
+  apply Table.interactionsWith_eq_of_rows _ _ _ (Option.some.inj cells)
+  apply same_operations (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)) registered _ ch keep
+  exact (original_component_at ctx i afterBoundary rom).symm.trans who
+
+/-- All original cells before the packet window survive replacement and event counting. -/
+theorem event_original_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block added : List (Table F))
+    (roles extra) (i : Fin 98) :
+    let spatial := install ctx w block added roles extra
+    let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
+    (full.tables.map Table.table)[i.val]? = (w.tables.map Table.table)[i.val]? := by
+  intro spatial full
+  have size : (spatial.tables.map Table.table).length = 120 := (List.length_map ..).trans (spatial.same_length.symm.trans (table_count ctx))
+  rw [show full.tables.map Table.table = _ from ProgramCounterInstallation.compile_arrays ..,
+    List.getElem?_append_left (by omega),install_original ctx w block added roles extra i.val i.isLt]
+
+/-- Cumulative accounting preserves all original arrays of its event-counted input. -/
+theorem cumulative_original_cells (w : EnsembleWitness (withEventCounter ctx)) (i : Fin 98) :
+    let full := CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) w ctx.limits.readBytes
+    (full.tables.map Table.table)[i.val]? = (w.tables.map Table.table)[i.val]? := by
+  intro full
+  have size : (w.tables.map Table.table).length = 121 := (List.length_map ..).trans (w.same_length.symm.trans (withEventCounter_count ctx))
+  rw [show full.tables.map Table.table = _ from CumulativeInstallation.compile_arrays ..,List.getElem?_append_left (by omega)]
+
+end SP1Clean.Export.NativeShard.SpatialReads
