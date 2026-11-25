@@ -102,14 +102,19 @@ theorem install_windows (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block 
   · rw [← List.map_drop,List.drop_left']
     simp only [updated,List.length_append,List.length_drop,frontSize,five,size]
 
+/-- Every component between the widened boundary prefix and the appended opening block
+keeps its typed position in the spatial registry. -/
+theorem retained_at {i : ℕ} (later : 3 ≤ i) (inside : i < 118) :
+    (assembly ctx).tables[i]? = (NativeShard.assembly ctx).tables[i]? := by
+  have after := congrArg (fun cs : List (Component F) => cs[0]?) (gap_drop ctx i later)
+  simp only [List.getElem?_drop,Nat.add_zero] at after
+  rw [(appended ctx).tables,List.getElem?_append_left (by rwa [OrderedGaps.table_count]),after]
+
 /-- The verifier-fixed program ROM remains in slot six beside the installed spatial block. -/
 def programSlot : TableSlot (assembly ctx).tables (FixedProgramProvider.Preprocessed.component ctx.image) := by
-  have old : (NativeShard.assembly ctx).tables[6]? = some (FixedProgramProvider.Preprocessed.component ctx.image) :=
-    (NativeShard.programSlot ctx).component_eq ▸ List.getElem?_eq_getElem (NativeShard.programSlot ctx).index.isLt
-  have after := congrArg (fun cs : List (Component F) => cs[0]?) (gap_drop ctx 6 (by decide))
-  simp only [List.getElem?_drop,Nat.add_zero] at after
   apply TableSlot.ofGetElem? (i := 6)
-  rw [(appended ctx).tables,List.getElem?_append_left (by rw [OrderedGaps.table_count]; decide),after,old]
+  rw [retained_at ctx (by decide) (by decide)]
+  exact (NativeShard.programSlot ctx).component_eq ▸ List.getElem?_eq_getElem (NativeShard.programSlot ctx).index.isLt
 
 /-- The full spatial and event-counted public registry. -/
 def withEventCounter : Ensemble F SP1PublicIO :=
