@@ -1,3 +1,4 @@
+import SP1Clean.Export.SpatialCompilerHeights
 import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadbackLedger
 import SP1Clean.Export.SpatialOpeningRows
@@ -44,7 +45,7 @@ private theorem generated :
     let keys := registerRequests (!batch.isEmpty)
     let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
     ∃ b : Block, b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
-      b.FromOpenings ctx events mixed packets data hint := by
+      b.FromOpenings ctx events mixed packets data hint ∧ b.words.length = WitnessGeneration.demandHeight (WriteObservations.wordProbes packets) := by
   intro run batch keys original
   let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
   let touched := QuietWordIntervals.touchedCells stream
@@ -100,7 +101,7 @@ private theorem generated :
     change (WriteBuffer.wordTable _ data hw).table.length = _
     rw [WriteBuffer.wordTable_length]
     exact congrArg ht wordCount
-  refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩,⟨ho,rfl⟩⟩
+  refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩,⟨ho,rfl⟩,wordLen⟩
   · rw [pointLen]; exact readback
   · rw [pointLen,openingLen,probeLen,show rows.length = opens.length from List.length_map ..]; exact versions
   · rw [probeLen,packetLen,wordLen]; exact reads
@@ -176,13 +177,16 @@ theorem compiled :
           CheckedLedger (w.interactionsWith src.channel.toRaw) (src.height + b.opening.length) ∧
           CheckedLedger (w.interactionsWith readbackChannel.toRaw) (b.point.length + (records original).length) ∧
           b.FromOpenings ctx events mixed packets data hint ∧ CheckedLedger (w.interactionsWith OrderedMemoryGap.channel.toRaw)
-            (gapSites ctx events mixed packets data hint) := by
+            (gapSites ctx events mixed packets data hint) ∧
+          SharedByteHeights w.heights
+            (WitnessGeneration.demandHeight (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events mixed)).card)
+            (WitnessGeneration.demandHeight (WriteObservations.wordProbes packets)) := by
   intro run
-  obtain ⟨rows,route,packets,collect,front,_,entries,_,_,_,_,alloc,_,_,cap,_,plan,_,_,_,_,_,_,_,prepared,_⟩ :=
+  obtain ⟨rows,route,packets,collect,front,registered,entries,emitted,_,_,_,alloc,_,_,cap,realized,plan,_,_,_,_,_,_,_,prepared,_⟩ :=
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
   refine ⟨rows,route,packets,collect,?_⟩
   intro keys original
-  obtain ⟨b,cert,openingOrigin⟩ := generated (ctx := ctx) execution preset route collect data hint
+  obtain ⟨b,cert,openingOrigin,wordHeight⟩ := generated (ctx := ctx) execution preset route collect data hint
   let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
   let initial := fundedWitness (ctx := ctx) execution native route data hint packets prepared
   let ordered := OrderedGaps.withSnapshots ctx run.1 route data hint packets initial
@@ -191,7 +195,7 @@ theorem compiled :
   have actual := OrderedGaps.source_arrays (ctx := ctx) execution native route data hint packets prepared
   refine ⟨full,b,?_,place ordered b original _ cert actual,cert,
     event_ledger execution preset route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles,
-    whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert,whole_readback ordered b cert actual,openingOrigin,?_⟩
+    whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert,whole_readback ordered b cert actual,openingOrigin,?_,?_⟩
   · have orderedHeader := OrderedGaps.withSnapshots_publicInput ctx run.1 route data hint packets initial
     have spatialHeader := install_header ctx ordered b.previous b.added cert.previous_roles cert.added_roles
     have fullHeader := ProgramCounterInstallation.compile_publicInput (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
@@ -200,5 +204,38 @@ theorem compiled :
   · have paid := source_gap_funded ctx events rows packets data hint run.1 route collect initial b openingOrigin
     have placed := whole_gap ctx ordered b cert
     exact Eq.mpr (congrArg (fun xs => CheckedLedger xs (gapSites ctx events rows packets data hint)) placed) paid
+  · apply compiled_byte_heights (ctx := ctx) execution data native route hint packets prepared b cert.previous_roles cert.added_roles wordHeight
+    let readers := (HintQueueReaders.freshDemand run.1).readers
+    obtain ⟨other,built,_,seen,_⟩ := WriteEffects.Witness.native_inputs run.1 readers
+    have sameEntries := Option.some.inj (emitted.symm.trans built)
+    have samePackets := Option.some.inj (collect.symm.trans seen)
+    rw [← sameEntries] at samePackets
+    rw [wordHeight,samePackets]
+    exact observation_decoder_height data front registered alloc cap realized _ _ _
+
+include execution preset routed collected data hint in
+/-- At the heights produced from this mixed route and genuine WRITE packet tape,
+neither of the last two resource heights nor the choice of header can recover Byte capacity. -/
+theorem no_statement_at_compiler_heights
+    (largeRam : 2^21 < (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events mixed)).card)
+    (largeReads : 2^27 < WriteObservations.wordProbes packets) :
+    ∃ w : EnsembleWitness (withEventCounter ctx), w.publicInput = ctx.header ∧
+      SharedByteHeights w.heights
+        (WitnessGeneration.demandHeight (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events mixed)).card)
+        (WitnessGeneration.demandHeight (WriteObservations.wordProbes packets)) ∧
+      ∀ (addition terminal : ℕ) (header : SP1PublicIO F),
+        ¬ (withCumulativeResources ctx).Statement .logUp header (w.heights ++ [addition,terminal]) := by
+  obtain ⟨actual,route,observed,seen,w,b,header,_,_,_,_,_,_,_,_,heights⟩ := compiled (ctx := ctx) execution preset data hint
+  have sameRows := Option.some.inj (route.symm.trans routed)
+  have samePackets := Option.some.inj (seen.symm.trans collected)
+  subst actual
+  subst observed
+  refine ⟨w,header,heights,?_⟩
+  intro addition terminal publicInput
+  apply no_statement_at_shared_byte_heights ctx _ largeRam largeReads
+  have retain {i n : ℕ} (placed : w.heights[i]? = some n) :
+      (w.heights ++ [addition,terminal])[i]? = some n := by
+    rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp placed).1,placed]
+  exact ⟨retain heights.initializer,retain heights.finalizer,retain heights.target,retain heights.buffer,retain heights.decoder⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads

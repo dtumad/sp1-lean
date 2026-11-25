@@ -54,6 +54,8 @@ import SP1Clean.Export.OrderedRamCapacity
 import SP1Clean.Export.OrderedSnapshotSources
 import SP1Clean.Export.SpatialReadRegistry
 import SP1Clean.Export.SpatialReadInstallation
+import SP1Clean.Export.SpatialByteCapacity
+import SP1Clean.Export.SpatialCompilerHeights
 import SP1Clean.Export.SpatialCumulativeResources
 import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadBlock
