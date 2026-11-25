@@ -69,4 +69,25 @@ theorem gapTables_balanced (s : MemorySnapshot) (rows : List (Terminal (ZMod p))
     balanceOf_append,reads,count,openingEdges,add_assoc] at total ⊢
   exact total
 
+/-- Exact physical cost on this channel. The three demand heights are respectively
+for registers, RAM and quiet openings; the sole terminal contributes one more occurrence. -/
+def gapCost {F : Type} (rows : List (Terminal F)) (openings : ℕ) : ℕ :=
+  WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == false)).length +
+    WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == true)).length + 1 +
+    WitnessGeneration.demandHeight openings
+
+/-- The physical occurrence bound uses exact scheduled heights and counts every padding row. -/
+theorem gapTables_cost (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (fits) (openings : List (QuietOpening.Inputs (ZMod p))) (height) :
+    (((gapTables s rows data fits openings).flatMap (·.interactionsWith (ch p).toRaw)) ++
+      (QuietOpening.table s.memory openings data height).interactionsWith (ch p).toRaw).length =
+      gapCost rows openings.length := by
+  have initial (ram : Bool) :
+      ((fundedInitial s ram rows data (fits ram) (openingEdges openings)).interactionsWith (ch p).toRaw).length =
+        WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length := by
+    rw [fundedInitial,fundedTable_ledger,List.length_map,initialTable_length]
+  simp only [gapTables,List.flatMap_cons,List.flatMap_nil,List.append_nil,List.length_append,
+    initial,fundedTerminal_ledger,List.length_cons,List.length_nil,QuietOpening.table_gaps,
+    List.length_map,WitnessGeneration.guardedRows_length,gapCost,Nat.add_assoc,Nat.zero_add]
+
 end SP1Clean.WriteProbe.SparseBoundary
