@@ -119,7 +119,9 @@ limits, all five read protocols have exact physical counts, signed balance, fiel
 matching active occurrences. The 121-table spatial installation retains all 31
 original publisher arrays, places the five existing read roles at slots 98–102, and
 adds the opening and its fixed word source at 118 and 119. The event counter occupies
-slot 120. The constructor checks all seven read tables and their six local protocols.
+slot 120. Its complete event ledger contains one site per padded ROM row and one
+terminal debit for the routed tape. The constructor also checks all seven read tables
+and their six local protocols.
 The remaining whole-shard obligations include the joint Byte capacity and funding
 each registered channel on the same physical witness.
 [Six-table compiler](../SP1Clean/Export/WriteSplitPacketTables.lean) · [Physical installation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Gap funding](../SP1Clean/Export/OrderedMemoryGapFunding.lean)
