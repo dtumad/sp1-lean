@@ -4,7 +4,7 @@ SP1 v6.10.0 reads the byte count from x12. It rounds the buffer address down to 
 
 The execution tracer records the ECALL's x11, x10 and x5 accesses. Its syscall dispatcher returns `Ok(None)` for WRITE. The released SyscallInstrs row has no x12 or buffer-word transition for WRITE. A compiler can recover the values of x12 and the covered RAM cells from the complete incoming Sail state and the genuine execution prefix. The native read-only observer recovers those same values from the authenticated incoming snapshot and preceding rows of the physical Memory history. [Released ECALL records](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/tracing.rs#L905-L931) · [Released syscall dispatch](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/vm/syscall.rs#L403-L413)
 
-The native `HostCallChip` publishes the incoming clock, raw syscall code, x10, x11 and returned x5. Its complete Memory ledger equals that of the released instruction for every physical row, including padding. `HostRamReadChip` advances the predecessor timestamp of every traced RAM read. The installed six- and seven-call profiles exclude WRITE. Installing released WRITE requires connecting these read-only operands to an active WRITE handler while retaining the released Memory history.
+The native `HostCallChip` publishes the incoming clock, raw syscall code, x10, x11 and returned x5. Its complete Memory ledger equals that of the released instruction for every physical row, including padding. `HostRamReadChip` advances the predecessor timestamp of every traced RAM read. The eight-handler native verifier ties the read-only operands to the active WRITE and its host effect while preserving that Memory history. [Native execution theorem](../SP1Clean/Export/NativeShardSoundness.lean)
 
 The local host boundary stores raw stdout/stderr bytes before the released formatter's UTF-8 conversion and line-oriented output. Public-value bytes append to the public output, and descriptor 14 prepends the buffer to the hint queue. Seven builtin hook descriptors consume the next declared reply only when its low-u32 descriptor and input bytes match. The returned hints precede the existing queue in the declared order. Matching a transcript authenticates that request and response association. Proving that the released builtin computes those response bytes requires formalizing each hook or explicitly binding an external result. The semantic construction uses this existing transcript boundary. [Released descriptor dispatch](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/minimal/write.rs#L209-L242) · [Descriptor values](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/primitives/src/consts.rs#L95-L144)
 
@@ -12,7 +12,7 @@ The `WriteObservations.of_admissibleExecution` theorem constructs the released r
 
 At a physical cut, `wordAt` starts with the supplied snapshot and scans only preceding active rows in State-channel order. It takes the value of a push at the architectural effect slot for the queried key. When no such push exists, the row’s grounded read-backs and frame proof preserve the held value. The proof uses the original messages of active guest events, including HINT_READ RAM effects. All padding occurrences and weights stay in the canonical ledger. Multiple probes can use the same preceding write, including at the same cut. [Physical prefix proof](../SP1Clean/Soundness/WriteObservationHistory.lean)
 
-The native `checkWriteInputs` procedure compares the proposed code, descriptor, and address with x5, x10, and x11. It compares the four proposed x12 limbs and every aligned word with the same prefix. `makePacket?` computes the length and word limbs from that history. `installed_cuts` derives the predecessor state for each cut of the currently supported host assembly from its constraints and balanced channels. State-channel ordering is proof-derived. The packet procedure runs on supplied ordered rows. Installing WRITE in the eight-call AIR still requires wiring the read-only observations to an active ECALL, constraining the descriptor effects and hook boundary, and discharging the extended row and ledger proofs. [Packet checker and constructor](../SP1Clean/Proofs/Completeness/WriteObservationPacket.lean) · [Installed-prefix theorem](../SP1Clean/Proofs/Completeness/WriteObservationCuts.lean)
+The native `checkWriteInputs` procedure compares the proposed code, descriptor, and address with x5, x10, and x11. It compares the four proposed x12 limbs and every aligned word with the same prefix. `makePacket?` computes the length and word limbs from that history. `installed_cuts` derives the predecessor state for each cut of the currently supported host assembly from its constraints and balanced channels. State-channel ordering is proof-derived. The packet procedure runs on supplied ordered rows. The eight-handler verifier uses the active ECALL, the dispatcher and the realized host transcript to recover the complete step. [Packet checker and constructor](../SP1Clean/Proofs/Completeness/WriteObservationPacket.lean) · [Installed-prefix theorem](../SP1Clean/Proofs/Completeness/WriteObservationCuts.lean)
 
 ## Committed public values and complete host effects
 
@@ -49,9 +49,7 @@ At SP1's finer Memory-record times an access supplies its pulled word from the p
 up to its own push. The last pushed word survives after that time. The existing per-location
 balance proof supplies these record handoffs even for aliased touch slots. A native AIR provider
 can use the consecutive version boundaries for a private lookup keyed by location and time.
-It still has to authenticate complete boundary coverage, including the absence of prior effects
-for a source-only location, register the observer alongside the physical producers, and
-constrain the host effects of the selected packet.
+For an untouched word, the spatial compiler authenticates a fixed snapshot interval and an edge between consecutive original Memory keys. Their intersection supplies every matching probe at its real CPU cut.
 [Typed Memory record intervals](../SP1Clean/Proofs/Completeness/MemoryVersionHistory.lean)
 
 ## Native probe table
@@ -97,8 +95,7 @@ When this total fits the prime field, raw receipt balance and the supplier’s p
 trace each positive version to a specific original source. All original guest Memory multiplicities and padding are preserved. At canonical
 ordinary-block data, mixed execution constructs each protected ordinary table with one to
 three predecessor occurrences on every physical row. ECALL contributes three and each
-HINT_READ word contributes one. The observer installs each publisher at its original physical position. Projecting an accepted native
-witness back to the supervisor still requires recovering its State and Memory histories alongside the eighth host receiver.
+HINT_READ word contributes one. The observer retains each publisher at its original physical position. Its eight-handler soundness proof recovers the State and Memory histories on the same accepted witness.
 [Source inventory](../SP1Clean/Soundness/WriteAccessInventory.lean) · [Mixed ordinary construction](../SP1Clean/Proofs/Completeness/WriteOrdinaryTables.lean) · [Mixed refresh construction](../SP1Clean/Export/WriteRefreshTables.lean)
 
 ## Read-only probe demand
@@ -113,6 +110,19 @@ At `fixedProviderPreset`, `C ≤ 63,550` and `W ≤ 266,449,516`. Together at mo
 266,513,066 x12 and RAM probes fit a power-of-two height of `2^28` for the native table's
 one row per probe. Each physical row contributes one occurrence to each of its two private
 channels, including zero-weight padding. [Semantic packet accounting](../SP1Clean/Proofs/Completeness/WriteProbeDemand.lean) · [Preset bound](../SP1Clean/Export/WriteProbeCapacity.lean)
+
+The six-table compiler routes x12 and touched words to their temporal predecessors. It
+routes untouched words through the intersection of a fixed source interval and a gap in
+the original Memory keys. One probe table serves both groups. Its receipts agree with
+the original packet demand in clock, key, four value limbs and multiplicity. At native
+limits, all five read protocols have exact physical counts, signed balance, field fit and
+matching active occurrences. The 121-table spatial installation retains all 31
+original publisher arrays, places the five existing read roles at slots 98–102, and
+adds the opening and its fixed word source at 118 and 119. The event counter occupies
+slot 120. The constructor checks all seven read tables and their six local protocols.
+The remaining whole-shard obligations include the joint Byte capacity and funding
+each registered channel on the same physical witness.
+[Six-table compiler](../SP1Clean/Export/WriteSplitPacketTables.lean) · [Physical installation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Gap funding](../SP1Clean/Export/OrderedMemoryGapFunding.lean)
 
 ## Physical buffer coverage
 
