@@ -1,6 +1,7 @@
-import SP1Clean.Export.WriteSparseByteCapacity
+import SP1Clean.Export.NativeShardCompilation
 import SP1Clean.Export.InstalledFixedPreset
-import SP1Clean.Proofs.Completeness.QuietWordIntervals
+import SP1Clean.Proofs.Completeness.WriteQuietBatch
+import SP1Clean.Proofs.Completeness.WriteQuietByteCost
 
 /-! # A single read-only WRITE near the sparse RAM capacity boundary
 
@@ -92,5 +93,123 @@ theorem one_quiet_opening :
       simp [rows,MixedMemoryHistory.stream,MixedMemoryHistory.batch,List.finRange_succ,HintReadTransfers.rowsAt?,skip]
     rw [original]
     native_decide
+
+private theorem single_write_footprint {limits : ResourceLimits} {img : ProgramImage} {a b : ExecutionSnapshot}
+    {e : CoreSyscallEvent} {length : BitVec 64} {packets : List WriteObservations.Packet}
+    (run : AdmissibleExecution limits SP1Prime img a b [.syscall e])
+    (write : e.rawCode = SyscallKind.write.code) (x12 : a.realize.sail.get_reg? 12 = some length)
+    (collected : WriteObservations.packets? (policy SP1Prime img) img.program a.realize [.syscall e] = some packets) :
+    (WriteBuffer.packetRows (p := SP1Prime) [.syscall e] packets).map WriteBuffer.PacketRows.footprint =
+      [⟨e.arg2.toNat / 8 * 8,WriteObservations.wordCount e.arg2.toNat length.toNat * 8⟩] := by
+  have n : (WriteBuffer.packetRows (p := SP1Prime) [.syscall e] packets).length = 1 :=
+    (WriteBuffer.packetRows_length collected).trans (by simp [WriteObservations.isWriteCall,write])
+  obtain ⟨packet,only⟩ := List.length_eq_one_iff.mp n
+  obtain ⟨current,frontier,len,words,reached,_,read,atRow⟩ := WriteBuffer.packetRows_at run collected
+    (cut := 0) (call := e) rfl write
+  change some (a.realize,AccessFrontier.initial) = some (current,frontier) at reached
+  obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj reached)
+  obtain ⟨_,reg,_,_,count,_⟩ := WriteObservations.read?_eq_some_iff.mp read
+  obtain rfl := Option.some.inj (x12.symm.trans reg)
+  rw [only] at atRow ⊢
+  have same : packet = WriteBuffer.makePacketRows (0,e) (length,words) := Option.some.inj atRow
+  rw [same,List.map_cons,List.map_nil,WriteBuffer.footprint_of_read read,count]
+
+private theorem x12_of_register {state : SailState} {value : BitVec 64} (reg : state.regs.get? .x12 = some value) :
+    state.get_reg? 12 = some value := reg
+
+private theorem buffer_length_register : source.realize.sail.get_reg? 12 = some (BitVec.ofNat 64 byteCount) := by
+  apply x12_of_register
+  change source.sail.registers.get? .x12 = some (BitVec.ofNat 64 byteCount)
+  native_decide
+
+private theorem buffer_bounds :
+    [MemorySpan.mk (event.arg2.toNat / 8 * 8) (WriteObservations.wordCount event.arg2.toNat (BitVec.ofNat 64 byteCount).toNat * 8)] =
+      [⟨131072,byteCount⟩] := by decide
+
+private theorem packet_footprint {packets : List WriteObservations.Packet}
+    (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize [.syscall event] = some packets) :
+    (WriteBuffer.packetRows (p := SP1Prime) [.syscall event] packets).map WriteBuffer.PacketRows.footprint = [⟨131072,byteCount⟩] := by
+  exact (single_write_footprint (e := event) (img := image) (a := source) (b := target) (packets := packets)
+    (length := BitVec.ofNat 64 byteCount) admissible.1 (by decide) buffer_length_register collected).trans buffer_bounds
+
+/-- The real compiler issues one padded source-opening row for this execution. That single
+row supplies every one of its 16,777,217 aligned reads with the exact field multiplicity. -/
+theorem one_physical_opening (data : ProverData (ZMod SP1Prime)) (hint : ProverHint (ZMod SP1Prime)) :
+    ∃ mixed packets, routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize [.syscall event] = some mixed ∧
+      WriteObservations.packets? (policy SP1Prime image) image.program source.realize [.syscall event] = some packets ∧
+      let stream := MixedMemoryHistory.stream image source [.syscall event] mixed
+      let batch := WriteBuffer.packetRows (p := SP1Prime) [.syscall event] packets
+      let terminals := WriteProbe.SparseBoundary.terminals source.sail.memorySnapshot stream
+        (WriteProbe.SparseBoundary.registerRequests (!batch.isEmpty)) data hint
+      let rows := WriteProbe.QuietOpening.inputs source.sail.memory (QuietWordIntervals.touchedCells stream)
+        (terminals.map WriteProbe.SparseBoundary.Terminal.key).toArray batch
+      ∃ fits : Air.Flat.WitnessGeneration.demandHeight rows.length ≤ UInt64.size,
+        rows.map Prod.snd = [((2^24 + 1 : ℕ) : ZMod SP1Prime)] ∧
+        let t := WriteProbe.QuietOpening.table source.sail.memory rows data fits
+        t.length = 1 ∧ (t.interactionsWith Channels.byteChannel.toRaw).length = 8 ∧ t.Constraints ∧ t.Guarantees := by
+  obtain ⟨mixed,route,opening⟩ := one_quiet_opening
+  obtain ⟨packets,collected⟩ := WriteObservations.admissible_packets admissible.1
+  refine ⟨mixed,packets,route,collected,?_⟩
+  intro stream batch terminals rows
+  obtain ⟨fits,_,checked,valid,height,_⟩ := WriteProbe.QuietOpening.compiled_table
+    (admissible.1.mono InstalledAssembly.fixedProviderPreset_le_native) route collected data hint
+  have weights := WriteProbe.QuietOpening.inputs_weights source.sail.memory (QuietWordIntervals.touchedCells stream)
+    (terminals.map WriteProbe.SparseBoundary.Terminal.key).toArray batch
+  rw [packet_footprint collected,List.flatMap_singleton,opening] at weights
+  change rows.map Prod.snd = [((2^24 + 1 : ℕ) : ZMod SP1Prime)] at weights
+  have one : rows.length = 1 := (List.length_map ..).symm.trans (congrArg List.length weights)
+  have scheduled : Air.Flat.WitnessGeneration.demandHeight rows.length = 1 := by rw [one]; decide
+  refine ⟨fits,weights,height.trans scheduled,?_,checked,valid⟩
+  rw [WriteProbe.QuietOpening.byte_cost,scheduled]
+
+private theorem requested_window {packets : List WriteObservations.Packet}
+    (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize [.syscall event] = some packets) :
+    ∀ i : ℕ, i < 2 ^ 24 + 1 → 8 * (16384 + i) ∈ WriteBoundaryBuild.demandKeys [.syscall event] packets := by
+  have member : (⟨131072,byteCount⟩ : MemorySpan) ∈
+      (WriteBuffer.packetRows (p := SP1Prime) [.syscall event] packets).map WriteBuffer.PacketRows.footprint := by
+    rw [packet_footprint collected]; exact List.mem_singleton_self _
+  obtain ⟨packet,inBatch,foot⟩ := List.mem_map.mp member
+  intro i hi
+  have cell : 16384 + i ∈ (WriteBuffer.PacketRows.footprint packet).cells := by
+    rw [foot,MemorySpan.mem_cells_iff_range]
+    change 16384 ≤ 16384 + i ∧ 16384 + i < 16384 + (2^24 + 1)
+    omega
+  have keys := List.mem_map_of_mem (f := (8*·)) cell
+  rw [← WriteBuffer.footprint_keys admissible.1 collected inBatch] at keys
+  obtain ⟨step,inPacket,key⟩ := List.mem_map.mp keys
+  apply List.mem_map.mpr
+  refine ⟨(packet.cut,step.read),List.mem_flatMap.mpr ⟨packet,inBatch,?_⟩,key⟩
+  exact List.mem_map.mpr ⟨step.read,List.mem_cons_of_mem _ (List.mem_map_of_mem inPacket),rfl⟩
+
+private def context : InstalledAssembly.Context :=
+  ⟨image,source,target,⟨Vector.replicate 8 0,Vector.replicate 8 0,false,false⟩,InstalledAssembly.fixedProviderPreset⟩
+
+/-- On the same real 128 MiB plus eight byte run the original per-word boundary construction
+produces checked rows, but no public header can be accepted at its generated physical heights. -/
+theorem original_height_obstruction :
+    ReleaseStatementExecution context.limits SP1Prime context.commitments image source target [.syscall event] ∧
+      ∃ w : Air.Flat.EnsembleWitness (NativeShard.assembly context), w.publicInput = context.header ∧ w.Constraints ∧
+        ∀ header, ¬(NativeShard.assembly context).Statement .logUp header w.heights := by
+  have execution : ReleaseStatementExecution context.limits SP1Prime context.commitments image source target [.syscall event] := by
+    refine ⟨admissible,?_,?_⟩
+    · intro i
+      simp [context,SP1Prime]
+    · intro e present
+      obtain rfl := List.mem_singleton.mp present
+      exact ⟨fun code => False.elim ((by decide : event.rawCode ≠ SyscallKind.commit.code) code),
+        fun code => False.elim ((by decide : event.rawCode ≠ SyscallKind.commitDeferred.code) code)⟩
+  have preset := ResourceLimits.LE.refl InstalledAssembly.fixedProviderPreset
+  let data := ProverData.empty (ZMod SP1Prime)
+  let hint := ProverHint.empty (ZMod SP1Prime)
+  obtain ⟨mixed,routed,packets,collected,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,prepared,_⟩ :=
+    WriteObservationAssembly.native_observation_allocation (ctx := context) execution preset data hint
+  have native := InstalledAssembly.fixedProviderPreset_le_native
+  have count := WriteSparseByteCapacity.word_range_le_count source (MixedMemoryHistory.stream image source [.syscall event] mixed)
+    (MixedMemoryHistory.addresses_in_layout (admissible.1.mono native) routed) (WriteBoundaryBuild.demandKeys [.syscall event] packets)
+    data hint 16384 (2^24+1) (by decide) (by decide) (requested_window collected)
+  let w := NativeShard.fundedWitness (ctx := context) execution native routed data hint packets prepared
+  have valid := NativeShard.fundedWitness_rows (ctx := context) execution native routed data hint packets prepared
+  exact ⟨execution,w,valid.1,valid.2,fun h => NativeShard.no_statement_at_funded_heights
+    (ctx := context) execution native routed data hint packets prepared count h⟩
 
 end SP1CleanTest.Alignment.Core.SparseWriteCapacity
