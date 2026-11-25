@@ -140,10 +140,18 @@ well as AIR equations; it cannot be achieved by changing a version string.
 The 118-table observation and declaration verifier recovers the complete supplied endpoints
 and the public commitment and elapsed-time facts. Its statement is invariant under changing
 the event ceiling alone. The 119-table verifier also bounds the length of that same recovered
-tape. A checked one-HINT_READ execution distinguishes ceilings one and zero. The full
-equivalence still requires the remaining cumulative host charges, intermediate peak occupancy
-and a compiler funding every registered channel within the joint physical capacity.
-[Eight-handler execution](../SP1Clean/Export/NativeShardSoundness.lean) · [Counted soundness](../SP1Clean/Export/NativeEventSoundness.lean) · [HINT_READ regression](../SP1CleanTest/Alignment/Core/EventBudget.lean)
+tape. A checked one-HINT_READ execution distinguishes ceilings one and zero. The append-only
+output streams and hook journal respect their endpoint ceilings at every CPU cut. [Eight-handler execution](../SP1Clean/Export/NativeShardSoundness.lean) · [Counted soundness](../SP1Clean/Export/NativeEventSoundness.lean) · [HINT_READ regression](../SP1CleanTest/Alignment/Core/EventBudget.lean)
+
+The 119-table verifier recovers cumulative WRITE read bytes from the actual x12 lengths.
+Its physical assembly is identical at any read ceiling. A one-byte stdout WRITE has a release
+execution at a ceiling of one and no release execution at zero. Its placement ledger bounds
+the total below four field characteristics, so three 16-bit limbs suffice. The shared
+cumulative-resource protocol proves that a balanced terminal accounts for the natural sum
+at arbitrary public limits. Installing its source charges and state transitions in the native
+shard remains open. The full equivalence also requires bounds on padded writes, allocations,
+live hints, live hint bytes and boundary payload, plus a compiler funding every channel.
+[Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean)
 
 For a release execution in the fixed-provider preset, the mixed compiler constructs all
 119 constrained tables at the canonical header. Its full Byte and event-counter ledgers

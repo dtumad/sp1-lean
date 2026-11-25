@@ -14,6 +14,9 @@ import SP1Clean.Proofs.Completeness.WriteNativeBlockBalance
 import SP1Clean.Export.WriteJointObservation
 import SP1Clean.Export.NativeShardCompilation
 import SP1Clean.Export.NativeMixedEventCounter
+import SP1Clean.Export.NativeReadCapacity
+import SP1Clean.Proofs.Operations.CumulativeLedgers
+import SP1CleanTest.Alignment.Core.ReadBudget
 import SP1CleanTest.Alignment.Core.EventBudget
 import SP1CleanTest.Alignment.Core.ProgramEventBudget
 import SP1Clean.Export.WriteByteLedger
@@ -268,6 +271,17 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.withEventCounter_table_count,
   ``SP1Clean.Export.NativeShard.withEventCounter_soundness,
   ``SP1Clean.Export.NativeShard.ExecutionFacts.counted_release_iff,
+  -- Same-witness byte measurement and the separate cumulative-accounting protocol
+  ``SP1Clean.Export.NativeShard.eventWitness_soundness,
+  ``SP1Clean.Export.NativeShard.ExecutionFacts.stream_peaks,
+  ``SP1Clean.Export.NativeShard.withEventCounter_readBytes,
+  ``SP1CleanTest.Alignment.ReadBudget.one_read_requires_count_check,
+  ``SP1Clean.Export.WriteObservationAssembly.physicalReadBytes_capacity,
+  ``SP1Clean.Export.WriteObservationAssembly.readAccounts_iff,
+  ``SP1Clean.CumulativeBudget.signed_iff,
+  ``SP1Clean.CumulativeBudget.circuit,
+  ``SP1Clean.CumulativeBudget.accounts_of_signed,
+  ``SP1CleanTest.Alignment.ReadBudget.accumulator_crosses_characteristic,
   ``SP1Clean.Export.NativeShard.fundedWitness_event_weight,
   ``SP1Clean.Export.NativeShard.compiled_event_rows,
   ``SP1Clean.Export.NativeShard.fundedWitness_event_statement,
