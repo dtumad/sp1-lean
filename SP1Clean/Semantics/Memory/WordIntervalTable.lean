@@ -40,7 +40,7 @@ def MemoryInterval.encodeWords (r : MemoryInterval (BitVec 64)) : WordIntervalRo
     StaticTable (ZMod p) WordIntervalRow :=
   StaticTable.ofRows name ((memory.wordPartition cells).rows.map MemoryInterval.encodeWords)
 
-/-- The physical height before power-of-two padding is the number of actual aligned-word runs. -/
+/-- Before padding, the fixed table contains exactly one entry per aligned-word run. -/
 theorem ByteMemory.wordTable_length (memory : ByteMemory) (cells : ℕ) (name : String) :
     (memory.wordTable (p := p) cells name).length = (memory.wordPartition cells).rows.length := by
   simp only [wordTable, StaticTable.ofRows, List.length_map]

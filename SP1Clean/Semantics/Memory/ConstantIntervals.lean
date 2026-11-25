@@ -157,6 +157,22 @@ private theorem bounded (cuts : ChangePoints read limit) : ∀ n ∈ cuts.points
 theorem length (cuts : ChangePoints read limit) : cuts.rows.length = cuts.points.card + if 0 < limit then 1 else 0 := by
   simpa [rows] using runRows_length read limit 0 _ cuts.ordered cuts.bounded
 
+/-- Even a dense partition has at most one run per address in the window. -/
+theorem length_le_limit (cuts : ChangePoints read limit) : cuts.rows.length ≤ limit := by
+  rw [cuts.length]
+  by_cases positive : 0 < limit
+  · rw [ite_eq_left positive]
+    have subset : insert 0 cuts.points ⊆ Finset.range limit := by
+      intro a ha
+      rcases Finset.mem_insert.mp ha with rfl | interior
+      · exact Finset.mem_range.mpr positive
+      · exact Finset.mem_range.mpr ((cuts.mem_iff a).mp interior).2.1
+    have bound := Finset.card_le_card subset
+    simpa only [Finset.card_insert_of_notMem (show 0 ∉ cuts.points by simp [cuts.mem_iff]), Finset.card_range] using bound
+  · obtain rfl : limit = 0 := by omega
+    have empty : cuts.points = ∅ := by ext a; simp [cuts.mem_iff]
+    simp [empty]
+
 /-- Every in-range address selects exactly one row. -/
 theorem count (cuts : ChangePoints read limit) (q : ℕ) :
     cuts.rows.countP (fun r => decide (r.Contains q)) = if q < limit then 1 else 0 := by
@@ -190,6 +206,54 @@ theorem covers (cuts : ChangePoints read limit) {q : ℕ} (inside : q < limit) :
     List.countP_eq_zero.mpr (fun row hr => by simpa using none row hr)
   rw [cuts.count, ite_eq_left inside] at empty
   contradiction
+
+/-- The rows needed for a half-open query, in order, retaining the complete fixed payload of each row. -/
+def intersecting (cuts : ChangePoints read limit) (first stop : ℕ) : List (MemoryInterval α) :=
+  cuts.rows.filter fun r => decide (max first r.lower < min stop r.upper)
+
+@[simp] theorem mem_intersecting (cuts : ChangePoints read limit) (first stop : ℕ) (r : MemoryInterval α) :
+    r ∈ cuts.intersecting first stop ↔ r ∈ cuts.rows ∧ max first r.lower < min stop r.upper := by
+  simp [intersecting]
+
+/-- An empty or reversed query demands no fixed rows. -/
+theorem intersecting_empty (cuts : ChangePoints read limit) {first stop : ℕ} (empty : stop ≤ first) :
+    cuts.intersecting first stop = [] := by
+  apply List.eq_nil_iff_forall_not_mem.mpr
+  intro r member
+  have := ((cuts.mem_intersecting first stop r).mp member).2
+  omega
+
+private theorem intersect_count (read : ℕ → α) (limit lower first stop : ℕ) (points : List ℕ)
+    (ordered : (lower :: points).Pairwise (· < ·)) (below : ∀ i ∈ points, i < limit)
+    (nonempty : first < stop) (inside : stop ≤ limit) :
+    (runRows read limit lower points).countP (fun r => decide (max first r.lower < min stop r.upper)) =
+      points.countP (fun i => decide (first < i ∧ i < stop)) + if lower < stop then 1 else 0 := by
+  induction points generalizing lower with
+  | nil =>
+    simp only [runRows, List.countP_nil, Nat.zero_add]
+    split
+    · simp only [List.countP_cons, List.countP_nil, Nat.zero_add, decide_eq_true_eq, max_lt_iff, lt_min_iff]
+      split_ifs <;> omega
+    · simp only [List.countP_nil]
+      split_ifs <;> omega
+  | cons next rest ih =>
+    have prior := (List.pairwise_cons.mp ordered).1 next List.mem_cons_self
+    rw [runRows, List.countP_cons, List.countP_cons,
+      ih next (List.pairwise_cons.mp ordered).2 (fun i hi => below i (List.mem_cons_of_mem _ hi))]
+    simp only [decide_eq_true_eq, max_lt_iff, lt_min_iff]
+    split_ifs <;> omega
+
+/-- Each change strictly inside a nonempty span requires one additional physical lookup. -/
+theorem intersecting_length (cuts : ChangePoints read limit) {first stop : ℕ} (nonempty : first < stop)
+    (inside : stop ≤ limit) : (cuts.intersecting first stop).length =
+      (cuts.points.filter (fun i => first < i ∧ i < stop)).card + 1 := by
+  have num := intersect_count read limit 0 first stop _ cuts.ordered cuts.bounded nonempty inside
+  rw [intersecting, ← List.countP_eq_length_filter]
+  rw [rows, num, ite_eq_left (by omega : 0 < stop)]
+  congr 1
+  rw [List.countP_eq_length_filter]
+  have nodup := cuts.points.sort_nodup (· ≤ ·)
+  simpa using (List.toFinset_card_of_nodup (nodup.filter (fun i => decide (first < i ∧ i < stop)))).symm
 
 /-- A nonempty span uses a single row exactly when every value throughout that span agrees. -/
 theorem covers_span_iff (cuts : ChangePoints read limit) {first stop : ℕ} (nonempty : first < stop)
