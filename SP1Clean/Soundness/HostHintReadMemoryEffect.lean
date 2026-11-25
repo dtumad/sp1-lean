@@ -595,17 +595,55 @@ private theorem syscall_state_push (row : SyscallInstrsChip.Inputs (ZMod p))
     LocalStateTruth program trajectory timeline (syscallRowFacts row).statePush :=
   ⟨n + 1, next, after, time, pc, loaded, configured⟩
 
+/-- Physical ECALL instruction and grouped RAM inputs used by the timed grounding proof.
+The row contract receives only its bounded original memory predecessors. -/
+structure SyscallGroundingInputs (data : ProverData (ZMod p)) (wordsAtCpu : List (HintReadCoverage.Row (p := p)))
+    (event : ExecutionRow p) (row : SyscallInstrsChip.Inputs (ZMod p)) : Prop where
+  /-- The instruction is an active CPU wrapper. -/
+  real : row.is_real = 1
+  /-- The committed ECALL instruction writes register x5. -/
+  returnRegister : row.op_a = 5
+  /-- Byte, Program and genuine predecessor receipts supply the released instruction contract. -/
+  contract : (∀ mp ∈ (syscallRowFacts row).memPulls, MemoryMsg.isU64 mp.1 ∧ MemoryMsg.ClkBound mp.1) →
+    SyscallInstrsChip.Spec row ∧ SyscallInstrsChip.PulledFacts row
+  /-- Every grouped HINT_READ word has its actual RAM contract and access time. -/
+  words : ∀ r ∈ wordsAt data wordsAtCpu event, HostRamTouches.AccessFacts (HintReadCoverage.rowInput r).ram ∧
+    TouchOK (StateMsg.timeNat (event.edge data).1) (touch r).1 (touch r).2
+
+/-- The original registered host obtains all ECALL grounding inputs from its own ledgers. -/
+theorem source_syscall_inputs (valid : image.Valid)
+    (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
+    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) (event : ExecutionRow p)
+    (physical : Environment (ZMod p)) (active : physical ∈ HostCallLedger.activeRows
+      (HostLocalCore.hostCallTable (HostHintQueueBoundary.projected witness)) witness.data) :
+    SyscallGroundingInputs witness.data (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
+      (wordTables (HostHintQueueBoundary.projected witness))) event (HostCallLedger.input physical) := by
+  have checks := HostHintQueueBoundary.projected_constraints witness constraints
+  have interface := GroundingResources.sourceInterface (p := p) source.host.io.hints extra
+  have program := HostHintQueueBoundary.projected_core_balancedChannel witness balanced programChannel.toRaw
+    (by simp [LocalCore.baseEnsemble, sp1Ensemble_channels])
+  have byteBalance := (HostHintQueueBoundary.record_channels witness balanced).byte
+  have contract := HostLocalCore.hostCall_contract (HostHintQueueBoundary.projected witness)
+    (auxiliaryInterface interface) (source_program_silent source) checks program byteBalance
+  have committed := HostLocalCore.hostCall_program_committed valid (HostHintQueueBoundary.projected witness)
+    (source_program_silent source) checks program
+  simp only [HostHintQueueBoundary.projected_data] at contract committed
+  refine ⟨HostCallLedger.activeRows_is_real _ _ _ active,(NativeCore.syscall_operands_of_committed _ _ (committed physical active)).1,
+    contract physical active,fun r mr => ?_⟩
+  exact ⟨source_word_touches witness constraints balanced r (List.mem_filter.mp mr).1,
+    (source_touches_at valid witness constraints balanced event r mr).1⟩
+
+omit [GroundingResources extra] in
 /-- Shared timed assembly for an authenticated physical syscall and its complete semantic effects.
 The actual instruction contract supplies register touches, while all grouped RAM effects remain
 in the original extended ledger. Handler-specific dispatch is the remaining premise. -/
 theorem GroundingCarrier.syscall_engineFacts_of_effects (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     (event : ExecutionRow p)
     (member : event ∈ LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
-    (physical : Environment (ZMod p))
-    (active : physical ∈ HostCallLedger.activeRows (HostLocalCore.hostCallTable (HostHintQueueBoundary.projected witness)) witness.data)
-    (sameEvent : event = .syscall (HostCallLedger.input physical))
+    (row : SyscallInstrsChip.Inputs (ZMod p)) (sameEvent : event = .syscall row)
+    (localInputs : SyscallGroundingInputs witness.data (TransitionView.readIndexedActiveRows HintReadCoverage.variants
+      HintReadCoverage.view (wordTables (HostHintQueueBoundary.projected witness))) event row)
     (effect : ∀ (_ : LocalStateTruth (image.toGuestProgram valid) (carrier.trajectory valid) carrier.timeline
       (event.facts witness.data).statePull)
     (_ : ∀ mp ∈ (eventFacts witness.data (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
@@ -655,42 +693,28 @@ theorem GroundingCarrier.syscall_engineFacts_of_effects (valid : image.Valid)
   subst m
   have sail : state = current.sail := Option.some.inj (present.symm.trans before)
   rw [sail] at loaded configured
-  have checks := HostHintQueueBoundary.projected_constraints witness constraints
-  have interface := GroundingResources.sourceInterface (p := p) source.host.io.hints extra
-  have program := HostHintQueueBoundary.projected_core_balancedChannel witness balanced programChannel.toRaw
-    (by simp [LocalCore.baseEnsemble, sp1Ensemble_channels])
-  have byteBalance := (HostHintQueueBoundary.record_channels witness balanced).byte
-  have original : ∀ mp ∈ (syscallRowFacts (HostCallLedger.input physical)).memPulls,
+  have original : ∀ mp ∈ (syscallRowFacts row).memPulls,
       MemoryMsg.isU64 mp.1 ∧ MemoryMsg.ClkBound mp.1 ∧
       LocalValueAt (carrier.trajectory valid) source.sail.realize carrier.timeline (MemoryMsg.locOf mp.1) mp.2 mp.1.value := by
     intro mp present
     apply currency mp
     apply List.mem_append_left
     simpa only [sameEvent, ExecutionRow.facts] using present
-  have contract := HostLocalCore.hostCall_contract (HostHintQueueBoundary.projected witness)
-    (auxiliaryInterface interface) (source_program_silent source) checks program byteBalance
-  simp only [HostHintQueueBoundary.projected_data] at contract
-  have contract := contract physical active
-    (fun mp present => ⟨(original mp present).1, (original mp present).2.1⟩)
-  have committed := HostLocalCore.hostCall_program_committed valid (HostHintQueueBoundary.projected witness)
-    (source_program_silent source) checks program
-  simp only [HostHintQueueBoundary.projected_data] at committed
-  have committed := committed physical active
-  have operands := NativeCore.syscall_operands_of_committed _ _ committed
+  have contract := localInputs.contract (fun mp present => ⟨(original mp present).1, (original mp present).2.1⟩)
   have effects := hostStep_effect (show ExecutionStep ⟨{ readOnly := image.readOnly }, p⟩
-      (image.toGuestProgram valid) current (.syscall (syscallEventOfRow (HostCallLedger.input physical))) next by
+      (image.toGuestProgram valid) current (.syscall (syscallEventOfRow row)) next by
     simpa only [sameEvent, ExecutionRow.event] using step)
-  have instructionTime : StateMsg.timeNat (syscallRowFacts (HostCallLedger.input physical)).statePull =
+  have instructionTime : StateMsg.timeNat (syscallRowFacts row).statePull =
       carrier.timeline.start n := by simpa only [facts, eventFacts, sameEvent, ExecutionRow.facts] using time
-  have registers := register_push_truth (HostCallLedger.input physical)
-    (HostCallLedger.activeRows_is_real _ witness.data physical active) contract.1 contract.2 operands.1
+  have registers := register_push_truth row
+    localInputs.real contract.1 contract.2 localInputs.returnRegister
     (carrier.trajectory valid) source.sail.realize next.sail carrier.timeline n after instructionTime
     effects.1.2.2.2.2.2 original
   have cpuTime : StateMsg.timeNat (event.facts witness.data).statePull = carrier.timeline.start n := by
     simpa only [facts, eventFacts] using time
   constructor
   · constructor
-    · have successor := syscall_state_push (HostCallLedger.input physical)
+    · have successor := syscall_state_push row
         (image.toGuestProgram valid) (carrier.trajectory valid) next.sail carrier.timeline n after
         (by simpa only [facts, eventFacts, sameEvent, ExecutionRow.facts] using nextTime)
         effects.1.2.2.2.2.1 (romLoaded_of_readOnly image valid effects.2.2.2 loaded) (effects.2.2.1 configured)
@@ -703,9 +727,7 @@ theorem GroundingCarrier.syscall_engineFacts_of_effects (valid : image.Valid)
       · apply registers message
         simpa only [sameEvent, ExecutionRow.facts] using originalMem
       · obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp wordMem
-        have accesses := source_word_touches witness constraints balanced
-        have access := accesses row (List.mem_filter.mp rowMem).1
-        have aligned := (source_touches_at valid witness constraints balanced event row rowMem).1
+        obtain ⟨access,aligned⟩ := localInputs.words row rowMem
         rw [ExecutionRow.edge_eq_facts, cpuTime] at aligned
         exact word_push_truth row access (carrier.trajectory valid) source.sail.realize next.sail
           carrier.timeline n after aligned
@@ -713,7 +735,7 @@ theorem GroundingCarrier.syscall_engineFacts_of_effects (valid : image.Valid)
   · intro loc value pushes currentValue
     rw [time] at currentValue
     rw [nextTime]
-    apply hint_frame (HostCallLedger.input physical) operands.1 _
+    apply hint_frame row localInputs.returnRegister _
       (carrier.trajectory valid) source.sail.realize current.sail next.sail carrier.timeline n
       before after effects.1.2.2.2.2.2 effects.2.1 written unchanged loc value ?_ currentValue
     simpa only [facts, eventFacts, sameEvent, ExecutionRow.facts] using pushes
@@ -755,7 +777,7 @@ private theorem GroundingCarrier.queue_engineFacts_of_effects (valid : image.Val
   have matched := HostQueueCPUOrder.call_cpu_at (HostHintQueueBoundary.projected witness) interface checks calls ordering
   simp only [HostHintQueueBoundary.projected_data] at matched
   obtain ⟨physical, active, _, sameEvent⟩ := matched queueRow queueMember event member clock
-  exact carrier.syscall_engineFacts_of_effects valid constraints balanced event member physical active sameEvent effect
+  exact carrier.syscall_engineFacts_of_effects valid event member _ sameEvent (source_syscall_inputs valid witness constraints balanced event physical active) effect
 
 /-- Every matched physical HINT_READ supplies the existing timed engine's complete step and
 frame obligations on paired replay. Register, RAM, ROM, and configuration effects are derived

@@ -64,22 +64,26 @@ private theorem ReplayInputs.localTouch (h : ReplayInputs w) {event : ExecutionR
   rw [← time]
   exact access.touch
 
-private theorem ReplayInputs.owner (h : ReplayInputs w) {event : ExecutionRow SP1Prime}
+/-- Every grouped physical word identifies its actual active HINT_READ handler and matching
+CPU call. Clock uniqueness fixes that instruction at this same CPU event. -/
+theorem ReplayInputs.wordOwner (h : ReplayInputs w) {event : ExecutionRow SP1Prime}
     (active : event ∈ LocalCore.executionRows (cpuCore w)) {word : HintReadCoverage.Row (p := SP1Prime)}
     (found : word ∈ wordsAt (cpuBoundary w).data (cpuWords w) event) :
-    ∃ env ∈ HostCallLedger.activeRows (HostLocalCore.hostCallTable (hostWitness (supervisor (observed w)))) (cpuBoundary w).data,
-      event = .syscall (HostCallLedger.input env) := by
+    let host := hostWitness (supervisor (observed w))
+    ∃ handler ∈ HostHintReadCoverage.activeEnvs (HostHintReadLocal.handlerTable host) (cpuBoundary w).data,
+      ∃ env ∈ HostCallLedger.activeRows (HostLocalCore.hostCallTable host) (cpuBoundary w).data,
+        HostCallLedger.call env = (HostHintReadCoverage.input handler).call ∧ event = .syscall (HostCallLedger.input env) := by
   let host := hostWitness (supervisor (observed w))
   let slot := packetSlot image source target final
   have owner := word_cpu_eight _ h.checked (slot.table (observed w)) (slot.table_component _) h.packet
     h.calls h.cursor h.words h.bytes word (List.mem_filter.mp found).1
   simp only [HostHintQueueBoundary.projected_data] at owner
-  obtain ⟨_,_,env,live,_,sys,clock⟩ := owner
+  obtain ⟨handler,inHandler,env,live,call,sys,clock⟩ := owner
   have unique := LocalCore.executionRows_times_nodup_of_orderingChannels (cpuCore w) h.coreChecked h.cpu
   simp_rw [ExecutionRow.edge_setData _ (cpuCore w).data (cpuBoundary w).data] at unique
   have same := List.inj_on_of_nodup_map unique active sys (time_of_clock (cpuBoundary w).data _ _
     ((of_decide_eq_true (List.mem_filter.mp found).2).symm.trans clock.symm))
-  exact ⟨env,live,same⟩
+  exact ⟨handler,inHandler,env,live,call,same⟩
 
 private theorem syscall_committed (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source)) (valid : image.Valid)
     (checked : core.Constraints) (program : core.BalancedChannel programChannel.toRaw) {row : SyscallInstrsChip.Inputs F}
@@ -94,14 +98,20 @@ private theorem syscall_committed (core : EnsembleWitness (LocalCore.ensemble (p
   obtain ⟨physical,physicalMem,rfl⟩ := List.mem_map.mp mapped
   exact LocalCore.syscall_program_committed_of_balance valid core checked program physicalMem (of_decide_eq_true real)
 
+/-- The original program ROM fixes every active ECALL row in the complete native assembly. -/
+theorem ReplayInputs.syscall_program (h : ReplayInputs w) (valid : image.Valid) (row : SyscallInstrsChip.Inputs F)
+    (active : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w)) :
+    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg (SyscallInstrsChip.programMessage row)) :=
+  syscall_committed (cpuCore w) valid h.coreChecked h.fetch active
+
 private theorem ReplayInputs.disjoint (h : ReplayInputs w) {event : ExecutionRow SP1Prime}
     (active : event ∈ LocalCore.executionRows (cpuCore w)) {msg : MemoryMsg F}
     (emitted : msg ∈ (event.facts (cpuBoundary w).data).memPushes) {word : HintReadCoverage.Row (p := SP1Prime)}
     (found : word ∈ wordsAt (cpuBoundary w).data (cpuWords w) event) :
     MemoryMsg.locOf msg ≠ MemoryMsg.locOf (touch word).2 := by
-  obtain ⟨env,_,same⟩ := h.owner active found
+  obtain ⟨_,_,env,_,_,same⟩ := h.wordOwner active found
   rw [same] at active emitted
-  have actual := syscall_committed (cpuCore w) h.valid h.coreChecked h.fetch active
+  have actual := h.syscall_program h.valid _ active
   obtain ⟨index,location⟩ := syscall_register_pushes (HostCallLedger.input env) (syscall_operands_of_committed (HostCallLedger.input env) (image.toGuestProgram h.valid) actual) msg emitted
   rw [location]
   exact (ram_not_register _ (h.word_touch event found).1 index).symm

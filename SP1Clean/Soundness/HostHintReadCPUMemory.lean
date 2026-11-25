@@ -287,7 +287,8 @@ theorem source_word_steps
   simpa only [HostHintQueueBoundary.projected_data] using steps
 
 omit [Fact (2 ^ 25 < p)] in
-private theorem read_call_code [Fact (2 ^ 17 < p)]
+/-- The active HINT_READ handler fixes the complete original CPU syscall code. -/
+theorem read_call_code [Fact (2 ^ 17 < p)]
     (wrapper : SyscallInstrsChip.Inputs (ZMod p))
     (input : HostHintReadChip.Inputs (ZMod p))
     (same : HostCallChip.message wrapper = input.call) (spec : HostHintReadChip.Spec input) :
