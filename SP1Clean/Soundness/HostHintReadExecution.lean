@@ -133,6 +133,27 @@ theorem GroundingCarrier.halt_engineFacts (valid : image.Valid)
     carrier.halt_step valid runningSource timeline evidence member pull currency n time
   simp only [GroundingCarrier.trajectory, paired, successor, Option.map_some, parked]
 
+/-- The original queue-boundary assembly supplies both step and frame evidence at every
+physical CPU row of its carrier. -/
+theorem GroundingCarrier.event_engineFacts (valid : image.Valid)
+    {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
+    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (event : ExecutionRow p) (member : event ∈ LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))) :
+    let facts := eventFacts witness.data (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
+      (wordTables (HostHintQueueBoundary.projected witness))) event
+    LocalStepFact (image.toGuestProgram valid) (carrier.trajectory valid) source.sail.realize carrier.timeline facts ∧
+      FrameFact (image.toGuestProgram valid) (carrier.trajectory valid) source.sail.realize carrier.timeline facts := by
+  cases event with
+  | instruction row =>
+    exact carrier.instruction_engineFacts valid (carrier.source_running constraints balanced member) member
+      (source_instruction_inputs valid witness constraints balanced member)
+      (source_wordsAt_nil_of_not_read witness constraints balanced _ member (fun _ impossible => by cases impossible))
+  | syscall row => exact carrier.syscall_engineFacts valid constraints balanced member
+  | halt row =>
+    exact carrier.halt_engineFacts valid (carrier.source_running constraints balanced member) (carrier.timeline_events constraints balanced)
+      (source_halt_inputs valid witness constraints balanced member) member
+      (source_wordsAt_nil_of_not_read witness constraints balanced _ member (fun _ impossible => by cases impossible))
+
 /-- Raw constraints and balance now discharge every event's timed grounding obligations.
 The result authenticates all operand values and the final State/Memory frontier on actual
 paired replay, including empty local segments. Complete outgoing snapshot binding is separate. -/
@@ -151,16 +172,6 @@ theorem GroundingCarrier.ground (valid : image.Valid)
         LocalValueAt (carrier.trajectory valid) source.sail.realize carrier.timeline loc
           (StateMsg.timeNat (finalBoundaryStateMessage witness.publicInput)) message.value) := by
   apply carrier.ground_of_steps valid constraints balanced _ (carrier.trajectory_zero valid)
-  intro event member
-  cases event with
-  | instruction row =>
-    exact carrier.instruction_engineFacts valid (carrier.source_running constraints balanced member) member
-      (source_instruction_inputs valid witness constraints balanced member)
-      (source_wordsAt_nil_of_not_read witness constraints balanced _ member (fun _ impossible => by cases impossible))
-  | syscall row => exact carrier.syscall_engineFacts valid constraints balanced member
-  | halt row =>
-    exact carrier.halt_engineFacts valid (carrier.source_running constraints balanced member) (carrier.timeline_events constraints balanced)
-      (source_halt_inputs valid witness constraints balanced member) member
-      (source_wordsAt_nil_of_not_read witness constraints balanced _ member (fun _ impossible => by cases impossible))
+  exact carrier.event_engineFacts valid constraints balanced
 
 end SP1Clean.Soundness.HostHintReadCPU

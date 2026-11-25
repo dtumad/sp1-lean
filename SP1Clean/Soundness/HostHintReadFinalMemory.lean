@@ -83,17 +83,7 @@ theorem GroundingCarrier.untouched_memory (valid : image.Valid)
     rw [← carrier.timeline_start, localValueAt_stepStart_iff (carrier.trajectory_zero valid),
       Target.toBitVec64_bitVecToWord]
     exact content
-  have preserved := carrier.frame_of_no_push current (fun event member => by
-    cases event with
-    | instruction row =>
-      exact (carrier.instruction_engineFacts valid (carrier.source_running constraints balanced member) member
-        (source_instruction_inputs valid witness constraints balanced member)
-        (source_wordsAt_nil_of_not_read witness constraints balanced _ member (fun _ impossible => by cases impossible))).2
-    | syscall row => exact (carrier.syscall_engineFacts valid constraints balanced member).2
-    | halt row =>
-      exact (carrier.halt_engineFacts valid (carrier.source_running constraints balanced member) (carrier.timeline_events constraints balanced)
-        (source_halt_inputs valid witness constraints balanced member) member
-        (source_wordsAt_nil_of_not_read witness constraints balanced _ member (fun _ impossible => by cases impossible))).2)
+  have preserved := carrier.frame_of_no_push current (fun event member => (carrier.event_engineFacts valid constraints balanced event member).2)
     loc (Target.bitVecToWord (p := p) value) (source_no_push_of_final_none valid witness constraints balanced loc absent) start
   have atEnd : carrier.trajectory valid carrier.events.length = some target.sail := by
     simp only [GroundingCarrier.trajectory, GroundingCarrier.pairedTrajectory,
