@@ -1,5 +1,6 @@
 import SP1Clean.Export.WriteSparseByteCapacity
 import SP1Clean.Export.InstalledFixedPreset
+import SP1Clean.Proofs.Completeness.QuietWordIntervals
 
 /-! # A single read-only WRITE near the sparse RAM capacity boundary
 
@@ -71,5 +72,25 @@ theorem admissible : ReleaseAdmissibleExecution InstalledAssembly.fixedProviderP
   · rw [ExecutionSnapshot.resources_realize]
     intro kind
     cases kind <;> native_decide
+
+open TraceGen
+
+/-- The actual mixed compiler emits only register accesses for this admitted WRITE. Its entire
+guest buffer therefore uses one fixed opening in the quiet-region construction. -/
+theorem one_quiet_opening :
+    ∃ rows, routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize [.syscall event] = some rows ∧
+      QuietWordIntervals.openings source.sail.memory (2^45)
+        (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream image source [.syscall event] rows))
+        ⟨131072,byteCount⟩ = [⟨131072,byteCount⟩] := by
+  let rows : List MixedCompiledRow := [.syscall AccessFrontier.initial source.clock event]
+  refine ⟨rows,?_,?_⟩
+  · simp [rows,routeMixedRows?,emitMixedAccessStep?,step.replay]
+    rfl
+  · have original : MixedMemoryHistory.stream image source [.syscall event] rows =
+        MixedMemoryHistory.cpu (.syscall AccessFrontier.initial source.clock event) := by
+      have skip : event.rawCode ≠ SyscallKind.hintRead.code := by decide
+      simp [rows,MixedMemoryHistory.stream,MixedMemoryHistory.batch,List.finRange_succ,HintReadTransfers.rowsAt?,skip]
+    rw [original]
+    native_decide
 
 end SP1CleanTest.Alignment.Core.SparseWriteCapacity
