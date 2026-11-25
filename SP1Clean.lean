@@ -134,6 +134,7 @@ import SP1Clean.Soundness.WriteSourceActivity
 import SP1Clean.Soundness.WriteSourcePulls
 import SP1Clean.Soundness.WriteSourceRows
 import SP1Clean.Export.WriteSourceRegistry
+import SP1Clean.Export.WriteSplitPacketTables
 import SP1Clean.Export.WriteSplitProbeTables
 import SP1Clean.Export.WriteSourceGrounding
 import SP1Clean.Export.WriteBoundarySourceGrounding
