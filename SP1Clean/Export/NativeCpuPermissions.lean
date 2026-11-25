@@ -30,9 +30,9 @@ theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : w.Bala
 
 /-- The native permission and fixed-membership tokens fund the physical store guard on
 each active instruction. Its write set belongs to the committed image's writable intervals. -/
-theorem native_instruction_permission (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+theorem native_instruction_authorization (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
     {row : DecodedInstructionRow SP1Prime} (live : ExecutionRow.instruction row ∈ LocalCore.executionRows (cpuCore w)) :
-    Target.RowWritePermitted image (row.toChipRow (cpuBoundary w).data).view := by
+    Target.RowWriteAuthorized image (row.toChipRow (cpuBoundary w).data).view := by
   let host := nativeHost w
   have seen := supervisor_constraints _ ((observed_constraints w).mp checked)
   have localOK := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _
@@ -41,7 +41,7 @@ theorem native_instruction_permission (checked : w.Constraints) (fit : w.Interac
       (row.toChipRow (HostLocalCore.localWitness host).data).is_real = 1 := by
     change ExecutionRow.instruction row ∈ LocalCore.executionRows (HostLocalCore.localWitness host) at live
     simpa [LocalCore.executionRows,LocalCore.activeInstructionRows] using live
-  have permission := HostLocalCore.instructionRows_write_permitted host
+  have permission := HostLocalCore.instructionRows_write_authorized host
     (HostHintReadLocal.auxiliary_permission_pulls (HostQueueCurrent.source_permission_pulls source))
     (HostHintReadLocal.auxiliary_membership_silent (HostQueueCurrent.source_membership_silent image source)) localOK
     (native_permission_balance fit raw _ (Or.inl rfl)) (native_permission_balance fit raw _ (Or.inr rfl)) active.1 active.2

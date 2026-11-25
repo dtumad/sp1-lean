@@ -18,6 +18,22 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : Ensembl
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
+/-- Every ordinary CPU occurrence on the native tape has its complete Sail chip effect and
+its authenticated permission, including the memory address window for stores. -/
+theorem native_ordinary_steps {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (grounded : PrefixSteps c valid c.ordered.length) : c.OrdinarySteps valid := by
+  intro n current next row atRow prefixReplay ran
+  obtain ⟨bound, atRow⟩ := List.getElem?_eq_some_iff.mp atRow
+  let i : Fin c.ordered.length := ⟨n, bound⟩
+  have inputs := grounded.cpu_inputs i i.isLt
+  change c.ordered[i.val] = .instruction row at atRow
+  simp only [atRow] at inputs
+  obtain ⟨actual, _, step, effect⟩ := native_instruction_step valid c checked fit raw i atRow prefixReplay inputs.1
+    (fun mp mem => inputs.2 mp (List.mem_append_left _ mem))
+  obtain rfl := Option.some.inj (step.replay.symm.trans ran)
+  exact ⟨step, effect, native_instruction_authorization checked fit raw (c.exhaustive.mem_iff.mp (atRow ▸ List.getElem_mem i.isLt))⟩
+
 private theorem path_of_grounding {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
     (grounded : PrefixSteps c valid c.ordered.length) {final : ExecutionState}
@@ -31,14 +47,7 @@ private theorem path_of_grounding {valid : image.Valid} {c : GroundingCarrier (c
   cases row with
   | syscall row | halt row => exact (replayHost?_eq_some_iff _ _ _ _ _).mp ran
   | instruction row =>
-    obtain ⟨bound, atRow⟩ := List.getElem?_eq_some_iff.mp atRow
-    let i : Fin c.ordered.length := ⟨n, bound⟩
-    have inputs := grounded.cpu_inputs i i.isLt
-    change c.ordered[i.val] = .instruction row at atRow
-    simp only [atRow] at inputs
-    obtain ⟨actual, _, step, _⟩ := native_instruction_step valid c checked fit raw i atRow prefixReplay inputs.1
-      (fun mp mem => inputs.2 mp (List.mem_append_left _ mem))
-    exact Option.some.inj (step.replay.symm.trans ran) ▸ step
+    exact (native_ordinary_steps checked fit raw grounded atRow prefixReplay ran).1
 
 /-- One normally retiring mixed path on the exact original physical CPU tape, together
 with its guest words at every cut and its authenticated outgoing State, Memory and queue. -/

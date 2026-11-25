@@ -129,7 +129,7 @@ theorem GroundingCarrier.final_memory_domain (valid : image.Valid)
     (replay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events = some target) (address : ℕ) (outside : 2 ^ 48 ≤ address) :
     target.sail.mem.get? address = none := by
-  rw [carrier.memory_outside valid constraints balanced replay address outside]
+  rw [carrier.memory_outside valid (carrier.ordinarySteps valid constraints balanced) replay address outside]
   exact (source.sail.memory.toSailMemory_get? (2 ^ 48) address).trans (ite_eq_right (by omega))
 
 

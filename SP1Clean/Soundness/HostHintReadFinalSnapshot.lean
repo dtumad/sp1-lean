@@ -1,3 +1,4 @@
+import SP1Clean.Soundness.MemorySnapshotRealization
 import SP1Clean.Soundness.HostHintReadFinalMemory
 import SP1Clean.Semantics.Memory.MemoryFinalCheck
 
@@ -17,37 +18,6 @@ namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal
 open LeanRV64D (Register)
-
-private theorem realizes_of_observations (snapshot : MemorySnapshot) (state : SailState)
-    (observed : ∀ loc, loc.busAddress < 2 ^ 48 →
-      locContent state loc = some (snapshot.read loc)) : snapshot.Realizes state := by
-  refine ⟨fun index => observed (.reg index) (by
-    change index.toNat < 2 ^ 48
-    have := index.isLt
-    omega), ?_⟩
-  intro address bound
-  let cell : RamCell := BitVec.ofNat 61 (address / 8)
-  have cellNat : cell.toNat = address / 8 := Nat.mod_eq_of_lt (by omega)
-  have word := observed (.ram cell) (by simp only [MemLoc.busAddress, cellNat]; omega)
-  have byte := byte_of_ramWord64?_eq_some word ⟨address % 8, Nat.mod_lt _ (by decide)⟩
-  have packed (word : BitVec 64) (index : Fin 8) :
-      (wordBytes word)[index] = word.extractLsb' (8 * index.val) 8 := by
-    fin_cases index <;> rfl
-  rw [packed, MemorySnapshot.read, ByteMemory.readWord_byte, RamCell.baseAddr_toNat, cellNat,
-    show address / 8 * 8 + address % 8 = address by omega] at byte
-  exact byte
-
-private theorem memory_eq_of_realizes (snapshot : MemorySnapshot) (state : SailState)
-    (realizes : snapshot.Realizes state)
-    (outside : ∀ address, 2 ^ 48 ≤ address → state.mem.get? address = none) :
-    state.mem = snapshot.memory.toSailMemory (2 ^ 48) := by
-  apply Std.ExtHashMap.ext_getElem?
-  intro address
-  change state.mem.get? address = (snapshot.memory.toSailMemory (2 ^ 48)).get? address
-  rw [ByteMemory.toSailMemory_get?]
-  split
-  next bound => exact realizes.2 address bound
-  next unbounded => exact outside address (by omega)
 
 private theorem mapped_frontier {α : Type*} (records : List α) (location : α → MemLoc)
     (value : α → BitVec 64) (loc : MemLoc) :
@@ -97,8 +67,8 @@ theorem GroundingCarrier.memory_of_checkFinal (valid : image.Valid)
       targetMemory.read loc at values
     rw [carrier.final_memory valid constraints balanced target replay loc bound, ← values]
     cases LocalCore.memoryFinalFrontier (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) loc <;> rfl
-  have realizes := realizes_of_observations targetMemory target.sail observed
-  exact ⟨realizes, memory_eq_of_realizes targetMemory target.sail realizes
+  have realizes := targetMemory.realizes_of_observations target.sail observed
+  exact ⟨realizes, targetMemory.memory_eq_of_realizes target.sail realizes
     (carrier.final_memory_domain valid constraints balanced replay)⟩
 
 /-- The finite comparison accepts exactly the complete Memory observations of this execution.
@@ -216,7 +186,8 @@ theorem source_execution_with_memory (valid : image.Valid)
   have terminal : carrier.events.foldl hostExitAfter source.host.exitCode = bankFinal.exitCode :=
     path.host_exit.symm.trans (carrier.final_terminal valid constraints balanced path)
   rw [terminal] at host
-  have nextPc := carrier.nextPC valid constraints balanced path.replay
+  have ordinary : carrier.OrdinarySteps valid := carrier.ordinarySteps valid constraints balanced
+  have nextPc := carrier.nextPC valid ordinary path.replay
   rw [pc] at nextPc
   refine ⟨carrier.events, target, hints, path, ?_, clock, pc, ?_, ?_, ?_,
     nextPc, ?_, ?_, ?_, decoded, host, ?_, ?_⟩
@@ -227,10 +198,10 @@ theorem source_execution_with_memory (valid : image.Valid)
       (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) loc = selected at observed ⊢
     cases selected <;> exact observed
   · exact carrier.final_memory_domain valid constraints balanced path.replay
-  · exact carrier.runtime valid constraints balanced path.replay
-  · exact carrier.retirement valid constraints balanced path.replay
-  · exact carrier.platform valid constraints balanced path.replay
-  · exact carrier.other_registers valid constraints balanced path.replay
+  · exact carrier.runtime valid ordinary path.replay
+  · exact carrier.retirement valid ordinary path.replay
+  · exact carrier.platform valid ordinary path.replay
+  · exact carrier.other_registers valid ordinary path.replay
   · exact fun _ running halted => carrier.final_exit valid constraints balanced path running halted
   · exact fun candidate => carrier.checkFinal_iff valid constraints balanced candidate path.replay
 

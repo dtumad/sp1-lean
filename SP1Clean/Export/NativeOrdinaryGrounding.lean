@@ -19,7 +19,7 @@ theorem native_instruction_inputs (valid : image.Valid) (checked : w.Constraints
   have h := native_replay_inputs w checked fit raw
   exact instruction_grounding_inputs valid (cpuCore w) _ h.core_checked h.cpu
     (Eq.mpr (congrArg BalancedInteractions (core_program_ledger (supervisor (observed w)))) h.program)
-    member (native_instruction_permission checked fit raw member)
+    member (native_instruction_authorization checked fit raw member).permitted
 
 /-- Ordinary instructions ground their actual State and Memory footprints on the same
 paired replay as WRITE, including the frame at every untargeted address. -/
