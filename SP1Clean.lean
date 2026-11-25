@@ -65,6 +65,7 @@ import SP1Clean.Export.NativeReadCharges
 import SP1Clean.Export.NativeReadCapacity
 import SP1Clean.Export.NativeReadBudget
 import SP1Clean.Export.CumulativeInstallation
+import SP1Clean.Export.CumulativeProjection
 import SP1Clean.Export.NativeCumulativeShard
 import SP1Clean.Export.NativeBankEndpoint
 import SP1Clean.Export.NativeControlGrounding
