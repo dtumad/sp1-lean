@@ -28,7 +28,8 @@ private theorem gap_drop (n : ℕ) (later : 3 ≤ n) :
   congr 1
   omega
 
-private theorem original_components :
+/-- Physical decomposition into the 98 original publishers and clients, the observer, and the immutable declaration. -/
+theorem original_components :
     (NativeShard.assembly ctx).tables =
       ((withSources ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables ++
         WriteObservationAssembly.tables ctx.source ctx.target) ++ [CommitmentDeclaration.source ctx.commitments] := rfl
@@ -44,6 +45,11 @@ private theorem packet_component_window : ((OrderedGaps.assembly ctx).tables.dro
     rw [show old.tables = (base ctx.image ctx.source ctx.target last).tables.mapIdx decorate from WriteSourceRegistry.tables_eq ..,List.length_mapIdx,base_length]
   rw [original_components,List.append_assoc,List.drop_left' size]
   rfl
+
+/-- Every replaced observer role is already present on the ordered shard. -/
+theorem packet_registered {c : Component F} (listed : c ∈ packetComponents) : c ∈ (OrderedGaps.assembly ctx).tables := by
+  rw [← packet_component_window ctx] at listed
+  exact List.mem_of_mem_drop (List.mem_of_mem_take listed)
 
 private theorem parts {α : Type*} (ts : List α) :
     ts.take 98 ++ ((ts.drop 98).take 5 ++ ts.drop 103) = ts := by
@@ -71,6 +77,22 @@ theorem install_arrays (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block e
 theorem install_header (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix) :
     (install ctx w block extraRows registered suffix).publicInput = w.publicInput := by
   simp only [install,EnsembleWitness.ofTables_publicInput]
+
+/-- The full canonical ledger after replacement, in physical order. The verifier
+and all untouched roles retain each occurrence, including disabled rows. -/
+theorem install_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix)
+    (ch : RawChannel F) :
+    (install ctx w block extraRows registered suffix).interactionsWith ch = w.verifierInteractionsWith ch ++
+      ((w.tables.take 98).flatMap (·.interactionsWith ch) ++ (block.flatMap (·.interactionsWith ch) ++
+        (w.tables.drop 103).flatMap (·.interactionsWith ch)) ++ extraRows.flatMap (·.interactionsWith ch)) := by
+  let actual := install ctx w block extraRows registered suffix
+  have verifier : actual.verifierInteractionsWith ch = w.verifierInteractionsWith ch := by
+    change (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith ch actual.data.publicEnvironment = _
+    apply Operations.interactionValuesWith_congr
+    rfl
+  change actual.verifierInteractionsWith ch ++ actual.tables.flatMap (·.interactionsWith ch) = _
+  rw [verifier]
+  simp only [actual,install,EnsembleWitness.ofTables_tables,withDerivedData_interactionsWith,updated,List.flatMap_append]
 
 /-- Every earlier publisher and the fixed ROM keep their exact canonical arrays. -/
 theorem install_original (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix)
