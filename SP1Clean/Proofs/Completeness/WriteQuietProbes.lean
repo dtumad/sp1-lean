@@ -17,8 +17,11 @@ open Circuit Air.Flat Semantics
 
 /-- A shared source interval clipped to a single real packet's word window. -/
 structure PacketOpening (F : Type) where
+  /-- Aligned word window inside both the packet footprint and one constant source run. -/
   span : MemorySpan
+  /-- Incoming clock of the actual WRITE packet. -/
   clock : fields 3 F
+  /-- Fixed word, inclusive keys and adjacent original Memory ranks supplied on the wire. -/
   range : QuietRange.Inputs F
 
 namespace PacketOpening

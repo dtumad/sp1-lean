@@ -401,6 +401,7 @@ import SP1Clean.Proofs.Completeness.WriteBufferTables
 import SP1Clean.Proofs.Completeness.WriteProbeDemand
 import SP1Clean.Proofs.Completeness.WriteProbeInputs
 import SP1Clean.Proofs.Completeness.WriteProbeTable
+import SP1Clean.Proofs.Completeness.WriteProbeBatchLedger
 import SP1Clean.Proofs.Completeness.WriteProbeTables
 import SP1Clean.Proofs.Completeness.StateHistory
 import SP1Clean.Proofs.Completeness.StateInventory
