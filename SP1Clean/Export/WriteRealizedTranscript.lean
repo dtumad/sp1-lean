@@ -44,7 +44,7 @@ theorem MemoryPaths.output_of_reads (paths : MemoryPaths) (image : ProgramImage)
   exact ⟨fun no => by simp [of_decide_eq_false no],fun yes => by simp [of_decide_eq_true yes,read]⟩
 
 private theorem read_output {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {rows : List (Dispatch F)}
-    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (all : rows.Perm (physicalDispatches (observed w))) {route : WriteRoute} {stream : Bytes} (emitted : OutputTranscript w rows route stream) :
     paths.output? image source route rows = some stream := by
   obtain ⟨payload,rfl,each⟩ := emitted
@@ -69,7 +69,7 @@ def RealizedWriteInput (paths : MemoryPaths) (image : ProgramImage) (source targ
 /-- On a fixed observed tape, the realized Memory path supplies the complete request and direct-node bytes. -/
 theorem RealizedMemoryReplay.read_input {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {store : Store} {rows : List (Dispatch F)}
     (replay : RealizedMemoryReplay w paths) (tape : ObservedWriteTape w store rows) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (mr : d ∈ rows) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (mr : d ∈ rows) :
     RealizedWriteInput paths image source target store d := by
   have md := tape.exhaustive.mem_iff.mp mr
   obtain ⟨bytes,read,size,_⟩ := replay.buffer_exists ok fit raw md
@@ -87,7 +87,7 @@ theorem RealizedMemoryReplay.read_input {w : EnsembleWitness (native image sourc
 physical replay jointly determine the complete interpreter reads, output streams, indexed
 hook requests, direct hints and hook return batches of an accepted native witness. -/
 theorem native_realized_write_tape (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ (rows : List (Dispatch F)) (paths : MemoryPaths),
       ObservedWriteTape w store rows ∧ RealizedMemoryReplay w paths ∧
       (∀ d ∈ rows, RealizedWriteInput paths image source target store d) ∧

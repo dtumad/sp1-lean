@@ -10,7 +10,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
   HostLocalCore.tables LocalCore.tables
 
 /-- The full native assembly balances both original physical permission channels. -/
-theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (ch : RawChannel F) (which : ch = WritePermissionProvider.channel.toRaw ∨ ch = image.writePermissionTable.channel.toRaw) :
     (nativeHost w).BalancedChannel ch := by
   let old := supervisor (observed w)
@@ -22,15 +22,15 @@ theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : w.Bala
     · decide
     · unfold ProgramImage.writePermissionTable; exact of_decide_eq_true rfl
   have prior : old.BalancedChannel ch := by
-    apply supervisor_balance_of_silence w fit raw _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ reg))))
+    apply supervisor_balance_of_silence w fit raw _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ reg)))) (internal := ?_)
     all_goals rcases which with rfl | rfl
     all_goals try unfold ProgramImage.writePermissionTable
-    all_goals first | exact fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq) | exact of_decide_eq_true rfl
+    all_goals first | exact ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl) | exact of_decide_eq_true rfl
   exact Eq.mpr (congrArg BalancedInteractions (host_channel_ledger old ch reg apart)) prior
 
 /-- The native permission and fixed-membership tokens fund the physical store guard on
 each active instruction. Its write set belongs to the committed image's writable intervals. -/
-theorem native_instruction_authorization (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+theorem native_instruction_authorization (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {row : DecodedInstructionRow SP1Prime} (live : ExecutionRow.instruction row ∈ LocalCore.executionRows (cpuCore w)) :
     Target.RowWriteAuthorized image (row.toChipRow (cpuBoundary w).data).view := by
   let host := nativeHost w

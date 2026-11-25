@@ -75,7 +75,7 @@ private theorem same_push_fiber (all : List (MemoryRecordChain.Pair SP1Prime)) (
 /-- At most one physical HINT_READ word on the CPU row writes any given 8-byte RAM
 cell. This follows from strict advancement of the complete original Memory history. -/
 theorem native_word_fiber {w : EnsembleWitness (assembly image source target final)} (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (event : ExecutionRow SP1Prime) (m : event ∈ LocalCore.executionRows (cpuCore w)) (loc : MemLoc) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (event : ExecutionRow SP1Prime) (m : event ∈ LocalCore.executionRows (cpuCore w)) (loc : MemLoc) :
     (((wordsAt (cpuBoundary w).data (cpuWords w) event).map touch).filter (fun t => decide (MemoryMsg.locOf t.2 = loc))).length ≤ 1 := by
   obtain ⟨aligned,_,all⟩ := native_cut_histories w ok fit raw
   let toPair (t : Touch SP1Prime) : MemoryRecordChain.Pair SP1Prime := (t.1.1,t.2)

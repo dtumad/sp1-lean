@@ -72,7 +72,7 @@ private theorem sail_byte {paths : MemoryPaths} {time : Nat} {s : SailState}
 /-- At an actual WRITE, successful prefix grounding gives the interpreter's literal x12 and
 guest-buffer reads on the reached Sail state. Empty buffers require no data-byte occurrence. -/
 theorem RealizedMemoryReplay.sail_write_buffer {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (replay : RealizedMemoryReplay w paths) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
     {i : Fin c.ordered.length} {d : Dispatch F} (physical : d ∈ physicalDispatches (observed w))
     (position : DispatchAt c i d) (earlier : PrefixSteps c valid i.val) :
@@ -99,7 +99,7 @@ theorem RealizedMemoryReplay.sail_write_buffer {w : EnsembleWitness (native imag
 /-- The actual complete WRITE interpreter at a reached CPU cut performs precisely the
 descriptor effect on its real input host, with no guest-memory write in its output. -/
 theorem RealizedMemoryReplay.sail_write_execution {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (replay : RealizedMemoryReplay w paths) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
     {i : Fin c.ordered.length} {d : Dispatch F} (physical : d ∈ physicalDispatches (observed w))
     (position : DispatchAt c i d) (earlier : PrefixSteps c valid i.val) :

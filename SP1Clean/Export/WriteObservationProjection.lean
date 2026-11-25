@@ -56,13 +56,30 @@ theorem withPublicChecks_ledger (w : EnsembleWitness (preprocessing image source
     (withPublicChecks w).interactionsWith ch = w.interactionsWith ch :=
   (observed_ledger (withPublicChecks w) ch registered silent).symm
 
+/-- The physical observer receives immutable commitment declarations from an external provider.
+Every other registered channel must pass its raw balance check, including the observer's own
+public check and both stream cursors. -/
+def DeclarationsOpen {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens) : Prop :=
+  ∀ ch ∈ ens.channels, ch ≠ CommitmentDeclaration.channel.toRaw → LogUpBalanced (w.interactionsWith ch)
+
+/-- A standalone globally balanced observer also satisfies its open declaration interface. -/
+theorem DeclarationsOpen.of_balanced {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness ens} (raw : w.Balanced .logUp) :
+    DeclarationsOpen w := fun ch member _ => raw ch member
+
+/-- Recover genuine per-occurrence balance on a registered internal observer protocol. -/
+theorem DeclarationsOpen.channel {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness ens}
+    (raw : DeclarationsOpen w) (fit : w.InteractionsFit .logUp) (ch : RawChannel F) (member : ch ∈ ens.channels)
+    (different : ch ≠ CommitmentDeclaration.channel.toRaw) : w.BalancedChannel ch :=
+  (Balance.logUp (F := F)).balancedInteractions_of_balanced _ (fit ch member) (raw ch member different)
+
 /-- Per-channel balance transports across both public projections precisely on silent channels. -/
 theorem observed_balance (w : EnsembleWitness (assembly image source target final)) (fit : w.InteractionsFit .logUp)
-    (balanced : w.Balanced .logUp) (ch : RawChannel F) (registered : ch ∈ (preprocessing image source target final).channels)
-    (silent : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name, (WriteEffects.closeChannel (p := SP1Prime)).name]) :
+    (balanced : DeclarationsOpen w) (ch : RawChannel F) (registered : ch ∈ (preprocessing image source target final).channels)
+    (silent : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name, (WriteEffects.closeChannel (p := SP1Prime)).name])
+    (internal : ch ≠ CommitmentDeclaration.channel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl) :
     (observed w).BalancedChannel ch := by
   rw [EnsembleWitness.BalancedChannel, observed_ledger w ch registered silent]
-  apply EnsembleWitness.balancedChannels_of_balanced fit balanced ch
+  apply balanced.channel fit ch _ internal
   unfold assembly withCursors
   exact List.mem_append_left _ registered
 

@@ -76,7 +76,7 @@ private theorem word_matches (seeds : List (Contents F × F)) (words : List (Wor
 /-- A seed or an active continuation is consumed at its exact full cursor; every enabled
 word has its checked row contract, even if its publication has zero external readers. -/
 theorem native_word_endpoints (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     let seeds := allocationSeeds (observed w)
     let rows := allocationWords (observed w)
     (seeds.map Words.start ++ rows.flatMap (fun r => if r.payload.more = 1 then [r.next] else [])).Perm (rows.map Words.Row.prior) ∧

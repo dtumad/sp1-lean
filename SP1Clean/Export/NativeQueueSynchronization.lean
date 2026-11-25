@@ -14,7 +14,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 current head at every physical HINT and its outgoing list when the whole segment is reached. -/
 theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) {store : Store}
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store}
     (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds) (replay : RealizedMemoryReplay w paths)
     (limit : ℕ) (within : limit ≤ c.ordered.length) (previous : PrefixSteps c valid limit) :
     (∀ (i : Fin c.ordered.length), i.val ≤ limit → ∀ (row : SyscallInstrsChip.Inputs F), c.ordered[i.val] = .syscall row →
@@ -85,7 +85,7 @@ paired Sail/host replay. The same final State/Memory frontier and the full outgo
 queue are derived from raw native acceptance, including on empty local segments. -/
 theorem SailWrites.grounded {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) {store : Store}
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store}
     (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds) (replay : RealizedMemoryReplay w paths) :
     PrefixSteps c valid c.ordered.length ∧
     LocalStateTruth (image.toGuestProgram valid) (c.trajectory valid) c.timeline (finalBoundaryStateMessage (cpuBoundary w).publicInput) ∧

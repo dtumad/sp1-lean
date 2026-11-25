@@ -11,7 +11,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : Ensembl
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private theorem bank_paid (w : EnsembleWitness (native image source target)) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+private theorem bank_paid (w : EnsembleWitness (native image source target)) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (d : Bool) : (cpuBoundary w).BalancedChannel (HostCommitChip.stateChannel d).toRaw := by
   let old := supervisor (observed w)
   let ch := (HostCommitChip.stateChannel (p := SP1Prime) d).toRaw
@@ -21,7 +21,7 @@ private theorem bank_paid (w : EnsembleWitness (native image source target)) (fi
   have ledger : (cpuBoundary w).interactionsWith ch = old.interactionsWith ch := bank_boundary_ledger old d
   change BalancedInteractions ((cpuBoundary w).interactionsWith ch)
   rw [ledger]
-  apply supervisor_balance_of_silence w fit raw ch (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ reg))))
+  apply supervisor_balance_of_silence w fit raw ch (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ reg)))) (internal := by apply ne_of_apply_ne RawChannel.name; cases d <;> decide)
   · apply ne_of_apply_ne RawChannel.name
     cases d <;> decide
   · cases d <;> exact of_decide_eq_true rfl
@@ -31,7 +31,7 @@ private theorem bank_paid (w : EnsembleWitness (native image source target)) (fi
 folding the physical transitions. WRITEs can occur anywhere between repeated slot updates. -/
 theorem NativeRealizedExecution.target_bank {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
     {paths : MemoryPaths} {last : ExecutionState} {store : Store} (execution : NativeRealizedExecution w valid c paths last)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (stored : PersistentQueue w store)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (stored : PersistentQueue w store)
     (deferred : Bool) : last.host.bank deferred = target.host.bank deferred := by
   let cut := cpuBoundary w
   have inputs := native_replay_inputs w checked fit raw

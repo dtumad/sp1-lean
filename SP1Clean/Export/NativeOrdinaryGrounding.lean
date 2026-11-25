@@ -13,7 +13,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 /-- All 25 chip families obtain their static inputs, exact duration and write permission
 from the original physical rows and native ledgers at this occurrence. -/
 theorem native_instruction_inputs (valid : image.Valid) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) {row : DecodedInstructionRow SP1Prime}
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {row : DecodedInstructionRow SP1Prime}
     (member : ExecutionRow.instruction row ∈ LocalCore.executionRows (cpuCore w)) :
     InstructionGroundingInputs valid row (cpuBoundary w).data := by
   have h := native_replay_inputs w checked fit raw
@@ -24,7 +24,7 @@ theorem native_instruction_inputs (valid : image.Valid) (checked : w.Constraints
 /-- Ordinary instructions ground their actual State and Memory footprints on the same
 paired replay as WRITE, including the frame at every untargeted address. -/
 theorem native_instruction_engineFacts (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (i : Fin c.ordered.length) {row : DecodedInstructionRow SP1Prime} (atRow : c.ordered[i.val] = .instruction row) :
     let facts := eventFacts (cpuBoundary w).data (cpuWords w) (.instruction row)
     LocalStepFact (image.toGuestProgram valid) (c.trajectory valid) source.sail.realize c.timeline facts ∧
@@ -37,7 +37,7 @@ theorem native_instruction_engineFacts (valid : image.Valid) (c : GroundingCarri
 /-- Given the grounded State and original operand receipts at this physical position,
 its paired state retires the decoded Sail instruction and reaches the actual next state. -/
 theorem native_instruction_step (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (i : Fin c.ordered.length) {row : DecodedInstructionRow SP1Prime} (atRow : c.ordered[i.val] = .instruction row)
     {current : ExecutionState} (paired : c.pairedTrajectory valid i.val = some current)
     (pull : LocalStateTruth (image.toGuestProgram valid) (c.trajectory valid) c.timeline (row.ordinaryRowFacts (cpuBoundary w).data).statePull)

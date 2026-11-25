@@ -168,7 +168,7 @@ theorem hostCall_ledger (w : EnsembleWitness (preprocessing image source target 
 
 /-- The complete raw HostCall ledger balances all original operations and the true eighth receiver. -/
 theorem native_packet_balance (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (paid : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) :
     BalancedInteractions ((supervisor (observed w)).interactionsWith HostCallChip.channel.toRaw ++
       ((packetSlot image source target final).table (observed w)).interactionsWith HostCallChip.channel.toRaw) := by
   let z := packetSlot image source target final

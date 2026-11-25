@@ -16,7 +16,7 @@ attribute [local irreducible] base withSources preprocessing
 /-- Each enabled placement word has the exact key, clock and little-endian byte extraction
 of an aligned RAM read covered by an original Memory supplier at that clock. -/
 theorem native_guest_octets (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (g : WriteEffects.Group F) (mem : g ∈ allocationGroups (observed w)) :
     ∃ s : WriteBuffer.Step F, s.Valid ∧
       WriteProbe.ReadMeaning (rawSource ((appended image source target final).project (observed w))) s.read ∧

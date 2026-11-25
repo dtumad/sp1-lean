@@ -170,7 +170,7 @@ private theorem drop_reply {rs : List HookReply} {n : Nat} {request : HookReques
     ∃ r, (rs.drop n)[0]? = some r ∧ r.request = request := by
   simpa only [List.getElem?_drop,Nat.add_zero] using found
 
-private theorem execute_at (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+private theorem execute_at (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {paths : MemoryPaths} (replay : RealizedMemoryReplay w paths) (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
     {d : Dispatch F} {i : Fin c.ordered.length} (physical : d ∈ physicalDispatches (observed w)) (atCall : DispatchAt c i d)
     {store : Store} (inputs : RealizedWriteInput paths image source target store d)
@@ -187,7 +187,7 @@ private theorem execute_at (checked : w.Constraints) (fit : w.InteractionsFit .l
 /-- On the exact physical tape, every WRITE interpreted at its grounded incoming CPU cut
 succeeds with its authentic complete host effect. Hook reply availability follows from the
 earlier actual CPU events and the source snapshot, including hooks returning no buffers. -/
-theorem ObservedWriteTape.sail_writes (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+theorem ObservedWriteTape.sail_writes (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {ds : List (Dispatch F)} {store : Store} (tape : ObservedWriteTape w store ds)
     {paths : MemoryPaths} (replay : RealizedMemoryReplay w paths)
     (inputs : ∀ d ∈ ds, RealizedWriteInput paths image source target store d)
@@ -203,7 +203,7 @@ theorem ObservedWriteTape.sail_writes (checked : w.Constraints) (fit : w.Interac
 /-- The raw native witness supplies the exhaustive CPU, authenticated source memory,
 unique persistent store and every actual WRITE transition on their common tape. -/
 theorem native_sail_write_order (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
       (ds : List (Dispatch F)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length),
       ObservedWriteTape w store ds ∧ RealizedMemoryReplay w paths ∧ SailWrites w valid c ds paths position ∧

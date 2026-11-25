@@ -36,7 +36,7 @@ private theorem position_ledger (w : EnsembleWitness (preprocessing image source
 
 /-- Original enabled and padding dispatcher inputs carry their checked activity/semantic contract. -/
 theorem native_dispatch_input_facts (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ∀ x ∈ guardedInputs Dispatch ((slot image source target final 8).table (observed w)), IsBool x.2 ∧ (x.2 = 1 → x.1.Valid) := by
   let seen := observed w
   let h := slot image source target final 8
@@ -88,7 +88,7 @@ private theorem increased (g : WriteEffects.Group F) (v : g.Valid) {first size o
 partition uses every nonempty physical position row and every closing occurrence exactly
 once and rules out disconnected groups by strictly increasing stream positions. -/
 theorem native_placement_walks (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     let seen := observed w
     ∃ paths : List (List (WriteEffects.Group F) × Placement F),
       List.Forall₂ (fun d path => Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) path.2 path.1)

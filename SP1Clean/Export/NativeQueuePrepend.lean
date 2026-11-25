@@ -9,7 +9,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : Ensembl
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private theorem header_unique (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+private theorem header_unique (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {a b : Open F} (ma : a ∈ (allocationInputs (observed w)).1) (mb : b ∈ (allocationInputs (observed w)).1)
     (same : a.ticket = b.ticket) : a = b := by
   have stamp (o : Open F) (m : o ∈ (allocationInputs (observed w)).1) :
@@ -44,7 +44,7 @@ private theorem prepend_walk {store : Store} (wellFormed : WellFormed store)
 /-- Every buffer in a genuine returned batch is prepended in the released order.
 The input head can denote an arbitrary surviving queue, including an empty one. -/
 theorem ReturnedBatchAt.represents {store : Store} (stored : PersistentQueue w store)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {d : Dispatch F} (batch : ReturnedBatchAt w store d) (header : Open F) (live : header ∈ (allocationInputs (observed w)).1)
     (same : header.ticket = d.ticket d.flags) :
     ∃ reply, (WriteStreams.fromEndpoints source.host target.host).hooks[Address.toNat d.previous.replies]? = some reply ∧
@@ -76,7 +76,7 @@ theorem ReturnedBatchAt.represents {store : Store} (stored : PersistentQueue w s
 /-- A genuine direct WRITE adds exactly its authenticated guest buffer and leaves the
 prior represented queue at the new node's tail. -/
 theorem native_direct_prepend {store : Store} (stored : PersistentQueue w store)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {d : Dispatch F} (md : d ∈ allocatingDispatches (observed w)) (direct : d.flags.direct = 1)
     {header : Open F} (live : header ∈ (allocationInputs (observed w)).1) (same : header.ticket = d.ticket d.flags)
     {node : Node} (read : node? store (Address.toNat d.pointer) = some node)

@@ -54,7 +54,7 @@ private theorem advances (w : EnsembleWitness (preprocessing image source target
 /-- Every genuine queue operation lies on a single connected, strictly chronological walk
 from the incoming state to the seal. Its outgoing times have no repetitions. -/
 theorem native_ordered_queue (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     let seen := observed w
     let start := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) source.host.io.hints
     ∃ path, path.Perm (queueOperations seen) ∧ Walk.IsWalk queueEdge start (finalQueue seen) path ∧
@@ -75,7 +75,7 @@ theorem native_ordered_queue (w : EnsembleWitness (native image source target)) 
 /-- Two allocating headers can never share the outgoing timestamp on the physical global
 queue, irrespective of intervening original HINT operations. -/
 theorem native_allocation_clock_unique (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ((allocationInputs (observed w)).1.map (fun r => HostQueueOrder.time r.outgoing)).Nodup := by
   obtain ⟨ordered,allOps,_,times⟩ := native_ordered_queue w checked fit raw
   have unique := ((allOps.map (fun r => HostQueueOrder.time (queueEdge r).2)).nodup_iff.mp
@@ -86,7 +86,7 @@ theorem native_allocation_clock_unique (w : EnsembleWitness (native image source
 /-- Private allocation walks terminate at the outgoing state of their own physical call.
 All authorized counts and all active fresh-node occurrences are retained, even for repeated data. -/
 theorem native_matched_allocations (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     let ins := allocationInputs (observed w)
     ∃ batches : List (List (Step F)), List.Forall₂ (fun (call : Open F) batch =>
         Walk.IsWalk (fun r : Step F => (r.before,r.after)) call.first call.last batch ∧

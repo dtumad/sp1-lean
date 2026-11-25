@@ -11,7 +11,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 strictly increasing positions of its observed WRITE dispatchers. The same source-rooted
 Memory replay serves all prefixes, the complete endpoint transcripts and each reached WRITE. -/
 theorem native_write_cpu_replay (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
         (ds : List (Dispatch F)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length),
       ObservedWriteTape w store ds ∧ RealizedMemoryReplay w paths ∧ StrictMono position ∧

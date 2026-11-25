@@ -21,7 +21,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 /-- Every ordinary CPU occurrence on the native tape has its complete Sail chip effect and
 its authenticated permission, including the memory address window for stores. -/
 theorem native_ordinary_steps {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (grounded : PrefixSteps c valid c.ordered.length) : c.OrdinarySteps valid := by
   intro n current next row atRow prefixReplay ran
   obtain ⟨bound, atRow⟩ := List.getElem?_eq_some_iff.mp atRow
@@ -35,7 +35,7 @@ theorem native_ordinary_steps {valid : image.Valid} {c : GroundingCarrier (cpuBo
   exact ⟨step, effect, native_instruction_authorization checked fit raw (c.exhaustive.mem_iff.mp (atRow ▸ List.getElem_mem i.isLt))⟩
 
 private theorem path_of_grounding {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (grounded : PrefixSteps c valid c.ordered.length) {final : ExecutionState}
     (reached : c.pairedTrajectory valid c.events.length = some final) :
     ExecutionPath (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram valid) source.realize c.events final := by
@@ -74,7 +74,7 @@ structure NativeRealizedExecution (w : EnsembleWitness (native image source targ
 assembly recover one exhaustive mixed execution, its physical WRITE transcript and its
 unique immutable queue store. All positions, paths, image validity and the final state are derived. -/
 theorem native_realized_execution (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
       (ds : List (Dispatch F)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length) (final : ExecutionState),
       NativeRealizedExecution w valid c paths final ∧ ObservedWriteTape w store ds ∧ RealizedMemoryReplay w paths ∧

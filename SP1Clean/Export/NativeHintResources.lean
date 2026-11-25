@@ -12,13 +12,13 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 
 /-- Actual HINT handler pulls authenticate the node and the terminal word of the
 current node in the unique persistent store, for either original HINT opcode. -/
-theorem native_hint_records (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+theorem native_hint_records (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {store : Store} (stored : PersistentQueue w store) {q : HostQueueOrder.Row (p := SP1Prime)}
     (live : q ∈ HostQueueOrder.activeRows (queueTables (nativeHost w))) : HostQueueHistory.Records store q := by
   obtain ⟨ns,ws⟩ := native_host_reads checked fit raw stored
   exact HostQueueHistory.records_of_pulls (nativeHost w) store (fun n m => (ns n m).2) (fun r m => (ws r m).2) q live
 
-private theorem handler_unique (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+private theorem handler_unique (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ((HostHintReadCoverage.activeEnvs (handlerTable (nativeHost w)) (handlerTable (nativeHost w)).data).map
       HostHintReadPartition.callClock).Nodup := by
   let host := nativeHost w
@@ -35,7 +35,7 @@ private theorem handler_unique (checked : w.Constraints) (fit : w.InteractionsFi
 /-- Checked shared word tables give the whole concrete HINT_READ and every padded RAM
 transfer from a represented head. Immutable words, unique handler clocks and all writable
 bytes follow from the complete verifier, including when the head was first allocated by WRITE. -/
-theorem native_hint_read_run (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+theorem native_hint_read_run (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {store : Store} (stored : PersistentQueue w store) {row : SyscallInstrsChip.Inputs F} {env : Environment F}
     (matched : QueueMatches w row (none,env)) {c : GroundingCarrier (cpuBoundary w)} {valid : image.Valid}
     {i : Fin c.ordered.length} {current : ExecutionState} (cut : SyscallReplay valid c i row current)
@@ -92,7 +92,7 @@ theorem native_hint_read_run (checked : w.Constraints) (fit : w.InteractionsFit 
 
 /-- The two real HINT_LEN selectors read the length of the current persistent queue's
 head on the actual incoming host, including the empty sentinel and a zero-length node. -/
-theorem native_hint_length_run (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+theorem native_hint_length_run (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     {store : Store} (stored : PersistentQueue w store) {row : SyscallInstrsChip.Inputs F} {empty : Bool} {env : Environment F}
     (matched : QueueMatches w row (some empty,env)) {c : GroundingCarrier (cpuBoundary w)} {valid : image.Valid}
     {i : Fin c.ordered.length} {current : ExecutionState} (cut : SyscallReplay valid c i row current)

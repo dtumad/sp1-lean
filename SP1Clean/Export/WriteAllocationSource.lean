@@ -13,7 +13,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Sta
 
 /-- The complete installation preserves the supervisor assertion ledger on each original single-field channel. -/
 theorem prior_assertion_balance (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (ch : RawChannel F)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (ch : RawChannel F)
     (registered : ch ∈ (base image source target final).channels) (width : ch.arity = 1) :
     (supervisor (observed w)).BalancedChannel ch := by
   let seen := observed w
@@ -29,7 +29,7 @@ theorem prior_assertion_balance (w : EnsembleWitness (assembly image source targ
   have quiet : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.closeChannel (p := SP1Prime)).name] := by
     simp only [List.mem_cons,List.not_mem_nil,or_false,not_or]
     exact ⟨distinct (reg ⟨11,by decide⟩) (by decide),distinct (reg ⟨15,by decide⟩) (by decide)⟩
-  have paid := observed_balance w fit raw ch used quiet
+  have paid := observed_balance w fit raw ch used quiet (fun same => (by decide : (CommitmentDeclaration.channel (p := SP1Prime)).toRaw.arity ≠ 1) (same ▸ width))
   have absent : 1 ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.arity) := of_decide_eq_true rfl
   have removed := install.ledger_of_silent seen ch (fun c member found =>
     absent (width ▸ List.mem_flatMap.mpr ⟨c,member,List.mem_map_of_mem (f := RawChannel.arity) found⟩))
@@ -43,7 +43,7 @@ theorem prior_assertion_balance (w : EnsembleWitness (assembly image source targ
 /-- The original host verifier authenticates its terminal-status and incoming queue assertions
 on the very same physical witness. Its private check channel has one field. -/
 theorem native_host_boundary (w : EnsembleWitness (native image source target))
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness (supervisor (observed w)))
     (HostHintQueueBoundary.boundary source (SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) target.host.io.hints) target.host).Checks boundary.data := by
   let endQueue := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) target.host.io.hints
@@ -66,7 +66,7 @@ theorem native_host_boundary (w : EnsembleWitness (native image source target))
 /-- The incoming frontier equals the genuine initial persistent store size. The original
 verifier's length check remains mandatory even if an oversized source inventory is empty. -/
 theorem native_initial_frontier (w : EnsembleWitness (native image source target))
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     source.host.io.hints.length < 2^48 ∧
     Address.toNat (SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) source.host.io.hints).allocated =
       (HintQueue.ofList source.host.io.hints).1.size := by

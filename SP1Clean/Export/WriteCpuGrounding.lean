@@ -157,7 +157,7 @@ private theorem ReplayInputs.reads (h : ReplayInputs w) (event : ExecutionRow SP
 public State endpoints. Its Memory rows include all original register and RAM accesses
 and every active HINT_READ word; refresh elimination preserves the genuine final frontier. -/
 theorem native_grounding_carrier (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) : Nonempty (GroundingCarrier (cpuBoundary w)) := by
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) : Nonempty (GroundingCarrier (cpuBoundary w)) := by
   let h := native_replay_inputs w ok fit raw
   obtain ⟨ordered,exhaustive,walk⟩ := HostLocalCore.executionRows_ordered_of_orderingChannels _
     (HostHintQueueBoundary.projected_constraints _ h.boundaryChecked) h.cpu

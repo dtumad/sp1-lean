@@ -358,18 +358,18 @@ theorem immutable_registered (ch : RawChannel F) (which : ch = nodeChannel.toRaw
   · exact List.mem_of_getElem? (i := 2) rfl
 
 private theorem observed_immutable (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (ch : RawChannel F) (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw) :
     (observed w).BalancedChannel ch ∧ (observed w).interactionsWith ch = w.interactionsWith ch := by
   have used := immutable_registered (image := image) (source := source) (target := target) (final := final) ch which
   have quiet : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name, (WriteEffects.closeChannel (p := SP1Prime)).name] := by
     rcases which with rfl | rfl <;> decide
-  exact ⟨observed_balance w fit raw _ used quiet,observed_ledger w _ used quiet⟩
+  exact ⟨observed_balance w fit raw _ used quiet (by apply ne_of_apply_ne RawChannel.name; rcases which with rfl | rfl <;> decide),observed_ledger w _ used quiet⟩
 
 /-- Raw public verifier acceptance funds every immutable node and word read from one of the
 two authentic physical publisher families. -/
 theorem assembled_hint_read_origins (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     (∀ r, nodeChannel.pulledValue r ∈ w.interactionsWith nodeChannel.toRaw → r.Valid ∧ NodeOrigin (observed w) r) ∧
     (∀ r, wordChannel.pulledValue r ∈ w.interactionsWith wordChannel.toRaw → r.Valid ∧ WordOrigin (observed w) r) := by
   have checks := (observed_constraints w).mp checked
@@ -386,7 +386,7 @@ theorem assembled_hint_read_origins (w : EnsembleWitness (assembly image source 
 /-- Every public native witness satisfying constraints and LogUp supplies the immutable word
 guarantee on both original HINT_READ word modes without a separate grounding premise. -/
 theorem assembled_hint_word_data (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (paid : w.Balanced .logUp) (last : Bool) :
+    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) (last : Bool) :
     (raw (supervisor (observed w)) (.host (.word last))).ChannelGuarantees wordChannel.toRaw :=
   hint_word_data _ ((observed_constraints w).mp checked) (observed_immutable w fit paid _ (Or.inr rfl)).1 last
 

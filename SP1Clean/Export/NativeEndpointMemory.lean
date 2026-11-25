@@ -11,7 +11,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 
 /-- Exact raw balance funds the original verifier-private Sail boundary check on the same public header. -/
 theorem native_sail_boundary (w : EnsembleWitness (native image source target))
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     SailBoundary.Spec source target (cpuBoundary w).publicInput := by
   let old := supervisor (observed w)
   let memory := HostObserved.baseWitness old
@@ -22,7 +22,7 @@ theorem native_sail_boundary (w : EnsembleWitness (native image source target))
 /-- The replay reaches precisely the PC and clock of the supplied target. -/
 theorem NativeRealizedExecution.target_state {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
     {paths : MemoryPaths} {last : ExecutionState} (execution : NativeRealizedExecution w valid c paths last)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     last.clock = target.clock ∧ last.sail.regs.get? LeanRV64D.Register.PC = some target.pc := by
   have boundary := native_sail_boundary w fit raw
   exact ⟨execution.clock.trans (SailBoundary.TargetFor.clock boundary.ranges.1 boundary.2.1),

@@ -22,7 +22,7 @@ private theorem core_registered (w : EnsembleWitness (base image source target f
   exact List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ core))))
 
 private theorem host_assertion (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (ch : RawChannel F)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (ch : RawChannel F)
     (reg : ch ∈ registry (hostWitness (supervisor (observed w)))) (width : ch.arity = 1) :
     (hostWitness (supervisor (observed w))).BalancedChannel ch := by
   let old := supervisor (observed w)
@@ -44,32 +44,34 @@ private theorem host_assertion (w : EnsembleWitness (assembly image source targe
 /-- Raw native balance restricts exactly to the registered original supervisor channels
 whose ledgers contain no newly installed source or verifier occurrences. -/
 theorem supervisor_balance_of_silence (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (ch : RawChannel F)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (ch : RawChannel F)
     (reg : ch ∈ registry (supervisor (observed w))) (original : ch ≠ WriteProbe.readbackChannel.toRaw)
     (verifier : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.closeChannel (p := SP1Prime)).name])
-    (quiet : ch.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
+    (quiet : ch.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name))
+    (internal : ch ≠ CommitmentDeclaration.channel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl) :
     (supervisor (observed w)).BalancedChannel ch := by
   have registered : ch ∈ (preprocessing image source target final).channels := List.mem_append_right _ (List.mem_cons_of_mem _ reg)
-  have paid := observed_balance w fit raw ch registered verifier
+  have paid := observed_balance w fit raw ch registered verifier internal
   change BalancedInteractions ((observed w).interactionsWith ch) at paid
   rwa [unchanged_ledger _ ch original quiet] at paid
 
 private theorem replay_core_balances (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (paid : w.Balanced .logUp) (ch : RawChannel F)
+    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) (ch : RawChannel F)
     (member : ch ∈ memoryChannel.toRaw :: programChannel.toRaw :: (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot) :
     (supervisor (observed w)).BalancedChannel ch := by
   simp only [SnapshotMemoryEnsemble.membershipChannels,List.mem_cons,List.not_mem_nil,or_false] at member
   rcases member with rfl|rfl|rfl|rfl|rfl|rfl
   all_goals
-    apply supervisor_balance_of_silence w fit paid _ (core_registered _ (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]))
+    apply supervisor_balance_of_silence w fit paid _ (core_registered _ (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels])) (internal := ?_)
     all_goals try unfold MemorySnapshot.registerTable
     · exact fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq)
     · exact of_decide_eq_true rfl
     · exact of_decide_eq_true rfl
+    · exact ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)
 
 private theorem replay_hint_cursor (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (paid : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) :
     (supervisor (observed w)).BalancedChannel HintReadWordChip.stateChannel.toRaw := by
   have old : HintReadWordChip.stateChannel.toRaw ∈ (base image source target final).channels := by
     apply host_registered (supervisor (observed w))
@@ -83,7 +85,7 @@ private theorem replay_hint_cursor (w : EnsembleWitness (assembly image source t
 /-- The native verifier supplies CPU chronology from the true State and source-check
 ledgers and Byte guarantees inherited from the larger verifier and physical inventory. -/
 theorem native_cpu_ordering (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness (supervisor (observed w)))) := by
   let old := supervisor (observed w)
   let host := hostWitness old
@@ -132,7 +134,7 @@ structure ReplayInputs (w : EnsembleWitness (assembly image source target final)
 
 /-- The native installation discharges every grounding input directly from physical acceptance. -/
 theorem native_replay_inputs (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (paid : w.Balanced .logUp) : ReplayInputs w := by
+    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) : ReplayInputs w := by
   have checked := (observed_constraints w).mp ok
   exact ⟨supervisor_constraints _ checked,native_cpu_ordering w ok fit paid,native_packet_balance w fit paid,
     (packetSlot image source target final).table_constraints _ checked,replay_hint_cursor w fit paid,
@@ -153,7 +155,7 @@ noncomputable def replayEntries (w : EnsembleWitness (assembly image source targ
 /-- All possible observed read-backs use one physical row alignment and one exhaustive,
 chronological and source-authenticated Memory chain per location. -/
 theorem native_cut_histories (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (paid : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) :
     let old := supervisor (observed w)
     let core := HostFinalMemory.coreWitness (HostObserved.baseWitness old)
     let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness old)

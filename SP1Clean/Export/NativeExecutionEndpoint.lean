@@ -41,7 +41,7 @@ theorem NativeRealizedExecution.target_eq {valid : image.Valid} {c : GroundingCa
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
     (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds) (replay : RealizedMemoryReplay w paths)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (output : let s := WriteStreams.fromEndpoints source.host target.host
       paths.output? image source .stdout ds = some s.stdout ∧ paths.output? image source .stderr ds = some s.stderr ∧
       paths.output? image source .publicValues ds = some s.publicOutput) : last = target.realize :=
@@ -49,24 +49,33 @@ theorem NativeRealizedExecution.target_eq {valid : image.Valid} {c : GroundingCa
     (host_eq execution.hints (execution.target_bank checked fit raw stored) (execution.target_exit checked fit raw stored)
       (execution.target_streams writes tape checked fit raw output)) (execution.target_state fit raw).1
 
-/-- Local constraints, raw count fit and balance imply the full source-to-target replay
-contract on the exhaustive physical CPU permutation, with a unique persistent queue store,
-physical WRITE positions, and the same read histories at every CPU cut. -/
-theorem native_execution_endpoint (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
-    ∃! store, PersistentQueue w store ∧ ∃ (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
+/-- The persistent queue store and the complete endpoint-realizing physical observation tape. -/
+def RealizedObservation (w : EnsembleWitness (native image source target)) (store : Store) : Prop :=
+  PersistentQueue w store ∧ ∃ (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
       (ds : List (Dispatch F)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length),
       NativeRealizedExecution w valid c paths target.realize ∧ ObservedWriteTape w store ds ∧ RealizedMemoryReplay w paths ∧
       SailWrites w valid c ds paths position ∧
       let s := WriteStreams.fromEndpoints source.host target.host
       paths.output? image source .stdout ds = some s.stdout ∧ paths.output? image source .stderr ds = some s.stderr ∧
-        paths.output? image source .publicValues ds = some s.publicOutput := by
+        paths.output? image source .publicValues ds = some s.publicOutput
+
+/-- Local constraints, raw count fit and balance imply the full source-to-target replay
+contract on the exhaustive physical CPU permutation, with a unique persistent queue store,
+physical WRITE positions, and the same read histories at every CPU cut. -/
+theorem native_execution_endpoint_of_open (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    ∃! store, RealizedObservation w store := by
   obtain ⟨store, ⟨stored, valid, c, ds, paths, position, last, execution, tape, replay, writes, output⟩, unique⟩ :=
     native_realized_execution w checked fit raw
   have identified := execution.target_eq writes stored tape replay checked fit raw output
   refine ⟨store, ⟨stored,valid,c,ds,paths,position,identified ▸ execution,tape,replay,writes,output⟩,?_⟩
   rintro other ⟨stored',v,carrier,dispatches,history,positions,actual,observed,reads,atWrites,streams⟩
   exact unique other ⟨stored',v,carrier,dispatches,history,positions,target.realize,actual,observed,reads,atWrites,streams⟩
+
+/-- Raw acceptance of a standalone native observer yields the same unique realized observation. -/
+theorem native_execution_endpoint (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) : ∃! store, RealizedObservation w store :=
+  native_execution_endpoint_of_open w checked fit (.of_balanced raw)
 
 /-- Raw soundness of the installed native observer: both supplied snapshots lie on one
 normally retiring Sail/host path carrying exactly the original physical CPU events. -/

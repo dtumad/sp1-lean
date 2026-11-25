@@ -49,7 +49,8 @@ private theorem supply_position :
   change _ + 0 = _
   exact Nat.add_zero _
 
-private theorem supervisor_lookupFree : LookupFree (withSources image source target final).tables := by
+/-- Decorating the physical supervisor sources introduces no legacy lookup operations. -/
+theorem supervisor_lookupFree : LookupFree (withSources image source target final).tables := by
   apply (sameRows image source target final).lookupFree
   change LookupFree (base image source target final).tables
   unfold base
@@ -135,7 +136,7 @@ theorem authenticates_versions (w : EnsembleWitness (preprocessing image source 
 /-- At the public stream checker's entry point, the raw LogUp count bound and balances
 authenticate every counted version at its complete set of original physical sources. -/
 theorem assembled_versions (w : EnsembleWitness (assembly image source target final))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ((supplySlot image source target final).table (observed w)).Authenticates versionChannel
       (Meaning (rawSource ((appended image source target final).project (observed w)))) :=
   authenticates_versions (observed w) ((observed_constraints w).mp checked)

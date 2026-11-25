@@ -37,7 +37,7 @@ private theorem packet_is_write (p : WritePacket.Inputs F) : writeCall p.call = 
 /-- The exact signed HostCall balance matches every original ECALL occurrence with
 one guarded receiver among all eight, retaining repeats and the precise WRITE packets. -/
 theorem native_cpu_calls (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     (HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data).Perm
       (HostLocalHandoff.calls (nativeHost w) ++ (physicalPackets (observed w)).map WritePacket.Inputs.call) := by
   let slot := packetSlot image source target (SP1Clean.HostHintQueueBoundary.initial target.host.io.hints)
@@ -52,7 +52,7 @@ theorem native_cpu_calls (w : EnsembleWitness (native image source target)) (che
 /-- Filtering away WRITE by its full code keeps exactly the original seven receivers,
 with their true multiplicities, even when the included WRITE packet table is nonempty. -/
 theorem native_nonwrite_projection {α : Type*} (w : EnsembleWitness (native image source target))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (select : HostCallChip.Message F → Option α) (quiet : ∀ call, writeCall call = true → select call = none) :
     ((HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data).filterMap select).Perm
       ((HostLocalHandoff.calls (nativeHost w)).filterMap select) := by
@@ -67,7 +67,7 @@ theorem native_nonwrite_projection {α : Type*} (w : EnsembleWitness (native ima
 /-- Every non-WRITE original ECALL has a matching original guarded receiver even when
 the same segment contains dynamic WRITEs and physically padded packets. -/
 theorem native_nonwrite_call (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) {call : HostCallChip.Message F}
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {call : HostCallChip.Message F}
     (cpu : call ∈ HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data)
     (nonwrite : call.code.toBitVec64 ≠ SyscallKind.write.code) : call ∈ HostLocalHandoff.calls (nativeHost w) := by
   rcases List.mem_append.mp ((native_cpu_calls w checked fit raw).mem_iff.mp cpu) with original | packet
@@ -78,7 +78,7 @@ theorem native_nonwrite_call (w : EnsembleWitness (native image source target)) 
 /-- Filtering the complete original HostCall inventory by the released WRITE code returns
 exactly the active native receiver packets, preserving every physical occurrence. -/
 theorem native_cpu_write_calls (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ((HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data).filter writeCall).Perm
       ((physicalPackets (observed w)).map WritePacket.Inputs.call) := by
   let old := supervisor (observed w)
@@ -107,7 +107,7 @@ theorem native_cpu_write_calls (w : EnsembleWitness (native image source target)
 /-- A WRITE from the genuine CPU has an actual receiver and dispatcher, including an
 unpublished descriptor or a zero-length buffer. The complete call and packet header survive. -/
 theorem native_cpu_write_dispatch (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) {call : HostCallChip.Message F}
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {call : HostCallChip.Message F}
     (cpu : call ∈ HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data)
     (code : call.code.toBitVec64 = SyscallKind.write.code) :
     ∃ packet ∈ physicalPackets (observed w), packet.call = call ∧
