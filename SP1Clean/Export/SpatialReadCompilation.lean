@@ -1,4 +1,4 @@
-import SP1Clean.Export.SpatialReadInstallation
+import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.WriteSplitPacketTables
 import SP1Clean.Export.WriteQuietCapacity
 
@@ -30,11 +30,6 @@ def Block.previous (b : Block) := [b.point,b.probe,b.packet,b.spans,b.words]
 /-- The two additional roles after the ordered native shard. -/
 def Block.added (b : Block) := [b.opening,b.fixed]
 
-private abbrev paid (xs : List (Interaction F)) := CheckedLedger xs xs.length
-
-private theorem paid_of {xs : List (Interaction F)} {n : ℕ} (h : CheckedLedger xs n) : paid xs :=
-  ⟨rfl,h.signed,h.fits,h.matched⟩
-
 /-- Local proof obligations of the actual seven generated tables, including all publisher
 occurrences on the original temporal channel and the aligned-word snapshot source. -/
 structure Block.Certified (b : Block) (ctx : InstalledAssembly.Context) (original : Source → Table F)
@@ -42,14 +37,16 @@ structure Block.Certified (b : Block) (ctx : InstalledAssembly.Context) (origina
   previous_roles : b.previous.map Table.component = packetComponents
   added_roles : b.added.map Table.component = extra ctx
   rows : ∀ t ∈ b.previous ++ b.added, t.Constraints ∧ t.Guarantees
-  readback : paid (AccessInventory.ledger original registered b.point)
-  versions : paid (b.point.interactionsWith versionChannel.toRaw ++ b.opening.interactionsWith versionChannel.toRaw ++
-    b.probe.interactionsWith versionChannel.toRaw)
-  reads : paid (b.probe.interactionsWith readChannel.toRaw ++ b.packet.interactionsWith readChannel.toRaw ++ b.words.interactionsWith readChannel.toRaw)
-  headers : paid (b.packet.interactionsWith WritePacket.channel.toRaw ++ b.spans.interactionsWith WritePacket.channel.toRaw)
-  buffer : paid (b.spans.interactionsWith WriteBuffer.channel.toRaw ++ b.words.interactionsWith WriteBuffer.channel.toRaw)
+  readback : CheckedLedger (AccessInventory.ledger original registered b.point) (b.point.length + (records original).length)
+  versions : CheckedLedger (b.point.interactionsWith versionChannel.toRaw ++ b.opening.interactionsWith versionChannel.toRaw ++
+    b.probe.interactionsWith versionChannel.toRaw) (b.point.length + b.opening.length + b.probe.length)
+  reads : CheckedLedger (b.probe.interactionsWith readChannel.toRaw ++ b.packet.interactionsWith readChannel.toRaw ++ b.words.interactionsWith readChannel.toRaw)
+    (b.probe.length + b.packet.length + b.words.length)
+  headers : CheckedLedger (b.packet.interactionsWith WritePacket.channel.toRaw ++ b.spans.interactionsWith WritePacket.channel.toRaw) (b.packet.length + b.spans.length)
+  buffer : CheckedLedger (b.spans.interactionsWith WriteBuffer.channel.toRaw ++ b.words.interactionsWith WriteBuffer.channel.toRaw) (2 * (b.spans.length + b.words.length))
   fixedWords : let ch := (QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).channel.toRaw
-    paid (b.fixed.interactionsWith ch ++ b.opening.interactionsWith ch)
+    CheckedLedger (b.fixed.interactionsWith ch ++ b.opening.interactionsWith ch)
+      ((QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).height + b.opening.length)
 
 private theorem checked_rows (b : Block)
     (valid : ∀ t ∈ [b.point,b.opening,b.probe,b.packet,b.spans,b.words], t.Constraints ∧ t.Guarantees)
@@ -86,9 +83,11 @@ private theorem generated :
   let opens := QuietOpening.packetOpenings ctx.source.sail.memory touched (ts.map Terminal.key).toArray batch
   let physical := Counted.live (records original)
   obtain ⟨m,route,pkts,collect,built⟩ := WriteMixedSourceTables.split_packet_tables run data hint
-  obtain rfl := Option.some.inj (route.symm.trans routed)
-  obtain rfl := Option.some.inj (collect.symm.trans collected)
-  obtain ⟨requests,_,hs,ho,hq,hp,hspan,hw,checked,readback,versions,_,reads,headers,buffer⟩ := built
+  have sameMixed := Option.some.inj (route.symm.trans routed)
+  subst m
+  have samePackets := Option.some.inj (collect.symm.trans collected)
+  subst pkts
+  obtain ⟨requests,_,hs,ho,hq,hp,hspan,hw,checked,readback,versions,emitted,reads,headers,buffer⟩ := built
   let rows := opens.map QuietOpening.PacketOpening.supply
   let opening := QuietOpening.table ctx.source.sail.memory rows data ho
   let src := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
@@ -101,13 +100,49 @@ private theorem generated :
     WritePacket.table (batch.map (fun r => WritePacket.fromHeader r.span.header)) data hp,
     WriteBuffer.spanTable (batch.map WriteBuffer.PacketRows.span) data hspan,WriteBuffer.wordTable (batch.flatMap WriteBuffer.PacketRows.steps) data hw,
     opening,fixed⟩
-  refine ⟨b,⟨rfl,rfl,?_,paid_of readback,paid_of versions,paid_of reads,paid_of headers,paid_of buffer,?_⟩⟩
-  · exact checked_rows b checked ⟨fixedC,fixedG⟩
+  let ht := WitnessGeneration.demandHeight
+  have pointLen : b.point.length = ht physical.length := Counted.supply_height physical requests data hs
+  have openingLen : b.opening.length = ht rows.length := by
+    change (QuietOpening.table ctx.source.sail.memory rows data ho).table.length = _
+    exact (Table.ofInputs_length (QuietOpening.component (p := SP1Prime) ctx.source.sail.memory) (WitnessGeneration.guardedRows (F := F) rows) data
+      ((WitnessGeneration.guardedRows_length (F := F) rows).trans_le ho) (fun _ => trivial)).trans (WitnessGeneration.guardedRows_length (F := F) rows)
+  have calls : batch.length = packets.length :=
+    (WriteBuffer.packetRows_length collected).trans (WriteObservations.packets_length collected).symm
+  have wordCount := WriteBuffer.packetRows_words (p := SP1Prime) collected
+  have inputCount : inputs.length = WriteObservations.wordProbes packets + packets.length :=
+    (show inputs.length = (WriteBuffer.readDemand batch).length by simpa only [List.length_map] using emitted.length_eq).trans
+      (WriteBuffer.readDemand_length collected)
+  have probeLen : b.probe.length = ht (WriteObservations.wordProbes packets + packets.length) := by
+    change (WriteProbe.table inputs data hq).table.length = _
+    exact (Table.ofInputs_length (WriteProbe.component (p := SP1Prime)) (WriteProbe.physicalInputs inputs) data
+      ((WriteProbe.physicalInputs_length inputs).trans_le hq) (fun _ => trivial)).trans
+        ((WriteProbe.physicalInputs_length inputs).trans (congrArg ht inputCount))
+  have packetLen : b.packet.length = ht packets.length := by
+    change (WritePacket.table _ data hp).table.length = _
+    let rs := batch.map (fun r => WritePacket.fromHeader r.span.header)
+    have n : rs.length = packets.length := (List.length_map ..).trans calls
+    exact (Table.ofInputs_length (WritePacket.component (p := SP1Prime)) (WitnessGeneration.guardedRows (F := F) rs) data
+      ((WitnessGeneration.guardedRows_length (F := F) rs).trans_le hp) (fun _ => trivial)).trans
+        ((WitnessGeneration.guardedRows_length (F := F) rs).trans (congrArg ht n))
+  have spanLen : b.spans.length = ht packets.length := by
+    change (WriteBuffer.spanTable _ data hspan).table.length = _
+    rw [WriteBuffer.spanTable_length,List.length_map,calls]
+  have wordLen : b.words.length = ht (WriteObservations.wordProbes packets) := by
+    change (WriteBuffer.wordTable _ data hw).table.length = _
+    rw [WriteBuffer.wordTable_length]
+    exact congrArg ht wordCount
+  refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩⟩
+  · rw [pointLen]; exact readback
+  · rw [pointLen,openingLen,probeLen,show rows.length = opens.length from List.length_map ..]; exact versions
+  · rw [probeLen,packetLen,wordLen]; exact reads
+  · rw [packetLen,spanLen]; exact headers
+  · rw [spanLen,wordLen]; exact buffer
   · have short := WriteQuietCapacity.source_height execution.1.1 preset
     obtain ⟨_,small,_⟩ := QuietOpening.compiled_table run.1 routed collected data hint
     have fits : src.height + WitnessGeneration.demandHeight rows.length < SP1Prime :=
       (Nat.add_le_add short small).trans_lt (by decide : 2^30 + 2^28 < SP1Prime)
-    exact paid_of (CheckedLedger.of_size_lt size fits balanced)
+    rw [openingLen]
+    exact CheckedLedger.of_size_lt size fits balanced
 
 /-- Location of the actual five packet roles and both appended roles in the final
 event-counted witness. All 31 readback array identities refer to this same witness. -/
@@ -166,7 +201,8 @@ theorem compiled :
         let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
         let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
         ∃ (w : EnsembleWitness (withEventCounter ctx)) (b : Block), w.publicInput = ctx.header ∧
-          b.Placed w original ∧ b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) := by
+          b.Placed w original ∧ b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
+          EventLedger ctx events w := by
   intro run
   obtain ⟨rows,route,packets,collect,front,_,entries,_,_,_,_,alloc,_,_,cap,_,plan,_,_,_,_,_,_,_,prepared,_⟩ :=
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
@@ -178,7 +214,7 @@ theorem compiled :
   let ordered := OrderedGaps.withSnapshots ctx run.1 route data hint packets initial
   let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles
   let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
-  refine ⟨full,b,?_,?_,cert⟩
+  refine ⟨full,b,?_,?_,cert,event_ledger execution preset route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles⟩
   · have orderedHeader := OrderedGaps.withSnapshots_publicInput ctx run.1 route data hint packets initial
     have spatialHeader := install_header ctx ordered b.previous b.added cert.previous_roles cert.added_roles
     have fullHeader := ProgramCounterInstallation.compile_publicInput (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events

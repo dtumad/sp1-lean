@@ -42,7 +42,8 @@ theorem weights_eq : weights base image slot w = ((slot.table w).interactionsWit
   rw [same]
   exact (row_weight image _).symm
 
-private theorem weights_length : (weights base image slot w).length = Preprocessed.height (p := SP1Prime) image := by
+/-- Each fixed physical Program row contributes one budget site, including padding. -/
+theorem weights_length : (weights base image slot w).length = Preprocessed.height (p := SP1Prime) image := by
   have fixed := (slot.table w).fixed_rows_match
   rw [slot.table_component w] at fixed
   rw [weights,List.length_map]
