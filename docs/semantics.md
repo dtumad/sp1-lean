@@ -175,11 +175,13 @@ For any run in the fixed-provider preset, their combined Byte cost is at most
 444,596,224 sites. The 25 ordinary instruction tables and the ECALL table together
 use at most 528,482,304 Byte sites. The 23 lookup providers use at most 459,007.
 On the generated 123-table witness the three RAM tables, WRITE cursor and octet
-decoder together use at most 1,518,338,048 Byte sites. The cursor computes its next
+decoder together use at most 444,596,224 Byte sites. The cursor computes its next
 word index from the authenticated address quotient with four local carry-test cells.
-This consumes zero Byte sites per aligned word. The octet decoder uses four. The
-whole-ledger bound also needs the quiet-opening rows, the remaining consumers,
-the providers and the verifier.
+The octet decoder splits four authenticated limbs into bytes using local bit witnesses.
+Both circuits consume zero Byte sites per aligned word. On the same witness the HINT_READ
+handler and its continuing and final transfer tables use at most 51,904,512 sites.
+Together these eight tables use at most 496,500,736 sites. The whole-ledger bound
+also needs the quiet-opening rows, the remaining consumers, the providers and the verifier.
 [Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean) · [Joint physical reservation](../SP1Clean/Export/SpatialReadCompilation.lean)
 
 ## Separate long-term claims

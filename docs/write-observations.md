@@ -164,9 +164,10 @@ blocks of the fresh pointers from the same funded word array used by the guest r
 [Observer assembly](../SP1Clean/Export/WriteObservationAssembly.lean) · [Allocation and block ledgers](../SP1Clean/Export/WriteFundedInstallation.lean)
 
 At the native read and tick limits the call demand pads to at most `2^16` rows and grouped
-word demand to at most `2^28`. Each word emits two physical block occurrences. Decoding
-and dispatch spend four shared SP1 Byte occurrences per padded word and per padded call,
-respectively. Fixed payload blocks and metadata rows fit heights `2^29` and `2^30` under the
+word demand to at most `2^28`. Each word emits two physical block occurrences. The 75-column decoder uses 64 local
+bit witnesses to produce the eight little-endian lanes of the authenticated word. Its only
+channel interactions are the original word pull and the octet push at the same key and clock.
+Dispatch uses four shared SP1 Byte occurrences per padded call. Fixed payload blocks and metadata rows fit heights `2^29` and `2^30` under the
 existing endpoint budgets. These bounds measure this fragment. Other components on the same
 channel also contribute to the complete assembly total.
 [Joint occurrence formula](../SP1Clean/Proofs/Completeness/WritePlacementCapacity.lean) · [Paid fixed heights](../SP1Clean/Proofs/Completeness/WriteFixedDataCapacity.lean)

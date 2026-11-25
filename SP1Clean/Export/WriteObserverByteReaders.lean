@@ -33,7 +33,6 @@ local macro "check_observer_profile" c:ident : tactic => `(tactic| (
   first | rfl | decide +kernel))
 
 private theorem span_profile : profile WriteBuffer.spanComponent 10 = true := by check_observer_profile WriteBuffer.spanComponent
-private theorem octet_profile : profile WriteEffects.wordComponent 4 = true := by check_observer_profile WriteEffects.wordComponent
 private theorem dispatch_profile : profile WriteEffects.dispatchComponent 4 = true := by check_observer_profile WriteEffects.dispatchComponent
 private theorem allocation_profile : profile WriteAllocation.stepComponent 3 = true := by check_observer_profile WriteAllocation.stepComponent
 
@@ -48,15 +47,14 @@ theorem observer_byte_direction {source target : ExecutionSnapshot} (c : Compone
     exact List.mem_map.mpr ⟨i, c.interactions_eq ▸ raw, onByte⟩
   let hasByte (c : Component F) := (c.circuit.channels.map RawChannel.name).contains (byteChannel (p := SP1Prime)).name
   have readers : (tables source target).filter hasByte = [WriteBuffer.spanComponent,
-      WriteEffects.wordComponent, WriteEffects.dispatchComponent, WriteAllocation.stepComponent] := rfl
+      WriteEffects.dispatchComponent, WriteAllocation.stepComponent] := rfl
   have found : c ∈ (tables source target).filter hasByte :=
     List.mem_filter.mpr ⟨installed, List.contains_iff_mem.mpr (List.mem_map_of_mem used)⟩
   rw [readers] at found
   simp only [List.mem_cons, List.not_mem_nil, or_false] at found
   have measured : ∃ width, profile c width = true := by
-    rcases found with h | h | h | h <;> rw [h]
+    rcases found with h | h | h <;> rw [h]
     · exact ⟨_,span_profile⟩
-    · exact ⟨_,octet_profile⟩
     · exact ⟨_,dispatch_profile⟩
     · exact ⟨_,allocation_profile⟩
   obtain ⟨_, checked⟩ := measured
@@ -78,7 +76,7 @@ theorem generated_byte_readers {source target : ExecutionSnapshot} (suffix : Lis
   exact fun row present => observer_byte_requirements source target t.component installed _ (constraints row present)
 
 /-- Widths in physical observer order. Each width is charged on every padded row. -/
-def observerByteWidths : List Nat := [0,0,0,10,0,0,4,0,4,0,0,0,0,0,0,0,3,0,0]
+def observerByteWidths : List Nat := [0,0,0,10,0,0,0,0,4,0,0,0,0,0,0,0,3,0,0]
 
 /-- Combined per-word Byte occurrences of the buffer cursor and the little-endian
 decoder in the installed observer inventory. Both use the same padded word height. -/
@@ -117,7 +115,6 @@ private theorem observer_site_widths (source target : ExecutionSnapshot) :
   repeat' apply And.intro
   all_goals try exact silent_width _ (of_decide_eq_true rfl)
   · exact checked_width span_profile
-  · exact checked_width octet_profile
   · exact checked_width dispatch_profile
   · exact checked_width allocation_profile
 
