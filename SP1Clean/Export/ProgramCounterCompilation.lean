@@ -102,6 +102,10 @@ def compile (limit : ℕ) : EnsembleWitness (assembly base image slot limit) :=
   (appended base image slot limit).extend (marked base image slot w)
     [WeightedCounter.table (name base) limit (weights base image slot w).sum w.data] (budget_registered base image slot w limit)
 
+/-- The event-counter attachment reuses the original public input. -/
+theorem compile_publicInput (limit : ℕ) : (compile base image slot w limit).publicInput = w.publicInput := by
+  rw [compile,Ensemble.AppendedTables.extend_publicInput,marked,Ensemble.SameRows.publicInput]
+
 /-- Decorating the ROM and appending the counter preserve every original physical array. -/
 theorem compile_arrays (limit : ℕ) :
     (compile base image slot w limit).tables.map Table.table = w.tables.map Table.table ++
