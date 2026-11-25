@@ -48,6 +48,7 @@ import SP1Clean.Export.NativeShardBoundary
 import SP1Clean.Export.ProgramCounterCompilation
 import SP1Clean.Export.ProgramCounterInstallation
 import SP1Clean.Export.ProgramCounterProjection
+import SP1Clean.Export.NativeEventSoundness
 import SP1Clean.Export.NativeProgramCounter
 import SP1Clean.Export.NativeBankEndpoint
 import SP1Clean.Export.NativeControlGrounding

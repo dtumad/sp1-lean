@@ -15,6 +15,11 @@ def projectObserver (w : EnsembleWitness (withDeclarations ctx)) : EnsembleWitne
 theorem projectObserver_header (w : EnsembleWitness (withDeclarations ctx)) :
     (projectObserver w).publicInput = w.publicInput := (declarationLayout ctx).publicInput w
 
+/-- The transmitted observer rows are the lookup-free preprocessing inventory. -/
+theorem observer_lookup_free (ctx : InstalledAssembly.Context) : LookupFree (observer ctx).tables :=
+  WriteObservationAssembly.preprocessing_lookupFree (image := ctx.image) (source := ctx.source) (target := ctx.target)
+    (final := SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)
+
 /-- The count of every projected channel still fits, including the one whose supply was removed. -/
 theorem projectObserver_fit (w : EnsembleWitness (withDeclarations ctx)) (fit : w.InteractionsFit .logUp) :
     (projectObserver w).InteractionsFit .logUp := by
@@ -50,6 +55,6 @@ theorem observer_of_statement {header : SP1PublicIO F} {heights : List ℕ}
   have actual := w.interactionsFit_of_heights (size ▸ fit)
   refine ⟨w,same,size,checked,actual,raw,(declarationLayout ctx).constraints w ?_ checked,
     projectObserver_fit w actual,projectObserver_open w raw,declared,resources⟩
-  exact WriteObservationAssembly.preprocessing_lookupFree
+  exact observer_lookup_free ctx
 
 end SP1Clean.Export.NativeShard

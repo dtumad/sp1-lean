@@ -1,4 +1,5 @@
 import SP1Clean.Export.NativeEndpointBudget
+import SP1Clean.Export.NativeEventSoundness
 import SP1CleanTest.Core.ShardResources
 
 /-! # One genuine HINT_READ distinguishes a one-event budget from an empty budget -/
@@ -23,5 +24,22 @@ theorem one_event_requires_count_check :
   obtain ⟨same,noRun⟩ := NativeShard.zero_event_obstruction ctx advances accepted
   obtain ⟨es,interpretation⟩ := sound ctx.header n trivial same
   exact noRun ⟨es,(Shard.interpretation_iff.mp interpretation).2⟩
+
+/-- The enlarged verifier rejects a zero-event claim at every header and set of heights
+for the two actual endpoints of the one-HINT_READ execution. -/
+theorem counted_verifier_rejects_zero :
+    ∃ (ctx : InstalledAssembly.Context) (call : CoreSyscallEvent), ctx.limits.events = 1 ∧
+      ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target [.syscall call] ∧
+      ∀ header heights, ¬(NativeShard.withEventCounter {ctx with limits.events := 0}).Statement .logUp header heights := by
+  obtain ⟨image,source,target,limits,commitments,call,advances,one,ran⟩ := SP1CleanTest.Core.ShardResources.one_hint_release
+  let ctx : InstalledAssembly.Context := ⟨image,source,target,commitments,limits⟩
+  refine ⟨ctx,call,one,ran,?_⟩
+  intro header heights accepted
+  obtain ⟨events,facts,bounded⟩ := NativeShard.withEventCounter_soundness accepted
+  obtain rfl : events = [] := List.length_eq_zero_iff.mp (Nat.eq_zero_of_le_zero bounded)
+  have clock := facts.executes.clock
+  change target.clock = source.clock + _ at clock
+  simp only [List.map_nil,List.sum_nil,Nat.add_zero] at clock
+  omega
 
 end SP1CleanTest.Alignment.EventBudget

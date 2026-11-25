@@ -69,11 +69,16 @@ private theorem canonical {w : EnsembleWitness (observer ctx)} {v : ctx.image.Va
   apply SP1StateBoundary.eq_of_bindings source.1 source.2.1.2.2.1 boundary.ranges.1 source.2.2.1 boundary.2.1 boundary.2.2 declared
   rw [← exit,ZMod.natCast_zmod_val]
 
-/-- Every accepting height vector and public header yields one normally retiring full-state
-execution of the image with its canonical header and byte-accurate commitment statement. -/
-theorem soundness {heights : List ℕ} (accepted : (assembly ctx).Statement .logUp header heights) :
-    ∃ events, ExecutionFacts ctx header events := by
-  obtain ⟨w,same,_,ok,fullFit,fullRaw,checked,fit,raw,declared,resources⟩ := observer_of_statement accepted
+/-- A constrained funded declaration witness determines an ordered, exhaustive physical
+event carrier whose very tape establishes both complete endpoints and their public facts. -/
+theorem soundness_of_declarations (w : EnsembleWitness (withDeclarations ctx))
+    (same : w.publicInput = header) (ok : w.Constraints) (fullFit : w.InteractionsFit .logUp)
+    (fullRaw : w.Balanced .logUp) (declared : CommitmentBoundary.Spec ctx.commitments header)
+    (resources : ResourceBoundary.Spec ctx.limits ctx.source ctx.target header) :
+    ∃ c : GroundingCarrier (cpuBoundary (projectObserver w)), ExecutionFacts ctx header c.events := by
+  have checked := (declarationLayout ctx).constraints w (observer_lookup_free ctx) ok
+  have fit := projectObserver_fit w fullFit
+  have raw := projectObserver_open w fullRaw
   let obs := projectObserver w
   obtain ⟨store,⟨stored,v,c,_,history,_,run,_⟩,_⟩ := native_execution_endpoint_of_open obs checked fit raw
   have head := (projectObserver_header w).trans same
@@ -83,7 +88,15 @@ theorem soundness {heights : List ℕ} (accepted : (assembly ctx).Statement .log
   rw [← ctx.image.program_eq v] at enc path
   have spent := resources.path_work path (by rw [← (observer_header obs).trans head]; exact run.clock)
   have agrees := commitments_match (c := c) w ok fullFit fullRaw stored
-  exact ⟨c.events,⟨canonicalHeader,⟨source,path⟩,enc.1,enc.2,⟨declared.1,agrees⟩,resources,spent.2.1,spent.2.2⟩⟩
+  exact ⟨c,⟨canonicalHeader,⟨source,path⟩,enc.1,enc.2,⟨declared.1,agrees⟩,resources,spent.2.1,spent.2.2⟩⟩
+
+/-- Every accepting height vector and public header yields one normally retiring full-state
+execution of the image with its canonical header and byte-accurate commitment statement. -/
+theorem soundness {heights : List ℕ} (accepted : (assembly ctx).Statement .logUp header heights) :
+    ∃ events, ExecutionFacts ctx header events := by
+  obtain ⟨w,same,_,ok,fit,raw,_,_,_,declared,resources⟩ := observer_of_statement accepted
+  obtain ⟨c,facts⟩ := soundness_of_declarations w same ok fit raw declared resources
+  exact ⟨c.events,facts⟩
 
 /-- Every semantic clause of the full resource-bounded release statement on the recovered
 tape is equivalent to bounding the measured execution usage at these independently chosen limits. -/

@@ -13,7 +13,8 @@ variable {w : EnsembleWitness (assembly image source target final)}
 private theorem ReplayInputs.boundaryChecked (h : ReplayInputs w) : (cpuBoundary w).Constraints :=
   HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ h.checked)
 
-private theorem ReplayInputs.coreChecked (h : ReplayInputs w) : (cpuCore w).Constraints :=
+/-- Every execution-core table retains its checked constraints through the physical projections. -/
+theorem ReplayInputs.coreChecked (h : ReplayInputs w) : (cpuCore w).Constraints :=
   HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _ h.boundaryChecked)
 
 private theorem ReplayInputs.valid (h : ReplayInputs w) : image.Valid :=
