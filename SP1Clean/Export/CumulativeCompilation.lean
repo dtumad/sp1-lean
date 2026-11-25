@@ -15,6 +15,7 @@ attribute [local instance 2000] FiniteField.instDecidableEq
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] {P : TypeMap} [ProvableType P]
   (base : Ensemble (ZMod p) P) (slot : TableSlot base.tables dispatchComponent) (w : EnsembleWitness base)
 
+/-- Genuine clock and unsigned length of each enabled dispatcher row, retaining repeated charges. -/
 def stamps : List (Stamped p) :=
   ((sourceRows base slot w).filter (fun r => decide (r.2 = 1))).map fun r => (r.1.request.header.clock,Address.toNat r.1.payloadLength)
 

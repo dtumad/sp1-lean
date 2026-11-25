@@ -123,8 +123,9 @@ slot 120. Its complete event ledger contains one site per padded ROM row and one
 terminal debit for the routed tape. The constructor also checks all seven read tables
 and their six local protocols.
 The compiler proves whole-shard balance and field fit for the 31-publisher readback
-channel, versions, read receipts, packet headers, buffer cursors and fixed aligned
-words. Ordered gaps and the shared Byte budget still need joint funding.
+channel, versions, read receipts, packet headers, buffer cursors, fixed aligned
+words and ordered gaps. The opening rows use the actual gaps between touched Memory
+keys. The shared Byte budget remains a whole-shard obligation.
 [Six-table compiler](../SP1Clean/Export/WriteSplitPacketTables.lean) · [Physical installation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Gap funding](../SP1Clean/Export/OrderedMemoryGapFunding.lean)
 
 ## Physical buffer coverage
