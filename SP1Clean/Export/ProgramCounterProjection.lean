@@ -77,6 +77,20 @@ theorem project_constraints {limit : ℕ} (w : EnsembleWitness (assembly base im
   (decoration base image slot).constraints _ ((appended base image slot limit).constraints w
     ((decoration base image slot).lookupFree free) checked)
 
+/-- The original height bounds remain valid on the projected physical rows. -/
+theorem project_fit {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit)) {balance : Balance (ZMod p)}
+    (fit : w.InteractionsFit balance) : (project base image slot w).InteractionsFit balance := by
+  intro ch old
+  rw [project_ledger base image slot w ch old]
+  exact fit ch (List.mem_cons_of_mem _ old)
+
+/-- The original raw balance holds on the same projected rows. -/
+theorem project_balance {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit)) {balance : Balance (ZMod p)}
+    (raw : w.Balanced balance) : (project base image slot w).Balanced balance := by
+  intro ch old
+  rw [project_ledger base image slot w ch old]
+  exact raw ch (List.mem_cons_of_mem _ old)
+
 /-- The original raw statement follows at the projected heights, using the same public
 input and every literal original channel occurrence for both fit and balance. -/
 theorem project_statement {limit : ℕ} (free : LookupFree base.tables)
@@ -86,16 +100,8 @@ theorem project_statement {limit : ℕ} (free : LookupFree base.tables)
   obtain ⟨sized,w,publicAt,rfl,checked,balanced⟩ := accepted
   let prior := project base image slot w
   have fit := (w.interactionsFit_iff balance).mp sized
-  have fund (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
-      ch ∈ (assembly base image slot limit).channels := List.mem_cons_of_mem _ old
-  refine ⟨prior.heights,(prior.interactionsFit_iff balance).mpr ?_,prior,publicAt,rfl,
-    project_constraints base image slot w free checked,?_⟩
-  · intro ch old
-    rw [show prior.interactionsWith ch = _ from project_ledger base image slot w ch old]
-    exact fit ch (fund ch old)
-  · intro ch old
-    rw [show prior.interactionsWith ch = _ from project_ledger base image slot w ch old]
-    exact balanced ch (fund ch old)
+  exact ⟨prior.heights,(prior.interactionsFit_iff balance).mpr (project_fit base image slot w fit),prior,
+    publicAt,rfl,project_constraints base image slot w free checked,project_balance base image slot w balanced⟩
 
 private def recordedSlot : TableSlot (recorded base image slot).tables (EventCount.component (name base) image) :=
   ⟨⟨slot.index.val,by change _ < (base.tables.set _ _).length; rw [List.length_set]; exact slot.index.isLt⟩,
