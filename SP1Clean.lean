@@ -60,6 +60,7 @@ import SP1Clean.Export.ProgramCounterProjection
 import SP1Clean.Export.NativeMixedEventCounter
 import SP1Clean.Export.NativeEventSoundness
 import SP1Clean.Export.NativeProgramCounter
+import SP1Clean.Export.NativeReadBudget
 import SP1Clean.Export.NativeBankEndpoint
 import SP1Clean.Export.NativeControlGrounding
 import SP1Clean.Export.NativeCpuGrounding
