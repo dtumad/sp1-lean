@@ -120,4 +120,12 @@ theorem cumulativeWitness_soundness (w : EnsembleWitness (withCumulativeResource
   have limit := CumulativeInstallation.project_read_bound base slot ctx.limits.readBytes w free checked fit raw
   exact ⟨events,facts,count,reads.trans_le (same ▸ limit)⟩
 
+/-- A public 121-table statement reconstructs an event- and read-bounded endpoint execution. -/
+theorem withCumulativeResources_soundness {header : SP1PublicIO F} {heights : List ℕ}
+    (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
+    ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events ∧
+      executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes := by
+  obtain ⟨size,w,rfl,rfl,checked,raw⟩ := accepted
+  exact cumulativeWitness_soundness w checked ((w.interactionsFit_iff .logUp).mp size) raw
+
 end SP1Clean.Export.NativeShard
