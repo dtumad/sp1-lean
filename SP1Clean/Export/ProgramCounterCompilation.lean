@@ -115,13 +115,15 @@ private theorem compiler_ledger (limit : ℕ) (ch : RawChannel F) :
   rw [Ensemble.AppendedTables.extend_ledger]
   simp only [List.flatMap_cons,List.flatMap_nil,List.append_nil]
 
-private theorem own_ledger (limit : ℕ) :
+/-- The generated counter ledger contains each addition in ROM order and the exact balancing debit. -/
+theorem own_ledger (limit : ℕ) :
     (compile base image slot w limit).interactionsWith (WeightedCounter.channel F (name base)) =
       (weights base image slot w).map (WeightedCounter.occurrence (name base) .push) ++
         [WeightedCounter.occurrence (name base) .pull (weights base image slot w).sum] := by
   rw [compiler_ledger,marked_ledger,WeightedCounter.table_ledger]
 
-private theorem prior_ledger (limit : ℕ) (ch : RawChannel F) (reg : ch ∈ base.channels) :
+/-- Every old signed ledger survives on these same compiled rows. -/
+theorem prior_ledger (limit : ℕ) (ch : RawChannel F) (reg : ch ∈ base.channels) :
     (compile base image slot w limit).interactionsWith ch = w.interactionsWith ch := by
   rw [compiler_ledger,show (marked base image slot w).interactionsWith ch = _ from
     (decoration base image slot).symm.ledger w ch reg]
@@ -133,26 +135,36 @@ private theorem prior_ledger (limit : ℕ) (ch : RawChannel F) (reg : ch ∈ bas
     exact List.mem_map_of_mem (f := RawChannel.name) (same ▸ reg)
   exact VerifierChannel.freshName_not_mem _ _ (List.mem_append_left _ existing)
 
+/-- Constructing the constrained counter requires only the existing physical constraints
+and its public bound. It preserves the original verifier's partially funded ledgers too. -/
+theorem compile_constraints (limit : ℕ) (free : LookupFree base.tables) (ok : w.Constraints)
+    (bounded : (weights base image slot w).sum.val ≤ limit) : (compile base image slot w limit).Constraints := by
+  apply (appended base image slot limit).extend_constraints (marked base image slot w) [_] (budget_registered base image slot w limit)
+  · apply ((decoration base image slot).lookupFree free).append
+    apply LookupFree.cons _ LookupFree.nil
+    apply Component.lookups_eq_nil_of_main
+    change ∀ (value : Expression F) (offset : ℕ), (((WeightedCounter.circuit (p := SP1Prime) (name base) limit).main value).operations offset).lookups = []
+    intro value offset
+    simp only [WeightedCounter.circuit,WeightedCounter.contribute,Gadgets.BoundedNatural.circuit,
+      Gadgets.BoundedNatural.main,Gadgets.ToBits.rangeCheck,Gadgets.toBits,Gadgets.ToBits.main,Gadgets.Equality.main,
+      circuit_norm,Operations.lookups]
+  · exact (decoration base image slot).symm.constraints w ok
+  · intro t member
+    obtain rfl := List.mem_singleton.mp member
+    exact WeightedCounter.table_constraints _ _ _ bounded _
+
+/-- The freshly installed scalar ledger is genuinely balanced at every generated total. -/
+theorem compile_counter_balance (limit : ℕ) :
+    LogUpBalanced ((compile base image slot w limit).interactionsWith (WeightedCounter.channel F (name base))) := by
+  rw [own_ledger,WeightedCounter.balanced_iff]
+
 /-- A constrained, balanced original witness with a permitted natural ROM total lifts
 to raw acceptance. Its complete original capacity suffices for the extra channel. -/
 theorem compile_statement (limit : ℕ) (free : LookupFree base.tables) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (bounded : (weights base image slot w).sum.val ≤ limit) :
     (assembly base image slot limit).Statement .logUp w.publicInput (compile base image slot w limit).heights := by
   let next := compile base image slot w limit
-  have checked : next.Constraints := by
-    apply (appended base image slot limit).extend_constraints (marked base image slot w) [_] (budget_registered base image slot w limit)
-    · apply ((decoration base image slot).lookupFree free).append
-      apply LookupFree.cons _ LookupFree.nil
-      apply Component.lookups_eq_nil_of_main
-      change ∀ (value : Expression F) (offset : ℕ), (((WeightedCounter.circuit (p := SP1Prime) (name base) limit).main value).operations offset).lookups = []
-      intro value offset
-      simp only [WeightedCounter.circuit,WeightedCounter.contribute,Gadgets.BoundedNatural.circuit,
-        Gadgets.BoundedNatural.main,Gadgets.ToBits.rangeCheck,Gadgets.toBits,Gadgets.ToBits.main,Gadgets.Equality.main,
-        circuit_norm,Operations.lookups]
-    · exact (decoration base image slot).symm.constraints w ok
-    · intro t member
-      obtain rfl := List.mem_singleton.mp member
-      exact WeightedCounter.table_constraints _ _ _ bounded _
+  have checked := compile_constraints base image slot w limit free ok bounded
   refine ⟨(next.interactionsFit_iff .logUp).mpr ?_,next,rfl,rfl,checked,?_⟩
   · intro ch reg
     rcases List.mem_cons.mp reg with rfl | old
@@ -165,7 +177,7 @@ theorem compile_statement (limit : ℕ) (free : LookupFree base.tables) (ok : w.
   · intro ch reg
     rcases List.mem_cons.mp reg with rfl | old
     · change LogUpBalanced (next.interactionsWith _)
-      rw [show next.interactionsWith _ = _ from own_ledger base image slot w limit,WeightedCounter.balanced_iff]
+      exact compile_counter_balance base image slot w limit
     · change LogUpBalanced (next.interactionsWith ch)
       rw [show next.interactionsWith ch = _ from prior_ledger base image slot w limit ch old]
       exact raw ch old
