@@ -135,7 +135,7 @@ theorem opening_excludes_keys {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
     (used : s ∈ QuietWordIntervals.openings snapshot.memory (2^45) (QuietWordIntervals.touchedCells stream) buffer) :
     ∀ key ∈ ((terminals snapshot stream (registerRequests needsLength) data hint).map Terminal.key).toArray,
       s.address ≤ key → (s.pastLastCell - 1) * 8 < key := by
-  obtain ⟨aligned,lower,_,_,untouched,_⟩ := QuietWordIntervals.opening_geometry _ _ _ _ used
+  obtain ⟨aligned,lower,_,_,_,untouched,_⟩ := QuietWordIntervals.opening_geometry _ _ _ _ used
   intro key present after
   rw [List.mem_toArray,terminals_keys _ _ _ layout.canonical,mem_keys,memoryInitialEntries_addresses] at present
   rcases present with original | ⟨extra,_⟩

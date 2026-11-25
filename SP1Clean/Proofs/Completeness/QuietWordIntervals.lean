@@ -97,19 +97,47 @@ private def clip (span : MemorySpan) (row : MemoryInterval (Option (BitVec 64)))
   let stop := min span.pastLastCell row.upper
   ⟨first * 8, (stop - first) * 8⟩
 
+/-- Clip a prepared partition to one buffer. The caller can reuse the same rows across WRITEs. -/
+def openingsFromRows (rows : List (MemoryInterval (Option (BitVec 64)))) (span : MemorySpan) : List MemorySpan :=
+  ((MemoryInterval.intersectingRows rows (span.address / 8) span.pastLastCell).filter fun r => r.value.isSome).map (clip span)
+
 /-- Emit one original source opening for each quiet region of the buffer, in physical order. -/
 def openings (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan) : List MemorySpan :=
-  (((partition memory limit touched).intersecting (span.address / 8) span.pastLastCell).filter
-    (fun r => r.value.isSome)).map (clip span)
+  openingsFromRows (partition memory limit touched).rows span
 
-/-- A compiler opening covers a nonempty aligned subrange of its buffer. Every cell
-is untouched and all its source reads lie in a single original fixed word row. -/
+/-- Every nonempty opening pays for at least one real aligned cell in the buffer. -/
+theorem openings_length_le (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan)
+    (bounded : span.pastLastCell ≤ limit) :
+    (openings memory limit touched span).length ≤ span.pastLastCell - span.address / 8 := by
+  let part := partition memory limit touched
+  have le : (openings memory limit touched span).length ≤
+      (part.intersecting (span.address / 8) span.pastLastCell).length :=
+    (List.length_map ..).le.trans (List.length_filter_le ..)
+  by_cases nonempty : span.address / 8 < span.pastLastCell
+  · rw [part.intersecting_length nonempty bounded] at le
+    have subset : part.points.filter (fun i => span.address / 8 < i ∧ i < span.pastLastCell) ⊆
+        Finset.Ioo (span.address / 8) span.pastLastCell :=
+      fun _ mem => Finset.mem_Ioo.mpr (Finset.mem_filter.mp mem).2
+    have cards := Finset.card_le_card subset
+    rw [Nat.card_Ioo] at cards
+    omega
+  · rw [part.intersecting_empty (Nat.le_of_not_gt nonempty), List.length_nil] at le
+    omega
+
+/-- Geometry and fixed-source provenance of one clipped, aligned quiet buffer segment. -/
+structure OpeningGeometry (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (buffer s : MemorySpan) : Prop where
+  aligned : s.address % 8 = 0
+  bufferLower : buffer.address / 8 ≤ s.address / 8
+  nonempty : s.address / 8 < s.pastLastCell
+  bufferUpper : s.pastLastCell ≤ buffer.pastLastCell
+  bounded : s.pastLastCell ≤ limit
+  untouched : ∀ i, s.address / 8 ≤ i → i < s.pastLastCell → i ∉ touched
+  fixed : ∃ original ∈ (memory.wordPartition limit).rows, original.lower ≤ s.address / 8 ∧ s.pastLastCell ≤ original.upper
+
+/-- All cells of a compiler opening are untouched and belong to one original fixed word row. -/
 theorem opening_geometry (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan)
     {s : MemorySpan} (used : s ∈ openings memory limit touched span) :
-    s.address % 8 = 0 ∧ span.address / 8 ≤ s.address / 8 ∧ s.address / 8 < s.pastLastCell ∧
-    s.pastLastCell ≤ limit ∧
-    (∀ i, s.address / 8 ≤ i → i < s.pastLastCell → i ∉ touched) ∧
-    ∃ original ∈ (memory.wordPartition limit).rows, original.lower ≤ s.address / 8 ∧ s.pastLastCell ≤ original.upper := by
+    OpeningGeometry memory limit touched span s := by
   obtain ⟨row,selected,rfl⟩ := List.mem_map.mp used
   obtain ⟨intersection,enabled⟩ := List.mem_filter.mp selected
   obtain ⟨member,nonempty⟩ := ((partition memory limit touched).mem_intersecting ..).mp intersection
@@ -124,15 +152,20 @@ theorem opening_geometry (memory : ByteMemory) (limit : ℕ) (touched : Finset �
   have top : (clip span row).pastLastCell = stop := by
     change (if (stop-first)*8 = 0 then _ else (first*8+(stop-first)*8-1)/8+1) = stop
     split <;> omega
-  rw [bottom,top]
-  exact ⟨by simp [clip],le_max_left ..,ordered,right.trans ((partition memory limit touched).bounds member).2.1,
-    fun i a b => untouched i ⟨left.trans a,b.trans_le right⟩,original,source,lo.trans left,right.trans hi⟩
+  constructor
+  · simp [clip]
+  · rw [bottom]; exact le_max_left ..
+  · rwa [bottom,top]
+  · rw [top]; exact min_le_left ..
+  · rw [top]; exact right.trans ((partition memory limit touched).bounds member).2.1
+  · rw [bottom,top]; exact fun i a b => untouched i ⟨left.trans a,b.trans_le right⟩
+  · rw [bottom,top]; exact ⟨original,source,lo.trans left,right.trans hi⟩
 
 /-- A lookup request from a clipped quiet region always selects exactly one fixed source row. -/
 theorem opening_length (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan)
     {s : MemorySpan} (used : s ∈ openings memory limit touched span) :
     (WordIntervalReads.sourceRows memory limit s).length = 1 := by
-  obtain ⟨_,_,nonempty,bounded,_,original,source,lo,hi⟩ := opening_geometry memory limit touched span used
+  obtain ⟨_,_,nonempty,_,bounded,_,original,source,lo,hi⟩ := opening_geometry memory limit touched span used
   unfold WordIntervalReads.sourceRows
   rw [(memory.wordPartition limit).intersecting_length nonempty bounded]
   have empty : ((memory.wordPartition limit).points.filter (fun i => s.address/8 < i ∧ i < s.pastLastCell)) = ∅ := by
@@ -150,7 +183,7 @@ theorem opening_source (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ
     {s : MemorySpan} (used : s ∈ openings memory limit touched buffer) :
     ∃ original ∈ (memory.wordPartition limit).rows, WordIntervalReads.sourceRows memory limit s = [original] ∧
       original.lower ≤ s.address / 8 ∧ s.pastLastCell ≤ original.upper := by
-  obtain ⟨_,_,nonempty,_,_,original,member,lo,hi⟩ := opening_geometry memory limit touched buffer used
+  obtain ⟨_,_,nonempty,_,_,_,original,member,lo,hi⟩ := opening_geometry memory limit touched buffer used
   have occurs : original ∈ WordIntervalReads.sourceRows memory limit s :=
     ((memory.wordPartition limit).mem_intersecting ..).mpr ⟨member,by omega⟩
   obtain ⟨selected,single⟩ := List.length_eq_one_iff.mp (opening_length memory limit touched buffer used)
