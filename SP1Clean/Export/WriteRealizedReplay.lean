@@ -70,11 +70,10 @@ theorem RealizedMemoryReplay.read {w : EnsembleWitness (assembly image source ta
   obtain ⟨_,_,all⟩ := replay
   exact (all _).2.2 _ _ (read_query found)
 
-private theorem ram_key (s : WriteBuffer.Step F) (step : s.Valid) (valid : WriteProbe.ValidKey (Address.toNat s.read.key)) :
-    keyLocation s.read.key = .ram (BitVec.ofNat 61 (Address.toNat s.read.key / 8)) := by
-  have aligned := step.2.2.2.1
-  have lower : 2^16 ≤ Address.toNat s.read.key := by rcases valid with x12 | ram <;> omega
-  have notReg : ¬(s.read.key[0].val < 32 ∧ s.read.key[1] = 0 ∧ s.read.key[2] = 0) := by
+/-- A guest key decodes as a RAM cell in the original Memory bus representation. -/
+theorem keyLocation_of_guest (key : fields 3 F) (lower : 2^16 ≤ Address.toNat key) :
+    keyLocation key = .ram (BitVec.ofNat 61 (Address.toNat key / 8)) := by
+  have notReg : ¬(key[0].val < 32 ∧ key[1] = 0 ∧ key[2] = 0) := by
     rintro ⟨small,one,two⟩
     simp [Address.toNat,one,two] at lower
     omega
@@ -88,8 +87,9 @@ theorem RealizedMemoryReplay.guest_byte {w : EnsembleWitness (native image sourc
   obtain ⟨s,step,read,clock,lane,address,octet⟩ := guest
   have word := replay.read read
   obtain ⟨_,_,_,_,key,_⟩ := read
-  rw [ram_key s step key,clock] at word
   have aligned := step.2.2.2.1
+  have guestKey : 2^16 ≤ Address.toNat s.read.key := by rcases key with x12 | ram <;> omega
+  rw [keyLocation_of_guest _ guestKey,clock] at word
   have laneBound := lane.isLt
   have cell : (d.request.header.address.toNat + i) / 8 = Address.toNat s.read.key / 8 := by omega
   have index : (d.request.header.address.toNat + i) % 8 = lane.val := by omega
