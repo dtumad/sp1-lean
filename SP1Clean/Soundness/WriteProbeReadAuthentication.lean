@@ -53,7 +53,7 @@ theorem authenticates_reads (raw : Source → Table (ZMod p)) (probe : Table (ZM
   let input := valueFromOffset RowInput 0 (probe.environment row)
   have gates := row_valid (probe.environment row) (registered ▸ checked row member)
   have active : input.2 = 1 := gates.1.resolve_left push.1
-  obtain ⟨_, key, _, _, clock, _, lower, upper⟩ := gates.2 active
+  obtain ⟨_, key, _, _, clock, _, lower, upper, _⟩ := gates.2 active
   have pull : versionChannel.pulledValue input.1.version ∈ probe.interactionsWith versionChannel.toRaw := by
     apply List.mem_flatMap.mpr
     refine ⟨row, member, ?_⟩
@@ -62,6 +62,6 @@ theorem authenticates_reads (raw : Source → Table (ZMod p)) (probe : Table (ZM
     rw [active]
     exact List.mem_singleton.mpr rfl
   obtain ⟨record, origin, addr, word, lo, hi⟩ := versions _ pull
-  exact ⟨input.1.read, rfl, record, origin, addr, word, key, clock, lo ▸ lower, hi ▸ upper⟩
+  exact ⟨input.1.read, rfl, record, origin, (gates.2 active).point_key addr, word, key, clock, lo ▸ lower, hi ▸ upper⟩
 
 end SP1Clean.WriteProbe

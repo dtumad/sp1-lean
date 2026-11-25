@@ -1,0 +1,209 @@
+import SP1Clean.Semantics.Memory.WordIntervals
+import SP1Clean.Semantics.Memory.MemorySpan
+
+/-! # Partitioning source words for the read-only WRITE compiler
+
+Each untouched region has one source value. Intersecting the partition with an actual
+word footprint identifies the ranges that can share a physical opening.
+-/
+
+namespace SP1Clean.TraceGen.QuietWordIntervals
+
+open Semantics
+
+/-- A touched cell uses its chronological history. Each other cell keeps its original word. -/
+def sourceValue (memory : ByteMemory) (touched : Finset ℕ) (i : ℕ) : Option (BitVec 64) :=
+  if i ∈ touched then none else some (memory.readWord (i * 8))
+
+/-- The exact changes can occur only at a source change or on either side of an original touch. -/
+def partition (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) :
+    MemoryInterval.ChangePoints (sourceValue memory touched) limit where
+  points := ((memory.wordPartition limit).points ∪ touched ∪ touched.image Nat.succ).filter
+    fun i => 0 < i ∧ i < limit ∧ sourceValue memory touched (i - 1) ≠ sourceValue memory touched i
+  mem_iff i := by
+    rw [Finset.mem_filter]
+    refine ⟨And.right, fun change => ⟨?_, change⟩⟩
+    by_cases present : i ∈ touched
+    · exact Finset.mem_union_left _ (Finset.mem_union_right _ present)
+    by_cases previous : i - 1 ∈ touched
+    · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨i - 1, previous, by omega⟩)
+    apply Finset.mem_union_left _ (Finset.mem_union_left _ _)
+    apply ((memory.wordPartition limit).mem_iff i).mpr
+    exact ⟨change.1,change.2.1,fun eqn => change.2.2 (by simp only [sourceValue, present, previous, ite_false, eqn])⟩
+
+/-- No buffer length appears in the physical change-point bound. -/
+theorem points_bound (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) :
+    (partition memory limit touched).points.card ≤ (memory.wordPartition limit).points.card + 2 * touched.card := by
+  let changes := (memory.wordPartition limit).points
+  have a := Finset.card_union_le changes touched
+  have b := Finset.card_union_le (changes ∪ touched) (touched.image Nat.succ)
+  have c : (touched.image Nat.succ).card ≤ touched.card := Finset.card_image_le
+  have d : (partition memory limit touched).points.card ≤ (changes ∪ touched ∪ touched.image Nat.succ).card := Finset.card_filter_le ..
+  change _ ≤ changes.card + 2 * touched.card
+  omega
+
+/-- A quiet row lies in one original fixed word interval and contains no original RAM access. -/
+theorem quiet_row (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ)
+    {row : MemoryInterval (Option (BitVec 64))} (member : row ∈ (partition memory limit touched).rows)
+    {value : BitVec 64} (quiet : row.value = some value) :
+    (∀ i, row.Contains i → i ∉ touched) ∧
+    ∃ original ∈ (memory.wordPartition limit).rows, original.lower ≤ row.lower ∧
+      row.upper ≤ original.upper ∧ original.value = value := by
+  have facts (i : ℕ) (inside : row.Contains i) : i ∉ touched ∧ memory.readWord (i * 8) = value := by
+    have same := ((partition memory limit touched).sound member i inside).2.trans quiet
+    by_cases used : i ∈ touched
+    · simp [sourceValue,used] at same
+    · exact ⟨used,by simpa only [sourceValue,used,ite_false,Option.some.injEq] using same⟩
+  have bounds := (partition memory limit touched).bounds member
+  exact ⟨fun i hi => (facts i hi).1,
+    ((memory.wordPartition limit).covers_span_iff bounds.1 bounds.2.1 value).mpr (fun i lo hi => (facts i ⟨lo,hi⟩).2)⟩
+
+/-- Each covered cell takes exactly the branch prescribed by the original Memory key set. -/
+theorem cover (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan)
+    (within : span.pastLastCell ≤ limit) {cell : ℕ} (requested : cell ∈ span.cells) :
+    ∃ row ∈ (partition memory limit touched).intersecting (span.address / 8) span.pastLastCell,
+      row.Contains cell ∧ ((row.value = none ↔ cell ∈ touched) ∧
+        ∀ value, row.value = some value → cell ∉ touched ∧ memory.readWord (cell * 8) = value) := by
+  let part := partition memory limit touched
+  obtain ⟨lo,hi⟩ := (span.mem_cells_iff_range cell).mp requested
+  obtain ⟨row,mem,inside⟩ := part.covers (hi.trans_le within)
+  have same := (part.sound mem cell inside).2.symm
+  refine ⟨row,(part.mem_intersecting ..).mpr ⟨mem,by obtain ⟨_,_⟩ := inside; omega⟩,inside,?_⟩
+  rw [same]
+  by_cases used : cell ∈ touched <;> simp [sourceValue,used]
+
+/-- The aligned byte footprint of the intersection with a caller's buffer. -/
+private def clip (span : MemorySpan) (row : MemoryInterval (Option (BitVec 64))) : MemorySpan :=
+  let first := max (span.address / 8) row.lower
+  let stop := min span.pastLastCell row.upper
+  ⟨first * 8, (stop - first) * 8⟩
+
+/-- Clip a prepared partition to one buffer. The caller can reuse the same rows across WRITEs. -/
+def openingsFromRows (rows : List (MemoryInterval (Option (BitVec 64)))) (span : MemorySpan) : List MemorySpan :=
+  ((MemoryInterval.intersectingRows rows (span.address / 8) span.pastLastCell).filter fun r => r.value.isSome).map (clip span)
+
+/-- Emit one original source opening for each quiet region of the buffer, in physical order. -/
+def openings (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan) : List MemorySpan :=
+  openingsFromRows (partition memory limit touched).rows span
+
+/-- Every nonempty opening pays for at least one real aligned cell in the buffer. -/
+theorem openings_length_le (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan)
+    (bounded : span.pastLastCell ≤ limit) :
+    (openings memory limit touched span).length ≤ span.pastLastCell - span.address / 8 := by
+  let part := partition memory limit touched
+  have le : (openings memory limit touched span).length ≤
+      (part.intersecting (span.address / 8) span.pastLastCell).length :=
+    (List.length_map ..).le.trans (List.length_filter_le ..)
+  by_cases nonempty : span.address / 8 < span.pastLastCell
+  · rw [part.intersecting_length nonempty bounded] at le
+    have subset : part.points.filter (fun i => span.address / 8 < i ∧ i < span.pastLastCell) ⊆
+        Finset.Ioo (span.address / 8) span.pastLastCell :=
+      fun _ mem => Finset.mem_Ioo.mpr (Finset.mem_filter.mp mem).2
+    have cards := Finset.card_le_card subset
+    rw [Nat.card_Ioo] at cards
+    omega
+  · rw [part.intersecting_empty (Nat.le_of_not_gt nonempty), List.length_nil] at le
+    omega
+
+/-- Geometry and fixed-source provenance of one clipped, aligned quiet buffer segment. -/
+structure OpeningGeometry (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (buffer s : MemorySpan) : Prop where
+  aligned : s.address % 8 = 0
+  bufferLower : buffer.address / 8 ≤ s.address / 8
+  nonempty : s.address / 8 < s.pastLastCell
+  bufferUpper : s.pastLastCell ≤ buffer.pastLastCell
+  bounded : s.pastLastCell ≤ limit
+  untouched : ∀ i, s.address / 8 ≤ i → i < s.pastLastCell → i ∉ touched
+  fixed : ∃ original ∈ (memory.wordPartition limit).rows, original.lower ≤ s.address / 8 ∧ s.pastLastCell ≤ original.upper
+
+/-- All cells of a compiler opening are untouched and belong to one original fixed word row. -/
+theorem opening_geometry (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan)
+    {s : MemorySpan} (used : s ∈ openings memory limit touched span) :
+    OpeningGeometry memory limit touched span s := by
+  obtain ⟨row,selected,rfl⟩ := List.mem_map.mp used
+  obtain ⟨intersection,enabled⟩ := List.mem_filter.mp selected
+  obtain ⟨member,nonempty⟩ := ((partition memory limit touched).mem_intersecting ..).mp intersection
+  obtain ⟨value,quiet⟩ := Option.isSome_iff_exists.mp enabled
+  obtain ⟨untouched,original,source,lo,hi,_⟩ := quiet_row _ _ _ member quiet
+  let first := max (span.address / 8) row.lower
+  let stop := min span.pastLastCell row.upper
+  have ordered : first < stop := nonempty
+  have left : row.lower ≤ first := le_max_right ..
+  have right : stop ≤ row.upper := min_le_right ..
+  have bottom : (clip span row).address / 8 = first := by simp [clip,first]
+  have top : (clip span row).pastLastCell = stop := by
+    change (if (stop-first)*8 = 0 then _ else (first*8+(stop-first)*8-1)/8+1) = stop
+    split <;> omega
+  constructor
+  · simp [clip]
+  · rw [bottom]; exact le_max_left ..
+  · rwa [bottom,top]
+  · rw [top]; exact min_le_left ..
+  · rw [top]; exact right.trans ((partition memory limit touched).bounds member).2.1
+  · rw [bottom,top]; exact fun i a b => untouched i ⟨left.trans a,b.trans_le right⟩
+  · rw [bottom,top]; exact ⟨original,source,lo.trans left,right.trans hi⟩
+
+private theorem mem_clip (buffer : MemorySpan) (r : MemoryInterval (Option (BitVec 64))) (cell : ℕ) :
+    cell ∈ (clip buffer r).cells ↔ cell ∈ buffer.cells ∧ r.Contains cell := by
+  let first := max (buffer.address / 8) r.lower
+  let stop := min buffer.pastLastCell r.upper
+  have left : (clip buffer r).address / 8 = first := by simp [clip,first]
+  have right : (clip buffer r).pastLastCell = max first stop := by
+    change (if (stop-first)*8 = 0 then first*8/8 else (first*8+(stop-first)*8-1)/8+1) = max first stop
+    split <;> omega
+  rw [MemorySpan.mem_cells_iff_range,MemorySpan.mem_cells_iff_range,left,right]
+  unfold first stop MemoryInterval.Contains
+  omega
+
+/-- An aligned cell gets exactly one opening when this buffer requests it and the original
+Memory stream never touches it. This count retains multiplicity across repeated buffers. -/
+theorem opening_count (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (buffer : MemorySpan)
+    (bounded : buffer.pastLastCell ≤ limit) (cell : ℕ) :
+    (openings memory limit touched buffer).countP (fun s => decide (cell ∈ s.cells)) =
+      if cell ∈ buffer.cells ∧ cell ∉ touched then 1 else 0 := by
+  let part := partition memory limit touched
+  simp only [openings,openingsFromRows,MemoryInterval.intersectingRows,List.countP_map,List.countP_filter,Function.comp_apply]
+  by_cases selected : cell ∈ buffer.cells ∧ cell ∉ touched
+  · rw [ite_eq_left selected,← show (part.rows.countP (fun r => decide (r.Contains cell))) = 1 by
+      rw [part.count,ite_eq_left (((buffer.mem_cells_iff_range cell).mp selected.1).2.trans_le bounded)]]
+    apply List.countP_congr
+    intro r member
+    simp only [Bool.and_eq_true,decide_eq_true_eq,mem_clip]
+    constructor
+    · exact fun h => h.1.1.2
+    · intro inside
+      have held := (part.sound member cell inside).2
+      have enabled : r.value.isSome := by rw [← held]; simp [sourceValue,selected.2]
+      obtain ⟨lo,hi⟩ := (buffer.mem_cells_iff_range cell).mp selected.1
+      obtain ⟨a,b⟩ := inside
+      exact ⟨⟨⟨selected.1,a,b⟩,enabled⟩,by omega⟩
+  · rw [ite_eq_right selected]
+    apply List.countP_eq_zero.mpr
+    intro r member
+    simp only [Bool.and_eq_true,decide_eq_true_eq,mem_clip]
+    rintro ⟨⟨⟨requested,inside⟩,enabled⟩,_⟩
+    apply selected
+    refine ⟨requested,fun used => ?_⟩
+    have held := (part.sound member cell inside).2
+    rw [← held] at enabled
+    simp [sourceValue,used] at enabled
+
+private theorem count_cells (spans : List MemorySpan) (cell : ℕ) :
+    (spans.flatMap MemorySpan.cells).count cell = spans.countP (fun s => decide (cell ∈ s.cells)) := by
+  induction spans with
+  | nil => rfl
+  | cons s rest ih =>
+    rw [List.flatMap_cons,List.count_append,ih,List.countP_cons,s.nodup_cells.count]
+    by_cases mem : cell ∈ s.cells <;> simp [mem,Nat.add_comm]
+
+/-- The reads funded by expanding all selected openings are exactly the untouched part
+of the original packet, with every occurrence retained. -/
+theorem opening_cells (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (buffer : MemorySpan)
+    (bounded : buffer.pastLastCell ≤ limit) :
+    ((openings memory limit touched buffer).flatMap MemorySpan.cells).Perm
+      (buffer.cells.filter fun i => decide (i ∉ touched)) := by
+  apply List.perm_iff_count.mpr
+  intro cell
+  rw [count_cells,opening_count _ _ _ _ bounded,(buffer.nodup_cells.filter _).count]
+  simp only [List.mem_filter,decide_eq_true_eq]
+
+end SP1Clean.TraceGen.QuietWordIntervals

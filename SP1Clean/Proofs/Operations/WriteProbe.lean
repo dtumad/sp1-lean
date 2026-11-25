@@ -68,7 +68,7 @@ private theorem check_key {key : fields 3 (ZMod p)} {rem reg : ZMod p}
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_division (env : Environment (ZMod p)) (x : Var Inputs (ZMod p)) :
     ProvableStruct.eval env x.division = (ProvableStruct.eval env x).division := by
-  rcases x with ⟨⟨_, _, _, _⟩, _, _⟩
+  rcases x with ⟨⟨_, _, _, _, _⟩, _, _, _⟩
   simp only [Inputs.division, Address.asWord, circuit_norm]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -89,7 +89,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
     circuit_proof_start [versionChannel, readChannel, AddressDiv8.circuit, Gadgets.IsZeroField.circuit,
       WordRangeCheck.circuit, WordRangeCheck.Spec, WordRangeCheck.Assumptions, AddressOrder.circuit,
       eval_division, eval_asWord]
-    obtain ⟨div, tag, reg, ram, word, lower, clock, upper, lo, hi⟩ := h_holds
+    obtain ⟨div, tag, reg, ram, word, lower, clock, upper, lo, hi, firstKey, lastKey, keyLo, keyHi⟩ := h_holds
     have keyBound := Address.bounded_of_isU64_asWord div.1
     have lowBound := Address.bounded_of_isU64_asWord lower
     have clockBound := Address.bounded_of_isU64_asWord clock
@@ -97,15 +97,17 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
     have rem := div.2.2.2.2.1
     dsimp only [Inputs.division] at rem
     rw [Address.toNat_asWord] at rem
+    have firstBound := Address.bounded_of_isU64_asWord firstKey
+    have lastBound := Address.bounded_of_isU64_asWord lastKey
     exact ⟨keyBound, (check_key keyBound rem tag).mp ⟨reg, ram⟩, word, lowBound, clockBound, highBound,
-      lo ⟨lowBound, clockBound⟩, hi ⟨clockBound, highBound⟩⟩
+      lo ⟨lowBound, clockBound⟩, hi ⟨clockBound, highBound⟩, firstBound, lastBound, keyLo ⟨firstBound,keyBound⟩, keyHi ⟨keyBound,lastBound⟩⟩
   completeness := by
     circuit_proof_start [versionChannel, readChannel, AddressDiv8.circuit, Gadgets.IsZeroField.circuit,
       WordRangeCheck.circuit, WordRangeCheck.Spec, WordRangeCheck.Assumptions, AddressOrder.circuit,
       eval_division, eval_asWord]
-    obtain ⟨⟨keyBound, key, word, lo, clock, hi, first, last⟩, populated⟩ := h_assumptions
+    obtain ⟨⟨keyBound, key, word, lo, clock, hi, first, last, firstKey, lastKey, keyLo, keyHi⟩, populated⟩ := h_assumptions
     have keyWord := Address.isU64_asWord keyBound
-    have keyLt : Word.toNat (Address.asWord input_version_key) < 2 ^ 48 := by
+    have keyLt : Word.toNat (Address.asWord input_key) < 2 ^ 48 := by
       rw [Address.toNat_asWord]
       exact Address.toNat_lt keyBound
     have divAssumed := AddressDiv8.populate_assumptions _ keyWord keyLt
@@ -116,6 +118,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
     rw [Address.toNat_asWord] at rem
     have checked := (check_key keyBound rem h_env.2).mpr key
     exact ⟨divAssumed, checked.1, checked.2, word, Address.isU64_asWord lo, Address.isU64_asWord clock,
-      Address.isU64_asWord hi, ⟨⟨lo, clock⟩, first⟩, ⟨clock, hi⟩, last⟩
+      Address.isU64_asWord hi, ⟨⟨lo, clock⟩, first⟩, ⟨⟨clock, hi⟩, last⟩, Address.isU64_asWord firstKey, Address.isU64_asWord lastKey,
+      ⟨⟨firstKey,keyBound⟩,keyLo⟩, ⟨keyBound,lastKey⟩,keyHi⟩
 
 end SP1Clean.WriteProbe

@@ -81,7 +81,8 @@ private theorem observation (i : Fin 4) : Checked (WriteMixedHostTables.componen
 
 private theorem lookupWord (m : ByteMemory) (k : String) (i : Var Word F) (n : ℕ) :
     ((InitialMemoryLookup.main m (2^48) i k).operations n).interactions.all allowed = true := by
-  simp only [InitialMemoryLookup.main,circuit_norm,FormalAssertion.toSubcircuit_interactions,
+  simp only [InitialMemoryLookup.main, LtOperationUnsigned.compareCircuit, LtOperationUnsigned.compareMain,
+    FormalCircuit.toSubcircuit_interactions,circuit_norm,FormalAssertion.toSubcircuit_interactions,
     List.all_append,word,cmp,List.all_cons]
   rfl
 

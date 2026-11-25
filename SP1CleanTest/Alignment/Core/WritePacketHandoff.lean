@@ -60,7 +60,7 @@ private def joins (packetTime probeTime : Nat) (observed length : BitVec 64) : L
   let fixed := WriteProbe.registerBoundaries (p := SP1Prime) src dst start (start + 264)
   let provider := WriteProbe.registerBoundaryComponent (p := SP1Prime) src dst start (start + 264)
   let version := WriteProbe.incomingX12 (p := SP1Prime) (registers observed) start
-  let probe := WriteProbe.populate version (Address.ofNat probeTime)
+  let probe := WriteProbe.populate version (Address.ofNat 12) (Address.ofNat probeTime)
   let demand := WriteProbe.component (p := SP1Prime)
   let bind := WritePacket.component (p := SP1Prime)
   let v := (WriteProbe.versionChannel (p := SP1Prime)).toRaw

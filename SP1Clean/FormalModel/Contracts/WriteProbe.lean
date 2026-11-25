@@ -4,17 +4,19 @@ import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Private read-only WRITE observation protocol
 
-Three 16-bit limbs encode each canonical location and absolute time. The inclusive time range
-contains exactly those incoming clocks where this version's four-limb value is live.
+Three 16-bit limbs encode each canonical location and absolute time. The two inclusive
+ranges describe the keys and incoming clocks where a supplied four-limb word is live.
 The two structural channels acquire their meaning from physical ledger balance.
 -/
 
 namespace SP1Clean.WriteProbe
 
-/-- A version supplied by the physical history for one location. -/
+/-- A constant word on a closed range of keys and incoming clocks. -/
 structure Version (F : Type) where
-  /-- Canonical SP1 Memory bus address. -/
-  key : fields 3 F
+  /-- First admitted SP1 Memory bus address. -/
+  firstKey : fields 3 F
+  /-- Last admitted SP1 Memory bus address. -/
+  lastKey : fields 3 F
   /-- First admitted incoming clock. -/
   lower : fields 3 F
   /-- Last admitted incoming clock. -/
@@ -23,6 +25,14 @@ structure Version (F : Type) where
   value : Word F
 deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas Version
+
+/-- A genuine Memory transition supplies its word at just that location. -/
+def Version.atKey {F : Type} (key lower upper : fields 3 F) (value : Word F) : Version F :=
+  ⟨key,key,lower,upper,value⟩
+
+/-- Both physical endpoints are exactly the named Memory key. -/
+def Version.IsPointAt {F : Type} (v : Version F) (key : fields 3 F) : Prop :=
+  v.firstKey = key ∧ v.lastKey = key
 
 /-- The host-facing receipt for one non-mutating probe. -/
 structure Read (F : Type) where
@@ -39,6 +49,8 @@ provable_struct_eval_lemmas Read
 structure Inputs (F : Type) where
   /-- Actual interval occurrence requested on the private version bus. -/
   version : Version F
+  /-- Actual x12 or aligned RAM address requested by the host. -/
+  key : fields 3 F
   /-- Incoming clock shared with the calling host row. -/
   clock : fields 3 F
   /-- Per-limb division witnesses for the aligned key check. -/
@@ -46,9 +58,9 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-/-- The interval and the emitted receipt share their address and value columns. -/
+/-- The emitted receipt uses the requested key and the authenticated interval value. -/
 def Inputs.read {F : Type} (input : Inputs F) : Read F :=
-  ⟨input.version.key, input.clock, input.version.value⟩
+  ⟨input.key, input.clock, input.version.value⟩
 
 /-- A released WRITE probes x12 or an aligned RAM word in the guest window. -/
 def ValidKey (key : ℕ) : Prop :=
@@ -56,10 +68,20 @@ def ValidKey (key : ℕ) : Prop :=
 
 /-- The row checks all packed values and compares the canonical clock in integer order. -/
 def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
-  Address.Bounded input.version.key ∧ ValidKey (Address.toNat input.version.key) ∧
+  Address.Bounded input.key ∧ ValidKey (Address.toNat input.key) ∧
   Word.isU64 input.version.value ∧ Address.Bounded input.version.lower ∧ Address.Bounded input.clock ∧
   Address.Bounded input.version.upper ∧ Address.toNat input.version.lower ≤ Address.toNat input.clock ∧
-  Address.toNat input.clock ≤ Address.toNat input.version.upper
+  Address.toNat input.clock ≤ Address.toNat input.version.upper ∧
+  Address.Bounded input.version.firstKey ∧ Address.Bounded input.version.lastKey ∧
+  Address.toNat input.version.firstKey ≤ Address.toNat input.key ∧ Address.toNat input.key ≤ Address.toNat input.version.lastKey
+
+/-- A bounded read inside a one-key physical interval has exactly its original key limbs. -/
+theorem Spec.point_key {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] {input : Inputs (ZMod p)}
+    (spec : Spec input) {key : fields 3 (ZMod p)} (point : input.version.IsPointAt key) : input.key = key := by
+  obtain ⟨valid,_,_,_,_,_,_,_,first,_,lo,hi⟩ := spec
+  rw [point.1] at first lo
+  rw [point.2] at hi
+  exact (Address.ofNat_toNat valid).symm.trans ((congrArg Address.ofNat (Nat.le_antisymm hi lo)).trans (Address.ofNat_toNat first))
 
 /-- Supplied by authenticated physical Memory versions and consumed by probe rows. -/
 def versionChannel {p : ℕ} : Channel (ZMod p) Version where

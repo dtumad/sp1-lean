@@ -36,7 +36,8 @@ private theorem lookupAllowed (target : Bool) (memory : ByteMemory) (i : Var Wor
     otherChannels target WordRangeCheck.circuit.base (by cases target <;> rfl) i n
   have cmp (i : Var LtOperationUnsigned.Inputs F) (n : ℕ) : ((LtOperationUnsigned.circuit.main i).operations n).interactions.all (allowed target) = true :=
     otherChannels target LtOperationUnsigned.circuit.base (by cases target <;> rfl) i n
-  simp only [InitialMemoryLookup.main, circuit_norm, FormalAssertion.toSubcircuit_interactions, List.all_append, range, cmp, List.all_cons]
+  simp only [InitialMemoryLookup.main, LtOperationUnsigned.compareCircuit, LtOperationUnsigned.compareMain,
+    FormalCircuit.toSubcircuit_interactions, circuit_norm, FormalAssertion.toSubcircuit_interactions, List.all_append, range, cmp, List.all_cons]
   rfl
 
 /-- All eight private interval reads retain pull direction at either snapshot boundary. -/

@@ -113,7 +113,7 @@ theorem ledger_length (raw : Source → Table (ZMod p)) (registered : ∀ id, (r
 
 /-- A counted version retains the complete physical source key, word and both time bounds. -/
 def Meaning (raw : Source → Table (ZMod p)) (version : Version (ZMod p)) : Prop :=
-  ∃ record, (∃ id, Origin raw id record) ∧ version.key = record.key ∧ version.value = record.value ∧
+  ∃ record, (∃ id, Origin raw id record) ∧ version.IsPointAt record.key ∧ version.value = record.value ∧
     Address.toNat version.lower = Semantics.clkNat record.previousHigh record.previousLow ∧
     Address.toNat version.upper = Semantics.clkNat record.currentHigh record.currentLow
 
