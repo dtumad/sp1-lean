@@ -49,6 +49,7 @@ import SP1Clean.Export.WriteObserverRows
 import SP1Clean.Export.WriteJointObservation
 import SP1Clean.Export.OrderedMemoryGapRegistry
 import SP1Clean.Export.OrderedMemoryGapInstallation
+import SP1Clean.Export.OrderedMemoryGapFunding
 import SP1Clean.Export.NativeShardBoundary
 import SP1Clean.Export.CommitmentReaders
 import SP1Clean.Export.CommitmentReaderLedger
