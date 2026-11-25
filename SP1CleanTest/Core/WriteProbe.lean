@@ -1,4 +1,5 @@
 import SP1Clean.Proofs.Operations.WriteProbeLedger
+import SP1Clean.Native.Operations.WriteQuietOpening
 import SP1Clean.Math.SP1Field
 import Clean.Circuit.WitnessExport
 import Clean.Air.WitnessGeneration
@@ -93,6 +94,42 @@ theorem rejectsForgedJoins :
      check correct 24 correct (read 65536 23 held),
      check (version 65536 16 32 held) 23 correct (read 65536 23 held)] =
       [(true, false), (true, false), (true, false)] := by native_decide
+
+private def word (n : ℕ) : Word F := Soundness.Target.bitVecToWord (BitVec.ofNat 64 n)
+
+private def quietRow (previous current sourceLo sourceHi first last : ℕ) : QuietRange.Inputs F :=
+  ⟨word previous, word current, ⟨word sourceLo,word sourceHi,held⟩,Address.ofNat first,Address.ofNat last⟩
+
+/-- Run the actual arithmetic and compare the three private occurrences against the two
+independent source payloads and the repeated probe version. -/
+private def quietCheck (r : QuietRange.Inputs F) (count : F) : Bool × Bool :=
+  let memory : Semantics.ByteMemory := ⟨[]⟩
+  let program := QuietOpening.main memory (varFromOffset QuietOpening.Inputs 0)
+  let env := (program.proverEnvironment (.empty _) (toElements (M := QuietOpening.Inputs) (r,count)).toList).toEnvironment
+  let flat := (program.operations (size QuietOpening.Inputs)).toFlat
+  let valid := flat.all fun op => match op with
+    | .assert eq => env eq == 0
+    | .lookup .. => false
+    | _ => true
+  let actual := ((FlatOperation.interactions flat).map fun a => a.eval env).filter (fun a => a.channel.name != "SP1Byte")
+  let wanted := [(QuietOpening.source memory).channel.pulledValue ⟨r.source,1⟩,
+    OrderedMemoryGap.channel.pulledValue (r.previous,r.current),versionChannel.emittedValue count r.version]
+  let payload (a : Interaction F) := (a.channel.name,a.direction,a.mult,a.msg)
+  (valid,actual.map payload == wanted.map payload)
+
+/-- Both original records at the ends of a gap are excluded. The fixed upper bound is
+exclusive, x12 cannot enter a quiet span, and the high sentinel survives limb carries. -/
+example :
+    let top := 2^48
+    let rs := [quietRow 65529 65561 65536 65560 65536 65552,
+      quietRow 65537 65561 65536 65560 65536 65552,
+      quietRow 65529 65553 65536 65560 65536 65552,
+      quietRow 65529 65561 65536 65552 65536 65552,
+      quietRow 0 65561 0 65560 12 65552,
+      quietRow 65529 65561 65536 65560 65552 65536,
+      quietRow 65529 (top+1) 65536 top (top-8) (top-8)]
+    rs.map (fun r => quietCheck r 3) =
+      [(true,true),(false,true),(false,true),(false,true),(false,true),(false,true),(true,true)] := by native_decide
 
 /-- Run the registered demand guard with actual private index pages and canonical row inputs. -/
 private def routing (request : Read F) : Except String Bool := do

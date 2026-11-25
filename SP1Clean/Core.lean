@@ -96,6 +96,7 @@ import SP1Clean.Proofs.Chips.WritePacket.Ledger
 import SP1Clean.Proofs.Chips.WritePacket.Physical
 import SP1Clean.FormalModel.Contracts.WriteBuffer
 import SP1Clean.FormalModel.Contracts.WriteProbe
+import SP1Clean.FormalModel.Contracts.WriteQuietRange
 import SP1Clean.FormalModel.Contracts.WriteReadback
 import SP1Clean.FormalModel.Contracts.OrdinaryObservation
 import SP1Clean.FormalModel.Contracts.OrdinaryObservationBoundary
@@ -136,6 +137,7 @@ import SP1Clean.FormalModel.Contracts.LocalCoreBoundary
 import SP1Clean.FormalModel.Contracts.MemoryBoundary
 import SP1Clean.FormalModel.Contracts.Operations
 import SP1Clean.FormalModel.Contracts.OrderedBoundary
+import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
 import SP1Clean.FormalModel.Contracts.OrderedMemoryProvider
 import SP1Clean.FormalModel.Contracts.PublicValues
 import SP1Clean.FormalModel.Contracts.StockPublicOutput
@@ -443,11 +445,14 @@ import SP1Clean.Native.Operations.SyscallCodeGuard
 import SP1Clean.Circuits.Gadgets.U16Compare
 import SP1Clean.Circuits.Gadgets.U16MSB
 import SP1Clean.Circuits.Gadgets.U16toU8Safe
+import SP1Clean.Native.Operations.MemoryRank
 import SP1Clean.Native.Operations.UnsignedWordComparison
 import SP1Clean.Native.Operations.WordRangeCheck
 import SP1Clean.Native.Operations.WriteBuffer
 import SP1Clean.Native.Operations.WriteCellEndpoint
 import SP1Clean.Native.Operations.WriteProbe
+import SP1Clean.Native.Operations.WriteQuietOpening
+import SP1Clean.Native.Operations.WriteQuietRange
 import SP1Clean.Native.Operations.WriteProbeRegisterBoundary
 import SP1Clean.Native.Operations.WriteProbeReadback
 import SP1Clean.Native.Operations.WriteProbeAccess

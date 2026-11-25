@@ -53,6 +53,13 @@ theorem ByteMemory.wordTable_spec (memory : ByteMemory) (cells : ℕ) (name : St
 
 variable [Fact (2 ^ 17 < p)]
 
+/-- The fixed encoding supplies canonical limbs for both endpoints and the retained word. -/
+theorem ByteMemory.wordTable_bounds (memory : ByteMemory) (cells : ℕ) (name : String)
+    {row : WordIntervalRow (ZMod p)} (member : (memory.wordTable cells name).Spec row) :
+    Word.isU64 row.lower ∧ Word.isU64 row.upper ∧ Word.isU64 row.value := by
+  obtain ⟨original,_,rfl⟩ := (memory.wordTable_spec cells name row).mp member
+  exact ⟨isU64_bitVecToWord _, isU64_bitVecToWord _, isU64_bitVecToWord _⟩
+
 private theorem endpoints {memory : ByteMemory} {cells : ℕ} (bounded : cells * 8 < 2 ^ 64)
     {r : MemoryInterval (BitVec 64)} (member : r ∈ (memory.wordPartition cells).rows) :
     Word.toNat (r.encodeWords (p := p)).lower = r.lower * 8 ∧

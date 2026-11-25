@@ -91,4 +91,43 @@ def compareCircuit : FormalCircuit (ZMod p) (ProvablePair Word Word) field where
 @[circuit_norm, explicit_circuit_norm] theorem compareCircuit_guarantees :
     (compareCircuit (p := p)).channelsWithGuarantees = [SP1Clean.Channels.byteChannel.toRaw] := rfl
 
+/-- An order assertion over canonical words. Inclusive order checks the opposite strict bit. -/
+def orderMain (strict : Bool) (pair : Var (ProvablePair Word Word) (ZMod p)) : Circuit (ZMod p) Unit := do
+  let bit ← compareCircuit (if strict then pair else (pair.2, pair.1))
+  assertZero (bit - (if strict then 1 else 0))
+
+instance orderElaborated (strict : Bool) :
+    ElaboratedCircuit (ZMod p) (ProvablePair Word Word) unit (orderMain strict) := by
+  unfold orderMain
+  elaborate_circuit
+
+/-- Check either strict or inclusive unsigned order with one comparison occurrence. -/
+def orderCircuit (strict : Bool) : FormalAssertion (ZMod p) (ProvablePair Word Word) where
+  main := orderMain strict
+  elaborated := orderElaborated strict
+  Assumptions pair := Word.isU64 pair.1 ∧ Word.isU64 pair.2
+  Spec pair := if strict then Word.toNat pair.1 < Word.toNat pair.2 else Word.toNat pair.1 ≤ Word.toNat pair.2
+  computableWitnesses := by cases strict <;> computable_witnesses [orderMain]
+  soundness := by
+    cases strict <;> circuit_proof_start [orderMain] <;> subst input
+    · obtain ⟨bit,zero⟩ := h_holds
+      have equal := bit h_assumptions.symm
+      change _ = (if _ then (1 : ZMod p) else 0) at equal
+      rw [sub_eq_zero.mp zero] at equal
+      exact Nat.le_of_not_gt (fun below => zero_ne_one (equal.trans (ite_eq_left below)))
+    · obtain ⟨bit,one⟩ := h_holds
+      have equal := bit h_assumptions
+      change _ = (if _ then (1 : ZMod p) else 0) at equal
+      rw [sub_eq_zero.mp one] at equal
+      by_contra outside
+      exact one_ne_zero (equal.trans (ite_eq_right outside))
+  completeness := by
+    cases strict <;> circuit_proof_start [orderMain] <;> subst input
+    · have equal := h_env h_assumptions.symm
+      change _ = (if _ then (1 : ZMod p) else 0) at equal
+      exact ⟨h_assumptions.symm, sub_eq_zero.mpr (equal.trans (ite_eq_right (Nat.not_lt.mpr h_spec)))⟩
+    · have equal := h_env h_assumptions
+      change _ = (if _ then (1 : ZMod p) else 0) at equal
+      exact ⟨h_assumptions, sub_eq_zero.mpr (equal.trans (ite_eq_left h_spec))⟩
+
 end SP1Clean.LtOperationUnsigned
