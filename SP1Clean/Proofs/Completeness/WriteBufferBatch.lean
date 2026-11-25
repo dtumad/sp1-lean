@@ -22,9 +22,13 @@ structure PacketRows (F : Type) where
   /-- Every demanded aligned word, in released read order. -/
   steps : List (Step F)
 
+/-- The released WRITE samples x12 at the packet's incoming clock, including for an empty buffer. -/
+def PacketRows.lengthRead (packet : PacketRows (ZMod p)) : WriteProbe.Read (ZMod p) :=
+  ⟨Address.ofNat 12, packet.span.header.clock, packet.span.header.length⟩
+
 /-- x12 is read first, followed by all aligned RAM words, at the same original cut. -/
 def PacketRows.reads (packet : PacketRows (ZMod p)) : List (WriteProbe.Read (ZMod p)) :=
-  ⟨Address.ofNat 12, packet.span.header.clock, packet.span.header.length⟩ :: packet.steps.map Step.read
+  packet.lengthRead :: packet.steps.map Step.read
 
 private def writeLabels (start : ℕ) : List ExecutionEvent → List (ℕ × CoreSyscallEvent)
   | [] => []

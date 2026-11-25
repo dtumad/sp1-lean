@@ -408,6 +408,7 @@ import SP1Clean.Proofs.Completeness.WriteBufferAssembly
 import SP1Clean.Proofs.Completeness.WriteBufferFootprint
 import SP1Clean.Proofs.Completeness.WriteBufferRows
 import SP1Clean.Proofs.Completeness.WriteBufferTables
+import SP1Clean.Proofs.Completeness.WritePointReads
 import SP1Clean.Proofs.Completeness.WriteProbeDemand
 import SP1Clean.Proofs.Completeness.WriteProbeInputs
 import SP1Clean.Proofs.Completeness.WriteProbeTable
