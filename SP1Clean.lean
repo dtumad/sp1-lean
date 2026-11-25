@@ -180,6 +180,7 @@ import SP1Clean.Proofs.Completeness.MixedTargetMemory
 import SP1Clean.Proofs.Completeness.MixedTargetChecks
 import SP1Clean.Proofs.Completeness.MixedTargetMembership
 import SP1Clean.Proofs.Completeness.FixedProgramReads
+import SP1Clean.Proofs.Completeness.WriteQuietOpeningTable
 import SP1Clean.Proofs.Completeness.QuietWordIntervals
 import SP1Clean.Proofs.Completeness.WordIntervalReads
 import SP1Clean.Proofs.Completeness.MixedProgramFetches

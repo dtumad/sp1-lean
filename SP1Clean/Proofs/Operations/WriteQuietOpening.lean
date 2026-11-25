@@ -16,7 +16,7 @@ open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
-private theorem range_channels :
+theorem range_channels :
     (QuietRange.circuit (p := p)).base.channels = List.replicate 8 Channels.byteChannel.toRaw := by rfl
 
 /-- Clipping adds only Byte arithmetic between the two unit reads and the counted emission. -/
