@@ -1,4 +1,4 @@
-import SP1Clean.Proofs.Completeness.WordIntervalReads
+import SP1Clean.Proofs.Completeness.QuietWordIntervals
 
 /-! # Exact source reads for clipped and repeated guest buffers -/
 
@@ -18,5 +18,13 @@ example : sourceRows memory 4 ⟨23,0⟩ = [] := by native_decide
 example {p : ℕ} [Fact p.Prime] : (requests (p := p) memory 4 "source" [⟨7,2⟩,⟨7,2⟩,⟨15,2⟩,⟨23,0⟩]).length = 4 := by
   rw [requests_length memory 4 "source" _ (by decide)]
   native_decide
+
+/-- A touched middle cell splits two otherwise identical constant ranges. -/
+example : (SP1Clean.TraceGen.QuietWordIntervals.partition ⟨[]⟩ 5 {2}).rows =
+    [⟨0,2,some 0⟩,⟨2,3,none⟩,⟨3,5,some 0⟩] := by native_decide
+
+/-- Two adjacent genuine accesses share a history region, even when the source changes there. -/
+example : (SP1Clean.TraceGen.QuietWordIntervals.partition memory 4 {1,2}).rows =
+    [⟨0,1,some 0x8000000000000001⟩,⟨1,3,none⟩,⟨3,4,some 7⟩] := by native_decide
 
 end SP1CleanTest.Alignment.WordIntervalReads
