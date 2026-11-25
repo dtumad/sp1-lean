@@ -15,10 +15,10 @@ namespace SP1Clean.Soundness.SnapshotMemoryEnsemble
 open Circuit Air.Flat Channels Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-private def InScope {p : ℕ} [Fact p.Prime] (width : ℕ) (i : AbstractInteraction (ZMod p)) :=
+private def InScope {p : ℕ} (width : ℕ) (i : AbstractInteraction (ZMod p)) :=
   Backends.expressionsBadVariable width (i.mult :: i.msg.toList) = none
 
-private def Scoped {p : ℕ} [Fact p.Prime] (width : ℕ) (ops : List (AbstractInteraction (ZMod p))) :=
+private def Scoped {p : ℕ} (width : ℕ) (ops : List (AbstractInteraction (ZMod p))) :=
   ∀ i ∈ ops, InScope width i
 
 private theorem words (i : Var Word (ZMod p)) (n : ℕ) : ((WordRangeCheck.circuit.main i).operations n).interactions = [] :=
@@ -38,7 +38,7 @@ private theorem lookup_scope (m : ByteMemory) (k : String) (i : Var Word (ZMod p
   all_goals cbv
   all_goals simp (disch := omega) [smaller, List.findSome?, Backends.expressionBadVariable, Option.orElse]
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 private theorem scoped_append (w : ℕ) (xs ys : List (AbstractInteraction (ZMod p))) :
     Scoped w (xs ++ ys) ↔ Scoped w xs ∧ Scoped w ys := List.forall_mem_append
 
@@ -69,7 +69,7 @@ private theorem read_scope (m : ByteMemory) (k : String) :
     have := j.isLt
     omega
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 private theorem scoped_guard (w : ℕ) (e : Expression (ZMod p)) (scope : Backends.expressionBadVariable w e = none)
     (xs : List (AbstractInteraction (ZMod p))) (checked : Scoped w xs) : Scoped w (xs.map (AbstractInteraction.guard e)) := by
   intro i member

@@ -174,8 +174,12 @@ reads with one opening. All three RAM boundary tables have height zero on this r
 For any run in the fixed-provider preset, their combined Byte cost is at most
 444,596,224 sites. The 25 ordinary instruction tables and the ECALL table together
 use at most 528,482,304 Byte sites. The 23 lookup providers use at most 459,007.
-Additional costs include the host observers and public checks.
-[Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean)
+A lower bound on the common Byte ledger is 106 times the padded touched-RAM height
+plus seven times the padded aligned-word height. If the corresponding unpadded
+counts exceed 2²¹ and 2²⁷ together, no header can be accepted at the heights the
+spatial compiler generates. Reachability of that joint demand in an admitted execution
+is a separate obligation.
+[Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean) · [Joint compiler-height bound](../SP1Clean/Export/SpatialReadCompilation.lean)
 
 ## Separate long-term claims
 
