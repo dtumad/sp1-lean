@@ -95,7 +95,7 @@ def sourceRows (w : EnsembleWitness base) : List (ReadSource.Input (ZMod p)) :=
   let t := slot.table w
   t.table.map fun row => valueFromOffset ReadSource.Input 0 (t.environment row)
 
-private theorem verifier_silent (ch : RawChannel (ZMod p)) (fresh : ∀ x ∈ base.channels, x ≠ ch) (w : EnsembleWitness (marked base slot)) :
+theorem verifier_silent (ch : RawChannel (ZMod p)) (fresh : ∀ x ∈ base.channels, x ≠ ch) (w : EnsembleWitness (marked base slot)) :
     w.verifierInteractionsWith ch = [] := by
   have quiet : base.verifierOperations.interactionsWith ch = [] := by
     apply List.filter_eq_nil_iff.mpr
