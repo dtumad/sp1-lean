@@ -76,6 +76,7 @@ import SP1Clean.Export.SpatialChannelCount
 import SP1Clean.Export.SpatialQuietOpeningSoundness
 import SP1Clean.Export.SpatialGapSources
 import SP1Clean.Export.SpatialGapExclusion
+import SP1Clean.Export.SpatialExecutionEndpoint
 import SP1Clean.Export.SpatialReadProjection
 import SP1Clean.Export.WriteQuietReplay
 import SP1Clean.Proofs.Completeness.WriteBufferFootprint
@@ -545,6 +546,10 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_declarations,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_exit,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_buffer_effects,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_observer_funding,
+  ``SP1Clean.Export.NativeShard.SpatialReads.observed_write_tape_of_statement,
+  ``SP1Clean.Export.NativeShard.SpatialReads.write_execution_of_receipts,
+  ``SP1Clean.Export.NativeShard.SpatialReads.execution_endpoint_of_receipts,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_residual_byte_sites,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_observer_byte_reservation,
   ``SP1Clean.Export.NativeShard.SpatialReads.funded_byte_length_le,

@@ -52,14 +52,41 @@ include execution in
 private theorem header_limbs : ctx.header.LimbBounds :=
   ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1
 
+include prepared in
+private theorem observerReads :
+    let run := release (ctx := ctx) execution bounds
+    WriteByteConsumers.Reads (WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix) :=
+  WriteGeneratedByteClients.reads _ routed (last ctx) data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
+
+/-- The original 23 provider slots are populated from the generated supervisor and
+observer reads at the canonical public header. -/
+noncomputable def originalObserverBank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target (last ctx) :=
+  let run := release (ctx := ctx) execution bounds
+  let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
+  let typed := observerReads (ctx := ctx) execution bounds routed data hint packets prepared
+  WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target (last ctx) data input (fun i used => (typed i used).2)
+
 /-- Complete the original provider window using the genuine physical requests, then attach
 the read-only observer, immutable declarations and public header checks. -/
 noncomputable def fundedWitness : EnsembleWitness (assembly ctx) :=
   let run := release (ctx := ctx) execution bounds
   let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
-  let typed := WriteGeneratedByteClients.reads run routed (last ctx) data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
+  let typed := observerReads (ctx := ctx) execution bounds routed data hint packets prepared
   let original := supervisorFromReads run routed (last ctx) data hint ctx.header packets input typed
   statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix prepared.registered)) data
+
+/-- The original observer uses precisely the funded bank returned by the byte compiler.
+Adding the statement verifier and commitment provider preserves each other registered ledger. -/
+theorem fundedWitness_observer_ledger (ch : RawChannel F) (member : ch ∈ (observer ctx).channels)
+    (different : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw) :
+    let run := release (ctx := ctx) execution bounds
+    let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
+    let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+    let observed := withPublicChecks (build original suffix prepared.registered)
+    (fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith ch =
+      observed.interactionsWith ch := by
+  intro run bank original observed
+  exact statementWitness_other (ctx := ctx) execution observed data ch member different
 
 /-- Every generated row on the final physical witness satisfies its installed circuit. -/
 theorem fundedWitness_rows :

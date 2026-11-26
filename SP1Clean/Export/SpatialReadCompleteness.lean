@@ -4,7 +4,7 @@ import SP1Clean.Export.SpatialWholeByteCapacity
 /-! # Constructing the native spatial read witness
 
 For a release execution in the installed shard preset, the witness checks every physical
-table and funds the named Program, public Exit, commitment, read and accounting channels.
+table and funds the named instruction, lookup, host, permission, read and accounting channels.
 The regenerated provider bank serves the entire Byte demand within the field characteristic.
 The remaining registered channels still require a whole-shard balance and occurrence proof.
 -/
@@ -27,7 +27,8 @@ def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) 
 
 /-- Channels for which the spatial compiler supplies the full public LogUp obligation. -/
 def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
-  program :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw ::
+  RetainedProtocol.all.map RetainedProtocol.channel ++
+    program :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw ::
     BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
 private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : RawChannel F}
@@ -52,7 +53,7 @@ private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : Raw
 attribute [local irreducible] NativeShard.assembly ProgramCounterInstallation.compile CumulativeInstallation.compile
 
 /-- A release execution constructs one witness at its canonical header. Every row satisfies
-its constraints, and the Program, Byte, declaration, public Exit, WRITE effect, read and accounting channels satisfy
+its constraints, and the funded instruction, lookup, host, permission, read and accounting channels satisfy
 both LogUp obligations on that witness. The Byte count includes every physical padding site. -/
 theorem compiled_witness {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
@@ -85,6 +86,11 @@ theorem compiled_witness {ctx : InstalledAssembly.Context} {events : List Execut
     ((CumulativeInstallation.compile_header _ (dispatchSlot ctx) base ctx.limits.readBytes).trans rows.header),
     ByteFunding.constraints ctx w typed rows.constraints,byteCount,programCount,?_⟩
   intro ch listed
+  rcases List.mem_append.mp listed with retained | listed
+  · obtain ⟨k,_,rfl⟩ := List.mem_map.mp retained
+    rw [show funded.interactionsWith k.channel = w.interactionsWith k.channel from
+      ByteFunding.other_ledger ctx w typed k.channel k.not_byte]
+    exact rows.retained k
   rcases List.mem_cons.mp listed with rfl | listed
   · refine ⟨?_,Eq.mpr (congrArg LogUpBalanced programLedger) rows.program.2⟩
     simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n] using

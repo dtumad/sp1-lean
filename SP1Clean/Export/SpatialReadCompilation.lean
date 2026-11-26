@@ -1,4 +1,5 @@
 import SP1Clean.Export.SpatialCommitmentLedger
+import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.SpatialExitFunding
 import SP1Clean.Export.SpatialWriteEffectLedgers
 import SP1Clean.Export.SpatialProgramFunding
@@ -249,6 +250,9 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
     (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
   /-- Both WRITE buffer senders pay their retained host-effect receivers. -/
   bufferEffects : ∀ k : BufferEffect, CheckedLedger ((accountReads base).interactionsWith k.channel) (k.sites packets)
+  /-- Each retained protocol keeps the complete balance and capacity of the original observer. -/
+  retained : ∀ k : RetainedProtocol, let ledger := (accountReads base).interactionsWith k.channel
+    (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
   /-- The dispatcher charges the execution's real read total. -/
   charges : ReadCharges ctx events base
   /-- Each observer role occupies its installed slot. -/
@@ -290,7 +294,7 @@ theorem compiled :
         ∃ (w : EnsembleWitness (withEventCounter ctx)) (b : Block), CompiledRows run mixed packets data hint original
           (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) w b := by
   intro run
-  obtain ⟨rows,route,packets,collect,front,registered,entries,emitted,_,_,_,alloc,_,_,cap,realized,plan,_,_,_,_,_,_,_,prepared,_⟩ :=
+  obtain ⟨rows,route,packets,collect,front,registered,entries,emitted,_,_,_,alloc,_,_,cap,realized,plan,_,_,_,_,_,_,_,prepared,remaining⟩ :=
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
   refine ⟨rows,route,packets,collect,?_⟩
   intro keys original
@@ -344,6 +348,10 @@ theorem compiled :
     exitCode := ⟨exitCode.fits,exitCode.signed⟩
     bufferEffects := fun k => (compiled_buffer_effects (ctx := ctx) execution route data hint packets preset collect emitted
       b cert bufferOrigin front registered cap alloc _ realized _ _ prepared k).1
+    retained := fun k => by
+      have result := (compiled_observer_funding (ctx := ctx) route data hint packets execution native prepared
+        remaining b.previous b.added cert.previous_roles cert.added_roles k).1
+      exact ⟨result.fits,result.signed⟩
     charges := charges
     placement := place ordered b original _ cert actual
     certified := cert

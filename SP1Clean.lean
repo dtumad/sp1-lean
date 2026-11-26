@@ -73,6 +73,8 @@ import SP1Clean.Export.SpatialGapExclusion
 import SP1Clean.Export.SpatialChannelCount
 import SP1Clean.Export.SpatialRetainedObserverRows
 import SP1Clean.Export.SpatialWriteEffectLedgers
+import SP1Clean.Export.SpatialObserverFunding
+import SP1Clean.Export.SpatialRetainedProtocols
 import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialInstructionCapacity
