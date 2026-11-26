@@ -1,3 +1,4 @@
+import SP1Clean.Export.MixedCpuStateRows
 import SP1Clean.Export.SpatialByteFunding
 import SP1Clean.Export.SpatialRetainedLedgers
 import SP1Clean.Export.NativeShardCompilation
@@ -94,6 +95,26 @@ private abbrev native : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime c
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly OrderedGaps.withSnapshots
   ProgramCounterInstallation.compile CumulativeInstallation.compile fundedWitness install
 
+private theorem pair_count {α : Type*} (rows : List α) (gate : α → F) (edge : α → StateMsg F × StateMsg F) :
+    (rows.flatMap (fun r => statePairInteractions (gate r) (edge r))).length = 2 * rows.length := by
+  induction rows with
+  | nil => rfl
+  | cons r rs ih =>
+    rw [List.flatMap_cons,List.length_append,ih]
+    change 2 + 2 * rs.length = 2 * (rs.length + 1)
+    omega
+
+/-- A boundary pair and two sites per physical CPU row, including selectors equal to zero. -/
+theorem cpuStateRows_count {image : ProgramImage} {s : ExecutionSnapshot}
+    (w : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image s)) :
+    (cpuStateRows w).length = 2 + 2 * ((LocalCore.instructionRows w).length + (LocalCore.systemTable w 1).length +
+      (LocalCore.systemTable w 2).length + (LocalCore.systemTable w 3).length) := by
+  unfold cpuStateRows
+  simp only [List.length_append,pair_count]
+  change 2 + 2 * _ + 2 * _ + 2 * _ + 2 * _ = _
+  unfold Table.length
+  omega
+
 /-- The actual verifier and 123 physical tables retain the projected generated CPU edges
 in order, including their gate values, message fields, and all padding. -/
 theorem compiled_cpu_state_geometry (block added : List (Table F)) (roles extraRows) :
@@ -125,5 +146,47 @@ theorem compiled_cpu_state_geometry (block added : List (Table F)) (roles extraR
   have actual : full.interactionsWith bus = (cpuStateRows core).map TypedInteraction.raw :=
     kept.trans (old.trans (baseLedger.trans (coreLedger.symm.trans raw)))
   exact ⟨actual,fun typed => (ByteFunding.other_ledger ctx full typed bus (ne_of_apply_ne RawChannel.name (by decide))).trans actual⟩
+
+/-- The preset funds every original CPU State occurrence, including separate power-of-two
+instruction and normalization buckets and the optional physical checkpoint row. -/
+theorem compiled_cpu_state_capacity (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
+    (block added : List (Table F)) (roles extraRows) :
+    let run := native (ctx := ctx) execution bounds
+    let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
+    let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
+    let spatial := install ctx ordered block added roles extraRows
+    let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
+    let full := CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes
+    (full.interactionsWith bus).length ≤ 6 * 2^21 + 4 ∧
+      ∀ typed, ((ByteFunding.replace ctx full typed).interactionsWith bus).length < SP1Prime := by
+  intro run initial ordered spatial event full
+  let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
+  let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+  let core := HostLocalCore.localWitness (hostWitness original)
+  have arrays := MixedCpuState.system_cells run routed (last ctx) data hint ctx.header packets bank
+  have fetch := MixedCpuState.fetcher_height run routed (last ctx) data hint ctx.header packets bank
+  have sys := WriteMixedControlTables.heights run routed data
+  have bump := (congrArg List.length arrays.1).trans sys.1
+  have halt := (congrArg List.length arrays.2.1).trans sys.2
+  have bound := execution.1.1.work.1.trans (show ctx.limits.events ≤ 2^21 from preset.1)
+  obtain ⟨_,found,len⟩ := admissibleExecution_routeMixedRows run.1
+  cases Option.some.inj (found.symm.trans routed)
+  have bumpCount := MixedBumpInput.stateRows_length_le (mixed.map MixedCompiledRow.bumpInput)
+  simp only [List.length_map,len] at bumpCount
+  have bumpBound := WitnessGeneration.demandHeight_le_pow (bumpCount.trans bound)
+  change (LocalCore.systemTable core 1).length = _ at bump
+  change (LocalCore.systemTable core 2).length = _ at halt
+  have small : (LocalCore.systemTable core 2).length ≤ 1 := by rw [halt]; split <;> decide
+  change (LocalCore.instructionRows core).length + (LocalCore.systemTable core 3).length ≤ _ at fetch
+  have geometry := compiled_cpu_state_geometry (ctx := ctx) execution bounds routed data hint packets prepared block added roles extraRows
+  have total : (cpuStateRows core).length ≤ 6 * 2^21 + 4 := by
+    rw [cpuStateRows_count,bump]
+    omega
+  constructor
+  · rw [geometry.1,List.length_map]
+    exact total
+  · intro typed
+    rw [geometry.2 typed,List.length_map]
+    exact total.trans_lt (lt_trans (by decide : 6 * 2^21 + 4 < 2^25) pow25_lt_sp1Prime)
 
 end SP1Clean.Export.NativeShard.SpatialReads

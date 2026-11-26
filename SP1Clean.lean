@@ -306,6 +306,7 @@ import SP1Clean.Export.WriteMixedHostData
 import SP1Clean.Export.WriteMixedBankBalances
 import SP1Clean.Export.WriteMixedSourceRecords
 import SP1Clean.Export.MixedInstructionCapacity
+import SP1Clean.Export.MixedCpuStateRows
 import SP1Clean.Export.WriteMixedSourceTables
 import SP1Clean.Export.WriteMixedSupplyCapacity
 import SP1Clean.Export.WriteMixedSupplyBounds
