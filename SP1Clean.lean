@@ -82,6 +82,7 @@ import SP1Clean.Export.SpatialRetainedProtocols
 import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.MixedHostCallTables
 import SP1Clean.Export.SpatialHintReadCapacity
+import SP1Clean.Export.SpatialHostResources
 import SP1Clean.Export.SpatialHintWordCharges
 import SP1Clean.Export.SpatialCompiledHintCharges
 import SP1Clean.Export.SpatialHostCallGeometry
