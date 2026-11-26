@@ -37,6 +37,33 @@ noncomputable def withSnapshots : EnsembleWitness (assembly ctx) :=
 theorem withSnapshots_publicInput : (withSnapshots ctx run routed data hint packets w).publicInput = w.publicInput := by
   simp only [withSnapshots,install_publicInput,SnapshotClients.install_publicInput]
 
+/-- The registered, independently padded snapshot and ordered Memory tables all satisfy
+their constraints on the canonical witness produced from this execution. -/
+theorem withSnapshots_constraints (free : LookupFree (NativeShard.assembly ctx).tables) (checked : w.Constraints) :
+    (withSnapshots ctx run routed data hint packets w).Constraints := by
+  let s := ctx.source.sail.memorySnapshot
+  let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
+  let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
+  let rows := terminals s stream keys data hint
+  have layout := MixedMemoryHistory.addresses_in_layout run routed
+  have ordered := terminals_ordered s stream keys layout.canonical data hint
+  have valid := terminals_valid s stream keys layout data hint
+  let fits (ram : Bool) := terminal_count_fit ram s stream keys layout.canonical data hint
+  have final (ram : Bool) : (AccessInventory.publish (.finalizer ram) (finalTable ram rows data (terminals_fit ram s stream keys layout.canonical data hint)) rfl).Constraints :=
+    (publishFinal_constraints ram _ rfl).mpr (finalTable_valid ram rows data _ ordered valid).1
+  unfold withSnapshots install
+  apply EnsembleWitness.ofTables_constraints (lookupFree ctx free)
+  intro t used
+  rcases List.mem_append.mp used with start | rest
+  · exact (gapTables_valid s rows ordered valid data fits _ t start).1
+  rcases List.mem_append.mp rest with finish | prior
+  · simp only [finalTables,List.mem_cons,List.not_mem_nil,or_false] at finish
+    rcases finish with rfl | rfl | rfl
+    · exact final false
+    · exact final true
+    · exact (terminalTable_valid OrderedFinalProvider.channelName (by decide) rows (fun r hr => (valid r hr).key_lt) data).1
+  · exact SnapshotClients.install_constraints ctx run routed data hint keys w free checked t (List.mem_of_mem_drop prior)
+
 /-- At each endpoint all three variable-height consumers use the identical distinct-key
 count. This includes the target checker at native slots 94 and 95. -/
 theorem boundary_heights (ram : Bool) :

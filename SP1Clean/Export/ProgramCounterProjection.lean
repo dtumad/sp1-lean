@@ -58,6 +58,11 @@ theorem appended (limit : ℕ) : Ensemble.AppendedTables (recorded base image sl
 def project {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit)) : EnsembleWitness base :=
   (decoration base image slot).transport ((appended base image slot limit).project w)
 
+/-- Removing the terminal counter and the ROM decoration preserves the public header. -/
+theorem project_header {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit)) :
+    (project base image slot w).publicInput = w.publicInput :=
+  ((decoration base image slot).publicInput _).trans ((appended base image slot limit).publicInput w)
+
 /-- Every previously registered channel retains its complete signed ledger. -/
 theorem project_ledger {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit))
     (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channels) :

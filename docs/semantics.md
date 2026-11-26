@@ -153,12 +153,16 @@ and installs a shared addition table and a verifier-fixed terminal table. On the
 event-counted base, acceptance recovers one complete execution satisfying both its
 public event and read-byte ceilings. A funded witness for the 119-table base and an
 admissible run at the same endpoints construct both new tables at heights equal to
-the original dispatcher height and one. The common
-123-table spatial verifier checks the sum of the lengths on the active WRITE rows
-against the public ceiling. Whole-shard completeness still needs a construction that
-funds both resource ledgers on the spatial witness. The full equivalence also requires bounds on padded writes, allocations,
-live hints, live hint bytes and boundary payload, plus a compiler funding every channel.
-[Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean)
+the original dispatcher height and one.
+The spatial compiler constructs a 123-table witness from the release execution at the
+fixed-provider preset. Every row satisfies its constraints at the final committed data.
+The physical dispatcher charges the execution's exact WRITE read-byte total. Its charge
+and state ledgers balance and fit the field, including the padded dispatcher rows and
+the terminal. The same witness funds the seven read protocols and the public event count.
+Full equivalence still requires funding and capacity for the remaining channels, spatial
+soundness for all eight calls, and verifier bounds for padded writes, allocations, live
+hints, live hint bytes and boundary payload.
+[Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean) · [Spatial witness construction](../SP1Clean/Export/SpatialReadCompleteness.lean)
 
 For a release execution in the fixed-provider preset, the mixed compiler constructs all
 119 constrained tables at the canonical header. Its full Byte and event-counter ledgers

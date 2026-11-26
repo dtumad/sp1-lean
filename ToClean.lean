@@ -69,6 +69,7 @@ public import ToClean.Circuit.StaticTable
 public import ToClean.Air.TableBuild
 public import ToClean.Air.BuiltRowSuffix
 public import ToClean.Air.LookupFree
+public import ToClean.Air.LookupFreeBuild
 public import ToClean.Air.TableEvaluation
 public import ToClean.Air.UnitBalance
 public import ToClean.Air.TransitionView

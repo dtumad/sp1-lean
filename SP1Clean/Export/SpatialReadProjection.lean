@@ -23,7 +23,9 @@ def projectOrdered (w : EnsembleWitness (withCumulativeResources ctx)) :
 
 /-- The ordered prefix authenticates the original public header. -/
 theorem projectOrdered_header (w : EnsembleWitness (withCumulativeResources ctx)) :
-    (projectOrdered ctx w).publicInput = w.publicInput := rfl
+    (projectOrdered ctx w).publicInput = w.publicInput :=
+  ((appended ctx).publicInput _).trans ((ProgramCounterInstallation.project_header (assembly ctx) ctx.image
+    (programSlot ctx) _).trans (CumulativeInstallation.project_header (withEventCounter ctx) (dispatchSlot ctx) w))
 
 /-- All 118 retained tables satisfy their constraints at their reconstructed witness data. -/
 theorem projectOrdered_constraints (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints) :
@@ -42,8 +44,9 @@ private theorem extra_silent (ch : RawChannel F) (old : ch ∈ (NativeShard.asse
     ∀ c ∈ extra ctx, ch ∉ c.circuit.channels := by
   have ordered : ch ∈ (OrderedGaps.assembly ctx).channels := List.mem_cons_of_mem _ old
   have source : ch ≠ (words ctx).channel.toRaw := fun h => word_channel_absent ctx (h ▸ ordered)
-  have gap : ch ≠ OrderedMemoryGap.channel.toRaw := fun h =>
-    OrderedGaps.fresh ctx (List.mem_map_of_mem (f := RawChannel.name) (h ▸ old))
+  have gap : ch ≠ OrderedMemoryGap.channel.toRaw := by
+    rintro rfl
+    exact OrderedGaps.fresh ctx (List.mem_map_of_mem (f := RawChannel.name) old)
   intro c member
   simp only [extra,List.mem_cons,List.not_mem_nil,or_false] at member
   rcases member with rfl | rfl

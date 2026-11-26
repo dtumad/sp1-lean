@@ -69,6 +69,17 @@ theorem table_count : (assembly ctx).tables.length = 118 := by
   rw [List.length_append,List.length_drop,NativeShard.table_count]
   rfl
 
+/-- Adding a gap count to each incoming table preserves lookup freedom of the original registry. -/
+theorem lookupFree (original : LookupFree (NativeShard.assembly ctx).tables) : LookupFree (assembly ctx).tables := by
+  apply LookupFree.append
+  · apply LookupFree.map
+    intro id member
+    rw [OrderedMemoryGapProviders.lookups]
+    apply original _ ∘ List.mem_of_mem_take (i := 3)
+    rw [original_prefix]
+    exact List.mem_map_of_mem member
+  · exact fun _ member => original _ (List.mem_of_mem_drop member)
+
 /-- Both original finalizers and their separate terminal are built from precisely the
 key inventory of the widened source tables. Their readback publications stay installed. -/
 def finalTables (rows : List (Terminal F)) (data : ProverData F)

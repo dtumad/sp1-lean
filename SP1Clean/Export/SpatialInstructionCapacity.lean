@@ -31,6 +31,13 @@ theorem Block.Placed.instruction_ledger {w : EnsembleWitness (withEventCounter c
     List.flatMap_cons,List.flatMap_nil,List.append_nil]
   exact congrArg₂ List.append (List.flatMap_congr fun id _ => same (.ordinary id)) (same (.host .ecall))
 
+/-- Complete Byte traffic on the 35 installed instruction, RAM and read tables. -/
+noncomputable def instructionAndReadByteSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
+  ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith byte).length)).sum +
+    ((hintReadTables w).flatMap (·.interactionsWith byte)).length +
+    ((instructionTables w).flatMap (·.interactionsWith byte)).length +
+    (((openingSlot ctx).table w).interactionsWith byte).length
+
 /-- The physical instruction, HINT_READ, aligned WRITE, quiet opening and touched RAM tables occupy at
 most this many Byte sites on the single witness constructed by the spatial compiler. -/
 theorem Block.Placed.byte_reservation
@@ -45,11 +52,9 @@ theorem Block.Placed.byte_reservation
     CumulativeByteReservation base →
     HintReadRows (ctx := ctx) (events := events) (base.tables.map Table.table) run.1 data →
     let w := accountReads base
-    ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith byte).length)).sum +
-      ((hintReadTables w).flatMap (·.interactionsWith byte)).length +
-      ((instructionTables w).flatMap (·.interactionsWith byte)).length +
-      (((openingSlot ctx).table w).interactionsWith byte).length ≤ 1024983040 := by
+    instructionAndReadByteSites ctx w ≤ 1024983040 := by
   intro run placed reserved hints w
+  unfold instructionAndReadByteSites
   have previous := reserved.with_hint_reads execution.1.1 preset hints
   have physical := placed.instruction_ledger (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) byte
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq))

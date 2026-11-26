@@ -47,7 +47,7 @@ theorem event_ledger (block extraRows : List (Table F)) (roles added) :
     let ordered := OrderedGaps.withSnapshots ctx (run execution preset).1 routed data hint packets original
     let spatial := install ctx ordered block extraRows roles added
     let full : EnsembleWitness (withEventCounter ctx) := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
-    EventLedger ctx events full := by
+    EventLedger ctx events full ∧ (spatial.Constraints → full.Constraints) := by
   intro native original ordered spatial full
   let first := NativeShard.programSlot ctx
   let final := programSlot ctx
@@ -76,7 +76,12 @@ theorem event_ledger (block extraRows : List (Table F)) (roles added) :
   have budget : max (ctx.limits.boundaryBytes - 124) 32 ≤ 2^29 := max_le (by omega) (by decide)
   have fixed := actual.1.trans (Nat.pow_le_pow_right (by decide : 0 < 2) ((Nat.clog_le_iff_le_pow (by decide)).mpr budget))
   have small := (Nat.add_le_add_right fixed 1).trans_lt (by decide : 2^29 + 1 < SP1Prime)
-  refine ⟨CheckedLedger.of_size_lt count small (ProgramCounterInstallation.compile_counter_balance _ _ _ _ _),?_⟩
-  rw [ledger,List.getLast?_concat,weight]
+  refine ⟨⟨CheckedLedger.of_size_lt count small (ProgramCounterInstallation.compile_counter_balance _ _ _ _ _),?_⟩,?_⟩
+  · rw [ledger,List.getLast?_concat,weight]
+  · intro checked
+    apply ProgramCounterInstallation.compile_constraints _ _ _ _ _ (spatial_lookupFree ctx) checked
+    change weights.sum.val ≤ ctx.limits.events
+    rw [weight,ZMod.val_natCast]
+    exact (Nat.mod_le _ _).trans execution.1.1.work.1
 
 end SP1Clean.Export.NativeShard.SpatialReads

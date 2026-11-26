@@ -2,6 +2,7 @@ import SP1Clean.Export.CumulativeCompilation
 import SP1Clean.Export.SpatialCompilerHeights
 import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialReadEvents
+import SP1Clean.Export.SpatialReadCharges
 import SP1Clean.Export.SpatialReadbackLedger
 import SP1Clean.Export.SpatialOpeningRows
 import SP1Clean.Export.WriteProbeCapacity
@@ -213,10 +214,9 @@ theorem CumulativeByteReservation.with_hint_reads {base : EnsembleWitness (withE
   have both := Nat.add_le_add reservation.cost hints
   exact both.trans_eq (by omega)
 
-/-- The release execution constructs one event-counted witness at the canonical header
-with all packet ledgers and the original HINT_READ handler and transfer arrays. Its resource
-extension preserves the ledgers and pays the generated RAM, aligned words and HINT_READ
-tables at their real padded heights. -/
+/-- The release execution constructs the event-counted witness and its fully constrained
+read-budget extension at the canonical header. The physical dispatcher charges the execution's
+exact read bytes. Both resource ledgers and the packet ledgers are funded on that construction. -/
 theorem compiled :
     let run := release (ctx := ctx) execution preset
     ∃ (mixed : List MixedCompiledRow)
@@ -224,7 +224,8 @@ theorem compiled :
       ∃ packets, WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets ∧
         let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
         let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
-        ∃ (w : EnsembleWitness (withEventCounter ctx)) (b : Block), w.publicInput = ctx.header ∧
+        ∃ (w : EnsembleWitness (withEventCounter ctx)) (b : Block), w.publicInput = ctx.header ∧ w.Constraints ∧
+          (accountReads w).Constraints ∧ ReadCharges ctx events w ∧
           b.Placed w original ∧ b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
           EventLedger ctx events w ∧ (∀ k : Protocol, CheckedLedger (w.interactionsWith k.channel) (b.siteCount k)) ∧
           let src := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
@@ -248,8 +249,18 @@ theorem compiled :
   let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles
   let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
   have actual := OrderedGaps.source_arrays (ctx := ctx) execution native route data hint packets prepared
-  refine ⟨full,b,?_,place ordered b original _ cert actual,cert,
-    event_ledger execution preset route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles,
+  have snapshotChecks := OrderedGaps.withSnapshots_constraints ctx run.1 route data hint packets initial
+    (NativeShard.endpoint_lookup_free ctx) (fundedWitness_rows (ctx := ctx) execution native route data hint packets prepared).2
+  have spatialChecks := install_constraints ctx ordered b.previous b.added cert.previous_roles cert.added_roles snapshotChecks
+    (fun t used => (cert.rows t used).1)
+  obtain ⟨eventLedger,checkCounter⟩ := event_ledger execution preset route data hint packets prepared
+    b.previous b.added cert.previous_roles cert.added_roles
+  have charges : ReadCharges ctx events full := compiled_read_charges (ctx := ctx) execution native data route hint packets prepared
+    b cert.previous_roles cert.added_roles emitted cap (observation_dispatch_cells data front registered alloc cap _ _ _)
+  have checked : full.Constraints := checkCounter spatialChecks
+  have cumulative : (accountReads full).Constraints := CumulativeInstallation.compile_constraints _ (dispatchSlot ctx) full _
+    (ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)) checked charges.width charges.within
+  refine ⟨full,b,?_,checked,cumulative,charges,place ordered b original _ cert actual,cert,eventLedger,
     whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert,whole_readback ordered b cert actual,openingOrigin,?_,
     compiled_hint_read_rows (ctx := ctx) execution native route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles,?_⟩
   · have orderedHeader := OrderedGaps.withSnapshots_publicInput ctx run.1 route data hint packets initial

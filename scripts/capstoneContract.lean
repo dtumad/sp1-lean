@@ -68,7 +68,8 @@ import SP1Clean.Export.MixedInstructionCapacity
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapFunding
 import SP1Clean.Export.OrderedRamCapacity
 import SP1Clean.Export.SpatialReadCompilation
-import SP1Clean.Export.SpatialInstructionCapacity
+import SP1Clean.Export.SpatialReadCompleteness
+import SP1Clean.Export.SpatialReadProjection
 import SP1Clean.Export.WriteQuietReplay
 import SP1Clean.Proofs.Completeness.WriteBufferFootprint
 import SP1Clean.Export.WritePacketReadCapacity
@@ -520,6 +521,14 @@ def roots : Array Name := #[
   ``SP1Clean.WriteProbe.joint_ledgers,
   ``SP1Clean.Export.WritePacketReadCapacity.compiled,
   ``SP1Clean.WriteProbe.QuietOpening.physical_sites,
+  ``SP1Clean.WordOrder.circuit,
+  ``SP1Clean.MemoryRank.circuit,
+  ``SP1Clean.Export.NativeShard.OrderedGaps.withSnapshots_constraints,
+  ``SP1Clean.Export.NativeShard.SpatialReads.opening_byte_ledger,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_read_charges,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_observation_witness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.projectOrdered_constraints,
+  ``SP1Clean.Export.NativeShard.SpatialReads.projectOrdered_ledger,
   ``SP1Clean.Soundness.ByteProviderDemand.supply_height_le,
   ``SP1Clean.Export.WriteMixedSourceTables.point_source_capacity,
   ``SP1Clean.Export.WriteMixedSourceTables.split_packet_tables,
