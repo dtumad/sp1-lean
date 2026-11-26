@@ -471,6 +471,14 @@ import SP1Clean.Proofs.Completeness.ConsumerClosure
 import SP1Clean.Proofs.Completeness.EventBuckets
 import SP1Clean.Proofs.Completeness.FieldClosure
 import SP1Clean.Proofs.Completeness.InstructionEvent
+import SP1Clean.Proofs.Completeness.InstructionEventOperands
+import SP1Clean.Proofs.Completeness.InstructionProgram
+import SP1Clean.Proofs.Completeness.ProgramOperandEncoding
+import SP1Clean.Proofs.Completeness.ProgramImmediateOperands
+import SP1Clean.Proofs.Completeness.ProgramRegisterOperands
+import SP1Clean.Proofs.Completeness.CompiledProgramOpcode
+import SP1Clean.Proofs.Completeness.ProgramOperandProjection
+import SP1Clean.Proofs.Completeness.OrdinaryProgramFetches
 import SP1Clean.Proofs.Completeness.InstructionPredecessors
 import SP1Clean.Proofs.Completeness.InstructionSuccessor
 import SP1Clean.Proofs.Completeness.SemanticAccess
