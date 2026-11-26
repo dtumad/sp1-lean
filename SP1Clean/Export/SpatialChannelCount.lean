@@ -8,6 +8,8 @@ by physical tables. It measures the length of the installed raw-channel list.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
+open Circuit Air.Flat
+
 /-- The complete 123-table spatial shard has 62 raw-channel registrations. -/
 theorem withCumulativeResources_channelCount (ctx : InstalledAssembly.Context) :
     (withCumulativeResources ctx).channels.length = 62 := by
@@ -51,5 +53,29 @@ theorem fundedChannels_registered (ctx : InstalledAssembly.Context) :
   · exact event List.mem_cons_self
   · exact List.mem_cons_of_mem _ List.mem_cons_self
   · exact List.mem_cons_self
+
+/-- The sixteen funded names occupy different slots of the actual channel registry. -/
+theorem fundedChannels_unique_names (ctx : InstalledAssembly.Context) :
+    ((fundedChannels ctx).map RawChannel.name).Nodup := by
+  let ens := withCumulativeResources ctx
+  let names := ens.channels.map RawChannel.name
+  have count : names.length = 62 := (List.length_map ..).trans (withCumulativeResources_channelCount ctx)
+  let slots : List (Fin 62) := [34,33,52,36,9,10,7,8,6,5,3,24,4,2,1,0]
+  let nameAt := names.get ∘ Fin.cast count.symm
+  have same : (fundedChannels ctx).map RawChannel.name = slots.map nameAt := rfl
+  rw [same]
+  exact List.Nodup.map ((List.nodup_iff_injective_get.mp ens.unique_channel_names).comp
+    (Fin.cast_injective count.symm)) (by decide : slots.Nodup)
+
+open scoped Classical in
+/-- The registered protocols outside the constructive funding theorem form a set of size 46. -/
+theorem remainingChannels_card (ctx : InstalledAssembly.Context) :
+    ((withCumulativeResources ctx).channels.toFinset \ (fundedChannels ctx).toFinset).card = 46 := by
+  have inside : (fundedChannels ctx).toFinset ⊆ (withCumulativeResources ctx).channels.toFinset :=
+    fun _ used => List.mem_toFinset.mpr (fundedChannels_registered ctx (List.mem_toFinset.mp used))
+  rw [Finset.card_sdiff_of_subset inside,
+    List.toFinset_card_of_nodup (List.Nodup.of_map RawChannel.name (withCumulativeResources ctx).unique_channel_names),
+    List.toFinset_card_of_nodup (List.Nodup.of_map RawChannel.name (fundedChannels_unique_names ctx)),
+    withCumulativeResources_channelCount,fundedChannels_length]
 
 end SP1Clean.Export.NativeShard.SpatialReads

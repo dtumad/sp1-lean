@@ -4215,6 +4215,13 @@
       "typeFingerprint": "382860142"
     },
     {
+      "bodyFingerprint": "330852104",
+      "local": false,
+      "module": "Mathlib.Data.Finset.SDiff",
+      "name": "Finset.instSDiff",
+      "typeFingerprint": "3357854668"
+    },
+    {
       "bodyFingerprint": "4003114121",
       "local": false,
       "module": "Mathlib.Data.Finset.Defs",
@@ -21356,6 +21363,13 @@
       "module": "Mathlib.Algebra.Ring.Defs",
       "name": "Ring.toAddGroupWithOne",
       "typeFingerprint": "2803691202"
+    },
+    {
+      "bodyFingerprint": "3989014462",
+      "local": false,
+      "module": "Init.Core",
+      "name": "SDiff.sdiff",
+      "typeFingerprint": "23203626"
     },
     {
       "bodyFingerprint": "1000143675",
@@ -40043,6 +40057,13 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.SpatialChannelCount",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_unique_names",
+      "typeFingerprint": "82936429"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.SpatialWholeByteCapacity",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.funded_byte_length_le",
       "typeFingerprint": "2027987718"
@@ -40347,6 +40368,13 @@
       "module": "SP1Clean.Export.SpatialCumulativeResources",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.read_bound",
       "typeFingerprint": "2826783234"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialChannelCount",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.remainingChannels_card",
+      "typeFingerprint": "2043852633"
     },
     {
       "bodyFingerprint": null,
@@ -140485,6 +140513,8 @@
     "SP1Clean.Export.NativeShard.SpatialReads.withCumulativeResources_channelCount",
     "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_registered",
     "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_length",
+    "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_unique_names",
+    "SP1Clean.Export.NativeShard.SpatialReads.remainingChannels_card",
     "SP1Clean.Export.NativeShard.SpatialReads.opening_word_read",
     "SP1Clean.Export.NativeShard.SpatialReads.opening_gap_pull",
     "SP1Clean.Export.NativeShard.SpatialReads.opening_no_gap_push",

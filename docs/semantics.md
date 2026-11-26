@@ -171,8 +171,8 @@ The sixteen public and deferred COMMIT lanes fund the immutable declaration ledg
 The public Exit ledger includes the header pull and every padded ECALL and checkpoint site.
 The WRITE effect-header and aligned-word ledgers use exactly two occurrences per
 padded call and padded word-read row, respectively. All sixteen named channels
-satisfy signed balance and field fit together. The full
-assembly registers 62 channels.
+satisfy signed balance and field fit together. The full assembly registers 62
+distinct channels, leaving 46 outside the compiler's joint funding theorem.
 [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
 
 Every active quiet opening on an accepting spatial witness agrees with the verifier-fixed

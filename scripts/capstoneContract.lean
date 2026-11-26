@@ -562,6 +562,8 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.withCumulativeResources_channelCount,
   ``SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_registered,
   ``SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_length,
+  ``SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_unique_names,
+  ``SP1Clean.Export.NativeShard.SpatialReads.remainingChannels_card,
   ``SP1Clean.Export.NativeShard.SpatialReads.opening_word_read,
   ``SP1Clean.Export.NativeShard.SpatialReads.opening_gap_pull,
   ``SP1Clean.Export.NativeShard.SpatialReads.opening_no_gap_push,
