@@ -346,6 +346,20 @@ private theorem word_table_pair (witness : EnsembleWitness (HostObserved.ensembl
   exact Table.ext_iff.mpr ⟨component.trans actual.symm, word_origin witness paired,
     left.trans ((hostWitness_data witness).trans right.symm)⟩
 
+/-- Both transfer tables in physical order, with the same rows and data as their registered sources. -/
+theorem word_tables (witness : EnsembleWitness (HostObserved.ensemble image source target final)) :
+    HostHintReadLocal.wordTables (hostWitness witness) =
+      [raw witness (.host (.word false)), raw witness (.host (.word true))] := by
+  let words := HostHintReadLocal.wordTables (hostWitness witness)
+  have length : 2 = words.length := (HostHintReadLocal.wordTables_aligned (hostWitness witness)).length_eq
+  match eq : words with
+  | [a,b] =>
+    have paired (last : Bool) (t : Table Fp) (mem : (last,t) ∈ HintReadCoverage.variants.zip [a,b]) :
+        t = raw witness (.host (.word last)) := word_table_pair witness (by change (last,t) ∈ HintReadCoverage.variants.zip words; rw [eq]; exact mem)
+    exact eq.trans (congrArg₂ List.cons (paired false a (List.mem_cons_self ..))
+      (congrArg List.singleton (paired true b (List.mem_cons_of_mem _ (List.mem_cons_self ..)))))
+  | [] | [_] | _ :: _ :: _ :: _ => simp at length
+
 private theorem paired_of_mem {left : List Bool} {right : List (Table Fp)}
     (lengths : left.length = right.length) {t : Table Fp} (member : t ∈ right) : ∃ tag, (tag, t) ∈ left.zip right := by
   obtain ⟨i, h, rfl⟩ := List.mem_iff_getElem.mp member

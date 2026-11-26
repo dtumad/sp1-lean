@@ -82,6 +82,7 @@ import SP1Clean.Export.SpatialRetainedProtocols
 import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.MixedHostCallTables
 import SP1Clean.Export.SpatialHintReadCapacity
+import SP1Clean.Export.SpatialHintWordCharges
 import SP1Clean.Export.SpatialHostCallGeometry
 import SP1Clean.Export.SpatialHostCallFunding
 import SP1Clean.Export.SpatialInstructionCapacity
@@ -722,6 +723,7 @@ import SP1Clean.Soundness.HostHintReadLocalRecords
 import SP1Clean.Soundness.HostHintReadMemoryEffect
 import SP1Clean.Soundness.HostHintReadMemoryOrder
 import SP1Clean.Soundness.HostHintReadPartition
+import SP1Clean.Soundness.HintWordChargeCount
 import SP1Clean.Soundness.HintWordChargePartition
 import SP1Clean.Soundness.HostHintReadSyscallExecution
 import SP1Clean.Soundness.HostHintReadTerminalAgreement

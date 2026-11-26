@@ -1,4 +1,5 @@
 import SP1Clean.Proofs.Completeness.HintHandlerTransfers
+import SP1Clean.Soundness.HintWordChargeCount
 
 /-! # Padded write bytes on the two physical HINT_READ transfer tables
 
@@ -12,14 +13,6 @@ namespace SP1Clean.HintWordCharges
 open Circuit Air.Flat Semantics TraceGen Soundness Machine FormalModel.Shard
 
 private abbrev F := ZMod SP1Prime
-
-/-- Decode the transfer activity from exactly the committed input cells. -/
-def active (rows : List (Array F)) : ℕ :=
-  rows.countP fun row => decide ((valueFromOffset HintReadWordChip.RowInput 0
-    (Environment.fromArray row (ProverData.empty F))).2 = 1)
-
-/-- Eight bytes per enabled transfer in either of the two physical components. -/
-def writeBytes (continuing final : List (Array F)) : ℕ := 8 * (active continuing + active final)
 
 /-- The actual generated cells count the selected word rows. Demand padding contributes zero. -/
 theorem active_generated {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
