@@ -174,9 +174,12 @@ padded call and padded word-read row, respectively. The same witness preserves
 the ordered ledgers for sixteen further protocols, including the HINT and allocation
 tables and the two independently padded mutable commitment banks. The fixed public
 commitment and resource assertions are funded by the canonical header of this execution.
-All 34 named channels balance and fit the field on the same witness. The full assembly
-registers 62 distinct channels, leaving 28 outside the compiler's joint funding theorem.
-[Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
+On the HostCall channel the ECALL table supplies the fields consumed by all eight
+handler routes. Its exact occurrence count includes disabled ECALL rows, the padded
+handler tables and the rebuilt WRITE packet at slot 100. All 35 named channels
+balance and fit the field on the same witness. The full assembly registers 62
+distinct channels, leaving 27 outside the compiler's joint funding theorem.
+[HostCall ledger](../SP1Clean/Export/SpatialHostCallFunding.lean) · [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
 
 Every active quiet opening on an accepting spatial witness agrees with the verifier-fixed
 source memory at every aligned address it covers. Its gap pull places each such address

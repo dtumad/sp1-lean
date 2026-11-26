@@ -542,6 +542,8 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.opening_byte_ledger,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_read_charges,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_witness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_host_call_geometry,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_host_call,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_program,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_declarations,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_exit,
