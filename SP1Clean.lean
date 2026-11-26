@@ -85,6 +85,8 @@ import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialHostResources
 import SP1Clean.Export.SpatialHostChargeSources
 import SP1Clean.Export.SpatialHostResourceBounds
+import SP1Clean.Export.SpatialHostResourceProjection
+import SP1Clean.Export.SpatialHostResourceSoundness
 import SP1Clean.Export.SpatialHintWordCharges
 import SP1Clean.Export.SpatialCompiledHintCharges
 import SP1Clean.Export.SpatialHostCallGeometry

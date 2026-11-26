@@ -51,11 +51,12 @@ theorem hint_write_bytes_replace (w : EnsembleWitness (withCumulativeResources c
     rw [List.getElem?_map, List.getElem?_eq_getElem inside]; rfl
   exact congrArg₂ HintWordCharges.writeBytes (one 84 (by decide)) (one 85 (by decide))
 
-private theorem spatial_word_cells (w : EnsembleWitness (withCumulativeResources ctx)) (last : Bool) :
-    (WriteSourceRegistry.raw (supervisor (observed (hostObserver ctx w))) (.host (.word last))).table =
-      (originalTable ctx w (publisherIndex (.host (.word last)))).table := by
-  let id := WriteProbe.AccessInventory.Source.host (.word last)
-  let i := publisherIndex id
+/-- Every original supervisor array after the three wide incoming-memory positions is
+identical to its counterpart on the fully funded spatial observer. -/
+theorem supervisor_cells (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) (later : 3 ≤ i.val) :
+    let old := supervisor (observed (hostObserver ctx w))
+    (old.tables[i.val]'(by rw [← old.same_length,base_length]; exact i.isLt)).table = (originalTable ctx w i).table := by
+  intro old
   let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   let obs := hostObserver ctx w
   let src := (WriteObservationAssembly.appended ctx.image ctx.source ctx.target final).project (observed obs)
@@ -68,12 +69,30 @@ private theorem spatial_word_cells (w : EnsembleWitness (withCumulativeResources
   have d := (declarationLayout ctx).rows (declarationsOf native) ⟨i.val,by
     have size : (observer ctx).tables.length = 117 := WriteObservationAssembly.table_count ctx.image ctx.source ctx.target _
     omega⟩
-  have e := retained_rows ctx w i.val (by cases last <;> decide) (by omega)
+  have e := retained_rows ctx w i.val later (by omega)
     (by rw [← EnsembleWitness.same_length, NativeShard.table_count]; omega)
     (by rw [← EnsembleWitness.same_length, SpatialReads.table_count]; omega)
   have g := ProgramCounterInstallation.project_rows (assembly ctx) ctx.image (programSlot ctx) (limit := ctx.limits.events) (CumulativeInstallation.project (withEventCounter ctx) (dispatchSlot ctx) w) ⟨i.val,by rw [SpatialReads.table_count]; omega⟩
   have j := CumulativeInstallation.project_rows _ (dispatchSlot ctx) w ⟨i.val,by rw [withEventCounter_count]; omega⟩
   exact a.trans (b.trans (d.trans (e.trans (g.trans j))))
+
+private theorem spatial_word_cells (w : EnsembleWitness (withCumulativeResources ctx)) (last : Bool) :
+    (WriteSourceRegistry.raw (supervisor (observed (hostObserver ctx w))) (.host (.word last))).table =
+      (originalTable ctx w (publisherIndex (.host (.word last)))).table :=
+  supervisor_cells ctx w (publisherIndex (.host (.word last))) (by cases last <;> decide)
+
+/-- The recovered host's HINT_READ headers are exactly the committed arrays at position 63. -/
+theorem observer_hint_cells (w : EnsembleWitness (withCumulativeResources ctx)) :
+    (HostHintReadLocal.handlerTable (nativeHost (hostObserver ctx w))).table = (originalTable ctx w 63).table := by
+  let old := supervisor (observed (hostObserver ctx w))
+  have arrays := host_arrays old
+  have atFive := List.getElem_of_eq arrays (i := 5) (by
+    rw [arrays,List.length_map,List.length_drop,← old.same_length,base_length]; decide)
+  simp only [List.getElem_map,List.getElem_drop] at atFive
+  refine Eq.trans ?_ (atFive.trans (supervisor_cells ctx w 63 (by decide)))
+  simp only [HostHintReadLocal.handlerTable,HostLocalHandoff.receiverTable,HostLocalHandoff.receiverTables,
+    HostLocalCore.auxiliaryTables,List.getElem_take,List.getElem_drop]
+  rfl
 
 private theorem observer_word_count {image : ProgramImage} {source target : ExecutionSnapshot}
     (obs : EnsembleWitness (WriteObservationAssembly.native image source target)) :

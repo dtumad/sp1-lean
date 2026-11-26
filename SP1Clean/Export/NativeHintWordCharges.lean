@@ -76,17 +76,15 @@ theorem native_hint_lengths (checked : w.Constraints) (fit : w.InteractionsFit .
   rw [List.filterMap_map]
   exact all.trans (List.Perm.of_eq (header_lengths (handlerTable host) _))
 
-/-- Actual enabled transfer occurrences equal the padded word count decoded from the CPU
-tape, for every exhaustive chronological carrier on this accepted observer. -/
-theorem native_hint_words (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (funded : ExternalSourcesOpen w)
-    (c : GroundingCarrier (cpuBoundary w)) :
-    (cpuWords w).length = HintReadDemand.continuing (c.events.filterMap HintReadDemand.length?) +
-      (c.events.filterMap HintReadDemand.length?).length := by
+/-- The physical cursor walk accounts for every real transfer in the actual handler span sums. -/
+theorem native_hint_spans (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (funded : ExternalSourcesOpen w) :
+    let table := handlerTable (nativeHost w)
+    (cpuWords w).length = ((HostHintReadCoverage.activeEnvs table table.data).map
+      fun env => Address.toNat (HostHintReadCoverage.input env).span.count).sum := by
   let host := nativeHost w
   have h := native_replay_inputs w checked fit funded
   have localOK := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _
     (HostObserved.baseWitness_constraints _ h.checked))
-  obtain ⟨store,stored⟩ := native_persistent_queue w checked fit funded
   have guarantees (ch : RawChannel F) (valid : ∀ last, (WriteSourceRegistry.raw (supervisor (observed w)) (.host (.word last))).ChannelGuarantees ch) :
       ∀ table ∈ wordTables host, table.ChannelGuarantees ch := by
     intro table member
@@ -95,15 +93,36 @@ theorem native_hint_words (checked : w.Constraints) (fit : w.InteractionsFit .lo
   have cursor : host.BalancedChannel HintReadWordChip.stateChannel.toRaw := by
     change BalancedInteractions ((hostWitness (supervisor (observed w))).interactionsWith _)
     exact Eq.mpr (congrArg BalancedInteractions (host_protocol_ledger (supervisor (observed w)) _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))) h.cursor
-  have count := HostHintReadPartition.word_charge_partition (handlerTable host) (handlerTable_component host)
+  exact HostHintReadPartition.word_charge_headers (handlerTable host) (handlerTable_component host)
     (localOK _ (handlerTable_mem host))
     (wordTables host) (wordTables_aligned host)
     (word_steps_of_guarantees host localOK (guarantees _ h.bytes) (guarantees _ h.words)) (native_hint_handler_clocks checked fit funded)
     (cursor_balanced_of_balancedChannel host (GroundingResources.sourceInterface (p := SP1Prime) source.host.io.hints
       (FinalMemoryChecks.checkTables target.sail.memorySnapshot)) cursor)
-    (native_host_queue_specs checked fit funded stored _ (List.mem_cons_self ..))
+/-- Actual enabled transfer occurrences equal the padded word count decoded from the CPU
+tape, for every exhaustive chronological carrier on this accepted observer. -/
+theorem native_hint_words (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (funded : ExternalSourcesOpen w)
+    (c : GroundingCarrier (cpuBoundary w)) :
+    (cpuWords w).length = HintReadDemand.continuing (c.events.filterMap HintReadDemand.length?) +
+      (c.events.filterMap HintReadDemand.length?).length := by
+  let host := nativeHost w
+  obtain ⟨store,stored⟩ := native_persistent_queue w checked fit funded
+  have tableSpec := native_host_queue_specs checked fit funded stored (handlerTable host) (List.mem_cons_self ..)
+  have count := native_hint_spans checked fit funded
+  have spans : ∀ env ∈ HostHintReadCoverage.activeEnvs (handlerTable host) (handlerTable host).data,
+      Address.toNat (HostHintReadCoverage.input env).span.count = Word.toNat (HostHintReadCoverage.input env).call.arg2 / 8 + 1 := by
+    intro env m
+    have active := of_decide_eq_true (List.mem_filter.mp m).2
+    obtain ⟨row,here,rfl⟩ := List.mem_map.mp (List.mem_filter.mp m).1
+    have valid := tableSpec row here
+    rw [handlerTable_component] at valid
+    have live := HostHintReadCoverage.active_spec _ valid active
+    have span : HintReadSpan.Spec _ := live.2.2.2.2.2.2.2.1
+    change Address.toNat (HostHintReadCoverage.input ((handlerTable host).environment row)).span.count = Word.toNat (HostHintReadCoverage.input ((handlerTable host).environment row)).call.arg2 / 8 + 1
+    rw [span.2.2.2.2.2.2,live.2.2.2.1]
+  have values := congrArg List.sum (List.map_congr_left spans)
   have lengths := native_hint_lengths checked fit funded c
-  refine count.trans ?_
+  refine count.trans (values.trans ?_)
   simp only [HintReadDemand.continuing, lengths.length_eq, (lengths.map (· / 8)).sum_eq, List.map_map, Function.comp_def, List.length_map]
   change (List.map (fun e => Word.toNat (HostHintReadCoverage.input e).call.arg2 / 8 + 1) _).sum =
     (List.map (fun e => Word.toNat (HostHintReadCoverage.input e).call.arg2 / 8) _).sum + _
