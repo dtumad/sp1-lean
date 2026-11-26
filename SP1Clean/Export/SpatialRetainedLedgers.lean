@@ -14,9 +14,8 @@ open WriteProbe WriteProbe.SparseBoundary SnapshotMemoryEnsemble OrderedMemoryGa
 private abbrev F := ZMod SP1Prime
 variable {ctx : InstalledAssembly.Context} {ch : RawChannel F}
 
-/-- The precise component scopes on which a spatial replacement can introduce or remove
-an occurrence from a prior channel. These conditions refer only to the circuit registry. -/
-structure RetainedLedger (ctx : InstalledAssembly.Context) (ch : RawChannel F) : Prop where
+/-- Channels retained when the three Memory boundaries, finalizers and snapshot clients are rebuilt. -/
+structure SnapshotLedgerScope (ctx : InstalledAssembly.Context) (ch : RawChannel F) : Prop where
   /-- The original register, RAM and terminal providers. -/
   original : ∀ id, ch ∉ (viewFor (p := SP1Prime) ctx.source.sail.memorySnapshot id).component.circuit.channels
   /-- The published register and RAM finalizers and their terminal. -/
@@ -26,6 +25,9 @@ structure RetainedLedger (ctx : InstalledAssembly.Context) (ch : RawChannel F) :
   /-- The endpoint membership sources, checkers and target membership tables. -/
   clients : ∀ (role : SnapshotClients.Role) (ram : Bool),
     ch ∉ (WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram)).circuit.channels
+
+/-- Fixed component scopes that also retain the ledger across packet replacement and spatial opening. -/
+structure RetainedLedger (ctx : InstalledAssembly.Context) (ch : RawChannel F) : Prop extends SnapshotLedgerScope ctx ch where
   /-- The five replaced tables at the original WRITE read window. -/
   packet : ∀ c ∈ packetComponents, ch ∉ c.circuit.channels
   /-- The appended quiet opening and fixed-word membership source. -/
@@ -39,7 +41,7 @@ private theorem empty_of_components {cs : List (Component F)} {ts : List (Table 
 
 attribute [local irreducible] NativeShard.assembly
 
-private theorem RetainedLedger.boundary (scope : RetainedLedger ctx ch)
+private theorem SnapshotLedgerScope.boundary (scope : SnapshotLedgerScope ctx ch)
     (w : EnsembleWitness (NativeShard.assembly ctx)) (ts : List (Terminal F)) (data : ProverData F) (fits)
     (opens : List (QuietOpening.Inputs F)) :
     (OrderedGaps.install ctx w ts data fits opens).interactionsWith ch = w.interactionsWith ch := by
@@ -73,6 +75,18 @@ private theorem RetainedLedger.boundary (scope : RetainedLedger ctx ch)
   rw [gaps,finals,List.nil_append,List.nil_append,later]
   rfl
 
+/-- Rebuilding snapshot clients and the counted Memory boundaries retains every prior
+occurrence on the other protocols, before any packet tables are replaced. -/
+theorem SnapshotLedgerScope.ordered (scope : SnapshotLedgerScope ctx ch)
+    {events : List ExecutionEvent} (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
+    {mixed : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
+    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (w : EnsembleWitness (NativeShard.assembly ctx)) :
+    (OrderedGaps.withSnapshots ctx run routed data hint packets w).interactionsWith ch = w.interactionsWith ch := by
+  unfold OrderedGaps.withSnapshots
+  exact (scope.boundary ..).trans (SnapshotClients.install_other_ledger ctx run routed data hint _ w ch scope.clients)
+
 /-- The spatial replacement and both counter installations retain every original occurrence,
 in order and with its original multiplicity, on any registered channel with these fixed scopes. -/
 theorem RetainedLedger.compiled (scope : RetainedLedger ctx ch) (registered : ch ∈ (NativeShard.assembly ctx).channels)
@@ -96,7 +110,6 @@ theorem RetainedLedger.compiled (scope : RetainedLedger ctx ch) (registered : ch
   have same := retain_ledger ctx ordered block added roles extraRows ch (before.trans after.symm)
   rw [empty_of_components extraRows scope.added,List.append_nil] at same
   refine (counted.trans (retired.trans same)).trans ?_
-  unfold ordered OrderedGaps.withSnapshots
-  exact (scope.boundary ..).trans (SnapshotClients.install_other_ledger ctx run routed data hint _ w ch scope.clients)
+  exact scope.toSnapshotLedgerScope.ordered run routed data hint packets w
 
 end SP1Clean.Export.NativeShard.SpatialReads

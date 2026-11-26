@@ -57,7 +57,8 @@ theorem bank_state_count (d : Bool) (rows : List Entry) (last : State F) (data :
     rw [bankTable,lane_ledger,List.length_flatMap]
     simp only [guardedPair,List.length_cons,List.length_nil,List.map_const',List.sum_replicate_nat,guardedRows_length,Nat.mul_comm]
 
-private theorem stable_lane (slot : Fin 8) (rows : List Entry) :
+/-- A physical lane preserves the order and every input of the updates assigned to its slot. -/
+theorem lane_eq_filter (slot : Fin 8) (rows : List Entry) :
     lane slot rows = (rows.filter (fun r => decide (r.1 = slot))).map Prod.snd := by
   induction rows with
   | nil => rfl
@@ -67,7 +68,7 @@ private theorem stable_lane (slot : Fin 8) (rows : List Entry) :
 private theorem lane_sum (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData F) (fit) (msg : Array F) :
     balanceOf ((laneTable d slot rows data fit).interactionsWith (stateChannel d).toRaw) msg =
       balanceOf ((rows.filter (fun r => decide (r.1 = slot))).flatMap (pair d)) msg := by
-  rw [lane_ledger, guardedRows_balanceOf _ _ _ ?_, stable_lane, List.flatMap_map]
+  rw [lane_ledger, guardedRows_balanceOf _ _ _ ?_, lane_eq_filter, List.flatMap_map]
   · apply congrArg (balanceOf · msg)
     apply List.flatMap_congr
     intro r selected

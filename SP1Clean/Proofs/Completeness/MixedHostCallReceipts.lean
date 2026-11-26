@@ -78,4 +78,25 @@ theorem host_ledger (data : ProverData F) (hint : ProverHint F) (fit) :
   | ordinary => contradiction
   | syscall f c call => cases h; rfl
 
+/-- The released ECALL table charges the rounded count of all calls, and only its
+chronological enabled pushes contribute to the field sum. -/
+theorem host_receipts (data : ProverData F) (hint : ProverHint F) (fit) :
+    let ledger := (table compiled data hint fit).interactionsWith HostCallChip.channel.toRaw
+    ledger.length = demandHeight (events.filterMap eventCall?).length ∧
+      ∀ msg, balanceOf ledger msg = balanceOf ((events.filterMap eventCall?).map HostCallChip.channel.pushedValue) msg := by
+  intro ledger
+  dsimp only [ledger]
+  rw [host_ledger run routed]
+  refine ⟨by rw [List.length_append,List.length_map,List.length_replicate,add_demandPadding],fun msg => ?_⟩
+  rw [balanceOf_append]
+  suffices zero : ∀ n, balanceOf (List.replicate n (HostCallChip.channel.pushedIfValue (0 : F) (HostCallChip.message padding))) msg = 0 by
+    rw [zero,add_zero]
+  intro n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.replicate_succ,balanceOf_cons,ih]
+    simp [Channel.pushedIfValue,Interaction.signedMult]
+    exact ite_self 0
+
 end SP1Clean.TraceGen.MixedSyscallTable

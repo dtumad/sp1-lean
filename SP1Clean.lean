@@ -80,7 +80,10 @@ import SP1Clean.Export.SpatialWriteEffectLedgers
 import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.SpatialRetainedProtocols
 import SP1Clean.Export.SpatialFundedInstructionCapacity
+import SP1Clean.Export.MixedHostCallTables
 import SP1Clean.Export.SpatialHintReadCapacity
+import SP1Clean.Export.SpatialHostCallGeometry
+import SP1Clean.Export.SpatialHostCallFunding
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialObserverByteCapacity
 import SP1Clean.Export.SpatialObserverByteReaders
@@ -535,6 +538,7 @@ import SP1Clean.Proofs.Completeness.MixedMemoryPosts
 import SP1Clean.Proofs.Completeness.MixedMemorySyscall
 import SP1Clean.Proofs.Completeness.HostControlHistory
 import SP1Clean.Proofs.Completeness.HostControlTables
+import SP1Clean.Proofs.Completeness.MixedHandlerReceipts
 import SP1Clean.Proofs.Completeness.MixedHostCallReceipts
 import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
 import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
