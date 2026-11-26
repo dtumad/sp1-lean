@@ -1,6 +1,7 @@
 import SP1CleanTest.Core.ComponentExport
 import SP1Clean.Proofs.Chips.WritePacket.Ledger
 import SP1Clean.Proofs.Operations.WriteEffects
+import SP1Clean.Proofs.Operations.WriteQuietOpening
 import SP1Clean.Semantics.ReleasePolicy
 import SP1Clean.Proofs.Chips.HostCommitChip.Populate
 import SP1Clean.Proofs.Chips.HostHaltChip.Formal
@@ -27,11 +28,19 @@ open Circuit Air.Flat SP1Clean ComponentExport
 private def commitName (deferred : Bool) (slot : Fin 8) : String :=
   s!"host_{if deferred then "deferred" else "commit"}_{slot.val}"
 
-/-- Installed host components and the VERIFY no-effect receiver. -/
+/-- Immutable program words for the released WRITE comparison. Adjacent equal words at
+the end form one fixed-source interval. -/
+private def writeMemory : Semantics.ByteMemory :=
+  ([0x0123456789abcdef,0xfedcba9876543210,0x1020304050607080,0x1020304050607080] : List (BitVec 64)).zipIdx.foldl
+    (fun memory (value,index) =>
+      memory.writeBytes (262144 + 8 * index) ((List.range 8).map fun lane => value.extractLsb' (8 * lane) 8)) {}
+
+/-- Installed host components, the native read-only WRITE opening, and the VERIFY receiver. -/
 def rustExports : List (String × Except String String) :=
   [("write_packet.rs", exportRust WritePacket.component.circuit),
    ("write_route.rs", exportRust WriteEffects.requestComponent.circuit),
    ("write_octets.rs", exportRust WriteEffects.wordComponent.circuit),
+   ("write_quiet_opening.rs", exportRust (WriteProbe.QuietOpening.component writeMemory).circuit),
    ("host_halt.rs", exportRust HostHaltChip.circuit),
    ("host_enter.rs", exportRust (HostNoopChip.circuit .enter)),
    ("host_verify.rs", exportRust (HostNoopChip.circuit .verify)),

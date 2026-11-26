@@ -36,6 +36,7 @@ macro_rules! exported {
 exported!(write_packet, "write_packet.rs");
 exported!(write_route, "write_route.rs");
 exported!(write_octets, "write_octets.rs");
+exported!(write_quiet_opening, "write_quiet_opening.rs");
 exported!(halt, "host_halt.rs");
 exported!(enter, "host_enter.rs");
 exported!(verify, "host_verify.rs");
@@ -1047,17 +1048,28 @@ fn native_write_packet_and_octets_reproduce_released_public_output() {
         0x0123_4567_89ab_cdefu64,
         0xfedc_ba98_7654_3210,
         0x1020_3040_5060_7080,
+        0x1020_3040_5060_7080,
     ];
     let descriptor = (1u64 << 32) | 13;
     let packet = handler::<write_packet::Ensemble>();
     let route = handler::<write_route::Ensemble>();
     let octets = handler::<write_octets::Ensemble>();
 
-    for (offset, length) in [(0, 0), (7, 0), (0, 8), (7, 10), (5, 16)] {
+    let opening = handler::<write_quiet_opening::Ensemble>();
+    for (offset, length, repetitions) in [
+        (0, 0, 1),
+        (7, 0, 1),
+        (0, 8, 1),
+        (7, 10, 1),
+        (5, 16, 1),
+        (1, 28, 2),
+    ] {
         let address = base + offset;
         let mut instructions = vec![];
         execution::load_constant(&mut instructions, 12, length);
-        execution::syscall(&mut instructions, SyscallCode::WRITE, descriptor, address);
+        for _ in 0..repetitions {
+            execution::syscall(&mut instructions, SyscallCode::WRITE, descriptor, address);
+        }
         execution::syscall(&mut instructions, SyscallCode::HALT, 0, 0);
         let mut program = Sp1Program::new(instructions, 65536, 65536);
         for (index, value) in memory.iter().enumerate() {
@@ -1065,7 +1077,20 @@ fn native_write_packet_and_octets_reproduce_released_public_output() {
                 .insert(base + 8 * index as u64, *value);
         }
         let (executor, records) = execution::run(program, &[]);
-        let (event, accesses) = &records[0].syscall_events[0];
+        assert_eq!(records.len(), 1);
+        let record = &records[0];
+        let (halt, writes) = record.syscall_events.split_last().unwrap();
+        assert_eq!(halt.0.syscall_code, SyscallCode::HALT);
+        assert_eq!(writes.len(), repetitions);
+        assert!(writes
+            .iter()
+            .all(|(event, _)| event.syscall_code == SyscallCode::WRITE
+                && event.arg1 == descriptor
+                && event.arg2 == address));
+        let guest_words: Vec<_> = (0..memory.len())
+            .map(|index| record.program.memory_image[&(base + 8 * index as u64)])
+            .collect();
+        let (event, accesses) = &writes[0];
         let MemoryRecordEnum::Write(writeback) = accesses.a else {
             panic!("released ECALL must write x5")
         };
@@ -1106,7 +1131,7 @@ fn native_write_packet_and_octets_reproduce_released_public_output() {
         );
 
         let mut observed = Vec::new();
-        for (index, value) in memory
+        for (index, value) in guest_words
             .iter()
             .take((offset + length).div_ceil(8) as usize)
             .enumerate()
@@ -1134,6 +1159,74 @@ fn native_write_packet_and_octets_reproduce_released_public_output() {
             .skip(offset as usize)
             .take(length as usize)
             .collect();
-        assert_eq!(executor.public_values_stream(), &selected);
+        assert_eq!(
+            executor.public_values_stream(),
+            &selected.repeat(writes.len())
+        );
+
+        // The native opening supplies the aligned reads omitted from the stock WRITE trace.
+        // Its ordered keys are the released local-memory addresses and the observed x12.
+        let mut keys: Vec<_> = record
+            .cpu_local_memory_access
+            .iter()
+            .map(|event| event.addr)
+            .collect();
+        keys.push(12);
+        keys.sort_unstable();
+        keys.dedup();
+        let first_requested = address & !7;
+        let past_requested = first_requested + 8 * (offset + length).div_ceil(8);
+        let mut source_lo = base;
+        for run in guest_words.chunk_by(|a, b| a == b) {
+            let source_hi = source_lo + 8 * run.len() as u64;
+            let first = first_requested.max(source_lo);
+            let past = past_requested.min(source_hi);
+            if first < past {
+                let last = past - 8;
+                let pos = keys.partition_point(|&key| key < first);
+                let previous = keys[..pos].last().map_or(0, |key| key + 1);
+                let next = keys.get(pos).copied().unwrap_or(1u64 << 48);
+                assert!(last < next);
+                let current = next + 1;
+
+                let value = word(run[0]);
+                let first_key = &word(first)[..3];
+                let last_key = &word(last)[..3];
+                let gap = [word(previous), word(current)].concat();
+                let source = [word(source_lo), word(source_hi), value.clone()].concat();
+                let count = (past - first) / 8 * writes.len() as u64;
+                let input = [
+                    gap.as_slice(),
+                    &source,
+                    first_key,
+                    last_key,
+                    &[F::from_u64(count), F::ONE],
+                ]
+                .concat();
+                let row = opening.build(&input);
+                assert!(opening.valid(&row));
+                let version = [
+                    first_key,
+                    last_key,
+                    &word(0)[..3],
+                    &word((1u64 << 48) - 1)[..3],
+                    &value,
+                ]
+                .concat();
+                same_ledger(
+                    (opening.ledger)(&row),
+                    vec![
+                        entry(
+                            "sp1.native.write_source_words",
+                            -F::ONE,
+                            &[source.as_slice(), &[F::ONE]].concat(),
+                        ),
+                        entry("sp1.native.memory_gap", -F::ONE, &gap),
+                        entry("sp1.native.write_version", F::from_u64(count), &version),
+                    ],
+                );
+            }
+            source_lo = source_hi;
+        }
     }
 }
