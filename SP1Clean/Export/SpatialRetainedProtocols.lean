@@ -66,25 +66,25 @@ theorem RetainedProtocol.cumulative_slot (ctx : InstalledAssembly.Context) (k : 
 theorem RetainedProtocol.not_byte (k : RetainedProtocol) : k.channel ≠ (Channels.byteChannel (p := SP1Prime)).toRaw :=
   ne_of_apply_ne RawChannel.name (by cases k <;> first | decide | rename_i d; cases d <;> decide)
 
-private def names := RetainedProtocol.all.map (fun k => k.channel.name)
+private def names := (Channels.syscallChannel (p := SP1Prime)).name ::
+  (Channels.publicValuesChannel (p := SP1Prime)).name :: RetainedProtocol.all.map (fun k => k.channel.name)
 
 private theorem named (k : RetainedProtocol) : k.channel.name ∈ names :=
-  List.mem_map_of_mem (by cases k <;> first | decide | rename_i d; cases d <;> decide : k ∈ RetainedProtocol.all)
+  List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_map_of_mem (by cases k <;> first | decide | rename_i d; cases d <;> decide : k ∈ RetainedProtocol.all)))
 
 private def separateFromProtocols (xs : List String) := names.all fun n => !(xs.contains n)
 
-private theorem outside (k : RetainedProtocol) (c : Component F)
-    (separate : separateFromProtocols (c.circuit.channels.map RawChannel.name) = true) : k.channel ∉ c.circuit.channels :=
+private theorem outside {ch : RawChannel F} (known : ch.name ∈ names) (c : Component F)
+    (separate : separateFromProtocols (c.circuit.channels.map RawChannel.name) = true) : ch ∉ c.circuit.channels :=
   fun used => by
-    have absent := List.all_eq_true.mp separate k.channel.name (named k)
+    have absent := List.all_eq_true.mp separate ch.name known
     rw [List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)] at absent
     contradiction
 
-/-- The generated spatial boundary, snapshot clients and seven packet roles preserve
-every occurrence on these protocols, including zero-weight padding. -/
-theorem RetainedProtocol.scope (ctx : InstalledAssembly.Context) (k : RetainedProtocol) : RetainedLedger ctx k.channel where
+private theorem scope_of_name (ctx : InstalledAssembly.Context) {ch : RawChannel F} (known : ch.name ∈ names) :
+    RetainedLedger ctx ch where
   original id := by
-    cases id <;> apply outside
+    cases id <;> apply outside known
     case registers =>
       change separateFromProtocols ((ctx.source.sail.memorySnapshot.registerTable (p := SP1Prime)).name :: _) = true
       rw [MemorySnapshot.registerTable]
@@ -92,22 +92,36 @@ theorem RetainedProtocol.scope (ctx : InstalledAssembly.Context) (k : RetainedPr
     all_goals rfl
   finals c used := by
     simp only [OrderedGaps.finalComponents,List.mem_cons,List.not_mem_nil,or_false] at used
-    rcases used with rfl | rfl | rfl <;> apply outside <;> rfl
-  gap := ne_of_apply_ne RawChannel.name (by cases k <;> first | decide | rename_i d; cases d <;> decide)
+    rcases used with rfl | rfl | rfl <;> apply outside known <;> rfl
+  gap := by
+    intro equal
+    subst ch
+    exact (by decide : (OrderedMemoryGap.channel (p := SP1Prime)).toRaw.name ∉ names) known
   clients role ram := by
-    cases role <;> cases ram <;> apply outside
+    cases role <;> cases ram <;> apply outside known
     all_goals first | rfl | change separateFromProtocols [(ctx.source.sail.memorySnapshot.registerTable (p := SP1Prime)).name] = true
     rw [MemorySnapshot.registerTable]
     rfl
   packet c used := by
     simp only [packetComponents,List.mem_cons,List.not_mem_nil,or_false] at used
-    rcases used with rfl | rfl | rfl | rfl | rfl <;> apply outside <;> rfl
+    rcases used with rfl | rfl | rfl | rfl | rfl <;> apply outside known <;> rfl
   added c used := by
     simp only [extra,List.mem_cons,List.not_mem_nil,or_false] at used
-    rcases used with rfl | rfl <;> apply outside
+    rcases used with rfl | rfl <;> apply outside known
     all_goals
       change separateFromProtocols ((QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).name :: _) = true
       rw [QuietOpening.source,ByteMemory.wordTable]
       rfl
+
+/-- Rebuilding the snapshot and packet tables preserves all original HINT and WRITE handoffs. -/
+theorem RetainedProtocol.scope (ctx : InstalledAssembly.Context) (k : RetainedProtocol) : RetainedLedger ctx k.channel :=
+  scope_of_name ctx (named k)
+
+/-- The generic routing byte and the public-values bus used by both commitment banks preserve their
+original occurrences when the compiler rebuilds snapshot and packet rows. -/
+theorem ecall_retained (ctx : InstalledAssembly.Context) :
+    RetainedLedger ctx (Channels.syscallChannel (p := SP1Prime)).toRaw ∧
+    RetainedLedger ctx (Channels.publicValuesChannel (p := SP1Prime)).toRaw :=
+  ⟨scope_of_name ctx List.mem_cons_self, scope_of_name ctx (List.mem_cons_of_mem _ List.mem_cons_self)⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads

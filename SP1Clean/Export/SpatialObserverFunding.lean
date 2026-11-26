@@ -105,6 +105,34 @@ private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
+/-- A retained channel keeps its complete original ledger on the actual funded provider
+bank, through installation of the spatial and accounting tables and final Byte funding. -/
+theorem RetainedLedger.compiler_ledger {ch : RawChannel F} (scope : RetainedLedger ctx ch)
+    (seen : ch ∈ (observer ctx).channels) (notDeclaration : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw)
+    (notByte : ch ≠ (Channels.byteChannel (p := SP1Prime)).toRaw)
+    (block added : List (Table F)) (roles extraRows) :
+    let native := release (ctx := ctx) execution bounds
+    let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
+    let supervisor := WriteGeneratedByteClients.supervisor native routed (last ctx) data hint ctx.header packets bank
+    let previous := withPublicChecks (build supervisor suffix prepared.registered)
+    let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
+    let ordered := OrderedGaps.withSnapshots ctx native.1 routed data hint packets initial
+    let spatial := install ctx ordered block added roles extraRows
+    let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
+    let full : EnsembleWitness (withCumulativeResources ctx) := CumulativeInstallation.compile _ (dispatchSlot ctx) event ctx.limits.readBytes
+    full.interactionsWith ch = previous.interactionsWith ch ∧
+      ∀ typed, (ByteFunding.replace ctx full typed).interactionsWith ch = previous.interactionsWith ch := by
+  intro native bank supervisor previous initial ordered spatial event full
+  have registered : ch ∈ (NativeShard.assembly ctx).channels := by
+    unfold NativeShard.assembly
+    exact List.mem_append_left _ (List.mem_append_left _ seen)
+  have source := fundedWitness_observer_ledger (ctx := ctx) execution bounds routed data hint packets prepared ch seen
+    notDeclaration
+  have later := scope.compiled registered native.1 routed data hint packets initial block added roles extraRows
+  have same : full.interactionsWith ch = previous.interactionsWith ch := later.trans source
+  refine ⟨same,fun typed => ?_⟩
+  exact (ByteFunding.other_ledger ctx full typed ch notByte).trans same
+
 /-- The retained handoffs keep their original ordered occurrences through both accounting
 tables and the regenerated spatial Byte bank. The observer is instantiated at the
 actual original provider bank constructed from its own suffix and the release header. -/
@@ -120,18 +148,9 @@ theorem RetainedProtocol.compiled_ledger (k : RetainedProtocol)
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full : EnsembleWitness (withCumulativeResources ctx) := CumulativeInstallation.compile _ (dispatchSlot ctx) event ctx.limits.readBytes
     full.interactionsWith k.channel = previous.interactionsWith k.channel ∧
-      ∀ typed, (ByteFunding.replace ctx full typed).interactionsWith k.channel = previous.interactionsWith k.channel := by
-  intro native bank supervisor previous initial ordered spatial event full
-  have seen := List.mem_of_getElem? (k.observer_slot ctx)
-  have registered : k.channel ∈ (NativeShard.assembly ctx).channels := by
-    unfold NativeShard.assembly
-    exact List.mem_append_left _ (List.mem_append_left _ seen)
-  have source := fundedWitness_observer_ledger (ctx := ctx) execution bounds routed data hint packets prepared k.channel seen
-    (by apply ne_of_apply_ne RawChannel.name; cases k <;> first | decide | rename_i d; cases d <;> decide)
-  have later := (k.scope ctx).compiled registered native.1 routed data hint packets initial block added roles extraRows
-  have same : full.interactionsWith k.channel = previous.interactionsWith k.channel := later.trans source
-  refine ⟨same,fun typed => ?_⟩
-  exact (ByteFunding.other_ledger ctx full typed k.channel k.not_byte).trans same
+      ∀ typed, (ByteFunding.replace ctx full typed).interactionsWith k.channel = previous.interactionsWith k.channel :=
+  (k.scope ctx).compiler_ledger routed data hint packets execution bounds prepared (List.mem_of_getElem? (k.observer_slot ctx))
+    (by apply ne_of_apply_ne RawChannel.name; cases k <;> first | decide | rename_i d; cases d <;> decide) k.not_byte block added roles extraRows
 
 /-- Release funding of every retained immutable HINT, host and allocation handoff on the
 spatial shard. The original installation works for arbitrary Byte banks; here it is
