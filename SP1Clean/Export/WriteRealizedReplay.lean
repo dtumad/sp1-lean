@@ -48,11 +48,11 @@ private theorem select_path {entries : List Pair} {initial final : Option (Memor
     intro clock value q
     rw [seed,Option.map_some,serves clock value q]
 
-/-- Raw native acceptance selects a complete family of physical Memory histories once,
+/-- CPU and HINT replay selects a complete family of physical Memory histories once,
 before any WRITE call, guest byte, or register is chosen. -/
-theorem native_realized_memory (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) : ∃ paths, RealizedMemoryReplay w paths := by
-  obtain ⟨aligned,paired,all⟩ := native_cut_histories w ok fit raw
+theorem ReplayInputs.realized_memory {w : EnsembleWitness (assembly image source target final)} (evidence : ReplayInputs w) :
+    ∃ paths, RealizedMemoryReplay w paths := by
+  obtain ⟨aligned,paired,all⟩ := evidence.cut_histories
   choose paths spec using (fun loc => select_path (all loc))
   exact ⟨paths,aligned,paired,spec⟩
 

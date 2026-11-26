@@ -95,7 +95,7 @@ theorem native_realized_write_tape (w : EnsembleWitness (native image source tar
       paths.output? image source .stdout rows = some streams.stdout ∧ paths.output? image source .stderr rows = some streams.stderr ∧
         paths.output? image source .publicValues rows = some streams.publicOutput := by
   obtain ⟨store,⟨stored,rows,tape⟩,unique⟩ := native_observed_write_tape w ok fit raw
-  obtain ⟨paths,replay⟩ := native_realized_memory w ok fit raw
+  obtain ⟨paths,replay⟩ := (native_replay_inputs w ok fit raw).realized_memory
   obtain ⟨out,err,pub⟩ := tape.outputs
   refine ⟨store,⟨stored,rows,paths,tape,replay,replay.read_input tape ok fit raw,
     read_output replay ok fit raw tape.exhaustive out,read_output replay ok fit raw tape.exhaustive err,

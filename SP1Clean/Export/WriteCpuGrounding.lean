@@ -157,9 +157,8 @@ private theorem ReplayInputs.reads (h : ReplayInputs w) (event : ExecutionRow SP
 /-- An accepted native witness determines a single exhaustive CPU walk between the exact
 public State endpoints. Its Memory rows include all original register and RAM accesses
 and every active HINT_READ word; refresh elimination preserves the genuine final frontier. -/
-theorem native_grounding_carrier (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) : Nonempty (GroundingCarrier (cpuBoundary w)) := by
-  let h := native_replay_inputs w ok fit raw
+theorem ReplayInputs.grounding_carrier {w : EnsembleWitness (assembly image source target final)} (h : ReplayInputs w) :
+    Nonempty (GroundingCarrier (cpuBoundary w)) := by
   obtain ⟨ordered,exhaustive,walk⟩ := HostLocalCore.executionRows_ordered_of_orderingChannels _
     (HostHintQueueBoundary.projected_constraints _ h.boundaryChecked) h.cpu
   simp only [HostHintQueueBoundary.projected_data,HostHintQueueBoundary.projected_publicInput] at walk
@@ -167,7 +166,7 @@ theorem native_grounding_carrier (w : EnsembleWitness (assembly image source tar
     intro original mem
     obtain ⟨event,active,rfl⟩ := List.mem_map.mp mem
     have live := exhaustive.mem_iff.mp active
-    exact event_aligned h event live (native_word_fiber ok fit raw event live))
+    exact event_aligned h event live (h.word_fiber event live))
   have aggregate (loc : MemLoc) : pushesAt rows loc = pushesAt (sourceExecutionRows (cpuBoundary w)) loc ∧
       pullsAt rows loc = pullsAt (sourceExecutionRows (cpuBoundary w)) loc := by
     have ledger := rowAggregates_of_permutation (align.imp (fun _ _ x => x.memory)) loc

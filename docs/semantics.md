@@ -176,7 +176,11 @@ assembly registers 62 channels.
 Every active quiet opening on an accepting spatial witness agrees with the verifier-fixed
 source memory at every aligned address it covers. Its gap pull places each such address
 strictly between its two advertised ranks. Both ranks match those of an active ordered
-Memory boundary row on the same witness. [Opening authentication](../SP1Clean/Export/SpatialQuietOpeningSoundness.lean)
+Memory boundary row on the same witness. The accepted CPU, HINT_READ and refresh rows
+determine source-authenticated per-location histories. The ordered frontier excludes
+all touched words inside the gap, so every nonzero publication from a quiet opening
+answers its reads from one shared history at the requested clock.
+[Quiet reads on the accepted witness](../SP1Clean/Export/SpatialGapExclusion.lean)
 
 An accepting spatial witness projects back to the original 118 endpoint tables. Erasing the
 last gap-count cell on each incoming register, RAM and terminal row preserves the original

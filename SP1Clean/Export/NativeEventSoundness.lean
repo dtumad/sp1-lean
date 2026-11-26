@@ -37,8 +37,12 @@ attribute [local irreducible] WriteObservationAssembly.withCursors WriteObservat
 def declarationsOf (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withDeclarations ctx) :=
   (CommitmentBoundary.checker ctx.commitments).project ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project w)
 
-private theorem program_rows (w : EnsembleWitness (assembly ctx)) :
-    (LocalCore.programTable (cpuCore (projectObserver (declarationsOf w)))).table = ((programSlot ctx).table w).table := by
+/-- Every core table preceding the host-specific HALT suffix recovers its real row arrays
+through declaration, observer, receipt and supervisor projection. -/
+theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 57)
+    (enough : i.val < (cpuCore (projectObserver (declarationsOf w))).tables.length)
+    (shifted : i.val < w.tables.length) :
+    ((cpuCore (projectObserver (declarationsOf w))).tables[i.val]'enough).table = (w.tables[i.val]'shifted).table := by
   let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   let obs := projectObserver (declarationsOf w)
   let src := (appended ctx.image ctx.source ctx.target final).project (observed obs)
@@ -47,16 +51,18 @@ private theorem program_rows (w : EnsembleWitness (assembly ctx)) :
     change i < (HostObserved.ensemble ctx.image ctx.source ctx.target final).tables.length
     rw [HostObserved.tables_length]
     omega
-  have a := HostObserved.core_rows_before_halt old ⟨6,by decide⟩
-    (by rw [← EnsembleWitness.same_length]; exact (LocalCore.tables_length (p := SP1Prime) ctx.image ctx.source).symm ▸ (by decide : 6 < 61))
-    (by rw [← old.same_length]; exact before 6 (by decide))
-  have b := (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).rows src ⟨6,before 6 (by decide)⟩
-  have c := (appended ctx.image ctx.source ctx.target final).rows (observed obs) ⟨6,by
+  have a := HostObserved.core_rows_before_halt old i enough (by rw [← old.same_length]; exact before i.val i.isLt)
+  have b := (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).rows src ⟨i.val,before i.val i.isLt⟩
+  have c := (appended ctx.image ctx.source ctx.target final).rows (observed obs) ⟨i.val,by
     rw [← (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).length]
-    exact before 6 (by decide)⟩
-  have d := (declarationLayout ctx).rows (declarationsOf w) ⟨6,by
-    rw [observer_length]; decide⟩
+    exact before i.val i.isLt⟩
+  have d := (declarationLayout ctx).rows (declarationsOf w) ⟨i.val,by
+    rw [observer_length]; omega⟩
   exact a.trans (b.trans (c.trans d))
+
+private theorem program_rows (w : EnsembleWitness (assembly ctx)) :
+    (LocalCore.programTable (cpuCore (projectObserver (declarationsOf w)))).table = ((programSlot ctx).table w).table := by
+  apply core_rows_before_halt w ⟨6,by decide⟩
 
 private theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (c : GroundingCarrier (cpuBoundary w)) :

@@ -213,7 +213,7 @@ theorem native_sail_write_order (w : EnsembleWitness (native image source target
   obtain ⟨store,⟨stored,ds,paths,tape,replay,inputs,streams⟩,_⟩ := native_realized_write_tape w checked fit raw
   have h := native_replay_inputs w checked fit raw
   have valid := (LocalCore.public_contract_of_byte (cpuCore w) h.cpu.sourceChecks h.cpu.verifierByte).2.1.1.1
-  obtain ⟨c⟩ := native_grounding_carrier w checked fit raw
+  obtain ⟨c⟩ := h.grounding_carrier
   obtain ⟨position,executed⟩ := tape.sail_writes checked fit raw replay inputs c valid
   refine ⟨store,⟨stored,valid,c,ds,paths,position,tape,replay,executed,streams⟩,?_⟩
   intro other witness

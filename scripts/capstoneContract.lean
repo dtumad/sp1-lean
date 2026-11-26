@@ -75,6 +75,7 @@ import SP1Clean.Export.SpatialReadCompleteness
 import SP1Clean.Export.SpatialChannelCount
 import SP1Clean.Export.SpatialQuietOpeningSoundness
 import SP1Clean.Export.SpatialGapSources
+import SP1Clean.Export.SpatialGapExclusion
 import SP1Clean.Export.SpatialReadProjection
 import SP1Clean.Export.WriteQuietReplay
 import SP1Clean.Proofs.Completeness.WriteBufferFootprint
@@ -565,6 +566,11 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.opening_no_gap_push,
   ``SP1Clean.Export.NativeShard.SpatialReads.opening_matches_source,
   ``SP1Clean.Export.NativeShard.SpatialReads.opening_version_origin,
+  ``SP1Clean.Export.NativeShard.SpatialReads.replay_inputs_of_statement,
+  ``SP1Clean.Export.NativeShard.SpatialReads.cpu_memory_replay,
+  ``SP1Clean.Export.NativeShard.SpatialReads.opening_excludes_record,
+  ``SP1Clean.Export.NativeShard.SpatialReads.opening_serves_replay,
+  ``SP1Clean.Export.NativeShard.SpatialReads.quiet_reads_of_statement,
   ``SP1Clean.Soundness.ByteProviderDemand.supply_height_le,
   ``SP1Clean.Export.WriteMixedSourceTables.point_source_capacity,
   ``SP1Clean.Export.WriteMixedSourceTables.split_packet_tables,
