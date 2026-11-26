@@ -15,6 +15,7 @@ import SP1Clean.Export.WriteEndpointJoins
 import SP1Clean.Export.HintSnapshotWalk
 import SP1Clean.Export.WriteObservationAssembly
 import SP1Clean.Export.WriteInstalledAllocations
+import SP1Clean.Export.WriteAllocationBudget
 import SP1Clean.Export.WriteAllocationPreset
 import SP1Clean.Export.WriteBlockPreset
 import SP1Clean.Export.WriteAllocationWalks
