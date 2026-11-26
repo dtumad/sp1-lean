@@ -122,7 +122,8 @@ theorem installed_bank_checked (suffix : List (Table F)) (physical : suffix.map 
     have count : rs.length ≤ 2^21 := by
       rw [(CommitBanks.rows_origins (bankRows_eq run.1 d)).length_eq]
       exact (List.length_filterMap_le ..).trans run.1.work.1
-    change 4 + 2 * CommitBanks.declarationSites rs < 2130706433
+    change 4 + 2 * CommitBanks.declarationSites rs < SP1Prime
+    apply lt_trans ?_ pow25_lt_sp1Prime
     omega
   · exact bank_state_balanced run.1 data d
 
