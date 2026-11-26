@@ -21,6 +21,13 @@ def active (rows : List (Array F)) : ℕ :=
 /-- Eight bytes per enabled transfer in either of the two physical components. -/
 def writeBytes (continuing final : List (Array F)) : ℕ := 8 * (active continuing + active final)
 
+/-- An inclusive public ceiling in bytes can be checked in whole words, also for a
+ceiling smaller than one transfer or not divisible by eight. -/
+theorem writeBytes_within_iff (continuing final : List (Array F)) (limit : ℕ) :
+    writeBytes continuing final ≤ limit ↔ active continuing + active final ≤ limit / 8 := by
+  unfold writeBytes
+  omega
+
 /-- The semantic transfer inventory reads exactly the two physical tables' active cells,
 regardless of their prover data. -/
 theorem active_tables (continuing final : Table F) :

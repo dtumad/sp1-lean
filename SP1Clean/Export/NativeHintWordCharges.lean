@@ -96,11 +96,12 @@ theorem native_hint_words (checked : w.Constraints) (fit : w.InteractionsFit .lo
     change BalancedInteractions ((hostWitness (supervisor (observed w))).interactionsWith _)
     exact Eq.mpr (congrArg BalancedInteractions (host_protocol_ledger (supervisor (observed w)) _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))) h.cursor
   have count := HostHintReadPartition.word_charge_partition (handlerTable host) (handlerTable_component host)
-    (localOK _ (handlerTable_mem host)) (native_host_queue_specs checked fit funded stored _ (List.mem_cons_self ..))
+    (localOK _ (handlerTable_mem host))
     (wordTables host) (wordTables_aligned host)
     (word_steps_of_guarantees host localOK (guarantees _ h.bytes) (guarantees _ h.words)) (native_hint_handler_clocks checked fit funded)
     (cursor_balanced_of_balancedChannel host (GroundingResources.sourceInterface (p := SP1Prime) source.host.io.hints
       (FinalMemoryChecks.checkTables target.sail.memorySnapshot)) cursor)
+    (native_host_queue_specs checked fit funded stored _ (List.mem_cons_self ..))
   have lengths := native_hint_lengths checked fit funded c
   refine count.trans ?_
   simp only [HintReadDemand.continuing, lengths.length_eq, (lengths.map (· / 8)).sum_eq, List.map_map, Function.comp_def, List.length_map]
