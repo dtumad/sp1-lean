@@ -163,6 +163,15 @@ providers and seventeen Range providers are regenerated from the verifier and al
 nonprovider tables on this witness. The complete Byte ledger balances at each message and has at most
 1,500,951,746 occurrences, below the field characteristic of 2,130,706,433.
 The count includes disabled occurrences in the verifier, clients and provider bank.
+The Program ledger on the same funded witness has at most 541,065,217 occurrences.
+Every active ordinary or ECALL pull agrees with the complete instruction payload in
+the verifier-fixed ROM. Repeated PCs retain their multiplicities. The physical count
+includes instruction padding and the optional checkpoint HALT pull of weight zero.
+The sixteen public and deferred COMMIT lanes fund the immutable declaration ledger.
+The public Exit ledger includes the header pull and every padded ECALL and checkpoint site.
+All fourteen named channels satisfy signed balance and field fit together.
+[Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
+
 An accepting spatial witness projects back to the original 118 endpoint tables. Erasing the
 last gap-count cell on each incoming register, RAM and terminal row preserves the original
 constraints, public header and field occurrence bounds. The WRITE version ledger balances

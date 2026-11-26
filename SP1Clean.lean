@@ -71,6 +71,14 @@ import SP1Clean.Export.SpatialObserverByteReaders
 import SP1Clean.Export.SpatialObserverByteRegistry
 import SP1Clean.Export.SpatialOriginalByteReaders
 import SP1Clean.Export.SpatialOriginalSlots
+import SP1Clean.Export.SpatialProgramRegistry
+import SP1Clean.Export.SpatialRetainedLedgers
+import SP1Clean.Export.SpatialCommitmentLedger
+import SP1Clean.Export.NativeShardExitFunding
+import SP1Clean.Export.SpatialExitFunding
+import SP1Clean.Export.SpatialProgramCompilation
+import SP1Clean.Export.SpatialProgramFunding
+import SP1Clean.Export.MixedFetcherBalance
 import SP1Clean.Export.SpatialOriginalBytePartition
 import SP1Clean.Export.SpatialResidualByteCost
 import SP1Clean.Export.SpatialResidualByteCapacity
@@ -473,6 +481,9 @@ import SP1Clean.Proofs.Completeness.FieldClosure
 import SP1Clean.Proofs.Completeness.InstructionEvent
 import SP1Clean.Proofs.Completeness.InstructionEventOperands
 import SP1Clean.Proofs.Completeness.InstructionProgram
+import SP1Clean.Proofs.Completeness.InstructionProgramPass
+import SP1Clean.Proofs.Completeness.InstructionProgramOpcode
+import SP1Clean.Proofs.Completeness.InstalledProgramPayload
 import SP1Clean.Proofs.Completeness.ProgramOperandEncoding
 import SP1Clean.Proofs.Completeness.ProgramImmediateOperands
 import SP1Clean.Proofs.Completeness.ProgramRegisterOperands

@@ -41,15 +41,20 @@ def publisherIndex (id : WriteProbe.AccessInventory.Source) : Fin 98 := ⟨posit
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   withEventCounter withCumulativeResources WriteSourceRegistry.base WriteSourceRegistry.withSources
 
-private theorem original_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) (rom : i.val ≠ 6) :
-    (withCumulativeResources ctx).tables[i.val]? =
+private theorem spatial_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) :
+    (assembly ctx).tables[i.val]? =
       (withSources ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? := by
   let src := withSources ctx.image ctx.source ctx.target (finish ctx)
   have count : src.tables.length = 98 :=
     (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)).length.symm.trans (base_length ..)
-  rw [resource_component_at ctx i.val (by omega) rom (by omega),retained_at ctx afterBoundary (by omega),original_components]
+  rw [retained_at ctx afterBoundary (by omega),original_components]
   change ((src.tables ++ _) ++ _)[i.val]? = src.tables[i.val]?
   rw [List.getElem?_append_left (by rw [List.length_append]; omega),List.getElem?_append_left (by omega)]
+
+private theorem original_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) (rom : i.val ≠ 6) :
+    (withCumulativeResources ctx).tables[i.val]? =
+      (withSources ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? :=
+  (resource_component_at ctx i.val (by omega) rom (by omega)).trans (spatial_component_at ctx i afterBoundary)
 
 private theorem same_operations {a b : Ensemble F SP1PublicIO} {keep : RawChannel F → Prop} (same : Ensemble.SameRows keep a b)
     {i : ℕ} {old new : Component F} (source : a.tables[i]? = some old) (dest : b.tables[i]? = some new)
@@ -59,6 +64,18 @@ private theorem same_operations {a b : Ensemble F SP1PublicIO} {keep : RawChanne
   have newEq := Option.some.inj ((List.getElem?_eq_getElem (same.length ▸ bound)).symm.trans dest)
   rw [← oldEq,← newEq]
   exact ((same.slot ⟨i,bound⟩).interactions ch retained).symm
+
+/-- Before counter installation, every physical table retained from the original supervisor
+evaluates its original ledger when its row arrays agree, including the fixed ROM itself. -/
+theorem spatial_original_ledger (i : Fin 98) (afterBoundary : 3 ≤ i.val) (placed generated : Table F)
+    (atSlot : (assembly ctx).tables[i.val]? = some placed.component)
+    (registered : (base ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? = some generated.component)
+    (cells : placed.table = generated.table)
+    (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
+    placed.interactionsWith ch = generated.interactionsWith ch := by
+  apply Table.interactionsWith_eq_of_rows _ _ _ cells
+  exact same_operations (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)) registered
+    ((spatial_component_at ctx i afterBoundary).symm.trans atSlot) ch keep
 
 /-- A retained original supervisor position has exactly its original symbolic sites on every
 channel other than the added readback publication. -/
