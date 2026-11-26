@@ -85,6 +85,8 @@ import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialHostResources
 import SP1Clean.Export.SpatialHostChargeSources
 import SP1Clean.Export.SpatialHostResourceBounds
+import SP1Clean.Export.SpatialHostCompiledInputs
+import SP1Clean.Export.SpatialHostResourceCompilation
 import SP1Clean.Export.SpatialHostResourceProjection
 import SP1Clean.Export.SpatialHostResourceSoundness
 import SP1Clean.Export.SpatialHintWordCharges
@@ -203,6 +205,7 @@ import SP1Clean.Proofs.Completeness.WriteSlicePlans
 import SP1Clean.Proofs.Completeness.WriteStreamTerminal
 import SP1Clean.Proofs.Completeness.CumulativeTables
 import SP1Clean.Proofs.Completeness.CumulativeFunding
+import SP1Clean.Proofs.Completeness.CumulativeHostTables
 import SP1Clean.Proofs.Completeness.WriteBlockCapacity
 import SP1Clean.Export.WriteObservationProjection
 import SP1Clean.Export.WriteObservationBuild
