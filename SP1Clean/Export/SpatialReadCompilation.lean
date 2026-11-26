@@ -1,5 +1,6 @@
 import SP1Clean.Export.SpatialCommitmentLedger
 import SP1Clean.Export.SpatialExitFunding
+import SP1Clean.Export.SpatialWriteEffectLedgers
 import SP1Clean.Export.SpatialProgramFunding
 import SP1Clean.Export.SpatialResidualByteCapacity
 import SP1Clean.Export.SpatialObserverByteCapacity
@@ -55,7 +56,8 @@ private theorem generated :
     let keys := registerRequests (!batch.isEmpty)
     let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
     ∃ b : Block, b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
-      b.FromOpenings ctx events mixed packets data hint ∧ b.spans.length = WitnessGeneration.demandHeight packets.length ∧
+      b.FromOpenings ctx events mixed packets data hint ∧ b.FromBuffer events packets data ∧
+      b.spans.length = WitnessGeneration.demandHeight packets.length ∧
       b.words.length = WitnessGeneration.demandHeight (WriteObservations.wordProbes packets) := by
   intro run batch keys original
   let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
@@ -112,7 +114,8 @@ private theorem generated :
     change (WriteBuffer.wordTable _ data hw).table.length = _
     rw [WriteBuffer.wordTable_length]
     exact congrArg ht wordCount
-  refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩,⟨ho,rfl⟩,spanLen,wordLen⟩
+  refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩,
+    ⟨ho,rfl⟩,⟨hspan,hw,rfl,rfl⟩,spanLen,wordLen⟩
   · rw [pointLen]; exact readback
   · rw [pointLen,openingLen,probeLen,show rows.length = opens.length from List.length_map ..]; exact versions
   · rw [probeLen,packetLen,wordLen]; exact reads
@@ -244,6 +247,8 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
   /-- The public exit code is balanced against the padded ECALL and checkpoint ledgers. -/
   exitCode : let ledger := (accountReads base).interactionsWith (Channels.exitChannel (p := SP1Prime)).toRaw
     (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
+  /-- Both WRITE buffer senders pay their retained host-effect receivers. -/
+  bufferEffects : ∀ k : BufferEffect, CheckedLedger ((accountReads base).interactionsWith k.channel) (k.sites packets)
   /-- The dispatcher charges the execution's real read total. -/
   charges : ReadCharges ctx events base
   /-- Each observer role occupies its installed slot. -/
@@ -289,7 +294,7 @@ theorem compiled :
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
   refine ⟨rows,route,packets,collect,?_⟩
   intro keys original
-  obtain ⟨b,cert,openingOrigin,spanHeight,wordHeight⟩ := generated (ctx := ctx) execution preset route collect data hint
+  obtain ⟨b,cert,openingOrigin,bufferOrigin,spanHeight,wordHeight⟩ := generated (ctx := ctx) execution preset route collect data hint
   let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
   let initial := fundedWitness (ctx := ctx) execution native route data hint packets prepared
   let ordered := OrderedGaps.withSnapshots ctx run.1 route data hint packets initial
@@ -337,6 +342,8 @@ theorem compiled :
       cert.previous_roles cert.added_roles
     declarations := ⟨declarations.fits,declarations.signed⟩
     exitCode := ⟨exitCode.fits,exitCode.signed⟩
+    bufferEffects := fun k => (compiled_buffer_effects (ctx := ctx) execution route data hint packets preset collect emitted
+      b cert bufferOrigin front registered cap alloc _ realized _ _ prepared k).1
     charges := charges
     placement := place ordered b original _ cert actual
     certified := cert

@@ -38,25 +38,29 @@ private theorem old_size : (old ctx).tables.length = 98 := by
 private theorem registered_pre (k : Protocol) : k.channel ∈ (obs ctx).channels :=
   protocol_installed _ _ _ _ _ (internal k)
 
-private theorem registered_native (k : Protocol) : k.channel ∈ (NativeShard.assembly ctx).channels :=
-  List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (registered_pre ctx k)))
+/-- Every original observer protocol remains registered after installing both spatial roles. -/
+theorem observer_protocol_registered (ch : RawChannel F) (member : ch ∈ WriteObservationAssembly.channels) :
+    ch ∈ (assembly ctx).channels := by
+  have original : ch ∈ (NativeShard.assembly ctx).channels := List.mem_append_left _
+    (List.mem_append_left _ (List.mem_append_left _ (protocol_installed ctx.image ctx.source ctx.target (finish ctx) ch member)))
+  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ original)
 
 theorem registered (k : Protocol) : k.channel ∈ (assembly ctx).channels :=
-  List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (registered_native ctx k))
+  observer_protocol_registered ctx k.channel (internal k)
 
 private theorem absent (k : Protocol) : k.channel ∉ (old ctx).channels :=
   protocol_fresh _ _ _ _ _ (internal k)
 
-private theorem decorated_verifier (k : Protocol) (env : Environment F) :
-    (obs ctx).verifierOperations.interactionValuesWith k.channel env = [] := by
-  change (old ctx).verifierOperations.interactionValuesWith k.channel env = []
-  have empty : (old ctx).verifierOperations.interactionsWith k.channel = [] := by
+private theorem decorated_verifier (ch : RawChannel F) (off : ch ∉ (old ctx).channels) (env : Environment F) :
+    (obs ctx).verifierOperations.interactionValuesWith ch env = [] := by
+  change (old ctx).verifierOperations.interactionValuesWith ch env = []
+  have empty : (old ctx).verifierOperations.interactionsWith ch = [] := by
     apply List.filter_eq_nil_iff.mpr
     intro a used
     change a ∈ (old ctx).verifier.operations.circuitOperations.interactions at used
     rw [Verifier.Operations.circuitOperations_interactions] at used
     have reg := (old ctx).verifier_channels (Verifier.Operations.channel_mem_of_mem_interactions used)
-    have different : a.channel ≠ k.channel := fun h => absent ctx k (h ▸ reg)
+    have different : a.channel ≠ ch := fun h => off (h ▸ reg)
     simpa using different
   exact congrArg (List.map (AbstractInteraction.eval env)) empty
 
@@ -80,7 +84,7 @@ theorem public_verifier_values (ch : RawChannel F) (env : Environment F) (inPre 
 /-- None of the four private packet protocols receives any verifier interaction. -/
 theorem verifier_silent (k : Protocol) (env : Environment F) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith k.channel env = [] := by
-  refine (public_verifier_values ctx k.channel env (registered_pre ctx k) ?_ ?_).trans (decorated_verifier ctx k env)
+  refine (public_verifier_values ctx k.channel env (registered_pre ctx k) ?_ ?_).trans (decorated_verifier ctx k.channel (absent ctx k) env)
   all_goals apply ne_of_apply_ne RawChannel.name; cases k <;> decide
 
 /-- Reading the 31 original publishers introduces no public boundary occurrences. -/
@@ -126,17 +130,37 @@ private theorem old_starts : (old ctx).tables.take 3 = OrderedGaps.originalCompo
   rw [original_components,List.append_assoc,List.take_append_of_le_length (show 3 ≤ (old ctx).tables.length by rw [old_size]; decide)] at eq
   exact eq
 
-private theorem before (k : Protocol) {c : Component F} (listed : c ∈ (front ctx)) : k.channel ∉ c.circuit.channels := by
+private theorem before (ch : RawChannel F) (off : ch ∉ (old ctx).channels)
+    (different : ch ≠ OrderedMemoryGap.channel.toRaw) {c : Component F} (listed : c ∈ (front ctx)) : ch ∉ c.circuit.channels := by
   intro used
   rcases List.mem_append.mp listed with gap | prior
   · obtain ⟨id,idx,rfl⟩ := List.mem_map.mp gap
     rcases OrderedGaps.provider_channels _ _ used with orig | eq
     · have retained : (viewFor (p := SP1Prime) ctx.source.sail.memorySnapshot id).component ∈ (old ctx).tables.take 3 := by
         rw [old_starts]; exact List.mem_map_of_mem idx
-      exact absent ctx k ((old ctx).tables_channels _ (List.mem_of_mem_take retained) orig)
-    · have names := congrArg RawChannel.name eq
-      cases k <;> exact (by decide : _ ≠ (OrderedMemoryGap.channel (p := SP1Prime)).toRaw.name) names
-  · exact absent ctx k ((old ctx).tables_channels _ (List.mem_of_mem_drop prior) used)
+      exact off ((old ctx).tables_channels _ (List.mem_of_mem_take retained) orig)
+    · exact different eq
+  · exact off ((old ctx).tables_channels _ (List.mem_of_mem_drop prior) used)
+
+/-- The original 98-table supervisor and its public verifier are silent on a newly
+registered internal observer protocol distinct from the boundary cursors and gap. -/
+theorem private_observer_prefix (w : EnsembleWitness (OrderedGaps.assembly ctx)) (ch : RawChannel F)
+    (fresh : ch ∈ WriteObservationAssembly.channels)
+    (gap : ch ≠ OrderedMemoryGap.channel.toRaw)
+    (cursor : (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ≠ ch)
+    (close : (WriteEffects.closeChannel (p := SP1Prime)).toRaw ≠ ch) :
+    w.verifierInteractionsWith ch = [] ∧ (w.tables.take 98).flatMap (·.interactionsWith ch) = [] := by
+  have off := protocol_fresh ctx.image ctx.source ctx.target (finish ctx) ch fresh
+  constructor
+  · exact (public_verifier_values ctx ch _ (protocol_installed _ _ _ _ _ fresh) cursor close).trans
+      (decorated_verifier ctx ch off _)
+  · apply List.flatMap_eq_nil_iff.mpr
+    intro t used
+    apply t.interactionsWith_nil_of_channel_not_mem
+    apply before ctx ch off gap
+    have member := List.mem_map_of_mem (f := Table.component) used
+    rw [source_prefix ctx w] at member
+    exact member
 
 private theorem after (k : Protocol) :
     k.channel.name ∉ ((suffix ctx).drop 5).flatMap (fun c => c.circuit.channels.map RawChannel.name) := by
@@ -164,7 +188,7 @@ theorem quiet_parts (k : Protocol) (w : EnsembleWitness (OrderedGaps.assembly ct
   · apply List.flatMap_eq_nil_iff.mpr
     intro t used
     apply t.interactionsWith_nil_of_channel_not_mem
-    apply before ctx k
+    apply before ctx k.channel (absent ctx k) (ne_of_apply_ne RawChannel.name (by cases k <;> decide))
     have member := List.mem_map_of_mem (f := Table.component) used
     rw [List.map_take,w.tables_map_component,layout,List.take_left' (front_size ctx)] at member
     exact member

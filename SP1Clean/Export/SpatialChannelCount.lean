@@ -13,8 +13,8 @@ theorem withCumulativeResources_channelCount (ctx : InstalledAssembly.Context) :
     (withCumulativeResources ctx).channels.length = 62 := by
   rfl
 
-/-- The construction pays fourteen named protocols on its single final witness. -/
-theorem fundedChannels_length (ctx : InstalledAssembly.Context) : (fundedChannels ctx).length = 14 := rfl
+/-- The construction pays sixteen named protocols on its single final witness. -/
+theorem fundedChannels_length (ctx : InstalledAssembly.Context) : (fundedChannels ctx).length = 16 := rfl
 
 /-- Every obligation in the compiler's public theorem belongs to the installed verifier. -/
 theorem fundedChannels_registered (ctx : InstalledAssembly.Context) :
@@ -34,6 +34,12 @@ theorem fundedChannels_registered (ctx : InstalledAssembly.Context) :
   · exact native (List.mem_append_left _ (List.mem_append_left _ (declarations_registered ctx)))
   rcases List.mem_cons.mp listed with rfl | listed
   · exact native (exit_registered ctx)
+  have effect (k : BufferEffect) := spatial (observer_protocol_registered ctx k.channel
+    (by cases k <;> simp [BufferEffect.channel,WriteObservationAssembly.channels]))
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact effect .header
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact effect .word
   rcases List.mem_append.mp listed with protocol | other
   · obtain ⟨k,_,rfl⟩ := List.mem_map.mp protocol
     exact spatial (registered ctx k)

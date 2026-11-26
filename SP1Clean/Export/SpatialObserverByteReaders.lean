@@ -1,4 +1,5 @@
 import SP1Clean.Export.SpatialObserverByteRegistry
+import SP1Clean.Export.SpatialRetainedObserverRows
 import SP1Clean.Proofs.Completeness.WriteQuietByteCost
 
 /-! # Byte reader provenance of the generated spatial observer
@@ -13,16 +14,6 @@ open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Wri
 open WriteProbe WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
 private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-
-private theorem after_fixed {n : ℕ} (after : 98 ≤ n) : SnapshotClients.roleAt n = none := by
-  unfold SnapshotClients.roleAt
-  cases got : WriteMixedFixedResources.indexAt n with
-  | none => rfl
-  | some id =>
-    have size : WriteMixedFixedResources.position id < 98 := by
-      cases id <;> first | decide | rename_i b; cases b <;> decide
-    have same := WriteMixedFixedResources.position_of_indexAt got
-    omega
 
 private theorem block_reads {ctx : InstalledAssembly.Context} (b : Block) {original : Source → Table F} {reg}
     (cert : b.Certified ctx original reg) : WriteByteConsumers.Reads (b.previous.flatMap (·.interactionsWith byte)) := by
@@ -61,68 +52,6 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 attribute [local irreducible] OrderedGaps.assembly NativeShard.assembly SpatialReads.assembly
   OrderedGaps.withSnapshots fundedWitness WriteSourceRegistry.base WriteObservationAssembly.preprocessing
 
-private theorem retained_ledger :
-    let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
-    let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono bounds) routed data hint packets initial
-    (ordered.tables.drop 103).flatMap (·.interactionsWith byte) = (suffix.drop 5).flatMap (·.interactionsWith byte) := by
-  intro initial ordered
-  have size : ordered.tables.length = 118 := ordered.same_length.symm.trans (OrderedGaps.table_count ctx)
-  have length : suffix.length = 19 := (List.length_map ..).symm.trans (congrArg List.length prepared.registered)
-  suffices equal : (ordered.tables.drop 103).map (·.interactionsWith byte) = (suffix.drop 5).map (·.interactionsWith byte) ++ [[]] by
-    change ((ordered.tables.drop 103).map _).flatten = ((suffix.drop 5).map _).flatten
-    rw [equal,List.flatten_append,List.flatten_cons,List.flatten_nil,List.nil_append,List.append_nil]
-  apply List.ext_getElem
-  · simp only [List.length_map,List.length_drop,List.length_append,List.length_cons,List.length_nil,size,length]
-  intro n left right
-  have within : n < (ordered.tables.drop 103).length := by simpa only [List.length_map] using left
-  let t := (ordered.tables.drop 103)[n]
-  let pos := 103 + n
-  let k := 5 + n
-  have short : n < 15 := by simpa only [List.length_drop,size] using within
-  have inside : pos < ordered.tables.length := by dsimp [pos]; omega
-  have actual : ordered.tables[pos]? = some t := by
-    rw [List.getElem?_eq_getElem inside]
-    exact congrArg some (by unfold t; rw [List.getElem_drop])
-  have origin : 98 + k = pos := by dsimp [pos,k]; omega
-  have role := congrArg (fun cs : List (Component F) => cs[k]?) (observer_suffix_components ctx ordered)
-  simp only [List.getElem?_map,List.getElem?_drop,origin,actual,Option.map_some] at role
-  rw [List.getElem_map]
-  change t.interactionsWith byte = _
-  by_cases old : k < 19
-  · have inSuffix : k < suffix.length := length ▸ old
-    let before := suffix[k]'inSuffix
-    have posBefore : suffix[k]? = some before := List.getElem?_eq_getElem inSuffix
-    rw [List.getElem?_append_left (show k < (tables ctx.source ctx.target).length from old),← prepared.registered,
-      List.getElem?_map,posBefore,Option.map_some] at role
-    have generated : (initial.tables.map Table.table)[98+k]? = some before.table := by
-      unfold initial fundedWitness
-      apply assembled_suffix_cells (ctx := ctx) (i := k) execution data
-      rw [List.getElem?_map,posBefore,Option.map_some]
-    have same := OrderedGaps.retained_arrays ctx (execution.1.1.mono bounds) routed data hint packets initial pos
-      (by dsimp [pos]; omega) (after_fixed (by dsimp [pos]; omega))
-    change (ordered.tables.map Table.table)[pos]? = _ at same
-    rw [← origin] at same
-    have cells := same.trans generated
-    rw [origin,List.getElem?_map,actual,Option.map_some] at cells
-    have eq := Table.interactionsWith_eq_of_rows t before byte (Option.some.inj cells) (by rw [Option.some.inj role])
-    rw [List.getElem_append_left (by simp only [List.length_map,List.length_drop,length]; dsimp [k] at old; omega),
-      List.getElem_map,List.getElem_drop]
-    exact eq
-  · have last : k = 19 := by dsimp [k] at *; omega
-    rw [last,List.getElem?_append_right (show (tables ctx.source ctx.target).length ≤ 19 from le_rfl)] at role
-    change some t.component = some (CommitmentDeclaration.source ctx.commitments) at role
-    have silent : t.interactionsWith byte = [] := by
-      apply t.interactionsWith_nil_of_channel_not_mem
-      rw [Option.some.inj role]
-      change byte ∉ [CommitmentDeclaration.channel.toRaw]
-      intro used
-      exact (by decide : byte.name ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw.name)
-        (congrArg RawChannel.name (List.mem_singleton.mp used))
-    rw [List.getElem_append_right (by simp only [List.length_map,List.length_drop,length]; dsimp [k] at last; omega)]
-    have index : n - ((suffix.drop 5).map (·.interactionsWith byte)).length = 0 := by
-      simp only [List.length_map,List.length_drop,length]; omega
-    simpa only [index,List.getElem_cons_zero] using silent
-
 /-- Every physical Byte site after slot 97 comes from the five replacement roles or
 a retained original observer. The 14 retained arrays cover dispatch and allocation. -/
 theorem compiled_observer_byte_ledger (b : Block) {original : Source → Table F} {reg} (cert : b.Certified ctx original reg) :
@@ -147,7 +76,7 @@ theorem compiled_observer_byte_ledger (b : Block) {original : Source → Table F
   change ((b.previous ++ ordered.tables.drop 103) ++ b.added).flatMap (·.interactionsWith byte) = _
   rw [List.flatMap_append,List.flatMap_append,extra_silent b cert,List.append_nil]
   rw [show (ordered.tables.drop 103).flatMap (·.interactionsWith byte) = _ from
-    retained_ledger execution bounds routed data hint packets prepared]
+    retained_observer_ledger execution bounds routed data hint packets prepared byte (ne_of_apply_ne RawChannel.name (by decide))]
 
 /-- The actual cumulative compiler retains genuine requests on all verifier sites and
 every slot after the original 98. The provider counts can be computed from these reads

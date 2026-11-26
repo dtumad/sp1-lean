@@ -169,7 +169,9 @@ the verifier-fixed ROM. Repeated PCs retain their multiplicities. The physical c
 includes instruction padding and the optional checkpoint HALT pull of weight zero.
 The sixteen public and deferred COMMIT lanes fund the immutable declaration ledger.
 The public Exit ledger includes the header pull and every padded ECALL and checkpoint site.
-All fourteen named channels satisfy signed balance and field fit together. The full
+The WRITE effect-header and aligned-word ledgers use exactly two occurrences per
+padded call and padded word-read row, respectively. All sixteen named channels
+satisfy signed balance and field fit together. The full
 assembly registers 62 channels.
 [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
 
