@@ -120,12 +120,15 @@ matching active occurrences. The 121-table spatial installation retains all 31
 original publisher arrays, places the five existing read roles at slots 98–102, and
 adds the opening and its fixed word source at 118 and 119. The event counter occupies
 slot 120. Its complete event ledger contains one site per padded ROM row and one
-terminal debit for the routed tape. The constructor also checks all seven read tables
-and their six local protocols.
+terminal debit for the routed tape. The compiler checks the row constraints of all 121
+tables with the prover data derived from their combined physical rows.
 The compiler proves whole-shard balance and field fit for the 31-publisher readback
 channel, versions, read receipts, packet headers, buffer cursors, fixed aligned
 words and ordered gaps. The opening rows use the actual gaps between touched Memory
-keys. The shared Byte budget remains a whole-shard obligation.
+keys. Each opening reads the fixed source and the ordered gap and publishes the clipped
+version at its actual count. The four endpoint comparisons use 22 local cells each.
+The successor uses six and represents the rank of the greatest key as `2^48`, below the
+exclusive terminal `2^48 + 1`. The complete opening contributes zero shared Byte sites.
 [Six-table compiler](../SP1Clean/Export/WriteSplitPacketTables.lean) · [Physical installation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Gap funding](../SP1Clean/Export/OrderedMemoryGapFunding.lean)
 
 ## Physical buffer coverage

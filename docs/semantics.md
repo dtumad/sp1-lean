@@ -180,8 +180,12 @@ word index from the authenticated address quotient with four local carry-test ce
 The octet decoder splits four authenticated limbs into bytes using local bit witnesses.
 Both circuits consume zero Byte sites per aligned word. On the same witness the HINT_READ
 handler and its continuing and final transfer tables use at most 51,904,512 sites.
-Together these eight tables use at most 496,500,736 sites. The 25 ordinary tables and ECALL at their installed positions have the same signed fetch ledgers as the instruction compiler. The combined 34-table Byte cost on this witness is at most 1,024,983,040 sites. The whole-ledger bound
-also needs the quiet-opening rows, the remaining consumers, the providers and the verifier.
+Together these eight tables use at most 496,500,736 sites. The 25 ordinary tables and ECALL
+at their installed positions have the same signed fetch ledgers as the instruction compiler.
+The untouched-memory opening checks its four interval bounds and its successor rank locally.
+It consumes zero shared Byte sites at any height. The combined 35-table Byte cost on this
+witness is at most 1,024,983,040 sites. The whole-ledger bound also needs the remaining
+consumers, the providers and the verifier.
 [Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean) · [Joint physical reservation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Installed CPU ledgers](../SP1Clean/Export/SpatialInstructionCapacity.lean)
 
 ## Separate long-term claims

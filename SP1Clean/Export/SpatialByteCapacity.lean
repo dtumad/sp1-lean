@@ -1,6 +1,7 @@
 import SP1Clean.Export.OrderedRamCapacity
 import SP1Clean.Export.SpatialCumulativeResources
 import SP1Clean.Export.WriteObserverByteReaders
+import SP1Clean.Proofs.Completeness.WriteQuietByteCost
 import ToClean.Air.SelectedFootprint
 
 /-! # Shared Byte capacity of touched RAM and aligned WRITE words
@@ -39,6 +40,18 @@ private theorem observer_at (i : ℕ) (inside : i < 19) :
   simp
 
 attribute [local irreducible] NativeShard.assembly assembly withEventCounter withCumulativeResources
+
+/-- The untouched-memory opening at its actual position after both resource installations. -/
+def openingSlot : TableSlot (withCumulativeResources ctx).tables (WriteProbe.QuietOpening.component ctx.source.sail.memory) := by
+  apply TableSlot.ofGetElem? (i := 118)
+  rw [resource_component_at ctx 118 (by decide) (by decide) (by decide),(appended ctx).tables,
+    List.getElem?_append_right (by rw [OrderedGaps.table_count]),OrderedGaps.table_count]
+  rfl
+
+/-- Every spatial resource witness has an empty Byte ledger at its untouched-memory opening. -/
+theorem opening_byte_ledger (w : EnsembleWitness (withCumulativeResources ctx)) :
+    ((openingSlot ctx).table w).interactionsWith byte = [] :=
+  WriteProbe.QuietOpening.no_byte _ _ ((openingSlot ctx).table_component w)
 
 /-- Exact Byte widths at the five positions on the 123-table spatial accounting registry. -/
 theorem shared_byte_widths :

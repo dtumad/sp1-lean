@@ -23,10 +23,10 @@ theorem table_source (memory : ByteMemory) (rows : List (Inputs (ZMod p))) (data
   intro ch
   have gap : OrderedMemoryGap.channel.toRaw ≠ ch.toRaw := different (of_decide_eq_true rfl)
   have version : versionChannel.toRaw ≠ ch.toRaw := different (of_decide_eq_true rfl)
-  rw [table_private _ _ _ _ _ (different (of_decide_eq_true rfl)),List.map_eq_flatMap]
+  rw [table_ledger,List.map_eq_flatMap]
   apply congrArg (fun f => (WitnessGeneration.guardedRows rows).flatMap f)
   funext r
-  simp [privateLedger,ch,Channel.pulledValue,Channel.pulledIfValue,Channel.emittedValue] at gap version ⊢
+  simp [rowLedger,ch,Channel.pulledValue,Channel.pulledIfValue,Channel.emittedValue] at gap version ⊢
   simp_all
 
 /-- Each active opening requests its actual pair of original ranks. Repeated pairs and
@@ -38,10 +38,10 @@ theorem table_gaps (memory : ByteMemory) (rows : List (Inputs (ZMod p))) (data :
   intro ch
   have fixed : (source memory).channel.toRaw ≠ ch.toRaw := different (of_decide_eq_true rfl)
   have version : versionChannel.toRaw ≠ ch.toRaw := different (of_decide_eq_true rfl)
-  rw [table_private _ _ _ _ _ (different (of_decide_eq_true rfl)),List.map_eq_flatMap]
+  rw [table_ledger,List.map_eq_flatMap]
   apply congrArg (fun f => (WitnessGeneration.guardedRows rows).flatMap f)
   funext r
-  simp [privateLedger,ch,Channel.pulledValue,Channel.pulledIfValue,Channel.emittedValue] at fixed version ⊢
+  simp [rowLedger,ch,Channel.pulledValue,Channel.pulledIfValue,Channel.emittedValue] at fixed version ⊢
   simp_all
 
 /-- All and only the constructed versions are emitted, at their actual per-region read multiplicities. -/
@@ -50,10 +50,10 @@ theorem table_versions (memory : ByteMemory) (rows : List (Inputs (ZMod p))) (da
       (fun r : RowInput (ZMod p) => versionChannel.emittedValue (r.2 * r.1.2) r.1.1.version) := by
   have fixed : (source (p := p) memory).channel.toRaw ≠ versionChannel.toRaw := different (of_decide_eq_true rfl)
   have gap : (OrderedMemoryGap.channel (p := p)).toRaw ≠ versionChannel.toRaw := different (of_decide_eq_true rfl)
-  rw [table_private _ _ _ _ _ (different (of_decide_eq_true rfl)),List.map_eq_flatMap]
+  rw [table_ledger,List.map_eq_flatMap]
   apply congrArg (fun f => (WitnessGeneration.guardedRows rows).flatMap f)
   funext r
-  simp [privateLedger,Channel.pulledValue,Channel.emittedValue,fixed,gap]
+  simp [rowLedger,Channel.pulledValue,Channel.emittedValue,fixed,gap]
 
 /-- Count the genuine signed reads of the physical opening table on the fixed provider.
 Their joint ledger balances with the exact padded width, including all zero occurrences. -/
