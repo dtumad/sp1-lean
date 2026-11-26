@@ -1,3 +1,4 @@
+import SP1Clean.Export.SpatialByteReaders
 import SP1Clean.Export.CumulativeCompilation
 import SP1Clean.Export.SpatialCompilerHeights
 import SP1Clean.Export.SpatialHintReadCapacity
@@ -49,7 +50,8 @@ private theorem generated :
     let keys := registerRequests (!batch.isEmpty)
     let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
     ∃ b : Block, b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
-      b.FromOpenings ctx events mixed packets data hint ∧ b.words.length = WitnessGeneration.demandHeight (WriteObservations.wordProbes packets) := by
+      b.FromOpenings ctx events mixed packets data hint ∧ b.spans.length = WitnessGeneration.demandHeight packets.length ∧
+      b.words.length = WitnessGeneration.demandHeight (WriteObservations.wordProbes packets) := by
   intro run batch keys original
   let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
   let touched := QuietWordIntervals.touchedCells stream
@@ -105,7 +107,7 @@ private theorem generated :
     change (WriteBuffer.wordTable _ data hw).table.length = _
     rw [WriteBuffer.wordTable_length]
     exact congrArg ht wordCount
-  refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩,⟨ho,rfl⟩,wordLen⟩
+  refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩,⟨ho,rfl⟩,spanLen,wordLen⟩
   · rw [pointLen]; exact readback
   · rw [pointLen,openingLen,probeLen,show rows.length = opens.length from List.length_map ..]; exact versions
   · rw [probeLen,packetLen,wordLen]; exact reads
@@ -154,10 +156,6 @@ private theorem place
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile install OrderedGaps.withSnapshots fundedWitness
-
-/-- Attach the shared resource rows to this particular spatial event-counted witness. -/
-def accountReads (base : EnsembleWitness (withEventCounter ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
-  CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) base ctx.limits.readBytes
 
 /-- The same extended witness preserves every previously registered ledger and pays
 the selected table costs at its actual physical heights. -/
@@ -225,7 +223,7 @@ theorem compiled :
         let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
         let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
         ∃ (w : EnsembleWitness (withEventCounter ctx)) (b : Block), w.publicInput = ctx.header ∧ w.Constraints ∧
-          (accountReads w).Constraints ∧ ReadCharges ctx events w ∧
+          (accountReads w).Constraints ∧ WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w)) ∧ ReadCharges ctx events w ∧
           b.Placed w original ∧ b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
           EventLedger ctx events w ∧ (∀ k : Protocol, CheckedLedger (w.interactionsWith k.channel) (b.siteCount k)) ∧
           let src := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
@@ -242,7 +240,7 @@ theorem compiled :
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
   refine ⟨rows,route,packets,collect,?_⟩
   intro keys original
-  obtain ⟨b,cert,openingOrigin,wordHeight⟩ := generated (ctx := ctx) execution preset route collect data hint
+  obtain ⟨b,cert,openingOrigin,spanHeight,wordHeight⟩ := generated (ctx := ctx) execution preset route collect data hint
   let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
   let initial := fundedWitness (ctx := ctx) execution native route data hint packets prepared
   let ordered := OrderedGaps.withSnapshots ctx run.1 route data hint packets initial
@@ -260,7 +258,7 @@ theorem compiled :
   have checked : full.Constraints := checkCounter spatialChecks
   have cumulative : (accountReads full).Constraints := CumulativeInstallation.compile_constraints _ (dispatchSlot ctx) full _
     (ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)) checked charges.width charges.within
-  refine ⟨full,b,?_,checked,cumulative,charges,place ordered b original _ cert actual,cert,eventLedger,
+  refine ⟨full,b,?_,checked,cumulative,compiled_byte_readers execution native route data hint packets prepared b cert,charges,place ordered b original _ cert actual,cert,eventLedger,
     whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert,whole_readback ordered b cert actual,openingOrigin,?_,
     compiled_hint_read_rows (ctx := ctx) execution native route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles,?_⟩
   · have orderedHeader := OrderedGaps.withSnapshots_publicInput ctx run.1 route data hint packets initial

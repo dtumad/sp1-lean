@@ -41,6 +41,22 @@ theorem retained_arrays (ctx : InstalledAssembly.Context) {events : List Executi
   unfold withSnapshots
   rw [keep_after _ _ _ _ _ _ i later,SnapshotClients.install_other_arrays _ _ _ _ _ _ _ _ other]
 
+/-- Each regenerated snapshot bank or target checker retains its cells after counting gaps. -/
+theorem snapshot_client_cells (ctx : InstalledAssembly.Context) {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
+    {mixed : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
+    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (w : EnsembleWitness (NativeShard.assembly ctx)) (role : SnapshotClients.Role) (ram : Bool) :
+    let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
+    ((withSnapshots ctx run routed data hint packets w).tables.map Table.table)[WriteMixedFixedResources.position (role.resource ram)]? =
+      some (SnapshotClients.table ctx run routed data hint keys role ram).table := by
+  intro keys
+  have later : 6 ≤ WriteMixedFixedResources.position (role.resource ram) := by cases role <;> cases ram <;> decide
+  unfold withSnapshots
+  rw [keep_after _ _ _ _ _ _ _ later]
+  exact SnapshotClients.install_arrays ctx run routed data hint keys w role ram
+
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime))

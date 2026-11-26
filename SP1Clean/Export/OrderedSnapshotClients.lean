@@ -38,7 +38,8 @@ private theorem roleAtposition (role : Role) (ram : Bool) :
     roleAt (WriteMixedFixedResources.position (role.resource ram)) = some (role,ram) := by
   cases role <;> cases ram <;> decide
 
-private theorem positionOfRole {i : ℕ} {role : Role} {ram : Bool} (found : roleAt i = some (role,ram)) :
+/-- A successful snapshot role selection identifies its original supervisor slot. -/
+theorem positionOfRole {i : ℕ} {role : Role} {ram : Bool} (found : roleAt i = some (role,ram)) :
     WriteMixedFixedResources.position (role.resource ram) = i := by
   unfold roleAt at found
   cases h : WriteMixedFixedResources.indexAt i with

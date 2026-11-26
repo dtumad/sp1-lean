@@ -1,6 +1,6 @@
 import SP1Clean.Export.SpatialReadInstallation
 import SP1Clean.Export.NativeCumulativeShard
-import SP1Clean.Export.CumulativeSoundness
+import SP1Clean.Export.CumulativeCompilation
 
 /-! # Shared resource charges on the spatial WRITE shard
 
@@ -29,6 +29,10 @@ def withCumulativeResources : Ensemble F SP1PublicIO :=
 /-- The common registry has the 121 spatial event-counted tables and two resource tables. -/
 theorem withCumulativeResources_count : (withCumulativeResources ctx).tables.length = 123 := by
   rw [withCumulativeResources,CumulativeInstallation.table_count,withEventCounter_count]
+
+/-- Attach the shared resource rows to this particular spatial event-counted witness. -/
+def accountReads {ctx : InstalledAssembly.Context} (base : EnsembleWitness (withEventCounter ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
+  CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) base ctx.limits.readBytes
 
 /-- Both counter decorations preserve every other installed spatial component at its original index. -/
 theorem resource_component_at (i : ℕ) (inside : i < 120) (rom : i ≠ 6) (dispatcher : i ≠ 106) :

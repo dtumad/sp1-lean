@@ -60,10 +60,10 @@ private theorem decorated_verifier (k : Protocol) (env : Environment F) :
     simpa using different
   exact congrArg (List.map (AbstractInteraction.eval env)) empty
 
-private theorem public_silent (ch : RawChannel F) (env : Environment F) (inPre : ch ∈ (obs ctx).channels)
-    (empty : (obs ctx).verifierOperations.interactionValuesWith ch env = [])
+/-- The public checkers and declaration bank retain every prior verifier occurrence on channels other than the two cursor endpoints. -/
+theorem public_verifier_values (ch : RawChannel F) (env : Environment F) (inPre : ch ∈ (obs ctx).channels)
     (cursor : (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ≠ ch) (close : (WriteEffects.closeChannel (p := SP1Prime)).toRaw ≠ ch) :
-    (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith ch env = [] := by
+    (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith ch env = (obs ctx).verifierOperations.interactionValuesWith ch env := by
   let declarations := NativeShard.withDeclarations ctx
   let commit := CommitmentBoundary.checker (p := SP1Prime) ctx.commitments
   let budget := ResourceBoundary.checker (p := SP1Prime) ctx.limits ctx.source ctx.target
@@ -71,23 +71,23 @@ private theorem public_silent (ch : RawChannel F) (env : Environment F) (inPre :
   let cursors := withCursors ctx.image ctx.source ctx.target (finish ctx)
   have withCursor : ch ∈ cursors.channels := inPre
   have reg : ch ∈ declarations.channels := List.mem_append_left _ withCursor
-  change (budget.install (commit.install declarations)).verifierOperations.interactionValuesWith _ env = []
+  change (budget.install (commit.install declarations)).verifierOperations.interactionValuesWith _ env = _
   rw [budget.install_verifier_interactions_of_mem _ _ _ (List.mem_append_left _ reg),commit.install_verifier_interactions_of_mem _ _ _ reg]
-  change (host.install cursors).verifierOperations.interactionValuesWith _ env = []
-  rw [host.install_verifier_interactions_of_mem _ _ _ withCursor,withCursors_ledger,empty,List.nil_append]
+  change (host.install cursors).verifierOperations.interactionValuesWith _ env = _
+  rw [host.install_verifier_interactions_of_mem _ _ _ withCursor,withCursors_ledger]
   simp [Channel.pushedValue,Channel.pulledValue,cursor,close]
 
 /-- None of the four private packet protocols receives any verifier interaction. -/
 theorem verifier_silent (k : Protocol) (env : Environment F) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith k.channel env = [] := by
-  apply public_silent ctx k.channel env (registered_pre ctx k) (decorated_verifier ctx k env)
+  refine (public_verifier_values ctx k.channel env (registered_pre ctx k) ?_ ?_).trans (decorated_verifier ctx k env)
   all_goals apply ne_of_apply_ne RawChannel.name; cases k <;> decide
 
 /-- Reading the 31 original publishers introduces no public boundary occurrences. -/
 theorem readback_verifier_silent (env : Environment F) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith readbackChannel.toRaw env = [] := by
-  apply public_silent ctx _ env WriteObservationAssembly.readback_registered
-  · exact WriteSourceRegistry.verifier_silent ctx.image ctx.source ctx.target (finish ctx) env
+  refine (public_verifier_values ctx _ env WriteObservationAssembly.readback_registered ?_ ?_).trans
+    (WriteSourceRegistry.verifier_silent ctx.image ctx.source ctx.target (finish ctx) env)
   all_goals apply ne_of_apply_ne RawChannel.name; decide
 
 theorem readback_registered : readbackChannel.toRaw ∈ (assembly ctx).channels := by
@@ -108,6 +108,12 @@ private theorem layout : (OrderedGaps.assembly ctx).tables = front ctx ++ suffix
 private theorem front_size : (front ctx).length = 98 := by
   rw [front,List.length_append,List.length_drop,old_size]
   rfl
+
+/-- The observer and immutable source occupy the entire suffix after the original supervisor. -/
+theorem observer_suffix_components (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
+    (w.tables.drop 98).map Table.component = WriteObservationAssembly.tables ctx.source ctx.target ++
+      [CommitmentDeclaration.source ctx.commitments] := by
+  rw [List.map_drop,w.tables_map_component,layout,← front_size ctx,List.drop_left]
 
 /-- The actual publisher prefix consists of three widened boundary sources followed
 by the remaining physical arrays of the decorated original supervisor. -/

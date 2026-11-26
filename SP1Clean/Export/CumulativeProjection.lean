@@ -18,7 +18,8 @@ theorem names_distinct : (names base).charges ≠ (names base).totals :=
   (Names.fresh_names _).2.2.symm
 
 omit [Fact (2^17 < p)] in
-private theorem old_distinct (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
+/-- Neither accounting channel aliases a channel already installed on the input verifier. -/
+theorem old_distinct (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
     ch ≠ (chargeChannel (names base)).toRaw ∧ ch ≠ (stateChannel (names base)).toRaw := by
   obtain ⟨freshCharge,freshState,_⟩ := Names.fresh_names (base.channels.map (·.name) ++ base.tables.map (·.circuit.name))
   have present := List.mem_append_left (base.tables.map (·.circuit.name)) (List.mem_map_of_mem (f := RawChannel.name) old)
