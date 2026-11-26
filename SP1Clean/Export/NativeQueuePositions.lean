@@ -19,14 +19,14 @@ def QueueAt (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch F))
     | .inr header => ∃ d ∈ ds, DispatchAt c i d ∧ header.ticket = d.ticket d.flags
 
 private theorem hint_at (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch F))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (q : HostQueueOrder.Row (p := SP1Prime)) (mq : q ∈ hintHandlerRows (observed w)) : ∃ i, QueueAt c ds i (.inl q) := by
   let host := nativeHost w
   let call := HostQueueCPUOrder.call q
   have handler : call ∈ HostLocalHandoff.calls host :=
     (HostQueueCallProjection.calls_split (includeVerify := true) host).mem_iff.mpr
       (List.mem_append_left _ (List.mem_map_of_mem (f := HostQueueCPUOrder.call) mq))
-  have cpu := (native_cpu_calls w checked fit raw.effects).mem_iff.mpr (List.mem_append_left _ handler)
+  have cpu := (native_cpu_calls w checked fit raw).mem_iff.mpr (List.mem_append_left _ handler)
   obtain ⟨env, active, same⟩ := List.mem_map.mp cpu
   let input := HostCallLedger.input env
   have live : ExecutionRow.syscall input ∈ LocalCore.executionRows (cpuCore w) := by
@@ -45,11 +45,11 @@ private theorem hint_at (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispa
   exact ⟨i,time.symm.trans (stamp.trans (HostQueueCPUOrder.call_time q)),input,eq,mq,same⟩
 
 private theorem open_at (c : GroundingCarrier (cpuBoundary w)) {store : Store} {ds : List (Dispatch F)}
-    (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {o : Open F} (mo : o ∈ (allocationInputs (observed w)).1) : ∃ i, QueueAt c ds i (.inr o) := by
-  have tickets := (native_allocation_tickets w checked fit raw.effects).1
+  have tickets := (native_allocation_tickets w checked fit raw).1
   obtain ⟨d,md,ticket⟩ := List.mem_map.mp (tickets.mem_iff.mpr (List.mem_map_of_mem (f := Open.ticket) mo))
-  have seen := tape.exhaustive.mem_iff.mpr (allocating_dispatch_active w checked fit raw.effects d md)
+  have seen := tape.exhaustive.mem_iff.mpr (allocating_dispatch_active w checked fit raw d md)
   obtain ⟨k,hk,same⟩ := List.mem_iff_getElem.mp seen
   obtain ⟨position,_,attached⟩ := tape.cpu_positions c
   let i : Fin ds.length := ⟨k,hk⟩
@@ -62,12 +62,12 @@ private theorem open_at (c : GroundingCarrier (cpuBoundary w)) {store : Store} {
 boundaries are retained, including the empty walk, and each actual handler or allocation
 belongs to exactly one CPU position. -/
 theorem ObservedWriteTape.queue_positions {store : Store} {ds : List (Dispatch F)} (tape : ObservedWriteTape w store ds)
-    (c : GroundingCarrier (cpuBoundary w)) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (c : GroundingCarrier (cpuBoundary w)) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃ (ops : List QueueOperation) (position : Fin ops.length → Fin c.ordered.length),
       ops.Perm (queueOperations (observed w)) ∧
       Walk.IsWalk queueEdge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) (finalQueue (observed w)) ops ∧
       StrictMono position ∧ ∀ k, QueueAt c ds (position k) ops[k.val] ∧ ∀ j, QueueAt c ds j ops[k.val] → j = position k := by
-  obtain ⟨ops, allOps, walk, times⟩ := native_ordered_queue w checked fit raw.effects
+  obtain ⟨ops, allOps, walk, times⟩ := native_ordered_queue w checked fit raw
   have each (op) (m : op ∈ ops) : ∃ i, QueueAt c ds i op := by
     rcases List.mem_append.mp (allOps.mem_iff.mp m) with handler | header
     · obtain ⟨q,live,rfl⟩ := List.mem_map.mp handler

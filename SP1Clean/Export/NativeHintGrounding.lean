@@ -12,7 +12,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 /-- The original HINT_READ and both HINT_LEN selectors discharge the complete timed
 step and RAM frame at their real CPU position when their head denotes the incoming queue. -/
 theorem native_hint_engineFacts (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {store : Store} (stored : PersistentQueue w store) (i : Fin c.ordered.length) {row : SyscallInstrsChip.Inputs F}
     (atRow : c.ordered[i.val] = .syscall row) (q : HostQueueOrder.Row (p := SP1Prime)) (matched : QueueMatches w row q)
     (head : ∀ current, c.pairedTrajectory valid i.val = some current →
@@ -69,7 +69,7 @@ theorem native_hint_engineFacts (valid : image.Valid) (c : GroundingCarrier (cpu
 head at matched hint positions. All eight handlers execute internally from that agreement. -/
 theorem SailWrites.ground_of_queue_heads {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store} (stored : PersistentQueue w store)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
     (heads : ∀ (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs F), c.ordered[i.val] = .syscall row →
       ∀ q, QueueMatches w row q → PrefixSteps c valid i.val → ∀ current, c.pairedTrajectory valid i.val = some current →
         Represents store (Address.toNat (HostQueueOrder.edge q).1.head) current.host.io.hints) :

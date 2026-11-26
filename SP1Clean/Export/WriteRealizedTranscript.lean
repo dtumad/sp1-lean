@@ -107,7 +107,7 @@ theorem native_realized_write_tape (w : EnsembleWitness (native image source tar
       paths.output? image source .stdout rows = some streams.stdout ∧ paths.output? image source .stderr rows = some streams.stderr ∧
         paths.output? image source .publicValues rows = some streams.publicOutput := by
   obtain ⟨store,⟨stored,rows,tape⟩,unique⟩ := native_observed_write_tape w ok fit raw.effects
-  obtain ⟨paths,replay⟩ := (native_replay_inputs w ok fit raw).realized_memory
+  obtain ⟨paths,replay⟩ := (native_replay_inputs w ok fit raw.effects).realized_memory
   have realized := tape.realized (native_dispatch_read_coverage w ok fit raw.effects) (replay.receipts ok fit raw)
   refine ⟨store,⟨stored,rows,paths,tape,replay,realized⟩,?_⟩
   rintro other ⟨persisted,tape,_,seen,_⟩

@@ -49,8 +49,8 @@ def ReplayFunding (w : EnsembleWitness (assembly image source target final)) : P
   ∀ ch ∈ replayChannels w, ch ∈ (assembly image source target final).channels → w.BalancedChannel ch
 
 theorem ReplayFunding.of_open {w : EnsembleWitness (assembly image source target final)} (fit : w.InteractionsFit .logUp)
-    (raw : DeclarationsOpen w) : ReplayFunding w :=
-  fun ch used registered => raw.channel fit ch registered (replayChannels_internal w used).1
+    (raw : ExternalSourcesOpen w) : ReplayFunding w :=
+  fun ch used registered => raw.channel fit ch registered (replayChannels_internal w used).1 (replayChannels_internal w used).2
 
 private theorem funded_observed {w : EnsembleWitness (assembly image source target final)} (paid : ReplayFunding w)
     (ch : RawChannel F) (used : ch ∈ replayChannels w) (registered : ch ∈ registry (observed w))
@@ -92,14 +92,18 @@ private theorem supervisor_ledger_of_silence (w : EnsembleWitness (assembly imag
 /-- Raw native balance restricts exactly to the registered original supervisor channels
 whose ledgers contain no newly installed source or verifier occurrences. -/
 theorem supervisor_balance_of_silence (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (ch : RawChannel F)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (ch : RawChannel F)
     (reg : ch ∈ registry (supervisor (observed w))) (original : ch ≠ WriteProbe.readbackChannel.toRaw)
     (verifier : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.closeChannel (p := SP1Prime)).name])
     (quiet : ch.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name))
     (internal : ch ≠ CommitmentDeclaration.channel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl) :
     (supervisor (observed w)).BalancedChannel ch := by
   rw [EnsembleWitness.BalancedChannel,supervisor_ledger_of_silence w ch reg original verifier quiet]
-  exact raw.channel fit ch (List.mem_append_left _ (List.mem_append_right _ (List.mem_cons_of_mem _ reg))) internal
+  have prior : ch ∈ (withSources image source target final).channels := List.mem_cons_of_mem _ reg
+  have version : ch ≠ WriteProbe.versionChannel.toRaw := by
+    rintro rfl
+    exact protocol_fresh image source target final _ List.mem_cons_self prior
+  exact raw.channel fit ch (List.mem_append_left _ (List.mem_append_right _ prior)) internal version
 
 private theorem funded_supervisor {w : EnsembleWitness (assembly image source target final)} (paid : ReplayFunding w)
     (ch : RawChannel F) (used : ch ∈ replayChannels w) (reg : ch ∈ registry (supervisor (observed w)))
@@ -208,7 +212,7 @@ theorem native_replay_inputs_of_channels (w : EnsembleWitness (assembly image so
 
 /-- The native installation discharges every grounding input directly from physical acceptance. -/
 theorem native_replay_inputs (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) : ReplayInputs w :=
+    (fit : w.InteractionsFit .logUp) (paid : ExternalSourcesOpen w) : ReplayInputs w :=
   native_replay_inputs_of_channels w ok (.of_open fit paid)
 
 /-- The complete original CPU and HINT read inventories of this physical witness, including

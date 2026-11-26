@@ -68,6 +68,7 @@ import SP1Clean.Export.SpatialGapSources
 import SP1Clean.Export.SpatialReplayInputs
 import SP1Clean.Export.SpatialWriteTape
 import SP1Clean.Export.SpatialWriteExecution
+import SP1Clean.Export.SpatialExecutionEndpoint
 import SP1Clean.Export.SpatialGapExclusion
 import SP1Clean.Export.SpatialChannelCount
 import SP1Clean.Export.SpatialRetainedObserverRows

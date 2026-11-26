@@ -28,7 +28,7 @@ private theorem original_call {row : SyscallInstrsChip.Inputs F}
   exact List.mem_map_of_mem (f := HostCallLedger.call) present
 
 /-- A non-WRITE native call matches an active hint or has a fully executable control receiver. -/
-theorem native_control_or_queue (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem native_control_or_queue (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {row : SyscallInstrsChip.Inputs F} (member : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w))
     (nonwrite : (HostCallChip.message row).code.toBitVec64 ≠ SyscallKind.write.code) :
     (∃ q, QueueMatches w row q) ∨
@@ -40,18 +40,18 @@ theorem native_control_or_queue (checked : w.Constraints) (fit : w.InteractionsF
         ∃ execution, current.host.run (FormalModel.Shard.policy SP1Prime image) (.ofSail current.sail) = some execution ∧
           execution.result = Word.toBitVec64 (HostCallChip.message row).result ∧ execution.effect.write = none) := by
   have h := native_replay_inputs w checked fit raw
-  have prior := native_nonwrite_call w checked fit raw.effects (original_call (w := w) member) nonwrite
+  have prior := native_nonwrite_call w checked fit raw (original_call (w := w) member) nonwrite
   have constraints := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _
     (HostObserved.baseWitness_constraints _ h.checked))
   rcases HostQueueCallProjection.calls_run_or_queue_of_guarantees (includeVerify := true) (nativeHost w) constraints
-    (native_host_bytes w checked fit raw.effects) _ prior with queue | control
+    (native_host_bytes w checked fit raw) _ prior with queue | control
   · exact Or.inl queue
   · exact Or.inr ⟨control.1, fun current running x5 x10 x11 => control.2 current.host running _ rfl _ ⟨x5,x10,x11⟩⟩
 
 /-- Every non-WRITE ECALL either matches a concrete hint row or is grounded completely
 by its control receiver. Its return and actual paired successor come from host execution. -/
 theorem native_control_grounding (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (i : Fin c.ordered.length) {row : SyscallInstrsChip.Inputs F} (atRow : c.ordered[i.val] = .syscall row)
     (nonwrite : (HostCallChip.message row).code.toBitVec64 ≠ SyscallKind.write.code) :
     (∃ q, QueueMatches w row q) ∨
@@ -91,7 +91,7 @@ theorem native_control_grounding (valid : image.Valid) (c : GroundingCarrier (cp
 HINT_READ rows on the chronological CPU tape, including the empty-queue length case. -/
 theorem SailWrites.ground_of_hint_rows {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (hints : ∀ (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs F), c.ordered[i.val] = .syscall row →
       ∀ q, QueueMatches w row q → PrefixSteps c valid i.val →
       let facts := eventFacts (cpuBoundary w).data (cpuWords w) (.syscall row)

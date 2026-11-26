@@ -14,8 +14,9 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 current head at every physical HINT and its outgoing list when the whole segment is reached. -/
 theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store}
-    (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds) (replay : RealizedMemoryReplay w paths)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store}
+    (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds)
+    (readInputs : ∀ d ∈ ds, RealizedWriteInput paths image source target store d)
     (limit : ℕ) (within : limit ≤ c.ordered.length) (previous : PrefixSteps c valid limit) :
     (∀ (i : Fin c.ordered.length), i.val ≤ limit → ∀ (row : SyscallInstrsChip.Inputs F), c.ordered[i.val] = .syscall row →
       ∀ q, QueueMatches w row q → QueueStateAt store c valid i.val (HostQueueOrder.edge q).1) ∧
@@ -37,7 +38,7 @@ theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cp
     change some source.realize = some current at atZero
     obtain rfl := Option.some.inj atZero
     exact (SP1Clean.HostHintQueueBoundary.initial_binds (p := SP1Prime) source.host.io.hints
-      (native_initial_frontier w fit raw.effects).1).2.2.2.extend stored.extension
+      (native_initial_frontier w fit raw).1).2.2.2.extend stored.extension
   have step (op) (m : op ∈ ops) (early : stamp op < limit) (prior : QueueStateAt store c valid (stamp op) (queueEdge op).1) :
       QueueStateAt store c valid (stamp op+1) (queueEdge op).2 := by
     obtain ⟨n,hn,eq⟩ := List.mem_iff_getElem.mp m
@@ -56,7 +57,7 @@ theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cp
       obtain ⟨d,md,atCpu,ticket⟩ := where_.2
       have belongs := List.mem_append.mp (allOps.mem_iff.mp m)
       have live : o ∈ (allocationInputs (observed w)).1 := by simpa using belongs
-      exact writes.allocate checked fit raw stored tape replay previous (pos k) early live md atCpu ticket prior
+      exact writes.allocate checked fit raw stored tape readInputs previous (pos k) early live md atCpu ticket prior
   have stay (n : Nat) (early : n < limit) (missing : ∀ op ∈ ops, stamp op ≠ n) :=
     writes.queue_gap checked fit raw tape previous ⟨n,lt_of_lt_of_le early within⟩ early (by
       intro op m same
@@ -85,8 +86,9 @@ paired Sail/host replay. The same final State/Memory frontier and the full outgo
 queue are derived from raw native acceptance, including on empty local segments. -/
 theorem SailWrites.grounded {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store}
-    (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds) (replay : RealizedMemoryReplay w paths) :
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store}
+    (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds)
+    (readInputs : ∀ d ∈ ds, RealizedWriteInput paths image source target store d) :
     PrefixSteps c valid c.ordered.length ∧
     LocalStateTruth (image.toGuestProgram valid) (c.trajectory valid) c.timeline (finalBoundaryStateMessage (cpuBoundary w).publicInput) ∧
     (∀ loc msg, LocalCore.memoryFinalFrontier (cpuCore w) loc = some msg →
@@ -94,10 +96,10 @@ theorem SailWrites.grounded {valid : image.Valid} {c : GroundingCarrier (cpuBoun
     (∀ final, c.pairedTrajectory valid c.ordered.length = some final → final.host.io.hints = target.host.io.hints) := by
   obtain ⟨allDone,state,frontier⟩ := writes.ground_of_queue_heads checked fit raw stored (by
     intro i row atRow q matched earlier
-    exact (writes.queue_at_cuts checked fit raw stored tape replay i.val i.isLt.le earlier).1 i le_rfl row atRow q matched)
+    exact (writes.queue_at_cuts checked fit raw stored tape readInputs i.val i.isLt.le earlier).1 i le_rfl row atRow q matched)
   refine ⟨allDone,state,frontier,?_⟩
   intro last reached
-  have atEnd := (writes.queue_at_cuts checked fit raw stored tape replay _ le_rfl allDone).2 rfl last reached
+  have atEnd := (writes.queue_at_cuts checked fit raw stored tape readInputs _ le_rfl allDone).2 rfl last reached
   exact atEnd.unique stored.outgoing
 
 end SP1Clean.Export.WriteObservationAssembly

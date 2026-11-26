@@ -77,7 +77,7 @@ theorem commitments_match (w : EnsembleWitness (withDeclarations ctx)) (ok : w.C
     (raw : w.Balanced .logUp) {c : GroundingCarrier (cpuBoundary (projectObserver w))} {store : Semantics.HintQueue.Store}
     (stored : PersistentQueue (projectObserver w) store) : ctx.commitments.Matches c.events := by
   have localOK := (declarationLayout ctx).constraints w WriteObservationAssembly.preprocessing_lookupFree ok
-  have reads := native_commitment_reads (c := c) localOK (projectObserver_fit w fit) (projectObserver_open w raw) stored
+  have reads := native_commitment_reads (c := c) localOK (projectObserver_fit w fit) (projectObserver_open w raw).effects stored
   exact reads.agrees ctx.commitments (declared_member w ok fit raw)
 
 end SP1Clean.Export.NativeShard

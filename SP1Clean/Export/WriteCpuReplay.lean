@@ -28,7 +28,7 @@ theorem native_write_cpu_replay (w : EnsembleWitness (native image source target
       paths.output? image source .stdout ds = some streams.stdout ∧ paths.output? image source .stderr ds = some streams.stderr ∧
         paths.output? image source .publicValues ds = some streams.publicOutput := by
   obtain ⟨store,⟨stored,ds,paths,tape,replay,observations,streams⟩,_⟩ := native_realized_write_tape w checked fit raw
-  have h := native_replay_inputs w checked fit raw
+  have h := native_replay_inputs w checked fit raw.effects
   have valid := (LocalCore.public_contract_of_byte (cpuCore w) h.cpu.sourceChecks h.cpu.verifierByte).2.1.1.1
   obtain ⟨c⟩ := h.grounding_carrier
   obtain ⟨position,increasing,order⟩ := tape.cpu_positions c

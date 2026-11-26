@@ -12,13 +12,13 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 
 /-- Actual HINT handler pulls authenticate the node and the terminal word of the
 current node in the unique persistent store, for either original HINT opcode. -/
-theorem native_hint_records (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem native_hint_records (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {store : Store} (stored : PersistentQueue w store) {q : HostQueueOrder.Row (p := SP1Prime)}
     (live : q ∈ HostQueueOrder.activeRows (queueTables (nativeHost w))) : HostQueueHistory.Records store q := by
-  obtain ⟨ns,ws⟩ := native_host_reads checked fit raw.effects stored
+  obtain ⟨ns,ws⟩ := native_host_reads checked fit raw stored
   exact HostQueueHistory.records_of_pulls (nativeHost w) store (fun n m => (ns n m).2) (fun r m => (ws r m).2) q live
 
-private theorem handler_unique (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+private theorem handler_unique (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ((HostHintReadCoverage.activeEnvs (handlerTable (nativeHost w)) (handlerTable (nativeHost w)).data).map
       HostHintReadPartition.callClock).Nodup := by
   let host := nativeHost w
@@ -26,7 +26,7 @@ private theorem handler_unique (checked : w.Constraints) (fit : w.InteractionsFi
   have valid := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _
     (HostObserved.baseWitness_constraints _ h.checked))
   have unique := HostLocalCore.hostCalls_clocks_nodup_of_orderingChannels host valid h.cpu
-  have full := ((native_cpu_calls w checked fit raw.effects).map HostCallLedger.clock).nodup_iff.mp unique
+  have full := ((native_cpu_calls w checked fit raw).map HostCallLedger.clock).nodup_iff.mp unique
   rw [List.map_append] at full
   have original := (List.nodup_append.mp full).1
   apply HostHintReadHandoff.callClock_nodup_of_receiver
@@ -35,7 +35,7 @@ private theorem handler_unique (checked : w.Constraints) (fit : w.InteractionsFi
 /-- Checked shared word tables give the whole concrete HINT_READ and every padded RAM
 transfer from a represented head. Immutable words, unique handler clocks and all writable
 bytes follow from the complete verifier, including when the head was first allocated by WRITE. -/
-theorem native_hint_read_run (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem native_hint_read_run (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {store : Store} (stored : PersistentQueue w store) {row : SyscallInstrsChip.Inputs F} {env : Environment F}
     (matched : QueueMatches w row (none,env)) {c : GroundingCarrier (cpuBoundary w)} {valid : image.Valid}
     {i : Fin c.ordered.length} {current : ExecutionState} (cut : SyscallReplay valid c i row current)
@@ -55,14 +55,14 @@ theorem native_hint_read_run (checked : w.Constraints) (fit : w.InteractionsFit 
   have shared : (handlerTable host).data = host.data := host.same_data _ (handlerTable_mem host)
   have selected := (handler_mem_queue host env).mp matched.1
   rw [← shared] at selected
-  have specs := native_host_queue_specs checked fit raw.effects stored
+  have specs := native_host_queue_specs checked fit raw stored
   have cursor : host.BalancedChannel HintReadWordChip.stateChannel.toRaw := by
     change BalancedInteractions ((hostWitness (supervisor (observed w))).interactionsWith _)
     exact Eq.mpr (congrArg BalancedInteractions (host_protocol_ledger (supervisor (observed w)) _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))) h.cursor
-  have pulls := (native_host_reads checked fit raw.effects stored).2
+  have pulls := (native_host_reads checked fit raw stored).2
   have wordGuarantees := host.channelGuarantees_of_authenticated_pulls wordChannel (fun r m => (pulls r m).1)
   have steps := word_steps_of_guarantees host validHost
-    (fun t m => native_host_bytes w checked fit raw.effects t (wordTables_mem host t m))
+    (fun t m => native_host_bytes w checked fit raw t (wordTables_mem host t m))
     (fun t m => wordGuarantees.2 t (wordTables_mem host t m))
   have bound (r : HintReadCoverage.Row (p := SP1Prime)) (mr : r ∈ cpuWords w) :
       2^16 ≤ Address.toNat (HintReadCoverage.rowInput r).address := by
@@ -92,7 +92,7 @@ theorem native_hint_read_run (checked : w.Constraints) (fit : w.InteractionsFit 
 
 /-- The two real HINT_LEN selectors read the length of the current persistent queue's
 head on the actual incoming host, including the empty sentinel and a zero-length node. -/
-theorem native_hint_length_run (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem native_hint_length_run (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {store : Store} (stored : PersistentQueue w store) {row : SyscallInstrsChip.Inputs F} {empty : Bool} {env : Environment F}
     (matched : QueueMatches w row (some empty,env)) {c : GroundingCarrier (cpuBoundary w)} {valid : image.Valid}
     {i : Fin c.ordered.length} {current : ExecutionState} (cut : SyscallReplay valid c i row current)
@@ -100,7 +100,7 @@ theorem native_hint_length_run (checked : w.Constraints) (fit : w.InteractionsFi
     let input := valueFromOffset HostHintLengthChip.Inputs 0 env
     current.host.run (FormalModel.Shard.policy SP1Prime image) (.ofSail current.sail) = some (HostHintLengthChip.execution input current.host) := by
   have physical := HostQueueOrder.rows_spec _ (queueTables_aligned (nativeHost w))
-    (native_host_queue_specs checked fit raw.effects stored) _ matched.1
+    (native_host_queue_specs checked fit raw stored) _ matched.1
   have spec := HostQueueOrder.length_active_spec empty env physical (TransitionView.mem_readIndexedActiveRows.mp matched.1).2
   have same : HostCallChip.message row = (valueFromOffset HostHintLengthChip.Inputs 0 env).call := matched.2
   have regs := cut.registers

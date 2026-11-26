@@ -83,7 +83,7 @@ private theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w
     (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl))
   simp only [ExecutionCarrier.events,List.length_map]
   rw [c.exhaustive.length_eq]
-  exact LocalCore.events_le_program_weight (cpuCore w) (native_replay_inputs w ok fit raw).coreChecked
+  exact LocalCore.events_le_program_weight (cpuCore w) (native_replay_inputs w ok fit raw.effects).coreChecked
     (ledger ▸ bounded) (ledger ▸ full)
 
 /-- The exact WRITE dispatcher sum projected from this particular 119-table witness. -/

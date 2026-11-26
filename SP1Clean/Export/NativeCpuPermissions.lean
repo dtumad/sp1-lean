@@ -10,7 +10,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
   HostLocalCore.tables LocalCore.tables
 
 /-- The full native assembly balances both original physical permission channels. -/
-theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (ch : RawChannel F) (which : ch = WritePermissionProvider.channel.toRaw ∨ ch = image.writePermissionTable.channel.toRaw) :
     (nativeHost w).BalancedChannel ch := by
   let old := supervisor (observed w)
@@ -30,7 +30,7 @@ theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : Declar
 
 /-- The native permission and fixed-membership tokens fund the physical store guard on
 each active instruction. Its write set belongs to the committed image's writable intervals. -/
-theorem native_instruction_authorization (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem native_instruction_authorization (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {row : DecodedInstructionRow SP1Prime} (live : ExecutionRow.instruction row ∈ LocalCore.executionRows (cpuCore w)) :
     Target.RowWriteAuthorized image (row.toChipRow (cpuBoundary w).data).view := by
   let host := nativeHost w

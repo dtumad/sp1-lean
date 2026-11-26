@@ -56,7 +56,7 @@ private theorem observer_header (w : EnsembleWitness (observer ctx)) : (cpuBound
 
 private theorem canonical {w : EnsembleWitness (observer ctx)} {v : ctx.image.Valid} {c : GroundingCarrier (cpuBoundary w)} {paths : MemoryPaths}
     (run : NativeRealizedExecution w v c paths ctx.target.realize) (checked : w.Constraints) (fit : w.InteractionsFit .logUp)
-    (raw : DeclarationsOpen w) (head : w.publicInput = header) (declared : CommitmentBoundary.Spec ctx.commitments header) :
+    (raw : ExternalSourcesOpen w) (head : w.publicInput = header) (declared : CommitmentBoundary.Spec ctx.commitments header) :
     ExecutionSourceValid ctx.image ctx.source ∧ header = ctx.header := by
   have inputs := native_replay_inputs w checked fit raw
   have source := LocalCore.public_contract_of_byte (cpuCore w) inputs.cpu.sourceChecks inputs.cpu.verifierByte
@@ -85,10 +85,10 @@ theorem soundness_of_declarations (w : EnsembleWitness (withDeclarations ctx))
   let obs := projectObserver w
   obtain ⟨store,⟨stored,v,c,_,history,_,run,tape,replay,writes,_⟩,_⟩ := native_execution_endpoint_of_open obs checked fit raw
   have head := (projectObserver_header w).trans same
-  obtain ⟨source,canonicalHeader⟩ := canonical run checked fit raw head declared
-  have enc := run.encoding checked fit raw
+  obtain ⟨source,canonicalHeader⟩ := canonical run checked fit raw.effects head declared
+  have enc := run.encoding checked fit raw.effects
   have path := run.path
-  have reads := run.readBytes writes tape replay checked fit raw
+  have reads := run.readBytes writes tape replay checked fit raw.effects (replay.receipts checked fit raw)
   rw [← ctx.image.program_eq v] at enc path reads
   have spent := resources.path_work path (by rw [← (observer_header obs).trans head]; exact run.clock)
   have agrees := commitments_match (c := c) w ok fullFit fullRaw stored

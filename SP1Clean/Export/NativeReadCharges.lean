@@ -50,7 +50,8 @@ theorem NativeRealizedExecution.readBytes {valid : image.Valid} {c : GroundingCa
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
     (tape : ObservedWriteTape w store ds) (replay : RealizedMemoryReplay w paths)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
+    (authentic : ReceiptsAuthentic w paths) :
     executionResources (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram valid) source.realize c.events .readBytes =
       physicalReadBytes w := by
   let stamp (d : Dispatch F) := c.timeline.stepOf (Address.toNat d.request.header.clock)
@@ -82,12 +83,12 @@ theorem NativeRealizedExecution.readBytes {valid : image.Valid} {c : GroundingCa
     have pre : PrefixSteps c valid i.val := fun j early => execution.grounded j (early.trans i.isLt)
     have physical := tape.exhaustive.mem_iff.mp (List.getElem_mem k.isLt)
     obtain ⟨state,bytes,before,_,x12,_⟩ := replay.sail_write_buffer (native_replay_inputs w checked fit raw)
-      (native_dispatch_read_coverage w checked fit raw.effects) (replay.receipts checked fit raw) c valid physical (writes.atCall k) pre
+      (native_dispatch_read_coverage w checked fit raw) authentic c valid physical (writes.atCall k) pre
     obtain rfl := Option.some.inj (before.symm.trans atCut)
     obtain ⟨_,row,ordered,code,_⟩ := writes.atCall k
     change c.ordered[i.val] = _ at ordered
     rw [ordered] at step ⊢
-    obtain ⟨_,span,hs,header⟩ := (native_dispatch_headers w checked fit raw.effects).2 _ physical
+    obtain ⟨_,span,hs,header⟩ := (native_dispatch_headers w checked fit raw).2 _ physical
     have length := hs.2.1
     rw [header] at length
     refine (write_charge step ?_ x12).trans (Word.toBitVec64_toNat length)
