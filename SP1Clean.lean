@@ -55,8 +55,10 @@ import SP1Clean.Export.OrderedSnapshotSources
 import SP1Clean.Export.SpatialReadRegistry
 import SP1Clean.Export.SpatialReadInstallation
 import SP1Clean.Export.SpatialBoundaryByteReaders
+import SP1Clean.Export.SpatialBumpObservationCapacity
 import SP1Clean.Export.SpatialByteCapacity
 import SP1Clean.Export.SpatialByteFunding
+import SP1Clean.Export.SpatialWholeByteCapacity
 import SP1Clean.Export.SpatialByteReaders
 import SP1Clean.Export.SpatialCompilerHeights
 import SP1Clean.Export.SpatialCumulativeResources
@@ -64,10 +66,14 @@ import SP1Clean.Export.SpatialReadProjection
 import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialInstructionCapacity
+import SP1Clean.Export.SpatialObserverByteCapacity
 import SP1Clean.Export.SpatialObserverByteReaders
 import SP1Clean.Export.SpatialObserverByteRegistry
 import SP1Clean.Export.SpatialOriginalByteReaders
 import SP1Clean.Export.SpatialOriginalSlots
+import SP1Clean.Export.SpatialOriginalBytePartition
+import SP1Clean.Export.SpatialResidualByteCost
+import SP1Clean.Export.SpatialResidualByteCapacity
 import SP1Clean.Export.SpatialReadCharges
 import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadBlock
@@ -267,6 +273,7 @@ import SP1Clean.Export.WriteOriginalByteDirections
 import SP1Clean.Export.WriteGeneratedByteClients
 import SP1Clean.Export.WriteFundedByteProviders
 import SP1Clean.Export.WriteSparseByteCapacity
+import SP1Clean.Export.OriginalResidualByteWidths
 import SP1Clean.Export.WriteMixedHostData
 import SP1Clean.Export.WriteMixedBankBalances
 import SP1Clean.Export.WriteMixedSourceRecords
@@ -299,6 +306,7 @@ import SP1Clean.Proofs.Completeness.QuietWordPartition
 import SP1Clean.Proofs.Completeness.QuietWordIntervals
 import SP1Clean.Proofs.Completeness.WordIntervalReads
 import SP1Clean.Proofs.Completeness.MixedProgramFetches
+import SP1Clean.Proofs.Completeness.MixedSyscallFetches
 import SP1Clean.Proofs.Completeness.PermissionTables
 import SP1Clean.Proofs.Completeness.MixedPermissionDemand
 import SP1Clean.Proofs.Completeness.WriteMetadataTable
@@ -500,6 +508,7 @@ import SP1Clean.Proofs.Completeness.MixedSyscallRows
 import SP1Clean.Proofs.Completeness.MixedSyscallTable
 import SP1Clean.Proofs.Completeness.ReleaseInstructionRows
 import SP1Clean.Proofs.Completeness.InstalledInstructionTables
+import SP1Clean.Proofs.Completeness.InstalledProgramFetches
 import SP1Clean.Proofs.Completeness.MixedInstructionTables
 import SP1Clean.Proofs.Completeness.OrdinaryBucketCapacity
 import SP1Clean.Proofs.Completeness.MixedInstructionBuckets

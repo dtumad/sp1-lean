@@ -1,3 +1,5 @@
+import SP1Clean.Export.SpatialResidualByteCapacity
+import SP1Clean.Export.SpatialObserverByteCapacity
 import SP1Clean.Export.SpatialByteReaders
 import SP1Clean.Export.CumulativeCompilation
 import SP1Clean.Export.SpatialCompilerHeights
@@ -223,7 +225,9 @@ theorem compiled :
         let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
         let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
         ∃ (w : EnsembleWitness (withEventCounter ctx)) (b : Block), w.publicInput = ctx.header ∧ w.Constraints ∧
-          (accountReads w).Constraints ∧ WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w)) ∧ ReadCharges ctx events w ∧
+          (accountReads w).Constraints ∧ WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w)) ∧
+          observerAndVerifierByteSites (accountReads w) ≤ 403570700 ∧
+          originalResidualByteSites ctx (accountReads w) ≤ 71938999 ∧ ReadCharges ctx events w ∧
           b.Placed w original ∧ b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
           EventLedger ctx events w ∧ (∀ k : Protocol, CheckedLedger (w.interactionsWith k.channel) (b.siteCount k)) ∧
           let src := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
@@ -258,7 +262,11 @@ theorem compiled :
   have checked : full.Constraints := checkCounter spatialChecks
   have cumulative : (accountReads full).Constraints := CumulativeInstallation.compile_constraints _ (dispatchSlot ctx) full _
     (ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)) checked charges.width charges.within
-  refine ⟨full,b,?_,checked,cumulative,compiled_byte_readers execution native route data hint packets prepared b cert,charges,place ordered b original _ cert actual,cert,eventLedger,
+  have observerCost := (compiled_observer_byte_reservation (ctx := ctx) execution preset route data hint packets
+    collect emitted b cert front registered cap alloc _ realized _ _ rfl rfl spanHeight wordHeight prepared).2
+  have residualCost := compiled_residual_byte_sites (ctx := ctx) execution preset route data hint packets prepared
+    b.previous b.added cert.previous_roles cert.added_roles
+  refine ⟨full,b,?_,checked,cumulative,compiled_byte_readers execution native route data hint packets prepared b cert,observerCost,residualCost,charges,place ordered b original _ cert actual,cert,eventLedger,
     whole_packet_ledgers ordered b cert,whole_word_ledger ordered b cert,whole_readback ordered b cert actual,openingOrigin,?_,
     compiled_hint_read_rows (ctx := ctx) execution native route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles,?_⟩
   · have orderedHeader := OrderedGaps.withSnapshots_publicInput ctx run.1 route data hint packets initial

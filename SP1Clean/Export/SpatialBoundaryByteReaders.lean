@@ -1,5 +1,6 @@
 import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.WriteOriginalByteDirections
+import SP1Clean.Export.WriteSparseByteCapacity
 
 /-! # Physical Byte requests of the spatial ordered Memory boundary
 
@@ -71,6 +72,27 @@ private theorem Role.registered (role : Role) (ctx : InstalledAssembly.Context) 
   cases role with
   | incoming id => cases id <;> rfl
   | terminal => rfl
+
+private theorem Role.byte_width (role : Role) (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
+    (originalTable ctx w role.index).component.channelWidth byte =
+      (role.original ctx.source.sail.memorySnapshot).rowOperations.interactions.countP WriteSparseByteCapacity.onByte := by
+  have located := role.registered ctx
+  have found : w.tables[role.index.val]? = some (originalTable ctx w role.index) :=
+    List.getElem?_eq_getElem (by rw [← w.same_length,withCumulativeResources_count]; have := role.small; omega)
+  rw [← w.tables_map_component,List.getElem?_map,found,Option.map_some] at located
+  rw [Option.some.inj located]
+  refine Eq.trans ?_ (WriteSparseByteCapacity.named_width _ (List.mem_of_getElem? (role.original_at ctx)))
+  cases role with
+  | incoming id => exact congrArg List.length (OrderedMemoryGapProviders.interactions _ id byte (ne_of_apply_ne RawChannel.name (by decide)))
+  | terminal => rfl
+
+/-- The register source has five Byte checks per padded row; both strict-order terminals have one. -/
+theorem boundary_source_widths (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
+    (originalTable ctx w 0).component.channelWidth byte = 5 ∧
+    (originalTable ctx w 2).component.channelWidth byte = 1 ∧ (originalTable ctx w 5).component.channelWidth byte = 1 := by
+  obtain ⟨reg,_,last⟩ := WriteSparseByteCapacity.register_boundary_sites ctx.source.sail.memorySnapshot
+  exact ⟨((Role.incoming .registers).byte_width ctx w).trans reg,((Role.incoming .terminal).byte_width ctx w).trans (last SnapshotMemoryEnsemble.channelName (by decide)),
+    (Role.terminal.byte_width ctx w).trans (last OrderedFinalProvider.channelName (by decide))⟩
 
 private theorem Role.reads (role : Role) (ctx : InstalledAssembly.Context) (rows : List (Terminal F))
     (ordered : rows.Pairwise (fun a b => a.key < b.key)) (valid : ∀ r ∈ rows, r.Valid)

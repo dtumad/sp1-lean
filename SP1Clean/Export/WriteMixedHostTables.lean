@@ -87,6 +87,19 @@ noncomputable def table : Index → Table F
   | .bank d i => builtBank run d data i
   | .observation i => (ordinaryTables run data)[i.val]'i.isLt
 
+/-- The ordinary-observation consumer pads the actual ordinary subsequence at its own demand height. -/
+theorem observation_height : (table run data (.observation 0)).length = demandHeight (events.countP ExecutionEvent.isOrdinary) := by
+  obtain ⟨rows,observed,count,_⟩ := admissibleExecution_routeObservations run
+  obtain rfl := Option.some.inj ((ordinaryRows_eq run).symm.trans observed)
+  exact (show (table run data (.observation 0)).length =
+      (SP1Clean.OrdinaryObservation.paddedInputs (p := SP1Prime) source.sail (ordinaryRows run) _).length from List.length_map ..).trans
+    ((SP1Clean.OrdinaryObservation.paddedInputs_length ..).trans ((add_demandPadding _).trans (congrArg demandHeight count)))
+
+/-- Width accounting for each commit lane uses its own padded chronological inputs. -/
+theorem lane_height (d : Bool) (slot : Fin 8) :
+    (table run data (.bank d (some slot))).length = demandHeight (CommitBanks.lane slot (bankRows run d)).length :=
+  (List.length_map ..).trans (guardedRows_length ..)
+
 theorem registered (id : Index) : (table run data id).component = component id := by
   cases id with
   | bank d i => exact CommitBanks.bankTable_component ..

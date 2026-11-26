@@ -42,6 +42,17 @@ theorem funded_control_cells (k : WriteMixedControlTables.Index) :
   unfold supervisorFromReads WriteGeneratedByteClients.supervisor
   apply WriteMixedControlTables.original_arrays
 
+/-- Commitment lanes and ordinary observation retain their generated arrays through the original funding pass. -/
+theorem funded_host_cells (k : WriteMixedHostTables.Index) :
+    let run := release (ctx := ctx) execution bounds
+    let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
+    (initial.tables.map Table.table)[WriteMixedHostTables.position k]? = some (WriteMixedHostTables.table run.1 data k).table := by
+  intro run initial
+  unfold initial fundedWitness
+  apply assembled_original_cells
+  unfold supervisorFromReads WriteGeneratedByteClients.supervisor
+  apply WriteMixedHostTables.original_arrays
+
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 

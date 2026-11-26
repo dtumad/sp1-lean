@@ -1,5 +1,5 @@
 import SP1Clean.Export.SpatialReadCompilation
-import SP1Clean.Export.MixedInstructionCapacity
+import SP1Clean.Export.SpatialOriginalBytePartition
 
 /-! # Original instruction fetchers on the spatial resource witness
 
@@ -15,10 +15,6 @@ private abbrev F := ZMod SP1Prime
 private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
-/-- The 25 ordinary CPU tables followed by ECALL at their installed positions. -/
-def instructionTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table F) :=
-  WriteMixedSourceTables.instructionFetchers (fun id => originalTable ctx w (publisherIndex id))
-
 /-- On every prior channel the 26 physical instruction tables have the literal mixed compiler ledger. -/
 theorem Block.Placed.instruction_ledger {w : EnsembleWitness (withEventCounter ctx)} {b : Block} {original : Source → Table F}
     (placed : b.Placed w original) (registered : ∀ id, (original id).component = AccessInventory.original id)
@@ -30,13 +26,6 @@ theorem Block.Placed.instruction_ledger {w : EnsembleWitness (withEventCounter c
   simp only [instructionTables,WriteMixedSourceTables.instructionFetchers,List.flatMap_append,List.flatMap_map,
     List.flatMap_cons,List.flatMap_nil,List.append_nil]
   exact congrArg₂ List.append (List.flatMap_congr fun id _ => same (.ordinary id)) (same (.host .ecall))
-
-/-- Complete Byte traffic on the 35 installed instruction, RAM and read tables. -/
-noncomputable def instructionAndReadByteSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
-  ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith byte).length)).sum +
-    ((hintReadTables w).flatMap (·.interactionsWith byte)).length +
-    ((instructionTables w).flatMap (·.interactionsWith byte)).length +
-    (((openingSlot ctx).table w).interactionsWith byte).length
 
 /-- The physical instruction, HINT_READ, aligned WRITE, quiet opening and touched RAM tables occupy at
 most this many Byte sites on the single witness constructed by the spatial compiler. -/

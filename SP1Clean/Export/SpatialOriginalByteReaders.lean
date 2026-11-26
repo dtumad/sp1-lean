@@ -17,7 +17,8 @@ private abbrev F := ZMod SP1Prime
 private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
-private theorem rom_silent (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
+/-- The marked program ROM emits only fetches and its scalar event count. -/
+theorem rom_silent (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
     (originalTable ctx w 6).interactionsWith byte = [] := by
   let c := FixedProgramProvider.EventCount.component (p := SP1Prime) (ProgramCounterInstallation.name (assembly ctx)) ctx.image
   have located : (withCumulativeResources ctx).tables[6]? = some c := by

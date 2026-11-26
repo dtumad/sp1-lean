@@ -160,8 +160,9 @@ The physical dispatcher charges the execution's exact WRITE read-byte total. Its
 and state ledgers balance and fit the field, including the padded dispatcher rows and
 the terminal. The same witness funds the seven read protocols and the public event count. The six Byte
 providers and seventeen Range providers are regenerated from the verifier and all 100
-nonprovider tables on this witness. The complete Byte ledger balances at each message,
-and the provider window contributes at most 459,007 occurrences, including padding.
+nonprovider tables on this witness. The complete Byte ledger balances at each message and has at most
+1,500,951,746 occurrences, below the field characteristic of 2,130,706,433.
+The count includes disabled occurrences in the verifier, clients and provider bank.
 An accepting spatial witness projects back to the original 118 endpoint tables. Erasing the
 last gap-count cell on each incoming register, RAM and terminal row preserves the original
 constraints, public header and field occurrence bounds. The WRITE version ledger balances
@@ -197,9 +198,12 @@ at their installed positions have the same signed fetch ledgers as the instructi
 The untouched-memory opening checks its four interval bounds and its successor rank locally.
 It consumes zero shared Byte sites at any height. The combined 35-table Byte cost on this
 witness is at most 1,024,983,040 sites. Regenerating the Byte providers preserves this
-reservation. The outstanding field-fit proof must account for the remaining consumer and
-verifier occurrences alongside the measured provider window.
-[Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean) · [Joint physical reservation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Installed CPU ledgers](../SP1Clean/Export/SpatialInstructionCapacity.lean) · [Physical reader provenance](../SP1Clean/Export/SpatialByteReaders.lean) · [Provider funding](../SP1Clean/Export/SpatialByteFunding.lean)
+reservation. The remaining original clients use at most 71,938,999 sites. This includes
+both register boundaries, the order terminals, HALT, clock refresh and ordinary observations.
+The sixteen commitment lanes share the clock cost of genuine commitment calls and each
+lane pays for its own padding. The last 25 tables and the public verifier together use
+at most 403,570,700 sites. Adding the 459,007-site provider window bounds the full ledger.
+[Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean) · [Joint physical reservation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Installed CPU ledgers](../SP1Clean/Export/SpatialInstructionCapacity.lean) · [Physical reader provenance](../SP1Clean/Export/SpatialByteReaders.lean) · [Provider funding](../SP1Clean/Export/SpatialByteFunding.lean) · [Whole-channel capacity](../SP1Clean/Export/SpatialWholeByteCapacity.lean)
 
 ## Separate long-term claims
 

@@ -1,10 +1,11 @@
-import SP1Clean.Export.SpatialFundedInstructionCapacity
+import SP1Clean.Export.SpatialInstructionCapacity
+import SP1Clean.Export.SpatialWholeByteCapacity
 
 /-! # Constructing the native spatial read witness
 
 For a release execution in the installed shard preset, the witness checks every physical
 table and funds ten complete channels for WRITE reads, retirement and read-byte accounting.
-The 23 native providers are regenerated from the complete final Byte demand.
+The regenerated provider bank serves the entire Byte demand within the field characteristic.
 The remaining registered channels still require a whole-shard balance and occurrence proof.
 -/
 
@@ -44,22 +45,19 @@ private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : Raw
 
 attribute [local irreducible] NativeShard.assembly ProgramCounterInstallation.compile CumulativeInstallation.compile
 
-/-- A release execution supplies its own public witness, all row constraints and the complete
-LogUp obligations on the ten observation and accounting channels. The physical Byte reservation
-on instruction, RAM, HINT_READ, aligned-word and quiet-opening tables refers to this witness.
-The complete Byte ledger balances at every message and its regenerated bank costs at most
-459,007 occurrences beyond the literal verifier and nonprovider requests. -/
+/-- A release execution constructs one witness at its canonical header. Every row satisfies
+its constraints, and the full Byte channel and all ten read and accounting channels satisfy
+both LogUp obligations on that witness. The Byte count includes every physical padding site. -/
 theorem compiled_observation_witness {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = ctx.header ∧ w.Constraints ∧
-      instructionAndReadByteSites ctx w ≤ 1024983040 ∧ LogUpBalanced (w.interactionsWith byte) ∧
-      (w.interactionsWith byte).length ≤ (ByteFunding.readers ctx w).length + 459007 ∧
-      ∀ ch ∈ observationChannels ctx, (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧
+      (w.interactionsWith byte).length ≤ 1500951746 ∧
+      ∀ ch ∈ byte :: observationChannels ctx, (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧
         LogUpBalanced (w.interactionsWith ch) := by
   let data := ProverData.empty F
   let hint := ProverHint.empty F
-  obtain ⟨mixed,route,packets,_,base,b,header,_,checked,typed,charges,placed,_,retired,packet,fixed,readback,_,gap,hints,_,cost⟩ :=
+  obtain ⟨mixed,route,packets,_,base,b,header,_,checked,typed,observerCost,residualCost,charges,placed,_,retired,packet,fixed,readback,_,gap,hints,_,cost⟩ :=
     compiled (ctx := ctx) execution preset data hint
   let w := accountReads base
   have transfer {ch : RawChannel F} {n : ℕ} (registered : ch ∈ (withEventCounter ctx).channels)
@@ -71,13 +69,15 @@ theorem compiled_observation_witness {ctx : InstalledAssembly.Context} {events :
     List.mem_cons_of_mem _ old
   let funded := ByteFunding.replace ctx w typed
   have reservation := Block.Placed.byte_reservation execution preset route data hint _ placed cost hints
+  have byteCount := funded_byte_length_le w typed reservation residualCost observerCost
   refine ⟨funded,(ByteFunding.header ctx w typed).trans
     ((CumulativeInstallation.compile_header _ (dispatchSlot ctx) base ctx.limits.readBytes).trans header),
-    ByteFunding.constraints ctx w typed checked,(instructionAndReadByteSites_after_funding w typed).le.trans reservation,
-    ByteFunding.balanced ctx w typed,?_,?_⟩
-  · rw [ByteFunding.readers_replace]
-    exact ByteFunding.length_le ctx w typed
+    ByteFunding.constraints ctx w typed checked,byteCount,?_⟩
   intro ch listed
+  rcases List.mem_cons.mp listed with rfl | listed
+  · refine ⟨?_,ByteFunding.balanced ctx w typed⟩
+    simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n] using
+      byteCount.trans_lt (show 1500951746 < SP1Prime by decide)
   rw [show funded.interactionsWith ch = w.interactionsWith ch from
     ByteFunding.other_ledger ctx w typed ch (observation_not_byte ctx listed)]
   rcases List.mem_append.mp listed with protocol | other
