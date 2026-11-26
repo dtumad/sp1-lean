@@ -29,7 +29,7 @@ def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) 
 /-- Channels for which the spatial compiler supplies the full public LogUp obligation. -/
 def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
   StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
-    program :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw ::
+    program :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: HostCallChip.channel.toRaw ::
     BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
 private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : RawChannel F}
@@ -112,6 +112,10 @@ theorem compiled_witness {ctx : InstalledAssembly.Context} {events : List Execut
   · dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
     exact rows.exitCode
+  rcases List.mem_cons.mp listed with rfl | listed
+  · dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
+    exact ⟨rows.hostCall.fits,rows.hostCall.signed⟩
   have effect (k : BufferEffect) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
       LogUpBalanced (funded.interactionsWith k.channel) := by
     dsimp only [funded]

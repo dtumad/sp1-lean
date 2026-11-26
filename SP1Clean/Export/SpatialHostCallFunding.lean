@@ -101,7 +101,7 @@ private theorem occurrence_fit {packets : List WriteObservations.Packet}
   have p := banks false
   have q := banks true
   unfold hostCallSites
-  change _ < 2130706433
+  apply lt_trans ?_ pow25_lt_sp1Prime
   omega
 
 private theorem physical_paid {packets : List WriteObservations.Packet}
