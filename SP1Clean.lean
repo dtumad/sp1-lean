@@ -153,6 +153,7 @@ import SP1Clean.Export.NativeExecutionPath
 import SP1Clean.Export.NativeHeaderExit
 import SP1Clean.Export.NativeHintGrounding
 import SP1Clean.Export.NativeHintResources
+import SP1Clean.Export.NativeHintWordCharges
 import SP1Clean.Export.NativeHostReadContracts
 import SP1Clean.Export.NativeHostStreams
 import SP1Clean.Export.NativeOrdinaryGrounding
@@ -721,6 +722,7 @@ import SP1Clean.Soundness.HostHintReadLocalRecords
 import SP1Clean.Soundness.HostHintReadMemoryEffect
 import SP1Clean.Soundness.HostHintReadMemoryOrder
 import SP1Clean.Soundness.HostHintReadPartition
+import SP1Clean.Soundness.HintWordChargePartition
 import SP1Clean.Soundness.HostHintReadSyscallExecution
 import SP1Clean.Soundness.HostHintReadTerminalAgreement
 import SP1Clean.Soundness.HostHintReadTerminalProjection
