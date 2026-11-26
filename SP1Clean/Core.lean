@@ -642,6 +642,7 @@ import SP1Clean.Proofs.Chips.SubwChip.Formal
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Arms
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.PublicValues
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Witgen
 import SP1Clean.Proofs.Chips.UTypeChip.Complete
 import SP1Clean.Proofs.Chips.UTypeChip.Formal

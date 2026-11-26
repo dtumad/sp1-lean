@@ -334,6 +334,7 @@ import SP1Clean.Proofs.Completeness.QuietWordIntervals
 import SP1Clean.Proofs.Completeness.WordIntervalReads
 import SP1Clean.Proofs.Completeness.MixedProgramFetches
 import SP1Clean.Proofs.Completeness.MixedSyscallFetches
+import SP1Clean.Proofs.Completeness.MixedSyscallPublicValues
 import SP1Clean.Proofs.Completeness.PermissionTables
 import SP1Clean.Proofs.Completeness.MixedPermissionDemand
 import SP1Clean.Proofs.Completeness.WriteMetadataTable
