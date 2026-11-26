@@ -559,6 +559,7 @@ import SP1Clean.Proofs.Completeness.OrdinaryBucketCapacity
 import SP1Clean.Proofs.Completeness.MixedInstructionBuckets
 import SP1Clean.Proofs.Completeness.MixedStateSchedule
 import SP1Clean.Proofs.Completeness.MixedStateCuts
+import SP1Clean.Proofs.Completeness.MixedStateBalance
 import SP1Clean.Proofs.Completeness.MixedBumpInventory
 import SP1Clean.Proofs.Completeness.MixedExitDemand
 import SP1Clean.Proofs.Completeness.MixedHaltPadding
