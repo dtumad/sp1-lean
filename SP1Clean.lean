@@ -196,7 +196,6 @@ import SP1Clean.Soundness.AllocationWalks
 import SP1Clean.Proofs.Completeness.WriteAllocationSix
 import SP1Clean.Proofs.Completeness.WriteSlicePlans
 import SP1Clean.Proofs.Completeness.WriteStreamTerminal
-import SP1Clean.Proofs.Operations.CumulativeHintSource
 import SP1Clean.Proofs.Completeness.CumulativeTables
 import SP1Clean.Proofs.Completeness.CumulativeFunding
 import SP1Clean.Proofs.Completeness.WriteBlockCapacity

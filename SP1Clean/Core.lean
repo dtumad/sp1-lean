@@ -565,6 +565,7 @@ import SP1Clean.Proofs.Chips.HostHintReadChip.Bridge
 import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
 import SP1Clean.Proofs.Chips.HostHintReadChip.Ledger
 import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+import SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge
 import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
