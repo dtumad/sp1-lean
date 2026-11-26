@@ -71,6 +71,7 @@ import SP1Clean.Export.SpatialOpeningRows
 import SP1Clean.Export.SpatialReadCompilation
 import SP1Clean.Export.SpatialReadCompleteness
 import SP1Clean.Export.OrderedMemoryGapInstallation
+import SP1Clean.Export.OrderedMemoryErasure
 import SP1Clean.Export.OrderedMemoryGapFunding
 import SP1Clean.Export.NativeShardBoundary
 import SP1Clean.Export.CommitmentReaders
@@ -713,6 +714,7 @@ import SP1Clean.Soundness.OrderedBoundaryEnsemble
 import SP1Clean.Soundness.OrderedMemoryEnsemble
 import SP1Clean.Soundness.OrderedMemoryGapProviders
 import SP1Clean.Soundness.OrderedMemoryGapLedger
+import SP1Clean.Soundness.OrderedMemoryGapErasure
 import SP1Clean.Soundness.OrderedMemoryGaps
 import SP1Clean.Soundness.ProtectedLocalCore
 import SP1Clean.Soundness.ProtectedLocalCorePermissions
@@ -741,6 +743,8 @@ import SP1Clean.Soundness.Shard.Contract
 import SP1Clean.Soundness.Shard.TargetEndpoint
 import SP1Clean.Soundness.Shard.Trace
 import SP1Clean.Soundness.SnapshotMemoryEnsemble
+import SP1Clean.Soundness.SnapshotMemoryConstraintScope
+import SP1Clean.Soundness.SnapshotMemoryRamConstraintScope
 import SP1Clean.Soundness.SnapshotMemoryScope
 import SP1Clean.Soundness.StateCanon
 import SP1Clean.Soundness.StateChronology

@@ -63,6 +63,12 @@ theorem project_header {limit : ℕ} (w : EnsembleWitness (assembly base image s
     (project base image slot w).publicInput = w.publicInput :=
   ((decoration base image slot).publicInput _).trans ((appended base image slot limit).publicInput w)
 
+/-- Every earlier position retains its complete committed row arrays, including padding. -/
+theorem project_rows {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit)) (i : Fin base.tables.length) :
+    ((project base image slot w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
+      (w.tables[i.val]'(by rw [← w.same_length]; apply Nat.lt_of_lt_of_le _ (appended base image slot limit).prefix_length; rw [← (decoration base image slot).length]; exact i.isLt)).table := by
+  exact ((decoration base image slot).rows _ i).trans ((appended base image slot limit).rows w ⟨i.val,(decoration base image slot).length ▸ i.isLt⟩)
+
 /-- Every previously registered channel retains its complete signed ledger. -/
 theorem project_ledger {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit))
     (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channels) :
