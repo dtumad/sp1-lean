@@ -69,6 +69,7 @@ import SP1Clean.Export.SpatialReplayInputs
 import SP1Clean.Export.SpatialWriteTape
 import SP1Clean.Export.SpatialWriteExecution
 import SP1Clean.Export.SpatialExecutionEndpoint
+import SP1Clean.Export.SpatialReadAuthentication
 import SP1Clean.Export.SpatialGapExclusion
 import SP1Clean.Export.SpatialChannelCount
 import SP1Clean.Export.SpatialRetainedObserverRows
