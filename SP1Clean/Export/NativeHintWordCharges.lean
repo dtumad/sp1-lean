@@ -50,11 +50,12 @@ private theorem header_lengths (first : Table F) (rest : List (Table F)) :
 
 /-- All and only the real CPU HINT_READ lengths reach the original physical read headers. -/
 theorem native_hint_lengths (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (funded : ExternalSourcesOpen w)
-    (h : ReplayInputs w) (c : GroundingCarrier (cpuBoundary w)) :
+    (c : GroundingCarrier (cpuBoundary w)) :
     (c.events.filterMap HintReadDemand.length?).Perm
       ((HostHintReadCoverage.activeEnvs (handlerTable (nativeHost w)) (handlerTable (nativeHost w)).data).map
         fun env => Word.toNat (HostHintReadCoverage.input env).call.arg2) := by
   let host := nativeHost w
+  have h := native_replay_inputs w checked fit funded
   have ok := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _
     (HostObserved.baseWitness_constraints _ h.checked))
   obtain ⟨store,stored⟩ := native_persistent_queue w checked fit funded
@@ -78,19 +79,14 @@ theorem native_hint_lengths (checked : w.Constraints) (fit : w.InteractionsFit .
 /-- Actual enabled transfer occurrences equal the padded word count decoded from the CPU
 tape, for every exhaustive chronological carrier on this accepted observer. -/
 theorem native_hint_words (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (funded : ExternalSourcesOpen w)
-    (h : ReplayInputs w) (c : GroundingCarrier (cpuBoundary w)) :
+    (c : GroundingCarrier (cpuBoundary w)) :
     (cpuWords w).length = HintReadDemand.continuing (c.events.filterMap HintReadDemand.length?) +
       (c.events.filterMap HintReadDemand.length?).length := by
   let host := nativeHost w
+  have h := native_replay_inputs w checked fit funded
   have localOK := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _
     (HostObserved.baseWitness_constraints _ h.checked))
   obtain ⟨store,stored⟩ := native_persistent_queue w checked fit funded
-  have unique := HostLocalCore.hostCalls_clocks_nodup_of_orderingChannels host localOK h.cpu
-  have full := ((native_cpu_calls w checked fit funded).map HostCallLedger.clock).nodup_iff.mp unique
-  rw [List.map_append] at full
-  have clocks : ((HostHintReadCoverage.activeEnvs (handlerTable host) (handlerTable host).data).map HostHintReadPartition.callClock).Nodup := by
-    apply HostHintReadHandoff.callClock_nodup_of_receiver
-    exact ReceiverView.tableMessages_keys_nodup _ _ (HostLocalHandoff.receiverTables_aligned host) _ (List.nodup_append.mp full).1 0 (by decide)
   have guarantees (ch : RawChannel F) (valid : ∀ last, (WriteSourceRegistry.raw (supervisor (observed w)) (.host (.word last))).ChannelGuarantees ch) :
       ∀ table ∈ wordTables host, table.ChannelGuarantees ch := by
     intro table member
@@ -102,10 +98,10 @@ theorem native_hint_words (checked : w.Constraints) (fit : w.InteractionsFit .lo
   have count := HostHintReadPartition.word_charge_partition (handlerTable host) (handlerTable_component host)
     (localOK _ (handlerTable_mem host)) (native_host_queue_specs checked fit funded stored _ (List.mem_cons_self ..))
     (wordTables host) (wordTables_aligned host)
-    (word_steps_of_guarantees host localOK (guarantees _ h.bytes) (guarantees _ h.words)) clocks
+    (word_steps_of_guarantees host localOK (guarantees _ h.bytes) (guarantees _ h.words)) (native_hint_handler_clocks checked fit funded)
     (cursor_balanced_of_balancedChannel host (GroundingResources.sourceInterface (p := SP1Prime) source.host.io.hints
       (FinalMemoryChecks.checkTables target.sail.memorySnapshot)) cursor)
-  have lengths := native_hint_lengths checked fit funded h c
+  have lengths := native_hint_lengths checked fit funded c
   refine count.trans ?_
   simp only [HintReadDemand.continuing, lengths.length_eq, (lengths.map (· / 8)).sum_eq, List.map_map, Function.comp_def, List.length_map]
   change (List.map (fun e => Word.toNat (HostHintReadCoverage.input e).call.arg2 / 8 + 1) _).sum =

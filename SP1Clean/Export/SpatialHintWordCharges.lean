@@ -1,4 +1,4 @@
-import SP1Clean.Export.SpatialWriteTape
+import SP1Clean.Export.SpatialExecutionFacts
 import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialByteFunding
 import SP1Clean.Export.NativeHintWordCharges
@@ -60,7 +60,6 @@ private theorem spatial_word_cells (w : EnsembleWitness (withCumulativeResources
   let obs := hostObserver ctx w
   let src := (WriteObservationAssembly.appended ctx.image ctx.source ctx.target final).project (observed obs)
   let native := projectNative ctx w
-  let ordered := projectOrdered ctx w
   have before : i.val < (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).tables.length := by
     rw [base_length]; exact i.isLt
   have a := (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).rows src ⟨i.val,before⟩
@@ -69,15 +68,12 @@ private theorem spatial_word_cells (w : EnsembleWitness (withCumulativeResources
   have d := (declarationLayout ctx).rows (declarationsOf native) ⟨i.val,by
     have size : (observer ctx).tables.length = 117 := WriteObservationAssembly.table_count ctx.image ctx.source ctx.target _
     omega⟩
-  have e := OrderedGaps.erase_retained_arrays ctx ordered i.val (by cases last <;> decide)
-  have hn : i.val < native.tables.length := by rw [← native.same_length, NativeShard.table_count]; omega
-  have ho : i.val < ordered.tables.length := by rw [← ordered.same_length, OrderedGaps.table_count]; omega
-  change (native.tables.map Table.table)[i.val]? = _ at e
-  rw [List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem hn,List.getElem?_eq_getElem ho] at e
-  have f := (appended ctx).rows (projectSpatial ctx w) ⟨i.val,by rw [OrderedGaps.table_count]; omega⟩
+  have e := retained_rows ctx w i.val (by cases last <;> decide) (by omega)
+    (by rw [← EnsembleWitness.same_length, NativeShard.table_count]; omega)
+    (by rw [← EnsembleWitness.same_length, SpatialReads.table_count]; omega)
   have g := ProgramCounterInstallation.project_rows (assembly ctx) ctx.image (programSlot ctx) (limit := ctx.limits.events) (CumulativeInstallation.project (withEventCounter ctx) (dispatchSlot ctx) w) ⟨i.val,by rw [SpatialReads.table_count]; omega⟩
   have j := CumulativeInstallation.project_rows _ (dispatchSlot ctx) w ⟨i.val,by rw [withEventCounter_count]; omega⟩
-  exact a.trans (b.trans (d.trans ((Option.some.inj e).trans (f.trans (g.trans j)))))
+  exact a.trans (b.trans (d.trans (e.trans (g.trans j))))
 
 private theorem observer_word_count {image : ProgramImage} {source target : ExecutionSnapshot}
     (obs : EnsembleWitness (WriteObservationAssembly.native image source target)) :
@@ -96,32 +92,37 @@ theorem hint_write_bytes (w : EnsembleWitness (withCumulativeResources ctx)) (ch
     hintWriteBytes ctx w = 8 * (HintReadDemand.continuing (c.events.filterMap HintReadDemand.length?) +
       (c.events.filterMap HintReadDemand.length?).length) := by
   obtain ⟨ok,room,funded⟩ := host_observer_funded ctx w checked fit balance
-  have exactCount := native_hint_words ok room funded (replay_inputs ctx w checked fit balance) c
+  have exactCount := native_hint_words ok room funded c
   have cells := congrArg₂ Nat.add (congrArg HintWordCharges.active (spatial_word_cells ctx w false))
     (congrArg HintWordCharges.active (spatial_word_cells ctx w true))
   exact congrArg (8 * ·) (cells.symm.trans ((observer_word_count (hostObserver ctx w)).symm.trans exactCount))
 
-/-- On every realization of that carrier the two committed transfer tables give the
-semantic write bytes of the host interpreter. -/
-theorem hint_write_bytes_of_path (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (c : GroundingCarrier (cpuBoundary (hostObserver ctx w)))
-    {valid : ctx.image.Valid} {final : ExecutionState}
-    (path : ExecutionPath (policy SP1Prime ctx.image) (ctx.image.toGuestProgram valid) ctx.source.realize c.events final) :
-    hintWriteBytes ctx w = executionResources (policy SP1Prime ctx.image) (ctx.image.toGuestProgram valid) ctx.source.realize c.events .writeBytes := by
-  rw [HintReadDemand.writeBytes path]
-  exact hint_write_bytes ctx w checked fit balance c
+/-- The public header and complete outgoing release snapshot are reached by one tape
+whose semantic read and padded write charges equal the counts in this same witness. -/
+theorem execution_resource_charges (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    ∃ c : GroundingCarrier (cpuBoundary (hostObserver ctx w)), ExecutionFacts ctx w.publicInput c.events ∧
+      executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize c.events .readBytes =
+        physicalReadBytes (hostObserver ctx w) ∧
+      executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize c.events .writeBytes =
+        hintWriteBytes ctx w := by
+  obtain ⟨c, facts, reads⟩ := execution_facts ctx w checked fit raw
+  exact ⟨c, facts, reads, (HintReadDemand.writeBytes facts.executes.2).trans (hint_write_bytes ctx w checked fit raw c).symm⟩
 
-/-- Acceptance itself supplies the witness and an exhaustive CPU carrier with the exact
-charge. No guest execution or precomputed resource tally is supplied by the caller. -/
-theorem hint_write_bytes_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+/-- An accepting spatial statement supplies one physical witness and one release execution
+with exact read and padded guest-write charges at the supplied public header and heights. -/
+theorem resource_charges_of_statement {header : SP1PublicIO F} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = header ∧ w.heights = heights ∧
       w.Constraints ∧ w.InteractionsFit .logUp ∧ w.Balanced .logUp ∧ ∃ c : GroundingCarrier (cpuBoundary (hostObserver ctx w)),
-      hintWriteBytes ctx w = 8 * (HintReadDemand.continuing (c.events.filterMap HintReadDemand.length?) +
-        (c.events.filterMap HintReadDemand.length?).length) := by
+      ExecutionFacts ctx header c.events ∧
+      executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize c.events .readBytes =
+        physicalReadBytes (hostObserver ctx w) ∧
+      executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize c.events .writeBytes =
+        hintWriteBytes ctx w := by
   obtain ⟨size,w,input,shape,checked,raw⟩ := accepted
   have fit := w.interactionsFit_of_heights (shape ▸ size)
-  obtain ⟨c⟩ := (replay_inputs ctx w checked fit raw).grounding_carrier
-  exact ⟨w,input,shape,checked,fit,raw,c,hint_write_bytes ctx w checked fit raw c⟩
+  obtain ⟨c, facts, reads, writes⟩ := execution_resource_charges ctx w checked fit raw
+  exact ⟨w,input,shape,checked,fit,raw,c,input ▸ facts,reads,writes⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads
