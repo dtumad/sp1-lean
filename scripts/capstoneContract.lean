@@ -76,7 +76,7 @@ import SP1Clean.Export.SpatialChannelCount
 import SP1Clean.Export.SpatialQuietOpeningSoundness
 import SP1Clean.Export.SpatialGapSources
 import SP1Clean.Export.SpatialGapExclusion
-import SP1Clean.Export.SpatialExecutionEndpoint
+import SP1Clean.Export.SpatialExecutionFacts
 import SP1Clean.Export.SpatialReadProjection
 import SP1Clean.Export.WriteQuietReplay
 import SP1Clean.Proofs.Completeness.WriteBufferFootprint
@@ -429,7 +429,7 @@ def roots : Array Name := #[
   ``SP1Clean.Export.WriteMixedHostTables.remaining_count,
   ``SP1Clean.Export.WriteMixedHostTables.installed_at,
   ``SP1Clean.Export.WriteMixedHostTables.bank_state_balanced,
-  ``SP1Clean.Export.WriteMixedHostTables.installed_bank_balances,
+  ``SP1Clean.Export.WriteMixedHostTables.installed_bank_checked,
   ``SP1Clean.Export.WriteObservationAssembly.compiled_read_constraints,
   ``SP1Clean.Export.WriteObservationAssembly.compiled_read_balances,
   ``SP1Clean.TraceGen.admissibleExecution_untouched,
@@ -550,6 +550,11 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.observed_write_tape_of_statement,
   ``SP1Clean.Export.NativeShard.SpatialReads.write_execution_of_receipts,
   ``SP1Clean.Export.NativeShard.SpatialReads.execution_endpoint,
+  ``SP1Clean.Export.NativeShard.SpatialReads.execution_facts,
+  ``SP1Clean.Export.NativeShard.SpatialReads.carrier_event_bound,
+  ``SP1Clean.Export.NativeShard.SpatialReads.physical_read_bytes_bound,
+  ``SP1Clean.Export.NativeShard.SpatialReads.soundness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.StatementCheck.ledger_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.execution_path_of_statement,
   ``SP1Clean.Export.NativeShard.SpatialReads.authentic_receipts,
   ``SP1Clean.Export.NativeShard.SpatialReads.realized_write_tape_of_statement,

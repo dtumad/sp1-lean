@@ -14,11 +14,11 @@ open Circuit Air.Flat Semantics Soundness WriteProbe WriteObservationAssembly
 private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
-/-- The two public checks and the immutable declaration source preserve the complete
-ordered ledger of each registered observer channel outside the commitment protocol. -/
-theorem observer_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel F)
-    (registered : ch ∈ (observer ctx).channels) (outside : ch ≠ CommitmentDeclaration.channel.toRaw) :
-    (projectObserver (declarationsOf w)).interactionsWith ch = w.interactionsWith ch := by
+/-- Removing the two public checkers retains each physical occurrence on every
+channel registered below them, including the declaration provider. -/
+theorem declarations_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel F)
+    (registered : ch ∈ (withDeclarations ctx).channels) :
+    (declarationsOf w).interactionsWith ch = w.interactionsWith ch := by
   let commitment := CommitmentBoundary.checker (p := SP1Prime) ctx.commitments
   let resource := ResourceBoundary.checker (p := SP1Prime) ctx.limits ctx.source ctx.target
   let decl := withDeclarations ctx
@@ -27,11 +27,18 @@ theorem observer_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : R
     (fun eq => commitment.channel_not_mem decl (eq ▸ member))
   have outer := resource.project_interactions w ch
     (fun eq => resource.channel_not_mem (commitment.install decl) (eq ▸ List.mem_append_left _ member))
+  exact inner.trans outer
+
+/-- The two public checks and the immutable declaration source preserve the complete
+ordered ledger of each registered observer channel outside the commitment protocol. -/
+theorem observer_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel F)
+    (registered : ch ∈ (observer ctx).channels) (outside : ch ≠ CommitmentDeclaration.channel.toRaw) :
+    (projectObserver (declarationsOf w)).interactionsWith ch = w.interactionsWith ch := by
   have fixed := (declarationLayout ctx).ledger_of_silent (declarationsOf w) ch (by
     intro c used
     obtain rfl := List.mem_singleton.mp used
     exact fun inside => outside (List.mem_singleton.mp inside))
-  exact fixed.symm.trans (inner.trans outer)
+  exact fixed.symm.trans (declarations_ledger ctx w ch registered)
 
 private theorem replay_inputs_of_endpoint (w : EnsembleWitness (NativeShard.assembly ctx)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ∀ ch ∈ (NativeShard.assembly ctx).channels, ch ≠ versionChannel.toRaw →
@@ -53,7 +60,7 @@ theorem replay_inputs (w : EnsembleWitness (withCumulativeResources ctx)) (check
   apply replay_inputs_of_endpoint ctx _ (projectNative_constraints ctx w checked) (projectNative_fit ctx w fit)
   intro ch old separate
   rw [projectNative_ledger ctx w ch old separate]
-  exact raw ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old)))))
+  exact raw ch (endpoint_registered ctx old)
 
 /-- The spatial witness determines an exhaustive CPU walk and realized per-location
 Memory histories for the same observer. Each history accounts for CPU, HINT and refresh rows. -/

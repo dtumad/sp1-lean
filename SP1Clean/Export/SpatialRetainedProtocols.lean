@@ -18,6 +18,7 @@ inductive RetainedProtocol where
   | hintNode | hintWord | hintTransfer | permission | hostExit
   | slice | hintSnapshot | record | request | octets
   | block | allocationCursor | contents | wordCursor
+  | commit (deferred : Bool)
   deriving DecidableEq
 
 /-- The registered protocol at its native Clean field and payload type. -/
@@ -36,37 +37,39 @@ def RetainedProtocol.channel : RetainedProtocol → RawChannel F
   | .allocationCursor => WriteAllocation.cursorChannel.toRaw
   | .contents => WriteAllocation.contentsChannel.toRaw
   | .wordCursor => WriteAllocation.Words.cursorChannel.toRaw
+  | .commit d => (HostCommitChip.stateChannel d).toRaw
 
 /-- All transferred protocols in the order used by the release compiler. -/
 def RetainedProtocol.all : List RetainedProtocol :=
   [.hintNode,.hintWord,.hintTransfer,.permission,.hostExit,.slice,.hintSnapshot,.record,.request,.octets,
-   .block,.allocationCursor,.contents,.wordCursor]
+   .block,.allocationCursor,.contents,.wordCursor,.commit false,.commit true]
 
 /-- Zero-based channel position in the original public observer. -/
 def RetainedProtocol.observerIndex : RetainedProtocol → Nat
   | .hintNode => 36 | .hintWord => 35 | .hintTransfer => 34 | .permission => 21 | .hostExit => 38
   | .slice => 13 | .hintSnapshot => 10 | .record => 8 | .request => 6 | .octets => 7
   | .block => 14 | .allocationCursor => 16 | .contents => 17 | .wordCursor => 18
+  | .commit false => 39 | .commit true => 40
 
 /-- Every retained handoff occupies its indicated physical registry position. -/
 theorem RetainedProtocol.observer_slot (ctx : InstalledAssembly.Context) (k : RetainedProtocol) :
     (observer ctx).channels[k.observerIndex]? = some k.channel := by
-  cases k <;> rfl
+  cases k <;> first | rfl | rename_i d; cases d <;> rfl
 
 /-- The two cumulative counters, retired-event counter, fixed source and ordered gap
 occupy the five channel positions ahead of every original observer registration. -/
 theorem RetainedProtocol.cumulative_slot (ctx : InstalledAssembly.Context) (k : RetainedProtocol) :
     (withCumulativeResources ctx).channels[5 + k.observerIndex]? = some k.channel := by
-  cases k <;> rfl
+  cases k <;> first | rfl | rename_i d; cases d <;> rfl
 
 /-- All retained handoffs are distinct from the physical Byte protocol. -/
 theorem RetainedProtocol.not_byte (k : RetainedProtocol) : k.channel ≠ (Channels.byteChannel (p := SP1Prime)).toRaw :=
-  ne_of_apply_ne RawChannel.name (by cases k <;> decide)
+  ne_of_apply_ne RawChannel.name (by cases k <;> first | decide | rename_i d; cases d <;> decide)
 
 private def names := RetainedProtocol.all.map (fun k => k.channel.name)
 
 private theorem named (k : RetainedProtocol) : k.channel.name ∈ names :=
-  List.mem_map_of_mem (by cases k <;> decide : k ∈ RetainedProtocol.all)
+  List.mem_map_of_mem (by cases k <;> first | decide | rename_i d; cases d <;> decide : k ∈ RetainedProtocol.all)
 
 private def separateFromProtocols (xs : List String) := names.all fun n => !(xs.contains n)
 
@@ -90,7 +93,7 @@ theorem RetainedProtocol.scope (ctx : InstalledAssembly.Context) (k : RetainedPr
   finals c used := by
     simp only [OrderedGaps.finalComponents,List.mem_cons,List.not_mem_nil,or_false] at used
     rcases used with rfl | rfl | rfl <;> apply outside <;> rfl
-  gap := ne_of_apply_ne RawChannel.name (by cases k <;> decide)
+  gap := ne_of_apply_ne RawChannel.name (by cases k <;> first | decide | rename_i d; cases d <;> decide)
   clients role ram := by
     cases role <;> cases ram <;> apply outside
     all_goals first | rfl | change separateFromProtocols [(ctx.source.sail.memorySnapshot.registerTable (p := SP1Prime)).name] = true

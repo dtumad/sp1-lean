@@ -101,7 +101,7 @@ noncomputable def ObservationInstallation {ctx : InstalledAssembly.Context} {eve
   (MixedHaltPadding.inputs ctx.source ctx.target).map (fun _ => (0 : BitVec 32)) ++ events.filterMap (hostExitAfter none) =
     [(SP1StateBoundary.haltCode ctx.source ctx.target).getD 0] ∧
   ControlLedgers full header events rows ∧
-  (∀ d, LogUpBalanced (full.interactionsWith (HostCommitChip.stateChannel d).toRaw)) ∧
+  (∀ d, CheckedLedger (full.interactionsWith (HostCommitChip.stateChannel d).toRaw) (WriteMixedHostTables.bankStateSites release.1 d)) ∧
   CheckedLedger (full.interactionsWith HostHintQueue.nodeChannel.toRaw) (InstalledAssembly.immutableNodeSites release.1 data entries) ∧
   CheckedLedger (full.interactionsWith HostHintQueue.wordChannel.toRaw) (InstalledAssembly.immutableWordSites release.1 data entries) ∧
   CheckedLedger (full.interactionsWith HintReadWordChip.stateChannel.toRaw)
@@ -226,7 +226,7 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
     installed_control_ledgers release routed data hint _ header remaining suffix reg run.1 preset,
     ?_,nodeLedger ▸ nodePaid,wordLedger ▸ wordPaid,?_,?_,?_,?_,?_,?_,?_,?_⟩
   · intro d
-    change LogUpBalanced ((withPublicChecks pre).interactionsWith _)
+    change CheckedLedger ((withPublicChecks pre).interactionsWith _) _
     rw [public_bank pre d _ (banks (.bank d none))]
     exact bankPaid d
   · obtain ⟨size,fit,matched⟩ := HintHandlers.transfer_matches release.1 data

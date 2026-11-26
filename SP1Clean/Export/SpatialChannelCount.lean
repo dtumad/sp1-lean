@@ -15,40 +15,45 @@ theorem withCumulativeResources_channelCount (ctx : InstalledAssembly.Context) :
     (withCumulativeResources ctx).channels.length = 62 := by
   rfl
 
-/-- The construction pays thirty named protocols on its single final witness. -/
-theorem fundedChannels_length (ctx : InstalledAssembly.Context) : (fundedChannels ctx).length = 30 := rfl
+/-- The construction pays thirty-four named protocols on its single final witness. -/
+theorem fundedChannels_length (ctx : InstalledAssembly.Context) : (fundedChannels ctx).length = 34 := rfl
 
 /-- Physical registry positions in the same order as the compiler's public channel list. -/
 private def fundedSlots : List (Fin 62) :=
-  RetainedProtocol.all.map (fun k => ⟨5 + k.observerIndex, by cases k <;> decide⟩) ++
+  60 :: 61 :: RetainedProtocol.all.map (fun k => ⟨5 + k.observerIndex, by
+    cases k <;> first | decide | rename_i deferred; cases deferred <;> decide⟩) ++
     [34,33,52,36,9,10,7,8,6,5,3,24,4,2,1,0]
+
+private def channelAt (ctx : InstalledAssembly.Context) : Fin 62 → RawChannel (ZMod SP1Prime) :=
+  (withCumulativeResources ctx).channels.get ∘ Fin.cast (withCumulativeResources_channelCount ctx).symm
+
+private theorem funded_eq_slots (ctx : InstalledAssembly.Context) :
+    fundedChannels ctx = fundedSlots.map (channelAt ctx) := rfl
 
 /-- Every obligation in the compiler's public theorem belongs to the installed verifier. -/
 theorem fundedChannels_registered (ctx : InstalledAssembly.Context) :
     fundedChannels ctx ⊆ (withCumulativeResources ctx).channels := by
-  let registry := (withCumulativeResources ctx).channels
-  let atSlot := registry.get ∘ Fin.cast (withCumulativeResources_channelCount ctx).symm
-  have same : fundedChannels ctx = fundedSlots.map atSlot := rfl
   intro ch used
-  obtain ⟨i,_,rfl⟩ := List.mem_map.mp (same ▸ used)
+  obtain ⟨i,_,rfl⟩ := List.mem_map.mp (funded_eq_slots ctx ▸ used)
   exact List.get_mem ..
 
 /-- All funded names occupy different slots of the actual channel registry. -/
 theorem fundedChannels_unique_names (ctx : InstalledAssembly.Context) :
     ((fundedChannels ctx).map RawChannel.name).Nodup := by
   let ens := withCumulativeResources ctx
-  let names := ens.channels.map RawChannel.name
-  have count : names.length = 62 := (List.length_map ..).trans (withCumulativeResources_channelCount ctx)
-  let nameAt := names.get ∘ Fin.cast count.symm
-  have same : (fundedChannels ctx).map RawChannel.name = fundedSlots.map nameAt := rfl
-  rw [same]
-  exact List.Nodup.map ((List.nodup_iff_injective_get.mp ens.unique_channel_names).comp
-    (Fin.cast_injective count.symm)) (by decide : fundedSlots.Nodup)
+  have allNames := ens.unique_channel_names
+  have allChannels := List.Nodup.of_map RawChannel.name allNames
+  have distinct : (fundedChannels ctx).Nodup := by
+    rw [funded_eq_slots]
+    exact List.Nodup.map ((List.nodup_iff_injective_get.mp allChannels).comp
+      (Fin.cast_injective (withCumulativeResources_channelCount ctx).symm)) (by decide : fundedSlots.Nodup)
+  exact distinct.map_on fun _ hx _ hy => List.inj_on_of_nodup_map allNames
+    (fundedChannels_registered ctx hx) (fundedChannels_registered ctx hy)
 
 open scoped Classical in
-/-- The registered protocols outside the constructive funding theorem form a set of size 32. -/
+/-- The registered protocols outside the constructive funding theorem form a set of size 28. -/
 theorem remainingChannels_card (ctx : InstalledAssembly.Context) :
-    ((withCumulativeResources ctx).channels.toFinset \ (fundedChannels ctx).toFinset).card = 32 := by
+    ((withCumulativeResources ctx).channels.toFinset \ (fundedChannels ctx).toFinset).card = 28 := by
   have inside : (fundedChannels ctx).toFinset ⊆ (withCumulativeResources ctx).channels.toFinset :=
     fun _ used => List.mem_toFinset.mpr (fundedChannels_registered ctx (List.mem_toFinset.mp used))
   rw [Finset.card_sdiff_of_subset inside,

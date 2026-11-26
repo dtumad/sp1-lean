@@ -31,10 +31,11 @@ noncomputable def RetainedProtocol.sites (run : AdmissibleExecution (.native SP1
       3 * WitnessGeneration.demandHeight (inputs entries).dispatches.length + WitnessGeneration.demandHeight (inputs entries).nodes.length)
   | .request => some (2 * effectDemandHeight (entries := entries) 2)
   | .octets => some (2 * effectDemandHeight (entries := entries) 3)
+  | .commit d => some (WriteMixedHostTables.bankStateSites run d)
   | .block | .allocationCursor | .contents | .wordCursor => none
 
 /-- Fit, matching and signed balance on the full physical ledger, with the separately
-scheduled size for the ten protocols whose allocator also supplies an exact count. -/
+scheduled size for the protocols whose allocator also supplies an exact count. -/
 structure RetainedProtocol.Funded (k : RetainedProtocol) (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     (rows : List MixedCompiledRow) (data : ProverData F) (entries : List Entry) (ledger : List (Interaction F)) : Prop where
   /-- All physical entries, including zero-weight sites, fit the released field. -/
@@ -63,7 +64,7 @@ private theorem original_receipts (registered : suffix.map Table.component = tab
     let old := withPublicChecks (build w suffix registered)
     ∀ k : RetainedProtocol, k.Funded (ctx := ctx) run.1 rows data entries (old.interactionsWith k.channel) := by
   intro w old k
-  obtain ⟨_,_,_,_,controls,_,nodes,words,transfer,permission,_,allocation,slice,snapshot,record,effects⟩ := checked
+  obtain ⟨_,_,_,_,controls,banks,nodes,words,transfer,permission,_,allocation,slice,snapshot,record,effects⟩ := checked
   have counted (p : RetainedProtocol) {n : Nat} (scheduled : p.sites (ctx := ctx) run.1 rows data entries = some n)
       (paid : CheckedLedger (old.interactionsWith p.channel) n) :
       p.Funded (ctx := ctx) run.1 rows data entries (old.interactionsWith p.channel) :=
@@ -73,6 +74,7 @@ private theorem original_receipts (registered : suffix.map Table.component = tab
     obtain ⟨signed,fit,matched⟩ := allocation p.channel member
     exact ⟨fit,signed,matched,fun _ same => by rw [unscheduled] at same; contradiction⟩
   cases k with
+  | commit d => exact counted (.commit d) rfl (banks d)
   | hintNode => exact counted .hintNode rfl nodes
   | hintWord => exact counted .hintWord rfl words
   | hintTransfer => exact counted .hintTransfer rfl transfer
@@ -103,7 +105,7 @@ private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
-/-- All fourteen handoffs keep their original ordered occurrences through both accounting
+/-- The retained handoffs keep their original ordered occurrences through both accounting
 tables and the regenerated spatial Byte bank. The observer is instantiated at the
 actual original provider bank constructed from its own suffix and the release header. -/
 theorem RetainedProtocol.compiled_ledger (k : RetainedProtocol)
@@ -125,7 +127,7 @@ theorem RetainedProtocol.compiled_ledger (k : RetainedProtocol)
     unfold NativeShard.assembly
     exact List.mem_append_left _ (List.mem_append_left _ seen)
   have source := fundedWitness_observer_ledger (ctx := ctx) execution bounds routed data hint packets prepared k.channel seen
-    (by apply ne_of_apply_ne RawChannel.name; cases k <;> decide)
+    (by apply ne_of_apply_ne RawChannel.name; cases k <;> first | decide | rename_i d; cases d <;> decide)
   have later := (k.scope ctx).compiled registered native.1 routed data hint packets initial block added roles extraRows
   have same : full.interactionsWith k.channel = previous.interactionsWith k.channel := later.trans source
   refine ⟨same,fun typed => ?_⟩

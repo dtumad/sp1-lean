@@ -36,8 +36,11 @@ theorem originalObserver_valid (w : EnsembleWitness (withEventCounter ctx)) (che
     ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_balance (ProgramCounterInstallation.project_balance _ _ _ w raw))
   exact ⟨(declarationLayout ctx).constraints dec (observer_lookup_free ctx) ok,projectObserver_fit dec sized,projectObserver_open dec paid⟩
 
-private theorem dispatcher_arrays (w : EnsembleWitness (withEventCounter ctx)) :
-    ((slot ctx.image ctx.source ctx.target _ 8).table (observed (originalObserver w))).table = ((eventDispatchSlot ctx).table w).table := by
+/-- The observer's semantic dispatcher occupies slot 106 on the actual 118-table
+endpoint even after its public verifier projections and declaration removal. -/
+theorem observer_dispatch_arrays (w : EnsembleWitness (assembly ctx)) :
+    ((slot ctx.image ctx.source ctx.target _ 8).table (observed (projectObserver (declarationsOf w)))).table =
+      ((TableSlot.ofGetElem? (dispatcher_at ctx)).table w).table := by
   let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   let supplied := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final
   let dis := slot ctx.image ctx.source ctx.target final 8
@@ -46,20 +49,21 @@ private theorem dispatcher_arrays (w : EnsembleWitness (withEventCounter ctx)) :
   have idx : dis.index.val = 106 := by
     change supplied.tables.length + 8 = 106
     rw [size]
-  let lay := ProgramCounterInstallation.appended (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
-  let dec := ProgramCounterInstallation.decoration (assembly ctx) ctx.image (programSlot ctx)
-  let mark := lay.project w
-  let orig := dec.transport mark
   have obsSize : (observer ctx).tables.length = 117 := by
     rw [observer_tables,List.length_append,size]; rfl
   have iObs : 106 < (observer ctx).tables.length := by omega
-  have iOld : 106 < (assembly ctx).tables.length := by rw [table_count]; decide
-  have iMark : 106 < (ProgramCounterInstallation.recorded (assembly ctx) ctx.image (programSlot ctx)).tables.length := dec.length ▸ iOld
-  have a := (declarationLayout ctx).rows (declarationsOf orig) ⟨106,iObs⟩
-  have b := dec.rows mark ⟨106,iOld⟩
-  have c := lay.rows w ⟨106,iMark⟩
-  have inside : dis.index.val < (observed (originalObserver w)).tables.length := by rw [← EnsembleWitness.same_length]; exact dis.index.isLt
-  exact (congrArg Table.table (getElem_congr_idx (c := (observed (originalObserver w)).tables) (w := inside) idx)).trans (a.trans (b.trans c))
+  have a := (declarationLayout ctx).rows (declarationsOf w) ⟨106,iObs⟩
+  have inside : dis.index.val < (observed (projectObserver (declarationsOf w))).tables.length := by
+    rw [← EnsembleWitness.same_length]
+    exact dis.index.isLt
+  exact (congrArg Table.table (getElem_congr_idx (c := (observed (projectObserver (declarationsOf w))).tables)
+    (w := inside) idx)).trans a
+
+private theorem dispatcher_arrays (w : EnsembleWitness (withEventCounter ctx)) :
+    ((slot ctx.image ctx.source ctx.target _ 8).table (observed (originalObserver w))).table = ((eventDispatchSlot ctx).table w).table := by
+  let orig := ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w
+  exact (observer_dispatch_arrays orig).trans (ProgramCounterInstallation.project_rows (assembly ctx) ctx.image
+    (programSlot ctx) w ⟨106,by rw [table_count]; decide⟩)
 
 /-- All gated rows supplied to the new accounting mechanism are exactly the observer's
 original physical dispatcher inputs, independent of data-store projection. -/
@@ -69,7 +73,9 @@ theorem event_dispatch_rows (w : EnsembleWitness (withEventCounter ctx)) :
   unfold CumulativeInstallation.sourceRows guardedInputs
   simp only [Table.environment,valueFromOffset_fromArray,dispatcher_arrays]
 
-private theorem read_rows (rows : List (ReadSource.Input F))
+/-- The active charged read magnitudes are exactly the lengths of the corresponding
+checked, enabled WRITE dispatches. -/
+theorem read_rows (rows : List (ReadSource.Input F))
     (valid : ∀ r ∈ rows, IsBool r.2 ∧ (r.2 = 1 → r.1.Valid)) :
     activeReads (rows.map fun r => (ReadSource.receipt r.1,r.2)) =
       ((enabledInputs rows).map (fun d => d.request.header.length.toNat)).sum := by

@@ -1,3 +1,4 @@
+import SP1Clean.Export.SpatialPublicChecks
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialWholeByteCapacity
 
@@ -27,7 +28,7 @@ def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) 
 
 /-- Channels for which the spatial compiler supplies the full public LogUp obligation. -/
 def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
-  RetainedProtocol.all.map RetainedProtocol.channel ++
+  StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
     program :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw ::
     BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
@@ -82,10 +83,14 @@ theorem compiled_witness {ctx : InstalledAssembly.Context} {events : List Execut
     ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))
   have programCount : (funded.interactionsWith program).length ≤ 541065217 :=
     (congrArg List.length programLedger).le.trans rows.program.1
-  refine ⟨funded,(ByteFunding.header ctx w typed).trans
-    ((CumulativeInstallation.compile_header _ (dispatchSlot ctx) base ctx.limits.readBytes).trans rows.header),
-    ByteFunding.constraints ctx w typed rows.constraints,byteCount,programCount,?_⟩
+  have header : funded.publicInput = ctx.header := (ByteFunding.header ctx w typed).trans
+    ((CumulativeInstallation.compile_header _ (dispatchSlot ctx) base ctx.limits.readBytes).trans rows.header)
+  refine ⟨funded,header,ByteFunding.constraints ctx w typed rows.constraints,byteCount,programCount,?_⟩
   intro ch listed
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact StatementCheck.funded ctx .commitment execution funded header
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact StatementCheck.funded ctx .resources execution funded header
   rcases List.mem_append.mp listed with retained | listed
   · obtain ⟨k,_,rfl⟩ := List.mem_map.mp retained
     rw [show funded.interactionsWith k.channel = w.interactionsWith k.channel from
