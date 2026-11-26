@@ -1,4 +1,5 @@
 import ToClean.Air.HintIndex
+import SP1Clean.Native.Operations.CumulativeTables
 import SP1Clean.Proofs.Chips.HintReadWordChip.Populate
 import SP1Clean.Math.SP1Field
 import SP1Clean.Proofs.Chips.HaltChip.Formal
@@ -97,5 +98,29 @@ private def acceptsHaltPadding (present : Bool) (code : Fp) : Except String Bool
 example : acceptsHaltPadding false 0 = .ok false ∧
     acceptsHaltPadding true 0 = .ok true ∧ acceptsHaltPadding true 1 = .ok false := by
   native_decide
+
+open SP1Clean CumulativeBudget in
+/-- Equal amounts at different source clocks use their own addition rows. A 24-bit HINT
+clock cell can carry across a 16-bit radix without aliasing the adjacent clock cell. -/
+private def repeatedCharges : Except String Bool := do
+  let names : Names := ⟨"charges", "totals"⟩
+  let write : Addition Fp := ⟨0, #v[0, 1, 0], row 0 1, 1⟩
+  let hintA : Addition Fp := ⟨1, #v[65536, 0, 0], row 0 1, 1⟩
+  let hintB : Addition Fp := ⟨1, #v[0, 1, 0], row 1 1, 1⟩
+  let entries := [([0, 0, 1, 0], write), ([1, 65536, 0, 0], hintA), ([1, 0, 1, 0], hintB)]
+  let prepared ← Witgen.HintIndex.prepareKeys (Input := Addition) entries
+  let hint : ProverHint Fp := readNamedRows [
+    (names.charges ++ ".index", .ofRows (prepared.index.map (·.toArray)) 1),
+    (names.charges, .ofRows (prepared.inputs.map (·.toArray)) (size Addition))]
+  match (additionComponent (p := SP1Prime) names).generation with
+  | .demand mode =>
+    let accepts (m : Charge Fp) := mode.accepts
+      ⟨names.charges, (toElements (M := Charge) m).toArray, 1⟩ (.empty Fp) hint
+    pure ([write, hintA, hintB].all (fun r => accepts r.receipt) &&
+      !accepts ((1, #v[65536, 0, 0]), Address.ofNat 2) &&
+      !accepts ((0, #v[65536, 0, 0]), Address.ofNat 1))
+  | .preallocated _ => throw "clocked additions require a demand table"
+
+example : repeatedCharges = .ok true := by native_decide
 
 end SP1CleanTest.Core.HintIndex
