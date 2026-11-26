@@ -18,7 +18,8 @@ theorem native_hint_records (checked : w.Constraints) (fit : w.InteractionsFit .
   obtain ⟨ns,ws⟩ := native_host_reads checked fit raw stored
   exact HostQueueHistory.records_of_pulls (nativeHost w) store (fun n m => (ns n m).2) (fun r m => (ws r m).2) q live
 
-private theorem handler_unique (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
+/-- Distinct original CPU call clocks separate all active HINT_READ handlers. -/
+theorem native_hint_handler_clocks (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ((HostHintReadCoverage.activeEnvs (handlerTable (nativeHost w)) (handlerTable (nativeHost w)).data).map
       HostHintReadPartition.callClock).Nodup := by
   let host := nativeHost w
@@ -78,7 +79,7 @@ theorem native_hint_read_run (checked : w.Constraints) (fit : w.InteractionsFit 
   rw [same] at regs
   obtain ⟨bytes,rest,hints,after,ran,words⟩ := HostHintReadPartition.run_of_shared_tables
     (handlerTable host) (handlerTable_component host) (validHost _ (handlerTable_mem host)) (specs _ (List.mem_cons_self ..))
-    (wordTables host) (wordTables_aligned host) steps env selected (handler_unique checked fit raw)
+    (wordTables host) (wordTables_aligned host) steps env selected (native_hint_handler_clocks checked fit raw)
     (cursor_balanced_of_balancedChannel host interface cursor) current.host store head records.1 records.2
     (fun r mr _ => (pulls _ (consumer_pull_mem host r mr)).2) cut.running (FormalModel.Shard.policy SP1Prime image)
     (.ofSail current.sail) permissions regs.1 regs.2.1 regs.2.2

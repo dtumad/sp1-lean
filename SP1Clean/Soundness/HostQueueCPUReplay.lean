@@ -110,7 +110,8 @@ private theorem inventory_projection (data : ProverData (ZMod p))
       codeZero row member, queueCallEvent?, SyscallKind.code, BitVec.reduceEq, ↓reduceIte, Option.map_none]
   · exact syscall_projection data
 
-private theorem cpu_inventory
+/-- Project every physical CPU occurrence onto its stamped queue action. -/
+theorem cpu_inventory
     (witness : EnsembleWitness (ensemble image source HostCallReceivers.available resources channels names channelNames tableChannels))
     (constraints : witness.Constraints) :
     ((LocalCore.executionRows (HostLocalCore.localWitness witness)).filterMap (stampedCPU witness.data)) =
