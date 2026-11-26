@@ -38,7 +38,7 @@ private theorem hint_registered : (base ctx).tables[63]? = some HostHintReadChip
 /-- The previous HINT handler occupies the original slot after spatial and event installation. -/
 def hintSlot : TableSlot (base ctx).tables HostHintReadChip.component := TableSlot.ofGetElem? (hint_registered ctx)
 
-private def prefixHint : TableSlot (readPrefix ctx).tables HostHintReadChip.component :=
+def prefixHint : TableSlot (readPrefix ctx).tables HostHintReadChip.component :=
   (hintSlot ctx).setOther 106 _ (by change (106 : ℕ) ≠ 63; decide)
 
 private theorem hint_channels (ens : Ensemble F SP1PublicIO) (slot : TableSlot ens.tables HostHintReadChip.component)
@@ -85,10 +85,22 @@ theorem retained : Ensemble.SameRows (fun ch => ch ≠ (chargeChannel (names ctx
   exact Ensemble.SameRows.ofReplacement _ (prefixHint ctx) (HintSource.sameRows (names ctx)).symm
     (hint_channels ctx (readPrefix ctx) (prefixHint ctx) (List.mem_cons_of_mem _ List.mem_cons_self))
 
+/-- Recover the original 121 tables from both clocked source decorations. -/
+def sourceBase (w : EnsembleWitness (sources ctx)) : EnsembleWitness (base ctx) :=
+  (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).transport ((retained ctx).transport w)
+
+theorem sourceBase_rows (w : EnsembleWitness (sources ctx)) (i : Fin (base ctx).tables.length) :
+    ((sourceBase ctx w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
+      (w.tables[i.val]'(by
+        rw [← w.same_length]
+        exact Nat.lt_of_lt_of_eq (Nat.lt_of_lt_of_eq i.isLt (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).length) (retained ctx).length)).table := by
+  let read := CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)
+  let j : Fin (readPrefix ctx).tables.length := ⟨i.val,Nat.lt_of_lt_of_eq i.isLt read.length⟩
+  exact (read.rows ((retained ctx).transport w) i).trans ((retained ctx).rows w j)
+
 /-- The original event-counted witness consists of the very same source arrays. -/
 def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (base ctx) :=
-  (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).transport
-    ((retained ctx).transport ((appended ctx).project w))
+  sourceBase ctx ((appended ctx).project w)
 
 /-- Every authentic old array survives both source decorations. -/
 theorem project_rows (w : EnsembleWitness (assembly ctx)) (i : Fin (base ctx).tables.length) :
@@ -107,8 +119,17 @@ theorem project_rows (w : EnsembleWitness (assembly ctx)) (i : Fin (base ctx).ta
 /-- Earlier ledgers retain their complete ordered lists, including every disabled occurrence. -/
 theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F) (old : ch ∈ (base ctx).channels) :
     (project ctx w).interactionsWith ch = w.interactionsWith ch := by
-  rw [project,(CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).ledger _ ch old,
+  rw [project,sourceBase,(CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).ledger _ ch old,
     (retained ctx).ledger _ ch (CumulativeInstallation.old_distinct (base ctx) ch old).1]
   exact ((appended ctx).ledger_of_silent w ch (CumulativeInstallation.suffix_silent (base ctx) ch old)).symm
+
+/-- All 121 original row constraints survive both erasures and the removal of the shared arithmetic. -/
+theorem project_constraints (w : EnsembleWitness (assembly ctx)) (checked : w.Constraints) : (project ctx w).Constraints := by
+  let read := CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)
+  have before : LookupFree (base ctx).tables := by
+    unfold base withEventCounter
+    exact ProgramCounterInstallation.assembly_lookupFree (SpatialReads.assembly ctx) ctx.image (programSlot ctx) ctx.limits.events (spatial_lookupFree ctx)
+  exact read.constraints _ ((retained ctx).constraints _ ((appended ctx).constraints w
+    ((retained ctx).lookupFree (read.lookupFree before)) checked))
 
 end SP1Clean.Export.NativeShard.SpatialReads.HostResources
