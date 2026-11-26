@@ -39429,7 +39429,7 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialInstructionCapacity",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Block.Placed.instruction_ledger",
-      "typeFingerprint": "594965098"
+      "typeFingerprint": "2614991744"
     },
     {
       "bodyFingerprint": null,
@@ -39782,11 +39782,25 @@
       "typeFingerprint": "1307227988"
     },
     {
+      "bodyFingerprint": "1675152068",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialOriginalBytePartition",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.bankIndex",
+      "typeFingerprint": "703230699"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialOriginalBytePartition",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.bankIndex._proof_3",
+      "typeFingerprint": "1424466557"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompilation",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled",
-      "typeFingerprint": "2522891801"
+      "typeFingerprint": "1253645613"
     },
     {
       "bodyFingerprint": null,
@@ -39800,7 +39814,14 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompleteness",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_observation_witness",
-      "typeFingerprint": "1310683664"
+      "typeFingerprint": "24132050"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialObserverByteCapacity",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_observer_byte_reservation",
+      "typeFingerprint": "1295155486"
     },
     {
       "bodyFingerprint": null,
@@ -39808,6 +39829,13 @@
       "module": "SP1Clean.Export.SpatialReadCharges",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_read_charges",
       "typeFingerprint": "3024459239"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialResidualByteCapacity",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_residual_byte_sites",
+      "typeFingerprint": "194345375"
     },
     {
       "bodyFingerprint": null,
@@ -39866,6 +39894,13 @@
       "typeFingerprint": "1070946666"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWholeByteCapacity",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.funded_byte_length_le",
+      "typeFingerprint": "2027987718"
+    },
+    {
       "bodyFingerprint": "3898746451",
       "local": true,
       "module": "SP1Clean.Export.SpatialOpeningRows",
@@ -39908,16 +39943,16 @@
       "typeFingerprint": "660084526"
     },
     {
-      "bodyFingerprint": "4138484799",
+      "bodyFingerprint": "3034399773",
       "local": true,
-      "module": "SP1Clean.Export.SpatialInstructionCapacity",
+      "module": "SP1Clean.Export.SpatialOriginalBytePartition",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.instructionAndReadByteSites",
       "typeFingerprint": "2676579295"
     },
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "SP1Clean.Export.SpatialInstructionCapacity",
+      "module": "SP1Clean.Export.SpatialOriginalBytePartition",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.instructionAndReadByteSites._proof_2",
       "typeFingerprint": "2444478492"
     },
@@ -39931,9 +39966,9 @@
     {
       "bodyFingerprint": "629394407",
       "local": true,
-      "module": "SP1Clean.Export.SpatialInstructionCapacity",
+      "module": "SP1Clean.Export.SpatialOriginalBytePartition",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.instructionTables",
-      "typeFingerprint": "3519132311"
+      "typeFingerprint": "3872280982"
     },
     {
       "bodyFingerprint": "182952929",
@@ -39941,6 +39976,13 @@
       "module": "SP1Clean.Export.SpatialReadCompleteness",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.observationChannels",
       "typeFingerprint": "2418307762"
+    },
+    {
+      "bodyFingerprint": "2823722428",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialObserverByteCapacity",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.observerAndVerifierByteSites",
+      "typeFingerprint": "2676579295"
     },
     {
       "bodyFingerprint": "2160658928",
@@ -39969,6 +40011,27 @@
       "module": "SP1Clean.Export.SpatialByteCapacity",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_byte_ledger",
       "typeFingerprint": "3805907627"
+    },
+    {
+      "bodyFingerprint": "3772542430",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialOriginalBytePartition",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.originalResidualByteSites",
+      "typeFingerprint": "2676579295"
+    },
+    {
+      "bodyFingerprint": "54555623",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialOriginalBytePartition",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.originalResidualSlots",
+      "typeFingerprint": "2304687397"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialOriginalBytePartition",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.originalResidualSlots._proof_1",
+      "typeFingerprint": "3907171938"
     },
     {
       "bodyFingerprint": "1398454001",
@@ -113235,6 +113298,13 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstalledProgramFetches",
+      "name": "SP1Clean.TraceGen.InstalledInstructionTables.active_program",
+      "typeFingerprint": "3127779645"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Proofs.Completeness.InstalledInstructionTables",
       "name": "SP1Clean.TraceGen.InstalledInstructionTables.generation_padding",
       "typeFingerprint": "489025739"
@@ -113252,6 +113322,13 @@
       "module": "SP1Clean.Proofs.Completeness.InstalledInstructionTables",
       "name": "SP1Clean.TraceGen.InstalledInstructionTables.paddingInput",
       "typeFingerprint": "2468957194"
+    },
+    {
+      "bodyFingerprint": "3662596537",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstalledProgramFetches",
+      "name": "SP1Clean.TraceGen.InstalledInstructionTables.programPayload",
+      "typeFingerprint": "814330180"
     },
     {
       "bodyFingerprint": null,
@@ -113287,6 +113364,13 @@
       "module": "SP1Clean.Proofs.Completeness.InstalledInstructionTables",
       "name": "SP1Clean.TraceGen.InstalledInstructionTables.table._proof_3",
       "typeFingerprint": "348456380"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstalledProgramFetches",
+      "name": "SP1Clean.TraceGen.InstalledInstructionTables.table_program",
+      "typeFingerprint": "420785602"
     },
     {
       "bodyFingerprint": null,
@@ -114451,6 +114535,13 @@
       "typeFingerprint": "625409651"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedProgramFetches",
+      "name": "SP1Clean.TraceGen.MixedProgramFetches.projected_fetch",
+      "typeFingerprint": "1303784895"
+    },
+    {
       "bodyFingerprint": "1967949477",
       "local": true,
       "module": "SP1Clean.Proofs.Completeness.MixedProgramFetches",
@@ -114463,6 +114554,20 @@
       "module": "SP1Clean.Proofs.Completeness.MixedProgramFetches",
       "name": "SP1Clean.TraceGen.MixedProgramFetches.table._proof_1",
       "typeFingerprint": "393746518"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallFetches",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.active_program_fetches",
+      "typeFingerprint": "3805909524"
+    },
+    {
+      "bodyFingerprint": "2792772233",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallFetches",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.active_program_fetches.match_1",
+      "typeFingerprint": "625409651"
     },
     {
       "bodyFingerprint": "685196034",
@@ -133757,10 +133862,17 @@
       "typeFingerprint": "3931117990"
     },
     {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialObserverByteCapacity",
+      "name": "_private.SP1Clean.Export.SpatialObserverByteCapacity.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
       "bodyFingerprint": "158457790",
       "local": true,
-      "module": "SP1Clean.Export.SpatialInstructionCapacity",
-      "name": "_private.SP1Clean.Export.SpatialInstructionCapacity.0.SP1Clean.Export.NativeShard.SpatialReads.byte",
+      "module": "SP1Clean.Export.SpatialObserverByteCapacity",
+      "name": "_private.SP1Clean.Export.SpatialObserverByteCapacity.0.SP1Clean.Export.NativeShard.SpatialReads.byte",
       "typeFingerprint": "2374769014"
     },
     {
@@ -133790,6 +133902,20 @@
       "module": "SP1Clean.Export.SpatialOpeningRows",
       "name": "_private.SP1Clean.Export.SpatialOpeningRows.0.SP1Clean.Export.NativeShard.SpatialReads.stream",
       "typeFingerprint": "725420858"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialOriginalBytePartition",
+      "name": "_private.SP1Clean.Export.SpatialOriginalBytePartition.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "158457790",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialOriginalBytePartition",
+      "name": "_private.SP1Clean.Export.SpatialOriginalBytePartition.0.SP1Clean.Export.NativeShard.SpatialReads.byte",
+      "typeFingerprint": "2374769014"
     },
     {
       "bodyFingerprint": "4239447094",
@@ -133936,6 +134062,20 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialReadbackLedger",
       "name": "_private.SP1Clean.Export.SpatialReadbackLedger.0.SP1Clean.Export.NativeShard.SpatialReads.bus",
+      "typeFingerprint": "2374769014"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialResidualByteCapacity",
+      "name": "_private.SP1Clean.Export.SpatialResidualByteCapacity.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "158457790",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWholeByteCapacity",
+      "name": "_private.SP1Clean.Export.SpatialWholeByteCapacity.0.SP1Clean.Export.NativeShard.SpatialReads.byte",
       "typeFingerprint": "2374769014"
     },
     {
@@ -136319,6 +136459,20 @@
       "typeFingerprint": "3931117990"
     },
     {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstalledProgramFetches",
+      "name": "_private.SP1Clean.Proofs.Completeness.InstalledProgramFetches.0.SP1Clean.TraceGen.InstalledInstructionTables.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "135566933",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstalledProgramFetches",
+      "name": "_private.SP1Clean.Proofs.Completeness.InstalledProgramFetches.0.SP1Clean.TraceGen.InstalledInstructionTables.program",
+      "typeFingerprint": "2374769014"
+    },
+    {
       "bodyFingerprint": "1285403895",
       "local": true,
       "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
@@ -136652,6 +136806,13 @@
       "local": true,
       "module": "SP1Clean.Proofs.Completeness.MixedSnapshotMembership",
       "name": "_private.SP1Clean.Proofs.Completeness.MixedSnapshotMembership.0.SP1Clean.WriteProbe.SparseBoundary.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallFetches",
+      "name": "_private.SP1Clean.Proofs.Completeness.MixedSyscallFetches.0.SP1Clean.TraceGen.F",
       "typeFingerprint": "3931117990"
     },
     {
@@ -139523,6 +139684,10 @@
     "SP1Clean.WriteEffects.Witness.native_six_tables",
     "SP1Clean.WriteEffects.Witness.native_collector_effect_tables",
     "SP1Clean.TraceGen.MixedProgramFetches.funded",
+    "SP1Clean.TraceGen.MixedProgramFetches.projected_fetch",
+    "SP1Clean.TraceGen.InstalledInstructionTables.table_program",
+    "SP1Clean.TraceGen.InstalledInstructionTables.active_program",
+    "SP1Clean.TraceGen.MixedSyscallTable.active_program_fetches",
     "SP1Clean.Export.WriteMixedFixedResources.funded",
     "SP1Clean.Export.WriteMixedFixedResources.remaining_count",
     "SP1Clean.Export.WriteMixedFixedResources.install_valid",
@@ -139778,6 +139943,9 @@
     "SP1Clean.Export.NativeShard.SpatialReads.opening_byte_ledger",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_read_charges",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_observation_witness",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_residual_byte_sites",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_observer_byte_reservation",
+    "SP1Clean.Export.NativeShard.SpatialReads.funded_byte_length_le",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_byte_readers",
     "SP1Clean.Export.NativeShard.SpatialReads.ByteFunding.balanced",
     "SP1Clean.Export.NativeShard.SpatialReads.ByteFunding.readers_replace",

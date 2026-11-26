@@ -68,6 +68,9 @@ import SP1Clean.Export.MixedInstructionCapacity
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapFunding
 import SP1Clean.Export.OrderedRamCapacity
 import SP1Clean.Export.SpatialReadCompilation
+import SP1Clean.Proofs.Completeness.InstalledProgramFetches
+import SP1Clean.Proofs.Completeness.MixedSyscallFetches
+import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.SpatialReadCompleteness
 import SP1Clean.Export.SpatialReadProjection
 import SP1Clean.Export.WriteQuietReplay
