@@ -60,6 +60,7 @@ import SP1Clean.Export.SpatialCumulativeResources
 import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialOriginalSlots
+import SP1Clean.Export.SpatialReadCharges
 import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadBlock
 import SP1Clean.Export.SpatialReadLedgerRegistry

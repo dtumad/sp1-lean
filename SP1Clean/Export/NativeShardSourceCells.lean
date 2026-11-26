@@ -53,6 +53,21 @@ theorem assembled_original_cells
   have built := build_at original suffix registered found
   exact declarations_at execution data (withPublicChecks (build original suffix registered)) built
 
+/-- Each observer suffix array preserves its input cells through the public declaration installation. -/
+theorem assembled_suffix_cells
+    (original : EnsembleWitness (base ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)))
+    (suffix : List (Table F)) (registered : suffix.map Table.component = tables ctx.source ctx.target)
+    {i : ℕ} {cells : List (Array F)} (found : (suffix.map Table.table)[i]? = some cells) :
+    ((statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix registered)) data).tables.map Table.table)[98 + i]? =
+      some cells := by
+  apply declarations_at execution data (withPublicChecks (build original suffix registered))
+  change ((build original suffix registered).tables.map Table.table)[98 + i]? = _
+  unfold build
+  have size : (original.tables.map Table.table).length = 98 :=
+    (List.length_map ..).trans (original.same_length.symm.trans (base_length ..))
+  rw [Ensemble.AppendedTables.extend_arrays,installSources,Ensemble.SameRows.arrays,List.getElem?_append_right (by omega),size,Nat.add_sub_cancel_left]
+  exact found
+
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime))
