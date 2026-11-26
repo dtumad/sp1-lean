@@ -36,10 +36,10 @@ theorem native_write_cpu_replay (w : EnsembleWitness (native image source target
   · exact fun _ within => replay.wordAt_cpu_prefix h c within
   · intro i
     have live := List.getElem_mem (l := ds) i.isLt
-    exact ⟨(order i).1,observations _ live,replay.sail_write_execution checked fit raw c valid
+    exact ⟨(order i).1,observations _ live,replay.sail_write_execution h (native_dispatch_read_coverage w checked fit raw.effects) (replay.receipts checked fit raw) c valid
       (tape.exhaustive.mem_iff.mp live) (order i).1⟩
   · intro other accepted
-    obtain ⟨original,_,unique⟩ := native_persistent_queue_unique w checked fit raw
+    obtain ⟨original,_,unique⟩ := native_persistent_queue_unique w checked fit raw.effects
     exact (unique other accepted.1).trans (unique store stored).symm
 
 end SP1Clean.Export.WriteObservationAssembly

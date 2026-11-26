@@ -10,9 +10,9 @@ private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- One byte equals an extraction at its actual guest address and incoming clock from a
-physical original Memory supplier. -/
+physical word read of the installed observer. -/
 def GuestByteAt (w : EnsembleWitness (native image source target)) (d : Dispatch F) (i : Nat) (b : BitVec 8) : Prop :=
-  ∃ s : WriteBuffer.Step F, s.Valid ∧ WriteProbe.ReadMeaning (rawSource ((appended image source target _).project (observed w))) s.read ∧
+  ∃ s : WriteBuffer.Step F, s.Valid ∧ ReadReceipt w s.read ∧
     s.read.clock = d.request.header.clock ∧ ∃ lane : Fin 8,
       Address.toNat s.read.key + lane.val = d.request.header.address.toNat + i ∧
         s.read.value.toBitVec64.extractLsb' (8 * lane.val) 8 = b
@@ -20,7 +20,7 @@ def GuestByteAt (w : EnsembleWitness (native image source target)) (d : Dispatch
 /-- A byte of any dispatched WRITE selects a real nonempty placement, a valid absolute
 destination offset, and the matching guest Memory observation. -/
 theorem native_guest_lane (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
     (i : Nat) (hi : i < Address.toNat d.length) :
     ∃ g ∈ allocationGroups (observed w), g.previous.sink = d.flags.sink ∧ g.previous.owner = d.owner d.flags ∧
       ∃ j : Fin 8, j.val < g.plan.size.val ∧ Address.toNat g.previous.position + j.val = Address.toNat (d.start d.flags).position + i ∧

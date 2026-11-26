@@ -31,7 +31,7 @@ private theorem direct_fields {d : Dispatch F} {c : Open F} {n : Step F}
 length. Its complete physical word walk, including the terminal row of an empty buffer,
 fixes the natural byte length and tail of the actual shared-store node. -/
 theorem native_direct_node (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store} (stored : PersistentQueue w store)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
     (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w)) (direct : d.flags.direct = 1) :
     ∃ c ∈ (allocationInputs (observed w)).1, c.ticket = d.ticket d.flags ∧
       ∃ n ∈ (allocationInputs (observed w)).2, Walk.IsWalk (fun n : Step F => (n.before,n.after)) c.first c.last [n] ∧

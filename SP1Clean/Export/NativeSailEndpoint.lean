@@ -23,7 +23,7 @@ theorem native_sail_dynamic (w : EnsembleWitness (native image source target)) (
   rw [header] at boundary
   apply HostObserved.dynamicMatch_of_channels old replay.checked replay.cpu boundary
     ((HostObserved.observationSlot 0).table_channelGuarantees old _ (supervisor_byte (observed w)
-      ((observed_constraints w).mp checked) (observed_byte_balance w fit raw))) _ _
+      ((observed_constraints w).mp checked) (observed_byte_balance w fit raw.effects))) _ _
     ⟨c.ordered,c.exhaustive,c.cpuWalk,rfl⟩
   all_goals
     apply supervisor_balance_of_silence w fit raw _ (HostObserved.external_registered (by simp [HostFinalMemory.externalChannels]))

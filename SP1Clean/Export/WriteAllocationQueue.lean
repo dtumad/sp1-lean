@@ -139,7 +139,7 @@ private theorem rebase_endpoints (initial publicEnd actualEnd : State F)
 /-- Raw native acceptance anchors the complete typed queue-operation inventory between the
 incoming fixed state and the private terminal state exposed by the physical seal. -/
 theorem native_queue_endpoints (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let seen := observed w
     let opening :=  SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) source.host.io.hints
     (opening :: (queueOperations seen).map (fun r => (queueEdge r).2)).Perm
@@ -153,7 +153,7 @@ theorem native_queue_endpoints (w : EnsembleWitness (native image source target)
   have used : ch ∈ (preprocessing image source target closing).channels := by
     apply (preprocessing image source target closing).tables_channels _ (terminal.component_eq ▸ List.getElem_mem terminal.index.isLt)
     exact List.mem_of_getElem? (i := 0) rfl
-  have balanced := observed_balance w fit raw ch used (of_decide_eq_true rfl)
+  have balanced := observed_effect_balance w fit raw ch used (of_decide_eq_true rfl)
   have paid := BalancedInteractions.of_perm balanced (allocation_queue_ledger seen)
   have sealed := HostHintSnapshot.Seal.physical_queue_ledger target.host.io.hints (terminal.table seen)
     (terminal.table_component seen) (terminal.table_constraints seen checked')

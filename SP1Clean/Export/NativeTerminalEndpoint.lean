@@ -34,14 +34,14 @@ theorem NativeRealizedExecution.target_exit {valid : image.Valid} {c : Grounding
     last.host.exitCode = target.host.exitCode := by
   have inputs := native_replay_inputs w checked fit raw
   have validRows := HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ inputs.checked)
-  have projection := native_nonwrite_projection w checked fit raw HostTerminalLedger.receipt? (fun call yes => by
+  have projection := native_nonwrite_projection w checked fit raw.effects HostTerminalLedger.receipt? (fun call yes => by
     have code := of_decide_eq_true yes
     change call.code.toBitVec64 = SyscallKind.write.code at code
     simp [HostTerminalLedger.receipt?,code,SyscallKind.code])
-  have paid := HostTerminalLedger.receipts_of_channels (cpuBoundary w) validRows (native_host_bytes w checked fit raw)
-    (native_host_queue_specs checked fit raw stored) (terminal_paid w fit raw)
+  have paid := HostTerminalLedger.receipts_of_channels (cpuBoundary w) validRows (native_host_bytes w checked fit raw.effects)
+    (native_host_queue_specs checked fit raw.effects stored) (terminal_paid w fit raw)
   apply c.final_terminal_of_receipts valid (c.terminal_receipts_of_projection validRows projection) paid _ execution.path
-  have controls := native_host_boundary w fit raw
+  have controls := native_host_boundary w fit raw.effects
   unfold ClosedVerifier.Checks ClosedVerifier.operations at controls
   rw [HostBoundary.closed_main] at controls
   exact (HostBoundary.constraints_spec _ _ _ _ _ _ _ _ controls).2

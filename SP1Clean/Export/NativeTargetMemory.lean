@@ -49,7 +49,7 @@ private theorem memory_byte (w : EnsembleWitness (native image source target)) (
     EnsembleWitness.mem_interactionsWith.mpr (Or.inr ⟨t,belongs,paid⟩)
   rw [HostObserved.baseWitness_interactions old _ registered (by simp [byteChannel, InstructionReceipt.channel, Channel.toRaw])
     (by simp [byteChannel, SP1Clean.OrdinaryObservation.stateChannel, Channel.toRaw])] at original
-  exact supervisor_byte_interaction (observed w) ((observed_constraints w).mp checked) (observed_byte_balance w fit raw) i original _
+  exact supervisor_byte_interaction (observed w) ((observed_constraints w).mp checked) (observed_byte_balance w fit raw.effects) i original _
 
 /-- The native installation funds all five outgoing Memory comparison protocols and the inherited
 Byte lookup on their actual tables. The checked finalizers are the original CPU inventory. -/

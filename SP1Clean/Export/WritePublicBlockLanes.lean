@@ -14,7 +14,7 @@ private theorem key_injective : Function.Injective StreamKey.coordinates := by
 /-- A retained placement to a named public stream or hook request authenticates an occupied
 byte of that exact endpoint. It cannot be funded by direct-hint allocations. -/
 theorem native_public_group_lane (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (g : WriteEffects.Group F) (mg : g ∈ allocationGroups (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (g : WriteEffects.Group F) (mg : g ∈ allocationGroups (observed w))
     (key : StreamKey) (tag : g.previous.sink.val = key.coordinates.1) (owner : Address.toNat g.previous.owner = key.coordinates.2.1)
     (hint : key.coordinates.2.2 = 0) (retained : key.coordinates.1 ≠ 0) (publicTag : key.coordinates.1 ≠ 14)
     (j : Fin 8) (small : j.val < g.plan.size.val) :

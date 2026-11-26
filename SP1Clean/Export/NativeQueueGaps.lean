@@ -26,8 +26,8 @@ private theorem no_ticket_at {c : GroundingCarrier (cpuBoundary w)} {ds : List (
     (i : Fin c.ordered.length) (gap : ∀ op ∈ queueOperations (observed w), HostQueueOrder.time (queueEdge op).2 ≠ c.timeline.start i.val)
     (d : Dispatch F) (md : d ∈ ds) (atCpu : DispatchAt c i d) : d.flags.direct + d.flags.hook ≠ 1 := by
   intro allocates
-  have issued := (physical_dispatch_valid w checked fit raw d (tape.exhaustive.mem_iff.mp md)).2 allocates
-  obtain ⟨o,live,same⟩ := List.mem_map.mp ((native_allocation_tickets w checked fit raw).1.mem_iff.mp
+  have issued := (physical_dispatch_valid w checked fit raw.effects d (tape.exhaustive.mem_iff.mp md)).2 allocates
+  obtain ⟨o,live,same⟩ := List.mem_map.mp ((native_allocation_tickets w checked fit raw.effects).1.mem_iff.mp
     (List.mem_map_of_mem (f := fun d : Dispatch F => d.ticket d.flags) issued))
   have valid := allocation_header_valid _ ((observed_constraints w).mp checked) o live
   have equal : o.timestamp.address = d.request.header.clock := valid.2.2.1.symm.trans (congrArg QueueTicket.clock same)
@@ -44,7 +44,7 @@ private theorem gap_write {valid : image.Valid} {c : GroundingCarrier (cpuBounda
     QueueStateAt store c valid ((position k).val+1) state := by
   let d := ds[k.val]
   have md : d ∈ ds := List.getElem_mem k.isLt
-  have dv := (physical_dispatch_valid w checked fit raw d (tape.exhaustive.mem_iff.mp md)).1
+  have dv := (physical_dispatch_valid w checked fit raw.effects d (tape.exhaustive.mem_iff.mp md)).1
   have flags := dv.route_flags (tape.origin d md).1
   have noAlloc := no_ticket_at tape checked fit raw (position k) gap d md (writes.atCall k)
   have inputs := previous.cpu_inputs (position k) early

@@ -17,7 +17,7 @@ private theorem header_unique (checked : w.Constraints) (fit : w.InteractionsFit
     have valid := allocation_header_valid _ ((observed_constraints w).mp checked) o m
     rw [valid.2.2.1]
     exact o.timestamp.time valid.2.1
-  exact List.inj_on_of_nodup_map (native_allocation_clock_unique w checked fit raw) ma mb
+  exact List.inj_on_of_nodup_map (native_allocation_clock_unique w checked fit raw.effects) ma mb
     ((stamp a ma).symm.trans ((congrArg (fun t : QueueTicket F => Address.toNat t.clock) same).trans (stamp b mb)))
 
 private theorem prepend_walk {store : Store} (wellFormed : WellFormed store)
@@ -60,7 +60,7 @@ theorem ReturnedBatchAt.represents {store : Store} (stored : PersistentQueue w s
     refine ⟨by simpa only [List.length_reverse] using len,?_⟩
     intro i hi hj
     have ⟨_,_,_,bytes,atHint,atNode⟩ := nodes ⟨i,hi⟩
-    have valid := (allocation_endpoints w checked fit raw).2 _ (physical _ (List.getElem_mem hi))
+    have valid := (allocation_endpoints w checked fit raw.effects).2 _ (physical _ (List.getElem_mem hi))
     refine ⟨valid,?_⟩
     simp only [List.get_eq_getElem,List.getElem_reverse]
     change reply.hints[rows.length - (i + 1)]? = some bytes at atHint
@@ -82,10 +82,10 @@ theorem native_direct_prepend {store : Store} (stored : PersistentQueue w store)
     {node : Node} (read : node? store (Address.toNat d.pointer) = some node)
     {before : List Bytes} (prior : Represents store (Address.toNat header.previous.head) before) :
     Represents store (Address.toNat header.outgoing.head) (node.bytes :: before) := by
-  obtain ⟨call,mc,ticket,n,mn,walk,_,ptr,_,other,lookup,_,tail⟩ := native_direct_node w checked fit raw stored d md direct
+  obtain ⟨call,mc,ticket,n,mn,walk,_,ptr,_,other,lookup,_,tail⟩ := native_direct_node w checked fit raw.effects stored d md direct
   obtain rfl := header_unique checked fit raw mc live (ticket.trans same.symm)
   obtain rfl := Option.some.inj (read.symm.trans lookup)
-  have v := (allocation_endpoints w checked fit raw).2 n mn
+  have v := (allocation_endpoints w checked fit raw.effects).2 n mn
   have record : node? store (Address.toNat n.node.node.pointer) = some ⟨node.bytes,Address.toNat n.node.node.tail⟩ := by
     rw [ptr,read,← tail]
   have all : List.Forall₂ (fun (r : Step F) bytes => r.Valid ∧

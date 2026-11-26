@@ -18,8 +18,8 @@ theorem native_nonread_words (checked : w.Constraints) (fit : w.InteractionsFit 
     wordsAt (cpuBoundary w).data (cpuWords w) event = [] := by
   let host := nativeHost w
   have h := native_replay_inputs w checked fit raw
-  obtain ⟨store,stored⟩ := native_persistent_queue w checked fit raw
-  have specs := native_host_queue_specs checked fit raw stored (handlerTable host) (List.mem_cons_self ..)
+  obtain ⟨store,stored⟩ := native_persistent_queue w checked fit raw.effects
+  have specs := native_host_queue_specs checked fit raw.effects stored (handlerTable host) (List.mem_cons_self ..)
   have shared : (handlerTable host).data = (cpuBoundary w).data :=
     (host.same_data _ (handlerTable_mem host)).trans (HostHintQueueBoundary.projected_data (cpuBoundary w))
   apply List.eq_nil_iff_forall_not_mem.mpr

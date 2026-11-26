@@ -37,7 +37,7 @@ theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cp
     change some source.realize = some current at atZero
     obtain rfl := Option.some.inj atZero
     exact (SP1Clean.HostHintQueueBoundary.initial_binds (p := SP1Prime) source.host.io.hints
-      (native_initial_frontier w fit raw).1).2.2.2.extend stored.extension
+      (native_initial_frontier w fit raw.effects).1).2.2.2.extend stored.extension
   have step (op) (m : op ∈ ops) (early : stamp op < limit) (prior : QueueStateAt store c valid (stamp op) (queueEdge op).1) :
       QueueStateAt store c valid (stamp op+1) (queueEdge op).2 := by
     obtain ⟨n,hn,eq⟩ := List.mem_iff_getElem.mp m

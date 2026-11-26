@@ -11,7 +11,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 original store fixes every old slot. Physical metadata and complete word walks fix every
 fresh slot, including its true natural byte length. -/
 theorem native_persistent_queue_unique (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) : ∃! store, PersistentQueue w store := by
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) : ∃! store, PersistentQueue w store := by
   obtain ⟨a,ha⟩ := native_persistent_queue w checked fit raw
   refine ⟨a,ha,?_⟩
   intro b hb

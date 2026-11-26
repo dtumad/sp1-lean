@@ -100,19 +100,19 @@ theorem SailWrites.allocate {valid : image.Valid} {c : GroundingCarrier (cpuBoun
   intro actual atNext
   obtain rfl := Option.some.inj (atNext.symm.trans there)
   have m : d ∈ ds := List.getElem_mem k.isLt
-  obtain ⟨dv,_⟩ := physical_dispatch_valid w checked fit raw d (tape.exhaustive.mem_iff.mp m)
+  obtain ⟨dv,_⟩ := physical_dispatch_valid w checked fit raw.effects d (tape.exhaustive.mem_iff.mp m)
   have flags := dv.route_flags (tape.origin d m).1
-  obtain ⟨x,mx,send⟩ := List.mem_map.mp ((native_allocation_tickets w checked fit raw).1.mem_iff.mpr (List.mem_map_of_mem (f := Open.ticket) live))
-  have xMem := tape.exhaustive.mem_iff.mpr (allocating_dispatch_active w checked fit raw x mx)
+  obtain ⟨x,mx,send⟩ := List.mem_map.mp ((native_allocation_tickets w checked fit raw.effects).1.mem_iff.mpr (List.mem_map_of_mem (f := Open.ticket) live))
+  have xMem := tape.exhaustive.mem_iff.mpr (allocating_dispatch_active w checked fit raw.effects x mx)
   have stamp : Address.toNat x.request.header.clock = Address.toNat d.request.header.clock :=
     congrArg (fun t : QueueTicket F => Address.toNat t.clock) (send.trans ticket)
   obtain rfl := List.inj_on_of_nodup_map (tape.chronological.imp Nat.ne_of_lt) xMem m stamp
-  have gates := (native_allocation_tickets w checked fit raw).2 d mx
+  have gates := (native_allocation_tickets w checked fit raw.effects).2 d mx
   have prior := before current here
   cases route : d.route with
   | hint =>
     have direct : d.flags.direct = 1 := by rw [flags,route]; rfl
-    obtain ⟨_,data,memory,_,bind,_⟩ := replay.read_input tape checked fit raw d m
+    obtain ⟨_,data,memory,_,bind,_⟩ := (replay.receipts checked fit raw).read_input (native_dispatch_read_coverage w checked fit raw.effects) tape d m
     have sameBytes : data = bytes := Option.some.inj (memory.symm.trans read)
     obtain ⟨node,found,content⟩ := bind route
     rw [sameBytes] at content

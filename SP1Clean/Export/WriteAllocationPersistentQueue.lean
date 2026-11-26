@@ -11,7 +11,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 /-- Every actual freshly allocated node owns a complete word walk. The partition retains
 all active rows, including zero-reader nodes and the empty last word of aligned buffers. -/
 theorem native_allocation_word_walks (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃ paths : List (List (Words.Row F)),
       List.Forall₂ (fun r rs => Walk.IsWalk Words.wordEdge (some (Words.start r.contents)) none rs)
         (allocationInputs (observed w)).2 paths ∧ paths.flatten.Perm (allocationWords (observed w)) := by
@@ -51,7 +51,7 @@ private theorem attach_bytes {nodes : List (Step F)} {paths : List (List (Words.
 snapshot. All its active node and word publications name this same store, and walking the
 physical final head recovers the entire public outgoing hint queue. -/
 theorem native_persistent_queue (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) : ∃ store, PersistentQueue w store := by
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) : ∃ store, PersistentQueue w store := by
   obtain ⟨paths,walks,used⟩ := native_allocation_word_walks w checked fit raw
   obtain ⟨bytes,lengths,funded⟩ := attach_bytes walks
     (List.Nodup.of_map _ (native_node_pointers_unique w checked fit raw))

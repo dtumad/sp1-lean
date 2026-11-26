@@ -91,7 +91,7 @@ theorem original_read_work (w : EnsembleWitness (withEventCounter ctx)) (checked
     activeReads work = eventWitnessReadBytes w ∧ activeReads work < 2^48 := by
   obtain ⟨ok,room,paid⟩ := originalObserver_valid w checked fit raw
   let obs := originalObserver w
-  have valid := native_dispatch_input_facts obs ok room paid
+  have valid := native_dispatch_input_facts obs ok room paid.effects
   let rows := guardedInputs Dispatch ((slot ctx.image ctx.source ctx.target _ 8).table (observed obs))
   have eqRows := read_rows rows valid
   have value : activeReads (CumulativeInstallation.readSource _ (eventDispatchSlot ctx) w) = physicalReadBytes obs := by

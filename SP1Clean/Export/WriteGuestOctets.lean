@@ -14,12 +14,13 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Hos
 attribute [local irreducible] base withSources preprocessing
 
 /-- Each enabled placement word has the exact key, clock and little-endian byte extraction
-of an aligned RAM read covered by an original Memory supplier at that clock. -/
-theorem native_guest_octets (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+of the aligned RAM word pulled by the active buffer row. -/
+theorem guest_octet_receipt (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
+    (wordPaid : (observed w).BalancedChannel WriteBuffer.wordChannel.toRaw)
+    (octetsPaid : (observed w).BalancedChannel octetsChannel.toRaw)
     (g : WriteEffects.Group F) (mem : g ∈ allocationGroups (observed w)) :
     ∃ s : WriteBuffer.Step F, s.Valid ∧
-      WriteProbe.ReadMeaning (rawSource ((appended image source target final).project (observed w))) s.read ∧
+      ReadReceipt w s.read ∧
       s.read.key = g.octets.key ∧ s.read.clock = g.octets.clock ∧
       ∀ i : Fin 8, g.octets.bytes[i].val < 256 ∧
         BitVec.ofNat 8 g.octets.bytes[i].val = s.read.value.toBitVec64.extractLsb' (8 * i.val) 8 := by
@@ -51,12 +52,12 @@ theorem native_guest_octets (w : EnsembleWitness (assembly image source target f
   have words := guarded_slots_perm WriteBuffer.wordChannel seen 4 6 regW
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
     rfl WriteBuffer.Step.read WordRow.read WriteBuffer.word_forward_at decoder_word_at buf.1 dec.1
-    (observed_balance w fit raw _ (protocol_installed image source target final _ regW) (of_decide_eq_true rfl))
+    wordPaid
   have octets := guarded_output_perm octetsChannel seen 6 9 regO
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
     rfl WordRow.octets WriteEffects.Group.octets physicalOctets decoder_octets_at
     (fun row present on => ((decoded row present).2 on).2) group_octets_at dec.1 grp.1
-    (observed_balance w fit raw _ (protocol_installed image source target final _ regO) (of_decide_eq_true rfl))
+    octetsPaid
   obtain ⟨r,mr,equal⟩ := List.mem_map.mp (octets.mem_iff.mpr (List.mem_map_of_mem mem))
   obtain ⟨s,ms,same⟩ := List.mem_map.mp (words.mem_iff.mpr (List.mem_map_of_mem mr))
   have probe : WriteProbe.readChannel.pulledValue s.read ∈ seen.interactionsWith WriteProbe.readChannel.toRaw := by
@@ -74,12 +75,27 @@ theorem native_guest_octets (w : EnsembleWitness (assembly image source target f
     have active : input.2 = 1 := of_decide_eq_true on
     rw [active]; rfl
   have regR : (WriteProbe.readChannel (p := SP1Prime)).toRaw ∈ channels := List.mem_of_getElem? (i := 1) rfl
-  have sourceRead := assembled_read_origin w ok fit raw s.read
-    ((observed_ledger w _ (protocol_installed image source target final _ regR) (of_decide_eq_true rfl)) ▸ probe)
+  have sourceRead : ReadReceipt w s.read := by
+    rw [ReadReceipt,← observed_ledger w _ (protocol_installed image source target final _ regR) (of_decide_eq_true rfl)]
+    exact probe
   refine ⟨s,buf.2 s ms,sourceRead,?_,?_,?_⟩
   · rw [same,← equal]; rfl
   · rw [same,← equal]; rfl
   · rw [same,← equal]
     exact dec.2 r mr
+
+/-- Each enabled placement word has the exact key, clock and little-endian byte extraction
+of the issued word read, with both handoffs funded by the native verifier. -/
+theorem native_guest_octets (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
+    (g : WriteEffects.Group F) (mem : g ∈ allocationGroups (observed w)) :
+    ∃ s : WriteBuffer.Step F, s.Valid ∧
+      ReadReceipt w s.read ∧
+      s.read.key = g.octets.key ∧ s.read.clock = g.octets.clock ∧
+      ∀ i : Fin 8, g.octets.bytes[i].val < 256 ∧
+        BitVec.ofNat 8 g.octets.bytes[i].val = s.read.value.toBitVec64.extractLsb' (8 * i.val) 8 := by
+  apply guest_octet_receipt w ok _ _ g mem
+  · exact observed_effect_balance w fit raw _ (protocol_installed image source target final _ (List.mem_of_getElem? (i := 5) rfl)) (of_decide_eq_true rfl)
+  · exact observed_effect_balance w fit raw _ (protocol_installed image source target final _ (List.mem_of_getElem? (i := 7) rfl)) (of_decide_eq_true rfl)
 
 end SP1Clean.Export.WriteObservationAssembly

@@ -17,7 +17,7 @@ theorem native_sail_boundary (w : EnsembleWitness (native image source target))
   let memory := HostObserved.baseWitness old
   rw [show (cpuBoundary w).publicInput = old.publicInput from (HostFinalMemory.baseWitness_publicInput memory).trans (HostObserved.baseWitness_publicInput old)]
   apply HostObserved.target_spec_of_assertion old
-  exact prior_assertion_balance w fit raw _ (List.mem_append_right _ (List.mem_singleton_self _)) rfl
+  exact prior_assertion_balance w fit raw.effects _ (List.mem_append_right _ (List.mem_singleton_self _)) rfl
 
 /-- The replay reaches precisely the PC and clock of the supplied target. -/
 theorem NativeRealizedExecution.target_state {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}

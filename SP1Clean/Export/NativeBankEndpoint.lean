@@ -39,13 +39,13 @@ private theorem bank_history {c : GroundingCarrier (cpuBoundary w)} {store : Sto
   let cut := cpuBoundary w
   have inputs := native_replay_inputs w checked fit raw
   have validRows := HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ inputs.checked)
-  have bytes := native_host_bytes w checked fit raw
+  have bytes := native_host_bytes w checked fit raw.effects
   let policy := FormalModel.Shard.policy SP1Prime image
   let context := HostReadContext.ofSail source.sail.realize
   obtain ⟨calls,allCalls,inOrder,executed⟩ := HostHintReadBanks.ordered_calls_of_channels deferred cut validRows bytes
     (bank_paid w fit raw deferred) policy rfl context
-  have projected := cpu_projection_of_channels deferred cut validRows bytes inputs.cpu (native_host_queue_specs checked fit raw stored)
-    (native_nonwrite_projection w checked fit raw (stamped deferred) (fun call yes => by
+  have projected := cpu_projection_of_channels deferred cut validRows bytes inputs.cpu (native_host_queue_specs checked fit raw.effects stored)
+    (native_nonwrite_projection w checked fit raw.effects (stamped deferred) (fun call yes => by
       have code := of_decide_eq_true yes
       change call.code.toBitVec64 = SyscallKind.write.code at code
       cases deferred <;> simp [stamped,bankCall?,bankKind,code,SyscallKind.code]))
@@ -71,7 +71,7 @@ theorem native_commitment_reads {c : GroundingCarrier (cpuBoundary w)} {store : 
   obtain ⟨_,allCalls,projected,_⟩ := bank_history (c := c) checked fit raw stored d
   have inputs := native_replay_inputs w checked fit raw
   have checkedRows := HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ inputs.checked)
-  exact HostCommitDeclarations.call_declared d (cpuBoundary w) checkedRows (native_host_bytes w checked fit raw)
+  exact HostCommitDeclarations.call_declared d (cpuBoundary w) checkedRows (native_host_bytes w checked fit raw.effects)
     allCalls projected call member code
 
 

@@ -17,6 +17,10 @@ abbrev MemoryPaths := MemLoc → List (MemoryRecordChain.Pair SP1Prime)
 def MemoryPaths.wordAt (paths : MemoryPaths) (s : ExecutionSnapshot) (loc : MemLoc) (clock : Nat) : Option (BitVec 64) :=
   (locContent s.sail.realize loc).map (fun seed => heldAt seed clock ((paths loc).map ofRecords))
 
+/-- A receipt attests the actual word held by this one history at its own key and clock. -/
+def MemoryPaths.Reads (paths : MemoryPaths) (s : ExecutionSnapshot) (r : WriteProbe.Read F) : Prop :=
+  paths.wordAt s (keyLocation r.key) (Address.toNat r.clock) = some r.value.toBitVec64
+
 /-- Read the exact little-endian guest byte from the aligned RAM word at the given clock. -/
 def MemoryPaths.byteAt (paths : MemoryPaths) (s : ExecutionSnapshot) (clock address : Nat) : Option (BitVec 8) :=
   (paths.wordAt s (.ram (BitVec.ofNat 61 (address / 8))) clock).map (fun word => word.extractLsb' (8 * (address % 8)) 8)
@@ -70,6 +74,15 @@ theorem RealizedMemoryReplay.read {w : EnsembleWitness (assembly image source ta
   obtain ⟨_,_,all⟩ := replay
   exact (all _).2.2 _ _ (read_query found)
 
+/-- Every physically issued observer read returns the word held at its own key and clock. -/
+def ReceiptsAuthentic (w : EnsembleWitness (assembly image source target final)) (paths : MemoryPaths) : Prop :=
+  ∀ r, ReadReceipt w r → paths.Reads source r
+
+/-- The original observer funds all its reads from point versions. -/
+theorem RealizedMemoryReplay.receipts {w : EnsembleWitness (assembly image source target final)} {paths : MemoryPaths}
+    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    ReceiptsAuthentic w paths := fun r pulled => replay.read (assembled_read_origin w ok fit raw r pulled)
+
 /-- A guest key decodes as a RAM cell in the original Memory bus representation. -/
 theorem keyLocation_of_guest (key : fields 3 F) (lower : 2^16 ≤ Address.toNat key) :
     keyLocation key = .ram (BitVec.ofNat 61 (Address.toNat key / 8)) := by
@@ -81,16 +94,17 @@ theorem keyLocation_of_guest (key : fields 3 F) (lower : 2^16 ≤ Address.toNat 
 
 /-- A source-backed byte from a real WRITE is exactly the byte in the replay at its
 guest address and incoming CPU clock, including both ends of a partial aligned word. -/
-theorem RealizedMemoryReplay.guest_byte {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) {d : Dispatch F} {i : Nat} {byte : BitVec 8} (guest : GuestByteAt w d i byte) :
+theorem ReceiptsAuthentic.guest_byte {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
+    (authentic : ReceiptsAuthentic w paths) {d : Dispatch F} (lower : 2^16 ≤ d.request.header.address.toNat)
+    {i : Nat} {byte : BitVec 8} (guest : GuestByteAt w d i byte) :
     paths.byteAt source (Address.toNat d.request.header.clock) (d.request.header.address.toNat + i) = some byte := by
   obtain ⟨s,step,read,clock,lane,address,octet⟩ := guest
-  have word := replay.read read
-  obtain ⟨_,_,_,_,key,_⟩ := read
+  have word := authentic s.read read
+  unfold MemoryPaths.Reads at word
   have aligned := step.2.2.2.1
-  have guestKey : 2^16 ≤ Address.toNat s.read.key := by rcases key with x12 | ram <;> omega
-  rw [keyLocation_of_guest _ guestKey,clock] at word
   have laneBound := lane.isLt
+  have guestKey : 2^16 ≤ Address.toNat s.read.key := by omega
+  rw [keyLocation_of_guest _ guestKey,clock] at word
   have cell : (d.request.header.address.toNat + i) / 8 = Address.toNat s.read.key / 8 := by omega
   have index : (d.request.header.address.toNat + i) % 8 = lane.val := by omega
   rw [MemoryPaths.byteAt,cell,index,word,Option.map_some,octet]

@@ -88,6 +88,10 @@ theorem read_origin (w : EnsembleWitness (preprocessing image source target fina
     (probe_reads w checked readback versionsPaid) (read_consumers source target property) checked
     readsPaid read requested
 
+/-- A unit read pull physically emitted by the installed observer at a particular key, clock and word. -/
+def ReadReceipt {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens) (r : Read F) : Prop :=
+  readChannel.pulledValue r ∈ w.interactionsWith readChannel.toRaw
+
 /-- Raw LogUp acceptance of the host stream verifier authenticates each real probe push. -/
 theorem assembled_probe_reads (w : EnsembleWitness (assembly image source target final))
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :

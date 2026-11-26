@@ -81,12 +81,13 @@ theorem NativeRealizedExecution.readBytes {valid : image.Valid} {c : GroundingCa
     congr 1
     have pre : PrefixSteps c valid i.val := fun j early => execution.grounded j (early.trans i.isLt)
     have physical := tape.exhaustive.mem_iff.mp (List.getElem_mem k.isLt)
-    obtain ⟨state,bytes,before,_,x12,_⟩ := replay.sail_write_buffer checked fit raw c valid physical (writes.atCall k) pre
+    obtain ⟨state,bytes,before,_,x12,_⟩ := replay.sail_write_buffer (native_replay_inputs w checked fit raw)
+      (native_dispatch_read_coverage w checked fit raw.effects) (replay.receipts checked fit raw) c valid physical (writes.atCall k) pre
     obtain rfl := Option.some.inj (before.symm.trans atCut)
     obtain ⟨_,row,ordered,code,_⟩ := writes.atCall k
     change c.ordered[i.val] = _ at ordered
     rw [ordered] at step ⊢
-    obtain ⟨_,span,hs,header⟩ := (native_dispatch_headers w checked fit raw).2 _ physical
+    obtain ⟨_,span,hs,header⟩ := (native_dispatch_headers w checked fit raw.effects).2 _ physical
     have length := hs.2.1
     rw [header] at length
     refine (write_charge step ?_ x12).trans (Word.toBitVec64_toNat length)

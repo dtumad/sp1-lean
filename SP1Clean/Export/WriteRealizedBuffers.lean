@@ -38,11 +38,11 @@ theorem MemoryPaths.execute_write_iff {paths : MemoryPaths} {image : ProgramImag
   · exact fun out => ⟨length,bytes,after,x12,buffer,out,rfl⟩
 
 /-- The incoming x12 read uses the same realized-source Memory history as all guest bytes. -/
-theorem RealizedMemoryReplay.x12 {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) {d : Dispatch F} (origin : DispatchOrigin w d) :
+theorem ReceiptsAuthentic.x12 {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
+    (authentic : ReceiptsAuthentic w paths) {d : Dispatch F} (origin : DispatchOrigin w d) :
     (paths.context source (Address.toNat d.request.header.clock)).register 12 = some d.request.header.length.toBitVec64 := by
   obtain ⟨_,p,_,header,_,found,_⟩ := origin
-  have read := replay.read found
+  have read := authentic _ found
   change paths.wordAt source (keyLocation #v[12,0,0]) (Address.toNat p.header.clock) = some p.header.length.toBitVec64 at read
   have reg : keyLocation (#v[12,0,0] : fields 3 F) = MemLoc.reg 12 := by decide
   rw [reg,header] at read
@@ -64,33 +64,51 @@ private theorem assemble_bytes (n : Nat) (P : Nat → BitVec 8 → Prop) (values
   have size : (List.ofFn f).length = n := List.length_ofFn
   exact ⟨List.ofFn f,size,fun i => by simpa only [List.getElem_ofFn] using reads ⟨i.val,i.isLt.trans_eq size⟩⟩
 
+/-- The physical dispatcher and placement tables cover every byte of every active WRITE.
+The span and packet identify the input window and the x12 receipt, including empty inputs. -/
+structure DispatchReadCoverage (w : EnsembleWitness (native image source target)) : Prop where
+  /-- Every dispatcher consumes the header of a genuine CPU WRITE and issues its x12 read. -/
+  origin : ∀ d ∈ physicalDispatches (observed w), DispatchOrigin w d
+  /-- The exact dispatcher interval lies inside the guest memory window. -/
+  span : ∀ d ∈ physicalDispatches (observed w), ∃ s : WriteBuffer.Span F, s.Valid ∧ s.header = d.request.header
+  /-- The dispatcher's packed length agrees with the guest length in its packet. -/
+  length : ∀ d ∈ physicalDispatches (observed w), d.request.header.length.toNat = Address.toNat d.length
+  /-- Each byte of the interval comes from a particular lane of an issued word read. -/
+  lanes : ∀ d ∈ physicalDispatches (observed w), ∀ i < d.request.header.length.toNat, ∃ b, GuestByteAt w d i b
+
+/-- The original native observer supplies all dispatcher intervals and their physical lane coverage. -/
+theorem native_dispatch_read_coverage (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) : DispatchReadCoverage w := by
+  have length (d) (md : d ∈ physicalDispatches (observed w)) := (physical_dispatch_valid w ok fit raw d md).1.guest_length
+  refine ⟨native_dispatch_origin w ok fit raw,fun d md => ((native_dispatch_headers w ok fit raw).2 d md).2,length,?_⟩
+  intro d md i inside
+  obtain ⟨_,_,_,_,_,_,_,byte⟩ := native_guest_lane w ok fit raw d md i ((length d md) ▸ inside)
+  exact ⟨_,byte⟩
+
 /-- The host read returns any complete sequence of the authenticated original bytes.
 The checked span supplies both memory-window bounds even for an empty read. -/
-theorem RealizedMemoryReplay.read_buffer {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem ReceiptsAuthentic.read_buffer {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
+    (authentic : ReceiptsAuthentic w paths) (coverage : DispatchReadCoverage w)
     {d : Dispatch F} (md : d ∈ physicalDispatches (observed w)) {bytes : Bytes}
     (size : bytes.length = d.request.header.length.toNat) (read : ∀ i : Fin bytes.length, GuestByteAt w d i.val bytes[i.val]) :
     paths.writeBytes? image source d = some bytes := by
-  obtain ⟨_,span,valid,header⟩ := (native_dispatch_headers w ok fit raw).2 d md
+  obtain ⟨span,valid,header⟩ := coverage.span d md
   obtain ⟨addr,length,_,lower,finish,upper,_⟩ := valid
   rw [header] at addr length lower finish
-  have x12 := replay.x12 (native_dispatch_origin w ok fit raw d md)
+  have x12 := authentic.x12 (coverage.origin d md)
   exact read_interval _ (FormalModel.Shard.policy SP1Prime image).memory d.request.header.address d.request.header.length bytes x12 addr length lower
-    ((le_of_eq finish.symm).trans upper) size (fun i hi => replay.guest_byte (read ⟨i,hi⟩))
+    ((le_of_eq finish.symm).trans upper) size (fun i hi => authentic.guest_byte lower (read ⟨i,hi⟩))
 
 /-- Every physical dispatcher completes the actual interpreter reads. Ignored descriptors
 and empty intervals occur here as well as the four transcript routes and direct hints. -/
-theorem RealizedMemoryReplay.buffer_exists {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem ReceiptsAuthentic.buffer_exists {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
+    (authentic : ReceiptsAuthentic w paths) (coverage : DispatchReadCoverage w)
     {d : Dispatch F} (md : d ∈ physicalDispatches (observed w)) :
     ∃ bytes, paths.writeBytes? image source d = some bytes ∧ bytes.length = d.request.header.length.toNat ∧
       ∀ i : Fin bytes.length, GuestByteAt w d i.val bytes[i.val] := by
   let n := d.request.header.length.toNat
-  have length := (physical_dispatch_valid w ok fit raw d md).1.guest_length
-  have values (i : Fin n) : ∃ b, GuestByteAt w d i.val b := by
-    obtain ⟨_,_,_,_,_,_,_,b⟩ := native_guest_lane w ok fit raw d md i.val (length ▸ i.isLt)
-    exact ⟨_,b⟩
+  have values (i : Fin n) := coverage.lanes d md i.val i.isLt
   obtain ⟨bytes,size,guest⟩ := assemble_bytes n (GuestByteAt w d) values
-  exact ⟨bytes,replay.read_buffer ok fit raw md size guest,size,guest⟩
+  exact ⟨bytes,authentic.read_buffer coverage md size guest,size,guest⟩
 
 end SP1Clean.Export.WriteObservationAssembly
