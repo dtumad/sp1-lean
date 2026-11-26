@@ -39418,6 +39418,13 @@
       "typeFingerprint": "2434602831"
     },
     {
+      "bodyFingerprint": "476729320",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Block.FromBuffer",
+      "typeFingerprint": "616178130"
+    },
+    {
       "bodyFingerprint": "2149045497",
       "local": true,
       "module": "SP1Clean.Export.SpatialOpeningRows",
@@ -39532,6 +39539,62 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.BufferEffect",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "3457551732",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.BufferEffect.casesOn",
+      "typeFingerprint": "1343971868"
+    },
+    {
+      "bodyFingerprint": "2496195352",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.BufferEffect.channel",
+      "typeFingerprint": "3261109153"
+    },
+    {
+      "bodyFingerprint": "38083782",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.BufferEffect.channel.match_1",
+      "typeFingerprint": "1244424621"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.BufferEffect.header",
+      "typeFingerprint": "1389613964"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.BufferEffect.rec",
+      "typeFingerprint": "1820458264"
+    },
+    {
+      "bodyFingerprint": "3189249519",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.BufferEffect.sites",
+      "typeFingerprint": "3596548430"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.BufferEffect.word",
+      "typeFingerprint": "1389613964"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.SpatialByteFunding",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.ByteFunding.balanced",
       "typeFingerprint": "2126701211"
@@ -39590,7 +39653,7 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompilation",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.CompiledRows.mk",
-      "typeFingerprint": "814076582"
+      "typeFingerprint": "662178431"
     },
     {
       "bodyFingerprint": null,
@@ -39833,6 +39896,13 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_buffer_effects",
+      "typeFingerprint": "3616546540"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.SpatialByteReaders",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_byte_readers",
       "typeFingerprint": "359114173"
@@ -39896,6 +39966,13 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.SpatialReplayInputs",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.cpu_memory_replay",
+      "typeFingerprint": "2527663695"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.SpatialCumulativeResources",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.cumulative_ledger",
       "typeFingerprint": "44120701"
@@ -39943,7 +40020,7 @@
       "typeFingerprint": "1070946666"
     },
     {
-      "bodyFingerprint": "1321505578",
+      "bodyFingerprint": "1623418466",
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompleteness",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels",
@@ -39954,7 +40031,7 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialChannelCount",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_length",
-      "typeFingerprint": "3556426492"
+      "typeFingerprint": "1200996158"
     },
     {
       "bodyFingerprint": null,
@@ -40092,6 +40169,13 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.SpatialGapExclusion",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_excludes_record",
+      "typeFingerprint": "2090610100"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.SpatialQuietOpeningSoundness",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_gap_pull",
       "typeFingerprint": "2040780655"
@@ -40109,6 +40193,13 @@
       "module": "SP1Clean.Export.SpatialQuietOpeningSoundness",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_no_gap_push",
       "typeFingerprint": "3419134683"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialGapExclusion",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_serves_replay",
+      "typeFingerprint": "803335421"
     },
     {
       "bodyFingerprint": null,
@@ -40246,9 +40337,23 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.SpatialGapExclusion",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.quiet_reads_of_statement",
+      "typeFingerprint": "326840536"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.SpatialCumulativeResources",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.read_bound",
       "typeFingerprint": "2826783234"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialReplayInputs",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.replay_inputs_of_statement",
+      "typeFingerprint": "2195954297"
     },
     {
       "bodyFingerprint": "771994126",
@@ -42582,6 +42687,20 @@
       "typeFingerprint": "1217484708"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.WriteReplayChannels",
+      "name": "SP1Clean.Export.WriteObservationAssembly.ReplayInputs",
+      "typeFingerprint": "3456835640"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.WriteReplayChannels",
+      "name": "SP1Clean.Export.WriteObservationAssembly.ReplayInputs.mk",
+      "typeFingerprint": "2938251382"
+    },
+    {
       "bodyFingerprint": "1812361962",
       "local": true,
       "module": "SP1Clean.Export.WriteHookCallBuffers",
@@ -42895,6 +43014,13 @@
       "module": "SP1Clean.Export.WriteObservationReadBuild",
       "name": "SP1Clean.Export.WriteObservationAssembly.counted_packet_tables",
       "typeFingerprint": "2120465878"
+    },
+    {
+      "bodyFingerprint": "36543608",
+      "local": true,
+      "module": "SP1Clean.Export.WriteCpuMemory",
+      "name": "SP1Clean.Export.WriteObservationAssembly.cpuBoundary",
+      "typeFingerprint": "3901143642"
     },
     {
       "bodyFingerprint": "1883568069",
@@ -43527,25 +43653,25 @@
       "typeFingerprint": "3975051474"
     },
     {
-      "bodyFingerprint": "4130040969",
-      "local": true,
-      "module": "SP1Clean.Export.WriteReplayChannels",
-      "name": "SP1Clean.Export.WriteObservationAssembly.replayEntries",
-      "typeFingerprint": "2687009595"
-    },
-    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.WriteReplayChannels",
-      "name": "SP1Clean.Export.WriteObservationAssembly.replayEntries._proof_1",
+      "name": "SP1Clean.Export.WriteObservationAssembly.replayChannels._proof_1",
       "typeFingerprint": "969210025"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.WriteReplayChannels",
-      "name": "SP1Clean.Export.WriteObservationAssembly.replayEntries._proof_2",
+      "name": "SP1Clean.Export.WriteObservationAssembly.replayChannels._proof_2",
       "typeFingerprint": "2881065978"
+    },
+    {
+      "bodyFingerprint": "639245658",
+      "local": true,
+      "module": "SP1Clean.Export.WriteReplayChannels",
+      "name": "SP1Clean.Export.WriteObservationAssembly.replayEntries",
+      "typeFingerprint": "2687009595"
     },
     {
       "bodyFingerprint": "747497337",
@@ -99765,6 +99891,13 @@
       "typeFingerprint": "1407728221"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Soundness.HostFinalMemoryRegistry",
+      "name": "SP1Clean.Soundness.HostFinalMemory.source_registration",
+      "typeFingerprint": "1446857984"
+    },
+    {
       "bodyFingerprint": "984378982",
       "local": true,
       "module": "SP1Clean.Soundness.HostFinalMemory",
@@ -134417,6 +134550,13 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
+      "module": "SP1Clean.Export.SpatialGapExclusion",
+      "name": "_private.SP1Clean.Export.SpatialGapExclusion.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
       "module": "SP1Clean.Export.SpatialGapSources",
       "name": "_private.SP1Clean.Export.SpatialGapSources.0.SP1Clean.Export.NativeShard.SpatialReads.F",
       "typeFingerprint": "3931117990"
@@ -134676,6 +134816,13 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
+      "module": "SP1Clean.Export.SpatialReplayInputs",
+      "name": "_private.SP1Clean.Export.SpatialReplayInputs.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
       "module": "SP1Clean.Export.SpatialResidualByteCapacity",
       "name": "_private.SP1Clean.Export.SpatialResidualByteCapacity.0.SP1Clean.Export.NativeShard.SpatialReads.F",
       "typeFingerprint": "3931117990"
@@ -134686,6 +134833,13 @@
       "module": "SP1Clean.Export.SpatialWholeByteCapacity",
       "name": "_private.SP1Clean.Export.SpatialWholeByteCapacity.0.SP1Clean.Export.NativeShard.SpatialReads.byte",
       "typeFingerprint": "2374769014"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialWriteEffectLedgers",
+      "name": "_private.SP1Clean.Export.SpatialWriteEffectLedgers.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
     },
     {
       "bodyFingerprint": "4239447094",
@@ -140313,6 +140467,7 @@
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_program",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_declarations",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_exit",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_buffer_effects",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_residual_byte_sites",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_observer_byte_reservation",
     "SP1Clean.Export.NativeShard.SpatialReads.funded_byte_length_le",
@@ -140335,6 +140490,11 @@
     "SP1Clean.Export.NativeShard.SpatialReads.opening_no_gap_push",
     "SP1Clean.Export.NativeShard.SpatialReads.opening_matches_source",
     "SP1Clean.Export.NativeShard.SpatialReads.opening_version_origin",
+    "SP1Clean.Export.NativeShard.SpatialReads.replay_inputs_of_statement",
+    "SP1Clean.Export.NativeShard.SpatialReads.cpu_memory_replay",
+    "SP1Clean.Export.NativeShard.SpatialReads.opening_excludes_record",
+    "SP1Clean.Export.NativeShard.SpatialReads.opening_serves_replay",
+    "SP1Clean.Export.NativeShard.SpatialReads.quiet_reads_of_statement",
     "SP1Clean.Soundness.ByteProviderDemand.supply_height_le",
     "SP1Clean.Export.WriteMixedSourceTables.point_source_capacity",
     "SP1Clean.Export.WriteMixedSourceTables.split_packet_tables",
