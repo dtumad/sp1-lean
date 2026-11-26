@@ -2682,6 +2682,20 @@
       "typeFingerprint": "1124830219"
     },
     {
+      "bodyFingerprint": "4012116040",
+      "local": true,
+      "module": "ToClean.Circuit.EmittedInteraction",
+      "name": "Channel.emittedValue",
+      "typeFingerprint": "3363364803"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Circuit.EmittedInteraction",
+      "name": "Channel.emittedValue._proof_1",
+      "typeFingerprint": "2288277729"
+    },
+    {
       "bodyFingerprint": "645018409",
       "local": false,
       "module": "Clean.Circuit.Channel",
@@ -39568,6 +39582,20 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompilation",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.CompiledRows",
+      "typeFingerprint": "2338928241"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialReadCompilation",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.CompiledRows.mk",
+      "typeFingerprint": "814076582"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialReadCompilation",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.CumulativeByteReservation",
       "typeFingerprint": "1734519089"
     },
@@ -39800,7 +39828,7 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompilation",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled",
-      "typeFingerprint": "1253645613"
+      "typeFingerprint": "3795768785"
     },
     {
       "bodyFingerprint": null,
@@ -39812,9 +39840,16 @@
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "SP1Clean.Export.SpatialReadCompleteness",
-      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_observation_witness",
-      "typeFingerprint": "24132050"
+      "module": "SP1Clean.Export.SpatialCommitmentLedger",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_declarations",
+      "typeFingerprint": "811286661"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialExitFunding",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_exit",
+      "typeFingerprint": "921600824"
     },
     {
       "bodyFingerprint": null,
@@ -39822,6 +39857,13 @@
       "module": "SP1Clean.Export.SpatialObserverByteCapacity",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_observer_byte_reservation",
       "typeFingerprint": "1295155486"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialProgramFunding",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_program",
+      "typeFingerprint": "217016483"
     },
     {
       "bodyFingerprint": null,
@@ -39843,6 +39885,13 @@
       "module": "SP1Clean.Export.SpatialReadCompilation",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_shared_byte_reservation",
       "typeFingerprint": "184961313"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialReadCompleteness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_witness",
+      "typeFingerprint": "2166476867"
     },
     {
       "bodyFingerprint": null,
@@ -39892,6 +39941,27 @@
       "module": "SP1Clean.Export.SpatialReadRegistry",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.extra._proof_1",
       "typeFingerprint": "1070946666"
+    },
+    {
+      "bodyFingerprint": "1321505578",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialReadCompleteness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels",
+      "typeFingerprint": "2418307762"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialChannelCount",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_length",
+      "typeFingerprint": "3556426492"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialChannelCount",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_registered",
+      "typeFingerprint": "1533323511"
     },
     {
       "bodyFingerprint": null,
@@ -39985,6 +40055,13 @@
       "typeFingerprint": "2676579295"
     },
     {
+      "bodyFingerprint": "3051468914",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialQuietOpeningSoundness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.openingInput",
+      "typeFingerprint": "953295944"
+    },
+    {
       "bodyFingerprint": "2160658928",
       "local": true,
       "module": "SP1Clean.Export.SpatialOpeningRows",
@@ -40011,6 +40088,41 @@
       "module": "SP1Clean.Export.SpatialByteCapacity",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_byte_ledger",
       "typeFingerprint": "3805907627"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialQuietOpeningSoundness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_gap_pull",
+      "typeFingerprint": "2040780655"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialGapSources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_matches_source",
+      "typeFingerprint": "462957934"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialQuietOpeningSoundness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_no_gap_push",
+      "typeFingerprint": "3419134683"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialQuietOpeningSoundness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_version_origin",
+      "typeFingerprint": "1518495107"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialQuietOpeningSoundness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.opening_word_read",
+      "typeFingerprint": "832760965"
     },
     {
       "bodyFingerprint": "3772542430",
@@ -40221,6 +40333,13 @@
       "module": "SP1Clean.Export.SpatialCumulativeResources",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.withCumulativeResources._proof_2",
       "typeFingerprint": "1776910803"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialChannelCount",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.withCumulativeResources_channelCount",
+      "typeFingerprint": "2465872935"
     },
     {
       "bodyFingerprint": null,
@@ -41861,6 +41980,13 @@
       "typeFingerprint": "3585068242"
     },
     {
+      "bodyFingerprint": "3551146988",
+      "local": true,
+      "module": "SP1Clean.Export.MixedFetcherBalance",
+      "name": "SP1Clean.Export.WriteMixedSourceTables.activeProgram",
+      "typeFingerprint": "326781724"
+    },
+    {
       "bodyFingerprint": "3180581581",
       "local": true,
       "module": "SP1Clean.Export.WriteMixedSourceTables",
@@ -41922,6 +42048,13 @@
       "module": "SP1Clean.Export.WriteMixedSupplyCapacity",
       "name": "SP1Clean.Export.WriteMixedSourceTables.compiled_supply_fit",
       "typeFingerprint": "3803503864"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedFetcherBalance",
+      "name": "SP1Clean.Export.WriteMixedSourceTables.fetcher_program_sum",
+      "typeFingerprint": "3736070049"
     },
     {
       "bodyFingerprint": null,
@@ -113380,6 +113513,398 @@
       "typeFingerprint": "3912890596"
     },
     {
+      "bodyFingerprint": "2336804622",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.aluImmediateEventOf?",
+      "typeFingerprint": "3596144348"
+    },
+    {
+      "bodyFingerprint": "4101974077",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.aluImmediateEventOf?.match_1",
+      "typeFingerprint": "2332163828"
+    },
+    {
+      "bodyFingerprint": "2010170445",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.aluImmediateEventOf?.match_3",
+      "typeFingerprint": "2925213104"
+    },
+    {
+      "bodyFingerprint": "2643284939",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.aluRegisterEvent?",
+      "typeFingerprint": "3379206028"
+    },
+    {
+      "bodyFingerprint": "2021710458",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.aluTypeEvent?",
+      "typeFingerprint": "3379206028"
+    },
+    {
+      "bodyFingerprint": "3124439789",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.aluTypeEvent?._sparseCasesOn_1",
+      "typeFingerprint": "941312327"
+    },
+    {
+      "bodyFingerprint": "1783977772",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.aluTypeEvent?.match_1",
+      "typeFingerprint": "1466052506"
+    },
+    {
+      "bodyFingerprint": "1688468673",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.cbaRegisters?",
+      "typeFingerprint": "4245716443"
+    },
+    {
+      "bodyFingerprint": "2528691234",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.cbaRegisters?._sparseCasesOn_1",
+      "typeFingerprint": "1290976763"
+    },
+    {
+      "bodyFingerprint": "3628655588",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.cbaRegisters?._sparseCasesOn_2",
+      "typeFingerprint": "2456577497"
+    },
+    {
+      "bodyFingerprint": "1541826626",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.cbaRegisters?.match_1",
+      "typeFingerprint": "3094085658"
+    },
+    {
+      "bodyFingerprint": "591662716",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.iOperands?",
+      "typeFingerprint": "2665777031"
+    },
+    {
+      "bodyFingerprint": "2977063623",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.iTypeEvent?",
+      "typeFingerprint": "1379702024"
+    },
+    {
+      "bodyFingerprint": "2899664135",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.iTypeEvent?._sparseCasesOn_1",
+      "typeFingerprint": "1137444138"
+    },
+    {
+      "bodyFingerprint": "507368450",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.iTypeEvent?.match_1",
+      "typeFingerprint": "1526780628"
+    },
+    {
+      "bodyFingerprint": "1248389928",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.instructionEventFor?",
+      "typeFingerprint": "2143122446"
+    },
+    {
+      "bodyFingerprint": "3185168955",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.instructionEventFor?.match_1",
+      "typeFingerprint": "566904349"
+    },
+    {
+      "bodyFingerprint": "1550840838",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.jTypeEvent?",
+      "typeFingerprint": "3074667369"
+    },
+    {
+      "bodyFingerprint": "2445663471",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.jTypeEvent?._sparseCasesOn_1",
+      "typeFingerprint": "1792173319"
+    },
+    {
+      "bodyFingerprint": "881398232",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.jTypeEvent?.match_1",
+      "typeFingerprint": "2865971470"
+    },
+    {
+      "bodyFingerprint": "382079009",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.jTypeEvent?.match_4",
+      "typeFingerprint": "3455868267"
+    },
+    {
+      "bodyFingerprint": "1818620286",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.jTypeEvent?.match_6",
+      "typeFingerprint": "995936012"
+    },
+    {
+      "bodyFingerprint": "976059495",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.memoryEvent?",
+      "typeFingerprint": "3765647485"
+    },
+    {
+      "bodyFingerprint": "1275894627",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.memoryEvent?._sparseCasesOn_1",
+      "typeFingerprint": "1604824659"
+    },
+    {
+      "bodyFingerprint": "3082976196",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.memoryEvent?._sparseCasesOn_4",
+      "typeFingerprint": "3714790743"
+    },
+    {
+      "bodyFingerprint": "2793458853",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.memoryEvent?.match_1",
+      "typeFingerprint": "2911848267"
+    },
+    {
+      "bodyFingerprint": "1495515393",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.memoryEvent?.match_4",
+      "typeFingerprint": "2007633831"
+    },
+    {
+      "bodyFingerprint": "3749436250",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.memoryOperands",
+      "typeFingerprint": "150098221"
+    },
+    {
+      "bodyFingerprint": "3651277925",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.rTypeEvent?",
+      "typeFingerprint": "627062466"
+    },
+    {
+      "bodyFingerprint": "2092149125",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.rTypeEvent?._sparseCasesOn_1",
+      "typeFingerprint": "1471505085"
+    },
+    {
+      "bodyFingerprint": "327203360",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.rTypeEvent?._sparseCasesOn_2",
+      "typeFingerprint": "1481921121"
+    },
+    {
+      "bodyFingerprint": "914382419",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.rTypeEvent?._sparseCasesOn_3",
+      "typeFingerprint": "2050224410"
+    },
+    {
+      "bodyFingerprint": "1208867370",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.rTypeEvent?._sparseCasesOn_6",
+      "typeFingerprint": "232071730"
+    },
+    {
+      "bodyFingerprint": "3287480023",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.rTypeEvent?._sparseCasesOn_7",
+      "typeFingerprint": "2511927106"
+    },
+    {
+      "bodyFingerprint": "4099795712",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.rTypeEvent?.match_1",
+      "typeFingerprint": "1250920580"
+    },
+    {
+      "bodyFingerprint": "3269562287",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.rTypeEvent?.match_6",
+      "typeFingerprint": "461074500"
+    },
+    {
+      "bodyFingerprint": "2392441232",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.sextNat",
+      "typeFingerprint": "2256793602"
+    },
+    {
+      "bodyFingerprint": "3175762386",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionEventOperands",
+      "name": "SP1Clean.TraceGen.InstructionEvent.utypeImmediateNat",
+      "typeFingerprint": "14342587"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.Fields",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "3752013272",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.Fields.adapter",
+      "typeFingerprint": "2251411916"
+    },
+    {
+      "bodyFingerprint": "3775427140",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.Fields.message",
+      "typeFingerprint": "2478171834"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.Fields.message._proof_1",
+      "typeFingerprint": "1451065395"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.Fields.message._proof_2",
+      "typeFingerprint": "1685859078"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.Fields.message._proof_3",
+      "typeFingerprint": "3555174148"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.Fields.mk",
+      "typeFingerprint": "742042392"
+    },
+    {
+      "bodyFingerprint": "4093675773",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.Fields.opcode",
+      "typeFingerprint": "3461434120"
+    },
+    {
+      "bodyFingerprint": "2622398449",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.Fields.pc",
+      "typeFingerprint": "4111995572"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstalledProgramPayload",
+      "name": "SP1Clean.TraceGen.InstructionProgram.active_payload",
+      "typeFingerprint": "3501975305"
+    },
+    {
+      "bodyFingerprint": "3820744143",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.alu",
+      "typeFingerprint": "328998014"
+    },
+    {
+      "bodyFingerprint": "3607426223",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.fields",
+      "typeFingerprint": "1017786508"
+    },
+    {
+      "bodyFingerprint": "3907718775",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.fields.match_1",
+      "typeFingerprint": "4080509292"
+    },
+    {
+      "bodyFingerprint": "54855248",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.itype",
+      "typeFingerprint": "2378156753"
+    },
+    {
+      "bodyFingerprint": "3247709023",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.jtype",
+      "typeFingerprint": "3915447352"
+    },
+    {
+      "bodyFingerprint": "1333010419",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.message",
+      "typeFingerprint": "1237104124"
+    },
+    {
+      "bodyFingerprint": "1433229432",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.opcode",
+      "typeFingerprint": "2759290614"
+    },
+    {
+      "bodyFingerprint": "1616524686",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "SP1Clean.TraceGen.InstructionProgram.rtype",
+      "typeFingerprint": "4002062203"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.TraceGen.Events",
@@ -114519,6 +115044,13 @@
       "module": "SP1Clean.Proofs.Completeness.MixedProgramFetches",
       "name": "SP1Clean.TraceGen.MixedProgramFetches.messages_covered",
       "typeFingerprint": "3755612008"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.OrdinaryProgramFetches",
+      "name": "SP1Clean.TraceGen.MixedProgramFetches.ordinary_fetch",
+      "typeFingerprint": "2493896558"
     },
     {
       "bodyFingerprint": "3606479101",
@@ -115767,7 +116299,7 @@
       "typeFingerprint": "2594967128"
     },
     {
-      "bodyFingerprint": "1861513799",
+      "bodyFingerprint": "1525913476",
       "local": true,
       "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
       "name": "SP1Clean.TraceGen.compileInstructionEvent?",
@@ -133486,6 +134018,20 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
+      "module": "SP1Clean.Export.MixedFetcherBalance",
+      "name": "_private.SP1Clean.Export.MixedFetcherBalance.0.SP1Clean.Export.WriteMixedSourceTables.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "135566933",
+      "local": true,
+      "module": "SP1Clean.Export.MixedFetcherBalance",
+      "name": "_private.SP1Clean.Export.MixedFetcherBalance.0.SP1Clean.Export.WriteMixedSourceTables.program",
+      "typeFingerprint": "2374769014"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
       "module": "SP1Clean.Export.MixedInstructionCapacity",
       "name": "_private.SP1Clean.Export.MixedInstructionCapacity.0.SP1Clean.Export.WriteMixedSourceTables.F",
       "typeFingerprint": "3931117990"
@@ -133836,8 +134382,43 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
+      "module": "SP1Clean.Export.SpatialCommitmentLedger",
+      "name": "_private.SP1Clean.Export.SpatialCommitmentLedger.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "3102751111",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialCommitmentLedger",
+      "name": "_private.SP1Clean.Export.SpatialCommitmentLedger.0.SP1Clean.Export.NativeShard.SpatialReads.decl",
+      "typeFingerprint": "2374769014"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
       "module": "SP1Clean.Export.SpatialCumulativeResources",
       "name": "_private.SP1Clean.Export.SpatialCumulativeResources.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialExitFunding",
+      "name": "_private.SP1Clean.Export.SpatialExitFunding.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "365199480",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialExitFunding",
+      "name": "_private.SP1Clean.Export.SpatialExitFunding.0.SP1Clean.Export.NativeShard.SpatialReads.bus",
+      "typeFingerprint": "2374769014"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialGapSources",
+      "name": "_private.SP1Clean.Export.SpatialGapSources.0.SP1Clean.Export.NativeShard.SpatialReads.F",
       "typeFingerprint": "3931117990"
     },
     {
@@ -133927,6 +134508,27 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
+      "module": "SP1Clean.Export.SpatialProgramFunding",
+      "name": "_private.SP1Clean.Export.SpatialProgramFunding.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "135566933",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialProgramFunding",
+      "name": "_private.SP1Clean.Export.SpatialProgramFunding.0.SP1Clean.Export.NativeShard.SpatialReads.program",
+      "typeFingerprint": "2374769014"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialQuietOpeningSoundness",
+      "name": "_private.SP1Clean.Export.SpatialQuietOpeningSoundness.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
       "module": "SP1Clean.Export.SpatialReadBlock",
       "name": "_private.SP1Clean.Export.SpatialReadBlock.0.SP1Clean.Export.NativeShard.SpatialReads.F",
       "typeFingerprint": "3931117990"
@@ -133964,6 +134566,13 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompleteness",
       "name": "_private.SP1Clean.Export.SpatialReadCompleteness.0.SP1Clean.Export.NativeShard.SpatialReads.byte",
+      "typeFingerprint": "2374769014"
+    },
+    {
+      "bodyFingerprint": "135566933",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialReadCompleteness",
+      "name": "_private.SP1Clean.Export.SpatialReadCompleteness.0.SP1Clean.Export.NativeShard.SpatialReads.program",
       "typeFingerprint": "2374769014"
     },
     {
@@ -136473,270 +137082,25 @@
       "typeFingerprint": "2374769014"
     },
     {
-      "bodyFingerprint": "1285403895",
+      "bodyFingerprint": "4239447094",
       "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.aluImmediateEventOf?",
-      "typeFingerprint": "3596144348"
+      "module": "SP1Clean.Proofs.Completeness.InstalledProgramPayload",
+      "name": "_private.SP1Clean.Proofs.Completeness.InstalledProgramPayload.0.SP1Clean.TraceGen.InstructionProgram.F",
+      "typeFingerprint": "3931117990"
     },
     {
-      "bodyFingerprint": "2021473196",
+      "bodyFingerprint": "942461804",
       "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.aluImmediateEventOf?.match_1",
-      "typeFingerprint": "2332163828"
+      "module": "SP1Clean.Proofs.Completeness.InstalledProgramPayload",
+      "name": "_private.SP1Clean.Proofs.Completeness.InstalledProgramPayload.0.SP1Clean.TraceGen.InstructionProgram.installed",
+      "typeFingerprint": "2157348989"
     },
     {
-      "bodyFingerprint": "3525277267",
+      "bodyFingerprint": "4239447094",
       "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.aluImmediateEventOf?.match_3",
-      "typeFingerprint": "2925213104"
-    },
-    {
-      "bodyFingerprint": "938516326",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.aluRegisterEvent?",
-      "typeFingerprint": "3379206028"
-    },
-    {
-      "bodyFingerprint": "4167797671",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.aluTypeEvent?",
-      "typeFingerprint": "3379206028"
-    },
-    {
-      "bodyFingerprint": "3124439789",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.aluTypeEvent?._sparseCasesOn_1",
-      "typeFingerprint": "941312327"
-    },
-    {
-      "bodyFingerprint": "3259168813",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.aluTypeEvent?.match_1",
-      "typeFingerprint": "1466052506"
-    },
-    {
-      "bodyFingerprint": "4194558381",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.cbaRegisters?",
-      "typeFingerprint": "4245716443"
-    },
-    {
-      "bodyFingerprint": "2528691234",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.cbaRegisters?._sparseCasesOn_1",
-      "typeFingerprint": "1290976763"
-    },
-    {
-      "bodyFingerprint": "3628655588",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.cbaRegisters?._sparseCasesOn_2",
-      "typeFingerprint": "2456577497"
-    },
-    {
-      "bodyFingerprint": "377419373",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.cbaRegisters?.match_1",
-      "typeFingerprint": "3094085658"
-    },
-    {
-      "bodyFingerprint": "852854068",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.iOperands?",
-      "typeFingerprint": "2665777031"
-    },
-    {
-      "bodyFingerprint": "3349398047",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.iTypeEvent?",
-      "typeFingerprint": "1379702024"
-    },
-    {
-      "bodyFingerprint": "2899664135",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.iTypeEvent?._sparseCasesOn_1",
-      "typeFingerprint": "1137444138"
-    },
-    {
-      "bodyFingerprint": "2367510973",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.iTypeEvent?.match_1",
-      "typeFingerprint": "1526780628"
-    },
-    {
-      "bodyFingerprint": "167836272",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.instructionEventFor?",
-      "typeFingerprint": "2143122446"
-    },
-    {
-      "bodyFingerprint": "3185168955",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.instructionEventFor?.match_1",
-      "typeFingerprint": "566904349"
-    },
-    {
-      "bodyFingerprint": "443420019",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.jTypeEvent?",
-      "typeFingerprint": "3074667369"
-    },
-    {
-      "bodyFingerprint": "2445663471",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.jTypeEvent?._sparseCasesOn_1",
-      "typeFingerprint": "1792173319"
-    },
-    {
-      "bodyFingerprint": "464266131",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.jTypeEvent?.match_1",
-      "typeFingerprint": "2865971470"
-    },
-    {
-      "bodyFingerprint": "1893340591",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.jTypeEvent?.match_4",
-      "typeFingerprint": "3455868267"
-    },
-    {
-      "bodyFingerprint": "1728915340",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.jTypeEvent?.match_6",
-      "typeFingerprint": "995936012"
-    },
-    {
-      "bodyFingerprint": "1435693127",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.memoryEvent?",
-      "typeFingerprint": "3765647485"
-    },
-    {
-      "bodyFingerprint": "1275894627",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.memoryEvent?._sparseCasesOn_1",
-      "typeFingerprint": "1604824659"
-    },
-    {
-      "bodyFingerprint": "3082976196",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.memoryEvent?._sparseCasesOn_4",
-      "typeFingerprint": "3714790743"
-    },
-    {
-      "bodyFingerprint": "3753049381",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.memoryEvent?.match_1",
-      "typeFingerprint": "2911848267"
-    },
-    {
-      "bodyFingerprint": "1582072479",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.memoryEvent?.match_4",
-      "typeFingerprint": "2007633831"
-    },
-    {
-      "bodyFingerprint": "3937832444",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.memoryOperands",
-      "typeFingerprint": "150098221"
-    },
-    {
-      "bodyFingerprint": "2555624928",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.rTypeEvent?",
-      "typeFingerprint": "627062466"
-    },
-    {
-      "bodyFingerprint": "2092149125",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.rTypeEvent?._sparseCasesOn_1",
-      "typeFingerprint": "1471505085"
-    },
-    {
-      "bodyFingerprint": "327203360",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.rTypeEvent?._sparseCasesOn_2",
-      "typeFingerprint": "1481921121"
-    },
-    {
-      "bodyFingerprint": "914382419",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.rTypeEvent?._sparseCasesOn_3",
-      "typeFingerprint": "2050224410"
-    },
-    {
-      "bodyFingerprint": "1208867370",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.rTypeEvent?._sparseCasesOn_6",
-      "typeFingerprint": "232071730"
-    },
-    {
-      "bodyFingerprint": "3287480023",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.rTypeEvent?._sparseCasesOn_7",
-      "typeFingerprint": "2511927106"
-    },
-    {
-      "bodyFingerprint": "313137291",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.rTypeEvent?.match_1",
-      "typeFingerprint": "1250920580"
-    },
-    {
-      "bodyFingerprint": "761424100",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.rTypeEvent?.match_6",
-      "typeFingerprint": "461074500"
-    },
-    {
-      "bodyFingerprint": "2392441232",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.sextNat",
-      "typeFingerprint": "2256793602"
-    },
-    {
-      "bodyFingerprint": "3175762386",
-      "local": true,
-      "module": "SP1Clean.Proofs.Completeness.InstructionEvent",
-      "name": "_private.SP1Clean.Proofs.Completeness.InstructionEvent.0.SP1Clean.TraceGen.utypeImmediateNat",
-      "typeFingerprint": "14342587"
+      "module": "SP1Clean.Proofs.Completeness.InstructionProgram",
+      "name": "_private.SP1Clean.Proofs.Completeness.InstructionProgram.0.SP1Clean.TraceGen.InstructionProgram.F",
+      "typeFingerprint": "3931117990"
     },
     {
       "bodyFingerprint": "4239447094",
@@ -139685,6 +140049,9 @@
     "SP1Clean.WriteEffects.Witness.native_collector_effect_tables",
     "SP1Clean.TraceGen.MixedProgramFetches.funded",
     "SP1Clean.TraceGen.MixedProgramFetches.projected_fetch",
+    "SP1Clean.TraceGen.MixedProgramFetches.ordinary_fetch",
+    "SP1Clean.TraceGen.InstructionProgram.active_payload",
+    "SP1Clean.Export.WriteMixedSourceTables.fetcher_program_sum",
     "SP1Clean.TraceGen.InstalledInstructionTables.table_program",
     "SP1Clean.TraceGen.InstalledInstructionTables.active_program",
     "SP1Clean.TraceGen.MixedSyscallTable.active_program_fetches",
@@ -139942,7 +140309,10 @@
     "SP1Clean.Export.NativeShard.OrderedGaps.withSnapshots_constraints",
     "SP1Clean.Export.NativeShard.SpatialReads.opening_byte_ledger",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_read_charges",
-    "SP1Clean.Export.NativeShard.SpatialReads.compiled_observation_witness",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_witness",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_program",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_declarations",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_exit",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_residual_byte_sites",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_observer_byte_reservation",
     "SP1Clean.Export.NativeShard.SpatialReads.funded_byte_length_le",
@@ -139957,6 +140327,14 @@
     "SP1Clean.Export.NativeShard.SpatialReads.projectNative_constraints",
     "SP1Clean.Export.NativeShard.SpatialReads.projectNative_with_opening",
     "SP1Clean.Export.NativeShard.SpatialReads.endpoint_of_statement",
+    "SP1Clean.Export.NativeShard.SpatialReads.withCumulativeResources_channelCount",
+    "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_registered",
+    "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_length",
+    "SP1Clean.Export.NativeShard.SpatialReads.opening_word_read",
+    "SP1Clean.Export.NativeShard.SpatialReads.opening_gap_pull",
+    "SP1Clean.Export.NativeShard.SpatialReads.opening_no_gap_push",
+    "SP1Clean.Export.NativeShard.SpatialReads.opening_matches_source",
+    "SP1Clean.Export.NativeShard.SpatialReads.opening_version_origin",
     "SP1Clean.Soundness.ByteProviderDemand.supply_height_le",
     "SP1Clean.Export.WriteMixedSourceTables.point_source_capacity",
     "SP1Clean.Export.WriteMixedSourceTables.split_packet_tables",

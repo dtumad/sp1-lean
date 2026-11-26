@@ -37,15 +37,20 @@ theorem projectOrdered_header (w : EnsembleWitness (withCumulativeResources ctx)
   ((appended ctx).publicInput _).trans ((ProgramCounterInstallation.project_header (assembly ctx) ctx.image
     (programSlot ctx) _).trans (CumulativeInstallation.project_header (withEventCounter ctx) (dispatchSlot ctx) w))
 
-/-- All 118 retained tables satisfy their constraints at their reconstructed witness data. -/
-theorem projectOrdered_constraints (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints) :
-    (projectOrdered ctx w).Constraints := by
+/-- Both counter projections preserve the constraints on all 120 original spatial tables. -/
+theorem projectSpatial_constraints (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints) :
+    (projectSpatial ctx w).Constraints := by
   have free := spatial_lookupFree ctx
   have eventFree : LookupFree (withEventCounter ctx).tables :=
     ProgramCounterInstallation.assembly_lookupFree (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events free
-  exact (appended ctx).constraints _ (OrderedGaps.lookupFree ctx (NativeShard.endpoint_lookup_free ctx))
-    (ProgramCounterInstallation.project_constraints (assembly ctx) ctx.image (programSlot ctx) _ free
-      (CumulativeInstallation.project_constraints (withEventCounter ctx) (dispatchSlot ctx) w eventFree checked))
+  exact ProgramCounterInstallation.project_constraints (assembly ctx) ctx.image (programSlot ctx) _ free
+    (CumulativeInstallation.project_constraints (withEventCounter ctx) (dispatchSlot ctx) w eventFree checked)
+
+/-- All 118 retained tables satisfy their constraints at their reconstructed witness data. -/
+theorem projectOrdered_constraints (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints) :
+    (projectOrdered ctx w).Constraints :=
+  (appended ctx).constraints _ (OrderedGaps.lookupFree ctx (NativeShard.endpoint_lookup_free ctx))
+    (projectSpatial_constraints ctx w checked)
 
 private abbrev words := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
 
@@ -98,12 +103,14 @@ theorem projectNative_ledger (w : EnsembleWitness (withCumulativeResources ctx))
     exact OrderedGaps.fresh ctx (List.mem_map_of_mem (f := RawChannel.name) old)
   exact (OrderedGaps.erase_ledger ctx _ ch other).trans (projectOrdered_ledger ctx w ch old outside)
 
-private def spatialOpening : TableSlot (assembly ctx).tables (QuietOpening.component ctx.source.sail.memory) := by
+/-- The quiet opening at its original position after erasing the two resource extensions. -/
+def spatialOpening : TableSlot (assembly ctx).tables (QuietOpening.component ctx.source.sail.memory) := by
   apply TableSlot.ofGetElem? (i := 118)
   rw [(appended ctx).tables,List.getElem?_append_right (by rw [OrderedGaps.table_count]),OrderedGaps.table_count]
   rfl
 
-private theorem opening_rows (w : EnsembleWitness (withCumulativeResources ctx)) :
+/-- Counter projection preserves every original cell of the active and padded opening rows. -/
+theorem opening_rows (w : EnsembleWitness (withCumulativeResources ctx)) :
     ((spatialOpening ctx).table (projectSpatial ctx w)).table = ((openingSlot ctx).table w).table := by
   let i : Fin (assembly ctx).tables.length := ⟨118,by rw [table_count]; decide⟩
   let j : Fin (withEventCounter ctx).tables.length := ⟨118,by rw [withEventCounter_count]; decide⟩

@@ -63,6 +63,9 @@ import SP1Clean.Export.SpatialByteReaders
 import SP1Clean.Export.SpatialCompilerHeights
 import SP1Clean.Export.SpatialCumulativeResources
 import SP1Clean.Export.SpatialReadProjection
+import SP1Clean.Export.SpatialQuietOpeningSoundness
+import SP1Clean.Export.SpatialGapSources
+import SP1Clean.Export.SpatialChannelCount
 import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialInstructionCapacity

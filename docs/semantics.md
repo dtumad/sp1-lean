@@ -169,8 +169,14 @@ the verifier-fixed ROM. Repeated PCs retain their multiplicities. The physical c
 includes instruction padding and the optional checkpoint HALT pull of weight zero.
 The sixteen public and deferred COMMIT lanes fund the immutable declaration ledger.
 The public Exit ledger includes the header pull and every padded ECALL and checkpoint site.
-All fourteen named channels satisfy signed balance and field fit together.
+All fourteen named channels satisfy signed balance and field fit together. The full
+assembly registers 62 channels.
 [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
+
+Every active quiet opening on an accepting spatial witness agrees with the verifier-fixed
+source memory at every aligned address it covers. Its gap pull places each such address
+strictly between its two advertised ranks. Both ranks match those of an active ordered
+Memory boundary row on the same witness. [Opening authentication](../SP1Clean/Export/SpatialQuietOpeningSoundness.lean)
 
 An accepting spatial witness projects back to the original 118 endpoint tables. Erasing the
 last gap-count cell on each incoming register, RAM and terminal row preserves the original

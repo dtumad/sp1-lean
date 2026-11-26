@@ -80,6 +80,23 @@ private theorem row_ledger (s : MemorySnapshot) (id : TableId) (row : Array (ZMo
   intro e mem
   exact List.findSome?_eq_none_iff.mp scope _ (List.mem_flatMap.mpr ⟨i,List.mem_of_mem_filter used,mem⟩)
 
+/-- Narrowing a source row preserves both ordered rank words and their shared gate,
+independently of the data attached to the receiving table. -/
+theorem eraseCount_edge (s : MemorySnapshot) (id : TableId) (row : Array (ZMod p))
+    (data data' : ProverData (ZMod p)) :
+    let view := viewFor (p := p) s id
+    let old := Environment.fromArray (row.extract 0 view.component.width) data'
+    let wide := Environment.fromArray row data
+    old view.activity = wide view.activity ∧ view.edge old = view.edge wide := by
+  intro view old wide
+  have same := row_ledger s id row data data' (OrderedBoundary.channel channelName).toRaw
+  change view.component.operations.interactionValuesWith _ old = view.component.operations.interactionValuesWith _ wide at same
+  rw [view.interactions,view.interactions] at same
+  obtain ⟨first,last,_⟩ := List.cons.inj same |>.imp_right List.cons.inj
+  exact ⟨congrArg Interaction.mult first,Prod.ext
+    (ProvableType.toElements_inj_iff.mp (Vector.toArray_inj.mp (congrArg Interaction.msg first)))
+    (ProvableType.toElements_inj_iff.mp (Vector.toArray_inj.mp (congrArg Interaction.msg last)))⟩
+
 /-- The complete evaluated interaction list on each retained channel agrees under erasure. -/
 theorem eraseCount_ledger (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p)) (selected)
     (ch : RawChannel (ZMod p)) (other : ch ≠ OrderedMemoryGap.channel.toRaw) :
