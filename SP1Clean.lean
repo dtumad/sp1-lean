@@ -57,6 +57,7 @@ import SP1Clean.Export.SpatialReadInstallation
 import SP1Clean.Export.SpatialByteCapacity
 import SP1Clean.Export.SpatialCompilerHeights
 import SP1Clean.Export.SpatialCumulativeResources
+import SP1Clean.Export.SpatialReadProjection
 import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialOriginalSlots
