@@ -535,6 +535,7 @@ import SP1Clean.Proofs.Completeness.MixedMemoryPosts
 import SP1Clean.Proofs.Completeness.MixedMemorySyscall
 import SP1Clean.Proofs.Completeness.HostControlHistory
 import SP1Clean.Proofs.Completeness.HostControlTables
+import SP1Clean.Proofs.Completeness.MixedHostCallReceipts
 import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
 import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
 import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
@@ -680,6 +681,7 @@ import SP1Clean.Proofs.Completeness.HintReadCapacity
 import SP1Clean.Proofs.Completeness.ObservationCapacity
 import SP1Clean.Proofs.Completeness.HintHandlerHistory
 import SP1Clean.Proofs.Completeness.HintHandlerLedger
+import SP1Clean.Proofs.Completeness.HintHostCallLedger
 import SP1Clean.Proofs.Completeness.HintHandlerPadding
 import SP1Clean.Proofs.Completeness.HintHandlerTables
 import SP1Clean.Proofs.Completeness.HintHandlerTransfers
