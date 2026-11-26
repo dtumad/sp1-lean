@@ -689,6 +689,7 @@ import SP1Clean.Proofs.Completeness.HintHostCallLedger
 import SP1Clean.Proofs.Completeness.HintHandlerPadding
 import SP1Clean.Proofs.Completeness.HintHandlerTables
 import SP1Clean.Proofs.Completeness.HintHandlerTransfers
+import SP1Clean.Proofs.Completeness.HintWordCharges
 import SP1Clean.Proofs.Completeness.HintQueueJointFunding
 import SP1Clean.Proofs.Completeness.HintSnapshotRecords
 import SP1Clean.Soundness.HostExecutionEffect
