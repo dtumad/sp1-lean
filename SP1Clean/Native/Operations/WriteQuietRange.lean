@@ -1,7 +1,7 @@
 import SP1Clean.FormalModel.Contracts.WriteQuietRange
 import SP1Clean.Native.Operations.AddressOrder
 import SP1Clean.Native.Operations.MemoryRank
-import SP1Clean.Native.Operations.UnsignedWordComparison
+import SP1Clean.Native.Operations.WordOrder
 import SP1Clean.Native.Operations.WordRangeCheck
 
 /-! # Checking the endpoints of an untouched WRITE range
@@ -27,11 +27,11 @@ def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion WordRangeCheck.circuit r.current
   assertion AddressOrder.circuit ⟨const (Address.ofNat (2^16)), r.firstKey⟩
   assertion AddressOrder.circuit ⟨r.firstKey,r.lastKey⟩
-  assertion (LtOperationUnsigned.orderCircuit false) (r.source.lower, first)
-  assertion (LtOperationUnsigned.orderCircuit true) (last, r.source.upper)
-  assertion (LtOperationUnsigned.orderCircuit false) (r.previous, first)
+  assertion (WordOrder.circuit false) (r.source.lower, first)
+  assertion (WordOrder.circuit true) (last, r.source.upper)
+  assertion (WordOrder.circuit false) (r.previous, first)
   let rank ← MemoryRank.circuit r.lastKey
-  assertion (LtOperationUnsigned.orderCircuit true) (rank,r.current)
+  assertion (WordOrder.circuit true) (rank,r.current)
 
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by elaborate_circuit
 
@@ -50,7 +50,7 @@ def circuit : FormalAssertion (ZMod p) Inputs where
   computableWitnesses := by computable_witnesses [Address.asWord]
   soundness := by
     circuit_proof_start [WordRangeCheck.circuit,WordRangeCheck.Spec,WordRangeCheck.Assumptions,
-      AddressOrder.circuit, LtOperationUnsigned.orderCircuit, MemoryRank.circuit, eval_word, Vector.map_id']
+      AddressOrder.circuit, WordOrder.circuit, MemoryRank.circuit, eval_word, Vector.map_id']
     obtain ⟨first,last,previous,current,guest,ordered,lo,hi,beginGap,rank,endGap⟩ := h_holds
     have f := Address.bounded_of_isU64_asWord first
     have l := Address.bounded_of_isU64_asWord last
@@ -67,7 +67,7 @@ def circuit : FormalAssertion (ZMod p) Inputs where
     exact ⟨⟨f,l,floor,ordered ⟨f,l⟩, low,high,left,right⟩,previous,current⟩
   completeness := by
     circuit_proof_start [WordRangeCheck.circuit,WordRangeCheck.Spec,WordRangeCheck.Assumptions,
-      AddressOrder.circuit, LtOperationUnsigned.orderCircuit, MemoryRank.circuit, eval_word, Vector.map_id']
+      AddressOrder.circuit, WordOrder.circuit, MemoryRank.circuit, eval_word, Vector.map_id']
     obtain ⟨range,previous,current⟩ := h_spec
     have first := Address.isU64_asWord range.firstBound
     have last := Address.isU64_asWord range.lastBound
