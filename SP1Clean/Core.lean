@@ -547,6 +547,7 @@ import SP1Clean.Proofs.Chips.HostCommitChip.Bridge
 import SP1Clean.Proofs.Chips.HostCommitChip.Interactions
 import SP1Clean.Proofs.Chips.HostCommitChip.Formal
 import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
+import SP1Clean.Proofs.Chips.HostCommitChip.PublicValues
 import SP1Clean.Proofs.Chips.HostCommitChip.Populate
 import SP1Clean.Proofs.Chips.HostControlLedger
 import SP1Clean.Proofs.Chips.HostControlPopulate
