@@ -1,4 +1,4 @@
-import SP1Clean.Export.SpatialPublicChecks
+import SP1Clean.Export.SpatialExecutionBoundaryChecks
 import SP1Clean.Export.SpatialStreamCheck
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialWholeByteCapacity
@@ -29,7 +29,8 @@ def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) 
 
 /-- Channels for which the spatial compiler supplies the full public LogUp obligation. -/
 def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
-  streamCheck ctx :: StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
+  streamCheck ctx :: StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx ::
+    ExecutionBoundaryCheck.source.channel ctx :: ExecutionBoundaryCheck.sail.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
     programBus :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: HostCallChip.channel.toRaw :: Channels.syscallChannel.toRaw :: Channels.publicValuesChannel.toRaw :: Channels.stateChannel.toRaw ::
     BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
@@ -110,6 +111,12 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   · exact StatementCheck.funded ctx .commitment execution funded header
   rcases List.mem_cons.mp listed with rfl | listed
   · exact StatementCheck.funded ctx .resources execution funded header
+  have boundary (k : ExecutionBoundaryCheck) :=
+    ExecutionBoundaryCheck.funded ctx k execution funded header
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact ⟨(boundary .source).fits,(boundary .source).signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact ⟨(boundary .sail).fits,(boundary .sail).signed⟩
   rcases List.mem_append.mp listed with retained | listed
   · obtain ⟨k,_,rfl⟩ := List.mem_map.mp retained
     rw [show funded.interactionsWith k.channel = w.interactionsWith k.channel from
