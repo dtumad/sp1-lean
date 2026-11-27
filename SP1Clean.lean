@@ -87,6 +87,7 @@ import SP1Clean.Export.SpatialHostResources
 import SP1Clean.Export.SpatialHostChargeSources
 import SP1Clean.Export.SpatialHostResourceBounds
 import SP1Clean.Export.SpatialHostCompiledInputs
+import SP1Clean.Export.SpatialHostResourceCompleteness
 import SP1Clean.Export.SpatialHostResourceCompilation
 import SP1Clean.Export.SpatialHostResourceProjection
 import SP1Clean.Export.SpatialHostResourceSoundness

@@ -14,6 +14,7 @@ namespace SP1Clean.CumulativeBudget.HintSource
 open Circuit Air.Flat
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)] (names : Names)
 
+/-- Original HINT_READ handler columns from which the charge receipt is read. -/
 abbrev Input := HostHintReadChip.RowInput
 
 /-- Key one meters padded guest writes in units of eight bytes. -/
