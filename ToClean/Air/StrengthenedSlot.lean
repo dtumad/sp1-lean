@@ -1,7 +1,7 @@
 module
 
 public import ToClean.Air.ComponentReplacement
-public import ToClean.Air.LookupFree
+public import ToClean.Air.LookupFreeBuild
 
 /-! # Widen a registered component with local assertions
 
@@ -87,6 +87,39 @@ theorem eraseStrengthening_valid (w : EnsembleWitness (ens.replaceComponent slot
   exact ⟨eraseStrengthening_constraints slot name registered free strong w checked,
     fun ch member => Eq.mpr (congrArg (fun xs : List (Interaction F) => balance.fits xs.length = true) (same ch)) (fit ch member),
     fun ch member => Eq.mpr (congrArg balance.Balanced (same ch)) (paid ch member)⟩
+
+/-- Install a concrete replacement table with its new private cells at the old slot. -/
+def installTable (w : EnsembleWitness ens) (table : Table F) (component : table.component = after) :
+    EnsembleWitness (ens.replaceComponent slot after name registered) :=
+  EnsembleWitness.ofTables _ (w.tables.set slot.index.val table) w.publicInput (by
+    simp only [List.map_set,w.tables_map_component,component,Ensemble.replaceComponent])
+
+include free in
+/-- Rebind every physical table to the new canonical data after successful local compilation. -/
+theorem installTable_checked (w : EnsembleWitness ens) (table : Table F) (component : table.component = after)
+    (noLookups : after.operations.lookups = []) (prior : w.Constraints) (valid : table.Constraints) :
+    (installTable slot name registered w table component).Constraints := by
+  apply EnsembleWitness.ofTables_constraints (free.set noLookups slot.index.val)
+  intro t member
+  exact (List.mem_or_eq_of_mem_set member).elim (prior _) fun eq => eq ▸ valid
+
+/-- Replacing one table by a table with the same ordered channel ledger preserves that
+channel on the complete ensemble, including all verifier occurrences. -/
+theorem installTable_ledger (w : EnsembleWitness ens) (table : Table F) (component : table.component = after)
+    (ch : RawChannel F) (paid : table.interactionsWith ch = (slot.table w).interactionsWith ch) :
+    (installTable slot name registered w table component).interactionsWith ch = w.interactionsWith ch := by
+  let new := installTable slot name registered w table component
+  have verifier : new.verifierInteractionsWith ch = w.verifierInteractionsWith ch := Operations.interactionValuesWith_congr rfl
+  change new.verifierInteractionsWith ch ++ new.tables.flatMap _ = _
+  rw [verifier,show new.tables = _ from EnsembleWitness.ofTables_tables ..,withDerivedData_interactionsWith]
+  apply congrArg (w.verifierInteractionsWith ch ++ ·)
+  apply congrArg List.flatten
+  rw [List.map_set,paid]
+  have bound : slot.index.val < w.tables.length := w.same_length ▸ slot.index.isLt
+  change (w.tables.map (·.interactionsWith ch)).set slot.index.val ((w.tables[slot.index.val]'bound).interactionsWith ch) = _
+  rw [← List.getElem_map (f := fun t : Table F => t.interactionsWith ch) (l := w.tables),List.set_getElem_self]
+  · rfl
+  · simpa only [List.length_map] using bound
 
 end TableSlot
 end Air.Flat
