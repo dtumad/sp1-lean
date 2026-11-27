@@ -1,5 +1,5 @@
 import SP1Clean.Export.SpatialPublicChecks
-import SP1Clean.Export.SpatialWriteTape
+import SP1Clean.Export.SpatialClosedBoundaryChecks
 
 /-! # The public source and Sail frame assertions on the complete spatial witness -/
 
@@ -59,15 +59,6 @@ theorem ExecutionBoundaryCheck.native_registered (ctx : InstalledAssembly.Contex
 
 private abbrev supervisorOf (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :=
   supervisor (observed (hostObserver ctx w))
-
-private theorem original_ledger (ctx : InstalledAssembly.Context) (k : ExecutionBoundaryCheck)
-    (w : EnsembleWitness (withCumulativeResources ctx)) :
-    (supervisorOf ctx w).interactionsWith (k.channel ctx) = w.interactionsWith (k.channel ctx) := by
-  have width : (k.channel ctx).arity = 1 := by cases k <;> rfl
-  have diff {other : RawChannel F} (n : other.arity ≠ 1) : k.channel ctx ≠ other := fun eq => n (eq ▸ width)
-  exact (prior_assertion_ledger _ _ (original_registered ctx k) width).trans
-    ((observer_ledger ctx _ _ (observer_registered ctx k) (diff (by decide))).trans
-      (projectNative_ledger ctx w _ (k.native_registered ctx) (diff (by decide))))
 
 private theorem supervisor_publicInput {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
     (w : EnsembleWitness (WriteObservationAssembly.assembly image source target finish)) :
@@ -156,7 +147,7 @@ theorem ExecutionBoundaryCheck.ledger_iff (ctx : InstalledAssembly.Context) (k :
     let xs := w.interactionsWith (k.channel ctx)
     xs.length = k.sites ∧ (((Balance.logUp (F := F)).fits xs.length ∧ LogUpBalanced xs) ↔ k.Spec ctx w.publicInput) := by
   change Contract _ _ _
-  rw [← original_ledger ctx k w,← supervisor_header ctx w]
+  rw [← supervisor_assertion_ledger ctx w (k.channel ctx) (original_registered ctx k) (by cases k <;> rfl),← supervisor_header ctx w]
   cases k with
   | source => exact source_contract ctx _
   | sail => exact sail_contract ctx _

@@ -2,6 +2,7 @@ import SP1Clean.Proofs.Completeness.WritePlacementCapacity
 import SP1Clean.Proofs.Completeness.WriteWindowTape
 import SP1Clean.Export.InstalledBoundaryGrowth
 import SP1Clean.FormalModel.Contracts.StockPublicOutput
+import SP1Clean.Semantics.Resources.HintQueuePeaks
 import Lean
 import SP1Clean.Export.InstalledBumpTables
 import SP1Clean.Export.WriteProbeCapacity
@@ -73,6 +74,8 @@ import SP1Clean.Proofs.Completeness.MixedSyscallFetches
 import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.SpatialReadCompleteness
 import SP1Clean.Export.SpatialHostResourceSoundness
+import SP1Clean.Export.SpatialAllocationCompleteness
+import SP1Clean.Export.SpatialAllocationSoundness
 import SP1Clean.Export.SpatialHostBoundaryChecks
 import SP1Clean.Export.SpatialHostResourceCompleteness
 import SP1CleanTest.Alignment.Core.HintWriteBudget
@@ -577,6 +580,8 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.soundness,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.execution_write_words,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.soundness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.allocation_soundness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.allocation_compiled_witness,
   ``SP1Clean.Export.NativeShard.SpatialReads.CompilerFunding,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.compiled_witness,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.channels_eq,
@@ -587,6 +592,11 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.ExecutionBoundaryCheck.funded,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.boundary_ledger_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.boundary_funded,
+  ``SP1Clean.Export.NativeShard.SpatialReads.ClosedBoundaryCheck.registry,
+  ``SP1Clean.Export.NativeShard.SpatialReads.ClosedBoundaryCheck.ledger_iff,
+  ``SP1Clean.Export.NativeShard.SpatialReads.ClosedBoundaryCheck.funded,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.closedBoundary_ledger_iff,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.allocation_closedBoundary_ledger_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.streamCheck_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.streamCheck_funded,
   ``SP1Clean.Semantics.HintQueue.canonical_store_fits_iff,

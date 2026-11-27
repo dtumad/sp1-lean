@@ -64,6 +64,12 @@ def boundedSealSlot : TableSlot (withAllocationLimit ctx).tables (allocationSeal
 def allocationObserver (w : EnsembleWitness (withAllocationLimit ctx)) : EnsembleWitness (assembly ctx) :=
   (sealSlot ctx).eraseStrengthening (after := allocationSeal ctx) rfl (seal_channels ctx) (host_lookupFree ctx) (erasure ctx) w
 
+/-- Removing the allocation comparator preserves the complete signed ledger on every channel. -/
+theorem allocationObserver_ledger (w : EnsembleWitness (withAllocationLimit ctx)) (ch : RawChannel F) :
+    (allocationObserver ctx w).interactionsWith ch = w.interactionsWith ch :=
+  (sealSlot ctx).eraseStrengthening_ledger (after := allocationSeal ctx) rfl (seal_channels ctx)
+    (host_lookupFree ctx) (erasure ctx) w ch
+
 /-- The original decoder receives the unchanged ten-cell input from the strengthened row. -/
 theorem allocationObserver_seal (w : EnsembleWitness (withAllocationLimit ctx)) :
     ((sealSlot ctx).table (allocationObserver ctx w)).table =
