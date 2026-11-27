@@ -1,5 +1,5 @@
 import SP1Clean.Export.WriteGeneratedHostSources
-import SP1Clean.Proofs.Completeness.MixedInstructionTables
+import SP1Clean.Proofs.Completeness.GeneratedInstructionView
 import SP1Clean.Soundness.WriteRegisterPredecessors
 
 /-! # Original register receipts from compiled ordinary instructions
@@ -16,71 +16,6 @@ open WriteProbe WriteProbe.AccessInventory Soundness.Target
 
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
-
-private def eventAdapter : (id : InstructionChipId) → id.Event → Trace.AdapterView F
-  | .add | .sub | .subw | .mul | .divRem => fun e => (rTypeReaderCols e).toAdapterView
-  | .addi | .jalr | .branch => fun e => (iTypeReaderCols e).toAdapterView
-  | .addw | .bitwise | .lt | .shiftLeft | .shiftRight | .aluX0 => fun e => (aluTypeReaderCols e).toAdapterView
-  | .jal | .uType => fun e => (jTypeReaderCols e).toAdapterView
-  | .loadByte | .loadHalf | .loadWord | .loadDouble | .loadX0 | .storeByte | .storeHalf | .storeWord | .storeDouble =>
-    fun e => (iTypeReaderCols e.toITypeEvent).toAdapterView
-
-/-- The normalized view of a register-only instruction reads its state and adapter from the
-evaluated original input. The chip's existing projection equations keep its circuit folded. -/
-local macro "registerView " chip:ident : tactic => do
-  let name := chip.getId.toString
-  let input := Lean.mkIdent ((Lean.Name.mkSimple (name.capitalize ++ "Chip")) ++ `Inputs)
-  let view := Lean.mkIdent (.mkSimple (name ++ "ViewOf"))
-  let state := Lean.mkIdent (.mkSimple (name ++ "ViewOf_state"))
-  let adapter := Lean.mkIdent (.mkSimple (name ++ "ViewOf_adapter"))
-  let decoded := Lean.mkIdent `decoded
-  `(tactic| (
-    change valueFromOffset $input 0 _ = _ at $decoded:ident
-    change ($view _).state = _ ∧ ($view _).adapter = _
-    simp only [$state:ident, $adapter:ident, eval_varFromOffset_valueFromOffset, $decoded:ident]
-    exact ⟨rfl, rfl⟩))
-
-/-- Each RAM row's state and register reader project directly from the committed inputs. -/
-local macro "memoryView " input:term : tactic => do
-  let decoded := Lean.mkIdent `decoded
-  `(tactic| (
-    change (valueFromOffset $input 0 _).state = _ ∧ (valueFromOffset $input 0 _).adapter.toAdapterView = _
-    change valueFromOffset $input 0 _ = _ at $decoded:ident
-    rw [$decoded:ident]
-    exact ⟨rfl, rfl⟩))
-
-private theorem generated_view (id : InstructionChipId) (event : id.Event) (data : ProverData F) (cells : Array F)
-    (decoded : (installed id).rowInput (Environment.fromArray cells data) = InstalledInstructionTables.activeInput id event) :
-    let view := ((supportedChipFor id).decodeRow data cells).view
-    let routed : RoutedEvent := ⟨id, event⟩
-    view.state = cpuStateCols routed.clock routed.pc ∧ view.adapter = eventAdapter id event := by
-  dsimp only
-  cases id with
-  | add => registerView add
-  | addi => registerView addi
-  | addw => registerView addw
-  | sub => registerView sub
-  | subw => registerView subw
-  | bitwise => registerView bitwise
-  | lt => registerView lt
-  | shiftLeft => registerView shiftLeft
-  | shiftRight => registerView shiftRight
-  | jal => registerView jal
-  | jalr => registerView jalr
-  | branch => registerView branch
-  | uType => registerView uType
-  | mul => registerView mul
-  | divRem => registerView divRem
-  | aluX0 => registerView aluX0
-  | loadByte => memoryView LoadByteChip.Inputs
-  | loadHalf => memoryView LoadHalfChip.Inputs
-  | loadWord => memoryView LoadWordChip.Inputs
-  | loadDouble => memoryView LoadDoubleChip.Inputs
-  | loadX0 => memoryView LoadX0Chip.Inputs
-  | storeByte => memoryView StoreByteChip.Inputs
-  | storeHalf => memoryView StoreHalfChip.Inputs
-  | storeWord => memoryView StoreWordChip.Inputs
-  | storeDouble => memoryView StoreDoubleChip.Inputs
 
 private def packedRegister (base offset : ℕ) (r : MemRecordEntry) : MemoryMsg F :=
   ⟨((base / 2 ^ 24 : ℕ) : F), (prevLowOf r.clk (base + offset) : F), (r.addr : F), 0, 0, wordOfNat r.value⟩
@@ -187,7 +122,7 @@ private theorem memory_registerRows (e : MemoryEvent) (view : Trace.RowView F)
 
 private theorem event_registerRows (id : InstructionChipId) (event : id.Event) (valid : id.Valid event)
     (view : Trace.RowView F) (state : view.state = cpuStateCols (RoutedEvent.mk id event).clock (RoutedEvent.mk id event).pc)
-    (adapter : view.adapter = eventAdapter id event) :
+    (adapter : view.adapter = GeneratedInstructionView.eventAdapter id event) :
     RegisterRows view (RoutedEvent.mk id event).clock (RoutedEvent.mk id event).predecessors := by
   cases id with
   | add | sub | subw | mul | divRem => exact rType_registerRows _ _ state adapter
@@ -199,7 +134,7 @@ private theorem event_registerRows (id : InstructionChipId) (event : id.Event) (
   | storeByte => exact memory_registerRows _ _ state adapter valid.addr_ge
 
 private theorem event_imm (id : InstructionChipId) (e : id.Event) (valid : id.Valid e) :
-    (eventAdapter id e).imm_c = 0 ∨ (eventAdapter id e).imm_c = 1 := by
+    (GeneratedInstructionView.eventAdapter id e).imm_c = 0 ∨ (GeneratedInstructionView.eventAdapter id e).imm_c = 1 := by
   cases id <;> try first | exact Or.inl rfl | exact Or.inr rfl
   all_goals
     change (e.immC : F) = 0 ∨ (e.immC : F) = 1
@@ -232,7 +167,7 @@ theorem ordinary_receipt_at_event (id : InstructionChipId) (e : id.Event) (data 
     let base := (RoutedEvent.mk id e).clock
     (1, AccessSupply.atClock (((base / 2 ^ 24 : ℕ) : F), ((base % 2 ^ 24 : ℕ) : F)) prior) ∈
       rowRecords (.ordinary id) (Environment.fromArray cells data) := by
-  have clock := generated_clock _ _ _ (generated_view id e data cells decoded).1
+  have clock := generated_clock _ _ _ (GeneratedInstructionView.of_cells id e data cells decoded).1
   have receipt := ordinary_row_predecessor id data cells consumed
   change (1, AccessSupply.atClock (_, _) prior) ∈ _ at receipt
   dsimp only at clock ⊢
@@ -265,9 +200,9 @@ private theorem generated_register_entry (id : InstructionChipId) (events : List
     change (supportedChipFor id).table.operations.ConstraintsHold (Environment.fromArray cells evaluation)
     simpa only [c, Operations.ConstraintsHold, ProtectedOrdinaryReceipt.constraints, ProtectedOrdinaryReceipt.provider_constraints,
       ProtectedOrdinaryReceipt.lookups, ProtectedOrdinaryReceipt.provider_lookups] using atData
-  obtain ⟨state, adapter⟩ := generated_view id e evaluation cells (c.rowInput_buildRow input original.data evaluation hint)
+  obtain ⟨state, adapter⟩ := GeneratedInstructionView.of_cells id e evaluation cells (c.rowInput_buildRow input original.data evaluation hint)
   have sameState : view.state = cpuStateCols base (RoutedEvent.mk id e).pc := state
-  have sameAdapter : view.adapter = eventAdapter id e := adapter
+  have sameAdapter : view.adapter = GeneratedInstructionView.eventAdapter id e := adapter
   obtain ⟨offset, delta, present⟩ := event_registerRows id e valid view sameState sameAdapter r entry small
   rw [packedRegister_canonical r small window phase delta] at present
   have consumed := OrdinarySources.registerPriors_consumed id row evaluation rfl checked

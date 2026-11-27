@@ -1,4 +1,5 @@
 import SP1Clean.Export.SpatialPublicChecks
+import SP1Clean.Export.SpatialStreamCheck
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialWholeByteCapacity
 
@@ -28,8 +29,8 @@ def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) 
 
 /-- Channels for which the spatial compiler supplies the full public LogUp obligation. -/
 def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
-  StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
-    programBus :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: HostCallChip.channel.toRaw :: Channels.syscallChannel.toRaw :: Channels.publicValuesChannel.toRaw ::
+  streamCheck ctx :: StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
+    programBus :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: HostCallChip.channel.toRaw :: Channels.syscallChannel.toRaw :: Channels.publicValuesChannel.toRaw :: Channels.stateChannel.toRaw ::
     BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
 private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : RawChannel F}
@@ -104,6 +105,8 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   refine ⟨header,ByteFunding.constraints ctx w typed rows.constraints,byteCount,programCount,?_⟩
   intro ch listed
   rcases List.mem_cons.mp listed with rfl | listed
+  · exact streamCheck_funded (ctx := ctx) run.1 funded
+  rcases List.mem_cons.mp listed with rfl | listed
   · exact StatementCheck.funded ctx .commitment execution funded header
   rcases List.mem_cons.mp listed with rfl | listed
   · exact StatementCheck.funded ctx .resources execution funded header
@@ -140,6 +143,10 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   · dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
     exact ⟨rows.publicValues.fits,rows.publicValues.signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
+  · dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
+    exact rows.cpuState
   have effect (k : BufferEffect) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
       LogUpBalanced (funded.interactionsWith k.channel) := by
     dsimp only [funded]

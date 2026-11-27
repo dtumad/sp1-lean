@@ -181,9 +181,14 @@ theorem soundness :
       circuit_norm] using halign
   · and_intros <;> first | exact h_bin | exact h_clk
 
+/-- The selected target cells computed by this row's native witness generator. -/
+def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
+  ∀ k : Fin 3, cols.next_pc[k] = populateBranching input * (branchTargetWord input)[k.val] +
+    (input.is_real - populateBranching input) * (fallThroughWord input)[k.val]
+
 theorem completeness :
     GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions
-      (fun _ _ _ => True) := by
+      (fun input cols _ => GeneratedTarget input cols) := by
   circuit_proof_start_core
   obtain ⟨h_imm, h_rs1U, h_rs2U, h_pcU, h_bin, h_cpu, h_it,
     h_bt3, h_ft3, hf, h_ranges⟩ := h_assumptions
@@ -586,6 +591,14 @@ theorem completeness :
     Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
     List.getElem_cons_succ] at h_ranges
   simp +instances only [main, branchDecision, circuit_norm, h_input, ep0, ep1, ep2, ec0, ec1, ec2, ec3]
+  refine ⟨?_, ?_⟩
+  swap
+  · unfold GeneratedTarget
+    intro k
+    rw [he_br] at hnp0 hnp1 hnp2
+    fin_cases k <;> simp only [branchTargetWord,fallThroughWord,populateBranching,populateComparison,
+      branchDecision,rs1WordInput,rs2WordInput,Inputs.is_real,Fin.getElem_fin,Vector.getElem_mapRange,Nat.add_assoc] <;>
+      first | exact hnp0 | exact hnp1 | exact hnp2
   refine
     ⟨⟨⟨h_rs1U, h_rs2U, h_bin, h_sig_bin⟩,
         by simpa only [LtOperationSigned.circuit, circuit_norm, h_input] using h_lt_spec⟩,
