@@ -30,6 +30,18 @@ theorem balanceOf_append (left right : List (Interaction F)) (message : Array F)
     balanceOf (left ++ right) message = balanceOf left message + balanceOf right message := by
   simp only [balanceOf, List.filter_append, List.map_append, List.sum_append]
 
+/-- Erasing disabled occurrences preserves every signed field sum. Physical lengths
+continue to count the original occurrences. -/
+theorem balanceOf_filter_nonzero [DecidableEq F] (rows : List (Interaction F)) (msg : Array F) :
+    balanceOf (rows.filter fun i => decide (i.mult ≠ 0)) msg = balanceOf rows msg := by
+  induction rows with
+  | nil => rfl
+  | cons head rest ih =>
+    by_cases off : head.mult = 0
+    · have zero : head.signedMult = 0 := by cases dir : head.direction <;> simp [Interaction.signedMult,dir,off]
+      rw [List.filter_cons_of_neg (by simpa only [decide_eq_true_eq,not_not]),ih,balanceOf_cons,zero,ite_self,zero_add]
+    · rw [List.filter_cons_of_pos (p := fun i : Interaction F => decide (i.mult ≠ 0)) (decide_eq_true off),balanceOf_cons,ih,balanceOf_cons]
+
 /-- Appending a terminal transition changes the boundary pull from its source to its target.
 Equal messages and repeated interior occurrences contribute their ordinary signed weights. -/
 theorem Channel.logUp_append_terminal {M : TypeMap} [ProvableType M] (ch : Channel F M)
