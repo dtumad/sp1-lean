@@ -39295,8 +39295,57 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.MixedSyscallLedger",
+      "name": "SP1Clean.Export.MixedSyscallLedger.Protocol",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4209989664",
+      "local": true,
+      "module": "SP1Clean.Export.MixedSyscallLedger",
+      "name": "SP1Clean.Export.MixedSyscallLedger.Protocol.casesOn",
+      "typeFingerprint": "450342500"
+    },
+    {
+      "bodyFingerprint": "1615710094",
+      "local": true,
+      "module": "SP1Clean.Export.MixedSyscallLedger",
+      "name": "SP1Clean.Export.MixedSyscallLedger.Protocol.channel",
+      "typeFingerprint": "3268128590"
+    },
+    {
+      "bodyFingerprint": "4090905039",
+      "local": true,
+      "module": "SP1Clean.Export.MixedSyscallLedger",
+      "name": "SP1Clean.Export.MixedSyscallLedger.Protocol.channel.match_1",
+      "typeFingerprint": "3248053412"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedSyscallLedger",
+      "name": "SP1Clean.Export.MixedSyscallLedger.Protocol.publicValues",
+      "typeFingerprint": "2756519152"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedSyscallLedger",
+      "name": "SP1Clean.Export.MixedSyscallLedger.Protocol.rec",
+      "typeFingerprint": "1303340301"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedSyscallLedger",
+      "name": "SP1Clean.Export.MixedSyscallLedger.Protocol.routing",
+      "typeFingerprint": "2756519152"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedSyscallLedger",
       "name": "SP1Clean.Export.MixedSyscallLedger.supervisor",
-      "typeFingerprint": "1092011693"
+      "typeFingerprint": "756178643"
     },
     {
       "bodyFingerprint": null,
@@ -39856,7 +39905,7 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompilation",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.CompiledRows.mk",
-      "typeFingerprint": "549247166"
+      "typeFingerprint": "628197872"
     },
     {
       "bodyFingerprint": null,
@@ -40067,6 +40116,13 @@
       "module": "SP1Clean.Export.SpatialHostResources",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.readPrefix",
       "typeFingerprint": "4256013565"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResourceSoundness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.remaining_resources",
+      "typeFingerprint": "1699022850"
     },
     {
       "bodyFingerprint": null,
@@ -40596,6 +40652,13 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.SpatialPublicValuesFunding",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_publicValues",
+      "typeFingerprint": "157752570"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.SpatialReadCharges",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_read_charges",
       "typeFingerprint": "3024459239"
@@ -40706,7 +40769,7 @@
       "typeFingerprint": "1070946666"
     },
     {
-      "bodyFingerprint": "1742761201",
+      "bodyFingerprint": "1959647820",
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompleteness",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels",
@@ -40717,7 +40780,7 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialChannelCount",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_length",
-      "typeFingerprint": "2150185154"
+      "typeFingerprint": "435791350"
     },
     {
       "bodyFingerprint": null,
@@ -41081,7 +41144,7 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialChannelCount",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.remainingChannels_card",
-      "typeFingerprint": "1388078853"
+      "typeFingerprint": "1799759531"
     },
     {
       "bodyFingerprint": null,
@@ -42666,6 +42729,48 @@
       "typeFingerprint": "4183945380"
     },
     {
+      "bodyFingerprint": "1920652139",
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesLedger",
+      "name": "SP1Clean.Export.WriteMixedHostTables.historicalLedger",
+      "typeFingerprint": "3940633851"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesLedger",
+      "name": "SP1Clean.Export.WriteMixedHostTables.historicalLedger._proof_1",
+      "typeFingerprint": "206874862"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesLedger",
+      "name": "SP1Clean.Export.WriteMixedHostTables.historicalLedger_balanced",
+      "typeFingerprint": "356476652"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesLedger",
+      "name": "SP1Clean.Export.WriteMixedHostTables.historicalLedger_capacity",
+      "typeFingerprint": "2686446703"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesLedger",
+      "name": "SP1Clean.Export.WriteMixedHostTables.historicalLedger_length",
+      "typeFingerprint": "99210973"
+    },
+    {
+      "bodyFingerprint": "2248504672",
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesLedger",
+      "name": "SP1Clean.Export.WriteMixedHostTables.historicalSites",
+      "typeFingerprint": "1128098942"
+    },
+    {
       "bodyFingerprint": "2249975993",
       "local": true,
       "module": "SP1Clean.Export.WriteMixedHostRegistry",
@@ -42729,11 +42834,32 @@
       "typeFingerprint": "3383032678"
     },
     {
+      "bodyFingerprint": "36652681",
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesLedger",
+      "name": "SP1Clean.Export.WriteMixedHostTables.publicBankLedger",
+      "typeFingerprint": "359763694"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesLedger",
+      "name": "SP1Clean.Export.WriteMixedHostTables.publicBankLedger._proof_1",
+      "typeFingerprint": "3115926073"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.WriteMixedHostRegistry",
       "name": "SP1Clean.Export.WriteMixedHostTables.remaining_count",
       "typeFingerprint": "2710900160"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesRegistry",
+      "name": "SP1Clean.Export.WriteMixedHostTables.supervisor_publicValues",
+      "typeFingerprint": "2302455999"
     },
     {
       "bodyFingerprint": "1897107078",
@@ -50000,6 +50126,76 @@
       "module": "SP1Clean.Proofs.Chips.HostCommitChip.Populate",
       "name": "SP1Clean.HostCommitChip.populate",
       "typeFingerprint": "3615744512"
+    },
+    {
+      "bodyFingerprint": "3353695779",
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostCommitChip.PublicValues",
+      "name": "SP1Clean.HostCommitChip.publicMessages",
+      "typeFingerprint": "4278253051"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostCommitChip.PublicValues",
+      "name": "SP1Clean.HostCommitChip.publicMessages._proof_10",
+      "typeFingerprint": "4183945380"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostCommitChip.PublicValues",
+      "name": "SP1Clean.HostCommitChip.publicMessages._proof_2",
+      "typeFingerprint": "86716135"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostCommitChip.PublicValues",
+      "name": "SP1Clean.HostCommitChip.publicMessages._proof_3",
+      "typeFingerprint": "1817340203"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostCommitChip.PublicValues",
+      "name": "SP1Clean.HostCommitChip.publicMessages._proof_4",
+      "typeFingerprint": "1692152972"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostCommitChip.PublicValues",
+      "name": "SP1Clean.HostCommitChip.publicMessages._proof_5",
+      "typeFingerprint": "918657465"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostCommitChip.PublicValues",
+      "name": "SP1Clean.HostCommitChip.publicMessages._proof_6",
+      "typeFingerprint": "2271130875"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostCommitChip.PublicValues",
+      "name": "SP1Clean.HostCommitChip.publicMessages._proof_7",
+      "typeFingerprint": "2285038225"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostCommitChip.PublicValues",
+      "name": "SP1Clean.HostCommitChip.publicMessages._proof_8",
+      "typeFingerprint": "2205062316"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostCommitChip.PublicValues",
+      "name": "SP1Clean.HostCommitChip.publicMessages._proof_9",
+      "typeFingerprint": "3924057321"
     },
     {
       "bodyFingerprint": "3654510081",
@@ -113394,6 +113590,13 @@
       "typeFingerprint": "619103259"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedCommitPublicValues",
+      "name": "SP1Clean.TraceGen.CommitBanks.lane_public_ledger",
+      "typeFingerprint": "511506163"
+    },
+    {
       "bodyFingerprint": "2663647963",
       "local": true,
       "module": "SP1Clean.Proofs.Completeness.MixedCommitCalls",
@@ -113448,6 +113651,13 @@
       "module": "SP1Clean.Proofs.Completeness.MixedCommitHistory",
       "name": "SP1Clean.TraceGen.CommitBanks.stateAt",
       "typeFingerprint": "4109729042"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedCommitPublicPayloads",
+      "name": "SP1Clean.TraceGen.CommitBanks.syscall_public_payloads",
+      "typeFingerprint": "3958825707"
     },
     {
       "bodyFingerprint": "1727797527",
@@ -116325,6 +116535,111 @@
       "module": "SP1Clean.Proofs.Completeness.MixedSyscallTable",
       "name": "SP1Clean.TraceGen.MixedSyscallTable.padding._proof_2",
       "typeFingerprint": "3214143013"
+    },
+    {
+      "bodyFingerprint": "1520759652",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls",
+      "typeFingerprint": "1325433156"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_1",
+      "typeFingerprint": "1692152972"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_10",
+      "typeFingerprint": "1828665292"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_11",
+      "typeFingerprint": "2879281926"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_12",
+      "typeFingerprint": "4146595613"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_13",
+      "typeFingerprint": "1817340203"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_2",
+      "typeFingerprint": "918657465"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_3",
+      "typeFingerprint": "3810659771"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_4",
+      "typeFingerprint": "2573870304"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_5",
+      "typeFingerprint": "2271130875"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_6",
+      "typeFingerprint": "2285038225"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_7",
+      "typeFingerprint": "86716135"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_8",
+      "typeFingerprint": "1308527272"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.publicPulls._proof_9",
+      "typeFingerprint": "2205062316"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.public_ledger",
+      "typeFingerprint": "4216964661"
     },
     {
       "bodyFingerprint": null,
@@ -135271,16 +135586,37 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
-      "module": "SP1Clean.Export.MixedSyscallLedger",
-      "name": "_private.SP1Clean.Export.MixedSyscallLedger.0.SP1Clean.Export.MixedSyscallLedger.F",
+      "module": "SP1Clean.Export.MixedPublicValuesLedger",
+      "name": "_private.SP1Clean.Export.MixedPublicValuesLedger.0.SP1Clean.Export.WriteMixedHostTables.F",
       "typeFingerprint": "3931117990"
     },
     {
-      "bodyFingerprint": "2141399171",
+      "bodyFingerprint": "2195935453",
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesLedger",
+      "name": "_private.SP1Clean.Export.MixedPublicValuesLedger.0.SP1Clean.Export.WriteMixedHostTables.ch",
+      "typeFingerprint": "2450349924"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesRegistry",
+      "name": "_private.SP1Clean.Export.MixedPublicValuesRegistry.0.SP1Clean.Export.WriteMixedHostTables.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2516613451",
+      "local": true,
+      "module": "SP1Clean.Export.MixedPublicValuesRegistry",
+      "name": "_private.SP1Clean.Export.MixedPublicValuesRegistry.0.SP1Clean.Export.WriteMixedHostTables.bus",
+      "typeFingerprint": "2374769014"
+    },
+    {
+      "bodyFingerprint": "4239447094",
       "local": true,
       "module": "SP1Clean.Export.MixedSyscallLedger",
-      "name": "_private.SP1Clean.Export.MixedSyscallLedger.0.SP1Clean.Export.MixedSyscallLedger.bus",
-      "typeFingerprint": "2374769014"
+      "name": "_private.SP1Clean.Export.MixedSyscallLedger.0.SP1Clean.Export.MixedSyscallLedger.F",
+      "typeFingerprint": "3931117990"
     },
     {
       "bodyFingerprint": "4239447094",
@@ -135939,6 +136275,27 @@
       "module": "SP1Clean.Export.SpatialPublicChecks",
       "name": "_private.SP1Clean.Export.SpatialPublicChecks.0.SP1Clean.Export.NativeShard.SpatialReads.withCommitment",
       "typeFingerprint": "4256013565"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialPublicValuesFunding",
+      "name": "_private.SP1Clean.Export.SpatialPublicValuesFunding.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2516613451",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialPublicValuesFunding",
+      "name": "_private.SP1Clean.Export.SpatialPublicValuesFunding.0.SP1Clean.Export.NativeShard.SpatialReads.bus",
+      "typeFingerprint": "2374769014"
+    },
+    {
+      "bodyFingerprint": "529627595",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialPublicValuesFunding",
+      "name": "_private.SP1Clean.Export.SpatialPublicValuesFunding.0.SP1Clean.Export.NativeShard.SpatialReads.release",
+      "typeFingerprint": "1174383071"
     },
     {
       "bodyFingerprint": "4239447094",
@@ -138596,6 +138953,34 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedCommitPublicPayloads",
+      "name": "_private.SP1Clean.Proofs.Completeness.MixedCommitPublicPayloads.0.SP1Clean.TraceGen.CommitBanks.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2195935453",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedCommitPublicPayloads",
+      "name": "_private.SP1Clean.Proofs.Completeness.MixedCommitPublicPayloads.0.SP1Clean.TraceGen.CommitBanks.ch",
+      "typeFingerprint": "2450349924"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedCommitPublicValues",
+      "name": "_private.SP1Clean.Proofs.Completeness.MixedCommitPublicValues.0.SP1Clean.TraceGen.CommitBanks.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2195935453",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedCommitPublicValues",
+      "name": "_private.SP1Clean.Proofs.Completeness.MixedCommitPublicValues.0.SP1Clean.TraceGen.CommitBanks.ch",
+      "typeFingerprint": "2450349924"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
       "module": "SP1Clean.Proofs.Completeness.MixedCommitTables",
       "name": "_private.SP1Clean.Proofs.Completeness.MixedCommitTables.0.SP1Clean.TraceGen.CommitBanks.F",
       "typeFingerprint": "3931117990"
@@ -138662,6 +139047,20 @@
       "module": "SP1Clean.Proofs.Completeness.MixedSyscallInstruction",
       "name": "_private.SP1Clean.Proofs.Completeness.MixedSyscallInstruction.0.SP1Clean.TraceGen.syscallRegisterCols",
       "typeFingerprint": "4287171428"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "_private.SP1Clean.Proofs.Completeness.MixedSyscallPublicValues.0.SP1Clean.TraceGen.MixedSyscallTable.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2195935453",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallPublicValues",
+      "name": "_private.SP1Clean.Proofs.Completeness.MixedSyscallPublicValues.0.SP1Clean.TraceGen.MixedSyscallTable.ch",
+      "typeFingerprint": "2450349924"
     },
     {
       "bodyFingerprint": "4239447094",
@@ -141855,6 +142254,14 @@
     "SP1Clean.TraceGen.MixedSyscallTable.routing_weights",
     "SP1Clean.Export.MixedSyscallLedger.supervisor",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_syscall",
+    "SP1Clean.TraceGen.MixedSyscallTable.public_ledger",
+    "SP1Clean.TraceGen.CommitBanks.lane_public_ledger",
+    "SP1Clean.TraceGen.CommitBanks.syscall_public_payloads",
+    "SP1Clean.Export.WriteMixedHostTables.supervisor_publicValues",
+    "SP1Clean.Export.WriteMixedHostTables.historicalLedger_length",
+    "SP1Clean.Export.WriteMixedHostTables.historicalLedger_capacity",
+    "SP1Clean.Export.WriteMixedHostTables.historicalLedger_balanced",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_publicValues",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_program",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_declarations",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_exit",
@@ -141869,6 +142276,7 @@
     "SP1Clean.Export.NativeShard.SpatialReads.soundness",
     "SP1Clean.Export.NativeShard.SpatialReads.HostResources.execution_write_words",
     "SP1Clean.Export.NativeShard.SpatialReads.HostResources.soundness",
+    "SP1Clean.Export.NativeShard.SpatialReads.HostResources.remaining_resources",
     "SP1Clean.Export.NativeShard.SpatialReads.CompilerFunding",
     "SP1Clean.Export.NativeShard.SpatialReads.HostResources.compiled_witness",
     "SP1Clean.Export.NativeShard.SpatialReads.HostResources.channels_eq",

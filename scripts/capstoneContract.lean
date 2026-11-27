@@ -572,6 +572,7 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.soundness,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.execution_write_words,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.soundness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.remaining_resources,
   ``SP1Clean.Export.NativeShard.SpatialReads.CompilerFunding,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.compiled_witness,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.channels_eq,
