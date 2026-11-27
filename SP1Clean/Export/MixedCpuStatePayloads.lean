@@ -63,6 +63,25 @@ theorem bump_inputs (registers : List MemoryBumpEvent) (pushes : List StateBumpE
 def bumpPair (r : SP1Clean.StateBumpChip.Inputs F) : List (TypedInteraction state) :=
   statePairInteractions r.is_real (StateBumpChip.pulledMessage r,StateBumpChip.pushedMessage r)
 
+/-- The active normalization inputs carry the raw and normalized record of each
+selected mixed row, before any demand padding. -/
+theorem bump_active (inputs : List MixedBumpInput) :
+    (stateBumpTraceInputs (MixedBumpInput.stateRows inputs)).flatMap bumpPair =
+      inputs.flatMap (fun i => if i.raw = i.raw.normalize then [] else
+        statePairInteractions 1 (i.raw.toMessage,i.raw.normalize.toMessage)) := by
+  induction inputs with
+  | nil => rfl
+  | cons i tail ih =>
+    by_cases fixed : i.raw = i.raw.normalize
+    · simpa only [MixedBumpInput.stateRows,List.filterMap_cons,MixedBumpInput.stateBump?,ite_eq_left fixed,
+        stateBumpTraceInputs,List.flatMap_cons,List.nil_append] using ih
+    · simp only [MixedBumpInput.stateRows,List.filterMap_cons,MixedBumpInput.stateBump?,ite_eq_right fixed,stateBumpTraceInputs,
+        List.map_cons,List.flatMap_cons] at *
+      rw [ih]
+      apply congrArg (· ++ _)
+      simp only [bumpPair,StateRecord.pulledMessage_stateBumpCols,StateRecord.pushedMessage_stateBumpCols]
+      rfl
+
 /-- The exact physical normalization table, ordered by mixed tape position. A changed
 record pays a raw pull and a normalized push, followed by the physical padding pairs. -/
 theorem bump_pairs (registers : List MemoryBumpEvent) (inputs : List MixedBumpInput)
@@ -80,19 +99,7 @@ theorem bump_pairs (registers : List MemoryBumpEvent) (inputs : List MixedBumpIn
   rw [bump_inputs registers states data data mh sh,List.flatMap_append]
   apply congrArg (· ++ _)
   change (stateBumpTraceInputs (MixedBumpInput.stateRows inputs)).flatMap bumpPair = _
-  clear exactRows t states sh
-  induction inputs with
-  | nil => rfl
-  | cons i tail ih =>
-    by_cases fixed : i.raw = i.raw.normalize
-    · simpa only [MixedBumpInput.stateRows,List.filterMap_cons,MixedBumpInput.stateBump?,ite_eq_left fixed,
-        stateBumpTraceInputs,List.flatMap_cons,List.nil_append] using ih
-    · simp only [MixedBumpInput.stateRows,List.filterMap_cons,MixedBumpInput.stateBump?,ite_eq_right fixed,stateBumpTraceInputs,
-        List.map_cons,List.flatMap_cons] at *
-      rw [ih]
-      apply congrArg (· ++ _)
-      simp only [bumpPair,StateRecord.pulledMessage_stateBumpCols,StateRecord.pushedMessage_stateBumpCols]
-      rfl
+  exact bump_active inputs
 
 /-- The CPU State pull/push pair at one ECALL input, including its physical selector. -/
 def ecallPair (r : SP1Clean.SyscallInstrsChip.Inputs F) : List (TypedInteraction state) :=
