@@ -548,6 +548,7 @@ import SP1Clean.Proofs.Chips.HostCommitChip.Bridge
 import SP1Clean.Proofs.Chips.HostCommitChip.Interactions
 import SP1Clean.Proofs.Chips.HostCommitChip.Formal
 import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
+import SP1Clean.Proofs.Chips.HostCommitChip.PublicValues
 import SP1Clean.Proofs.Chips.HostCommitChip.Populate
 import SP1Clean.Proofs.Chips.HostControlLedger
 import SP1Clean.Proofs.Chips.HostControlPopulate
@@ -644,6 +645,7 @@ import SP1Clean.Proofs.Chips.SubwChip.Formal
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Arms
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.PublicValues
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Witgen
 import SP1Clean.Proofs.Chips.UTypeChip.Complete
 import SP1Clean.Proofs.Chips.UTypeChip.Formal

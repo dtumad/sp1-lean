@@ -326,6 +326,12 @@ import SP1Clean.Proofs.Completeness.MixedCommitCalls
 import SP1Clean.Proofs.Completeness.MixedCommitHistory
 import SP1Clean.Proofs.Completeness.MixedCommitTables
 import SP1Clean.Proofs.Completeness.MixedCommitLedger
+import SP1Clean.Proofs.Completeness.MixedCommitPublicValues
+import SP1Clean.Proofs.Completeness.MixedCommitPublicPayloads
+import SP1Clean.Proofs.Completeness.MixedCommitPublicHistory
+import SP1Clean.Proofs.Completeness.MixedPublicValues
+import SP1Clean.Export.MixedPublicValuesLedger
+import SP1Clean.Export.MixedPublicValuesRegistry
 import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
 import SP1Clean.Proofs.Completeness.SnapshotReadDirections
 import SP1Clean.Proofs.Completeness.MixedSnapshotMembership
@@ -349,6 +355,7 @@ import SP1Clean.Proofs.Completeness.WordIntervalReads
 import SP1Clean.Proofs.Completeness.MixedProgramFetches
 import SP1Clean.Proofs.Completeness.MixedSyscallFetches
 import SP1Clean.Proofs.Completeness.MixedSyscallRouting
+import SP1Clean.Proofs.Completeness.MixedSyscallPublicValues
 import SP1Clean.Proofs.Completeness.PermissionTables
 import SP1Clean.Proofs.Completeness.MixedPermissionDemand
 import SP1Clean.Proofs.Completeness.WriteMetadataTable
