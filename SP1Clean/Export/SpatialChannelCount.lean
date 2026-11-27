@@ -15,8 +15,8 @@ theorem withCumulativeResources_channelCount (ctx : InstalledAssembly.Context) :
     (withCumulativeResources ctx).channels.length = 62 := by
   rfl
 
-/-- The construction pays thirty-seven named protocols on its single final witness. -/
-theorem fundedChannels_length (ctx : InstalledAssembly.Context) : (fundedChannels ctx).length = 37 := rfl
+/-- The construction pays thirty-eight named protocols on its single final witness. -/
+theorem fundedChannels_length (ctx : InstalledAssembly.Context) : (fundedChannels ctx).length = 38 := rfl
 
 /-- Physical registry positions in the same order as the compiler's public channel list. -/
 private def fundedSlots : List (Fin 62) :=
@@ -51,9 +51,9 @@ theorem fundedChannels_unique_names (ctx : InstalledAssembly.Context) :
     (fundedChannels_registered ctx hx) (fundedChannels_registered ctx hy)
 
 open scoped Classical in
-/-- The registered protocols outside the constructive funding theorem form a set of size 25. -/
+/-- The registered protocols outside the constructive funding theorem form a set of size 24. -/
 theorem remainingChannels_card (ctx : InstalledAssembly.Context) :
-    ((withCumulativeResources ctx).channels.toFinset \ (fundedChannels ctx).toFinset).card = 25 := by
+    ((withCumulativeResources ctx).channels.toFinset \ (fundedChannels ctx).toFinset).card = 24 := by
   have inside : (fundedChannels ctx).toFinset ⊆ (withCumulativeResources ctx).channels.toFinset :=
     fun _ used => List.mem_toFinset.mpr (fundedChannels_registered ctx (List.mem_toFinset.mp used))
   rw [Finset.card_sdiff_of_subset inside,

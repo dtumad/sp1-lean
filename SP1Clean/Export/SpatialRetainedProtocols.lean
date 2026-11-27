@@ -16,7 +16,7 @@ private abbrev F := ZMod SP1Prime
 /-- HINT, control and WRITE handoffs already funded on the original physical observer. -/
 inductive RetainedProtocol where
   | hintNode | hintWord | hintTransfer | permission | hostExit
-  | slice | hintSnapshot | record | request | octets
+  | queueTicket | slice | hintSnapshot | record | request | octets
   | block | allocationCursor | contents | wordCursor
   | commit (deferred : Bool)
   deriving DecidableEq
@@ -28,6 +28,7 @@ def RetainedProtocol.channel : RetainedProtocol → RawChannel F
   | .hintTransfer => HintReadWordChip.stateChannel.toRaw
   | .permission => WritePermissionProvider.channel.toRaw
   | .hostExit => HostExitBoundary.channel.toRaw
+  | .queueTicket => WriteEffects.queueEffectChannel.toRaw
   | .slice => WriteEffects.sliceChannel.toRaw
   | .hintSnapshot => HostHintSnapshot.channel.toRaw
   | .record => WriteEffects.recordChannel.toRaw
@@ -41,13 +42,13 @@ def RetainedProtocol.channel : RetainedProtocol → RawChannel F
 
 /-- All transferred protocols in the order used by the release compiler. -/
 def RetainedProtocol.all : List RetainedProtocol :=
-  [.hintNode,.hintWord,.hintTransfer,.permission,.hostExit,.slice,.hintSnapshot,.record,.request,.octets,
+  [.hintNode,.hintWord,.hintTransfer,.permission,.hostExit,.queueTicket,.slice,.hintSnapshot,.record,.request,.octets,
    .block,.allocationCursor,.contents,.wordCursor,.commit false,.commit true]
 
 /-- Zero-based channel position in the original public observer. -/
 def RetainedProtocol.observerIndex : RetainedProtocol → Nat
   | .hintNode => 36 | .hintWord => 35 | .hintTransfer => 34 | .permission => 21 | .hostExit => 38
-  | .slice => 13 | .hintSnapshot => 10 | .record => 8 | .request => 6 | .octets => 7
+  | .queueTicket => 12 | .slice => 13 | .hintSnapshot => 10 | .record => 8 | .request => 6 | .octets => 7
   | .block => 14 | .allocationCursor => 16 | .contents => 17 | .wordCursor => 18
   | .commit false => 39 | .commit true => 40
 

@@ -45,6 +45,7 @@ import SP1Clean.Export.WriteInstalledControlReceipts
 import SP1Clean.Export.WriteInstalledHostExit
 import SP1Clean.Export.WriteInstalledEffectJoins
 import SP1Clean.Export.WriteInstalledMetadata
+import SP1Clean.Export.WriteInstalledQueueTickets
 import SP1Clean.Export.WriteObserverRows
 import SP1Clean.Export.WriteJointObservation
 import SP1Clean.Export.OrderedMemoryGapRegistry
@@ -203,6 +204,7 @@ import SP1Clean.Export.WriteObserverSlotLedger
 import SP1Clean.Proofs.Completeness.WriteCollectedEffects
 import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 import SP1Clean.Proofs.Completeness.WriteEffectTables
+import SP1Clean.Proofs.Completeness.WriteQueueTickets
 import SP1Clean.Soundness.AllocationWalks
 import SP1Clean.Proofs.Completeness.WriteAllocationSix
 import SP1Clean.Proofs.Completeness.WriteSlicePlans
