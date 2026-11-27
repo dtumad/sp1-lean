@@ -74,6 +74,7 @@ import SP1Clean.Export.SpatialExecutionEndpoint
 import SP1Clean.Export.SpatialExecutionFacts
 import SP1Clean.Export.SpatialResourceSoundness
 import SP1Clean.Export.SpatialPublicChecks
+import SP1Clean.Export.SpatialClosedBoundaryChecks
 import SP1Clean.Export.SpatialReadAuthentication
 import SP1Clean.Export.SpatialGapExclusion
 import SP1Clean.Export.SpatialChannelCount
