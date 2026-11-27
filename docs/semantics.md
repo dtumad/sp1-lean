@@ -241,6 +241,12 @@ hook reply represents a suffix of the real queue produced by that call. Enforcin
 these peak checks in the verifier and funding the remaining 22 channels are open.
 [Queue occupancy](../SP1Clean/Semantics/Resources/HintQueueOccupancy.lean) · [Remaining peaks](../SP1Clean/Export/SpatialAllocationPeaks.lean)
 
+For the complete-boundary peak, each ordinary or host retirement preserves RAM
+outside its write span. Its exact payload change is determined by the old and new
+nonzero-byte counts inside that span and the old and new host payloads. The identity
+also covers clears, overwrites and retirements that write no bytes.
+[Boundary payload accounting](../SP1Clean/Semantics/Resources/BoundaryGrowth.lean)
+
 [Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean) · [Spatial witness construction](../SP1Clean/Export/SpatialReadCompleteness.lean) · [Projection to the original endpoint](../SP1Clean/Export/SpatialReadProjection.lean)
 
 For a release execution in the fixed-provider preset, the mixed compiler constructs all
