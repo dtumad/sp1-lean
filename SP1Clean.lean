@@ -83,6 +83,7 @@ import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.SpatialRetainedProtocols
 import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.MixedHostCallTables
+import SP1Clean.Export.MixedSyscallLedger
 import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialHostResources
 import SP1Clean.Export.SpatialAllocationSeal
@@ -90,6 +91,7 @@ import SP1Clean.Export.SpatialAllocationSoundness
 import SP1Clean.Export.SpatialHostChargeSources
 import SP1Clean.Export.SpatialHostResourceBounds
 import SP1Clean.Export.SpatialHostCompiledInputs
+import SP1Clean.Export.SpatialHostResourceCompleteness
 import SP1Clean.Export.SpatialHostResourceCompilation
 import SP1Clean.Export.SpatialHostResourceProjection
 import SP1Clean.Export.SpatialHostResourceSoundness
@@ -97,6 +99,8 @@ import SP1Clean.Export.SpatialHintWordCharges
 import SP1Clean.Export.SpatialCompiledHintCharges
 import SP1Clean.Export.SpatialHostCallGeometry
 import SP1Clean.Export.SpatialHostCallFunding
+import SP1Clean.Export.SpatialSyscallFunding
+import SP1Clean.Export.SpatialPublicValuesFunding
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialObserverByteCapacity
 import SP1Clean.Export.SpatialObserverByteReaders
@@ -329,6 +333,12 @@ import SP1Clean.Proofs.Completeness.MixedCommitCalls
 import SP1Clean.Proofs.Completeness.MixedCommitHistory
 import SP1Clean.Proofs.Completeness.MixedCommitTables
 import SP1Clean.Proofs.Completeness.MixedCommitLedger
+import SP1Clean.Proofs.Completeness.MixedCommitPublicValues
+import SP1Clean.Proofs.Completeness.MixedCommitPublicPayloads
+import SP1Clean.Proofs.Completeness.MixedCommitPublicHistory
+import SP1Clean.Proofs.Completeness.MixedPublicValues
+import SP1Clean.Export.MixedPublicValuesLedger
+import SP1Clean.Export.MixedPublicValuesRegistry
 import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
 import SP1Clean.Proofs.Completeness.SnapshotReadDirections
 import SP1Clean.Proofs.Completeness.MixedSnapshotMembership
@@ -351,6 +361,8 @@ import SP1Clean.Proofs.Completeness.QuietWordIntervals
 import SP1Clean.Proofs.Completeness.WordIntervalReads
 import SP1Clean.Proofs.Completeness.MixedProgramFetches
 import SP1Clean.Proofs.Completeness.MixedSyscallFetches
+import SP1Clean.Proofs.Completeness.MixedSyscallRouting
+import SP1Clean.Proofs.Completeness.MixedSyscallPublicValues
 import SP1Clean.Proofs.Completeness.PermissionTables
 import SP1Clean.Proofs.Completeness.MixedPermissionDemand
 import SP1Clean.Proofs.Completeness.WriteMetadataTable

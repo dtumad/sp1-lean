@@ -1436,6 +1436,27 @@
       "typeFingerprint": "1146737147"
     },
     {
+      "bodyFingerprint": "296035936",
+      "local": true,
+      "module": "ToClean.Air.TableSlot",
+      "name": "Air.Flat.TableSlot.appendLeft",
+      "typeFingerprint": "1251469828"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TableSlot",
+      "name": "Air.Flat.TableSlot.appendLeft._proof_2",
+      "typeFingerprint": "2773558690"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TableSlot",
+      "name": "Air.Flat.TableSlot.appendLeft._proof_3",
+      "typeFingerprint": "43015441"
+    },
+    {
       "bodyFingerprint": "496466495",
       "local": true,
       "module": "ToClean.Air.TableSlot",
@@ -1511,6 +1532,34 @@
       "module": "ToClean.Air.TableSlot",
       "name": "Air.Flat.TableSlot.ofIndex._proof_1",
       "typeFingerprint": "56441033"
+    },
+    {
+      "bodyFingerprint": "2994101087",
+      "local": true,
+      "module": "ToClean.Air.TableSlot",
+      "name": "Air.Flat.TableSlot.setOther",
+      "typeFingerprint": "1435960331"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TableSlot",
+      "name": "Air.Flat.TableSlot.setOther._proof_1",
+      "typeFingerprint": "1830810528"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TableSlot",
+      "name": "Air.Flat.TableSlot.setOther._proof_2",
+      "typeFingerprint": "3858267433"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TableSlot",
+      "name": "Air.Flat.TableSlot.setOther._proof_3",
+      "typeFingerprint": "1370815271"
     },
     {
       "bodyFingerprint": "3500612935",
@@ -34203,6 +34252,41 @@
       "typeFingerprint": "2330190150"
     },
     {
+      "bodyFingerprint": "615449122",
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge",
+      "name": "SP1Clean.CumulativeBudget.HintSource.Input",
+      "typeFingerprint": "2330190150"
+    },
+    {
+      "bodyFingerprint": "1258298625",
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge",
+      "name": "SP1Clean.CumulativeBudget.HintSource.component",
+      "typeFingerprint": "200949527"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge",
+      "name": "SP1Clean.CumulativeBudget.HintSource.component._proof_1",
+      "typeFingerprint": "3620831695"
+    },
+    {
+      "bodyFingerprint": "2824681310",
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge",
+      "name": "SP1Clean.CumulativeBudget.HintSource.receipt",
+      "typeFingerprint": "1064284761"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge",
+      "name": "SP1Clean.CumulativeBudget.HintSource.receipt._proof_1",
+      "typeFingerprint": "325934834"
+    },
+    {
       "bodyFingerprint": "495171166",
       "local": true,
       "module": "SP1Clean.Native.Operations.CumulativeTables",
@@ -34371,11 +34455,32 @@
       "typeFingerprint": "4181982539"
     },
     {
-      "bodyFingerprint": "3474227963",
+      "bodyFingerprint": "2091029134",
       "local": true,
       "module": "SP1Clean.Native.Operations.CumulativeTables",
       "name": "SP1Clean.CumulativeBudget.additionComponent",
       "typeFingerprint": "521249211"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Operations.CumulativeTables",
+      "name": "SP1Clean.CumulativeBudget.additionComponent._proof_1",
+      "typeFingerprint": "1451065395"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Operations.CumulativeTables",
+      "name": "SP1Clean.CumulativeBudget.additionComponent._proof_2",
+      "typeFingerprint": "1685859078"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Operations.CumulativeTables",
+      "name": "SP1Clean.CumulativeBudget.additionComponent._proof_3",
+      "typeFingerprint": "3555174148"
     },
     {
       "bodyFingerprint": "3616139441",
@@ -39133,6 +39238,69 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.MixedHostCallTables",
+      "name": "SP1Clean.Export.MixedHostCallTables.Handler",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2589603296",
+      "local": true,
+      "module": "SP1Clean.Export.MixedHostCallTables",
+      "name": "SP1Clean.Export.MixedHostCallTables.Handler.casesOn",
+      "typeFingerprint": "2202312927"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedHostCallTables",
+      "name": "SP1Clean.Export.MixedHostCallTables.Handler.commit",
+      "typeFingerprint": "1222943557"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedHostCallTables",
+      "name": "SP1Clean.Export.MixedHostCallTables.Handler.control",
+      "typeFingerprint": "1770689583"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedHostCallTables",
+      "name": "SP1Clean.Export.MixedHostCallTables.Handler.rec",
+      "typeFingerprint": "3814282806"
+    },
+    {
+      "bodyFingerprint": "3522626183",
+      "local": true,
+      "module": "SP1Clean.Export.MixedHostCallTables",
+      "name": "SP1Clean.Export.MixedHostCallTables.handlers",
+      "typeFingerprint": "460185279"
+    },
+    {
+      "bodyFingerprint": "1322494390",
+      "local": true,
+      "module": "SP1Clean.Export.MixedHostCallTables",
+      "name": "SP1Clean.Export.MixedHostCallTables.table",
+      "typeFingerprint": "613947675"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedHostCallTables",
+      "name": "SP1Clean.Export.MixedHostCallTables.table._proof_1",
+      "typeFingerprint": "3115926073"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.MixedSyscallLedger",
+      "name": "SP1Clean.Export.MixedSyscallLedger.supervisor",
+      "typeFingerprint": "1092011693"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.NativeShardSoundness",
       "name": "SP1Clean.Export.NativeShard.ExecutionFacts",
       "typeFingerprint": "366570103"
@@ -39460,6 +39628,13 @@
       "typeFingerprint": "1393202744"
     },
     {
+      "bodyFingerprint": "3007414169",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostCallFunding",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Block.FromPackets",
+      "typeFingerprint": "2499283759"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompilation",
@@ -39681,7 +39856,21 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompilation",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.CompiledRows.mk",
-      "typeFingerprint": "1887496881"
+      "typeFingerprint": "549247166"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialReadCompleteness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.CompilerFunding",
+      "typeFingerprint": "2144431937"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialReadCompleteness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.CompilerFunding.mk",
+      "typeFingerprint": "3079113138"
     },
     {
       "bodyFingerprint": null,
@@ -39763,6 +39952,167 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.appended",
+      "typeFingerprint": "880653134"
+    },
+    {
+      "bodyFingerprint": "3510549176",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.assembly",
+      "typeFingerprint": "924314786"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.assembly._proof_1",
+      "typeFingerprint": "2990412321"
+    },
+    {
+      "bodyFingerprint": "1276918599",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.base",
+      "typeFingerprint": "1395565836"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResourceCompleteness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.channels_eq",
+      "typeFingerprint": "1942727527"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResourceCompleteness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.compiled_witness",
+      "typeFingerprint": "2087444334"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResourceSoundness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.execution_write_words",
+      "typeFingerprint": "624331184"
+    },
+    {
+      "bodyFingerprint": "4053423490",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.hintSlot",
+      "typeFingerprint": "13441440"
+    },
+    {
+      "bodyFingerprint": "489340351",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostChargeSources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.hintWork",
+      "typeFingerprint": "1012365389"
+    },
+    {
+      "bodyFingerprint": "3571708136",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.limits",
+      "typeFingerprint": "462411663"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.limits._proof_1",
+      "typeFingerprint": "2834168260"
+    },
+    {
+      "bodyFingerprint": "2556382051",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.names",
+      "typeFingerprint": "2334911224"
+    },
+    {
+      "bodyFingerprint": "2330545388",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.prefixHint",
+      "typeFingerprint": "2695633673"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.prefixHint._proof_1",
+      "typeFingerprint": "2892754582"
+    },
+    {
+      "bodyFingerprint": "1854371015",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.project",
+      "typeFingerprint": "4237905956"
+    },
+    {
+      "bodyFingerprint": "3248162504",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResourceProjection",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.readObserver",
+      "typeFingerprint": "1118591269"
+    },
+    {
+      "bodyFingerprint": "2100919671",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.readPrefix",
+      "typeFingerprint": "4256013565"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.retained",
+      "typeFingerprint": "1616037479"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResourceSoundness",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.soundness",
+      "typeFingerprint": "3607303507"
+    },
+    {
+      "bodyFingerprint": "1673809428",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.sourceBase",
+      "typeFingerprint": "43896926"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.sourceBase._proof_1",
+      "typeFingerprint": "1309140380"
+    },
+    {
+      "bodyFingerprint": "2177904945",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.sources",
+      "typeFingerprint": "924314786"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.HostResources.sources._proof_1",
+      "typeFingerprint": "1214038006"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.SpatialReadLedgerRegistry",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Protocol",
       "typeFingerprint": "3931117990"
@@ -39835,7 +40185,7 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCharges",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.ReadCharges.mk",
-      "typeFingerprint": "1892467657"
+      "typeFingerprint": "2844605808"
     },
     {
       "bodyFingerprint": null,
@@ -40211,6 +40561,20 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.SpatialHostCallFunding",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_host_call",
+      "typeFingerprint": "2544907127"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostCallGeometry",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_host_call_geometry",
+      "typeFingerprint": "3809574377"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.SpatialObserverByteCapacity",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_observer_byte_reservation",
       "typeFingerprint": "1295155486"
@@ -40253,9 +40617,16 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.SpatialSyscallFunding",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_syscall",
+      "typeFingerprint": "1384594018"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.SpatialReadCompleteness",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_witness",
-      "typeFingerprint": "2166476867"
+      "typeFingerprint": "3216749627"
     },
     {
       "bodyFingerprint": null,
@@ -40335,7 +40706,7 @@
       "typeFingerprint": "1070946666"
     },
     {
-      "bodyFingerprint": "2656831610",
+      "bodyFingerprint": "1742761201",
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompleteness",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels",
@@ -40346,7 +40717,7 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialChannelCount",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_length",
-      "typeFingerprint": "1028986011"
+      "typeFingerprint": "2150185154"
     },
     {
       "bodyFingerprint": null,
@@ -40389,6 +40760,13 @@
       "module": "SP1Clean.Export.SpatialHintReadCapacity",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.hintReadTables._proof_1",
       "typeFingerprint": "3907171938"
+    },
+    {
+      "bodyFingerprint": "2288396343",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostCallFunding",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.hostCallSites",
+      "typeFingerprint": "3010533314"
     },
     {
       "bodyFingerprint": "1122572230",
@@ -40703,7 +41081,7 @@
       "local": true,
       "module": "SP1Clean.Export.SpatialChannelCount",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.remainingChannels_card",
-      "typeFingerprint": "2490019663"
+      "typeFingerprint": "1388078853"
     },
     {
       "bodyFingerprint": null,
@@ -40753,6 +41131,13 @@
       "module": "SP1Clean.Export.SpatialExecutionFacts",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.soundness",
       "typeFingerprint": "1504632867"
+    },
+    {
+      "bodyFingerprint": "4205257141",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialSyscallFunding",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.syscallSites",
+      "typeFingerprint": "1724817536"
     },
     {
       "bodyFingerprint": null,
@@ -115900,6 +116285,20 @@
       "typeFingerprint": "625409651"
     },
     {
+      "bodyFingerprint": "1042486009",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedHostCallReceipts",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.eventCall?",
+      "typeFingerprint": "2083293848"
+    },
+    {
+      "bodyFingerprint": "2774585135",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedHostCallReceipts",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.eventCall?.match_1",
+      "typeFingerprint": "2819375395"
+    },
+    {
       "bodyFingerprint": "685196034",
       "local": true,
       "module": "SP1Clean.Proofs.Completeness.MixedSyscallTable",
@@ -115926,6 +116325,13 @@
       "module": "SP1Clean.Proofs.Completeness.MixedSyscallTable",
       "name": "SP1Clean.TraceGen.MixedSyscallTable.padding._proof_2",
       "typeFingerprint": "3214143013"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallRouting",
+      "name": "SP1Clean.TraceGen.MixedSyscallTable.routing_weights",
+      "typeFingerprint": "3380769833"
     },
     {
       "bodyFingerprint": "1572923627",
@@ -132345,6 +132751,13 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1CleanTest.Alignment.Core.HintWriteBudget",
+      "name": "SP1CleanTest.Alignment.HintWriteBudget.raw_rejects",
+      "typeFingerprint": "3808126962"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1CleanTest.Alignment.Core.ReadBudget",
       "name": "SP1CleanTest.Alignment.ReadBudget.accumulator_crosses_characteristic",
       "typeFingerprint": "2489465789"
@@ -134837,9 +135250,37 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
+      "module": "SP1Clean.Export.MixedHostCallTables",
+      "name": "_private.SP1Clean.Export.MixedHostCallTables.0.SP1Clean.Export.MixedHostCallTables.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2581262774",
+      "local": true,
+      "module": "SP1Clean.Export.MixedHostCallTables",
+      "name": "_private.SP1Clean.Export.MixedHostCallTables.0.SP1Clean.Export.MixedHostCallTables.Handler.position.match_1",
+      "typeFingerprint": "1104308910"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
       "module": "SP1Clean.Export.MixedInstructionCapacity",
       "name": "_private.SP1Clean.Export.MixedInstructionCapacity.0.SP1Clean.Export.WriteMixedSourceTables.F",
       "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.MixedSyscallLedger",
+      "name": "_private.SP1Clean.Export.MixedSyscallLedger.0.SP1Clean.Export.MixedSyscallLedger.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2141399171",
+      "local": true,
+      "module": "SP1Clean.Export.MixedSyscallLedger",
+      "name": "_private.SP1Clean.Export.MixedSyscallLedger.0.SP1Clean.Export.MixedSyscallLedger.bus",
+      "typeFingerprint": "2374769014"
     },
     {
       "bodyFingerprint": "4239447094",
@@ -135292,6 +135733,83 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
+      "module": "SP1Clean.Export.SpatialHostCallFunding",
+      "name": "_private.SP1Clean.Export.SpatialHostCallFunding.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "31787369",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostCallFunding",
+      "name": "_private.SP1Clean.Export.SpatialHostCallFunding.0.SP1Clean.Export.NativeShard.SpatialReads.ch",
+      "typeFingerprint": "3175034384"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostCallGeometry",
+      "name": "_private.SP1Clean.Export.SpatialHostCallGeometry.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2706487695",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostCallGeometry",
+      "name": "_private.SP1Clean.Export.SpatialHostCallGeometry.0.SP1Clean.Export.NativeShard.SpatialReads.ch",
+      "typeFingerprint": "2374769014"
+    },
+    {
+      "bodyFingerprint": "529627595",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostCallGeometry",
+      "name": "_private.SP1Clean.Export.SpatialHostCallGeometry.0.SP1Clean.Export.NativeShard.SpatialReads.native",
+      "typeFingerprint": "1174383071"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResourceSoundness",
+      "name": "_private.SP1Clean.Export.SpatialHostResourceSoundness.0.SP1Clean.Export.NativeShard.SpatialReads.HostResources.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "_private.SP1Clean.Export.SpatialHostResources.0.SP1Clean.Export.NativeShard.SpatialReads.HostResources.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "_private.SP1Clean.Export.SpatialHostResources.0.SP1Clean.Export.NativeShard.SpatialReads.HostResources.hint_channels",
+      "typeFingerprint": "3392248286"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "_private.SP1Clean.Export.SpatialHostResources.0.SP1Clean.Export.NativeShard.SpatialReads.HostResources.hint_registered",
+      "typeFingerprint": "756112692"
+    },
+    {
+      "bodyFingerprint": "1456208586",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "_private.SP1Clean.Export.SpatialHostResources.0.SP1Clean.Export.NativeShard.SpatialReads.HostResources.markHint",
+      "typeFingerprint": "1066397206"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.SpatialHostResources",
+      "name": "_private.SP1Clean.Export.SpatialHostResources.0.SP1Clean.Export.NativeShard.SpatialReads.HostResources.markHint._proof_1",
+      "typeFingerprint": "3307015026"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
       "module": "SP1Clean.Export.SpatialInstructionCapacity",
       "name": "_private.SP1Clean.Export.SpatialInstructionCapacity.0.SP1Clean.Export.NativeShard.SpatialReads.F",
       "typeFingerprint": "3931117990"
@@ -135482,7 +136000,7 @@
       "bodyFingerprint": "135566933",
       "local": true,
       "module": "SP1Clean.Export.SpatialReadCompleteness",
-      "name": "_private.SP1Clean.Export.SpatialReadCompleteness.0.SP1Clean.Export.NativeShard.SpatialReads.program",
+      "name": "_private.SP1Clean.Export.SpatialReadCompleteness.0.SP1Clean.Export.NativeShard.SpatialReads.programBus",
       "typeFingerprint": "2374769014"
     },
     {
@@ -135603,6 +136121,20 @@
       "module": "SP1Clean.Export.SpatialRetainedProtocols",
       "name": "_private.SP1Clean.Export.SpatialRetainedProtocols.0.SP1Clean.Export.NativeShard.SpatialReads.F",
       "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialSyscallFunding",
+      "name": "_private.SP1Clean.Export.SpatialSyscallFunding.0.SP1Clean.Export.NativeShard.SpatialReads.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2141399171",
+      "local": true,
+      "module": "SP1Clean.Export.SpatialSyscallFunding",
+      "name": "_private.SP1Clean.Export.SpatialSyscallFunding.0.SP1Clean.Export.NativeShard.SpatialReads.bus",
+      "typeFingerprint": "2374769014"
     },
     {
       "bodyFingerprint": "158457790",
@@ -136697,34 +137229,6 @@
       "typeFingerprint": "2699493675"
     },
     {
-      "bodyFingerprint": "3139215570",
-      "local": true,
-      "module": "SP1Clean.Native.Operations.CumulativeTables",
-      "name": "_private.SP1Clean.Native.Operations.CumulativeTables.0.SP1Clean.CumulativeBudget.stampKey",
-      "typeFingerprint": "3430966819"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Operations.CumulativeTables",
-      "name": "_private.SP1Clean.Native.Operations.CumulativeTables.0.SP1Clean.CumulativeBudget.stampKey._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Operations.CumulativeTables",
-      "name": "_private.SP1Clean.Native.Operations.CumulativeTables.0.SP1Clean.CumulativeBudget.stampKey._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Operations.CumulativeTables",
-      "name": "_private.SP1Clean.Native.Operations.CumulativeTables.0.SP1Clean.CumulativeBudget.stampKey._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Operations.HostHintQueueTerminal",
@@ -137199,6 +137703,20 @@
       "module": "SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed",
       "name": "_private.SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed.0.SP1Clean.FixedProgramProvider.Preprocessed.implementation._proof_9",
       "typeFingerprint": "2615289152"
+    },
+    {
+      "bodyFingerprint": "28505712",
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge",
+      "name": "_private.SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge.0.SP1Clean.CumulativeBudget.HintSource.old",
+      "typeFingerprint": "2939046421"
+    },
+    {
+      "bodyFingerprint": "3611801041",
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge",
+      "name": "_private.SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge.0.SP1Clean.CumulativeBudget.HintSource.projection",
+      "typeFingerprint": "4241245848"
     },
     {
       "bodyFingerprint": "3606511484",
@@ -138092,6 +138610,13 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedHostCallReceipts",
+      "name": "_private.SP1Clean.Proofs.Completeness.MixedHostCallReceipts.0.SP1Clean.TraceGen.MixedSyscallTable.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
       "module": "SP1Clean.Proofs.Completeness.MixedMemoryHistory",
       "name": "_private.SP1Clean.Proofs.Completeness.MixedMemoryHistory.0.SP1Clean.TraceGen.MixedMemoryHistory.F",
       "typeFingerprint": "3931117990"
@@ -138137,6 +138662,20 @@
       "module": "SP1Clean.Proofs.Completeness.MixedSyscallInstruction",
       "name": "_private.SP1Clean.Proofs.Completeness.MixedSyscallInstruction.0.SP1Clean.TraceGen.syscallRegisterCols",
       "typeFingerprint": "4287171428"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallRouting",
+      "name": "_private.SP1Clean.Proofs.Completeness.MixedSyscallRouting.0.SP1Clean.TraceGen.MixedSyscallTable.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2141399171",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.MixedSyscallRouting",
+      "name": "_private.SP1Clean.Proofs.Completeness.MixedSyscallRouting.0.SP1Clean.TraceGen.MixedSyscallTable.bus",
+      "typeFingerprint": "2374769014"
     },
     {
       "bodyFingerprint": "2864973472",
@@ -139728,6 +140267,55 @@
       "typeFingerprint": "457825955"
     },
     {
+      "bodyFingerprint": "3354334673",
+      "local": true,
+      "module": "SP1CleanTest.Alignment.Core.HintWriteBudget",
+      "name": "_private.SP1CleanTest.Alignment.Core.HintWriteBudget.0.SP1CleanTest.Alignment.HintWriteBudget.execution",
+      "typeFingerprint": "1244162952"
+    },
+    {
+      "bodyFingerprint": "1880296012",
+      "local": true,
+      "module": "SP1CleanTest.Alignment.Core.HintWriteBudget",
+      "name": "_private.SP1CleanTest.Alignment.Core.HintWriteBudget.0.SP1CleanTest.Alignment.HintWriteBudget.image",
+      "typeFingerprint": "4016789693"
+    },
+    {
+      "bodyFingerprint": "1797324802",
+      "local": true,
+      "module": "SP1CleanTest.Alignment.Core.HintWriteBudget",
+      "name": "_private.SP1CleanTest.Alignment.Core.HintWriteBudget.0.SP1CleanTest.Alignment.HintWriteBudget.payload",
+      "typeFingerprint": "912789623"
+    },
+    {
+      "bodyFingerprint": "3582463309",
+      "local": true,
+      "module": "SP1CleanTest.Alignment.Core.HintWriteBudget",
+      "name": "_private.SP1CleanTest.Alignment.Core.HintWriteBudget.0.SP1CleanTest.Alignment.HintWriteBudget.source",
+      "typeFingerprint": "1377262516"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1CleanTest.Alignment.Core.HintWriteBudget",
+      "name": "_private.SP1CleanTest.Alignment.Core.HintWriteBudget.0.SP1CleanTest.Alignment.HintWriteBudget.source._proof_1",
+      "typeFingerprint": "833646250"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1CleanTest.Alignment.Core.HintWriteBudget",
+      "name": "_private.SP1CleanTest.Alignment.Core.HintWriteBudget.0.SP1CleanTest.Alignment.HintWriteBudget.source._proof_2",
+      "typeFingerprint": "499611649"
+    },
+    {
+      "bodyFingerprint": "311123068",
+      "local": true,
+      "module": "SP1CleanTest.Alignment.Core.HintWriteBudget",
+      "name": "_private.SP1CleanTest.Alignment.Core.HintWriteBudget.0.SP1CleanTest.Alignment.HintWriteBudget.target",
+      "typeFingerprint": "1377262516"
+    },
+    {
       "bodyFingerprint": "4239447094",
       "local": true,
       "module": "SP1CleanTest.Alignment.Core.ProgramEventBudget",
@@ -141262,6 +141850,11 @@
     "SP1Clean.Export.NativeShard.SpatialReads.opening_byte_ledger",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_read_charges",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_witness",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_host_call_geometry",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_host_call",
+    "SP1Clean.TraceGen.MixedSyscallTable.routing_weights",
+    "SP1Clean.Export.MixedSyscallLedger.supervisor",
+    "SP1Clean.Export.NativeShard.SpatialReads.compiled_syscall",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_program",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_declarations",
     "SP1Clean.Export.NativeShard.SpatialReads.compiled_exit",
@@ -141274,6 +141867,12 @@
     "SP1Clean.Export.NativeShard.SpatialReads.carrier_event_bound",
     "SP1Clean.Export.NativeShard.SpatialReads.physical_read_bytes_bound",
     "SP1Clean.Export.NativeShard.SpatialReads.soundness",
+    "SP1Clean.Export.NativeShard.SpatialReads.HostResources.execution_write_words",
+    "SP1Clean.Export.NativeShard.SpatialReads.HostResources.soundness",
+    "SP1Clean.Export.NativeShard.SpatialReads.CompilerFunding",
+    "SP1Clean.Export.NativeShard.SpatialReads.HostResources.compiled_witness",
+    "SP1Clean.Export.NativeShard.SpatialReads.HostResources.channels_eq",
+    "SP1CleanTest.Alignment.HintWriteBudget.raw_rejects",
     "SP1Clean.Export.NativeShard.SpatialReads.StatementCheck.ledger_iff",
     "SP1Clean.Export.NativeShard.SpatialReads.execution_path_of_statement",
     "SP1Clean.Export.NativeShard.SpatialReads.authentic_receipts",

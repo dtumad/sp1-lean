@@ -43,6 +43,12 @@ private theorem selector_nat (c : CoreSyscallEvent) (n : ℕ) (hn : n < SP1Prime
     · exact fun h => congrArg Nat.cast h
   simp only [equal]
 
+/-- Both historical PublicValues selector columns record the released low-byte codes. -/
+theorem syscallInstruction_commit_selectors (f : AccessFrontier) (c : CoreSyscallEvent) :
+    (syscallInstruction (p := SP1Prime) f c).is_commit.result = (if c.syscallId = commitCode then 1 else 0) ∧
+    (syscallInstruction (p := SP1Prime) f c).is_commit_deferred.result = (if c.syscallId = commitDeferredCode then 1 else 0) :=
+  ⟨selector_nat c _ (by decide),selector_nat c _ (by decide)⟩
+
 /-- Every active CPU row uses the specified five low-byte selectors and their actual inverse witnesses. -/
 theorem syscallInstruction_selectors (f : AccessFrontier) (c : CoreSyscallEvent) :
     SelectorsValid (syscallInstruction (p := SP1Prime) f c) := by

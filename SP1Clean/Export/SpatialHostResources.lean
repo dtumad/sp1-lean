@@ -13,8 +13,11 @@ open Circuit Air.Flat Soundness CumulativeBudget Semantics
 private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
+/-- Event-counted spatial assembly on which both producers already reside. -/
 abbrev base := withEventCounter ctx
+/-- Fresh charge and running-total channel names supplied by the shared accumulator. -/
 abbrev names := CumulativeInstallation.names (base ctx)
+/-- Event-counted tables with the existing WRITE dispatcher decorated to issue read charges. -/
 abbrev readPrefix := CumulativeInstallation.marked (base ctx) (dispatchSlot ctx)
 
 /-- Public ceilings in each accumulator's native unit. -/
@@ -38,6 +41,7 @@ private theorem hint_registered : (base ctx).tables[63]? = some HostHintReadChip
 /-- The previous HINT handler occupies the original slot after spatial and event installation. -/
 def hintSlot : TableSlot (base ctx).tables HostHintReadChip.component := TableSlot.ofGetElem? (hint_registered ctx)
 
+/-- The original HINT_READ handler slot after the dispatcher decoration. -/
 def prefixHint : TableSlot (readPrefix ctx).tables HostHintReadChip.component :=
   (hintSlot ctx).setOther 106 _ (by change (106 : ℕ) ≠ 63; decide)
 
