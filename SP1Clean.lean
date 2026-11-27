@@ -59,6 +59,7 @@ import SP1Clean.Export.SpatialBoundaryByteReaders
 import SP1Clean.Export.SpatialBumpObservationCapacity
 import SP1Clean.Export.SpatialByteCapacity
 import SP1Clean.Export.SpatialByteFunding
+import SP1Clean.Export.SpatialCpuState
 import SP1Clean.Export.SpatialWholeByteCapacity
 import SP1Clean.Export.SpatialByteReaders
 import SP1Clean.Export.SpatialCompilerHeights
@@ -323,6 +324,9 @@ import SP1Clean.Export.WriteMixedHostData
 import SP1Clean.Export.WriteMixedBankBalances
 import SP1Clean.Export.WriteMixedSourceRecords
 import SP1Clean.Export.MixedInstructionCapacity
+import SP1Clean.Export.MixedCpuStateRows
+import SP1Clean.Export.MixedCpuStatePayloads
+import SP1Clean.Export.MixedCpuStateLedger
 import SP1Clean.Export.WriteMixedSourceTables
 import SP1Clean.Export.WriteMixedSupplyCapacity
 import SP1Clean.Export.WriteMixedSupplyBounds
@@ -574,11 +578,16 @@ import SP1Clean.Proofs.Completeness.MixedSyscallRows
 import SP1Clean.Proofs.Completeness.MixedSyscallTable
 import SP1Clean.Proofs.Completeness.ReleaseInstructionRows
 import SP1Clean.Proofs.Completeness.InstalledInstructionTables
+import SP1Clean.Proofs.Completeness.GeneratedInstructionView
+import SP1Clean.Proofs.Completeness.GeneratedInstructionState
+import SP1Clean.Proofs.Completeness.GeneratedControlState
 import SP1Clean.Proofs.Completeness.InstalledProgramFetches
 import SP1Clean.Proofs.Completeness.MixedInstructionTables
 import SP1Clean.Proofs.Completeness.OrdinaryBucketCapacity
 import SP1Clean.Proofs.Completeness.MixedInstructionBuckets
 import SP1Clean.Proofs.Completeness.MixedStateSchedule
+import SP1Clean.Proofs.Completeness.MixedStateCuts
+import SP1Clean.Proofs.Completeness.MixedStateBalance
 import SP1Clean.Proofs.Completeness.MixedBumpInventory
 import SP1Clean.Proofs.Completeness.MixedExitDemand
 import SP1Clean.Proofs.Completeness.MixedHaltPadding
