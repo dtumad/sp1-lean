@@ -76,5 +76,17 @@ theorem eraseStrengthening_ledger (w : EnsembleWitness (ens.replaceComponent slo
   · have eq : ens.tables.length = w.tables.length := (List.length_set ..).symm.trans w.same_length
     simp [eq]
 
+/-- Every earlier channel has the very same capacity and balance check at any balance scheme. -/
+theorem eraseStrengthening_valid (w : EnsembleWitness (ens.replaceComponent slot after name registered))
+    (balance : Balance F) (checked : w.Constraints) (fit : w.InteractionsFit balance) (paid : w.Balanced balance) :
+    let old := eraseStrengthening slot name registered free strong w
+    old.Constraints ∧ old.InteractionsFit balance ∧ old.Balanced balance := by
+  let old := eraseStrengthening slot name registered free strong w
+  have same (ch : RawChannel F) : old.interactionsWith ch = w.interactionsWith ch :=
+    eraseStrengthening_ledger slot name registered free strong w ch
+  exact ⟨eraseStrengthening_constraints slot name registered free strong w checked,
+    fun ch member => Eq.mpr (congrArg (fun xs : List (Interaction F) => balance.fits xs.length = true) (same ch)) (fit ch member),
+    fun ch member => Eq.mpr (congrArg balance.Balanced (same ch)) (paid ch member)⟩
+
 end TableSlot
 end Air.Flat

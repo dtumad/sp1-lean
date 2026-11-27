@@ -85,6 +85,8 @@ import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.MixedHostCallTables
 import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialHostResources
+import SP1Clean.Export.SpatialAllocationSeal
+import SP1Clean.Export.SpatialAllocationSoundness
 import SP1Clean.Export.SpatialHostChargeSources
 import SP1Clean.Export.SpatialHostResourceBounds
 import SP1Clean.Export.SpatialHostCompiledInputs

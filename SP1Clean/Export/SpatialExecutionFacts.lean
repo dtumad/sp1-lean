@@ -1,4 +1,5 @@
 import SP1Clean.Export.SpatialExecutionEndpoint
+import SP1Clean.Export.NativeAllocationCost
 import SP1Clean.Export.SpatialPublicChecks
 import SP1Clean.Export.SpatialResourceSoundness
 
@@ -27,12 +28,14 @@ private theorem declaration_paid (w : EnsembleWitness (withCumulativeResources c
   exact Eq.mpr (congrArg BalancedInteractions physical) (w.balancedChannels_of_balanced fit raw decl (endpoint_registered ctx old))
 
 /-- Raw acceptance of one physical spatial witness recovers the actual CPU tape, all
-eight host call kinds, both complete endpoints, and its exact dispatcher read cost. -/
-theorem execution_facts (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
+eight host call kinds, both complete endpoints, its exact dispatcher read cost, and the allocation frontier of that same execution. -/
+theorem execution_frontier (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
     ∃ c : GroundingCarrier (cpuBoundary (hostObserver ctx w)), ExecutionFacts ctx w.publicInput c.events ∧
       executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize c.events .readBytes =
-        physicalReadBytes (hostObserver ctx w) := by
+        physicalReadBytes (hostObserver ctx w) ∧
+      Address.toNat (finalQueue (observed (hostObserver ctx w))).allocated = ctx.source.host.io.hints.length +
+        executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize c.events .allocatedHints := by
   let native := projectNative ctx w
   let dec := declarationsOf native
   let resource := ResourceBoundary.checker (p := SP1Prime) ctx.limits ctx.source ctx.target
@@ -50,7 +53,18 @@ theorem execution_facts (w : EnsembleWitness (withCumulativeResources ctx)) (che
   have facts := facts_of_realized (w := dec) run stored head decOK decFit internal
     (declaration_paid ctx w fit raw) (pub .commitment) (pub .resources)
   have reads := run.readBytes writes tape replay ok room internal (authentic_receipts ctx w checked fit raw replay)
-  exact ⟨c,facts,by simpa only [ctx.image.program_eq v] using reads⟩
+  have frontier := run.allocation_frontier writes tape ok room internal
+  exact ⟨c,facts,by simpa only [ctx.image.program_eq v] using reads,by simpa only [ctx.image.program_eq v] using frontier⟩
+
+/-- Raw acceptance of one physical spatial witness recovers the actual CPU tape, all
+eight host call kinds, both complete endpoints, and its exact dispatcher read cost. -/
+theorem execution_facts (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    ∃ c : GroundingCarrier (cpuBoundary (hostObserver ctx w)), ExecutionFacts ctx w.publicInput c.events ∧
+      executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize c.events .readBytes =
+        physicalReadBytes (hostObserver ctx w) := by
+  obtain ⟨c,facts,reads,_⟩ := execution_frontier ctx w checked fit raw
+  exact ⟨c,facts,reads⟩
 
 /-- An accepted spatial shard binds its canonical header and complete endpoints to a
 single event tape satisfying the public event and cumulative read-byte ceilings. -/

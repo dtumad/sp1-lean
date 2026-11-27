@@ -82,4 +82,24 @@ theorem strengthening (hints : List Bytes) (limit : ℕ) :
     exact List.findSome?_eq_none_iff.mp (scope (p := p) hints) x
       (List.mem_flatMap.mpr ⟨i,List.mem_of_mem_filter used,hx⟩)
 
+/-- On physical singleton tables the bounded quantity is the old decoder's exact state,
+including when the narrowed table has been rebound to a different canonical data environment. -/
+theorem physical_bound (hints : List Bytes) (limit : ℕ) (prior wide : Table (ZMod p))
+    (old : prior.component = Seal.component hints) (new : wide.component = component hints limit)
+    (rows : prior.table = wide.table.map (·.extract 0 (size Inputs)))
+    (checked : wide.Constraints) (bounded : Address.Bounded (physicalState hints prior old).allocated) :
+    Address.toNat (physicalState hints prior old).allocated ≤ limit := by
+  have fixed := wide.fixed_rows_match
+  rw [new] at fixed
+  have height : wide.table.length = 1 := fixed.1
+  obtain ⟨r,one⟩ := List.length_eq_one_iff.mp height
+  have priorOne : prior.table = [r.extract 0 (size Inputs)] := by rw [rows,one]; rfl
+  have valid := checked r (one ▸ List.mem_singleton_self _)
+  rw [new] at valid
+  have state : physicalState hints prior old = (valueFromOffset Inputs 0 (wide.environment r)).2.1 := by
+    simp only [physicalState,priorOne,List.getElem_cons_zero,Table.environment,valueFromOffset_fromArray,
+      rowPrefix_extract _ (le_refl _)]
+  rw [state] at bounded ⊢
+  exact checked_bound hints limit _ valid bounded
+
 end SP1Clean.HostHintSnapshot.Seal.Allocations
