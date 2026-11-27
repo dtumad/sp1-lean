@@ -17,7 +17,8 @@ variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] withEventCounter SpatialReads.assembly NativeShard.assembly
   hintWork
 
-private theorem keys (w : EnsembleWitness (base ctx)) :
+/-- The two physical sources have disjoint resource keys on every row, including padding. -/
+theorem keys (w : EnsembleWitness (base ctx)) :
     (∀ r ∈ readWork ctx w, r.1.1.1 = 0) ∧ (∀ r ∈ hintWork ctx w, r.1.1.1 = 1) := by
   constructor
   · intro r m

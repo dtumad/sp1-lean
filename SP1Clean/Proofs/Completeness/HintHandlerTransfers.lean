@@ -16,14 +16,26 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
   (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
 
 include run in
+/-- Every physical read header carries its own event's original x11 length in tape order. -/
+theorem readRows_lengths :
+    (readRows (history image source events)).map (fun r => Word.toNat r.call.arg2) = events.filterMap HintReadDemand.length? := by
+  let cuts := List.finRange events.length
+  calc
+    _ = cuts.filterMap (fun i => ((at? image source events i.val).bind Row.read?).map (fun r => Word.toNat r.call.arg2)) := by
+      simp only [readRows,history,List.map_filterMap,List.filterMap_filterMap,Function.comp_def,cuts,Option.map_bind]
+    _ = cuts.filterMap (fun i => HintReadDemand.length? events[i.val]) := by
+      apply List.filterMap_congr
+      intro i _
+      exact (at_complete run (List.getElem?_eq_getElem i.isLt)).2.2.2
+    _ = _ := by
+      change cuts.filterMap (HintReadDemand.length? ∘ fun i => events[i.val]) = _
+      rw [← List.filterMap_map]; simp only [cuts,List.map_getElem_finRange]
+
+include run in
 /-- The active read headers and the terminal word transfers occur once per real HINT_READ. -/
 theorem readRows_length :
     (readRows (history image source events)).length = (events.filterMap HintReadDemand.length?).length := by
-  rw [readRows, history, List.filterMap_filterMap, List.length_filterMap_eq_countP, List.length_filterMap_eq_countP]
-  conv_rhs => rw [← List.map_getElem_finRange events, List.countP_map]
-  apply List.countP_congr
-  intro i _
-  exact Bool.eq_iff_iff.mp (at_complete run (List.getElem?_eq_getElem i.isLt)).2.2.2
+  simpa only [List.length_map] using congrArg List.length (readRows_lengths run)
 
 include run in
 private theorem active_cursors :
