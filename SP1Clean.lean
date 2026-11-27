@@ -108,6 +108,7 @@ import SP1Clean.Export.SpatialHostCallFunding
 import SP1Clean.Export.SpatialSyscallFunding
 import SP1Clean.Export.SpatialPublicValuesFunding
 import SP1Clean.Export.SpatialStreamCheck
+import SP1Clean.Export.SpatialPermissionMembership
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialObserverByteCapacity
 import SP1Clean.Export.SpatialObserverByteReaders
