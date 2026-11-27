@@ -1,4 +1,5 @@
 import SP1Clean.Export.WriteMixedHostTables
+import SP1Clean.Export.CheckedLedger
 import SP1Clean.Proofs.Completeness.MixedPublicValues
 import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
 
@@ -38,11 +39,14 @@ private theorem bank_length (d : Bool) : (publicBankLedger run data d).length =
   simp only [List.length_flatMap,CommitBanks.lane_public_occurrences,guardedRows_length,List.sum_map_mul_left]
   rfl
 
+/-- Number of physical ECALL and bank sites selected by the two schedulers. -/
+def historicalSites (mixed : List MixedCompiledRow) : ℕ :=
+  7 * demandHeight (mixed.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length +
+    5 * CommitBanks.declarationSites (bankRows run.1 false) + 2 * CommitBanks.declarationSites (bankRows run.1 true)
+
 /-- Complete occurrence count, including every disabled selector on active rows and every
 physical padding row at the ECALL and per-lane demand heights. -/
-theorem historicalLedger_length : (historicalLedger run routed data hint).length =
-    7 * demandHeight (mixed.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length +
-    5 * CommitBanks.declarationSites (bankRows run.1 false) + 2 * CommitBanks.declarationSites (bankRows run.1 true) := by
+theorem historicalLedger_length : (historicalLedger run routed data hint).length = historicalSites run mixed := by
   simp only [historicalLedger,List.length_append,MixedSyscallTable.public_occurrences,MixedSyscallTable.input_height,bank_length]
   rfl
 
@@ -60,7 +64,7 @@ private theorem syscall_ticks (es : List ExecutionEvent) :
 
 /-- The native tick budget bounds the full historical ledger to at most 1,525,200 sites. -/
 theorem historicalLedger_capacity : (historicalLedger run routed data hint).length ≤ 1525200 := by
-  rw [historicalLedger_length]
+  rw [historicalLedger_length,historicalSites]
   have ticks := run.1.2.2.1 .ticks
   rw [run.1.1.2.resources_ticks] at ticks
   change (events.map ExecutionEvent.duration).sum ≤ 2^24 at ticks
@@ -80,5 +84,11 @@ theorem historicalLedger_capacity : (historicalLedger run routed data hint).leng
   have primary := bank false
   have deferred := bank true
   omega
+
+/-- The generated history satisfies the complete LogUp contract at its exact physical site count. -/
+theorem historicalLedger_checked : CheckedLedger (historicalLedger run routed data hint) (historicalSites run mixed) := by
+  have size := historicalLedger_length run routed data hint
+  exact CheckedLedger.of_size_lt size (size ▸ (historicalLedger_capacity run routed data hint).trans_lt (by decide))
+    (historicalLedger_balanced run routed data hint)
 
 end SP1Clean.Export.WriteMixedHostTables

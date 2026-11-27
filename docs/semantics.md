@@ -178,10 +178,15 @@ On the HostCall channel the ECALL table supplies the fields consumed by all eigh
 handler routes. Its exact occurrence count includes disabled ECALL rows, the padded
 handler tables and the rebuilt WRITE packet at slot 100. Each of the eight supported
 host codes sets the separate generic Syscall routing byte to zero. That ledger still
-contains one occurrence per scheduled ECALL row, including padding. All 36 named channels
+contains one occurrence per scheduled ECALL row, including padding.
+On PublicValues, COMMIT reads its flag and four digest bytes. COMMIT_DEFERRED reads
+its flag and one field element. The sixteen generated bank lanes publish those
+exact payloads. The native tick ceiling bounds the complete ledger at 1,525,200
+occurrences, including all seven sites per padded ECALL row and all five primary
+or two deferred sites per padded bank row. All 37 named channels
 balance and fit the field on the same witness. The full assembly registers 62
-distinct channels, leaving 26 outside the compiler's joint funding theorem.
-[HostCall ledger](../SP1Clean/Export/SpatialHostCallFunding.lean) · [Syscall routing](../SP1Clean/Export/SpatialSyscallFunding.lean) · [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
+distinct channels, leaving 25 outside the compiler's joint funding theorem.
+[HostCall ledger](../SP1Clean/Export/SpatialHostCallFunding.lean) · [Syscall routing](../SP1Clean/Export/SpatialSyscallFunding.lean) · [PublicValues ledger](../SP1Clean/Export/SpatialPublicValuesFunding.lean) · [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
 
 Every active quiet opening on an accepting spatial witness agrees with the verifier-fixed
 source memory at every aligned address it covers. Its gap pull places each such address
@@ -211,11 +216,11 @@ execution satisfying all three public bounds for events, reads and writes.
 Conversely, a release execution in the fixed-provider preset constructs a witness on
 this same verifier. Its 121 event-counted tables retain the funded Byte providers.
 One addition table serves both charge types, and one terminal table checks both limits.
-All 123 tables satisfy their constraints and the same 36 registered channels balance
+All 123 tables satisfy their constraints and the same 37 registered channels balance
 and fit, including the complete charge and running-total ledgers.
 [Two-resource soundness](../SP1Clean/Export/SpatialHostResourceSoundness.lean) · [Two-resource construction](../SP1Clean/Export/SpatialHostResourceCompleteness.lean) · [Padded write cutoffs](../SP1CleanTest/Alignment/Core/HintWriteBudget.lean)
 
-Full equivalence requires funding the remaining 26 channels and enforcing the public
+Full equivalence requires funding the remaining 25 channels and enforcing the public
 bounds for allocations, live hints, live hint bytes and boundary payload.
 [Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean) · [Spatial witness construction](../SP1Clean/Export/SpatialReadCompleteness.lean) · [Projection to the original endpoint](../SP1Clean/Export/SpatialReadProjection.lean)
 
