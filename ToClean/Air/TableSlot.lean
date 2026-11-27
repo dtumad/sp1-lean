@@ -147,5 +147,41 @@ theorem sole_ledger (slot : TableSlot ens.tables component) (w : EnsembleWitness
   rw [← w.same_circuits j.val inside]
   exact outside ⟨j.val,inside⟩ other
 
+private theorem only_pair {α β : Type*} (rows : List α) (i j : Fin rows.length) (ordered : i.val < j.val)
+    (values : α → List β) (silent : ∀ k : Fin rows.length, k.val ≠ i.val → k.val ≠ j.val → values rows[k] = []) :
+    rows.flatMap values = values rows[i] ++ values rows[j] := by
+  induction rows with
+  | nil => exact Fin.elim0 i
+  | cons head tail ih =>
+    rcases j with ⟨_ | j,hj⟩
+    · exact False.elim (Nat.not_lt_zero _ ordered)
+    rcases i with ⟨_ | i,hi⟩
+    · rw [List.flatMap_cons]
+      apply congrArg (values head ++ ·)
+      exact only_index tail ⟨j,by simpa using hj⟩ values (fun k ne =>
+        silent ⟨k.val+1,by simp⟩ (by simp) (by simpa using ne))
+    · have off := silent ⟨0,by simp⟩ (by simp) (by simp)
+      change values head = [] at off
+      rw [List.flatMap_cons,off,List.nil_append]
+      exact ih ⟨i,by simpa using hi⟩ ⟨j,by simpa using hj⟩ (Nat.lt_of_succ_lt_succ ordered) (fun k ni nj =>
+        silent ⟨k.val+1,by simp⟩ (by simpa using ni) (by simpa using nj))
+
+/-- On a verifier-silent channel with two participating components, preserve both physical
+ledgers in registry order, including disabled interactions and repeated messages. -/
+theorem pair_ledger {first second : Component F} (left : TableSlot ens.tables first)
+    (right : TableSlot ens.tables second) (ordered : left.index.val < right.index.val)
+    (w : EnsembleWitness ens) (ch : RawChannel F) (verifier : w.verifierInteractionsWith ch = [])
+    (outside : ∀ j : Fin ens.tables.length, j.val ≠ left.index.val → j.val ≠ right.index.val → ch ∉ ens.tables[j].circuit.channels) :
+    w.interactionsWith ch = (left.table w).interactionsWith ch ++ (right.table w).interactionsWith ch := by
+  change w.verifierInteractionsWith ch ++ w.tables.flatMap _ = _
+  rw [verifier,List.nil_append]
+  apply only_pair w.tables ⟨left.index.val,w.same_length ▸ left.index.isLt⟩ ⟨right.index.val,w.same_length ▸ right.index.isLt⟩ ordered
+  intro j nl nr
+  apply Table.interactionsWith_nil_of_channel_not_mem
+  have inside : j.val < ens.tables.length := w.same_length.symm ▸ j.isLt
+  change ch ∉ (w.tables[j.val]'j.isLt).component.circuit.channels
+  rw [← w.same_circuits j.val inside]
+  exact outside ⟨j.val,inside⟩ nl nr
+
 end TableSlot
 end Air.Flat

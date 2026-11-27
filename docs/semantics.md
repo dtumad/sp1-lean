@@ -176,10 +176,12 @@ tables and the two independently padded mutable commitment banks. The fixed publ
 commitment and resource assertions are funded by the canonical header of this execution.
 On the HostCall channel the ECALL table supplies the fields consumed by all eight
 handler routes. Its exact occurrence count includes disabled ECALL rows, the padded
-handler tables and the rebuilt WRITE packet at slot 100. All 35 named channels
+handler tables and the rebuilt WRITE packet at slot 100. Each of the eight supported
+host codes sets the separate generic Syscall routing byte to zero. That ledger still
+contains one occurrence per scheduled ECALL row, including padding. All 36 named channels
 balance and fit the field on the same witness. The full assembly registers 62
-distinct channels, leaving 27 outside the compiler's joint funding theorem.
-[HostCall ledger](../SP1Clean/Export/SpatialHostCallFunding.lean) · [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
+distinct channels, leaving 26 outside the compiler's joint funding theorem.
+[HostCall ledger](../SP1Clean/Export/SpatialHostCallFunding.lean) · [Syscall routing](../SP1Clean/Export/SpatialSyscallFunding.lean) · [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
 
 Every active quiet opening on an accepting spatial witness agrees with the verifier-fixed
 source memory at every aligned address it covers. Its gap pull places each such address
@@ -202,9 +204,19 @@ queue. The supplied public input agrees with the canonical execution header and 
 immutable commitment banks. The event and read-byte counters bound this same tape.
 [Authenticated reads](../SP1Clean/Export/SpatialReadAuthentication.lean) · [Spatial execution soundness](../SP1Clean/Export/SpatialExecutionFacts.lean)
 
-Full equivalence still requires funding and capacity for the remaining channels and
-verifier bounds for padded writes, allocations, live hints, live hint bytes and
-boundary payload.
+The two-resource verifier also meters the guest writes made by HINT_READ. The
+physical header counts words and the public bound charges eight bytes per word,
+including the padding of the final partial word. Acceptance recovers one complete
+execution satisfying all three public bounds for events, reads and writes.
+Conversely, a release execution in the fixed-provider preset constructs a witness on
+this same verifier. Its 121 event-counted tables retain the funded Byte providers.
+One addition table serves both charge types, and one terminal table checks both limits.
+All 123 tables satisfy their constraints and the same 36 registered channels balance
+and fit, including the complete charge and running-total ledgers.
+[Two-resource soundness](../SP1Clean/Export/SpatialHostResourceSoundness.lean) · [Two-resource construction](../SP1Clean/Export/SpatialHostResourceCompleteness.lean) · [Padded write cutoffs](../SP1CleanTest/Alignment/Core/HintWriteBudget.lean)
+
+Full equivalence requires funding the remaining 26 channels and enforcing the public
+bounds for allocations, live hints, live hint bytes and boundary payload.
 [Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean) · [Spatial witness construction](../SP1Clean/Export/SpatialReadCompleteness.lean) · [Projection to the original endpoint](../SP1Clean/Export/SpatialReadProjection.lean)
 
 For a release execution in the fixed-provider preset, the mixed compiler constructs all

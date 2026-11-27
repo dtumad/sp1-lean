@@ -1,0 +1,116 @@
+import SP1Clean.Export.SpatialChannelCount
+import SP1Clean.Export.SpatialHostCompiledInputs
+
+/-! # Reusing the funded spatial witness for both host resource counters
+
+The accumulator reads its input cells from the original HINT_READ and WRITE
+tables after the compiler has populated the physical Byte providers.
+-/
+
+namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
+open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
+private abbrev F := ZMod SP1Prime
+private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
+private abbrev program := (Channels.programChannel (p := SP1Prime)).toRaw
+private abbrev charge (ctx : InstalledAssembly.Context) := CumulativeBudget.chargeChannel (p := SP1Prime) (names ctx)
+private abbrev state (ctx : InstalledAssembly.Context) := CumulativeBudget.stateChannel (p := SP1Prime) (names ctx)
+
+variable (ctx : InstalledAssembly.Context)
+
+/-- Both resource verifiers use the same ordered registry of physical channels. -/
+theorem channels_eq : (assembly ctx).channels = (withCumulativeResources ctx).channels := rfl
+
+attribute [local irreducible] SpatialReads.assembly NativeShard.assembly ByteFunding.replace
+
+/-- The 121 event-counted arrays after the Byte providers have been funded. -/
+noncomputable def fundedBase (w : EnsembleWitness (base ctx))
+    (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w))) : EnsembleWitness (base ctx) :=
+  CumulativeInstallation.project _ (dispatchSlot ctx) (ByteFunding.replace ctx (accountReads w) typed)
+
+/-- The original dispatch and HINT handler (and every other original nonprovider slot)
+keep all their authentic cells across Byte funding and removal of the read accumulator. -/
+theorem fundedBase_cells (w : EnsembleWitness (base ctx))
+    (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w)))
+    (i : Fin (base ctx).tables.length) (outside : i.val < 32 ∨ 55 ≤ i.val) :
+    ((fundedBase ctx w typed).tables.map Table.table)[i.val]? = (w.tables.map Table.table)[i.val]? := by
+  let counted := accountReads w
+  let old := ByteFunding.replace ctx counted typed
+  let prior := fundedBase ctx w typed
+  have hp : i.val < prior.tables.length := prior.same_length ▸ i.isLt
+  have ho : i.val < old.tables.length := by
+    rw [← old.same_length,withCumulativeResources_count]
+    exact i.isLt.trans_le ((withEventCounter_count ctx).le.trans (by decide))
+  have cells := CumulativeInstallation.project_rows (base ctx) (dispatchSlot ctx) old i
+  have projected : (prior.tables.map Table.table)[i.val]? = (old.tables.map Table.table)[i.val]? := by
+    rw [List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem hp,List.getElem?_eq_getElem ho,Option.map_some,Option.map_some]
+    exact congrArg some cells
+  have original : (counted.tables.map Table.table)[i.val]? = (w.tables.map Table.table)[i.val]? := by
+    change ((CumulativeInstallation.compile (base ctx) (dispatchSlot ctx) w ctx.limits.readBytes).tables.map Table.table)[i.val]? = _
+    rw [CumulativeInstallation.compile_arrays,List.getElem?_append_left (by rw [List.length_map,← w.same_length]; exact i.isLt)]
+  exact projected.trans ((ByteFunding.slot_arrays ctx counted typed i.val outside).trans original)
+
+private theorem funded_slot {c : Component F} (w : EnsembleWitness (base ctx))
+    (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w)))
+    (slot : TableSlot (base ctx).tables c) (outside : slot.index.val < 32 ∨ 55 ≤ slot.index.val) :
+    (slot.table w).table = (slot.table (fundedBase ctx w typed)).table := by
+  let prior := fundedBase ctx w typed
+  have cells := fundedBase_cells ctx w typed slot.index outside
+  rw [List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem (prior.same_length ▸ slot.index.isLt),
+    List.getElem?_eq_getElem (w.same_length ▸ slot.index.isLt),Option.map_some,Option.map_some] at cells
+  exact (Option.some.inj cells).symm
+
+private theorem assemble_funding (old : EnsembleWitness (withCumulativeResources ctx)) (w : EnsembleWitness (assembly ctx))
+    (paid : CompilerFunding ctx old) (header : w.publicInput = old.publicInput) (constraints : w.Constraints)
+    (prior : ∀ ch ∈ (base ctx).channels, w.interactionsWith ch = old.interactionsWith ch)
+    (meters : ∀ ch ∈ [(charge ctx).toRaw,(state ctx).toRaw], (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧
+      LogUpBalanced (w.interactionsWith ch)) : CompilerFunding ctx w := by
+  have byteReg : byte ∈ (base ctx).channels := List.mem_cons_of_mem _ (spatial_byte_registered ctx)
+  have programReg : program ∈ (base ctx).channels := List.mem_cons_of_mem _ (spatial_program_registered ctx)
+  refine ⟨header.trans paid.header,constraints,?_,?_,?_⟩
+  · rw [prior byte byteReg]
+    exact paid.byteSites
+  · rw [prior program programReg]
+    exact paid.programSites
+  · intro ch listed
+    have registered := fundedChannels_registered ctx listed
+    rcases List.mem_cons.mp registered with rfl | rest
+    · exact meters _ (by simp)
+    rcases List.mem_cons.mp rest with rfl | original
+    · exact meters _ (by simp)
+    rw [prior ch original]
+    exact paid.channels ch listed
+
+/-- Every release execution in the physical preset constructs a witness at its canonical
+header on the two-resource verifier. All 123 tables satisfy their constraints and
+every named channel, including both keyed resource ledgers, balances and fits. -/
+theorem compiled_witness {events : List ExecutionEvent}
+    (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
+    ∃ w : EnsembleWitness (assembly ctx), CompilerFunding ctx w := by
+  let data := ProverData.empty F
+  let hint := ProverHint.empty F
+  obtain ⟨mixed,route,packets,_,original,b,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset data hint
+  let typed := rows.byteReaders
+  let old := ByteFunding.replace ctx (accountReads original) typed
+  let prior := fundedBase ctx original typed
+  have originalInputs := compiled_inputs (ctx := ctx) execution preset rows
+  have inputs : CompilerInputs ctx prior := originalInputs.of_rows
+    (funded_slot ctx original typed (dispatchSlot ctx) (Or.inr (by change 55 ≤ 106; decide)))
+    (funded_slot ctx original typed (hintSlot ctx) (Or.inr (by change 55 ≤ 63; decide)))
+  let whole := compile ctx prior inputs
+  have paid : CompilerFunding ctx old := rows.funding execution preset route
+  have free : LookupFree (base ctx).tables :=
+    ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)
+  have valid : prior.Constraints := CumulativeInstallation.project_constraints (base ctx) (dispatchSlot ctx) old free paid.constraints
+  obtain ⟨checked,charges,states⟩ := compile_checked ctx prior inputs valid
+  refine ⟨whole, assemble_funding ctx old whole paid
+    ((compile_header ctx prior inputs).trans (CumulativeInstallation.project_header (base ctx) (dispatchSlot ctx) old))
+    checked (fun ch m => (compile_prior ctx prior inputs ch m).trans
+      (CumulativeInstallation.project_ledger (base ctx) (dispatchSlot ctx) old ch m)) ?_⟩
+  intro ch used
+  rcases List.mem_cons.mp used with rfl | m
+  · exact ⟨charges.fits,charges.signed⟩
+  obtain rfl := List.mem_singleton.mp m
+  exact ⟨states.fits,states.signed⟩
+
+end SP1Clean.Export.NativeShard.SpatialReads.HostResources

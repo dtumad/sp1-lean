@@ -25,7 +25,8 @@ private theorem table_rows_at {a b : List (Table F)} {i : ℕ} (ha : i < a.lengt
   simpa only [List.getElem?_map,List.getElem?_eq_getElem ha,List.getElem?_eq_getElem hb,Option.map_some,
     Option.some.injEq] using same
 
-private theorem retained_rows (w : EnsembleWitness (withCumulativeResources ctx)) (i : ℕ)
+/-- The spatial and native projections share every committed row beyond the three widened sources. -/
+theorem retained_rows (w : EnsembleWitness (withCumulativeResources ctx)) (i : ℕ)
     (afterSource : 3 ≤ i) (inside : i < 118)
     (hn : i < (projectNative ctx w).tables.length) (hs : i < (projectSpatial ctx w).tables.length) :
     ((projectNative ctx w).tables[i]'hn).table = ((projectSpatial ctx w).tables[i]'hs).table := by
