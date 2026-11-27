@@ -15,6 +15,8 @@ import SP1Clean.Export.WriteEndpointJoins
 import SP1Clean.Export.HintSnapshotWalk
 import SP1Clean.Export.WriteObservationAssembly
 import SP1Clean.Export.WriteInstalledAllocations
+import SP1Clean.Export.WriteAllocationCharges
+import SP1Clean.Export.WriteAllocationBudget
 import SP1Clean.Export.WriteAllocationPreset
 import SP1Clean.Export.WriteBlockPreset
 import SP1Clean.Export.WriteAllocationWalks
@@ -86,6 +88,9 @@ import SP1Clean.Export.MixedHostCallTables
 import SP1Clean.Export.MixedSyscallLedger
 import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialHostResources
+import SP1Clean.Export.SpatialAllocationSeal
+import SP1Clean.Export.SpatialAllocationSoundness
+import SP1Clean.Export.SpatialAllocationCompleteness
 import SP1Clean.Export.SpatialHostChargeSources
 import SP1Clean.Export.SpatialHostResourceBounds
 import SP1Clean.Export.SpatialHostCompiledInputs
@@ -164,6 +169,8 @@ import SP1Clean.Export.NativeCpuStepInputs
 import SP1Clean.Export.NativeEndpointBudget
 import SP1Clean.Export.NativeEndpointMemory
 import SP1Clean.Export.NativeExecutionEncoding
+import SP1Clean.Export.NativeAllocationCost
+import SP1Clean.Export.NativeDispatchAccounting
 import SP1Clean.Export.NativeExecutionEndpoint
 import SP1Clean.Export.NativeExecutionPath
 import SP1Clean.Export.NativeHeaderExit
@@ -231,6 +238,7 @@ import SP1Clean.Export.WriteHintRecordOrigins
 import SP1Clean.Export.WriteStreamCapacity
 import SP1Clean.Proofs.Completeness.HintQueueSnapshot
 import SP1Clean.Proofs.Completeness.HintSnapshotTables
+import SP1Clean.Proofs.Completeness.HintAllocationSeal
 import SP1Clean.Proofs.Completeness.HintSnapshotLedger
 import SP1Clean.Export.WriteSourceInstallation
 import SP1Clean.Export.WriteSourceProjection

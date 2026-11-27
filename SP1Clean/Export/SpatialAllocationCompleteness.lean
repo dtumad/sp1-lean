@@ -1,0 +1,66 @@
+import SP1Clean.Export.SpatialHostResourceCompleteness
+import SP1Clean.Export.SpatialAllocationSeal
+import SP1Clean.Proofs.Completeness.HintAllocationSeal
+
+/-! # Fund the public allocation ceiling on the canonical mixed witness
+
+The generated persistent store has exactly its incoming size plus the sum of the real
+allocation costs. Use that state to widen the existing seal. Every funded protocol,
+the concrete Byte and Program occurrence ceilings, and the canonical header carry over
+from the same witness by exact ordered ledger equality.
+-/
+
+namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
+open Circuit Air.Flat Semantics FormalModel.Shard Machine Soundness TraceGen WriteObservationAssembly HostHintSnapshot
+private abbrev F := ZMod SP1Prime
+variable (ctx : InstalledAssembly.Context)
+
+attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
+
+private theorem generated_frontier {events : List ExecutionEvent}
+    (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
+    let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    CumulativeBudget.Spec (allocationLimit ctx) (outgoingState (ctx := ctx) run).allocated := by
+  intro run
+  let c := HintQueueReaders.finalCursor run
+  obtain ⟨other,_,done,size,_⟩ := admissibleExecution_hintSnapshot run
+  have same : other = c := Option.some.inj (done.symm.trans (HintQueueReaders.finalCursor_done run))
+  subst other
+  have width := (HintQueueReaders.native_store_sizes run (HintQueueReaders.finalCursor_done run)).1
+  change CumulativeBudget.Spec _ (Address.ofNat c.1.size)
+  exact (CumulativeBudget.terminal_iff _ _ width).mpr (size.trans_le (Nat.add_le_add_left (execution.1.1.2.2.1 .allocatedHints) _))
+
+/-- Generate one witness satisfying every installed physical constraint on the allocation-bound
+123-table verifier and the entire compiler funding registry at its actual channel occurrences. -/
+theorem allocation_compiled_witness {events : List ExecutionEvent}
+    (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
+    ∃ w : EnsembleWitness (withAllocationLimit ctx), CompilerFunding ctx w := by
+  let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+  let state := outgoingState (ctx := ctx) run
+  let data := ProverData.empty F
+  let hints := ctx.target.host.io.hints
+  obtain ⟨prior,funded,origin⟩ := compiled_sealed_witness ctx execution preset
+  let rawSeal := Seal.tableFor hints state data
+  let wide := Seal.Allocations.tableFor hints (allocationLimit ctx) state data
+  have valid := Seal.Allocations.tableFor_valid hints (allocationLimit ctx) state data (generated_frontier ctx execution preset)
+  have cells : ((sealSlot ctx).table prior).table = rawSeal.table := by
+    change (prior.tables.map Table.table)[(sealSlot ctx).index.val]? = some rawSeal.table at origin
+    rw [List.getElem?_map,List.getElem?_eq_getElem (prior.same_length ▸ (sealSlot ctx).index.isLt),Option.map_some] at origin
+    exact Option.some.inj origin
+  let full : EnsembleWitness (withAllocationLimit ctx) := (sealSlot ctx).installTable (after := allocationSeal ctx) rfl (seal_channels ctx) prior wide rfl
+  have ledger (ch : RawChannel F) : full.interactionsWith ch = prior.interactionsWith ch := by
+    apply (sealSlot ctx).installTable_ledger (after := allocationSeal ctx) rfl (seal_channels ctx)
+    have old := Table.interactionsWith_eq_of_rows ((sealSlot ctx).table prior) rawSeal ch cells (by rw [(sealSlot ctx).table_component]; rfl)
+    exact (Seal.Allocations.tableFor_ledger hints (allocationLimit ctx) state data ch).trans old.symm
+  have checked := (sealSlot ctx).installTable_checked (after := allocationSeal ctx) rfl (seal_channels ctx) (host_lookupFree ctx)
+    prior wide rfl (Seal.Allocations.lookups ..) funded.constraints valid
+  refine ⟨full,⟨funded.header,checked,?_,?_,?_⟩⟩
+  · rw [ledger]; exact funded.byteSites
+  · rw [ledger]; exact funded.programSites
+  · intro ch listed
+    rw [ledger]
+    exact funded.channels ch listed
+
+end SP1Clean.Export.NativeShard.SpatialReads.HostResources

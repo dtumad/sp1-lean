@@ -69,7 +69,8 @@ theorem QueueMatches.advance {valid : image.Valid} {c : GroundingCarrier (cpuBou
     obtain rfl := Option.some.inj (atNext.symm.trans after)
     exact before current paired
 
-private theorem added_reply {s : WriteStreams} {initial final : HostState} (endpoints : s.Binds initial final)
+/-- The physical hook ordinal and the reached CPU reply cursor select the same returned buffers. -/
+theorem returned_hints_at_cursor {s : WriteStreams} {initial final : HostState} (endpoints : s.Binds initial final)
     {n : ℕ} {reply : HookReply} (found : s.hooks[n]? = some reply) {current : HostState}
     (remaining : current.replies = initial.replies.drop n) {request : HookRequest} {hints : List Bytes} {rest : List HookReply}
     (top : current.replies = ⟨request,hints⟩ :: rest) : reply.hints = hints := by
@@ -130,7 +131,7 @@ theorem SailWrites.allocate {valid : image.Valid} {c : GroundingCarrier (cpuBoun
     change d.route.Effect current.host bytes actual.host at effect
     rw [route] at effect
     obtain ⟨added,rest,top,out⟩ := effect
-    rw [out,← added_reply tape.endpoints found remaining top]
+    rw [out,← returned_hints_at_cursor tape.endpoints found remaining top]
     exact prepend _ prior
   | stdout | stderr | publicValues | ignored =>
     have invalid := gates.2
