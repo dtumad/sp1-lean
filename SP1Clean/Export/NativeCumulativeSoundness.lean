@@ -36,28 +36,35 @@ theorem originalObserver_valid (w : EnsembleWitness (withEventCounter ctx)) (che
     ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_balance (ProgramCounterInstallation.project_balance _ _ _ w raw))
   exact ⟨(declarationLayout ctx).constraints dec (observer_lookup_free ctx) ok,projectObserver_fit dec sized,projectObserver_open dec paid⟩
 
-/-- The observer's semantic dispatcher occupies slot 106 on the actual 118-table
-endpoint even after its public verifier projections and declaration removal. -/
-theorem observer_dispatch_arrays (w : EnsembleWitness (assembly ctx)) :
-    ((slot ctx.image ctx.source ctx.target _ 8).table (observed (projectObserver (declarationsOf w)))).table =
-      ((TableSlot.ofGetElem? (dispatcher_at ctx)).table w).table := by
+/-- Each of the nineteen observation roles is read from its original physical row arrays
+on the full native endpoint, including the dispatcher and the private allocation seal. -/
+theorem observer_slot_arrays (w : EnsembleWitness (assembly ctx)) (k : Fin 19) :
+    ((slot ctx.image ctx.source ctx.target _ k).table (observed (projectObserver (declarationsOf w)))).table =
+      (w.tables[98+k.val]'(by rw [← w.same_length,table_count]; omega)).table := by
   let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   let supplied := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final
-  let dis := slot ctx.image ctx.source ctx.target final 8
+  let dis := slot ctx.image ctx.source ctx.target final k
   have size : supplied.tables.length = 98 := by
     rw [show supplied.tables = _ from WriteSourceRegistry.tables_eq ..,List.length_mapIdx,WriteSourceRegistry.base_length]
-  have idx : dis.index.val = 106 := by
-    change supplied.tables.length + 8 = 106
+  have idx : dis.index.val = 98 + k.val := by
+    change supplied.tables.length + k.val = 98 + k.val
     rw [size]
   have obsSize : (observer ctx).tables.length = 117 := by
     rw [observer_tables,List.length_append,size]; rfl
-  have iObs : 106 < (observer ctx).tables.length := by omega
-  have a := (declarationLayout ctx).rows (declarationsOf w) ⟨106,iObs⟩
+  have iObs : 98 + k.val < (observer ctx).tables.length := by omega
+  have a := (declarationLayout ctx).rows (declarationsOf w) ⟨98+k.val,iObs⟩
   have inside : dis.index.val < (observed (projectObserver (declarationsOf w))).tables.length := by
     rw [← EnsembleWitness.same_length]
     exact dis.index.isLt
   exact (congrArg Table.table (getElem_congr_idx (c := (observed (projectObserver (declarationsOf w))).tables)
     (w := inside) idx)).trans a
+
+/-- The observer's semantic dispatcher occupies slot 106 on the actual 118-table
+endpoint even after its public verifier projections and declaration removal. -/
+theorem observer_dispatch_arrays (w : EnsembleWitness (assembly ctx)) :
+    ((slot ctx.image ctx.source ctx.target _ 8).table (observed (projectObserver (declarationsOf w)))).table =
+      ((TableSlot.ofGetElem? (dispatcher_at ctx)).table w).table := by
+  exact observer_slot_arrays w 8
 
 private theorem dispatcher_arrays (w : EnsembleWitness (withEventCounter ctx)) :
     ((slot ctx.image ctx.source ctx.target _ 8).table (observed (originalObserver w))).table = ((eventDispatchSlot ctx).table w).table := by

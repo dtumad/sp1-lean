@@ -141,6 +141,15 @@ theorem tableFor_valid [Fact (2 ^ 17 < p)] {store : Store} {head : ℕ} {hints :
 namespace Seal
 open HostHintQueue WitnessGeneration
 
+/-- The single fixed registration constrains only its compulsory public ticket. -/
+theorem fixed_ticket (state : State (ZMod p)) : generation.FixedAt 0 (1,state,1) := by
+  let ticket : Witgen.M (ZMod p) (Witgen.FExpr (ZMod p)) := pure 1
+  have publicTicket : ticket.evalRow (Row := field) 0 = 1 := by
+    simp [ticket, Witgen.M.evalRow, Witgen.eval, Witgen.M.pure_def, Witgen.FExpr.eval, circuit_norm]
+  have fixed := PreallocatedMode.fixedAt_of_typed_prefix (mode := generation) (row := ticket) (i := 0)
+    (state, 1) rfl (privateWithMultiplicity_unfixed _)
+  simpa only [publicTicket] using fixed
+
 private theorem fixed_input (hints : List Bytes) (state : State (ZMod p))
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     (component hints).FixedRowsMatch ([(1, state, 1)].map ((component hints).buildRow · data hint)) := by
@@ -149,13 +158,7 @@ private theorem fixed_input (hints : List Bytes) (state : State (ZMod p))
   intro i bound
   change i < 1 at bound
   obtain rfl : i = 0 := by omega
-  let ticket : Witgen.M (ZMod p) (Witgen.FExpr (ZMod p)) := pure 1
-  have publicTicket : ticket.evalRow (Row := field) 0 = 1 := by
-    simp [ticket, Witgen.M.evalRow, Witgen.eval, Witgen.M.pure_def, Witgen.FExpr.eval, circuit_norm]
-  change generation.FixedAt 0 (1, state, 1)
-  have fixed := PreallocatedMode.fixedAt_of_typed_prefix (mode := generation) (row := ticket) (i := 0)
-    (state, 1) rfl (privateWithMultiplicity_unfixed _)
-  simpa only [publicTicket] using fixed
+  exact fixed_ticket state
 
 /-- Construct the compulsory physical seal with all eight fields of the private final state. -/
 def tableFor (hints : List Bytes) (state : State (ZMod p)) (data : ProverData (ZMod p)) : Table (ZMod p) :=

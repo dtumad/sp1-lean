@@ -1,4 +1,5 @@
 import SP1Clean.Proofs.Completeness.HintSnapshotTables
+import SP1Clean.Native.Operations.HintAllocationSeal
 import SP1Clean.Native.Operations.HintQueueSource
 import SP1Clean.Native.Operations.HintQueueWordSource
 import ToClean.Circuit.VerifierInteractions
@@ -27,8 +28,8 @@ private def verifier (hints : List Bytes) : Verifier.Program F State where
         simp [AbstractInteraction.Requirements, ChannelInteraction.toRaw, stateChannel, Channel.toRaw, circuit_norm])
 
 /-- Two independent production inventories supply the immutable source records used in this fixture. -/
-private def ensemble (source target : List Bytes) : Ensemble F State where
-  tables := [HostHintQueue.source source, HostHintQueue.sourceWord source, component target, Seal.component target]
+private def ensemble (source target : List Bytes) (allowance : ℕ) : Ensemble F State where
+  tables := [HostHintQueue.source source, HostHintQueue.sourceWord source, component target, Seal.Allocations.component target (source.length + allowance)]
   unique_names := of_decide_eq_true rfl
   channels := [nodeChannel.toRaw, wordChannel.toRaw, channel.toRaw, stateChannel.toRaw]
   unique_channel_names := by decide
@@ -57,11 +58,11 @@ private def ensemble (source target : List Bytes) : Ensemble F State where
   hintTables := [⟨tableName, size Links, 0, (inventory (p := SP1Prime) target).height⟩,
     ⟨Seal.name, size State, (inventory (p := SP1Prime) target).height * size Links, 1⟩]
 
-private def accepts (source target : List Bytes) (head actualHead : ℕ) : Bool := Id.run do
-  let physical := ensemble source target
+private def accepts (source target : List Bytes) (head actualHead : ℕ) (frontier : ℕ := source.length) (allowance : ℕ := 0) : Bool := Id.run do
+  let physical := ensemble source target allowance
   let rows := (inputsFor (p := SP1Prime) (ofList source).1 head target).toArray
   let links := Vector.ofFn (fun i : Fin (inventory (p := SP1Prime) target).height => (rows[i.val]?.map (·.2.1)).getD 0)
-  let state := State.encode (p := SP1Prime) 128 actualHead source.length
+  let state := State.encode (p := SP1Prime) 128 actualHead frontier
   match WitnessGeneration.generate physical (8 * (source.length + wordRows source + wordRows target + 2))
       state (links, state) with
   | .error _ => return false
@@ -70,11 +71,12 @@ private def accepts (source target : List Bytes) (head actualHead : ℕ) : Bool 
 private def source : List Bytes := [[0], [1,2,3,4,5,6,7,8], [], [9]]
 
 example : accepts [] [] 0 0 ∧ accepts source source 4 4 ∧ accepts source source.tail 3 3 ∧
-    accepts source [] 0 0 ∧ accepts source source.tail 3 4 = false ∧
+    accepts source [] 0 0 ∧ accepts source source.tail 3 3 5 1 ∧
+    accepts source source.tail 3 3 5 0 = false ∧ accepts source source.tail 3 4 = false ∧
     accepts source [[1,2,3,4,5,6,7,9], [], [9]] 3 3 = false := by native_decide
 
 /-- Lower the complete four-table queue fixture using Clean's production AIR and scheduler. -/
 def rustExport : Except String String :=
-  Backends.Plonky3.Print.ensembleToRust (ComponentExport.fixture (ensemble source source.tail)) 128
+  Backends.Plonky3.Print.ensembleToRust (ComponentExport.fixture (ensemble source source.tail 0)) 128
 
 end SP1CleanTest.Core.HintSnapshotGeneration

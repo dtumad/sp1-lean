@@ -218,6 +218,8 @@ import SP1Clean.Semantics.Resources.BoundaryGrowth
 import SP1Clean.Semantics.Resources.ExecutionResources
 import SP1Clean.Semantics.Resources.HistoricalHintWords
 import SP1Clean.Semantics.Resources.HintAllocations
+import SP1Clean.Semantics.Resources.HintQueuePeaks
+import SP1Clean.Semantics.Resources.HintQueueOccupancy
 import SP1Clean.Semantics.Resources.HintReadDemand
 import SP1Clean.Semantics.Resources.HostReceiptResources
 import SP1Clean.Semantics.Execution.ExecutionSnapshot
@@ -230,7 +232,9 @@ import SP1Clean.FormalModel.Contracts.HintQueueSnapshot
 import SP1Clean.FormalModel.Contracts.WriteStreamPositions
 import SP1Clean.Native.Operations.HintQueueSnapshot
 import SP1Clean.Native.Operations.HintQueueSeal
+import SP1Clean.Native.Operations.HintAllocationSeal
 import SP1Clean.Proofs.Operations.HintQueueSnapshot
+import SP1Clean.Proofs.Operations.HintAllocationSeal
 import SP1Clean.Proofs.Operations.HintRecordPublications
 import SP1Clean.Proofs.Operations.HintSnapshotPositions
 import SP1Clean.Semantics.Host.HintQueueWordRecords

@@ -82,11 +82,16 @@ private theorem assemble_funding (old : EnsembleWitness (withCumulativeResources
 
 /-- Every release execution in the physical preset constructs a witness at its canonical
 header on the two-resource verifier. All 123 tables satisfy their constraints and
-every named channel, including both keyed resource ledgers, balances and fits. -/
-theorem compiled_witness {events : List ExecutionEvent}
+every named channel, including both keyed resource ledgers, balances and fits. The
+outgoing allocation seal retains its genuine state through both funding operations. -/
+theorem compiled_sealed_witness {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
-    ∃ w : EnsembleWitness (assembly ctx), CompilerFunding ctx w := by
+    let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    ∃ w : EnsembleWitness (assembly ctx), CompilerFunding ctx w ∧
+      ((w.tables.map Table.table)[109]?) = some (HostHintSnapshot.Seal.tableFor ctx.target.host.io.hints
+        (WriteObservationAssembly.outgoingState (ctx := ctx) run) (.empty F)).table := by
+  intro run
   let data := ProverData.empty F
   let hint := ProverHint.empty F
   obtain ⟨mixed,route,packets,_,original,b,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset data hint
@@ -103,14 +108,29 @@ theorem compiled_witness {events : List ExecutionEvent}
     ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)
   have valid : prior.Constraints := CumulativeInstallation.project_constraints (base ctx) (dispatchSlot ctx) old free paid.constraints
   obtain ⟨checked,charges,states⟩ := compile_checked ctx prior inputs valid
+  have sealCells : (whole.tables.map Table.table)[109]? = some (HostHintSnapshot.Seal.tableFor ctx.target.host.io.hints
+      (WriteObservationAssembly.outgoingState (ctx := ctx) run) data).table := by
+    rw [show whole.tables.map Table.table = _ from compile_arrays ctx prior inputs,List.getElem?_append_left (by
+      rw [List.length_map,← prior.same_length,withEventCounter_count]; decide)]
+    exact (fundedBase_cells ctx original typed ⟨109,by rw [withEventCounter_count]; decide⟩ (Or.inr (by change 55 ≤ 109; decide))).trans rows.outgoingSeal
   refine ⟨whole, assemble_funding ctx old whole paid
     ((compile_header ctx prior inputs).trans (CumulativeInstallation.project_header (base ctx) (dispatchSlot ctx) old))
     checked (fun ch m => (compile_prior ctx prior inputs ch m).trans
-      (CumulativeInstallation.project_ledger (base ctx) (dispatchSlot ctx) old ch m)) ?_⟩
+      (CumulativeInstallation.project_ledger (base ctx) (dispatchSlot ctx) old ch m)) ?_,sealCells⟩
   intro ch used
   rcases List.mem_cons.mp used with rfl | m
   · exact ⟨charges.fits,charges.signed⟩
   obtain rfl := List.mem_singleton.mp m
   exact ⟨states.fits,states.signed⟩
+
+/-- Every release execution in the physical preset constructs a witness at its canonical
+header on the two-resource verifier. All 123 tables satisfy their constraints and
+every named channel, including both keyed resource ledgers, balances and fits. -/
+theorem compiled_witness {events : List ExecutionEvent}
+    (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
+    ∃ w : EnsembleWitness (assembly ctx), CompilerFunding ctx w := by
+  obtain ⟨w,paid,_⟩ := compiled_sealed_witness ctx execution preset
+  exact ⟨w,paid⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads.HostResources
