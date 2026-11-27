@@ -558,6 +558,7 @@ def roots : Array Name := #[
   ``SP1Clean.Export.WriteMixedHostTables.historicalLedger_capacity,
   ``SP1Clean.Export.WriteMixedHostTables.historicalLedger_balanced,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_publicValues,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_cpu_state,
   ``SP1Clean.WriteEffects.Witness.collected_queue_ticket,
   ``SP1Clean.WriteEffects.Witness.queue_ticket_funding,
   ``SP1Clean.Export.WriteObservationAssembly.installed_queue_tickets,
