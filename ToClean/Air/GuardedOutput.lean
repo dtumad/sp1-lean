@@ -1,6 +1,7 @@
 module
 
 public import ToClean.Air.GuardedDemandTable
+public import ToClean.Air.ComponentOutput
 public import ToClean.Circuit.Guarded
 
 /-! # Decoded outputs of honestly generated guarded rows
@@ -26,6 +27,26 @@ theorem buildRow_usesLocalWitnesses (c : Component F) (input : c.Input F) (data 
       (ProvableType.onlyAccessedBelow_varFromOffset_zero c.Input env env')
   have h := Circuit.witgenWithData_usesLocalWitnesses (c.circuit.main iv) data hint (toElements input).toArray (by simpa using computed)
   simpa only [buildRow,iv,rowOperations,Vector.size_toArray] using h
+
+/-- Reading a generated output at any evaluator recovers the child circuit's prover
+postcondition, including facts about internal witness cells outside the input prefix. -/
+theorem buildRow_proverSpec (c : Component F) (input : c.Input F) (data evaluation : ProverData F) (hint : ProverHint F)
+    (assumptions : c.circuit.ProverAssumptions input data hint) :
+    c.circuit.ProverSpec input (c.rowOutput (.fromArray (c.buildRow input data hint) evaluation)) hint := by
+  let v := varFromOffset c.Input (F := F) 0
+  let env := ProverEnvironment.fromArray (c.buildRow input data hint) data hint
+  have generated := c.buildRow_usesLocalWitnesses input data hint
+  have honest := env.can_replace_usesLocalWitnessesCompleteness (c.circuit.subcircuitsConsistent v (size c.Input)) generated
+  have decoded : Eval.eval env v = input := by
+    rw [show v = varFromOffset c.Input 0 from rfl,ProvableType.eval_varFromOffset_prover]
+    exact c.rowInput_buildRow input data data hint
+  have result := (c.circuit.completeness (size c.Input) env v honest input decoded assumptions).2
+  rw [c.rowOutput_congr (env := .fromArray (c.buildRow input data hint) evaluation)
+    (env' := .fromArray (c.buildRow input data hint) data) rfl,c.rowOutput_eq]
+  simp only [CircuitType.eval_var_prover_to_verifier] at result
+  rw [← c.circuit.elaborated.output_eq] at result
+  simpa only [env, v, ProverEnvironment.fromArray, Environment.fromArray,
+    FormalCircuitBase.output, ← c.circuit.elaborated.output_eq] using result
 
 end Air.Flat.Component
 

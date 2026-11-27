@@ -127,8 +127,12 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
         simp only [Vector.getElem_mapRange, circuit_norm] <;> simp_all
   · exact h_bin
 
+/-- The selected target cells computed by this row's native witness generator. -/
+def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
+  cols.add_operation.value = jumpTargetWord input
+
 theorem completeness :
-    GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun _ _ _ => True) := by
+    GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun input cols _ => GeneratedTarget input cols) := by
   circuit_proof_start
   obtain ⟨h_imm, h_pcU, h_oap, h_bin, h_op_a_0, h_cpu, h_rac, h_jt3, h_lt3, h_align_pa, hdec,
     hprevclk⟩ := h_assumptions
@@ -217,6 +221,10 @@ theorem completeness :
       simp only [Vector.getElem_mapRange, circuit_norm] at hi
       rw [h1, one_mul, hi]
       fin_cases i <;> rfl
+  refine ⟨?_, ?_⟩
+  swap
+  · unfold GeneratedTarget
+    exact hval1
   refine ⟨⟨h_bin, h_cpu⟩, ⟨⟨fun _ => ⟨ha1U, h_imm⟩, h_bin⟩, ?_⟩, ?_, ⟨⟨fun _ => ⟨ha1U, h4U⟩, h_gate2⟩, ?_⟩, ?_,
     ⟨⟨h_bin, h_bin⟩, ⟨⟨hz 0, hz 1, hz 2, hz 3⟩, (fun _ => h_op0_bin), h_rac, hdec,
       fun hr => ⟨h_oap hr, hprevclk hr⟩⟩⟩,
@@ -345,7 +353,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.jal", main, elaborated,
     channelsWithRequirements := [stateChannel.toRaw, memoryChannel.toRaw],
     Assumptions := Assumptions, Spec := Spec,
-    ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
+    ProverAssumptions := ProverAssumptions, ProverSpec := fun input cols _ => GeneratedTarget input cols,
     soundness := soundness, completeness := completeness,
     requirementsChannelsLawful := by
       simp only [circuit_norm, seval, main, AddOperation.circuit, Readers.JTypeReader.circuit,

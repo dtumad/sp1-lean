@@ -1,6 +1,7 @@
 import SP1Clean.Export.SpatialCommitmentLedger
 import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.SpatialSyscallFunding
+import SP1Clean.Export.MixedCpuStateLedger
 import SP1Clean.Export.SpatialPublicValuesFunding
 import SP1Clean.Export.SpatialHostCallFunding
 import SP1Clean.Export.SpatialExitFunding
@@ -258,6 +259,9 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
   /-- Historical ECALL commitment reads agree with the two physical banks at their complete padded heights. -/
   publicValues : CheckedLedger ((accountReads base).interactionsWith Channels.publicValuesChannel.toRaw)
     (WriteMixedHostTables.historicalSites run mixed)
+  /-- All spatial CPU State edges pay the verifier's two public endpoints. -/
+  cpuState : let ledger := (accountReads base).interactionsWith Channels.stateChannel.toRaw
+    (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
   /-- Both WRITE buffer senders pay their retained host-effect receivers. -/
   bufferEffects : ∀ k : BufferEffect, CheckedLedger ((accountReads base).interactionsWith k.channel) (k.sites packets)
   /-- Each retained protocol keeps the complete balance and capacity of the original observer. -/
@@ -374,6 +378,10 @@ theorem compiled :
     syscall := compiled_syscall (ctx := ctx) execution preset route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles
     publicValues := compiled_publicValues (ctx := ctx) execution native route data hint packets prepared b.previous b.added
       cert.previous_roles cert.added_roles
+    cpuState := by
+      have paid := (compiled_cpu_state (ctx := ctx) execution native route data hint packets prepared preset
+        b.previous b.added cert.previous_roles cert.added_roles).1
+      exact ⟨paid.fits,paid.signed⟩
     bufferEffects := fun k => (compiled_buffer_effects (ctx := ctx) execution route data hint packets preset collect emitted
       b cert bufferOrigin front registered cap alloc _ realized _ _ prepared k).1
     retained := fun k => by

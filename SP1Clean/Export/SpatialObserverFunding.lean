@@ -25,6 +25,7 @@ noncomputable def RetainedProtocol.sites (run : AdmissibleExecution (.native SP1
       (HintHandlers.transferTable run true data).length))
   | .permission => some (WriteMixedPermissionLedger.occurrences events rows)
   | .hostExit => some (1 + (ControlHandlers.haltRows events).length)
+  | .queueTicket => some (queueTicketSites entries)
   | .slice => some (WitnessGeneration.demandHeight (WriteObservations.wordProbes (inputs entries).packets) + 512)
   | .hintSnapshot => some (2 * (HostHintSnapshot.inventory (p := SP1Prime) ctx.target.host.io.hints).height + 2)
   | .record => some ((WriteEffects.streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height +
@@ -64,7 +65,7 @@ private theorem original_receipts (registered : suffix.map Table.component = tab
     let old := withPublicChecks (build w suffix registered)
     ∀ k : RetainedProtocol, k.Funded (ctx := ctx) run.1 rows data entries (old.interactionsWith k.channel) := by
   intro w old k
-  obtain ⟨_,_,_,_,controls,banks,nodes,words,transfer,permission,_,allocation,slice,snapshot,record,effects⟩ := checked
+  obtain ⟨_,_,_,_,controls,banks,nodes,words,transfer,permission,_,allocation,tickets,slice,snapshot,record,effects⟩ := checked
   have counted (p : RetainedProtocol) {n : Nat} (scheduled : p.sites (ctx := ctx) run.1 rows data entries = some n)
       (paid : CheckedLedger (old.interactionsWith p.channel) n) :
       p.Funded (ctx := ctx) run.1 rows data entries (old.interactionsWith p.channel) :=
@@ -80,6 +81,7 @@ private theorem original_receipts (registered : suffix.map Table.component = tab
   | hintTransfer => exact counted .hintTransfer rfl transfer
   | permission => exact counted .permission rfl permission
   | hostExit => exact counted .hostExit rfl controls.terminal
+  | queueTicket => exact counted .queueTicket rfl tickets
   | slice => exact counted .slice rfl slice
   | hintSnapshot => exact counted .hintSnapshot rfl snapshot
   | record => exact counted .record rfl record

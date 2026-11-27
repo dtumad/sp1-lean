@@ -218,7 +218,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
     Assumptions := Assumptions,
     Spec := Spec,
     ProverAssumptions := ProverAssumptions,
-    ProverSpec := fun _ _ _ => True,
+    ProverSpec := fun input cols _ => GeneratedTarget input cols,
     soundness := soundness,
     completeness := completeness,
     requirementsChannelsLawful := by
