@@ -73,6 +73,8 @@ import SP1Clean.Proofs.Completeness.MixedSyscallFetches
 import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.SpatialReadCompleteness
 import SP1Clean.Export.SpatialHostResourceSoundness
+import SP1Clean.Export.SpatialAllocationCompleteness
+import SP1Clean.Export.SpatialAllocationPeaks
 import SP1Clean.Export.SpatialHostResourceCompleteness
 import SP1CleanTest.Alignment.Core.HintWriteBudget
 import SP1Clean.Export.SpatialChannelCount
@@ -576,6 +578,10 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.soundness,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.execution_write_words,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.soundness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.allocation_soundness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.allocation_compiled_witness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.remaining_peaks,
+  ``SP1Clean.Semantics.HintQueue.checkOccupancies_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.CompilerFunding,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.compiled_witness,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.channels_eq,

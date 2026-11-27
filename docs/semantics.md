@@ -227,8 +227,20 @@ All 123 tables satisfy their constraints and the same 40 registered channels bal
 and fit, including the complete charge and running-total ledgers.
 [Two-resource soundness](../SP1Clean/Export/SpatialHostResourceSoundness.lean) · [Two-resource construction](../SP1Clean/Export/SpatialHostResourceCompleteness.lean) · [Padded write cutoffs](../SP1CleanTest/Alignment/Core/HintWriteBudget.lean)
 
-Full equivalence requires funding the remaining 22 channels and enforcing the public
-bounds for allocations, live hints, live hint bytes and boundary payload.
+The allocation-bounded verifier checks the outgoing queue's historical allocation frontier
+against the incoming hint count plus the public allowance. Hint reads can pop a node
+while its allocation still counts. The compiler satisfies this comparator on the same
+funded witness. Both directions use the original seal at slot 109 and all 123 physical roles.
+[Allocation soundness](../SP1Clean/Export/SpatialAllocationSoundness.lean) · [Allocation witness](../SP1Clean/Export/SpatialAllocationCompleteness.lean)
+
+On that verifier the remaining semantic inequalities concern peak live hint count, peak
+live hint bytes and peak complete-boundary payload. Lean proves that one forward pass
+over the replay's final immutable hint store checks the first two exactly. Each new
+node extends the count and byte sum at its tail. Every allocated node in a multi-hint
+hook reply represents a suffix of the real queue produced by that call. Enforcing
+these peak checks in the verifier and funding the remaining 22 channels are open.
+[Queue occupancy](../SP1Clean/Semantics/Resources/HintQueueOccupancy.lean) · [Remaining peaks](../SP1Clean/Export/SpatialAllocationPeaks.lean)
+
 [Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean) · [Spatial witness construction](../SP1Clean/Export/SpatialReadCompleteness.lean) · [Projection to the original endpoint](../SP1Clean/Export/SpatialReadProjection.lean)
 
 For a release execution in the fixed-provider preset, the mixed compiler constructs all

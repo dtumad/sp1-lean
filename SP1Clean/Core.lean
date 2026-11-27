@@ -219,6 +219,7 @@ import SP1Clean.Semantics.Resources.ExecutionResources
 import SP1Clean.Semantics.Resources.HistoricalHintWords
 import SP1Clean.Semantics.Resources.HintAllocations
 import SP1Clean.Semantics.Resources.HintQueuePeaks
+import SP1Clean.Semantics.Resources.HintQueueOccupancy
 import SP1Clean.Semantics.Resources.HintReadDemand
 import SP1Clean.Semantics.Resources.HostReceiptResources
 import SP1Clean.Semantics.Execution.ExecutionSnapshot
