@@ -1,4 +1,5 @@
 import SP1Clean.Export.SpatialPublicChecks
+import SP1Clean.Export.SpatialStreamCheck
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialWholeByteCapacity
 
@@ -28,7 +29,7 @@ def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) 
 
 /-- Channels for which the spatial compiler supplies the full public LogUp obligation. -/
 def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
-  StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
+  streamCheck ctx :: StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
     programBus :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: HostCallChip.channel.toRaw :: Channels.syscallChannel.toRaw :: Channels.publicValuesChannel.toRaw ::
     BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
@@ -103,6 +104,8 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   change CompilerFunding ctx funded
   refine ⟨header,ByteFunding.constraints ctx w typed rows.constraints,byteCount,programCount,?_⟩
   intro ch listed
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact streamCheck_funded (ctx := ctx) run.1 funded
   rcases List.mem_cons.mp listed with rfl | listed
   · exact StatementCheck.funded ctx .commitment execution funded header
   rcases List.mem_cons.mp listed with rfl | listed
