@@ -582,6 +582,7 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.StatementCheck.ledger_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.streamCheck_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.streamCheck_funded,
+  ``SP1Clean.Semantics.HintQueue.canonical_store_fits_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.execution_path_of_statement,
   ``SP1Clean.Export.NativeShard.SpatialReads.authentic_receipts,
   ``SP1Clean.Export.NativeShard.SpatialReads.realized_write_tape_of_statement,
