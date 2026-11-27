@@ -297,10 +297,11 @@ fn outgoing_queue_binds_popped_prefix_padding_and_private_frontier() {
     private.extend_from_slice(&public);
     let witness = target_suffix::generate::<F>(&public, &private, 1).unwrap();
     assert_eq!(witness.tables[2], expected);
-    assert_eq!(
-        witness.tables[3],
-        vec![[vec![F::ONE], public.clone(), vec![F::ONE]].concat()]
-    );
+    let seal = &witness.tables[3];
+    assert_eq!(seal.len(), 1);
+    assert_eq!(seal[0].len(), 30);
+    let input = [vec![F::ONE], public.clone(), vec![F::ONE]].concat();
+    assert_eq!(&seal[0][..input.len()], input.as_slice());
     let traces = witness.into_traces().unwrap();
     let heights: Vec<_> = traces.iter().map(Matrix::height).collect();
     assert_eq!(heights, vec![4, 8, 4, 1]);
@@ -308,6 +309,20 @@ fn outgoing_queue_binds_popped_prefix_padding_and_private_frontier() {
     let mut key = EnsembleKey::new(config(), 1).unwrap();
     let proof = key.prove(&statement, traces.clone(), &public).unwrap();
     key.verify(&statement, &proof, &public).unwrap();
+
+    // Both state endpoints agree on frontier five. The source has four incoming
+    // nodes and this fixture allows zero new allocations.
+    let mut above_limit = public.clone();
+    above_limit[5] = F::from_u64(5);
+    let mut claimed = private.clone();
+    let final_state = claimed.len() - above_limit.len();
+    claimed[final_state..].copy_from_slice(&above_limit);
+    let over = target_suffix::generate::<F>(&above_limit, &claimed, 1).unwrap();
+    let over = over.into_traces().unwrap();
+    assert_backend_rejection(|| {
+        let proof = key.prove(&statement, over, &above_limit).unwrap();
+        key.verify(&statement, &proof, &above_limit).is_err()
+    });
 
     // Forge a valid-looking tail on the mandatory padding word and a frontier at the seal.
     for (table, row, column) in [(2, 1, 3), (3, 0, 5)] {
