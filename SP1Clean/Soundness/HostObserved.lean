@@ -132,10 +132,17 @@ theorem verifier_declarations_silent (env : Environment (ZMod p)) :
   rw [verifier_external _ _ (by simp [HostFinalMemory.externalChannels]),
     ite_eq_right (by simp [CommitmentDeclaration.channel, SP1Clean.OrdinaryObservation.stateChannel, Channel.toRaw])]
 
-private def producerWitness (witness : EnsembleWitness (ensemble image source target final)) :
+/-- Retain the original receipt rows and public input under the observer endpoint verifier. -/
+def producerWitness (witness : EnsembleWitness (ensemble image source target final)) :
     EnsembleWitness (producers image source target final) := witness.withEnsemble _ (by simp only [ensemble, ClosedVerifier.withInteractions])
 
-private theorem producerWitness_interactions (witness : EnsembleWitness (ensemble image source target final))
+/-- Projecting the receipt producers retains the supplied public input. -/
+theorem producerWitness_publicInput (witness : EnsembleWitness (ensemble image source target final)) :
+    (producerWitness witness).publicInput = witness.publicInput := by
+  simp only [producerWitness,EnsembleWitness.withEnsemble]
+
+/-- Removing the endpoint verifier preserves every channel other than its ordinary-state handoff. -/
+theorem producerWitness_interactions (witness : EnsembleWitness (ensemble image source target final))
     (channel : RawChannel (ZMod p)) (different : channel ≠ SP1Clean.OrdinaryObservation.stateChannel.toRaw) :
     (producerWitness witness).interactionsWith channel = witness.interactionsWith channel := by
   change _ = (ensemble image source target final).verifierOperations.interactionValuesWith channel
