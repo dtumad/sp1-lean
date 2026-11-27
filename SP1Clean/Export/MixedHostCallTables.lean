@@ -69,12 +69,12 @@ private theorem handler_cells (h : Handler) :
     let fixed := WriteMixedFixedResources.install run routed data hint packets (WriteMixedControlTables.install run routed data bank)
     exact WriteMixedHostTables.original_arrays run routed data hint header fixed packets (.bank d (some slot))
 
-private theorem receiver_values (ts sourceTables : List (Table F)) (generated : Handler → Table F)
+private theorem receiver_values (bus : RawChannel F) (ts sourceTables : List (Table F)) (generated : Handler → Table F)
     (reg : ∀ h, (generated h).component = h.component)
     (actual : ts.map Table.table = ((sourceTables.drop 63).take 21).map Table.table)
     (physical : ts.map Table.component = handlers.map Handler.component)
     (cells : ∀ h, (sourceTables.map Table.table)[h.position]? = some (generated h).table) :
-    ts.map (·.interactionsWith ch) = handlers.map (fun h => (generated h).interactionsWith ch) := by
+    ts.map (·.interactionsWith bus) = handlers.map (fun h => (generated h).interactionsWith bus) := by
   have len : handlers.length = 21 := rfl
   apply List.ext_getElem
   · simpa only [List.length_map] using congrArg List.length physical
@@ -94,6 +94,24 @@ private theorem receiver_values (ts sourceTables : List (Table F)) (generated : 
   · exact Option.some.inj (stored.trans kept)
   · rw [whereAt,reg]
 
+/-- On any channel the twenty-one physical host receivers contribute the ordered
+ledgers of the generated control and commitment tables, with their full padding. -/
+theorem receiver_ledgers (bus : RawChannel F) :
+    let w := supervisor run routed data hint finish header packets bank
+    (HostLocalHandoff.receiverTables (hostWitness w)).flatMap (·.interactionsWith bus) =
+      handlers.flatMap (fun h => (table run routed data h).interactionsWith bus) := by
+  intro w
+  let host := hostWitness w
+  have arrays := congrArg (List.take 21 ∘ List.drop 5) (host_arrays w)
+  have actual : (HostLocalHandoff.receiverTables host).map Table.table = ((w.tables.drop 63).take 21).map Table.table := by
+    have count : (HostHintReadHandoff.receiver (p := SP1Prime) :: HostCallReceivers.available).length = 21 := by decide
+    simpa only [host, count, HostLocalHandoff.receiverTables,HostLocalCore.auxiliaryTables,List.map_take,List.map_drop,
+      Function.comp_apply,List.drop_drop] using arrays
+  have equal := receiver_values bus (HostLocalHandoff.receiverTables host) w.tables (table run routed data)
+    (table_component run routed data) actual ((HostLocalHandoff.receiverTables_components host).trans components.symm)
+    (handler_cells run routed data hint finish header packets bank)
+  exact congrArg List.flatten equal
+
 /-- The supervisor's canonical ledger is the true ECALL table followed by the twenty-one
 generated receivers in physical order, with no verifier or resource occurrences. -/
 theorem ledger :
@@ -111,14 +129,7 @@ theorem ledger :
     · exact (ecall_rows w).trans (WriteMixedSourceTables.compiledSource_rows run routed data hint packets finish header _ (.host .ecall))
     · rw [HostLocalCore.hostCallTable_component]
       rfl
-  have arrays := congrArg (List.take 21 ∘ List.drop 5) (host_arrays w)
-  have actual : (HostLocalHandoff.receiverTables host).map Table.table = ((w.tables.drop 63).take 21).map Table.table := by
-    have count : (HostHintReadHandoff.receiver (p := SP1Prime) :: HostCallReceivers.available).length = 21 := by decide
-    simpa only [host, count, HostLocalHandoff.receiverTables,HostLocalCore.auxiliaryTables,List.map_take,List.map_drop,
-      Function.comp_apply,List.drop_drop] using arrays
-  have equal := receiver_values (HostLocalHandoff.receiverTables host) w.tables (table run routed data)
-    (table_component run routed data) actual ((HostLocalHandoff.receiverTables_components host).trans components.symm)
-    (handler_cells run routed data hint finish header packets bank)
-  exact core.symm.trans (before.trans (congrArg₂ List.append cpu (congrArg List.flatten equal)))
+  have receivers := receiver_ledgers run routed data hint finish header packets bank ch
+  exact core.symm.trans (before.trans (congrArg₂ List.append cpu receivers))
 
 end SP1Clean.Export.MixedHostCallTables
