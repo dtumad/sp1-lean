@@ -553,6 +553,7 @@ import SP1Clean.Proofs.Completeness.ReleaseInstructionRows
 import SP1Clean.Proofs.Completeness.InstalledInstructionTables
 import SP1Clean.Proofs.Completeness.GeneratedInstructionView
 import SP1Clean.Proofs.Completeness.GeneratedInstructionState
+import SP1Clean.Proofs.Completeness.GeneratedControlState
 import SP1Clean.Proofs.Completeness.InstalledProgramFetches
 import SP1Clean.Proofs.Completeness.MixedInstructionTables
 import SP1Clean.Proofs.Completeness.OrdinaryBucketCapacity
