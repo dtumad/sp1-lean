@@ -20,8 +20,8 @@ projection:
 
 The emitted roles are in SP1 record-time order: `RAM`, C, B, A, with absent immediate roles omitted.
 No clock, timestamp, opcode copy, chip row, event record, or execution relation is introduced here.
-Facts connecting the target values to an official Sail step belong to the later compiler proof; the
-transparent `InstructionPlanReady` predicate exposes exactly when this pure extractor succeeds.
+The compiler proves that `instructionAccessPlan?` returns a plan at each ordinary step of an
+admissible execution.
 -/
 
 @[expose] public section
@@ -225,10 +225,6 @@ read-backs rather than architectural writes. -/
 @[no_expose] def instructionAccessPlan? (decoded : instruction) (source target : SailState) :
     Option InstructionAccessPlan :=
   (certifiedInstructionPlan? decoded source target).map CertifiedInstructionPlan.plan
-
-/-- The narrow, transparent representability boundary for the semantic access projection. -/
-def InstructionPlanReady (decoded : instruction) (source target : SailState) : Prop :=
-  ∃ plan, instructionAccessPlan? decoded source target = some plan
 
 /-- The role-only projection of the canonical instruction plan. This carries no values, clocks,
 or alternative execution semantics; the event compiler uses it to check adapter shape agreement. -/
@@ -575,12 +571,5 @@ theorem instructionAccessPlan_runs {source target : SailState} {plan : Instructi
       | apply runs_after (destination_step source target _ (by assumption) (by assumption))
       | apply runs_after (ram_step source target (by assumption) (by assumption))
     rfl
-
-/-- Constructor form of readiness, useful when the compiler retains the extracted plan. -/
-theorem InstructionPlanReady.of_generated {decoded : instruction} {source target : SailState}
-    {plan : InstructionAccessPlan}
-    (generated : instructionAccessPlan? decoded source target = some plan) :
-    InstructionPlanReady decoded source target :=
-  ⟨plan, generated⟩
 
 end SP1Clean.Semantics

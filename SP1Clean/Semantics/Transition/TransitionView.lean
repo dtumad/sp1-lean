@@ -120,16 +120,4 @@ theorem projectSP1Transition?_accesses
       view.accessPlan? :=
   (projectSP1Transition?_components projected).2.2.2.2.2.2
 
-/-- On an actual shared projection, access readiness is exactly the existing semantic
-`InstructionPlanReady`; there is no second view-specific or completeness-only readiness
-predicate. -/
-theorem projectSP1Transition?_accessPlan_isSome_iff_instructionPlanReady
-    {program : GuestProgram} {located : Machine.LocatedTransition} {view : SP1TransitionView}
-    (projected : projectSP1Transition? program located = some view) :
-    view.accessPlan?.isSome ↔
-      InstructionPlanReady view.decoded located.source located.transition.target := by
-  unfold InstructionPlanReady
-  rw [projectSP1Transition?_accesses projected]
-  exact Option.isSome_iff_exists
-
 end SP1Clean.Semantics
