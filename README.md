@@ -14,9 +14,9 @@ infrastructure needed to assemble those chips.
 **Soundness.** Raw acceptance of the 100-table assembly yields a trace between the supplied
 Sail, host and clock endpoints for all 25 ordinary instruction families and seven host calls.
 At the fixed-provider preset, an accepted shard of any duration yields a release execution
-within the wider native limits. With native limits on both sides, the general criterion
-bounds the peak boundary payload on that same trace.
-[Installed theorem](SP1Clean/Export/InstalledAssembly.lean) · [Short shards](SP1Clean/Export/ShortShard.lean) · [Arbitrary-duration bounds](SP1Clean/Export/InstalledBoundaryGrowth.lean)
+within the wider native limits. With native limits on both sides, the recovered tape satisfies
+the release execution statement exactly when its peak boundary payload fits the public limit.
+[Installed theorem](SP1Clean/Export/InstalledAssembly.lean) · [Short shards](SP1Clean/Export/ShortShard.lean) · [Arbitrary-duration bounds](SP1Clean/Export/InstalledBoundaryGrowth.lean) · [Peak payload criterion](SP1Clean/Export/InstalledExecutionResources.lean)
 
 **Constructive completeness.** Given a release-encodable local execution, its commitment
 statement and limits within the fixed-provider preset, `NativeShard.compiled_rows` constructs
@@ -29,7 +29,8 @@ active occurrence. The execution can use all eight modeled host calls.
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot
-and physical Memory history. The authenticated bytes determine stdout, stderr and public output.
+and physical Memory history. The authenticated bytes determine what the shard appends to stdout,
+stderr and public output.
 Direct hints and supplied hook replies bind to a unique persistent store, including nodes
 later popped. The stock SP1 public-output check compares the committed public-values digest.
 [WRITE transcript](SP1Clean/Export/WriteRealizedTranscript.lean) · [Unique hint store](SP1Clean/Export/WriteAllocationStoreUnique.lean) · [Stock public-output check](SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
