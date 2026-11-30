@@ -225,9 +225,12 @@ these shared channels. Whole-assembly capacity still requires their combined phy
 
 `fixedProviderPreset` retains the native event and tick ceilings and sets the boundary payload
 ceiling to `2^29 + 124` bytes and cumulative write ceiling to `2^24` bytes. On any admissible
-mixed path within that preset, the full verifier, all ten fixed providers and all three
-demand-padded HINT_READ tables fit together. The verifier emits one pull per changed native
+mixed path within that preset, the channel budget covers the verifier, ten fixed providers
+and all three HINT_READ tables at their demand-padded heights. The word-table constructor
+builds the continuing and final word rows. Padding the call handler requires its own witness.
+The verifier emits one pull per changed native
 location, whose count is bounded by 32 register locations plus the two actual RAM supports.
+[HINT_READ word-table witnesses](../SP1Clean/Proofs/Completeness/HintReadTables.lean)
 Each ordinary event enters one of 25 chronological instruction buckets. Their independently
 padded heights sum to at most twice the ordinary count. The observation consumer has one
 active row per ordinary event, and the authenticated endpoints select one row across its three
@@ -281,10 +284,8 @@ and every padded word row fit their encodings and bind that hint in the final st
 Authentication of the new node and word rows
 belongs to the mixed host assembly. [Persistent hint inventory](../SP1Clean/Proofs/Completeness/HintInventory.lean)
 
-| Compatibility surface | Replacement / removal condition |
-|---|---|
-| `InstructionPlanReady`, `NativeCompilerReady` | Local success predicates of the retained builders; no occurrence in the new domain. Derive them from admissibility in the mixed compiler (C9) and remove them. |
-| Explicit numeric range checks in older chip/Sail lemmas | Retain encoding-specific statements, derive their range facts from `NativeLayout`; factor more generally only with a migrated consumer. |
+Older chip and Sail lemmas state the numeric ranges required by their encodings. When
+migrating a caller, derive its range bounds from `NativeLayout`.
 
 `ExecutionMemory` proves presence and outside-domain framing along the existing Sail/host path,
 including padded host writes, independently of AIR grounding. `ShardAccess` derives canonical
