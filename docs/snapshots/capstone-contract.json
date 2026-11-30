@@ -1716,7 +1716,7 @@
       "typeFingerprint": "688843432"
     },
     {
-      "bodyFingerprint": "3119599205",
+      "bodyFingerprint": "1799633558",
       "local": true,
       "module": "ToClean.Air.WeightedCounter",
       "name": "Air.Flat.WeightedCounter.component",
@@ -1727,7 +1727,7 @@
       "local": true,
       "module": "ToClean.Air.WeightedCounter",
       "name": "Air.Flat.WeightedCounter.component._proof_1",
-      "typeFingerprint": "2222222732"
+      "typeFingerprint": "1486094605"
     },
     {
       "bodyFingerprint": "341720478",
@@ -1737,11 +1737,11 @@
       "typeFingerprint": "3237343404"
     },
     {
-      "bodyFingerprint": "348981304",
+      "bodyFingerprint": "451559842",
       "local": true,
       "module": "ToClean.Air.WeightedCounter",
       "name": "Air.Flat.WeightedCounter.generation",
-      "typeFingerprint": "3857393567"
+      "typeFingerprint": "798313842"
     },
     {
       "bodyFingerprint": "2195132478",
