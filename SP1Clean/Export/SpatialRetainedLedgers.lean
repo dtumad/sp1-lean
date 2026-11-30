@@ -1,0 +1,102 @@
+import SP1Clean.Export.SpatialCumulativeResources
+import SP1Clean.Export.CumulativeCompilation
+
+/-! # Preserving original protocol occurrences across spatial witness construction
+
+Rebuilding the Memory boundaries and snapshot clients, replacing the five WRITE tables,
+and appending the two spatial tables leave all other registered protocols unchanged.
+The event and cumulative counters then retain the full earlier ledger.
+-/
+
+namespace SP1Clean.Export.NativeShard.SpatialReads
+open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard
+open WriteProbe WriteProbe.SparseBoundary SnapshotMemoryEnsemble OrderedMemoryGapProviders
+private abbrev F := ZMod SP1Prime
+variable {ctx : InstalledAssembly.Context} {ch : RawChannel F}
+
+/-- The precise component scopes on which a spatial replacement can introduce or remove
+an occurrence from a prior channel. These conditions refer only to the circuit registry. -/
+structure RetainedLedger (ctx : InstalledAssembly.Context) (ch : RawChannel F) : Prop where
+  /-- The original register, RAM and terminal providers. -/
+  original : ∀ id, ch ∉ (viewFor (p := SP1Prime) ctx.source.sail.memorySnapshot id).component.circuit.channels
+  /-- The published register and RAM finalizers and their terminal. -/
+  finals : ∀ c ∈ OrderedGaps.finalComponents, ch ∉ c.circuit.channels
+  /-- The extra rank-pair message added to the three original source providers. -/
+  gap : ch ≠ (OrderedMemoryGap.channel (p := SP1Prime)).toRaw
+  /-- The endpoint membership sources, checkers and target membership tables. -/
+  clients : ∀ (role : SnapshotClients.Role) (ram : Bool),
+    ch ∉ (WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram)).circuit.channels
+  /-- The five replaced tables at the original WRITE read window. -/
+  packet : ∀ c ∈ packetComponents, ch ∉ c.circuit.channels
+  /-- The appended quiet opening and fixed-word membership source. -/
+  added : ∀ c ∈ extra ctx, ch ∉ c.circuit.channels
+
+private theorem empty_of_components {cs : List (Component F)} {ts : List (Table F)}
+    (roles : ts.map Table.component = cs) (outside : ∀ c ∈ cs, ch ∉ c.circuit.channels) :
+    ts.flatMap (·.interactionsWith ch) = [] :=
+  List.flatMap_eq_nil_iff.mpr fun t mem => t.interactionsWith_nil_of_channel_not_mem
+    (outside _ (roles ▸ List.mem_map_of_mem mem))
+
+attribute [local irreducible] NativeShard.assembly
+
+private theorem RetainedLedger.boundary (scope : RetainedLedger ctx ch)
+    (w : EnsembleWitness (NativeShard.assembly ctx)) (ts : List (Terminal F)) (data : ProverData F) (fits)
+    (opens : List (QuietOpening.Inputs F)) :
+    (OrderedGaps.install ctx w ts data fits opens).interactionsWith ch = w.interactionsWith ch := by
+  let s := ctx.source.sail.memorySnapshot
+  let next := OrderedGaps.install ctx w ts data fits opens
+  have head := empty_of_components (ts := w.tables.take 6)
+    (show _ = _ by rw [List.map_take,w.tables_map_component,OrderedGaps.boundary_prefix]) (ch := ch) (by
+      intro c mem
+      rcases List.mem_append.mp mem with original | terminal
+      · obtain ⟨id,_,rfl⟩ := List.mem_map.mp original
+        exact scope.original id
+      · exact scope.finals c terminal)
+  have gapRoles : (gapTables s ts data fits opens).map Table.component =
+      OrderedGaps.sourceIds.map (OrderedMemoryGapProviders.component (p := SP1Prime) s) := rfl
+  have gaps := empty_of_components gapRoles (ch := ch) (by
+    intro c used seen
+    obtain ⟨id,_,rfl⟩ := List.mem_map.mp used
+    exact (OrderedGaps.provider_channels s id seen).elim (scope.original id) scope.gap)
+  have finals := empty_of_components (OrderedGaps.finalTables_components ts data fits) scope.finals
+  have later := congrArg (List.flatMap (fun t : Table F => t.interactionsWith ch)) (List.take_append_drop 6 w.tables)
+  rw [List.flatMap_append,head,List.nil_append] at later
+  have verifier : next.verifierInteractionsWith ch = w.verifierInteractionsWith ch := by
+    change (NativeShard.assembly ctx).verifierOperations.interactionValuesWith ch next.data.publicEnvironment =
+      (NativeShard.assembly ctx).verifierOperations.interactionValuesWith ch w.data.publicEnvironment
+    apply Operations.interactionValuesWith_congr
+    rfl
+  change next.verifierInteractionsWith ch ++ next.tables.flatMap _ = w.verifierInteractionsWith ch ++ _
+  rw [verifier]
+  simp only [next,OrderedGaps.install,EnsembleWitness.ofTables_tables,withDerivedData_interactionsWith,List.flatMap_append]
+  change _ ++ ((gapTables s ts data fits opens).flatMap _ ++ _) = _
+  rw [gaps,finals,List.nil_append,List.nil_append,later]
+  rfl
+
+/-- The spatial replacement and both counter installations retain every original occurrence,
+in order and with its original multiplicity, on any registered channel with these fixed scopes. -/
+theorem RetainedLedger.compiled (scope : RetainedLedger ctx ch) (registered : ch ∈ (NativeShard.assembly ctx).channels)
+    {events : List ExecutionEvent} (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
+    {mixed : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
+    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (w : EnsembleWitness (NativeShard.assembly ctx)) (block added : List (Table F))
+    (roles : block.map Table.component = packetComponents) (extraRows : added.map Table.component = extra ctx) :
+    let ordered := OrderedGaps.withSnapshots ctx run routed data hint packets w
+    let spatial := install ctx ordered block added roles extraRows
+    let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
+    let full := CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes
+    full.interactionsWith ch = w.interactionsWith ch := by
+  intro ordered spatial event full
+  have registry : ch ∈ (assembly ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ registered)
+  have counted := CumulativeInstallation.compile_prior (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes ch (List.mem_cons_of_mem _ registry)
+  have retired := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events ch registry
+  have before := empty_of_components (original_packet_window ctx ordered) scope.packet
+  have after := empty_of_components roles scope.packet
+  have same := retain_ledger ctx ordered block added roles extraRows ch (before.trans after.symm)
+  rw [empty_of_components extraRows scope.added,List.append_nil] at same
+  refine (counted.trans (retired.trans same)).trans ?_
+  unfold ordered OrderedGaps.withSnapshots
+  exact (scope.boundary ..).trans (SnapshotClients.install_other_ledger ctx run routed data hint _ w ch scope.clients)
+
+end SP1Clean.Export.NativeShard.SpatialReads

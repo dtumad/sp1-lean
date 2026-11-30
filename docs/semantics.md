@@ -158,11 +158,35 @@ The spatial compiler constructs a 123-table witness from the release execution a
 fixed-provider preset. Every row satisfies its constraints at the final committed data.
 The physical dispatcher charges the execution's exact WRITE read-byte total. Its charge
 and state ledgers balance and fit the field, including the padded dispatcher rows and
-the terminal. The same witness funds the seven read protocols and the public event count.
+the terminal. The same witness funds the seven read protocols and the public event count. The six Byte
+providers and seventeen Range providers are regenerated from the verifier and all 100
+nonprovider tables on this witness. The complete Byte ledger balances at each message and has at most
+1,500,951,746 occurrences, below the field characteristic of 2,130,706,433.
+The count includes disabled occurrences in the verifier, clients and provider bank.
+The Program ledger on the same funded witness has at most 541,065,217 occurrences.
+Every active ordinary or ECALL pull agrees with the complete instruction payload in
+the verifier-fixed ROM. Repeated PCs retain their multiplicities. The physical count
+includes instruction padding and the optional checkpoint HALT pull of weight zero.
+The sixteen public and deferred COMMIT lanes fund the immutable declaration ledger.
+The public Exit ledger includes the header pull and every padded ECALL and checkpoint site.
+All fourteen named channels satisfy signed balance and field fit together. The full
+assembly registers 62 channels.
+[Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
+
+Every active quiet opening on an accepting spatial witness agrees with the verifier-fixed
+source memory at every aligned address it covers. Its gap pull places each such address
+strictly between its two advertised ranks. Both ranks match those of an active ordered
+Memory boundary row on the same witness. [Opening authentication](../SP1Clean/Export/SpatialQuietOpeningSoundness.lean)
+
+An accepting spatial witness projects back to the original 118 endpoint tables. Erasing the
+last gap-count cell on each incoming register, RAM and terminal row preserves the original
+constraints, public header and field occurrence bounds. The WRITE version ledger balances
+when the projected endpoint is combined with the opening at slot 118. Every other original
+channel retains its full signed ledger in order.
 Full equivalence still requires funding and capacity for the remaining channels, spatial
 soundness for all eight calls, and verifier bounds for padded writes, allocations, live
 hints, live hint bytes and boundary payload.
-[Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean) · [Spatial witness construction](../SP1Clean/Export/SpatialReadCompleteness.lean)
+[Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean) · [Spatial witness construction](../SP1Clean/Export/SpatialReadCompleteness.lean) · [Projection to the original endpoint](../SP1Clean/Export/SpatialReadProjection.lean)
 
 For a release execution in the fixed-provider preset, the mixed compiler constructs all
 119 constrained tables at the canonical header. Its full Byte and event-counter ledgers
@@ -188,9 +212,13 @@ Together these eight tables use at most 496,500,736 sites. The 25 ordinary table
 at their installed positions have the same signed fetch ledgers as the instruction compiler.
 The untouched-memory opening checks its four interval bounds and its successor rank locally.
 It consumes zero shared Byte sites at any height. The combined 35-table Byte cost on this
-witness is at most 1,024,983,040 sites. The whole-ledger bound also needs the remaining
-consumers, the providers and the verifier.
-[Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean) · [Joint physical reservation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Installed CPU ledgers](../SP1Clean/Export/SpatialInstructionCapacity.lean)
+witness is at most 1,024,983,040 sites. Regenerating the Byte providers preserves this
+reservation. The remaining original clients use at most 71,938,999 sites. This includes
+both register boundaries, the order terminals, HALT, clock refresh and ordinary observations.
+The sixteen commitment lanes share the clock cost of genuine commitment calls and each
+lane pays for its own padding. The last 25 tables and the public verifier together use
+at most 403,570,700 sites. Adding the 459,007-site provider window bounds the full ledger.
+[Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean) · [Joint physical reservation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Installed CPU ledgers](../SP1Clean/Export/SpatialInstructionCapacity.lean) · [Physical reader provenance](../SP1Clean/Export/SpatialByteReaders.lean) · [Provider funding](../SP1Clean/Export/SpatialByteFunding.lean) · [Whole-channel capacity](../SP1Clean/Export/SpatialWholeByteCapacity.lean)
 
 ## Separate long-term claims
 

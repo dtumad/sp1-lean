@@ -38,7 +38,8 @@ private theorem roleAtposition (role : Role) (ram : Bool) :
     roleAt (WriteMixedFixedResources.position (role.resource ram)) = some (role,ram) := by
   cases role <;> cases ram <;> decide
 
-private theorem positionOfRole {i : ℕ} {role : Role} {ram : Bool} (found : roleAt i = some (role,ram)) :
+/-- A successful snapshot role selection identifies its original supervisor slot. -/
+theorem positionOfRole {i : ℕ} {role : Role} {ram : Bool} (found : roleAt i = some (role,ram)) :
     WriteMixedFixedResources.position (role.resource ram) = i := by
   unfold roleAt at found
   cases h : WriteMixedFixedResources.indexAt i with
@@ -140,6 +141,41 @@ noncomputable def install (w : EnsembleWitness (NativeShard.assembly ctx)) : Ens
 
 theorem install_publicInput (w : EnsembleWitness (NativeShard.assembly ctx)) :
     (install ctx run routed data hint keys w).publicInput = w.publicInput := by simp only [install,EnsembleWitness.ofTables_publicInput]
+
+/-- Regenerating the six snapshot clients preserves every ordered occurrence on channels
+outside those six components. The other tables keep their original physical rows. -/
+theorem install_other_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel F)
+    (other : ∀ (role : Role) (ram : Bool), ch ∉ (WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram)).circuit.channels) :
+    (install ctx run routed data hint keys w).interactionsWith ch = w.interactionsWith ch := by
+  let updated := w.tables.mapIdx (select ctx run routed data hint keys)
+  have same : updated.map (·.interactionsWith ch) = w.tables.map (·.interactionsWith ch) := by
+    apply List.ext_getElem?
+    intro i
+    simp only [updated,List.getElem?_map,List.getElem?_mapIdx]
+    cases atRow : w.tables[i]? with
+    | none => rfl
+    | some t =>
+      simp only [Option.map_some]
+      cases atRole : roleAt i with
+      | none => simp only [select,atRole,Option.elim_none]
+      | some pair =>
+        obtain ⟨role,ram⟩ := pair
+        have reg := registered ctx role ram
+        dsimp only at reg
+        rw [positionOfRole atRole,← w.tables_map_component,List.getElem?_map,atRow,Option.map_some] at reg
+        simp only [select,atRole,Option.elim_some]
+        have old := t.interactionsWith_nil_of_channel_not_mem ((Option.some.inj reg).symm ▸ other role ram)
+        have next := (table ctx run routed data hint keys role ram).interactionsWith_nil_of_channel_not_mem
+          ((table_component ctx run routed data hint keys role ram).symm ▸ other role ram)
+        rw [old,next]
+  let new := install ctx run routed data hint keys w
+  have verifier : new.verifierInteractionsWith ch = w.verifierInteractionsWith ch := by
+    apply Operations.interactionValuesWith_congr
+    rfl
+  change new.verifierInteractionsWith ch ++ new.tables.flatMap _ = w.verifierInteractionsWith ch ++ _
+  rw [verifier]
+  simp only [new,install,EnsembleWitness.ofTables_tables,withDerivedData_interactionsWith]
+  exact congrArg (List.append _) (congrArg List.flatten same)
 
 /-- All six regenerated clients and the retained prefix and suffix satisfy their assertions at final data. -/
 theorem install_constraints (w : EnsembleWitness (NativeShard.assembly ctx))

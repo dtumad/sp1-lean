@@ -14,6 +14,7 @@ public import ToClean.Circuit.Guarded
 public import ToClean.Air.RowProjection
 public import ToClean.Air.EnsembleProjection
 import ToClean.Air.EnsembleRelabel
+public import ToClean.Air.TableLedgerSlices
 import ToClean.Air.AppendedTables
 import ToClean.Air.AppendedAuthentication
 import ToClean.Air.AppendedBuild

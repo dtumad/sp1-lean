@@ -44,10 +44,14 @@ private theorem original_at (run : ReleaseAdmissibleExecution (.native SP1Prime)
   let controls := WriteMixedControlTables.install run routed data bank
   exact WriteMixedFixedResources.original_arrays run routed data hint packets ctx.header controls .program
 
-/-- The populated ROM column of the final public witness counts its real mixed event tape. -/
-theorem fundedWitness_event_weight :
-    (ProgramCounterInstallation.weights _ _ (programSlot ctx)
-      (fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared)).sum = (events.length : F) := by
+/-- The complete fixed ROM arrays and the legacy checkpoint HALT arrays have their generated
+physical contents after the original supervisor, observer and declaration installations. -/
+theorem fundedWitness_program_arrays :
+    let w := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
+    let rom := MixedProgramFetches.table (execution.1.1.mono bounds) routed data
+    (w.tables.map Table.table)[6]? = some rom.table ∧
+      (w.tables.map Table.table)[57]? = some (MixedHaltPadding.table ctx.source ctx.target data).table := by
+  intro w rom
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
     ⟨execution.1.1.mono bounds,execution.1.2⟩
   let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
@@ -55,19 +59,28 @@ theorem fundedWitness_event_weight :
   have limbs := ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1
   let typed := WriteGeneratedByteClients.reads run routed last data hint ctx.header packets limbs suffix prepared.byteReads
   let original := supervisorFromReads run routed last data hint ctx.header packets input typed
-  let full := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
-  let rom := MixedProgramFetches.table run.1 routed data
   have source : (original.tables.map Table.table)[6]? = some rom.table :=
     original_at routed data hint packets run last input typed
-  have atSlot : (full.tables.map Table.table)[6]? = some rom.table :=
-    assembled_original_cells execution data original suffix prepared.registered source
+  let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target last data input (fun i m => (typed i m).2)
+  have legacy : (original.tables.map Table.table)[57]? = some (MixedHaltPadding.table ctx.source ctx.target data).table :=
+    WriteMixedControlTables.original_arrays run routed data hint packets ctx.header bank .haltPadding
+  exact ⟨assembled_original_cells execution data original suffix prepared.registered source,
+    assembled_original_cells execution data original suffix prepared.registered legacy⟩
+
+/-- The populated ROM column of the final public witness counts its real mixed event tape. -/
+theorem fundedWitness_event_weight :
+    (ProgramCounterInstallation.weights _ _ (programSlot ctx)
+      (fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared)).sum = (events.length : F) := by
+  let full := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
+  let rom := MixedProgramFetches.table (execution.1.1.mono bounds) routed data
+  have atSlot := (fundedWitness_program_arrays (ctx := ctx) execution bounds routed data hint packets prepared).1
   have cells := cells_of_at (programSlot ctx) full atSlot
   have ledger := Table.interactionsWith_eq_of_rows ((programSlot ctx).table full) rom programChannel.toRaw cells (by
     rw [(programSlot ctx).table_component full]; rfl)
   rw [ProgramCounterInstallation.weights_eq]
   change (((programSlot ctx).table full).interactionsWith programChannel.toRaw |>.map Interaction.signedMult).sum = _
   rw [ledger]
-  exact MixedProgramFetches.event_weight run.1 routed data
+  exact MixedProgramFetches.event_weight (execution.1.1.mono bounds) routed data
 
 /-- The public limit follows from the actual execution, even when it exceeds the field. -/
 theorem fundedWitness_events :

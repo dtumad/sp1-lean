@@ -18,7 +18,8 @@ theorem names_distinct : (names base).charges ≠ (names base).totals :=
   (Names.fresh_names _).2.2.symm
 
 omit [Fact (2^17 < p)] in
-private theorem old_distinct (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
+/-- Neither accounting channel aliases a channel already installed on the input verifier. -/
+theorem old_distinct (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
     ch ≠ (chargeChannel (names base)).toRaw ∧ ch ≠ (stateChannel (names base)).toRaw := by
   obtain ⟨freshCharge,freshState,_⟩ := Names.fresh_names (base.channels.map (·.name) ++ base.tables.map (·.circuit.name))
   have present := List.mem_append_left (base.tables.map (·.circuit.name)) (List.mem_map_of_mem (f := RawChannel.name) old)
@@ -56,6 +57,12 @@ variable {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size}
 theorem project_header (w : EnsembleWitness (assembly base slot limits fits)) :
     (project base slot w).publicInput = w.publicInput :=
   ((retained base slot).publicInput _).trans ((appended base slot limits fits).publicInput w)
+
+/-- Every earlier position retains its complete committed row arrays, including padding. -/
+theorem project_rows (w : EnsembleWitness (assembly base slot limits fits)) (i : Fin base.tables.length) :
+    ((project base slot w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
+      (w.tables[i.val]'(by rw [← w.same_length]; apply Nat.lt_of_lt_of_le _ (appended base slot limits fits).prefix_length; rw [← (retained base slot).length]; exact i.isLt)).table := by
+  exact ((retained base slot).rows _ i).trans ((appended base slot limits fits).rows w ⟨i.val,(retained base slot).length ▸ i.isLt⟩)
 
 theorem suffix_silent (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
     ∀ c ∈ extra base limits fits, ch ∉ c.circuit.channels := by
