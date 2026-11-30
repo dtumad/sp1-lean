@@ -98,8 +98,10 @@ When this total fits the prime field, raw receipt balance and the supplier’s p
 trace each positive version to a specific original source. All original guest Memory multiplicities and padding are preserved. At canonical
 ordinary-block data, mixed execution constructs each protected ordinary table with one to
 three predecessor occurrences on every physical row. ECALL contributes three and each
-HINT_READ word contributes one. The observer installs each publisher at its original physical position. Projecting an accepted native
-witness back to the supervisor still requires recovering its State and Memory histories alongside the eighth host receiver.
+HINT_READ word contributes one. The observer installs each publisher at its original physical position.
+For an accepted native witness, the realized Memory replay covers the original CPU, HINT_READ
+and refresh occurrences and serves the register and RAM queries of every WRITE.
+[Realized Memory replay](../SP1Clean/Export/WriteRealizedReplay.lean)
 [Source inventory](../SP1Clean/Soundness/WriteAccessInventory.lean) · [Mixed ordinary construction](../SP1Clean/Proofs/Completeness/WriteOrdinaryTables.lean) · [Mixed refresh construction](../SP1Clean/Export/WriteRefreshTables.lean)
 
 ## Read-only probe demand
@@ -193,6 +195,10 @@ channels and the external block channel balance and satisfy Clean’s field-coun
 The table heights bound the full block ledger by 939,524,096 occurrences, including
 inactive rows and repeated lookups. [Preset bound](../SP1Clean/Export/WriteBlockPreset.lean) · [Physical installation](../SP1Clean/Export/WriteFundedInstallation.lean)
 
-The full host soundness statement must still identify each raw WRITE with its ordered
-guest bytes, stream position and descriptor effect. The stock verifier exposes the public
-values digest. [Stock public statement](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
+For an accepted native witness, the chronological WRITE rows recover the bytes appended
+to stdout, stderr and public output during this shard from the same realized Memory replay.
+A direct hint binds its bytes to
+the new node in the persistent store, and a hook binds its request to the supplied reply.
+Full mixed-execution soundness still requires a Sail and host transition for every CPU step
+between the supplied endpoints. The stock verifier exposes the public-values digest.
+[Realized WRITE transcript](../SP1Clean/Export/WriteRealizedTranscript.lean) · [Stock public statement](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
