@@ -249,8 +249,12 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
 -- No ceiling (measures 24,475 budget units). Same mechanism and fix as `soundness` above: 2.98M of the
 -- old 2.99M budget units were the un-hoisted `provable_struct_simp`. Here the scoped struct-eval pass inside
 -- `jalr_proof_start` is a no-op (completeness has no `h_holds`); only the hoist matters.
+/-- The selected target cells computed by this row's native witness generator. -/
+def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
+  cols.add_operation.value = jumpTargetWord input ∧ (input.is_real = 1 → cols.lsb = lsbBit input)
+
 theorem completeness :
-    GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun _ _ _ => True) := by
+    GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun input cols _ => GeneratedTarget input cols) := by
   jalr_proof_start
   obtain ⟨h_imm, h_rs1U, h_pcU, h_oap, h_bin, h_op_a_0, h_cpu, h_rac_a, h_rac_b, h_jt3, h_lt3,
     h_align_pa, hdec, hprevclk⟩ := h_assumptions
@@ -381,6 +385,11 @@ theorem completeness :
       simp only [Vector.getElem_mapRange, circuit_norm] at hi
       rw [h1, one_mul, hi]
       fin_cases i <;> rfl
+  refine ⟨?_, ?_⟩
+  swap
+  · unfold GeneratedTarget
+    refine ⟨hval1,fun live => ?_⟩
+    exact (hlsb_val live).trans (congrArg (fun x : ZMod p => ((x.val % 2 : ℕ) : ZMod p)) hav0)
   refine ⟨?_, ⟨h_bin, h_cpu⟩, ⟨⟨fun _ => ⟨hrs1U, h_imm⟩, h_bin⟩, ?_⟩, ?_, ⟨⟨fun _ => ⟨h_pcU, h4U⟩, h_gate2⟩, ?_⟩,
     ?_, ⟨⟨h_bin, h_bin, h_clk⟩,
       ⟨⟨hz 0, hz 1, hz 2, hz 3⟩, (fun _ => h_op0_bin), h_rac_a, h_rac_b, hdec,
@@ -537,7 +546,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.jalr", main, elaborated,
     channelsWithRequirements := [stateChannel.toRaw, memoryChannel.toRaw],
     Assumptions := Assumptions, Spec := Spec,
-    ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
+    ProverAssumptions := ProverAssumptions, ProverSpec := fun input cols _ => GeneratedTarget input cols,
     soundness := soundness, completeness := completeness,
     requirementsChannelsLawful := by
       simp only [circuit_norm, seval, main, AddOperation.circuit, Readers.ITypeReader.circuit,

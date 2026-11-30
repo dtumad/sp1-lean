@@ -7,7 +7,8 @@ public import SP1Clean.Semantics.Execution.ExecutionFrame
 
 An ordinary store touches at most eight byte addresses. A host write may touch many more,
 but the installed handlers pay for every emitted byte by consuming incoming host payload.
-The Sail output stays fixed throughout the same path.
+The Sail output stays fixed throughout the same path. Local counts before and after
+the actual write span give the exact change in live RAM and complete boundary payload.
 -/
 
 @[expose] public section
@@ -16,27 +17,52 @@ namespace SP1Clean.Semantics
 
 open Machine Soundness.Target
 
-private theorem support_growth {source target : ExecutionState} (base size : ℕ)
+/-- Count live bytes inside one write footprint, clipped to the represented Sail RAM. -/
+def ExecutionState.liveBytesIn (state : ExecutionState) (base size : ℕ) : ℕ :=
+  ((Finset.Ico base (base + size)).filter fun address =>
+    address < NativeLayout.sailMemory.upper ∧ (state.sail.mem.get? address).any (· != 0) = true).card
+
+/-- A write changes the global nonzero-byte count by exactly the difference of its
+local after and before counts. Clearing a byte and overwriting a live byte are included. -/
+theorem ExecutionState.memorySupport_balance {source target : ExecutionState} (base size : ℕ)
     (outside : ∀ address, address < base ∨ base + size ≤ address →
       target.sail.mem.get? address = source.sail.mem.get? address) :
-    target.memorySupport.card ≤ source.memorySupport.card + size := by
+    target.memorySupport.card + source.liveBytesIn base size =
+      source.memorySupport.card + target.liveBytesIn base size := by
   classical
-  have covered : target.memorySupport ⊆ source.memorySupport ∪ Finset.Ico base (base + size) := by
-    intro address live
-    by_cases inside : address ∈ Finset.Ico base (base + size)
-    · exact Finset.mem_union_right _ inside
-    · apply Finset.mem_union_left
-      simp only [Finset.mem_Ico] at inside
-      have same := outside address (by omega)
-      simpa only [ExecutionState.memorySupport, Finset.mem_filter, same] using live
-  have both := (Finset.card_le_card covered).trans (Finset.card_union_le ..)
-  simpa only [Nat.card_Ico, Nat.add_sub_cancel_left] using both
+  let window := Finset.Ico base (base + size)
+  have inside (state : ExecutionState) : state.liveBytesIn base size = (state.memorySupport ∩ window).card := by
+    apply congrArg Finset.card
+    ext address
+    simp only [ExecutionState.memorySupport,Finset.mem_filter,Finset.mem_inter,Finset.mem_range]
+    exact and_comm
+  have same : target.memorySupport \ window = source.memorySupport \ window := by
+    ext address
+    by_cases member : address ∈ window
+    · simp only [Finset.mem_sdiff,member,not_true_eq_false,and_false]
+    · have beyond : address < base ∨ base + size ≤ address := by
+        change address ∉ Finset.Ico base (base + size) at member
+        rw [Finset.mem_Ico] at member
+        omega
+      simp only [Finset.mem_sdiff,ExecutionState.memorySupport,Finset.mem_filter,outside address beyond]
+  rw [inside,inside]
+  have after := Finset.card_sdiff_add_card_inter target.memorySupport window
+  have before := Finset.card_sdiff_add_card_inter source.memorySupport window
+  rw [same] at after
+  omega
 
-private theorem ordinary_support_growth {source target : ExecutionState} {program : GuestProgram}
+/-- A local live-byte count is at most the actual width of its span. -/
+theorem ExecutionState.liveBytesIn_le (state : ExecutionState) (base size : ℕ) :
+    state.liveBytesIn base size ≤ size := by
+  unfold ExecutionState.liveBytesIn
+  exact (Finset.card_filter_le ..).trans_eq (by simp)
+
+private theorem ordinary_write_frame {source target : ExecutionState} {program : GuestProgram}
     {readOnly : ℕ → Bool} (configured : SailConfigured source.sail)
     (loaded : RomLoaded program source.sail) (normal : SailRetiresNormally source.sail target.sail)
     (permission : InstructionWrite.PermittedAt readOnly program source.sail) :
-    target.memorySupport.card ≤ source.memorySupport.card + 8 := by
+    ∃ base size, size ≤ 8 ∧ ∀ address, address < base ∨ base + size ≤ address →
+      target.sail.mem.get? address = source.sail.mem.get? address := by
   obtain ⟨pc, word, decoded, atPc, fetched, decode, checked⟩ := permission
   obtain ⟨supported, routed⟩ := InstructionWrite.check_supported _ _ _ checked
   by_cases store : ∃ offset rs2 rs1 width, decoded = .STORE (offset, rs2, rs1, width)
@@ -50,34 +76,57 @@ private theorem ordinary_support_growth {source target : ExecutionState} {progra
       intro index bound
       change decide (start + index < start ∨ start + width.toNat ≤ start + index) = false
       exact decide_eq_false (by omega)
-    have growth := support_growth (source := source) (target := target) start width.toNat
-      (fun address beyond => (Advance.ordinary_normal_frame configured loaded permitted normal).2 address
-        (decide_eq_true beyond))
+    refine ⟨start,width.toNat,?_,fun address beyond =>
+      (Advance.ordinary_normal_frame configured loaded permitted normal).2 address (decide_eq_true beyond)⟩
     change storeWidthOK width = true at supported
-    simp only [storeWidthOK, Bool.or_eq_true, beq_iff_eq] at supported
-    rcases supported with ((rfl | rfl) | rfl) | rfl <;> exact growth.trans (by omega)
+    simp only [storeWidthOK,Bool.or_eq_true,beq_iff_eq] at supported
+    rcases supported with ((rfl | rfl) | rfl) | rfl <;> decide
   · have permitted : InstructionWrite.PermittedAt (fun _ => true) program source.sail :=
       ⟨pc, word, decoded, atPc, fetched, decode, InstructionWrite.check_of_nonstore _ _ _ supported routed
         (fun _ _ _ _ same => store ⟨_, _, _, _, same⟩)⟩
-    have growth := support_growth (source := source) (target := target) 0 0
-      (fun address _ => (Advance.ordinary_normal_frame configured loaded permitted normal).2 address rfl)
-    omega
+    exact ⟨0,0,by decide,fun address _ =>
+      (Advance.ordinary_normal_frame configured loaded permitted normal).2 address rfl⟩
 
-private theorem host_support_growth {source target : ExecutionState} {pc : BitVec 64} {execution : HostExecution}
-    (applied : target.sail = execution.apply source.sail pc) :
-    target.memorySupport.card ≤ source.memorySupport.card + execution.writeByteCount := by
-  cases emitted : execution.effect.write with
-  | none =>
-    have growth := support_growth (source := source) (target := target) 0 0 (fun address _ => by
+/-- Every retirement has an actual framed write span. Ordinary rows touch at most eight
+bytes and host rows touch at most the bytes emitted by the successful interpreter call. -/
+theorem ExecutionStep.write_frame {policy : HostPolicy} {program : GuestProgram} {source target : ExecutionState}
+    {event : ExecutionEvent} (step : ExecutionStep policy program source event target)
+    (configured : SailConfigured source.sail) (loaded : RomLoaded program source.sail) :
+    ∃ base size, size ≤ (if event.isOrdinary then 8 else source.eventResources policy event .writeBytes) ∧
+      ∀ address, address < base ∨ base + size ≤ address → target.sail.mem.get? address = source.sail.mem.get? address := by
+  cases step with
+  | @ordinary target _ _ normal permission =>
+    exact ordinary_write_frame (target := ⟨target,source.host,source.clock + ordinarySchedule.duration⟩)
+      configured loaded normal permission
+  | @syscall host target event success =>
+    obtain ⟨pc,execution,_,_,ran,_,applied,_⟩ := HostState.step_observations success
+    simp only [ExecutionEvent.isOrdinary_syscall,Bool.false_eq_true,↓reduceIte,ExecutionState.eventResources,
+      HostState.eventResources,ran,HostState.executionResources]
+    cases emitted : execution.effect.write with
+    | none =>
+      refine ⟨0,0,Nat.zero_le _,fun address _ => ?_⟩
       rw [applied]
-      simp only [HostExecution.apply, HostEffect.applyMemory, emitted])
-    omega
-  | some write =>
-    rw [HostExecution.writeByteCount_eq emitted]
-    apply support_growth write.address
-    intro address beyond
-    rw [applied]
-    simpa only [HostExecution.apply, HostEffect.applyMemory, emitted] using write.read_outside source.sail.mem address beyond
+      simp only [HostExecution.apply,HostEffect.applyMemory,emitted]
+    | some write =>
+      rw [HostExecution.writeByteCount_eq emitted]
+      refine ⟨write.address,_,le_rfl,fun address beyond => ?_⟩
+      rw [applied]
+      simpa only [HostExecution.apply,HostEffect.applyMemory,emitted] using write.read_outside source.sail.mem address beyond
+
+/-- Exact change in complete boundary payload from the real host states and the
+old and new nonzero bytes in the retirement's write span. -/
+theorem ExecutionStep.boundaryPayload_balance {policy : HostPolicy} {program : GuestProgram} {source target : ExecutionState}
+    {event : ExecutionEvent} (step : ExecutionStep policy program source event target)
+    (configured : SailConfigured source.sail) (loaded : RomLoaded program source.sail) :
+    ∃ base size, size ≤ (if event.isOrdinary then 8 else source.eventResources policy event .writeBytes) ∧
+      target.boundaryPayload + source.liveBytesIn base size + source.host.payloadCost =
+        source.boundaryPayload + target.liveBytesIn base size + target.host.payloadCost := by
+  obtain ⟨base,size,width,frame⟩ := step.write_frame configured loaded
+  refine ⟨base,size,width,?_⟩
+  have balance := ExecutionState.memorySupport_balance base size frame
+  unfold ExecutionState.boundaryPayload
+  rw [(step.sailFrame configured loaded).output]
+  omega
 
 /-- A real installed retirement increases the combined RAM, host and Sail output payload by
 at most eight bytes for an ordinary instruction and zero for a host call. -/
@@ -86,25 +135,15 @@ theorem ExecutionStep.boundaryPayload_growth {includeVerify : Bool} {policy : Ho
     (allowed : HostReceiptProfile.event includeVerify event)
     (configured : SailConfigured source.sail) (loaded : RomLoaded program source.sail) :
     target.boundaryPayload ≤ source.boundaryPayload + (if event.isOrdinary then 8 else 0) := by
-  have output := (step.sailFrame configured loaded).output
+  obtain ⟨base,size,width,balance⟩ := step.boundaryPayload_balance configured loaded
+  have live := (target.liveBytesIn_le base size).trans width
   have paid := HostReceiptProfile.writes_add_hostPayload_le (.cons step (.nil _))
     (fun e member => (List.mem_singleton.mp member) ▸ allowed)
-  rw [executionResources_cons step, executionResources_nil] at paid
-  simp only [ResourceUsage.combine, ResourceKind.cumulative, ↓reduceIte, ExecutionState.resources,
-    ResourceUsage.zero, Nat.zero_add, Nat.add_zero] at paid
-  unfold ExecutionState.boundaryPayload
-  rw [output]
-  cases step with
-  | @ordinary target _ _ normal permission =>
-    have growth := ordinary_support_growth (target := ⟨target, source.host, source.clock + ordinarySchedule.duration⟩) configured loaded normal permission
-    simp only [ExecutionEvent.isOrdinary_ordinary, ↓reduceIte]
-    omega
-  | @syscall host target event success =>
-    obtain ⟨pc, execution, _, _, ran, _, applied, _⟩ := HostState.step_observations success
-    have growth := host_support_growth (source := source) (target := ⟨target, host, source.clock + syscallSchedule.duration⟩) applied
-    simp only [ExecutionState.eventResources, HostState.eventResources, ran, HostState.executionResources] at paid
-    simp only [ExecutionEvent.isOrdinary_syscall, Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
-    omega
+  rw [executionResources_cons step,executionResources_nil] at paid
+  simp only [ResourceUsage.combine,ResourceKind.cumulative,↓reduceIte,ExecutionState.resources,
+    ResourceUsage.zero,Nat.zero_add,Nat.add_zero] at paid
+  cases event <;> simp only [ExecutionEvent.isOrdinary_ordinary,ExecutionEvent.isOrdinary_syscall,
+    Bool.false_eq_true,↓reduceIte] at live ⊢ <;> omega
 
 /-- Every arbitrary-length installed segment pays for its peak and its outgoing boundary with
 its incoming payload and at most eight bytes per actual ordinary retirement. -/

@@ -16,7 +16,8 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- Statically encode the inclusive ceiling at the largest representable total. -/
 def ceiling (limit : ℕ) : fields 3 (ZMod p) := Address.ofNat (min limit (2^48-1))
 
-private theorem within {a : fields 3 (ZMod p)} (bounded : Address.Bounded a) (limit : ℕ) :
+/-- A bounded three-limb quantity compares to any natural ceiling through its saturated encoding. -/
+theorem within {a : fields 3 (ZMod p)} (bounded : Address.Bounded a) (limit : ℕ) :
     AddressOrder.Spec ⟨a,ceiling limit⟩ ↔ Address.toNat a ≤ limit := by
   change Address.toNat a ≤ Address.toNat (Address.ofNat (p := p) (min limit (2^48-1))) ↔ _
   rw [Address.toNat_ofNat _ (by omega)]

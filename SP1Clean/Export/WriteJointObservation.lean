@@ -6,6 +6,7 @@ import SP1Clean.Export.WriteInstalledEffectJoins
 import SP1Clean.Export.WriteEndpointJoins
 import SP1Clean.Export.WritePermissionCapacity
 import SP1Clean.Export.WriteInstalledMetadata
+import SP1Clean.Export.WriteInstalledQueueTickets
 import SP1Clean.Proofs.Completeness.WriteStreamTerminal
 import SP1Clean.Proofs.Completeness.HintQueueFundedAllocations
 
@@ -111,6 +112,7 @@ noncomputable def ObservationInstallation {ctx : InstalledAssembly.Context} {eve
   (∀ ch ∈ readProtocols, LogUpBalanced (full.interactionsWith ch)) ∧
   (∀ ch ∈ fundedProtocols, LogUpBalanced (full.interactionsWith ch) ∧
     (Balance.logUp (F := F)).fits (full.interactionsWith ch).length = true ∧ BalancedInteractions (full.interactionsWith ch)) ∧
+  CheckedLedger (full.interactionsWith WriteEffects.queueEffectChannel.toRaw) (queueTicketSites entries) ∧
   CheckedLedger (full.interactionsWith WriteEffects.sliceChannel.toRaw)
     (WitnessGeneration.demandHeight (WriteObservations.wordProbes (inputs entries).packets) + 512) ∧
   CheckedLedger (full.interactionsWith HostHintSnapshot.channel.toRaw)
@@ -224,7 +226,7 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   refine ⟨installed_observer_rows w suffix reg suffixGood,banks,WriteMixedControlTables.installed_at release routed data hint _ header remaining suffix reg,
     MixedHaltPadding.receipt release.1.1.2,
     installed_control_ledgers release routed data hint _ header remaining suffix reg run.1 preset,
-    ?_,nodeLedger ▸ nodePaid,wordLedger ▸ wordPaid,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    ?_,nodeLedger ▸ nodePaid,wordLedger ▸ wordPaid,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   · intro d
     change CheckedLedger ((withPublicChecks pre).interactionsWith _) _
     rw [public_bank pre d _ (banks (.bank d none))]
@@ -244,6 +246,7 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
       congrArg withPublicChecks (by congr 1)
     rw [← witness]
     exact installFunds w (front ++ effects) hints plans pe hh hplans
+  · exact installed_queue_tickets release.1 readers collected data cap.dispatches s.openFit w suffix reg rfl rfl
   · change CheckedLedger ((withPublicChecks (build w suffix reg)).interactionsWith _) _
     rw [endpoints.1]
     exact ⟨planCount,planSigned,planFit,planMatched⟩

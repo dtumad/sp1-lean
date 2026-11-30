@@ -66,4 +66,23 @@ theorem soundness {header : SP1PublicIO F} {heights : List ℕ} (accepts : (asse
   rw [count,← writes] at ceiling
   exact ⟨c.events,headerEq ▸ facts,carrier_event_bound ctx obs ok room paid c,reads.trans_le (physical_read_bytes_bound ctx obs ok room paid),ceiling⟩
 
+/-- On the complete execution recovered from acceptance, four semantic resource
+ceilings remain to establish the full release statement. -/
+theorem remaining_resources {header : SP1PublicIO F} {heights : List ℕ}
+    (accepts : (assembly ctx).Statement .logUp header heights) :
+    ∃ events, ExecutionFacts ctx header events ∧
+      (ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ↔
+        ∀ k ∈ [ResourceKind.allocatedHints,.liveHints,.liveHintBytes,.boundaryBytes],
+          executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events k ≤ ctx.limits.ceiling k) := by
+  obtain ⟨events,facts,count,reads,writes⟩ := soundness ctx accepts
+  refine ⟨events,facts,?_⟩
+  rw [facts.readBounded_release_iff count reads]
+  constructor
+  · intro all k listed
+    exact all k (List.mem_cons_of_mem _ listed)
+  · intro remaining k listed
+    rcases List.mem_cons.mp listed with rfl | rest
+    · exact writes
+    · exact remaining k rest
+
 end SP1Clean.Export.NativeShard.SpatialReads.HostResources

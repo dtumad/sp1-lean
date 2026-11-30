@@ -76,7 +76,9 @@ theorem storeAfter_byte_bound (path : ExecutionPath policy program source events
     · exact incoming bytes old
     · exact (List.le_sum_of_mem (List.mem_map_of_mem (f := List.length) fresh)).trans peak.2.1
 
-private theorem step_store (step : ExecutionStep policy program source event target)
+/-- An actual retirement advances the represented cursor, preserving its history and
+counting exactly the newly allocated nodes. -/
+theorem advance_of_step (step : ExecutionStep policy program source event target)
     {cursor : Store × ℕ} (valid : WellFormed cursor.1)
     (represented : Represents cursor.1 cursor.2 source.host.io.hints) :
     ∃ next, advance? source.host target.host cursor event = some next ∧
@@ -113,7 +115,7 @@ theorem storeAfter_of_path (path : ExecutionPath policy program source events ta
   induction path generalizing cursor with
   | nil => exact ⟨cursor, rfl, .refl _, valid, represented, rfl⟩
   | @cons before mid last e rest step _ ih =>
-    obtain ⟨afterStep, applied, extension, valid', rep', size⟩ := step_store step valid represented
+    obtain ⟨afterStep, applied, extension, valid', rep', size⟩ := advance_of_step step valid represented
     obtain ⟨final, built, restExtension, valid'', rep'', restSize⟩ := ih valid' rep'
     refine ⟨final, ?_, extension.trans restExtension, valid'', rep'', ?_⟩
     · simp only [storeAfter?, step.replay, Option.bind_eq_bind, Option.bind_some, applied, built]
