@@ -79,6 +79,36 @@ private theorem flatMap_selected {α β : Type} (xs : List α) (used : α → Bo
 def selectedSlots (source target : ExecutionSnapshot) (ch : RawChannel F) : List (Fin 19) :=
   (List.finRange 19).filter fun i => ((tables source target)[i.val].circuit.channels.map RawChannel.name).contains ch.name
 
+/-- Evaluate a generated observer suffix at every declaring slot in registry order.
+The selection preserves repeated and zero-weight row occurrences. -/
+theorem selected_suffix_ledger {source target : ExecutionSnapshot} (xs : List (Table F))
+    (registry : xs.map Table.component = tables source target) (ch : RawChannel F) :
+    xs.flatMap (·.interactionsWith ch) = (selectedSlots source target ch).flatMap
+      (fun i => (xs[i.val]?.toList).flatMap (·.interactionsWith ch)) := by
+  have size : xs.length = 19 := (List.length_map ..).symm.trans (congrArg List.length registry)
+  let row (i : Fin 19) := xs[i.val]'(size.symm ▸ i.isLt)
+  have rows : (List.finRange 19).map row = xs := by
+    apply List.ext_getElem
+    · rw [List.length_map,List.length_finRange,size]
+    · intro i left right
+      simp only [List.getElem_map,List.getElem_finRange,row,Fin.val_cast]
+  have slots (i : Fin 19) : xs[i.val]? = some (row i) := List.getElem?_eq_getElem (size.symm ▸ i.isLt)
+  have component (i : Fin 19) : (row i).component = (tables source target)[i.val] := by
+    have eq := congrArg (fun cs : List (Component F) => cs[i.val]?) registry
+    simpa only [List.getElem?_map,slots,Option.map_some,List.getElem?_eq_getElem (show i.val < (tables source target).length from i.isLt),Option.some.injEq] using eq
+  calc
+    _ = (List.finRange 19).flatMap (fun i => (row i).interactionsWith ch) := by
+      conv_lhs => rw [← rows]
+      rw [List.flatMap_map]
+    _ = (selectedSlots source target ch).flatMap (fun i => (row i).interactionsWith ch) := by
+      apply flatMap_selected
+      intro i _ missing
+      apply Table.interactionsWith_nil_of_channel_not_mem
+      rw [component]
+      intro present
+      exact Bool.noConfusion ((List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) present)).symm.trans missing)
+    _ = _ := by simp only [slots,Option.toList_some,List.flatMap_singleton]
+
 /-- The complete original supervisor ledger followed by all participating physical suffix tables. -/
 theorem selected_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
     (distinct : ch ≠ readbackChannel.toRaw) :
@@ -168,14 +198,14 @@ theorem hostCall_ledger (w : EnsembleWitness (preprocessing image source target 
 
 /-- The complete raw HostCall ledger balances all original operations and the true eighth receiver. -/
 theorem native_packet_balance (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (paid : ExternalSourcesOpen w) :
     BalancedInteractions ((supervisor (observed w)).interactionsWith HostCallChip.channel.toRaw ++
       ((packetSlot image source target final).table (observed w)).interactionsWith HostCallChip.channel.toRaw) := by
   let z := packetSlot image source target final
   have reg : HostCallChip.channel.toRaw ∈ (preprocessing image source target final).channels :=
     (preprocessing image source target final).tables_channels _ (z.component_eq ▸ List.getElem_mem z.index.isLt)
       (show HostCallChip.channel.toRaw ∈ WritePacket.component.circuit.channels from List.mem_cons_self)
-  have h := observed_balance w fit paid _ reg (of_decide_eq_true rfl)
+  have h := observed_effect_balance w fit paid _ reg (of_decide_eq_true rfl)
   change BalancedInteractions ((observed w).interactionsWith HostCallChip.channel.toRaw) at h
   rwa [hostCall_ledger] at h
 

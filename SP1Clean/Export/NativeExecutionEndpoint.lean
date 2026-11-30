@@ -41,7 +41,7 @@ theorem NativeRealizedExecution.target_eq {valid : image.Valid} {c : GroundingCa
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
     (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds) (replay : RealizedMemoryReplay w paths)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (output : let s := WriteStreams.fromEndpoints source.host target.host
       paths.output? image source .stdout ds = some s.stdout ∧ paths.output? image source .stderr ds = some s.stderr ∧
       paths.output? image source .publicValues ds = some s.publicOutput) : last = target.realize :=
@@ -67,7 +67,7 @@ theorem native_execution_endpoint_of_open (w : EnsembleWitness (native image sou
     ∃! store, RealizedObservation w store := by
   obtain ⟨store, ⟨stored, valid, c, ds, paths, position, last, execution, tape, replay, writes, output⟩, unique⟩ :=
     native_realized_execution w checked fit raw
-  have identified := execution.target_eq writes stored tape replay checked fit raw output
+  have identified := execution.target_eq writes stored tape replay checked fit raw.effects output
   refine ⟨store, ⟨stored,valid,c,ds,paths,position,identified ▸ execution,tape,replay,writes,output⟩,?_⟩
   rintro other ⟨stored',v,carrier,dispatches,history,positions,actual,observed,reads,atWrites,streams⟩
   exact unique other ⟨stored',v,carrier,dispatches,history,positions,target.realize,actual,observed,reads,atWrites,streams⟩

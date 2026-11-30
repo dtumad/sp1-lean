@@ -62,11 +62,10 @@ private theorem table_sources (w : EnsembleWitness (withDeclarations ctx)) (ok :
 /-- A declaration read on the original CPU boundary must match one of the sixteen rows
 fixed by the public commitment statement. The proof includes every original table and
 the actual physical table appended in slot 117. -/
-theorem declared_member (w : EnsembleWitness (withDeclarations ctx)) (ok : w.Constraints) (fit : w.InteractionsFit .logUp)
-    (raw : w.Balanced .logUp) (record : CommitmentDeclaration.Row F)
+theorem declared_member (w : EnsembleWitness (withDeclarations ctx)) (ok : w.Constraints)
+    (paid : w.BalancedChannel ch) (record : CommitmentDeclaration.Row F)
     (pulled : CommitmentDeclaration.channel.pulledValue record ∈ (cpuBoundary (projectObserver w)).interactionsWith ch) :
     record ∈ CommitmentDeclaration.rows ctx.commitments := by
-  have paid := w.balancedChannels_of_balanced fit raw ch (declarations_registered ctx)
   have ledger := full_ledger w
   exact authenticated_pull_of_tables _ CommitmentDeclaration.channel _ (table_sources w ok)
     (Eq.mp (congrArg BalancedInteractions ledger) paid) record (ledger ▸ request_mem w _ pulled)
@@ -74,10 +73,11 @@ theorem declared_member (w : EnsembleWitness (withDeclarations ctx)) (ok : w.Con
 /-- The ordered projected CPU tape agrees with every immutable declaration in the public
 statement, including repeated reads of one slot and interleaved ordinary or WRITE events. -/
 theorem commitments_match (w : EnsembleWitness (withDeclarations ctx)) (ok : w.Constraints) (fit : w.InteractionsFit .logUp)
-    (raw : w.Balanced .logUp) {c : GroundingCarrier (cpuBoundary (projectObserver w))} {store : Semantics.HintQueue.Store}
+    (internal : ExternalSourcesOpen (projectObserver w)) (declaration : w.BalancedChannel ch)
+    {c : GroundingCarrier (cpuBoundary (projectObserver w))} {store : Semantics.HintQueue.Store}
     (stored : PersistentQueue (projectObserver w) store) : ctx.commitments.Matches c.events := by
   have localOK := (declarationLayout ctx).constraints w WriteObservationAssembly.preprocessing_lookupFree ok
-  have reads := native_commitment_reads (c := c) localOK (projectObserver_fit w fit) (projectObserver_open w raw) stored
-  exact reads.agrees ctx.commitments (declared_member w ok fit raw)
+  have reads := native_commitment_reads (c := c) localOK (projectObserver_fit w fit) internal stored
+  exact reads.agrees ctx.commitments (declared_member w ok declaration)
 
 end SP1Clean.Export.NativeShard

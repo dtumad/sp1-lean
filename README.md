@@ -11,26 +11,23 @@ soundness and completeness proofs, and bridges to the generated RISC-V Sail mode
 contains the execution model, authenticated memory/host boundaries, and whole-machine proof
 infrastructure needed to assemble those chips.
 
-**Soundness.** Raw acceptance of the 100-table assembly yields a trace between the supplied
-Sail, host and clock endpoints for all 25 ordinary instruction families and seven host calls.
-At the fixed-provider preset, an accepted shard of any duration yields a release execution
-within the wider native limits. With native limits on both sides, the recovered tape satisfies
-the release execution statement exactly when its peak boundary payload fits the public limit.
-[Installed theorem](SP1Clean/Export/InstalledAssembly.lean) · [Short shards](SP1Clean/Export/ShortShard.lean) · [Arbitrary-duration bounds](SP1Clean/Export/InstalledBoundaryGrowth.lean) · [Peak payload criterion](SP1Clean/Export/InstalledExecutionResources.lean)
+## The 123-table native shard
 
-The 118-table native shard also covers WRITE. Raw acceptance recovers one execution between
-the supplied complete endpoints for all eight host calls and binds its commitment statement.
-The full release statement holds on that execution exactly when its measured resource usage
-fits the public limits. [Native eight-handler soundness](SP1Clean/Export/NativeShardSoundness.lean)
+**Constructive completeness.** A release-encodable local execution within the fixed-provider
+preset supplies a witness at its canonical public header for each of three verifiers. One
+bounds read bytes, the second also bounds padded guest writes, and the third adds a limit on
+newly allocated hints. On each verifier's own witness, all 123 tables satisfy their constraints.
+The same 45 of 62 registered channels balance at every message and their physical occurrence
+counts fit the field, including padding. Full completeness still requires both properties for
+the remaining 17 channels on that witness. [Read-budget construction](SP1Clean/Export/SpatialReadCompleteness.lean) · [Read/write construction](SP1Clean/Export/SpatialHostResourceCompleteness.lean) · [Allocation-bounded construction](SP1Clean/Export/SpatialAllocationCompleteness.lean) · [Channel count](SP1Clean/Export/SpatialChannelCount.lean)
 
-**Constructive completeness.** Given a release-encodable local execution, its commitment
-statement and limits within the fixed-provider preset, `NativeShard.compiled_rows` constructs
-one witness for all 118 tables. These comprise the 98 supervisor tables, 19 native WRITE
-observation and allocation tables, and the commitment declaration source. All row constraints
-hold at the canonical public header. On that witness the signed Byte ledger balances, and the
-commitment declaration ledger has its exact physical count, fits the field and matches every
-active occurrence. The execution can use all eight modeled host calls.
-[Public constructor and ledger theorems](SP1Clean/Export/NativeShardCompilation.lean)
+**Soundness.** Raw acceptance of the allocation-bounded verifier recovers one execution
+between the supplied complete Sail, host and clock endpoints, covering all 25 ordinary
+instruction families and all eight host calls. The public header, commitments and bounds on
+ticks, retired events, bytes read, padded bytes written and new hint allocations all hold on
+that execution. Its full release statement holds exactly when peak live hint count, peak live
+hint bytes and peak total boundary payload fit their public limits. These three peak checks
+remain to be enforced by the verifier. [Execution and resource bounds](SP1Clean/Export/SpatialAllocationSoundness.lean) · [Remaining peak checks](SP1Clean/Export/SpatialAllocationPeaks.lean)
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot
@@ -40,10 +37,9 @@ Direct hints and supplied hook replies bind to a unique persistent store, includ
 later popped. The stock SP1 public-output check compares the committed public-values digest.
 [WRITE transcript](SP1Clean/Export/WriteRealizedTranscript.lean) · [Unique hint store](SP1Clean/Export/WriteAllocationStoreUnique.lean) · [Stock public-output check](SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
 
-**Remaining completeness obligation.** A full assembly statement needs every shared channel to
-balance and its physical occurrence count to fit the field on one witness. For the 118-table
-constructor, more than $2^{24}$ distinct boundary RAM words makes the Byte channel exceed
-that limit. At those generated table heights, every public header fails the raw statement.
+**Earlier assemblies.** The 118-table constructor also supports all eight host calls. More
+than $2^{24}$ distinct boundary RAM words makes its Byte occurrence count exceed the field
+limit. At its generated table heights, every public header then fails the raw statement.
 [Sparse RAM bound](SP1Clean/Export/WriteSparseByteCapacity.lean) · [Theorem at generated heights](SP1Clean/Export/NativeShardCompilation.lean) · [Capstone obligations](https://github.com/dtumad/sp1-lean/issues/12)
 
 The 100-table assembly's fixed RAM providers use one row per maximal constant-byte run before

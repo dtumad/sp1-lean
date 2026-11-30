@@ -17,7 +17,7 @@ store the guest bytes at x11, and each hook supplies exactly the next authentica
 and its returned buffers. The whole tape exhausts the supplied replies, including calls
 with no returned hints. -/
 theorem native_allocated_payloads (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ path : List (Dispatch F), path.Perm (physicalDispatches (observed w)) ∧
       (∃ prior : fields 3 F, Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
         ({finalCursor target.clock (.fromEndpoints source.host target.host) with clock := prior}) path) ∧

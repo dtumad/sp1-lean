@@ -25,6 +25,8 @@ structure ReadCharges (ctx : InstalledAssembly.Context) (events : List Execution
     executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes
   within : activeReads (CumulativeInstallation.readSource _ (dispatchSlot ctx) w) ≤ ctx.limits.readBytes
   width : activeReads (CumulativeInstallation.readSource _ (dispatchSlot ctx) w) < 2^48
+  /-- Every enabled charge carries the genuine canonical unsigned size. -/
+  amounts : ∀ r ∈ CumulativeInstallation.sourceRows _ (dispatchSlot ctx) w, r.2 = 1 → Address.Bounded r.1.payloadLength
   charge : let full := CumulativeInstallation.compile _ (dispatchSlot ctx) w ctx.limits.readBytes
     CheckedLedger (full.interactionsWith (chargeChannel (CumulativeInstallation.names (withEventCounter ctx))).toRaw)
       (2 * ((dispatchSlot ctx).table w).table.length)
@@ -119,7 +121,7 @@ private theorem charges_from_rows (w : EnsembleWitness (withEventCounter ctx))
   obtain ⟨charge,state⟩ := CumulativeInstallation.compile_funded_of_bits _ (dispatchSlot ctx) w ctx.limits.readBytes bits width bounded
   obtain ⟨chargeSize,stateSize⟩ := CumulativeInstallation.compile_cost _ (dispatchSlot ctx) w ctx.limits.readBytes
   have small : 2 * (2^16 + 1) < SP1Prime := by decide
-  exact ⟨size.trans (congrArg _ count),height,reads,within,width,CheckedLedger.of_size_lt chargeSize (by omega) charge,
+  exact ⟨size.trans (congrArg _ count),height,reads,within,width,bounded,CheckedLedger.of_size_lt chargeSize (by omega) charge,
     CheckedLedger.of_size_lt stateSize (by omega) state⟩
 
 private theorem source_from_cells (w : EnsembleWitness (withEventCounter ctx)) (xs : List (Dispatch F)) (fit)
@@ -131,6 +133,22 @@ private theorem source_from_cells (w : EnsembleWitness (withEventCounter ctx)) (
   exact Table.build_inputs dispatchComponent _ _ _ ((WitnessGeneration.guardedRows_length xs).le.trans fit)
     trivial (dispatchComponent.inputData_consistent _ data) t.data
 
+/-- The observer suffix after the five replaced read roles keeps its authentic generated arrays. -/
+theorem installed_observer_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) (roles added)
+    (i : ℕ) (afterPacket : 103 ≤ i) (inside : i < 118) :
+    let spatial := install ctx w b.previous b.added roles added
+    let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
+    (full.tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
+  intro spatial full
+  have n : w.tables.length = 118 := w.same_length.symm.trans (OrderedGaps.table_count ctx)
+  have size : (spatial.tables.map Table.table).length = 120 := (List.length_map ..).trans (spatial.same_length.symm.trans (table_count ctx))
+  rw [show full.tables.map Table.table = _ from ProgramCounterInstallation.compile_arrays ..,
+    List.getElem?_append_left (by omega),show spatial.tables.map Table.table = _ from install_arrays ..]
+  change (((w.tables.take 98 ++ (b.previous ++ w.tables.drop 103)) ++ b.added).map Table.table)[i]? = _
+  rw [List.getElem?_map,List.getElem?_append_left (by simp only [List.length_append,List.length_take,List.length_drop,n,show b.previous.length = 5 from rfl]; omega),
+    List.getElem?_append_right (by simp only [List.length_take,n]; omega),show (w.tables.take 98).length = 98 by simp [n],List.getElem?_append_right (by change 5 ≤ i - 98; omega),
+    show b.previous.length = 5 from rfl,List.getElem?_drop,show 103 + (i - 98 - 5) = i by omega,List.getElem?_map]
+
 private theorem installed_dispatch_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) (roles added) :
     let spatial := install ctx w b.previous b.added roles added
     let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
@@ -141,17 +159,10 @@ private theorem installed_dispatch_cells (w : EnsembleWitness (OrderedGaps.assem
     change (v.tables.map Table.table)[(dispatchSlot ctx).index.val]? = _
     rw [List.getElem?_map,List.getElem?_eq_getElem (v.same_length ▸ (dispatchSlot ctx).index.isLt)]
     rfl
-  have n : w.tables.length = 118 := w.same_length.symm.trans (OrderedGaps.table_count ctx)
-  have size : (spatial.tables.map Table.table).length = 120 := (List.length_map ..).trans (spatial.same_length.symm.trans (table_count ctx))
-  apply Option.some.inj
-  refine (slotCells full).symm.trans ?_
-  rw [show full.tables.map Table.table = _ from ProgramCounterInstallation.compile_arrays ..,
-    List.getElem?_append_left (by omega),show spatial.tables.map Table.table = _ from install_arrays ..]
-  change (((w.tables.take 98 ++ (b.previous ++ w.tables.drop 103)) ++ b.added).map Table.table)[106]? = _
-  rw [List.getElem?_map,List.getElem?_append_left (by simp [List.length_take,n,Block.previous]),
-    List.getElem?_append_right (by simp [n]),show (w.tables.take 98).length = 98 by simp [n],List.getElem?_append_right (by change 5 ≤ 106 - 98; decide),
-    show b.previous.length = 5 from rfl,List.getElem?_drop,List.getElem?_eq_getElem (by omega)]
-  rfl
+  have result := installed_observer_cells w b roles added 106 (by decide) (by decide)
+  change (full.tables.map Table.table)[106]? = (w.tables.map Table.table)[106]? at result
+  rw [slotCells full,List.getElem?_map,List.getElem?_eq_getElem (show 106 < w.tables.length by rw [← w.same_length,OrderedGaps.table_count]; decide)] at result
+  exact Option.some.inj result
 
 attribute [local irreducible] OrderedGaps.assembly SpatialReads.assembly ProgramCounterInstallation.compile
   install OrderedGaps.withSnapshots fundedWitness NativeShard.assembly withDeclarations withFundedDeclarations

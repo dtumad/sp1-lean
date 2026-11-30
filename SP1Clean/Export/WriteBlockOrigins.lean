@@ -121,12 +121,12 @@ private theorem words_source (w : EnsembleWitness (preprocessing image source ta
 /-- Every unit pull on the complete physical block ledger is supplied by an authenticated
 public block or a real occupied direct allocation word under its actual reader multiplicity. -/
 theorem native_block_origin (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (b : StreamBlock F)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (b : StreamBlock F)
     (read : blockChannel.pulledValue b ∈ (observed w).interactionsWith blockChannel.toRaw) : BlockOrigin (observed w) b := by
   let seen := observed w
   let ch := (blockChannel (p := SP1Prime)).toRaw
   have ok := (observed_constraints w).mp checked
-  have balance := observed_balance w fit raw ch (protocol_installed image source target final _ registered) (of_decide_eq_true rfl)
+  have balance := observed_effect_balance w fit raw ch (protocol_installed image source target final _ registered) (of_decide_eq_true rfl)
   change BalancedInteractions (seen.interactionsWith ch) at balance
   rw [allocation_block_ledger] at balance read
   apply authenticated_pull_of_tables _ blockChannel (BlockOrigin seen) _ balance b read
@@ -187,7 +187,7 @@ private theorem tag_return {s : WriteStreams} {r : Words.Row F} (auth : FixedBlo
 /-- In an arbitrary accepted witness an occupied hook-return word has the exact public reply,
 returned-hint index, word index, occupied extent and all eight endpoint bytes. -/
 theorem native_returned_bytes (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (r : Words.Row F)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (r : Words.Row F)
     (mem : r ∈ allocationWords (observed w)) (hook : r.hookGate = 1) :
     ∃ bytes, (StreamKey.returned (Address.toNat r.prior.contents.reply) (Address.toNat r.prior.contents.index)).contents
         (.fromEndpoints source.host target.host) = some bytes ∧
@@ -251,7 +251,7 @@ private theorem fixed_not_direct {s : WriteStreams} {b : StreamBlock F} (fixed :
 /-- A direct grouped guest placement is funded by the real active, occupied allocation
 word with its exact fresh pointer, index, extent and eight byte fields. -/
 theorem native_direct_group (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (g : WriteEffects.Group F) (mem : g ∈ allocationGroups (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (g : WriteEffects.Group F) (mem : g ∈ allocationGroups (observed w))
     (side : Bool) (gate : (if side then g.rightGate else g.leftGate) = 1) (direct : g.previous.sink = 14) :
     ∃ r ∈ allocationWords (observed w), r.directGate = 1 ∧ r.blockReads ≠ 0 ∧ r.direct = g.block side := by
   rcases native_block_origin w checked fit raw (g.block side) (group_block_pull _ _ mem side gate) with fixed | actual

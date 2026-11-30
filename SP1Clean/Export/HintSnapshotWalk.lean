@@ -61,7 +61,7 @@ theorem hint_walk_ledger (w : EnsembleWitness (preprocessing image source target
 /-- For a raw accepted native witness, all target words lie on the connected walk from the
 private outgoing head to null, in exactly the public snapshot's order. -/
 theorem native_hint_walk (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let seen := observed w
     let endQueue := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) target.host.io.hints
     let reader := (slot image source target endQueue 10).table seen
@@ -74,7 +74,7 @@ theorem native_hint_walk (w : EnsembleWitness (native image source target)) (che
   let reader := slot image source target endQueue 10
   let terminal := slot image source target endQueue 11
   let ch := (HostHintSnapshot.channel (p := SP1Prime)).toRaw
-  have paid := observed_balance w fit raw ch (protocol_installed image source target endQueue _ walk_channel)
+  have paid := observed_effect_balance w fit raw ch (protocol_installed image source target endQueue _ walk_channel)
     (of_decide_eq_true rfl)
   change BalancedInteractions (seen.interactionsWith ch) at paid
   rw [hint_walk_ledger seen] at paid
@@ -88,7 +88,7 @@ theorem native_hint_walk (w : EnsembleWitness (native image source target)) (che
 raw native acceptance forces that store to represent the complete public target queue. -/
 theorem outgoing_queue_of_immutable_reads (store : HintQueue.Store)
     (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (nodes : ∀ r, HostHintQueue.nodeChannel.pulledValue r ∈ w.interactionsWith HostHintQueue.nodeChannel.toRaw →
       r.Valid ∧ r.Binds store)
     (words : ∀ r, HostHintQueue.wordChannel.pulledValue r ∈ w.interactionsWith HostHintQueue.wordChannel.toRaw →
@@ -120,7 +120,7 @@ theorem outgoing_queue_of_immutable_reads (store : HintQueue.Store)
 /-- Each active lookup along the verifier-fixed outgoing queue walk has canonical shape and
 comes from its incoming physical inventory or an active allocation publisher. -/
 theorem outgoing_queue_read_origins (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (paid : ExternalSourcesOpen w) :
     let seen := observed w
     let endQueue := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) target.host.io.hints
     let reader := slot image source target endQueue 10
@@ -139,7 +139,7 @@ theorem outgoing_queue_read_origins (w : EnsembleWitness (native image source ta
 it binds the positive publications of the two dynamic allocation tables. Every fixed-source
 binding and every snapshot lookup is derived from the installed witness. -/
 theorem outgoing_queue_of_allocations (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) (store : HintQueue.Store)
+    (fit : w.InteractionsFit .logUp) (paid : ExternalSourcesOpen w) (store : HintQueue.Store)
     (extension : HintQueue.Extends (HintQueue.ofList source.host.io.hints).1 store)
     (nodes : ∀ r, PublishedBy ((slot image source target (SP1Clean.HostHintQueueBoundary.initial target.host.io.hints) 16).table
       (observed w)) WriteAllocation.Step.readers (fun s => s.node.node) r → r.Binds store)

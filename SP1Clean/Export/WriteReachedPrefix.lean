@@ -72,7 +72,8 @@ private theorem sail_byte {paths : MemoryPaths} {time : Nat} {s : SailState}
 /-- At an actual WRITE, successful prefix grounding gives the interpreter's literal x12 and
 guest-buffer reads on the reached Sail state. Empty buffers require no data-byte occurrence. -/
 theorem RealizedMemoryReplay.sail_write_buffer {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (replay : RealizedMemoryReplay w paths) (inputs : ReplayInputs w) (coverage : DispatchReadCoverage w)
+    (authentic : ReceiptsAuthentic w paths)
     (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
     {i : Fin c.ordered.length} {d : Dispatch F} (physical : d ∈ physicalDispatches (observed w))
     (position : DispatchAt c i d) (earlier : PrefixSteps c valid i.val) :
@@ -80,12 +81,12 @@ theorem RealizedMemoryReplay.sail_write_buffer {w : EnsembleWitness (native imag
       current.sail.get_reg? 12 = some d.request.header.length.toBitVec64 ∧
       (HostReadContext.ofSail current.sail).readGuest? (FormalModel.Shard.policy SP1Prime image).memory
         d.request.header.address.toBitVec64.toNat d.request.header.length.toBitVec64.toNat = some bytes := by
-  obtain ⟨current,atCut,all⟩ := replay.reached_prefix (native_replay_inputs w checked fit raw) c valid i.isLt.le earlier
+  obtain ⟨current,atCut,all⟩ := replay.reached_prefix inputs c valid i.isLt.le earlier
   rw [position.1] at all
-  obtain ⟨bytes,result,size,guest⟩ := replay.buffer_exists checked fit raw physical
-  have x12 := replay.x12 (native_dispatch_origin w checked fit raw d physical)
+  obtain ⟨bytes,result,size,guest⟩ := authentic.buffer_exists coverage physical
+  have x12 := authentic.x12 (coverage.origin d physical)
   have reg := all (.reg 12) (by decide)
-  obtain ⟨_,span,hs,header⟩ := (native_dispatch_headers w checked fit raw).2 d physical
+  obtain ⟨span,hs,header⟩ := coverage.span d physical
   obtain ⟨addr,len,_,lo,endAddr,upper,_⟩ := hs
   rw [header] at addr len lo endAddr
   refine ⟨current,bytes,atCut,result,reg.symm.trans x12,?_⟩
@@ -94,12 +95,13 @@ theorem RealizedMemoryReplay.sail_write_buffer {w : EnsembleWitness (native imag
   intro k hk
   have bound : d.request.header.address.toNat + k < 2^48 := by
     omega
-  exact sail_byte all _ bound (replay.guest_byte (guest ⟨k,hk⟩))
+  exact sail_byte all _ bound (authentic.guest_byte lo (guest ⟨k,hk⟩))
 
 /-- The actual complete WRITE interpreter at a reached CPU cut performs precisely the
 descriptor effect on its real input host, with no guest-memory write in its output. -/
 theorem RealizedMemoryReplay.sail_write_execution {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (replay : RealizedMemoryReplay w paths) (inputs : ReplayInputs w) (coverage : DispatchReadCoverage w)
+    (authentic : ReceiptsAuthentic w paths)
     (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
     {i : Fin c.ordered.length} {d : Dispatch F} (physical : d ∈ physicalDispatches (observed w))
     (position : DispatchAt c i d) (earlier : PrefixSteps c valid i.val) :
@@ -108,7 +110,7 @@ theorem RealizedMemoryReplay.sail_write_execution {w : EnsembleWitness (native i
           d.request.header.descriptor.toBitVec64 d.request.header.address.toBitVec64 = some effect ↔
         ∃ after, d.route.Effect current.host bytes after ∧ effect = ⟨after,none⟩ := by
   obtain ⟨current, bytes, atCut, read, x12, buffer⟩ :=
-    replay.sail_write_buffer checked fit raw c valid physical position earlier
+    replay.sail_write_buffer inputs coverage authentic c valid physical position earlier
   refine ⟨current,bytes,atCut,read,fun effect => ?_⟩
   rw [HostState.execute_write_iff,Dispatch.route]
   constructor

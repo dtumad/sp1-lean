@@ -35,19 +35,25 @@ private theorem position_ledger (w : EnsembleWitness (preprocessing image source
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
 
 /-- Original enabled and padding dispatcher inputs carry their checked activity/semantic contract. -/
-theorem native_dispatch_input_facts (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+theorem dispatch_input_facts_of_byte (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
+    (paid : (observed w).BalancedChannel (Channels.byteChannel (p := SP1Prime)).toRaw) :
     ∀ x ∈ guardedInputs Dispatch ((slot image source target final 8).table (observed w)), IsBool x.2 ∧ (x.2 = 1 → x.1.Valid) := by
   let seen := observed w
   let h := slot image source target final 8
   have ok := (observed_constraints w).mp checked
-  have bytes := (byte_guarantees seen ok (observed_byte_balance w fit raw)).2 _ (h.table_mem seen)
+  have bytes := (byte_guarantees seen ok paid).2 _ (h.table_mem seen)
   intro x mem
   obtain ⟨row,m,rfl⟩ := List.mem_map.mp mem
   have val := h.table_constraints seen ok row m
   have b := bytes row m
   rw [h.table_component seen] at val b
   exact dispatch_valid_at _ val b
+
+/-- The full native observer supplies Byte range checks for every dispatcher row. -/
+theorem native_dispatch_input_facts (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
+    ∀ x ∈ guardedInputs Dispatch ((slot image source target final 8).table (observed w)), IsBool x.2 ∧ (x.2 = 1 → x.1.Valid) :=
+  dispatch_input_facts_of_byte w checked (observed_byte_balance w fit raw)
 
 private theorem placements_checked (w : EnsembleWitness (preprocessing image source target final)) (ok : w.Constraints) :
     ∀ r ∈ guardedInputs WriteEffects.Group ((slot image source target final 9).table w), IsBool r.2 ∧ (r.2 = 1 → r.1.Valid) := by
@@ -87,7 +93,7 @@ private theorem increased (g : WriteEffects.Group F) (v : g.Valid) {first size o
 /-- Complete extents of dispatchers and placement steps, including every repeated endpoint.
 Public resource accounting can sum a potential over this same physical permutation. -/
 theorem native_placement_inventory (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let ds := physicalDispatches (observed w)
     let rows := placementSteps (observed w)
     ((ds.map fun d => d.start d.flags) ++ rows.map (·.next)).Perm
@@ -99,7 +105,7 @@ theorem native_placement_inventory (w : EnsembleWitness (assembly image source t
   let ds := guardedInputs Dispatch (d.table seen)
   let hs := guardedInputs WriteEffects.Group (h.table seen)
   have checks := (observed_constraints w).mp ok
-  have paid := observed_balance w fit raw ch (protocol_installed image source target final _ position_registered) (of_decide_eq_true rfl)
+  have paid := observed_effect_balance w fit raw ch (protocol_installed image source target final _ position_registered) (of_decide_eq_true rfl)
   change BalancedInteractions (seen.interactionsWith ch) at paid
   rw [position_ledger] at paid
   have a : (d.table seen).interactionsWith ch = ds.flatMap dispatchPositions := by
@@ -149,7 +155,7 @@ theorem placement_count_lt (w : EnsembleWitness (assembly image source target fi
 partition uses every nonempty physical position row and every closing occurrence exactly
 once and rules out disconnected groups by strictly increasing stream positions. -/
 theorem native_placement_walks (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let seen := observed w
     ∃ paths : List (List (WriteEffects.Group F) × Placement F),
       List.Forall₂ (fun d path => Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) path.2 path.1)

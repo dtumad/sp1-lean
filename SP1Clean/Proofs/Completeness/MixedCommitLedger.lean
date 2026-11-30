@@ -43,7 +43,22 @@ theorem terminal_ledger (d : Bool) (last : State F) (data : ProverData F) :
   intro env
   exact (HostCommitBank.terminalView (p := SP1Prime) d).interactions env
 
-private theorem stable_lane (slot : Fin 8) (rows : List Entry) :
+/-- A bank table charges two state occurrences per independently padded lane row.
+Its terminal has exactly one row and charges the same two occurrences. -/
+theorem bank_state_count (d : Bool) (rows : List Entry) (last : State F) (data : ProverData F) (fit)
+    (index : HostCommitBank.Index) :
+    ((bankTable d rows last data fit index).interactionsWith (stateChannel d).toRaw).length =
+      match index with
+      | none => 2
+      | some slot => 2 * demandHeight (lane slot rows).length := by
+  cases index with
+  | none => rw [bankTable,terminal_ledger]; rfl
+  | some slot =>
+    rw [bankTable,lane_ledger,List.length_flatMap]
+    simp only [guardedPair,List.length_cons,List.length_nil,List.map_const',List.sum_replicate_nat,guardedRows_length,Nat.mul_comm]
+
+/-- A physical lane preserves the order and every input of the updates assigned to its slot. -/
+theorem lane_eq_filter (slot : Fin 8) (rows : List Entry) :
     lane slot rows = (rows.filter (fun r => decide (r.1 = slot))).map Prod.snd := by
   induction rows with
   | nil => rfl
@@ -53,7 +68,7 @@ private theorem stable_lane (slot : Fin 8) (rows : List Entry) :
 private theorem lane_sum (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData F) (fit) (msg : Array F) :
     balanceOf ((laneTable d slot rows data fit).interactionsWith (stateChannel d).toRaw) msg =
       balanceOf ((rows.filter (fun r => decide (r.1 = slot))).flatMap (pair d)) msg := by
-  rw [lane_ledger, guardedRows_balanceOf _ _ _ ?_, stable_lane, List.flatMap_map]
+  rw [lane_ledger, guardedRows_balanceOf _ _ _ ?_, lane_eq_filter, List.flatMap_map]
   · apply congrArg (balanceOf · msg)
     apply List.flatMap_congr
     intro r selected

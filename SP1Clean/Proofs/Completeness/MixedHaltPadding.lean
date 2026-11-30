@@ -78,6 +78,32 @@ theorem ledger (source target : ExecutionSnapshot) (data : ProverData F) :
   · simp [output,HaltChip.paddingInputs,HaltChip.exitMessage]
   · rfl
 
+private def fetch (row : HaltChip.Inputs F) : List (Interaction F) :=
+  [programChannel.pulledIfValue row.is_real (HaltChip.programMessage row)]
+
+private theorem program_emitted (env : Environment F) :
+    HaltPaddingChip.component.operations.interactionValuesWith programChannel.toRaw env =
+      fetch (HaltPaddingChip.component.rowInput env) := by
+  rw [Operations.interactionValuesWith,HaltPaddingChip.interactions,Component.interactionsWith_eq]
+  change List.map (AbstractInteraction.eval env) (((HaltChip.main
+    (varFromOffset HaltChip.Inputs 0 : Var HaltChip.Inputs F)).operations (size HaltChip.Inputs)).interactionsWith programChannel.toRaw) = _
+  rw [HaltChip.interactionsWith_program_eq]
+  simp only [fetch,List.map_cons,List.map_nil,Channel.eval_pulledIf]
+  change _ = [programChannel.pulledIfValue (valueFromOffset HaltChip.Inputs 0 env).is_real
+    (HaltChip.programMessage (valueFromOffset HaltChip.Inputs 0 env))]
+  rw [← eval_varFromOffset_valueFromOffset HaltChip.Inputs]
+  simp only [HaltChip.programMessage,HaltChip.programMsg,circuit_norm]
+
+/-- The checkpoint has one disabled physical Program pull. A genuine HALT has no legacy row. -/
+theorem program_ledger (source target : ExecutionSnapshot) (data : ProverData F) :
+    (table source target data).interactionsWith programChannel.toRaw =
+      if (SP1StateBoundary.haltCode source target).isNone then
+        [programChannel.pulledIfValue 0 (HaltChip.programMessage HaltChip.paddingInputs)] else [] := by
+  trans (inputs source target).flatMap fetch
+  · exact Table.ofInputs_ledger HaltPaddingChip.component (inputs source target) data _ _ _ fetch program_emitted
+  unfold inputs
+  cases SP1StateBoundary.haltCode source target <;> rfl
+
 /-- On the full execution tape the physical padding and the genuine HALT complement one
 another, producing precisely the public header's exit code. -/
 theorem receipt {policy : HostPolicy} {program : Target.GuestProgram} {source target : ExecutionSnapshot} {events : List ExecutionEvent}

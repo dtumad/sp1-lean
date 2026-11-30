@@ -62,6 +62,38 @@ theorem charged_total (key : ZMod p) (last : fields 3 (ZMod p)) (work : List (So
   change _ = Address.toNat last + (active.map fun a => Address.toNat a.sum.left).sum at net
   omega
 
+/-- One physical terminal row binds its recorded value to the fixed resource ordinal
+and ceiling and contributes exactly the two endpoint messages for that ordinal. -/
+theorem terminal_at {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) (t : Table (ZMod p))
+    (same : t.component = terminalComponent names limits fits) (checked : t.Constraints)
+    (i : Fin n) (atRow : i.val < t.table.length) :
+    let env := t.environment t.table[i.val]
+    ∃ last, Spec limits[i.val] last ∧ t.component.operations.interactionValuesWith (stateChannel names).toRaw env =
+      ends names (i.val : ZMod p) last := by
+  let row := t.table[i.val]
+  let env := t.environment row
+  let input := valueFromOffset Terminal 0 env
+  have fixed := t.fixed_rows_match
+  rw [same] at fixed
+  have holds := checked row (List.getElem_mem atRow)
+  rw [same] at holds
+  have loc := terminal_checked names limits fits env holds
+  have fixedKey : input.1 = ((i.val : ZMod p),ceiling limits[i.val]) := by
+    change (valueFromOffset Terminal 0 (t.environment t.table[i.val])).1 = _
+    rw [Table.environment,valueFromOffset_fromArray]
+    exact (terminal_fixed names limits fits i _ (fixed.2 i.val atRow)).trans (by simp [registry])
+  change TerminalValid input at loc
+  refine ⟨input.2.1,⟨loc.2.2.1,?_⟩,?_⟩
+  · have le := loc.2.2.2
+    rw [fixedKey] at le
+    change Address.toNat input.2.1 ≤ Address.toNat (Address.ofNat (p := p) (min limits[i.val] (2^48-1))) at le
+    rw [Address.toNat_ofNat _ (by omega)] at le
+    omega
+  · rw [same,terminal_states]
+    change [(stateChannel names).pushedValue (input.1.1,Address.ofNat 0),(stateChannel names).pulledIfValue input.2.2 (input.1.1,input.2.1)] = _
+    rw [fixedKey,loc.1]
+    rfl
+
 /-- Read the concrete terminal's verifier-fixed ordinal, checked upper bound and exact ledger. -/
 theorem single_terminal (limit : ℕ) (t : Table (ZMod p))
     (same : t.component = terminalComponent names #v[limit] (by decide)) (checked : t.Constraints) :
@@ -71,31 +103,13 @@ theorem single_terminal (limit : ℕ) (t : Table (ZMod p))
   have height : t.table.length = 1 := fixed.1
   have positive : 0 < t.table.length := by omega
   let row := t.table[0]
-  let env := t.environment row
-  let input := valueFromOffset Terminal 0 env
-  have here : row ∈ t.table := List.getElem_mem positive
   have one : t.table = [row] := by
     obtain ⟨r,only⟩ := List.length_eq_one_iff.mp height
     have atRow : row = r := by simp [row,only]
     exact atRow ▸ only
-  have holds := checked row here
-  rw [same] at holds
-  have loc := terminal_checked names #v[limit] (by decide) env holds
-  have fixedKey : input.1 = (0,ceiling limit) := by
-    change (valueFromOffset Terminal 0 (t.environment t.table[0])).1 = _
-    rw [Table.environment,valueFromOffset_fromArray]
-    have pinned := terminal_fixed names #v[limit] (by decide) ⟨0,by decide⟩ _ (fixed.2 0 positive)
-    exact pinned.trans (by simp [registry])
-  change TerminalValid input at loc
-  refine ⟨input.2.1,⟨loc.2.2.1,?_⟩,?_⟩
-  · have le := loc.2.2.2
-    rw [fixedKey] at le
-    change Address.toNat input.2.1 ≤ Address.toNat (Address.ofNat (p := p) (min limit (2^48-1))) at le
-    rw [Address.toNat_ofNat _ (by omega)] at le
-    omega
-  · rw [Table.interactionsWith,one,List.flatMap_singleton,same,terminal_states]
-    change [(stateChannel names).pushedValue (input.1.1,Address.ofNat 0),(stateChannel names).pulledIfValue input.2.2 (input.1.1,input.2.1)] = _
-    rw [fixedKey,loc.1]
-    rfl
+  obtain ⟨last,cap,ledger⟩ := terminal_at names #v[limit] (by decide) t same checked ⟨0,by decide⟩ positive
+  refine ⟨last,cap,?_⟩
+  rw [Table.interactionsWith,one,List.flatMap_singleton]
+  simpa only [Fin.val_mk,Nat.cast_zero] using ledger
 
 end SP1Clean.CumulativeBudget

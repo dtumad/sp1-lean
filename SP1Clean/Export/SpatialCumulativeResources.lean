@@ -1,6 +1,6 @@
 import SP1Clean.Export.SpatialReadInstallation
 import SP1Clean.Export.NativeCumulativeShard
-import SP1Clean.Export.CumulativeSoundness
+import SP1Clean.Export.CumulativeCompilation
 
 /-! # Shared resource charges on the spatial WRITE shard
 
@@ -29,6 +29,25 @@ def withCumulativeResources : Ensemble F SP1PublicIO :=
 /-- The common registry has the 121 spatial event-counted tables and two resource tables. -/
 theorem withCumulativeResources_count : (withCumulativeResources ctx).tables.length = 123 := by
   rw [withCumulativeResources,CumulativeInstallation.table_count,withEventCounter_count]
+
+/-- Attach the shared resource rows to this particular spatial event-counted witness. -/
+def accountReads {ctx : InstalledAssembly.Context} (base : EnsembleWitness (withEventCounter ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
+  CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) base ctx.limits.readBytes
+
+/-- Both counter decorations preserve every other installed spatial component at its original index. -/
+theorem resource_component_at (i : ℕ) (inside : i < 120) (rom : i ≠ 6) (dispatcher : i ≠ 106) :
+    (withCumulativeResources ctx).tables[i]? = (assembly ctx).tables[i]? := by
+  change (((withEventCounter ctx).tables.set 106 _ ++ [_,_])[i]?) = _
+  rw [List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; omega),List.getElem?_set_ne dispatcher.symm]
+  change (((assembly ctx).tables.set 6 _ ++ [_])[i]?) = _
+  rw [List.getElem?_append_left (by rw [List.length_set,table_count]; omega),List.getElem?_set_ne rom.symm]
+
+/-- The untouched-memory opening at its actual position after both resource installations. -/
+def openingSlot : TableSlot (withCumulativeResources ctx).tables (WriteProbe.QuietOpening.component ctx.source.sail.memory) := by
+  apply TableSlot.ofGetElem? (i := 118)
+  rw [resource_component_at ctx 118 (by decide) (by decide) (by decide),(appended ctx).tables,
+    List.getElem?_append_right (by rw [OrderedGaps.table_count]),OrderedGaps.table_count]
+  rfl
 
 /-- Acceptance of the common physical witness enforces the public read-byte ceiling on
 the sum of lengths of its active WRITE dispatcher rows. -/

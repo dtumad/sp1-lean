@@ -13,7 +13,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 /-- The actual CPU walk and the complete ordinary receipt/terminal walk fix all five dynamic
 bookkeeping registers of the supplied target, including the host-only and inhibited cases. -/
 theorem native_sail_dynamic (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (c : GroundingCarrier (cpuBoundary w)) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (c : GroundingCarrier (cpuBoundary w)) :
     FormalModel.Shard.DynamicMatch source target c.events := by
   let old := supervisor (observed w)
   have replay := native_replay_inputs w checked fit raw
@@ -35,7 +35,7 @@ theorem native_sail_dynamic (w : EnsembleWitness (native image source target)) (
 bookkeeping field, the simulator cycle count and the output, is exactly the supplied target. -/
 theorem NativeRealizedExecution.target_sail {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
     {paths : MemoryPaths} {last : ExecutionState} (execution : NativeRealizedExecution w valid c paths last)
-    (replay : RealizedMemoryReplay w paths) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (replay : RealizedMemoryReplay w paths) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     last.sail = target.sail.realize := by
   have steps : c.OrdinarySteps valid := native_ordinary_steps checked fit raw execution.grounded
   have boundary := native_sail_boundary w fit raw

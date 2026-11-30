@@ -15,7 +15,7 @@ private theorem channel_ne {a b : RawChannel F} (different : (a.name == b.name) 
   simp at different
 
 private theorem native_memory_private (w : EnsembleWitness (native image source target))
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (ch : RawChannel F)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (ch : RawChannel F)
     (m : ch ∈ HostFinalMemory.privateChannels target.sail.memorySnapshot) :
     (HostObserved.baseWitness (supervisor (observed w))).BalancedChannel ch := by
   let endQueue := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) target.host.io.hints
@@ -35,7 +35,7 @@ private theorem native_memory_private (w : EnsembleWitness (native image source 
   all_goals first | exact channel_ne rfl | exact of_decide_eq_true rfl
 
 private theorem memory_byte (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∀ t ∈ (HostObserved.baseWitness (supervisor (observed w))).tables, t.ChannelGuarantees byteChannel.toRaw := by
   let old := supervisor (observed w)
   let endQueue := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) target.host.io.hints
@@ -54,7 +54,7 @@ private theorem memory_byte (w : EnsembleWitness (native image source target)) (
 /-- The native installation funds all five outgoing Memory comparison protocols and the inherited
 Byte lookup on their actual tables. The checked finalizers are the original CPU inventory. -/
 theorem native_target_memory_check (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     source.sail.memorySnapshot.checkFinal target.sail.memorySnapshot (finalMemoryValues (cpuBoundary w)) = true := by
   let memory := HostObserved.baseWitness (supervisor (observed w))
   have compared := HostFinalMemory.checkFinal_of_channels memory (HostFinalMemory.source_privacy _ _)
@@ -67,7 +67,7 @@ theorem native_target_memory_check (w : EnsembleWitness (native image source tar
 bounded location, including every cell omitted from the physical finalizer inventory. -/
 theorem NativeRealizedExecution.target_words {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
     {paths : MemoryPaths} {last : ExecutionState} (execution : NativeRealizedExecution w valid c paths last)
-    (replay : RealizedMemoryReplay w paths) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (replay : RealizedMemoryReplay w paths) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (loc : MemLoc) (small : loc.busAddress < 2^48) : locContent last.sail loc = some (target.sail.memorySnapshot.read loc) := by
   have checkedMemory := native_target_memory_check w checked fit raw
   have values := MemorySnapshot.read_of_checkFinal checkedMemory loc small

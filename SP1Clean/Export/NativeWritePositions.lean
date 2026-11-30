@@ -32,7 +32,7 @@ private theorem packet_clock (checked : w.Constraints) (p : WritePacket.Inputs F
 /-- Every original WRITE has exactly one chronological dispatcher position, and every such
 position contains a real original WRITE. This uses full guarded receiver code separation,
 including the non-real padding rows in all three original hint handler tables. -/
-theorem ObservedWriteTape.all_cpu_positions (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem ObservedWriteTape.all_cpu_positions (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {store : Store} {ds : List (Dispatch F)} (tape : ObservedWriteTape w store ds) (c : GroundingCarrier (cpuBoundary w)) :
     ∃ position : Fin ds.length → Fin c.ordered.length, StrictMono position ∧
       (∀ k, DispatchAt c (position k) ds[k.val]) ∧ ∀ i : Fin c.ordered.length,

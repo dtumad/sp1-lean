@@ -118,15 +118,15 @@ private theorem freshTables : List.Disjoint ((OrderedGaps.assembly ctx).tables.m
   obtain rfl := List.mem_singleton.mp present
   exact (by decide : "sp1.native.commitment_declaration.source" ∉ newNames) used
 
+/-- The native WRITE version channel belongs to the original endpoint registry. -/
+theorem endpoint_version_registered : (versionChannel (p := SP1Prime)).toRaw ∈ (NativeShard.assembly ctx).channels := by
+  let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  have registered : versionChannel.toRaw ∈ (preprocessing ctx.image ctx.source ctx.target last).channels :=
+    List.mem_append_left _ (show versionChannel.toRaw ∈ WriteObservationAssembly.channels from List.mem_cons_self)
+  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ registered))
+
 private theorem extra_channels :
     ∀ c ∈ extra ctx, c.circuit.channels ⊆ (source ctx).channel.toRaw :: (OrderedGaps.assembly ctx).channels := by
-  let s := ctx.source.sail.memorySnapshot
-  let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  have embed (ch : RawChannel F) (registered : ch ∈ (preprocessing ctx.image ctx.source ctx.target last).channels) :
-      ch ∈ (NativeShard.assembly ctx).channels :=
-    List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ registered))
-  have ver : (versionChannel (p := SP1Prime)).toRaw ∈ (NativeShard.assembly ctx).channels :=
-    embed _ (List.mem_append_left _ (show versionChannel.toRaw ∈ WriteObservationAssembly.channels from List.mem_cons_self))
   intro c listed ch used
   change ch ∈ _ :: OrderedMemoryGap.channel.toRaw :: (NativeShard.assembly ctx).channels
   simp only [extra,List.mem_cons,List.not_mem_nil,or_false] at listed
@@ -136,7 +136,7 @@ private theorem extra_channels :
     rcases used with rfl | rfl | rfl
     · exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ver)
+    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (endpoint_version_registered ctx))
   · change ch ∈ [(source ctx).channel.toRaw] at used
     exact List.mem_singleton.mp used ▸ List.mem_cons_self
 

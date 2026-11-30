@@ -29,7 +29,7 @@ private theorem delta_at {paths : MemoryPaths} {d : Dispatch F} {before after : 
   rwa [same]
 
 private theorem stream_gap {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {paths : MemoryPaths} {last : ExecutionState}
-    (execution : NativeRealizedExecution w valid c paths last) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (execution : NativeRealizedExecution w valid c paths last) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (i : Fin c.ordered.length) (gap : ¬∃ row, c.ordered[i.val] = .syscall row ∧ (HostCallChip.message row).code.toBitVec64 = SyscallKind.write.code)
     {next : ExecutionState} (atNext : c.pairedTrajectory valid (i.val+1) = some next) :
     ∃ current, c.pairedTrajectory valid i.val = some current ∧ ({} : WriteStreams).Binds current.host next.host := by
@@ -61,7 +61,7 @@ private theorem stream_gap {valid : image.Valid} {c : GroundingCarrier (cpuBound
 private theorem folded_streams {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     (ds.foldl (fun (s : WriteStreams) d => s.append (dispatchDelta paths image source d)) {}).Binds source.host last.host := by
   let stamp (d : Dispatch F) := c.timeline.stepOf (Address.toNat d.request.header.clock)
   let inv (n : ℕ) (s : WriteStreams) := ∀ current, c.pairedTrajectory valid n = some current → s.Binds source.host current.host
@@ -169,7 +169,7 @@ identify all five mutable WRITE transcript fields with the supplied target. -/
 theorem NativeRealizedExecution.target_streams {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
-    (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (output : let s := WriteStreams.fromEndpoints source.host target.host
       paths.output? image source .stdout ds = some s.stdout ∧ paths.output? image source .stderr ds = some s.stderr ∧
       paths.output? image source .publicValues ds = some s.publicOutput) :

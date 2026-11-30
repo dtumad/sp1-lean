@@ -13,9 +13,11 @@ namespace SP1Clean.Export.WriteSparseByteCapacity
 open Circuit Air.Flat Semantics Soundness Machine TraceGen Channels WriteSourceRegistry WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
 private abbrev bus := (byteChannel (p := SP1Prime)).toRaw
-private def onByte (a : AbstractInteraction F) := a.channel.name == "SP1Byte"
+/-- Select exactly the native Byte channel by its unique installed name. -/
+def onByte (a : AbstractInteraction F) := a.channel.name == "SP1Byte"
 
-private theorem named_width {image : ProgramImage} {initial final : ExecutionSnapshot} {finish : HostHintQueue.State F}
+/-- An original supervisor component has exactly the Byte width read from its symbolic row. -/
+theorem named_width {image : ProgramImage} {initial final : ExecutionSnapshot} {finish : HostHintQueue.State F}
     (c : Component F) (registered : c ∈ (base image initial final finish).tables) :
     c.channelWidth bus = c.rowOperations.interactions.countP onByte := by
   classical
@@ -30,7 +32,8 @@ private theorem named_width {image : ProgramImage} {initial final : ExecutionSna
   rw [Bool.eq_iff_iff,decide_eq_true_iff,onByte,beq_iff_eq]
   exact ⟨fun e => congrArg RawChannel.name e,fun e => List.inj_on_of_nodup_map ens.unique_channel_names ch declared e⟩
 
-private theorem none {I O : TypeMap} [ProvableType I] [ProvableType O] (c : FormalCircuitBase F I O)
+/-- A circuit omitting Byte from its declared channels has no physical Byte site. -/
+theorem silent_sites {I O : TypeMap} [ProvableType I] [ProvableType O] (c : FormalCircuitBase F I O)
     (absent : c.channels.all (fun ch => ch.name != "SP1Byte") = true) (i : Var I F) (n : ℕ) :
     ((c.main i).operations n).interactions.countP onByte = 0 := by
   rw [List.countP_eq_length_filter,List.length_eq_zero_iff,List.filter_eq_nil_iff]
@@ -41,16 +44,19 @@ private theorem none {I O : TypeMap} [ProvableType I] [ProvableType O] (c : Form
 private theorem guarded (e : Expression F) (xs : List (AbstractInteraction F)) :
     (xs.map (AbstractInteraction.guard e)).countP onByte = xs.countP onByte := by rw [List.countP_map]; rfl
 
-private theorem word (i : Var Word F) (n : ℕ) :
+/-- The canonical word range check is local. -/
+theorem word_sites (i : Var Word F) (n : ℕ) :
     ((WordRangeCheck.circuit.main i).operations n).interactions.countP onByte = 0 :=
-  none WordRangeCheck.circuit.base (by rfl) i n
+  silent_sites WordRangeCheck.circuit.base (by rfl) i n
 
-private theorem add (i : Var AddOperation.Inputs F) (n : ℕ) :
+/-- Four independently checked limbs contribute four Byte sites per addition. -/
+theorem add_sites (i : Var AddOperation.Inputs F) (n : ℕ) :
     ((AddOperation.circuit.main i).operations n).interactions.countP onByte = 4 := by
   simp only [AddOperation.circuit,AddOperation.main,circuit_norm]
   rfl
 
-private theorem cmp (i : Var LtOperationUnsigned.Inputs F) (n : ℕ) :
+/-- Unsigned comparison has one Byte site per row. -/
+theorem compare_sites (i : Var LtOperationUnsigned.Inputs F) (n : ℕ) :
     ((LtOperationUnsigned.circuit.main i).operations n).interactions.countP onByte = 1 := by
   simp only [LtOperationUnsigned.circuit,LtOperationUnsigned.main,U16CompareOperation.circuit,U16CompareOperation.main,
     circuit_norm,FormalAssertion.toSubcircuit_interactions,Gadgets.Equality.main]
@@ -66,19 +72,19 @@ private theorem lookup (m : ByteMemory) (k : String) (apart : k ≠ "SP1Byte") (
     ((InitialMemoryLookup.main m (2^48) i k).operations n).interactions.countP onByte = 2 := by
   simp only [InitialMemoryLookup.main, LtOperationUnsigned.compareCircuit, LtOperationUnsigned.compareMain,
     FormalCircuit.toSubcircuit_interactions,circuit_norm,FormalAssertion.toSubcircuit_interactions,
-    List.countP_append,word,cmp,List.countP_cons]
+    List.countP_append,word_sites,compare_sites,List.countP_cons]
   simp [onByte,InitialMemoryLookup.membership,StaticTable.channel,apart,circuit_norm]
 
 private theorem readWord (m : ByteMemory) (k : String) (apart : k ≠ "SP1Byte") (i : Var Word F) (n : ℕ) :
     ((InitialMemoryRead.main m i k).operations n).interactions.countP onByte = 44 := by
   simp only [InitialMemoryRead.main,circuit_norm,FormalAssertion.toSubcircuit_interactions,
     GeneralFormalCircuit.toSubcircuit_interactions,InitialMemoryLookup.circuitNamed,List.ofFn_succ,List.ofFn_zero,
-    List.flatten_cons,List.flatten_nil,List.countP_append,lookup m k apart,add]
+    List.flatten_cons,List.flatten_nil,List.countP_append,lookup m k apart,add_sites]
 
 private theorem ordered (name : String) (apart : name ≠ "SP1Byte") (i : Var OrderedBoundary.Inputs F) (n : ℕ) :
     (((OrderedBoundary.circuit name).main i).operations n).interactions.countP onByte = 1 := by
   simp only [OrderedBoundary.circuit,OrderedBoundary.main,circuit_norm,
-    FormalAssertion.toSubcircuit_interactions,List.countP_append,word,cmp]
+    FormalAssertion.toSubcircuit_interactions,List.countP_append,word_sites,compare_sites]
   simp [onByte,OrderedBoundary.channel,apart,circuit_norm]
 
 private theorem orderWidth {I : TypeMap} [ProvableType I] (name : String) (apart : name ≠ "SP1Byte")
@@ -90,7 +96,7 @@ private theorem orderWidth {I : TypeMap} [ProvableType I] (name : String) (apart
   change (((Guarded.main (OrderedMemoryProvider.activeCircuit name spec provider binds canonical) inferInstance i).operations n).interactions.countP onByte) = _
   rw [Guarded.main_interactions,guarded]
   simp only [OrderedMemoryProvider.activeCircuit,OrderedMemoryProvider.main,circuit_norm,GeneralFormalCircuit.toSubcircuit_interactions,
-    FormalAssertion.toSubcircuit_interactions,List.countP_append,child,ordered name apart,add]
+    FormalAssertion.toSubcircuit_interactions,List.countP_append,child,ordered name apart,add_sites]
 
 private theorem initial_width (s : MemorySnapshot) :
     (SnapshotMemoryEnsemble.ramView s : TransitionView (OrderedBoundary.channel (p := SP1Prime) SnapshotMemoryEnsemble.channelName)).component.rowOperations.interactions.countP onByte = 53 := by
@@ -103,7 +109,7 @@ private theorem initial_width (s : MemorySnapshot) :
 private theorem final_width : (original (.finalizer true) : Component F).rowOperations.interactions.countP onByte = 9 := by
   have ramChild (i : Var MemoryMsg F) (n : ℕ) : ((FinalRamProvider.circuit.main i).operations n).interactions.countP onByte = 4 := by
     simp only [FinalRamProvider.circuit,FinalRamProvider.main,FinalRamProvider.addressCircuit,circuit_norm,
-      GeneralFormalCircuit.toSubcircuit_interactions,FormalAssertion.toSubcircuit_interactions,List.countP_append,word,address]
+      GeneralFormalCircuit.toSubcircuit_interactions,FormalAssertion.toSubcircuit_interactions,List.countP_append,word_sites,address]
     rfl
   have fin (i : Var (OrderedMemoryProvider.RowInput MemoryMsg) F) (n : ℕ) :
       ((OrderedFinalProvider.ramCircuit.main i).operations n).interactions.countP onByte = 9 :=
@@ -118,7 +124,7 @@ private theorem target_width (s : MemorySnapshot) : (MixedTargetMemory.checkComp
   rw [Guarded.main_interactions,guarded]
   have changeWidth (i : Var FinalMemoryChange.Inputs F) (n : ℕ) :
       (((FinalMemoryChange.circuit true).main i).operations n).interactions.countP onByte = 0 :=
-    none (FinalMemoryChange.circuit true).base (by rfl) i n
+    silent_sites (FinalMemoryChange.circuit true).base (by rfl) i n
   simp only [FinalRamCheck.activeCircuit,FinalRamCheck.main,FinalRamValue.circuit,FinalRamValue.main,
     InitialMemoryRead.circuitNamed,circuit_norm,GeneralFormalCircuit.toSubcircuit_interactions,
     FormalAssertion.toSubcircuit_interactions,List.countP_append,readWord _ _ (by decide : "sp1.native.target_memory" ≠ "SP1Byte"),
@@ -138,6 +144,31 @@ theorem ram_widths (image : ProgramImage) (initial final : ExecutionSnapshot) (f
   exact ⟨(named_width _ init).trans (initial_width _),(named_width _ fin).trans final_width,(named_width _ chk).trans (target_width _)⟩
 
 open FormalModel.Shard WriteProbe.SparseBoundary
+
+/-- Byte sites on the register initializers/finalizers and the two physical order terminals. -/
+theorem register_boundary_sites (snapshot : MemorySnapshot) :
+    (SnapshotMemoryEnsemble.registerView (p := SP1Prime) snapshot).component.rowOperations.interactions.countP onByte = 5 ∧
+    (original (p := SP1Prime) (.finalizer false)).rowOperations.interactions.countP onByte = 5 ∧
+    ∀ (name : String) (apart : name ≠ "SP1Byte"),
+      (OrderedMemoryEnsemble.terminalView (p := SP1Prime) name apart).component.rowOperations.interactions.countP onByte = 1 := by
+  refine ⟨?_,?_,?_⟩
+  · apply orderWidth _ (by decide) _ _ _ _ 0
+    intro i n
+    simp [SnapshotRegisterProvider.circuit,SnapshotRegisterProvider.main,circuit_norm,onByte,StaticTable.channel,
+      MemorySnapshot.registerTable,StaticTable.ofRows,Channels.memoryChannel]
+  · have child (i : Var MemoryMsg F) (n : ℕ) : ((FinalRegisterProvider.circuit.main i).operations n).interactions.countP onByte = 0 :=
+      silent_sites FinalRegisterProvider.circuit.base (by rfl) i n
+    have row (i : Var (OrderedMemoryProvider.RowInput MemoryMsg) F) (n : ℕ) :
+        ((OrderedFinalProvider.registerCircuit.main i).operations n).interactions.countP onByte = 5 :=
+      orderWidth _ (by decide) _ _ _ _ 0 child i n
+    change (((FinalMemoryReceipt.circuit false OrderedFinalProvider.registerCircuit).main
+      (varFromOffset (OrderedMemoryProvider.RowInput MemoryMsg) 0)).operations (size (OrderedMemoryProvider.RowInput MemoryMsg))).interactions.countP onByte = 5
+    simp only [FinalMemoryReceipt.circuit,circuit_norm,GeneralFormalCircuit.toSubcircuit_interactions,List.countP_append,row]
+    rfl
+  · intro name apart
+    change (((OrderedBoundaryEnd.main name _ (varFromOffset OrderedBoundary.TerminalInputs 0)).operations
+      (size OrderedBoundary.TerminalInputs)).interactions.countP onByte) = 1
+    simp only [OrderedBoundaryEnd.main,circuit_norm,GeneralFormalCircuit.toSubcircuit_interactions,ordered name apart]
 
 /-- Number of distinct RAM words in the generated boundary, including native read-only requests. -/
 def ramCount (initial : ExecutionSnapshot) (stream : List MemoryHistoryAccess) (keys : List ℕ)

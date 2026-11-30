@@ -1,6 +1,7 @@
 import SP1Clean.Proofs.Completeness.FixedProgramReads
 import SP1Clean.Proofs.Completeness.MixedCompiledRows
 import SP1Clean.Math.SP1Field
+import SP1Clean.Proofs.Sail.InstructionDecode
 
 /-! # The verifier-fixed instruction fetched by each mixed execution row
 
@@ -25,19 +26,49 @@ def fetch? (image : ProgramImage) (row : MixedCompiledRow) : Option (ProgramMsg 
   let word ← image.program.fetchWord (pc row)
   ProgramTable.message? (pc row, word)
 
-private theorem fetch_entry (image : ProgramImage) (valid : image.Valid) (decodable : image.Decodable)
+private theorem mem_rom_of_fetch (image : ProgramImage) (valid : image.Valid)
     {addr : BitVec 64} {word : BitVec 32} (fetched : image.program.fetchWord addr = some word) :
-    ∃ m : ProgramMsg F, ProgramTable.message? (addr,word) = some m ∧ m ∈ image.programRows := by
+    (addr,word) ∈ image.rom := by
   rw [image.program_eq valid, GuestProgram.fetchWord, Option.map_eq_some_iff] at fetched
   obtain ⟨r, found, contents⟩ := fetched
   have address : r.1 = addr := eq_of_beq (List.find?_some (p := fun r : BitVec 64 × BitVec 32 => r.1 == addr) found)
   have same : r = (addr,word) := Prod.ext address contents
-  have listed : (addr,word) ∈ image.rom := same ▸ List.mem_of_find?_eq_some found
+  exact same ▸ List.mem_of_find?_eq_some found
+
+private theorem fetch_entry (image : ProgramImage) (valid : image.Valid) (decodable : image.Decodable)
+    {addr : BitVec 64} {word : BitVec 32} (fetched : image.program.fetchWord addr = some word) :
+    ∃ m : ProgramMsg F, ProgramTable.message? (addr,word) = some m ∧ m ∈ image.programRows := by
+  have listed := mem_rom_of_fetch image valid fetched
   have built : (ProgramTable.message? (p := SP1Prime) (addr,word)).isSome := by
     rw [ProgramTable.message?,Option.isSome_map,ProgramTable.row_isSome_iff]
     exact decodable _ listed
   obtain ⟨m,decoded⟩ := Option.isSome_iff_exists.mp built
   exact ⟨m,decoded,(image.mem_programRows m).mpr ⟨_,listed,decoded⟩⟩
+
+/-- The word selected by a generated ordinary instruction has the complete operand projection
+of the instruction which Sail decoded in its source state. -/
+theorem projected_fetch {image : ProgramImage} (valid : image.Valid) (decodable : image.Decodable)
+    {located : LocatedTransition} (configured : SailConfigured located.source) {view : SP1TransitionView}
+    (projected : projectSP1Transition? image.program located = some view) {frontier : AccessFrontier}
+    {clock : ℕ} {compiled : CompiledInstructionEvent} (generated : compileInstructionEvent? view frontier clock = some compiled) :
+    ∃ row : ProgramChip.ProgramRow F, instrToProgramRow' (ProgramTable.pcLimbs view.pc) view.decoded = some row ∧
+      fetch? image (.ordinary compiled) = some (ProgramTable.message row) := by
+  obtain ⟨atPC,fetch,decoded,_,key,_,_⟩ := projectSP1Transition?_components projected
+  have parsed := decodable _ (mem_rom_of_fetch image valid fetch)
+  obtain ⟨instruction,reads⟩ := Option.isSome_iff_exists.mp parsed
+  have same := decodeLocated?_eq_some_of (located := located) atPC fetch (SailDecode.instructionDecode_agrees _ _ reads _ configured)
+  obtain rfl := Option.some.inj (same.symm.trans decoded)
+  have ordinary : view.word ≠ ECALL_ENC := by
+    intro isCall
+    rw [isCall,show InstructionDecode.decode ECALL_ENC = some (.ECALL ()) from rfl] at reads
+    rw [← Option.some.inj reads] at key
+    cases key
+  have existsRow := (ProgramTable.row_isSome_iff (p := SP1Prime) (view.pc,view.word)).mpr parsed
+  obtain ⟨row,rowEq⟩ := Option.isSome_iff_exists.mp existsRow
+  have pcEq : pc (.ordinary compiled) = view.pc := by simp [pc,(compileInstructionEvent?_coordinates generated).2]
+  refine ⟨row,?_,?_⟩
+  · simpa only [ProgramTable.row?,ordinary,ite_false,reads,Option.bind_some] using rowEq
+  · simp [fetch?,pcEq,fetch,ProgramTable.message?,rowEq]
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent} {limits : ResourceLimits}
     (run : AdmissibleExecution limits SP1Prime image source target events) {rows : List MixedCompiledRow}

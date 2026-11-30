@@ -22,8 +22,45 @@ theorem core_registered (w : EnsembleWitness (base image source target final)) {
   apply host_registered w
   exact List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ core))))
 
+private abbrev sourceCheck {e : Ensemble F SP1PublicIO}
+    (_ : EnsembleWitness ((LocalSourceBoundary.checker image source).install e)) : RawChannel F :=
+  (LocalSourceBoundary.checker image source).channel e
+
+/-- The exact physical protocols used for CPU chronology, HINT words and Memory paths. -/
+def replayChannels (w : EnsembleWitness (assembly image source target final)) : List (RawChannel F) :=
+  sourceCheck (image := image) (source := source) (hostWitness (supervisor (observed w))) ::
+    [stateChannel.toRaw, byteChannel.toRaw, HostCallChip.channel.toRaw, HintReadWordChip.stateChannel.toRaw,
+     HostHintQueue.wordChannel.toRaw] ++ memoryChannel.toRaw :: programChannel.toRaw ::
+    (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
+    (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot
+
+/-- Both externally supplied ledgers are separate from the protocols used by replay. -/
+theorem replayChannels_internal (w : EnsembleWitness (assembly image source target final)) {ch : RawChannel F}
+    (member : ch ∈ replayChannels w) : ch ≠ CommitmentDeclaration.channel.toRaw ∧ ch ≠ WriteProbe.versionChannel.toRaw := by
+  simp only [replayChannels,SnapshotMemoryEnsemble.membershipChannels,List.cons_append,List.nil_append,
+    List.mem_cons,List.not_mem_nil,or_false] at member
+  rcases member with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨ne_of_apply_ne RawChannel.arity (by change 1 ≠ _; decide),ne_of_apply_ne RawChannel.arity (by change 1 ≠ _; decide)⟩
+  all_goals try unfold MemorySnapshot.registerTable
+  all_goals exact ⟨ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl),ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)⟩
+
+/-- Each registered replay protocol has a balanced physical ledger on the input observer. -/
+def ReplayFunding (w : EnsembleWitness (assembly image source target final)) : Prop :=
+  ∀ ch ∈ replayChannels w, ch ∈ (assembly image source target final).channels → w.BalancedChannel ch
+
+theorem ReplayFunding.of_open {w : EnsembleWitness (assembly image source target final)} (fit : w.InteractionsFit .logUp)
+    (raw : ExternalSourcesOpen w) : ReplayFunding w :=
+  fun ch used registered => raw.channel fit ch registered (replayChannels_internal w used).1 (replayChannels_internal w used).2
+
+private theorem funded_observed {w : EnsembleWitness (assembly image source target final)} (paid : ReplayFunding w)
+    (ch : RawChannel F) (used : ch ∈ replayChannels w) (registered : ch ∈ registry (observed w))
+    (quiet : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.closeChannel (p := SP1Prime)).name]) :
+    (observed w).BalancedChannel ch := by
+  rw [EnsembleWitness.BalancedChannel,observed_ledger w ch registered quiet]
+  exact paid ch used (List.mem_append_left _ registered)
+
 private theorem host_assertion (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (ch : RawChannel F)
+    (funded : ReplayFunding w) (ch : RawChannel F) (used : ch ∈ replayChannels w)
     (reg : ch ∈ registry (hostWitness (supervisor (observed w)))) (width : ch.arity = 1) :
     (hostWitness (supervisor (observed w))).BalancedChannel ch := by
   let old := supervisor (observed w)
@@ -38,60 +75,81 @@ private theorem host_assertion (w : EnsembleWitness (assembly image source targe
     have absent : 1 ∉ (HostHintQueueBoundary.boundaryChannels (p := SP1Prime)).map RawChannel.arity := of_decide_eq_true rfl
     exact fun used => absent (width ▸ List.mem_map_of_mem (f := RawChannel.arity) (HostHintQueueBoundary.boundary_channels_subset source final target.host used))
   have host := HostHintQueueBoundary.projected_silent_interactions boundary ch reg quiet
-  have paid := prior_assertion_balance w fit raw ch (host_registered old reg) width
-  change BalancedInteractions (old.interactionsWith ch) at paid
-  exact Eq.mpr (congrArg BalancedInteractions (host.trans (fm.trans obs))) paid
+  have registered := host_registered old reg
+  change BalancedInteractions _
+  rw [host,fm,obs]
+  exact (prior_assertion_ledger w ch registered width).symm ▸
+    funded ch used (List.mem_append_left _ (List.mem_append_right _ (List.mem_cons_of_mem _ registered)))
+
+private theorem supervisor_ledger_of_silence (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel F)
+    (reg : ch ∈ registry (supervisor (observed w))) (original : ch ≠ WriteProbe.readbackChannel.toRaw)
+    (verifier : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.closeChannel (p := SP1Prime)).name])
+    (quiet : ch.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
+    (supervisor (observed w)).interactionsWith ch = w.interactionsWith ch :=
+  (unchanged_ledger _ ch original quiet).symm.trans
+    (observed_ledger w ch (List.mem_append_right _ (List.mem_cons_of_mem _ reg)) verifier)
 
 /-- Raw native balance restricts exactly to the registered original supervisor channels
 whose ledgers contain no newly installed source or verifier occurrences. -/
 theorem supervisor_balance_of_silence (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (ch : RawChannel F)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (ch : RawChannel F)
     (reg : ch ∈ registry (supervisor (observed w))) (original : ch ≠ WriteProbe.readbackChannel.toRaw)
     (verifier : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.closeChannel (p := SP1Prime)).name])
     (quiet : ch.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name))
     (internal : ch ≠ CommitmentDeclaration.channel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl) :
     (supervisor (observed w)).BalancedChannel ch := by
-  have registered : ch ∈ (preprocessing image source target final).channels := List.mem_append_right _ (List.mem_cons_of_mem _ reg)
-  have paid := observed_balance w fit raw ch registered verifier internal
-  change BalancedInteractions ((observed w).interactionsWith ch) at paid
-  rwa [unchanged_ledger _ ch original quiet] at paid
+  rw [EnsembleWitness.BalancedChannel,supervisor_ledger_of_silence w ch reg original verifier quiet]
+  have prior : ch ∈ (withSources image source target final).channels := List.mem_cons_of_mem _ reg
+  have version : ch ≠ WriteProbe.versionChannel.toRaw := by
+    rintro rfl
+    exact protocol_fresh image source target final _ List.mem_cons_self prior
+  exact raw.channel fit ch (List.mem_append_left _ (List.mem_append_right _ prior)) internal version
+
+private theorem funded_supervisor {w : EnsembleWitness (assembly image source target final)} (paid : ReplayFunding w)
+    (ch : RawChannel F) (used : ch ∈ replayChannels w) (reg : ch ∈ registry (supervisor (observed w)))
+    (original : ch ≠ WriteProbe.readbackChannel.toRaw)
+    (verifier : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.closeChannel (p := SP1Prime)).name])
+    (quiet : ch.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
+    (supervisor (observed w)).BalancedChannel ch := by
+  rw [EnsembleWitness.BalancedChannel,supervisor_ledger_of_silence w ch reg original verifier quiet]
+  exact paid ch used (List.mem_append_left _ (List.mem_append_right _ (List.mem_cons_of_mem _ reg)))
 
 private theorem replay_core_balances (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) (ch : RawChannel F)
+    (paid : ReplayFunding w) (ch : RawChannel F)
     (member : ch ∈ memoryChannel.toRaw :: programChannel.toRaw :: (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot) :
     (supervisor (observed w)).BalancedChannel ch := by
+  have used : ch ∈ replayChannels w := List.mem_cons_of_mem _ (List.mem_append_right _ member)
   simp only [SnapshotMemoryEnsemble.membershipChannels,List.mem_cons,List.not_mem_nil,or_false] at member
   rcases member with rfl|rfl|rfl|rfl|rfl|rfl
   all_goals
-    apply supervisor_balance_of_silence w fit paid _ (core_registered _ (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels])) (internal := ?_)
+    apply funded_supervisor paid _ used (core_registered _ (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]))
     all_goals try unfold MemorySnapshot.registerTable
     · exact fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq)
     · exact of_decide_eq_true rfl
     · exact of_decide_eq_true rfl
-    · exact ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)
 
 private theorem replay_hint_cursor (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) :
+    (paid : ReplayFunding w) :
     (supervisor (observed w)).BalancedChannel HintReadWordChip.stateChannel.toRaw := by
   have old : HintReadWordChip.stateChannel.toRaw ∈ (base image source target final).channels := by
     apply host_registered (supervisor (observed w))
     apply List.mem_append_left
     simp [HostLocalCore.baseEnsemble,HostLocalCore.registry]
-  apply supervisor_balance_of_silence w fit paid _ old
+  apply funded_supervisor paid _ (by simp [replayChannels]) old
   · exact fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq)
   · exact of_decide_eq_true rfl
   · exact of_decide_eq_true rfl
 
 /-- The native verifier supplies CPU chronology from the true State and source-check
 ledgers and Byte guarantees inherited from the larger verifier and physical inventory. -/
-theorem native_cpu_ordering (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+private theorem replay_cpu_ordering (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
+    (paid : ReplayFunding w) (byte : (observed w).BalancedChannel byteChannel.toRaw) :
     LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness (supervisor (observed w)))) := by
   let old := supervisor (observed w)
   let host := hostWitness old
   have bytes (i : Interaction F) (member : i ∈ host.interactionsWith byteChannel.toRaw) (data : ProverData F) : i.Guarantees data :=
-    supervisor_byte_interaction (observed w) ((observed_constraints w).mp ok) (observed_byte_balance w fit raw) i
+    supervisor_byte_interaction (observed w) ((observed_constraints w).mp ok) byte i
       ((host_core_ledger old byteChannel.toRaw (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels])) ▸ member) data
   apply HostLocalCore.orderingChannels_of_guarantees host (HostHintReadLocal.auxiliaryInterface (GroundingResources.appendInterface (FinalMemoryChecks.checkTables target.sail.memorySnapshot) (HostHintReadLocal.source_interface source.host.io.hints)))
   · rw [EnsembleWitness.verifierChannelGuarantees_iff_forall]
@@ -99,11 +157,11 @@ theorem native_cpu_ordering (w : EnsembleWitness (assembly image source target f
   · intro t mt
     rw [t.channelGuarantees_iff_forall]
     exact fun i member => bytes i (EnsembleWitness.mem_interactionsWith.mpr (Or.inr ⟨t,mt,member⟩)) _
-  · exact host_assertion w fit raw _ (List.mem_append_right _ (List.mem_singleton_self _)) rfl
+  · exact host_assertion w paid _ List.mem_cons_self (List.mem_append_right _ (List.mem_singleton_self _)) rfl
   · have core : stateChannel.toRaw ∈ (LocalCore.baseEnsemble (p := SP1Prime) image source).channels := by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]
     change BalancedInteractions (host.interactionsWith stateChannel.toRaw)
     rw [host_core_ledger old _ core]
-    exact supervisor_balance_of_silence w fit raw _ (core_registered old core) (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1State") eq))
+    exact funded_supervisor paid _ (by simp [replayChannels]) (core_registered old core) (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1State") eq))
       (of_decide_eq_true rfl) (of_decide_eq_true rfl)
 
 /-- The complete set of observed channel facts used by the eight-handler CPU and Memory
@@ -133,15 +191,29 @@ structure ReplayInputs (w : EnsembleWitness (assembly image source target final)
     (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
     (supervisor (observed w)).BalancedChannel ch
 
+/-- The physical CPU and HINT replay uses only its twelve original protocols. -/
+theorem native_replay_inputs_of_channels (w : EnsembleWitness (assembly image source target final))
+    (ok : w.Constraints) (paid : ReplayFunding w) : ReplayInputs w := by
+  have checked := (observed_constraints w).mp ok
+  have bytes := funded_observed paid byteChannel.toRaw (by simp [replayChannels])
+    (List.mem_append_right _ (List.mem_cons_of_mem _ (core_registered (supervisor (observed w))
+      (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels])))) (of_decide_eq_true rfl)
+  let z := packetSlot image source target final
+  have calls := funded_observed paid HostCallChip.channel.toRaw (by simp [replayChannels])
+    ((preprocessing image source target final).tables_channels _ (z.component_eq ▸ List.getElem_mem z.index.isLt)
+      (show HostCallChip.channel.toRaw ∈ WritePacket.component.circuit.channels from List.mem_cons_self)) (of_decide_eq_true rfl)
+  change BalancedInteractions ((observed w).interactionsWith HostCallChip.channel.toRaw) at calls
+  rw [hostCall_ledger] at calls
+  have words := funded_observed paid HostHintQueue.wordChannel.toRaw (by simp [replayChannels]) (immutable_registered _ (Or.inr rfl)) (of_decide_eq_true rfl)
+  exact ⟨supervisor_constraints _ checked,replay_cpu_ordering w ok paid bytes,calls,z.table_constraints _ checked,
+    replay_hint_cursor w paid,hint_word_data _ checked words,hint_word_bytes _ checked bytes,
+    replay_core_balances w paid _ List.mem_cons_self,replay_core_balances w paid _ (List.mem_cons_of_mem _ List.mem_cons_self),
+    fun ch m => replay_core_balances w paid ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m))⟩
+
 /-- The native installation discharges every grounding input directly from physical acceptance. -/
 theorem native_replay_inputs (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) : ReplayInputs w := by
-  have checked := (observed_constraints w).mp ok
-  exact ⟨supervisor_constraints _ checked,native_cpu_ordering w ok fit paid,native_packet_balance w fit paid,
-    (packetSlot image source target final).table_constraints _ checked,replay_hint_cursor w fit paid,
-    assembled_hint_word_data w ok fit paid,assembled_hint_word_bytes w ok fit paid,replay_core_balances w fit paid _ List.mem_cons_self,
-    replay_core_balances w fit paid _ (List.mem_cons_of_mem _ List.mem_cons_self),fun ch m => replay_core_balances w fit paid ch
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m))⟩
+    (fit : w.InteractionsFit .logUp) (paid : ExternalSourcesOpen w) : ReplayInputs w :=
+  native_replay_inputs_of_channels w ok (.of_open fit paid)
 
 /-- The complete original CPU and HINT read inventories of this physical witness, including
 refresh edges at their actual positions in the per-location Memory replay. -/
@@ -155,8 +227,7 @@ noncomputable def replayEntries (w : EnsembleWitness (assembly image source targ
 
 /-- All possible observed read-backs use one physical row alignment and one exhaustive,
 chronological and source-authenticated Memory chain per location. -/
-theorem native_cut_histories (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (paid : DeclarationsOpen w) :
+theorem ReplayInputs.cut_histories {w : EnsembleWitness (assembly image source target final)} (evidence : ReplayInputs w) :
     let old := supervisor (observed w)
     let core := HostFinalMemory.coreWitness (HostObserved.baseWitness old)
     let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness old)
@@ -165,7 +236,6 @@ theorem native_cut_histories (w : EnsembleWitness (assembly image source target 
         (LocalCore.memoryFinalFrontier core loc) (locContent source.sail.realize loc) (QueryAt (WriteSourceRegistry.raw old) loc) := by
   let old := supervisor (observed w)
   let core := HostFinalMemory.coreWitness (HostObserved.baseWitness old)
-  have evidence := native_replay_inputs w ok fit paid
   have valid := (LocalCore.public_contract_of_byte core evidence.cpu.sourceChecks evidence.cpu.verifierByte).2.1.1.1
   let z := packetSlot image source target final
   exact physical_cut_values valid old evidence.checked (z.table (observed w)) (z.table_component _) evidence.packet evidence.calls evidence.cursor

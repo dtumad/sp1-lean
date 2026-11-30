@@ -29,7 +29,7 @@ theorem allocation_contents_ledger (w : EnsembleWitness (preprocessing image sou
 /-- Every fresh node starts exactly one word walk and every active word seed is funded by
 one of the actual nodes, regardless of its metadata reader count or length. -/
 theorem native_word_seeds (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ((allocationInputs (observed w)).2.map Step.contents).Perm (allocationSeeds (observed w)) := by
   let seen := observed w
   let ch := (contentsChannel (p := SP1Prime)).toRaw
@@ -38,7 +38,7 @@ theorem native_word_seeds (w : EnsembleWitness (assembly image source target fin
   let steps := guardedInputs Step (s.table seen)
   let heads := guardedInputs Contents (h.table seen)
   have c := (observed_constraints w).mp checked
-  have paid := observed_balance w fit raw ch (protocol_installed image source target final _ contents_registered) (of_decide_eq_true rfl)
+  have paid := observed_effect_balance w fit raw ch (protocol_installed image source target final _ contents_registered) (of_decide_eq_true rfl)
   change BalancedInteractions (seen.interactionsWith ch) at paid
   rw [allocation_contents_ledger] at paid
   have produces : (s.table seen).interactionsWith ch = steps.map (fun r => contentsChannel.pushedIfValue r.2 r.1.contents) := by

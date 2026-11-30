@@ -170,8 +170,8 @@ private theorem drop_reply {rs : List HookReply} {n : Nat} {request : HookReques
     ∃ r, (rs.drop n)[0]? = some r ∧ r.request = request := by
   simpa only [List.getElem?_drop,Nat.add_zero] using found
 
-private theorem execute_at (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
-    {paths : MemoryPaths} (replay : RealizedMemoryReplay w paths) (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
+private theorem execute_at (cpu : ReplayInputs w) (coverage : DispatchReadCoverage w) {paths : MemoryPaths}
+    (replay : RealizedMemoryReplay w paths) (authentic : ReceiptsAuthentic w paths) (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
     {d : Dispatch F} {i : Fin c.ordered.length} (physical : d ∈ physicalDispatches (observed w)) (atCall : DispatchAt c i d)
     {store : Store} (inputs : RealizedWriteInput paths image source target store d)
     (replies : ∀ current, c.pairedTrajectory valid i.val = some current → current.host.replies = source.host.replies.drop (Address.toNat d.previous.replies))
@@ -181,15 +181,16 @@ private theorem execute_at (checked : w.Constraints) (fit : w.InteractionsFit .l
         d.request.header.descriptor.toBitVec64 d.request.header.address.toBitVec64 = some ⟨after,none⟩ := by
   exact positive_write (execute := fun current => current.host.executeKind (FormalModel.Shard.policy SP1Prime image) (.ofSail current.sail) .write
     d.request.header.descriptor.toBitVec64 d.request.header.address.toBitVec64) d.route
-    (replay.sail_write_execution checked fit raw c valid physical atCall earlier) replies
+    (replay.sail_write_execution cpu coverage authentic c valid physical atCall earlier) replies
     (fun _ read fd selected => drop_reply (source_reply inputs read fd selected))
 
 /-- On the exact physical tape, every WRITE interpreted at its grounded incoming CPU cut
 succeeds with its authentic complete host effect. Hook reply availability follows from the
 earlier actual CPU events and the source snapshot, including hooks returning no buffers. -/
-theorem ObservedWriteTape.sail_writes (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem ObservedWriteTape.sail_writes (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
+    (cpu : ReplayInputs w)
     {ds : List (Dispatch F)} {store : Store} (tape : ObservedWriteTape w store ds)
-    {paths : MemoryPaths} (replay : RealizedMemoryReplay w paths)
+    {paths : MemoryPaths} (replay : RealizedMemoryReplay w paths) (authentic : ReceiptsAuthentic w paths)
     (inputs : ∀ d ∈ ds, RealizedWriteInput paths image source target store d)
     (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) :
     ∃ position, SailWrites w valid c ds paths position := by
@@ -197,7 +198,7 @@ theorem ObservedWriteTape.sail_writes (checked : w.Constraints) (fit : w.Interac
   refine ⟨position,inc,att,all,?_⟩
   intro k
   have live := List.getElem_mem (l := ds) k.isLt
-  exact execute_at checked fit raw replay c valid (tape.exhaustive.mem_iff.mp live) (att k) (inputs _ live)
+  exact execute_at cpu (native_dispatch_read_coverage w checked fit raw) replay authentic c valid (tape.exhaustive.mem_iff.mp live) (att k) (inputs _ live)
     (fun _ => current_replies checked tape valid position inc att (fun i h => ((all i).mp h).exists) k)
 
 /-- The raw native witness supplies the exhaustive CPU, authenticated source memory,
@@ -211,13 +212,13 @@ theorem native_sail_write_order (w : EnsembleWitness (native image source target
       paths.output? image source .stdout ds = some streams.stdout ∧ paths.output? image source .stderr ds = some streams.stderr ∧
         paths.output? image source .publicValues ds = some streams.publicOutput := by
   obtain ⟨store,⟨stored,ds,paths,tape,replay,inputs,streams⟩,_⟩ := native_realized_write_tape w checked fit raw
-  have h := native_replay_inputs w checked fit raw
+  have h := native_replay_inputs w checked fit raw.effects
   have valid := (LocalCore.public_contract_of_byte (cpuCore w) h.cpu.sourceChecks h.cpu.verifierByte).2.1.1.1
-  obtain ⟨c⟩ := native_grounding_carrier w checked fit raw
-  obtain ⟨position,executed⟩ := tape.sail_writes checked fit raw replay inputs c valid
+  obtain ⟨c⟩ := h.grounding_carrier
+  obtain ⟨position,executed⟩ := tape.sail_writes checked fit raw.effects h replay (replay.receipts checked fit raw) inputs c valid
   refine ⟨store,⟨stored,valid,c,ds,paths,position,tape,replay,executed,streams⟩,?_⟩
   intro other witness
-  obtain ⟨_,_,unique⟩ := native_persistent_queue_unique w checked fit raw
+  obtain ⟨_,_,unique⟩ := native_persistent_queue_unique w checked fit raw.effects
   exact (unique other witness.1).trans (unique store stored).symm
 
 end SP1Clean.Export.WriteObservationAssembly

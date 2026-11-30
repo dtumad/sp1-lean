@@ -56,7 +56,7 @@ private theorem observer_header (w : EnsembleWitness (observer ctx)) : (cpuBound
 
 private theorem canonical {w : EnsembleWitness (observer ctx)} {v : ctx.image.Valid} {c : GroundingCarrier (cpuBoundary w)} {paths : MemoryPaths}
     (run : NativeRealizedExecution w v c paths ctx.target.realize) (checked : w.Constraints) (fit : w.InteractionsFit .logUp)
-    (raw : DeclarationsOpen w) (head : w.publicInput = header) (declared : CommitmentBoundary.Spec ctx.commitments header) :
+    (raw : ExternalSourcesOpen w) (head : w.publicInput = header) (declared : CommitmentBoundary.Spec ctx.commitments header) :
     ExecutionSourceValid ctx.image ctx.source ∧ header = ctx.header := by
   have inputs := native_replay_inputs w checked fit raw
   have source := LocalCore.public_contract_of_byte (cpuCore w) inputs.cpu.sourceChecks inputs.cpu.verifierByte
@@ -69,6 +69,27 @@ private theorem canonical {w : EnsembleWitness (observer ctx)} {v : ctx.image.Va
   refine ⟨source.2.1,?_⟩
   apply SP1StateBoundary.eq_of_bindings source.1 source.2.1.2.2.1 boundary.ranges.1 source.2.2.1 boundary.2.1 boundary.2.2 declared
   rw [← exit,ZMod.natCast_zmod_val]
+
+/-- Attach the canonical public input, immutable declarations, release encoding and
+resource facts to an already realized execution of the very same observer and endpoints. -/
+theorem facts_of_realized {w : EnsembleWitness (withDeclarations ctx)} {v : ctx.image.Valid}
+    {c : GroundingCarrier (cpuBoundary (projectObserver w))} {paths : MemoryPaths} {store : HintQueue.Store}
+    (run : NativeRealizedExecution (projectObserver w) v c paths ctx.target.realize)
+    (stored : PersistentQueue (projectObserver w) store) (same : w.publicInput = header)
+    (ok : w.Constraints) (fullFit : w.InteractionsFit .logUp) (internal : ExternalSourcesOpen (projectObserver w))
+    (declaration : w.BalancedChannel CommitmentDeclaration.channel.toRaw)
+    (declared : CommitmentBoundary.Spec ctx.commitments header) (resources : ResourceBoundary.Spec ctx.limits ctx.source ctx.target header) :
+    ExecutionFacts ctx header c.events := by
+  have checked := (declarationLayout ctx).constraints w (observer_lookup_free ctx) ok
+  have fit := projectObserver_fit w fullFit
+  have head := (projectObserver_header w).trans same
+  obtain ⟨source,canonicalHeader⟩ := canonical run checked fit internal head declared
+  have enc := run.encoding checked fit internal
+  have path := run.path
+  rw [← ctx.image.program_eq v] at enc path
+  have spent := resources.path_work path (by rw [← (observer_header _).trans head]; exact run.clock)
+  have agrees := commitments_match (c := c) w ok fullFit internal declaration stored
+  exact ⟨canonicalHeader,⟨source,path⟩,enc.1,enc.2,⟨declared.1,agrees⟩,resources,spent.2.1,spent.2.2⟩
 
 /-- A constrained funded declaration witness determines an ordered, exhaustive physical
 event carrier whose very tape establishes both complete endpoints and their public facts. -/
@@ -84,15 +105,10 @@ theorem soundness_of_declarations (w : EnsembleWitness (withDeclarations ctx))
   have raw := projectObserver_open w fullRaw
   let obs := projectObserver w
   obtain ⟨store,⟨stored,v,c,_,history,_,run,tape,replay,writes,_⟩,_⟩ := native_execution_endpoint_of_open obs checked fit raw
-  have head := (projectObserver_header w).trans same
-  obtain ⟨source,canonicalHeader⟩ := canonical run checked fit raw head declared
-  have enc := run.encoding checked fit raw
-  have path := run.path
-  have reads := run.readBytes writes tape replay checked fit raw
-  rw [← ctx.image.program_eq v] at enc path reads
-  have spent := resources.path_work path (by rw [← (observer_header obs).trans head]; exact run.clock)
-  have agrees := commitments_match (c := c) w ok fullFit fullRaw stored
-  exact ⟨c,⟨canonicalHeader,⟨source,path⟩,enc.1,enc.2,⟨declared.1,agrees⟩,resources,spent.2.1,spent.2.2⟩,reads⟩
+  have paid := w.balancedChannels_of_balanced fullFit fullRaw _ (declarations_registered ctx)
+  have facts := facts_of_realized run stored same ok fullFit raw.effects paid declared resources
+  have reads := run.readBytes writes tape replay checked fit raw.effects (replay.receipts checked fit raw)
+  exact ⟨c,facts,by simpa only [ctx.image.program_eq v] using reads⟩
 
 /-- Every accepting height vector and public header yields one normally retiring full-state
 execution of the image with its canonical header and byte-accurate commitment statement. -/

@@ -46,7 +46,7 @@ theorem readBytes_placement (checked : w.Constraints) (fit : w.InteractionsFit .
   let pos (p : Placement F) := Address.toNat p.position
   have dsStep (d : Dispatch F) (m : d ∈ ds) :
       pos (d.finish d.flags) = pos (d.start d.flags) + d.request.header.length.toNat := by
-    have valid := (physical_dispatch_valid w checked fit raw d m).1
+    have valid := (physical_dispatch_valid w checked fit raw.effects d m).1
     have same := valid.guest_length
     obtain ⟨_,_,size,base,_,_,_,_,_,_,finish,_⟩ := valid
     have endPos := finish.2.2.2
@@ -54,11 +54,11 @@ theorem readBytes_placement (checked : w.Constraints) (fit : w.InteractionsFit .
     rwa [base,size,← same] at endPos
   have gsStep (g : WriteEffects.Group F) (m : g ∈ gs) : pos g.next = pos g.previous + g.plan.size.val ∧ g.plan.size.val ≤ 8 := by
     obtain ⟨present,on⟩ := placement_step_active seen ((observed_constraints w).mp checked) g m
-    obtain ⟨valid,f,s,o,_,room,_,plan⟩ := native_group_plan w checked fit raw g present
-    obtain ⟨_,sampled,_,key,_,_⟩ := native_guest_octets w checked fit raw g present
+    obtain ⟨valid,f,s,o,_,room,_,plan⟩ := native_group_plan w checked fit raw.effects g present
+    obtain ⟨_,sampled,_,key,_,_⟩ := native_guest_octets w checked fit raw.effects g present
     have move := Group.movements valid (key ▸ sampled.1) plan room on
     exact ⟨move.position,by have := move.fits; omega⟩
-  have positionSum := ((native_placement_inventory w checked fit raw).map pos).sum_eq
+  have positionSum := ((native_placement_inventory w checked fit raw.effects).map pos).sum_eq
   simp only [List.map_append,List.sum_append,List.map_map,Function.comp_def] at positionSum
   change _ + (gs.map fun g => pos g.next).sum = (ds.map fun d => pos (d.finish d.flags)).sum + _ at positionSum
   rw [sum_advances ds _ _ _ dsStep,sum_advances gs _ _ _ (fun g m => (gsStep g m).1)] at positionSum

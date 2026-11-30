@@ -1,4 +1,5 @@
 import SP1Clean.Semantics.Resources.ResourceUsage
+import SP1Clean.Semantics.Resources.HintQueueOccupancy
 import SP1Clean.Semantics.Execution.ExecutionEncoding
 import SP1Clean.Semantics.Memory.MemorySupport
 
@@ -30,6 +31,24 @@ private def hook : HostExecution :=
 /-- Empty fresh hints allocate nodes; allocation is not the final queue length. -/
 theorem hookAllocation : oldHost.executionResources context hook .allocatedHints = 2 ∧
     hook.effect.state.io.hints.length = 3 := by decide +kernel
+
+private def peakLimits (count bytes : ℕ) : ResourceLimits :=
+  { ResourceLimits.native 17 with liveHints := count, liveHintBytes := bytes }
+
+/-- A later prepend after two pops points into an older suffix. The largest queue survives
+in history and includes the empty hint, with zero unpadded bytes for that entry. -/
+theorem queueHistoryPeaks :
+    let incoming := HintQueue.ofList [[7]]
+    let expanded := HintQueue.prepend incoming.1 incoming.2 [[],[1,2]]
+    let checks := do
+      let (_,first) ← HintQueue.pop? expanded.1 expanded.2
+      let (_,second) ← HintQueue.pop? expanded.1 first
+      let final := HintQueue.prepend expanded.1 second [[9]]
+      return [peakLimits 3 3,peakLimits 2 3,peakLimits 3 2].map (HintQueue.checkOccupancies · final.1)
+    checks = some [true,false,false] := by decide +kernel
+
+/-- An entry cannot charge a forward pointer or itself as a tail. -/
+theorem invalidQueuePointer : HintQueue.occupancies #[⟨[],1⟩] = none := by decide +kernel
 
 /-- The generic scheduler admits non-phase-one windows; native CPU rows additionally require phase one. -/
 theorem windows : activeClockWindow 0 ∧ activeClockWindow 2 ∧

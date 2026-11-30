@@ -37,7 +37,7 @@ private theorem checked_gate {r : Dispatch F × F} (v : IsBool r.2 ∧ (r.2 = 1 
 multisets. Every dispatch supplying such a ticket is enabled and satisfies the real classifier
 and all chronological address, length and clock constraints. -/
 theorem native_allocation_tickets (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ((allocatingDispatches (observed w)).map (fun d => d.ticket d.flags)).Perm
       ((allocationInputs (observed w)).1.map Open.ticket) ∧
     ∀ d ∈ allocatingDispatches (observed w), d.Valid ∧ d.flags.direct + d.flags.hook = 1 := by
@@ -49,7 +49,7 @@ theorem native_allocation_tickets (w : EnsembleWitness (assembly image source ta
   let hs := guardedInputs Open (h.table seen)
   have ok := (observed_constraints w).mp checked
   have bytes := (byte_guarantees seen ok (observed_byte_balance w fit raw)).2 _ (d.table_mem seen)
-  have paid := observed_balance w fit raw ch (protocol_installed image source target final _ ticket_registered) (of_decide_eq_true rfl)
+  have paid := observed_effect_balance w fit raw ch (protocol_installed image source target final _ ticket_registered) (of_decide_eq_true rfl)
   change BalancedInteractions (seen.interactionsWith ch) at paid
   rw [allocation_ticket_ledger] at paid
   have produces : (d.table seen).interactionsWith ch = ds.map (fun r => queueEffectChannel.pushedIfValue (ticketGate r) (r.1.ticket r.1.flags)) := by

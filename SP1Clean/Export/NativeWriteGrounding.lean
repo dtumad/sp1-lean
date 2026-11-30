@@ -12,7 +12,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 /-- Only real HINT_READ instructions can contain grouped host RAM word transfers.
 Every occurrence, including one with the same value as a different instruction, is
 attributed through the active guarded handler and its original physical CPU clock. -/
-theorem native_nonread_words (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem native_nonread_words (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (event : ExecutionRow SP1Prime) (live : event ∈ LocalCore.executionRows (cpuCore w))
     (nonread : ∀ row, event = .syscall row → (syscallEventOfRow row).rawCode ≠ SyscallKind.hintRead.code) :
     wordsAt (cpuBoundary w).data (cpuWords w) event = [] := by
@@ -47,7 +47,7 @@ theorem ReplayInputs.syscall_grounding (h : ReplayInputs w) (event : ExecutionRo
 both the complete timed step and every location's frame in the grounding induction. -/
 theorem SailWrites.engineFacts {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (k : Fin ds.length) (earlier : PrefixSteps c valid (position k).val) :
     let row := eventFacts (cpuBoundary w).data (cpuWords w) c.ordered[(position k).val]
     LocalStepFact (image.toGuestProgram valid) (c.trajectory valid) source.sail.realize c.timeline row ∧
@@ -79,7 +79,7 @@ WRITE advances on its actual host and authentic guest memory. The walk establish
 earlier premise internally, including at the first event and at the terminal endpoint. -/
 theorem SailWrites.ground {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (other : ∀ i : Fin c.ordered.length,
       (∀ input, c.ordered[i.val] = .syscall input → (HostCallChip.message input).code.toBitVec64 ≠ SyscallKind.write.code) →
         PrefixSteps c valid i.val → let row := eventFacts (cpuBoundary w).data (cpuWords w) c.ordered[i.val]

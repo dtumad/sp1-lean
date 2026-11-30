@@ -74,10 +74,10 @@ private theorem same_push_fiber (all : List (MemoryRecordChain.Pair SP1Prime)) (
 
 /-- At most one physical HINT_READ word on the CPU row writes any given 8-byte RAM
 cell. This follows from strict advancement of the complete original Memory history. -/
-theorem native_word_fiber {w : EnsembleWitness (assembly image source target final)} (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (event : ExecutionRow SP1Prime) (m : event ∈ LocalCore.executionRows (cpuCore w)) (loc : MemLoc) :
+theorem ReplayInputs.word_fiber {w : EnsembleWitness (assembly image source target final)} (evidence : ReplayInputs w)
+    (event : ExecutionRow SP1Prime) (m : event ∈ LocalCore.executionRows (cpuCore w)) (loc : MemLoc) :
     (((wordsAt (cpuBoundary w).data (cpuWords w) event).map touch).filter (fun t => decide (MemoryMsg.locOf t.2 = loc))).length ≤ 1 := by
-  obtain ⟨aligned,_,all⟩ := native_cut_histories w ok fit raw
+  obtain ⟨aligned,_,all⟩ := evidence.cut_histories
   let toPair (t : Touch SP1Prime) : MemoryRecordChain.Pair SP1Prime := (t.1.1,t.2)
   let inputs := wordsAt (cpuBoundary w).data (cpuWords w) event
   have addrs := group_sublist (wordsAt (cpuBoundary w).data (cpuWords w)) m
@@ -89,6 +89,6 @@ theorem native_word_fiber {w : EnsembleWitness (assembly image source target fin
     (StateMsg.timeNat (event.edge (cpuBoundary w).data).1 + 1)
   intro t member
   obtain ⟨r,found,rfl⟩ := List.mem_map.mp member
-  exact ((native_replay_inputs w ok fit raw).word_touch event found).2.2
+  exact (evidence.word_touch event found).2.2
 
 end SP1Clean.Export.WriteObservationAssembly

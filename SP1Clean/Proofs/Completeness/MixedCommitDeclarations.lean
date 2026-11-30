@@ -9,7 +9,7 @@ message agrees with one pull for each actual call, including repeated writes to 
 
 namespace SP1Clean.TraceGen.CommitBanks
 
-open Circuit Air.Flat Machine Soundness HostCommitChip WitnessGeneration
+open Circuit Air.Flat Machine Semantics Soundness HostCommitChip WitnessGeneration
 
 private abbrev F := ZMod SP1Prime
 
@@ -47,6 +47,43 @@ def bankRequests (d : Bool) (rows : List Entry) : List (CommitmentDeclaration.Ro
 /-- Number of declaration sites over the eight physical table heights. -/
 def declarationSites (rows : List Entry) : ℕ :=
   ((List.finRange 8).map fun slot => demandHeight (lane slot rows).length).sum
+
+/-- Selecting the eight lanes partitions the bank's chronological inputs, including repeated writes. -/
+theorem lane_lengths_sum (rows : List Entry) :
+    ((List.finRange 8).map fun slot => (lane slot rows).length).sum = rows.length := by
+  induction rows with
+  | nil => simp [lane]
+  | cons entry rows ih =>
+    have each (slot : Fin 8) : (lane slot (entry :: rows)).length =
+        (if entry.1 = slot then 1 else 0) + (lane slot rows).length := by
+      by_cases same : entry.1 = slot <;> simp [lane,same,Nat.add_comm]
+    have one (key : Fin 8) : ((List.finRange 8).map (fun slot => if key = slot then 1 else 0)).sum = 1 := by
+      fin_cases key <;> decide
+    simp only [each,List.sum_map_add,one,ih,List.length_cons,Nat.add_comm 1]
+
+/-- Independent demand padding at each lane costs at most twice the total number of bank inputs. -/
+theorem declarationSites_le_twice (rows : List Entry) : declarationSites rows ≤ 2 * rows.length := by
+  have bound := List.sum_le_sum (l := List.finRange 8) (fun slot _ => (demandHeight_bounds (lane slot rows).length).2)
+  simpa only [declarationSites,List.sum_map_mul_left,lane_lengths_sum] using bound
+
+/-- The two banks share the same ECALL clock budget, with each call charged to its selected bank. -/
+theorem calls_ticks (events : List ExecutionEvent) :
+    264 * ((calls false events).length + (calls true events).length) ≤ (events.map ExecutionEvent.duration).sum := by
+  induction events with
+  | nil => decide
+  | cons event rest ih =>
+    cases event with
+    | ordinary =>
+      change 264 * ((calls false rest).length + (calls true rest).length) ≤ 8 + (rest.map ExecutionEvent.duration).sum
+      omega
+    | syscall c =>
+      have distinct : (bankKind false).code ≠ (bankKind true).code := by decide
+      by_cases primary : c.rawCode = (bankKind false).code <;> by_cases deferred : c.rawCode = (bankKind true).code
+      · exact (distinct (primary.symm.trans deferred)).elim
+      all_goals
+        simp only [calls,List.filterMap_cons,select,primary,deferred,distinct,Ne.symm distinct,↓reduceIte,List.length_cons,List.map_cons,
+          List.sum_cons,ExecutionEvent.duration_syscall] at ih ⊢
+        omega
 
 /-- The signed ledger of the original lane tables at their generated heights. -/
 noncomputable def declarationLedger (d : Bool) (rows : List Entry) (data : ProverData F)

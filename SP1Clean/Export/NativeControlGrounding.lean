@@ -28,7 +28,7 @@ private theorem original_call {row : SyscallInstrsChip.Inputs F}
   exact List.mem_map_of_mem (f := HostCallLedger.call) present
 
 /-- A non-WRITE native call matches an active hint or has a fully executable control receiver. -/
-theorem native_control_or_queue (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+theorem native_control_or_queue (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {row : SyscallInstrsChip.Inputs F} (member : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w))
     (nonwrite : (HostCallChip.message row).code.toBitVec64 ≠ SyscallKind.write.code) :
     (∃ q, QueueMatches w row q) ∨
@@ -51,7 +51,7 @@ theorem native_control_or_queue (checked : w.Constraints) (fit : w.InteractionsF
 /-- Every non-WRITE ECALL either matches a concrete hint row or is grounded completely
 by its control receiver. Its return and actual paired successor come from host execution. -/
 theorem native_control_grounding (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (i : Fin c.ordered.length) {row : SyscallInstrsChip.Inputs F} (atRow : c.ordered[i.val] = .syscall row)
     (nonwrite : (HostCallChip.message row).code.toBitVec64 ≠ SyscallKind.write.code) :
     (∃ q, QueueMatches w row q) ∨
@@ -91,7 +91,7 @@ theorem native_control_grounding (valid : image.Valid) (c : GroundingCarrier (cp
 HINT_READ rows on the chronological CPU tape, including the empty-queue length case. -/
 theorem SailWrites.ground_of_hint_rows {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (hints : ∀ (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs F), c.ordered[i.val] = .syscall row →
       ∀ q, QueueMatches w row q → PrefixSteps c valid i.val →
       let facts := eventFacts (cpuBoundary w).data (cpuWords w) (.syscall row)

@@ -87,6 +87,7 @@ import SP1Clean.Native.Operations.CumulativeTables
 import SP1Clean.Proofs.Operations.CumulativeReadSource
 import SP1Clean.Proofs.Operations.CumulativePhysicalRows
 import SP1Clean.Proofs.Operations.CumulativeFunding
+import SP1Clean.Proofs.Operations.CumulativeKeyedFunding
 import SP1Clean.Native.Operations.WriteDescriptor
 import SP1Clean.Native.Operations.WriteEffects
 import SP1Clean.Native.Operations.WriteWordOctets
@@ -217,6 +218,8 @@ import SP1Clean.Semantics.Resources.BoundaryGrowth
 import SP1Clean.Semantics.Resources.ExecutionResources
 import SP1Clean.Semantics.Resources.HistoricalHintWords
 import SP1Clean.Semantics.Resources.HintAllocations
+import SP1Clean.Semantics.Resources.HintQueuePeaks
+import SP1Clean.Semantics.Resources.HintQueueOccupancy
 import SP1Clean.Semantics.Resources.HintReadDemand
 import SP1Clean.Semantics.Resources.HostReceiptResources
 import SP1Clean.Semantics.Execution.ExecutionSnapshot
@@ -229,7 +232,9 @@ import SP1Clean.FormalModel.Contracts.HintQueueSnapshot
 import SP1Clean.FormalModel.Contracts.WriteStreamPositions
 import SP1Clean.Native.Operations.HintQueueSnapshot
 import SP1Clean.Native.Operations.HintQueueSeal
+import SP1Clean.Native.Operations.HintAllocationSeal
 import SP1Clean.Proofs.Operations.HintQueueSnapshot
+import SP1Clean.Proofs.Operations.HintAllocationSeal
 import SP1Clean.Proofs.Operations.HintRecordPublications
 import SP1Clean.Proofs.Operations.HintSnapshotPositions
 import SP1Clean.Semantics.Host.HintQueueWordRecords
@@ -547,6 +552,7 @@ import SP1Clean.Proofs.Chips.HostCommitChip.Bridge
 import SP1Clean.Proofs.Chips.HostCommitChip.Interactions
 import SP1Clean.Proofs.Chips.HostCommitChip.Formal
 import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
+import SP1Clean.Proofs.Chips.HostCommitChip.PublicValues
 import SP1Clean.Proofs.Chips.HostCommitChip.Populate
 import SP1Clean.Proofs.Chips.HostControlLedger
 import SP1Clean.Proofs.Chips.HostControlPopulate
@@ -565,6 +571,7 @@ import SP1Clean.Proofs.Chips.HostHintReadChip.Bridge
 import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
 import SP1Clean.Proofs.Chips.HostHintReadChip.Ledger
 import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+import SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge
 import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
@@ -642,6 +649,7 @@ import SP1Clean.Proofs.Chips.SubwChip.Formal
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Arms
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.PublicValues
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Witgen
 import SP1Clean.Proofs.Chips.UTypeChip.Complete
 import SP1Clean.Proofs.Chips.UTypeChip.Formal

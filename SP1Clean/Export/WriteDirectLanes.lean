@@ -40,14 +40,14 @@ private theorem group_facts (t : Table F) (installed : t.component = groupCompon
 /-- The full physical plan request selects one legal pair of guest and destination windows
 and the actual enabled placement satisfies its semantic byte and coordinate relations. -/
 theorem native_group_plan (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (g : WriteEffects.Group F) (m : g ∈ allocationGroups (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (g : WriteEffects.Group F) (m : g ∈ allocationGroups (observed w)) :
     g.Valid ∧ ∃ first size offset : Nat, first < 8 ∧ first+size ≤ 8 ∧ offset < 8 ∧ g.plan = .ofNat first size offset := by
   let seen := observed w
   let h : TableSlot (preprocessing image source target final).tables groupComponent := slot image source target final 9
   let t := h.table seen
   let ch := (sliceChannel (p := SP1Prime)).toRaw
   have ok := (observed_constraints w).mp checked
-  have paid := observed_balance w fit raw ch (protocol_installed image source target final _ registered) (of_decide_eq_true rfl)
+  have paid := observed_effect_balance w fit raw ch (protocol_installed image source target final _ registered) (of_decide_eq_true rfl)
   change BalancedInteractions (seen.interactionsWith ch) at paid
   rw [plan_ledger] at paid
   obtain ⟨x,kept,same⟩ := List.mem_map.mp m
@@ -84,7 +84,7 @@ theorem native_group_plan (w : EnsembleWitness (assembly image source target fin
 /-- Every selected lane of a retained group lies inside the declared occupied extent of
 one genuine pulled block. Its absolute position is preserved across either block boundary. -/
 theorem native_placement_block (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (g : WriteEffects.Group F) (mg : g ∈ allocationGroups (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (g : WriteEffects.Group F) (mg : g ∈ allocationGroups (observed w))
     (retained : g.previous.sink ≠ 0) (j : Fin 8) (live : j.val < g.plan.size.val) :
     ∃ side : Bool, (if side then g.rightGate else g.leftGate) = 1 ∧ ∃ k : Fin 8, k.val < (g.block side).used.val ∧
       Address.toNat (g.block side).index * 8 + k.val = Address.toNat g.previous.position + j.val ∧

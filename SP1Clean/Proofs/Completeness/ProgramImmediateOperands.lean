@@ -1,0 +1,63 @@
+import SP1Clean.Proofs.Completeness.ProgramOperandEncoding
+import SP1Clean.Proofs.Completeness.InstructionProgram
+
+/-! # Immediate, control-flow and memory Program operands of compiled events
+
+The field message preserves the full immediate width of each instruction. Branches and stores
+select their A and B registers in the order specified by the ROM projection.
+-/
+
+namespace SP1Clean.TraceGen.InstructionEvent
+open Circuit Semantics Soundness.Target LeanRV64D InstructionProgram
+private abbrev F := ZMod SP1Prime
+
+attribute [local simp] packed_pc packed_register packed_zero packed_word
+  Fields.message InstructionProgram.itype InstructionProgram.jtype ProgramTable.message
+  iTypeReaderCols jTypeReaderCols Circuits.Types.ITypeReader.toAdapterView Circuits.Types.JTypeReader.toAdapterView
+
+/-- The I-type packer covers immediate ALU instructions, JALR and the signed branch offset. -/
+theorem itype_program {decoded : instruction} {stamped : List StampedTouch} {clock opcode : ℕ}
+    {pc : BitVec 64} {event : ITypeEvent} {row : ProgramChip.ProgramRow F}
+    (built : iTypeEvent? decoded stamped clock pc.toNat opcode = some event)
+    (projected : instrToProgramRow (ProgramTable.pcLimbs pc) decoded = some row) (op : row.opcode = (opcode : F)) :
+    (InstructionProgram.itype event).message = ProgramTable.message row := by
+  unfold iTypeEvent? at built
+  split at built <;> try contradiction
+  all_goals
+    unfold iOperands? at built
+    repeat' split at built
+    all_goals cases built
+    all_goals cases Option.some.inj projected
+    all_goals simp_all [sextNat]
+
+private theorem packed_utype (imm : BitVec 20) :
+    wordOfNat (p := SP1Prime) (utypeImmediateNat imm) = bitVecToWord ((imm.signExtend 64) <<< 12) :=
+  packed_word _
+
+private theorem packed_null : wordOfNat (p := SP1Prime) 0 = #v[0,0,0,0] := by rfl
+
+/-- JAL keeps its signed displacement in B. Both U-type operands carry the full shifted immediate. -/
+theorem jtype_program {decoded : instruction} {stamped : List StampedTouch} {clock opcode : ℕ}
+    {pc : BitVec 64} {event : JTypeEvent} {row : ProgramChip.ProgramRow F}
+    (built : jTypeEvent? decoded stamped clock pc.toNat opcode = some event)
+    (projected : instrToProgramRow (ProgramTable.pcLimbs pc) decoded = some row) (op : row.opcode = (opcode : F)) :
+    (InstructionProgram.jtype event).message = ProgramTable.message row := by
+  unfold jTypeEvent? at built
+  repeat' split at built
+  all_goals cases built
+  all_goals cases Option.some.inj projected
+  all_goals simp_all [packed_utype,packed_null]
+
+/-- The memory event keeps the ROM register order and sign extends its twelve-bit displacement. -/
+theorem memory_program {decoded : instruction} {stamped : List StampedTouch} {clock opcode : ℕ}
+    {pc : BitVec 64} {event : MemoryEvent} {row : ProgramChip.ProgramRow F}
+    (built : memoryEvent? decoded stamped clock pc.toNat opcode = some event)
+    (projected : instrToProgramRow (ProgramTable.pcLimbs pc) decoded = some row) (op : row.opcode = (opcode : F)) :
+    (InstructionProgram.itype event.toITypeEvent).message = ProgramTable.message row := by
+  unfold memoryEvent? at built
+  repeat' split at built
+  all_goals cases built
+  all_goals cases Option.some.inj projected
+  all_goals simp_all [memoryOperands,sextNat]
+
+end SP1Clean.TraceGen.InstructionEvent
