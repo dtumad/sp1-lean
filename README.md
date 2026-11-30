@@ -26,7 +26,8 @@ value and clock interval. From those reads, the compiler builds five observer ta
 constraints, exact heights and five balanced channels. The same execution supplies all eighteen
 commitment tables and four ordinary observation tables. Both commitment-state channels balance
 at the supplied snapshots, including repeated writes to a lane. The compiler also funds the Program ROM and both register and RAM snapshots from the actual reads
-and finalizers. Thirty-four original supervisor positions remain to be constructed. [Native observer construction](SP1Clean/Export/WriteObservationReadBuild.lean)
+and finalizers. The constructor takes the other supervisor tables as a typed argument.
+[Remaining supervisor slots](SP1Clean/Export/WriteMixedFixedResources.lean) · [Native observer construction](SP1Clean/Export/WriteObservationReadBuild.lean)
 
 The native 117-table observer extends WRITE with read-only guest-memory observations. A single
 pass over the mixed execution constructs the dispatcher and the four allocation tables.
