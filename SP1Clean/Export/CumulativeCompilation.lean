@@ -53,7 +53,7 @@ ledger inputs at final data, including the original field occurrences. -/
 theorem compile_ledger (limit : ℕ) (ch : RawChannel (ZMod p)) :
     (compile base slot w limit).interactionsWith ch = ((retained base slot).symm.transport w).interactionsWith ch ++
       (suffix base slot w limit).flatMap (·.interactionsWith ch) :=
-  Ensemble.AppendedTables.extend_ledger .. 
+  Ensemble.AppendedTables.extend_ledger ..
 
 theorem compile_prior (limit : ℕ) (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
     (compile base slot w limit).interactionsWith ch = w.interactionsWith ch := by
