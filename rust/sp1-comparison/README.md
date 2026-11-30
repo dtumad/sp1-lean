@@ -25,7 +25,7 @@ the latter do not claim agreement with a released layout sharing that group.
 
 `scripts/check_release_surface.py` checks this record against both Rust inventory snapshots and
 the target revision in provenance. After the full test build, its `--native` option also reads the
-actual installed 95-component assembly; the full audit runs this check. The Cargo inventory tests
+actual installed 100-component assembly. The full audit runs this check. The Cargo inventory tests
 independently authenticate the snapshots against released Rust source. No generated Lean registry
 serves as the Rust reference.
 
@@ -160,7 +160,7 @@ Comparisons cover these boundaries:
   and empty queues. Backend tests reject changed public fields, counts and fixed heights. These
   are native source-queue tests; complete SP1 host execution remains outside their scope.
 
-The installed 95-component assembly is lookup-free. Branch, empty, stopped, 16/24-byte HINT_READ,
+The installed 100-component assembly is lookup-free. Branch, empty, stopped, 16/24-byte HINT_READ,
 active HALT, commitment programs and mixed ordinary/host programs use the same physical inventory
 and Clean hint-table inputs.
 Comparisons check every Lean/Rust row and ledger occurrence, fixed heights, empty positions and
