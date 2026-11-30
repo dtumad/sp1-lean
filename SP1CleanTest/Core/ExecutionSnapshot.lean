@@ -1,4 +1,4 @@
-import SP1Clean.Semantics.Host.HostSnapshot
+import SP1Clean.Semantics.Host.HostTape
 import SP1Clean.Math.SP1Field
 
 /-! # Complete finite-boundary and host-execution regressions
@@ -95,6 +95,15 @@ theorem paddedHint_semanticStep :
       have step := ExecutionSnapshot.hostStep?_sound (by rfl : policy.memory.upper = 2 ^ 48) found
       rw [same] at step
       exact ⟨result.2, step⟩
+
+/-- Candidate labels are checked in full. A genuine HINT_READ builds the sparse outgoing
+snapshot, while changing its return word or repeating it at the old clock is rejected. -/
+theorem replayChecksEachCall :
+    let call : CoreSyscallEvent := ⟨1000, 65536, 65540, 241, 70000, 8, 241⟩
+    (ExecutionSnapshot.replayCalls? policy program source [call]).any (·.equivalent expected) = true ∧
+      (ExecutionSnapshot.replayCalls? policy program source [{call with result := 0}]).isNone = true ∧
+      (ExecutionSnapshot.replayCalls? policy program source [call, call]).isNone = true := by
+  native_decide
 
 /-- A recorded HALT prevents the sparse interpreter from executing any further host call. -/
 theorem rejectsAfterHalt :
