@@ -68,7 +68,7 @@ def circuit (name : String) (limit : ℕ) : GeneralFormalCircuit (ZMod p) field 
     exact ⟨⟨trivial,h_assumptions⟩,fun _ => trivial⟩
 
 /-- The single physical row starts at zero and absorbs every outstanding addition. -/
-def generation (F : Type) [FiniteField F] (name : String) : PreallocatedMode F field where
+def generation (F : Type) (name : String) : PreallocatedMode F field where
   channel := address F name
   trigger := .push
   height := 1

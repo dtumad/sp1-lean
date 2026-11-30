@@ -206,4 +206,55 @@ theorem stream_partition (image : ProgramImage) (source : ExecutionSnapshot) (ev
   rw [cpuRows, extraRows] at split
   exact split.symm
 
+/-- The original HINT_READ history is paid eight guest-write bytes for every word,
+including its mandatory padded final word. -/
+theorem hint_history_bytes {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) :
+    8 * (HintReadTransfers.history image source events).length =
+      executionResources (policy SP1Prime image) image.program source.realize events .writeBytes := by
+  have parts := (variants (HintReadTransfers.history image source events)).length_eq
+  simp [HintReadTransfers.selected_length run] at parts
+  rw [HintReadDemand.writeBytes run.1.2]
+  omega
+
+/-- The complete original Memory stream has at most three ordinary transfers and three
+register refreshes per event, plus the actual number of paid HINT_READ words. -/
+theorem stream_length_le {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
+    {rows : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows) :
+    (stream image source events rows).length ≤ 6 * events.length +
+      executionResources (policy SP1Prime image) image.program source.realize events .writeBytes / 8 := by
+  obtain ⟨_,same,size⟩ := admissibleExecution_routeMixedRows run
+  have length : rows.length = events.length := Option.some.inj (routed.symm.trans same) ▸ size
+  obtain ⟨inputs,seen,_,bumps,_,_,_⟩ := admissibleExecution_mixedBumpInventory run
+  have eq : inputs = rows.map MixedCompiledRow.bumpInput := Option.some.inj (seen.symm.trans (by simp [routeBumpInputs?,routed]))
+  subst inputs
+  have each (entry : MixedCompiledRow) (used : entry ∈ rows) : (instruction entry).length ≤ 3 := by
+    obtain ⟨cut,atRow⟩ := List.mem_iff_getElem?.mp used
+    have inside : cut < events.length := length ▸ (List.getElem?_eq_some_iff.mp atRow).1
+    have active := List.getElem?_eq_getElem inside
+    generalize events[cut] = event at active
+    obtain ⟨_,_,_,_,_,found⟩ := routeMixedRows?_at routed active
+    cases event with
+    | ordinary =>
+      obtain ⟨view,row,projected,made,found⟩ := found
+      obtain rfl := Option.some.inj (atRow.symm.trans found)
+      have count := congrArg List.length (compileInstructionEvent?_stamped_touches made)
+      simp only [instruction,List.length_map] at count ⊢
+      exact count.le.trans (instructionAccessPlan_length_le_three (compileInstructionEvent?_accessPlan_generated projected made))
+    | syscall call =>
+      obtain rfl := Option.some.inj (atRow.symm.trans found)
+      simp only [instruction,List.length_map,scheduleAccessPlan_stamped_length]
+      exact le_rfl
+  have instructions : (rows.flatMap instruction).length ≤ 3 * events.length := by
+    rw [List.length_flatMap]
+    have total := List.sum_le_sum (g := fun _ => 3) each
+    simpa only [List.map_const',List.sum_replicate_nat,length,Nat.mul_comm] using total
+  have cpuRows := (cpu_partition rows).length_eq
+  have total := (stream_partition image source events rows length).length_eq
+  simp only [List.length_append,List.length_map] at cpuRows total
+  rw [← hint_history_bytes run, Nat.mul_div_cancel_left _ (by decide : 0 < 8)]
+  omega
+
 end SP1Clean.TraceGen.MixedMemoryHistory

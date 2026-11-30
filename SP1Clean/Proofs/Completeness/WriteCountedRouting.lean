@@ -15,7 +15,7 @@ local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); 
 
 /-- A candidate must certify the incoming clock and return the entire requested key and word. -/
 def Covers (record : Readback (ZMod p)) (read : Read (ZMod p)) : Prop :=
-  let input := populate (ReadbackSupply.populate record 0).version read.clock
+  let input := populate (ReadbackSupply.populate record 0).version record.key read.clock
   Spec input ∧ input.read = read
 
 instance (record : Readback (ZMod p)) (read : Read (ZMod p)) : Decidable (Covers record read) := by

@@ -32,7 +32,7 @@ omit [Fact (2 ^ 24 < p)] in
 private theorem eval_version (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
     eval env input.version = (ProvableStruct.eval env input).version := by
   cases input
-  simp only [Inputs.version, ClockParts.address, circuit_norm]
+  simp only [Inputs.version, Version.atKey, ClockParts.address, circuit_norm]
 
 /-- The original receipt is consumed at the physical row's activity, including zero. -/
 theorem receipt_values (env : Environment (ZMod p)) :
@@ -101,7 +101,7 @@ theorem authenticates_versions (sources : List (Table (ZMod p))) (supply : Table
     (authentic : ∀ table ∈ sources, table.Authenticates readbackChannel property)
     (balanced : BalancedInteractions ((supply :: sources).flatMap (·.interactionsWith readbackChannel.toRaw))) :
     supply.Authenticates versionChannel (fun version =>
-      ∃ record, property record ∧ version.key = record.key ∧ version.value = record.value ∧
+      ∃ record, property record ∧ version.IsPointAt record.key ∧ version.value = record.value ∧
         Address.toNat version.lower = Semantics.clkNat record.previousHigh record.previousLow ∧
         Address.toNat version.upper = Semantics.clkNat record.currentHigh record.currentLow) := by
   intro row member interaction emitted push

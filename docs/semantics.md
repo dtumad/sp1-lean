@@ -103,7 +103,7 @@ Adjacent segments use the same statement; cutting a segment preserves declaratio
 |---|---|
 | 25 instruction chips | Native soundness/completeness and Sail bridges; exported rows have separate released-Rust comparison tests |
 | Execution model | Complete steps/paths, finite boundaries, split/join, semantic boot/HALT, independent ROM/frame/fetch preservation and PolyFun connections |
-| Construction builders | Every admissible mixed execution determines one routed row per ordinary occurrence at its actual source PC and clock. The observation consumer has valid constraints and balanced receipt and state ledgers at the demand-mode height. Host and mixed Memory tables still need a joint construction. [Observation completeness](../SP1Clean/Proofs/Completeness/ExecutionObservation.lean) |
+| Native shard construction | For a release execution within the fixed-provider preset, the compiler builds one witness at the canonical public header. All 118 tables satisfy their row constraints. The complete Byte ledger balances and the commitment-declaration ledger pays the actual declaration sites. Raw acceptance additionally requires field-count bounds and balance on every registered channel. [Native shard compiler](../SP1Clean/Export/NativeShardCompilation.lean) |
 | Installed host assembly | Raw acceptance derives a valid source, the public clock, PC and execution flag, and a PolyFun trace covering all 25 ordinary families and the seven installed syscalls. Both digests, both flags and each actual declaration agree with the verifier-owned commitment statement. [Trace theorem](../SP1Clean/Soundness/Shard/Trace.lean) |
 | Outgoing host and clock | The production verifier decodes the ordered target hint suffix in the immutable incoming queue and checks the preserved host fields. The recovered trace reaches the supplied host and clock within the elapsed-tick budget. Every prefix respects the incoming limits on hint count, hint bytes, requests and output bytes. A single fixed terminal row binds the public queue head and allocation frontier to a private 48-bit timestamp. The witness generator recovers that timestamp from the physical HINT_LEN and HINT_READ responses, with zero for an untouched queue. [Installed assembly](../SP1Clean/Export/InstalledAssembly.lean) |
 | Complete Memory boundary | Installed target values and untouched-location coverage imply the finite comparison, and the accepted execution ends with exactly the supplied integer registers and RAM; the complete Memory ensemble retains its separate public verifier |
@@ -133,9 +133,9 @@ Writing x0 disables the addition, and an enabled write from `2^48 − 8` still f
 and empty paths have no link writes. The existing branch check uses the selected destination.
 [Replay condition](../SP1Clean/Semantics/Execution/ReleaseLinks.lean) · [Physical row proofs](../SP1Clean/Proofs/Chips/JumpLinkBound.lean) · [Boot regressions](../SP1CleanTest/Alignment/Core/JumpLinkBoundary.lean)
 
-Current Rust evidence is tied to the single released-SP1 revision in
-[provenance](../scripts/provenance.json). A release upgrade must review loader/host behavior as
-well as AIR equations; it cannot be achieved by changing a version string.
+The Rust fixtures compare exported components and supervisor assemblies with the pinned SP1
+release. The 118-table construction theorem is checked in Lean. An end-to-end comparison
+of its exported layout and generated witnesses remains open. [Released inputs](../scripts/provenance.json)
 
 The 118-table observation and declaration verifier recovers the complete supplied endpoints
 and the public commitment and elapsed-time facts. Its statement is invariant under changing
@@ -148,16 +148,38 @@ Its physical assembly is identical at any read ceiling. A one-byte stdout WRITE 
 execution at a ceiling of one and no release execution at zero. Its placement ledger bounds
 the total below four field characteristics, so three 16-bit limbs suffice. The shared
 cumulative-resource protocol proves that a balanced terminal accounts for the natural sum
-at arbitrary public limits. Installing its source charges and state transitions in the native
-shard remains open. The full equivalence also requires bounds on padded writes, allocations,
+at arbitrary public limits. A native extension attaches charges to the dispatcher at slot 106
+and installs a shared addition table and a verifier-fixed terminal table. On the
+event-counted base, acceptance recovers one complete execution satisfying both its
+public event and read-byte ceilings. A funded witness for the 119-table base and an
+admissible run at the same endpoints construct both new tables at heights equal to
+the original dispatcher height and one. The common
+123-table spatial verifier checks the sum of the lengths on the active WRITE rows
+against the public ceiling. Whole-shard completeness still needs a construction that
+funds both resource ledgers on the spatial witness. The full equivalence also requires bounds on padded writes, allocations,
 live hints, live hint bytes and boundary payload, plus a compiler funding every channel.
-[Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean)
+[Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean)
 
 For a release execution in the fixed-provider preset, the mixed compiler constructs all
 119 constrained tables at the canonical header. Its full Byte and event-counter ledgers
 balance. The immutable declaration ledger also has a checked physical count and field fit. Copying
 the original ROM rows through the observer and declaration builders proves that their field
 weight equals the routed event count reduced modulo the characteristic. [Canonical mixed compiler](../SP1Clean/Export/NativeMixedEventCounter.lean)
+
+Full native completeness requires simultaneous funding and capacity for all registered
+channels on one witness. An admitted single-call WRITE reads 128 MiB plus eight bytes
+from almost-empty RAM. At the original compiler's generated heights, every public
+header fails the occurrence check. The spatial compiler serves its 16,777,217 word
+reads with one opening. All three RAM boundary tables have height zero on this run.
+For any run in the fixed-provider preset, their combined Byte cost is at most
+444,596,224 sites. The 25 ordinary instruction tables and the ECALL table together
+use at most 528,482,304 Byte sites. The 23 lookup providers use at most 459,007.
+A lower bound on the common Byte ledger is 106 times the padded touched-RAM height
+plus seven times the padded aligned-word height. If the corresponding unpadded
+counts exceed 2²¹ and 2²⁷ together, no header can be accepted at the heights the
+spatial compiler generates. Reachability of that joint demand in an admitted execution
+is a separate obligation.
+[Checked example](../SP1CleanTest/Alignment/Core/SparseWriteCapacity.lean) · [Opening receipts](../SP1Clean/Proofs/Completeness/WriteQuietReceiptBalance.lean) · [RAM reservation](../SP1Clean/Export/OrderedRamCapacity.lean) · [Instruction reservation](../SP1Clean/Export/MixedInstructionCapacity.lean) · [Lookup providers](../SP1Clean/Proofs/Completeness/ByteProviderDemand.lean) · [Joint compiler-height bound](../SP1Clean/Export/SpatialReadCompilation.lean)
 
 ## Separate long-term claims
 

@@ -66,11 +66,13 @@ private theorem allocated_eq (records : List (Readback (ZMod p))) (requests : Li
 /-- Restore the probes in original WRITE header and packet-word order, regardless of source order. -/
 def probes (records : List (Readback (ZMod p))) (requests : List (Request records.length (ZMod p))) :=
   let sourceArray := records.toArray
-  requests.map fun r => populate (ReadbackSupply.populate (sourceArray[r.1.val]'(by simp [sourceArray])) 0).version r.2
+  requests.map fun r =>
+    let record := sourceArray[r.1.val]'(by simp [sourceArray])
+    populate (ReadbackSupply.populate record 0).version record.key r.2
 
 omit [Fact (2 ^ 25 < p)] in
 theorem probes_eq (records : List (Readback (ZMod p))) (requests : List (Request records.length (ZMod p))) :
-    probes records requests = requests.map (fun r => populate (ReadbackSupply.populate records[r.1] 0).version r.2) := by
+    probes records requests = requests.map (fun r => populate (ReadbackSupply.populate records[r.1] 0).version records[r.1].key r.2) := by
   simp only [probes, List.getElem_toArray]
   rfl
 

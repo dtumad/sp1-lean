@@ -111,24 +111,39 @@ private theorem key_eq (id : Id) {x y : LookupKey} (xs : selects id x) (ys : sel
   rw [round id x 0 xs xv,round id y 0 ys yv] at same
   exact congrArg keyOf same
 
-/-- Within one bucket the two 8-bit operands or the single 16-bit Range operand encode the key. -/
+/-- Bits in the independent operands that determine one complete provider message. -/
+def operandBits : Id → ℕ
+  | .inl op => if op = .msb then 8 else 16
+  | .inr w => w.val
+
+theorem operandBits_le (id : Id) : operandBits id ≤ 16 := by
+  cases id with
+  | inl op => cases op <;> decide
+  | inr w => exact Nat.le_of_lt_succ w.isLt
+
 private def operandCode : Id → LookupKey → ℕ
-  | .inl _, k => 256 * cell k 2 + cell k 3
+  | .inl op, k => if op = .msb then cell k 2 else 256 * cell k 2 + cell k 3
   | .inr _, k => cell k 1
 
 private theorem code_bound (id : Id) {k : LookupKey} (selected : selects id k) (valid : ByteServable k) :
-    operandCode id k < 65536 := by
+    operandCode id k < 2^(operandBits id) := by
   have well := entry_valid id 0 selected valid
   cases id with
   | inl op =>
     obtain ⟨b,c⟩ := well
     change cell k 2 < 256 at b
     change cell k 3 < 256 at c
-    change 256 * cell k 2 + cell k 3 < 65536
-    omega
-  | inr w =>
-    change cell k 1 < 2^w.val at well
-    exact lt_of_lt_of_le well (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_of_lt_succ w.isLt))
+    by_cases msb : op = .msb
+    · simpa only [operandCode,operandBits,ite_eq_left msb,Nat.reducePow] using b
+    · simp only [operandCode,operandBits,ite_eq_right msb]
+      omega
+  | inr w => exact well
+
+private theorem msb_unused {k : LookupKey} (selected : selects (.inl .msb) k) (valid : ByteServable k) :
+    cell k 3 = 0 := by
+  have op : cell k 0 = 5 := cell_zero_of_selByte selected
+  rw [ByteServable,op] at valid
+  exact congrArg (fun xs : List ℕ => xs.getD 3 0) valid.1
 
 private theorem code_injective (id : Id) {x y : LookupKey} (xs : selects id x) (ys : selects id y)
     (xv : ByteServable x) (yv : ByteServable y) (same : operandCode id x = operandCode id y) : x = y := by
@@ -139,30 +154,45 @@ private theorem code_injective (id : Id) {x y : LookupKey} (xs : selects id x) (
     have yc := (entry_valid (.inl op) 0 ys yv).2
     change cell x 3 < 256 at xc
     change cell y 3 < 256 at yc
-    change 256 * cell x 2 + cell x 3 = 256 * cell y 2 + cell y 3 at same
-    have b : cell x 2 = cell y 2 := by omega
-    have c : cell x 3 = cell y 3 := by omega
-    simp only [entry,byteEntryOfKey,b,c]
-    rfl
+    by_cases msb : op = .msb
+    · subst op
+      change cell x 2 = cell y 2 at same
+      simp only [entry,byteEntryOfKey,same,msb_unused xs xv,msb_unused ys yv]
+      rfl
+    · simp only [operandCode,ite_eq_right msb] at same
+      have b : cell x 2 = cell y 2 := by omega
+      have c : cell x 3 = cell y 3 := by omega
+      simp only [entry,byteEntryOfKey,b,c]
+      rfl
   | inr w => exact congrArg (fun a => TraceGen.RangeEntry.mk a 0) same
 
-/-- Independently of the execution length, each physical provider contains at most 65536
-distinct active keys. Repeated reads consume multiplicity, never a new bucket row. -/
+/-- Every padded provider fits the domain of its own independent operands. Repeated
+reads increase its multiplicities while preserving its set of allocated rows. -/
 theorem height_bound (requests : List LookupKey) (count : LookupKey → ℕ) (id : Id) (valid : ∀ k ∈ requests, ByteServable k) :
-    (entries requests count id).length ≤ 65536 := by
+    (entries requests count id).length ≤ 2^(operandBits id) := by
   let ks := keys requests id
   have routed {k} (inside : k ∈ ks) : selects id k ∧ ByteServable k := by
     obtain ⟨present,selected⟩ := List.mem_filter.mp inside
     exact ⟨selected,valid k (List.mem_dedup.mp present)⟩
-  let encode (k : {k // k ∈ ks}) : Fin 65536 := ⟨operandCode id k.val,code_bound id (routed k.property).1 (routed k.property).2⟩
+  let encode (k : {k // k ∈ ks}) : Fin (2^(operandBits id)) := ⟨operandCode id k.val,code_bound id (routed k.property).1 (routed k.property).2⟩
   have injective : Function.Injective encode := by
     intro x y eq
     exact Subtype.ext (code_injective id (routed x.property).1 (routed y.property).1 (routed x.property).2 (routed y.property).2 (congrArg Fin.val eq))
   have distinct : ks.Nodup := (List.nodup_dedup requests).filter _
   have bound := (distinct.attach.map injective).length_le_card
   rw [height]
-  apply demandHeight_le_pow (exponent := 16)
-  change ks.length ≤ 65536
+  apply demandHeight_le_pow
+  change ks.length ≤ 2^(operandBits id)
   simpa only [List.length_map,List.length_attach,Fintype.card_fin] using bound
+
+/-- Summing the 23 independently padded heights reserves all provider-side Byte
+occurrences. Five binary bytes, one unary MSB and widths zero through sixteen share the bank. -/
+theorem bank_height_le (requests : List LookupKey) (valid : ∀ k ∈ requests, ByteServable k) :
+    (all.map (fun id => demandHeight (keys requests id).length)).sum ≤ 459007 := by
+  have total : (all.map (fun id => 2^(operandBits id))).sum = 459007 := by decide
+  rw [← total]
+  apply List.sum_le_sum
+  intro id _
+  simpa only [height] using height_bound requests (fun _ => 0) id valid
 
 end SP1Clean.Soundness.ByteProviderDemand

@@ -75,16 +75,16 @@ private theorem later_height (id : Source) (outside : 6 ≤ position id) :
   | finalizer ram => cases ram <;> contradiction
 
 /-- The number of original live read-back receipts fits the supplier's 64-bit table index. -/
-theorem compiled_supply_fit :
-    demandHeight (Counted.live (records (compiledSource run routed data hint packets))).length ≤ UInt64.size := by
-  let generated := compiledSource run routed data hint packets
+theorem sourcesForKeys_supply_fit (requested : List ℕ) :
+    demandHeight (Counted.live (records (sourcesForKeys run routed data hint requested))).length ≤ UInt64.size := by
+  let generated := sourcesForKeys run routed data hint requested
   have height (id : Source) : (generated id).length ≤ 2 ^ 50 := by
     rcases finalizer_or_later id with ⟨ram, rfl⟩ | after
-    · change (compiledSource run routed data hint packets (.finalizer ram)).table.length ≤ _
-      rw [compiledSource, finalTable_length]
+    · change (sourcesForKeys run routed data hint requested (.finalizer ram)).table.length ≤ _
+      rw [sourcesForKeys, finalTable_length]
       exact (demandHeight_le_pow (terminal_count_bound ram _ _ _ (MixedMemoryHistory.canonical run.1 routed) data hint)).trans (by decide)
-    · change (compiledSource run routed data hint packets id).length ≤ _
-      rw [compiledSource_later run routed data hint packets id after]
+    · change (sourcesForKeys run routed data hint requested id).length ≤ _
+      rw [sourcesForKeys_later run routed data hint requested id after]
       exact later_height run routed data hint id after
   have width (id : Source) : perRow (p := SP1Prime) id ≤ 3 := by
     cases id with
@@ -93,7 +93,7 @@ theorem compiled_supply_fit :
     | refresh => decide
     | finalizer _ => change 1 ≤ 3; decide
   have count : (records generated).length ≤ 31 * (2 ^ 50 * 3) := by
-    rw [records_length _ (compiledSource_registered run routed data hint packets)]
+    rw [records_length _ (sourcesForKeys_registered run routed data hint requested)]
     calc
       _ ≤ (sources.map (fun _ => 2 ^ 50 * 3)).sum := List.sum_le_sum (fun id _ => Nat.mul_le_mul (height id) (width id))
       _ = _ := by rw [List.map_const', List.sum_replicate, smul_eq_mul, sources_length]
@@ -103,6 +103,11 @@ theorem compiled_supply_fit :
   change demandHeight (Counted.live (records generated)).length ≤ UInt64.size
   apply demandHeight_le_pow (exponent := 64)
   omega
+
+/-- The supplier for the complete packet-key boundary fits the native table index. -/
+theorem compiled_supply_fit :
+    demandHeight (Counted.live (records (compiledSource run routed data hint packets))).length ≤ UInt64.size :=
+  sourcesForKeys_supply_fit run routed data hint _
 
 /-- The actual allocated supplier fits on every canonical supervisor around the same mixed run. -/
 theorem supply_index_fit (requests : List (Counted.Request (Counted.live (records (raw

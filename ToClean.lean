@@ -7,6 +7,7 @@ public import ToClean.Circuit.SubcircuitProjection
 public import ToClean.Circuit.VerifierAssertions
 public import ToClean.Circuit.VerifierInteractions
 public import ToClean.Circuit.Receipt
+public import ToClean.Circuit.CountedReceipt
 public import ToClean.Circuit.ReceiptList
 public import ToClean.Circuit.EmptyChannelInterface
 public import ToClean.Circuit.Guarded
@@ -21,6 +22,7 @@ public import ToClean.Air.TableSlot
 public import ToClean.Air.FixedPrefix
 public import ToClean.Air.FixedRows
 public import ToClean.Air.HintIndex
+public import ToClean.Air.HintIndexEvaluation
 public import ToClean.Air.MessageIndex
 public import ToClean.Air.StaticProvider
 public import ToClean.Air.ReaderCounts
@@ -63,6 +65,7 @@ public import ToClean.Air.GuardedDemandTable
 public import ToClean.Air.GuardedLedger
 public import ToClean.Circuit.StaticTable
 public import ToClean.Air.TableBuild
+public import ToClean.Air.BuiltRowSuffix
 public import ToClean.Air.LookupFree
 public import ToClean.Air.TableEvaluation
 public import ToClean.Air.UnitBalance

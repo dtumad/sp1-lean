@@ -51,7 +51,7 @@ variable (requests : List LookupKey) (count : LookupKey → ℕ) (valid : ∀ k 
 include valid in
 private theorem input_height (id : Id) : ((entries requests count id).map (input (p := p) id)).length ≤ UInt64.size := by
   rw [List.length_map]
-  exact (height_bound requests count id valid).trans (by decide)
+  exact (height_bound requests count id valid).trans ((Nat.pow_le_pow_right (by decide : 0 < 2) (operandBits_le id)).trans (by decide))
 
 /-- Each demand bucket builds through the original physical component, with one counted row
 per selected key and the actual zero-input padding of its demand generator. -/

@@ -16,14 +16,11 @@ open WriteBuffer (PacketRows)
 
 variable {p : ℕ} [Fact p.Prime]
 
-private def lengthRead (r : PacketRows (ZMod p)) : WriteProbe.Read (ZMod p) :=
-  ⟨Address.ofNat 12, r.span.header.clock, r.span.header.length⟩
-
 omit [Fact p.Prime] in
 /-- Grouping requests by receiver leaves the same multiset of full reads, including repeats. -/
 private theorem demand_receivers (batch : List (PacketRows (ZMod p))) :
     ((WriteBuffer.readDemand batch).map Prod.snd).Perm
-      (batch.map lengthRead ++ (batch.flatMap PacketRows.steps).map WriteBuffer.Step.read) := by
+      (batch.map PacketRows.lengthRead ++ (batch.flatMap PacketRows.steps).map WriteBuffer.Step.read) := by
   induction batch with
   | nil => exact .nil
   | cons r rest ih =>
@@ -40,11 +37,11 @@ private theorem headers_eq {batch : List (PacketRows (ZMod p))} [Fact (2 ^ 24 < 
 
 private theorem lengths_eq {batch : List (PacketRows (ZMod p))} [Fact (2 ^ 24 < p)]
     (bounded : ∀ r ∈ batch, Address.Bounded r.span.header.clock) :
-    (batch.map (fun r => fromHeader r.span.header)).map Inputs.read = batch.map lengthRead := by
+    (batch.map (fun r => fromHeader r.span.header)).map Inputs.read = batch.map PacketRows.lengthRead := by
   simp only [List.map_map, Function.comp_def]
   apply List.map_congr_left
   intro r mem
-  simp only [Inputs.read, (fromHeader_spec _ (bounded r mem)).2, lengthRead]
+  simp only [Inputs.read, (fromHeader_spec _ (bounded r mem)).2, PacketRows.lengthRead]
   norm_num [Address.ofNat, fromHeader]
 
 variable [Fact (2 ^ 24 < p)] [Fact (2 ^ 17 < p)]
@@ -62,10 +59,10 @@ theorem packet_span_balanced (batch : List (PacketRows (ZMod p)))
   exact channel.logUp_unit_of_perm (List.Perm.refl _) msg
 
 /-- Read probe outputs exactly pay for the x12 and RAM consumers in their separate physical
-tables. The input order is the actual interleaved read demand at the guest's WRITE positions. -/
+tables. The probe schedule preserves every complete read from the guest's WRITE positions. -/
 theorem probe_packet_words_balanced (batch : List (PacketRows (ZMod p)))
     (bounded : ∀ r ∈ batch, Address.Bounded r.span.header.clock) (inputs : List (WriteProbe.Inputs (ZMod p)))
-    (emitted : inputs.map WriteProbe.Inputs.read = (WriteBuffer.readDemand batch).map Prod.snd)
+    (emitted : (inputs.map WriteProbe.Inputs.read).Perm ((WriteBuffer.readDemand batch).map Prod.snd))
     (data : ProverData (ZMod p)) (hq hp hw) :
     LogUpBalanced ((WriteProbe.table inputs data hq).interactionsWith WriteProbe.readChannel.toRaw ++
       (table (batch.map (fun r => fromHeader r.span.header)) data hp).interactionsWith WriteProbe.readChannel.toRaw ++
@@ -74,8 +71,8 @@ theorem probe_packet_words_balanced (batch : List (PacketRows (ZMod p)))
   rw [balanceOf_append, balanceOf_append, WriteProbe.table_reads, table_reads, WriteBuffer.wordTable_reads]
   simp only [← List.map_eq_flatMap, WriteProbe.physicalInputs]
   rw [WitnessGeneration.guarded_push_sum _ _ WriteProbe.Inputs.read, WitnessGeneration.guarded_pull_sum _ _ Inputs.read,
-    WitnessGeneration.guarded_pull_sum _ _ WriteBuffer.Step.read, lengths_eq bounded, emitted]
-  have paid := WriteProbe.readChannel.logUp_unit_of_perm (demand_receivers batch) msg
+    WitnessGeneration.guarded_pull_sum _ _ WriteBuffer.Step.read, lengths_eq bounded]
+  have paid := WriteProbe.readChannel.logUp_unit_of_perm (emitted.trans (demand_receivers batch)) msg
   simpa only [List.map_append, balanceOf_append, add_assoc] using paid
 
 /-- Every chronological packet clock comes from the honest native instruction input. -/
@@ -103,7 +100,7 @@ theorem native_packet_buffer_tables {image : ProgramImage} {source target : Exec
                   words.length = WitnessGeneration.demandHeight (WriteObservations.wordProbes packets) ∧
                   LogUpBalanced (packet.interactionsWith channel.toRaw ++ spans.interactionsWith channel.toRaw) ∧
                   LogUpBalanced (spans.interactionsWith WriteBuffer.channel.toRaw ++ words.interactionsWith WriteBuffer.channel.toRaw) ∧
-                  ∀ inputs : List (WriteProbe.Inputs (ZMod SP1Prime)), inputs.map WriteProbe.Inputs.read = (WriteBuffer.readDemand batch).map Prod.snd →
+                  ∀ inputs : List (WriteProbe.Inputs (ZMod SP1Prime)), (inputs.map WriteProbe.Inputs.read).Perm ((WriteBuffer.readDemand batch).map Prod.snd) →
                     ∃ hq, let observer := WriteProbe.table inputs data hq
                           observer.length = WitnessGeneration.demandHeight (packets.length + WriteObservations.wordProbes packets) ∧
                           LogUpBalanced (observer.interactionsWith WriteProbe.readChannel.toRaw ++
@@ -115,7 +112,7 @@ theorem native_packet_buffer_tables {image : ProgramImage} {source target : Exec
   refine ⟨packets, collected, hp, hs, hw, packet, packetGood, spans, spanGood, words, wordGood, hpEq,
     hsEq.trans hpEq.symm, hwEq, packet_span_balanced batch bounded data hp hs, cursor, ?_⟩
   intro inputs emitted
-  have size : inputs.length = (WriteBuffer.readDemand batch).length := by simpa only [List.length_map] using congrArg List.length emitted
+  have size : inputs.length = (WriteBuffer.readDemand batch).length := by simpa only [List.length_map] using emitted.length_eq
   have ticks := run.2.2.1 .ticks
   rw [run.1.2.resources_ticks] at ticks
   have limit := WriteBuffer.readDemand_height (p := SP1Prime) run.1.2 collected ticks (run.2.2.1 .readBytes)

@@ -42,7 +42,8 @@ theorem weights_eq : weights base image slot w = ((slot.table w).interactionsWit
   rw [same]
   exact (row_weight image _).symm
 
-private theorem weights_length : (weights base image slot w).length = Preprocessed.height (p := SP1Prime) image := by
+/-- Each fixed physical Program row contributes one budget site, including padding. -/
+theorem weights_length : (weights base image slot w).length = Preprocessed.height (p := SP1Prime) image := by
   have fixed := (slot.table w).fixed_rows_match
   rw [slot.table_component w] at fixed
   rw [weights,List.length_map]
@@ -102,6 +103,17 @@ def compile (limit : ℕ) : EnsembleWitness (assembly base image slot limit) :=
   (appended base image slot limit).extend (marked base image slot w)
     [WeightedCounter.table (name base) limit (weights base image slot w).sum w.data] (budget_registered base image slot w limit)
 
+/-- The event-counter attachment reuses the original public input. -/
+theorem compile_publicInput (limit : ℕ) : (compile base image slot w limit).publicInput = w.publicInput := by
+  rw [compile,Ensemble.AppendedTables.extend_publicInput,marked,Ensemble.SameRows.publicInput]
+
+/-- Decorating the ROM and appending the counter preserve every original physical array. -/
+theorem compile_arrays (limit : ℕ) :
+    (compile base image slot w limit).tables.map Table.table = w.tables.map Table.table ++
+      [(WeightedCounter.table (name base) limit (weights base image slot w).sum w.data).table] := by
+  rw [compile,Ensemble.AppendedTables.extend_arrays,marked,Ensemble.SameRows.arrays]
+  rfl
+
 /-- The single-row counter appends one to the installed height vector without changing
 any existing table height. -/
 theorem compile_heights (limit : ℕ) : (compile base image slot w limit).heights = w.heights ++ [1] := by
@@ -135,19 +147,24 @@ theorem prior_ledger (limit : ℕ) (ch : RawChannel F) (reg : ch ∈ base.channe
     exact List.mem_map_of_mem (f := RawChannel.name) (same ▸ reg)
   exact VerifierChannel.freshName_not_mem _ _ (List.mem_append_left _ existing)
 
+/-- The bounded counter and its ROM decoration preserve a lookup-free package. -/
+theorem assembly_lookupFree (limit : ℕ) (free : LookupFree base.tables) :
+    LookupFree (assembly base image slot limit).tables := by
+  apply ((decoration base image slot).lookupFree free).append
+  apply LookupFree.cons _ LookupFree.nil
+  apply Component.lookups_eq_nil_of_main
+  change ∀ (value : Expression F) (offset : ℕ), (((WeightedCounter.circuit (p := SP1Prime) (name base) limit).main value).operations offset).lookups = []
+  intro value offset
+  simp only [WeightedCounter.circuit,WeightedCounter.contribute,Gadgets.BoundedNatural.circuit,
+    Gadgets.BoundedNatural.main,Gadgets.ToBits.rangeCheck,Gadgets.toBits,Gadgets.ToBits.main,Gadgets.Equality.main,
+    circuit_norm,Operations.lookups]
+
 /-- Constructing the constrained counter requires only the existing physical constraints
 and its public bound. It preserves the original verifier's partially funded ledgers too. -/
 theorem compile_constraints (limit : ℕ) (free : LookupFree base.tables) (ok : w.Constraints)
     (bounded : (weights base image slot w).sum.val ≤ limit) : (compile base image slot w limit).Constraints := by
   apply (appended base image slot limit).extend_constraints (marked base image slot w) [_] (budget_registered base image slot w limit)
-  · apply ((decoration base image slot).lookupFree free).append
-    apply LookupFree.cons _ LookupFree.nil
-    apply Component.lookups_eq_nil_of_main
-    change ∀ (value : Expression F) (offset : ℕ), (((WeightedCounter.circuit (p := SP1Prime) (name base) limit).main value).operations offset).lookups = []
-    intro value offset
-    simp only [WeightedCounter.circuit,WeightedCounter.contribute,Gadgets.BoundedNatural.circuit,
-      Gadgets.BoundedNatural.main,Gadgets.ToBits.rangeCheck,Gadgets.toBits,Gadgets.ToBits.main,Gadgets.Equality.main,
-      circuit_norm,Operations.lookups]
+  · exact assembly_lookupFree base image slot limit free
   · exact (decoration base image slot).symm.constraints w ok
   · intro t member
     obtain rfl := List.mem_singleton.mp member

@@ -16,7 +16,8 @@ local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 
 variable (ctx : InstalledAssembly.Context)
 
-private theorem observer_tables : (observer ctx).tables =
+/-- The complete WRITE observer slots follow the original registered providers. -/
+theorem observer_tables : (observer ctx).tables =
     (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables ++
       WriteObservationAssembly.tables ctx.source ctx.target := rfl
 

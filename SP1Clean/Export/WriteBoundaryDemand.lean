@@ -22,6 +22,11 @@ The boundary's existing ordered key inventory performs the physical deduplicatio
 def demandKeys (events : List ExecutionEvent) (packets : List WriteObservations.Packet) : List ℕ :=
   (readDemand (packetRows (p := SP1Prime) events packets)).map fun entry => Address.toNat entry.2.key
 
+theorem mem_demandKeys {events : List ExecutionEvent} {packets : List WriteObservations.Packet}
+    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
+    Address.toNat read.key ∈ demandKeys events packets :=
+  List.mem_map.mpr ⟨(cut, read), member, rfl⟩
+
 private theorem valid_location (loc : MemLoc) (legal : ValidKey loc.busAddress) : loc.CanonicalAddress := by
   cases loc with
   | reg => trivial
@@ -65,7 +70,8 @@ private theorem readDemand_sparse_source {image : ProgramImage} {source target :
     (stream : List MemoryHistoryAccess) (canonical : MemoryAddressesCanonical stream)
     (fresh : Address.toNat read.key ∉ (memoryInitialEntries stream).map MemRecordEntry.addr)
     (data : ProverData F) (hint : ProverHint F) (raw : AccessInventory.Source → Table F)
-    (installed : FinalRows raw source.sail.memorySnapshot stream (demandKeys events packets) canonical data hint) :
+    {requested : List ℕ} (wanted : Address.toNat read.key ∈ requested)
+    (installed : FinalRows raw source.sail.memorySnapshot stream requested canonical data hint) :
     ∃ current frontier loc, mixedAccessPrefix (policy SP1Prime image) image.program source.realize events cut = some (current, frontier) ∧
       loc.busAddress = Address.toNat read.key ∧ read.clock = Address.ofNat current.clock ∧
       (0 < frontier loc ∨ ∃ record ∈ Counted.live (AccessInventory.records raw), Counted.Covers record read) := by
@@ -89,8 +95,7 @@ private theorem readDemand_sparse_source {image : ProgramImage} {source target :
     rw [currentEq] at time
     have final : target.clock < 2 ^ 48 := run.2.2.2.2.2.1
     change target.clock = current.clock + _ at time
-    have wanted : loc.busAddress ∈ demandKeys events packets := List.mem_map.mpr ⟨(cut, read), member, keyNat⟩
-    obtain ⟨other, matchKey, record, live, covers⟩ := sparse_live_covers_of_rows raw source.sail.memorySnapshot stream (demandKeys events packets) data hint _ installed loc.busAddress wanted legal (keyNat ▸ fresh) current.clock (by omega)
+    obtain ⟨other, matchKey, record, live, covers⟩ := sparse_live_covers_of_rows raw source.sail.memorySnapshot stream requested data hint _ installed loc.busAddress (keyNat ▸ wanted) legal (keyNat ▸ fresh) current.clock (by omega)
     have sameLoc := MemLoc.busAddress_injective_of_canonical (valid_location other (matchKey.symm ▸ legal)) location matchKey
     rw [sameLoc] at covers
     refine ⟨record, live, ?_⟩
@@ -110,10 +115,11 @@ private theorem sparse_read_of_rows {image : ProgramImage} {source target : Exec
     {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
     (fresh : Address.toNat read.key ∉ (memoryInitialEntries (MixedMemoryHistory.stream image source events rows)).map MemRecordEntry.addr)
     (data : ProverData F) (hint : ProverHint F) (raw : AccessInventory.Source → Table F)
-    (installed : FinalRows raw source.sail.memorySnapshot _ (demandKeys events packets) (MixedMemoryHistory.canonical run routed) data hint) :
+    {requested : List ℕ} (wanted : Address.toNat read.key ∈ requested)
+    (installed : FinalRows raw source.sail.memorySnapshot _ requested (MixedMemoryHistory.canonical run routed) data hint) :
     ∃ record ∈ Counted.live (AccessInventory.records raw), Counted.Covers record read := by
   obtain ⟨current, frontier, loc, before, key, _, posted | covered⟩ := readDemand_sparse_source run collected member
-    _ (MixedMemoryHistory.canonical run routed) fresh data hint raw installed
+    _ (MixedMemoryHistory.canonical run routed) fresh data hint raw wanted installed
   · have absent : loc ∉ touchedMemoryLocations (MixedMemoryHistory.stream image source events rows) := by
       intro found
       rw [memoryInitialEntries_addresses] at fresh
@@ -136,7 +142,7 @@ theorem compiled_sparse_read {image : ProgramImage} {source target : ExecutionSn
     let w := build image source target endQueue (MixedMemoryHistory.stream image source events rows) (demandKeys events packets) (MixedMemoryHistory.canonical run routed)
       data hint header suffix registered
     ∃ record ∈ Counted.live (AccessInventory.records (WriteSourceRegistry.raw w)), Counted.Covers record read :=
-  sparse_read_of_rows run collected routed member fresh data hint _ (finalizer_rows image source target endQueue _ _
+  sparse_read_of_rows run collected routed member fresh data hint _ (mem_demandKeys member) (finalizer_rows image source target endQueue _ _
     (MixedMemoryHistory.canonical run routed) data hint header suffix registered)
 
 /-- The original mixed table occurrence which will supply a packet read before its event
@@ -161,13 +167,16 @@ theorem read_source_of_rows {image : ProgramImage} {source target : ExecutionSna
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
     {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
     (data : ProverData F) (hint : ProverHint F) (raw : AccessInventory.Source → Table F)
-    (installed : FinalRows raw source.sail.memorySnapshot _ (demandKeys events packets) (MixedMemoryHistory.canonical run routed) data hint) :
+    {requested : List ℕ}
+    (present : Address.toNat read.key ∈ (memoryInitialEntries (MixedMemoryHistory.stream image source events rows)).map MemRecordEntry.addr ∨
+      Address.toNat read.key ∈ requested)
+    (installed : FinalRows raw source.sail.memorySnapshot _ requested (MixedMemoryHistory.canonical run routed) data hint) :
     (∃ r ∈ Counted.live (AccessInventory.records raw), Counted.Covers r read) ∨
     CompiledPredecessor image source events rows cut read := by
   let tape := MixedMemoryHistory.stream image source events rows
   by_cases occupied : Address.toNat read.key ∈ (memoryInitialEntries tape).map MemRecordEntry.addr
   swap
-  · exact Or.inl (sparse_read_of_rows run collected routed member occupied data hint raw installed)
+  · exact Or.inl (sparse_read_of_rows run collected routed member occupied data hint raw (present.resolve_left occupied) installed)
   obtain ⟨call, current, frontier, loc, present, write, atTime, atCut, legal, key, clock, bounded, observed⟩ := readDemand_at run collected member
   have canonical := valid_location loc legal
   have keyNat : Address.toNat read.key = loc.busAddress := by rw [key, Address.toNat_ofNat _ (MemLoc.busAddress_lt_two_pow_48 canonical)]
@@ -192,7 +201,7 @@ theorem read_source_of_rows {image : ProgramImage} {source target : ExecutionSna
     have final := run.1.2.clock_at present path
     change current.clock + _ ≤ target.clock at final
     have limit : target.clock < 2 ^ 48 := run.2.2.2.2.2.1
-    obtain ⟨record, live, cover⟩ := terminal_covers_of_rows raw source.sail.memorySnapshot tape (demandKeys events packets)
+    obtain ⟨record, live, cover⟩ := terminal_covers_of_rows raw source.sail.memorySnapshot tape requested
       (MixedMemoryHistory.canonical run routed) data hint installed history listed (same ▸ legal)
       current.clock prior (by omega)
     rw [same] at cover
@@ -213,7 +222,7 @@ theorem compiled_read_source {image : ProgramImage} {source target : ExecutionSn
       data hint header suffix registered
     (∃ r ∈ Counted.live (AccessInventory.records (WriteSourceRegistry.raw w)), Counted.Covers r read) ∨
     CompiledPredecessor image source events rows cut read :=
-  read_source_of_rows run collected routed member data hint _ (finalizer_rows image source target endQueue _ _
+  read_source_of_rows run collected routed member data hint _ (Or.inr (mem_demandKeys member)) (finalizer_rows image source target endQueue _ _
     (MixedMemoryHistory.canonical run routed) data hint header suffix registered)
 
 /-- One native execution generates its original six Memory boundary tables and all packet reads.

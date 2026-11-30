@@ -180,6 +180,11 @@ theorem supply_height : (supply support count valid data).length =
   change (tableCleanAccesses _).length = _
   rw [table_accesses,List.length_map,height]
 
+/-- The complete physical Byte provider ledger, including independently padded ranges,
+has a uniform reservation across executions and public headers. -/
+theorem supply_height_le : (supply support count valid data).length ≤ 459007 :=
+  (supply_height support count valid data).le.trans (bank_height_le support valid)
+
 /-- At every field message the 23 native weighted tables supply its funded amount. -/
 theorem supply_balance (shape : ∀ k ∈ support, IsByteKey k) (msg : Array (ZMod p)) :
     balanceOf (supply support count valid data) msg =

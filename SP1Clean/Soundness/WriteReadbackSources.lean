@@ -83,7 +83,7 @@ theorem authenticates_physical_versions [Fact (2 ^ 24 < p)]
       publishFinal true ram mf].flatMap (·.interactionsWith readbackChannel.toRaw))) :
     supply.Authenticates versionChannel (fun version => ∃ record,
       (FromRefresh refresh record ∨ FromFinal false registers record ∨ FromFinal true ram record) ∧
-      version.key = record.key ∧ version.value = record.value ∧
+      version.IsPointAt record.key ∧ version.value = record.value ∧
       Address.toNat version.lower = Semantics.clkNat record.previousHigh record.previousLow ∧
       Address.toNat version.upper = Semantics.clkNat record.currentHigh record.currentLow) := by
   refine ReadbackSupply.authenticates_versions _ supply sf checked _ ?_ balanced

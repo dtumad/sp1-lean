@@ -1,0 +1,71 @@
+import SP1Clean.Export.SpatialReadInstallation
+import SP1Clean.Export.NativeCumulativeShard
+import SP1Clean.Export.CumulativeSoundness
+
+/-! # Shared resource charges on the spatial WRITE shard
+
+The dispatcher used by the read observer publishes its actual length and clock in
+the same inventory as the sparse RAM openings and the ROM event counter. Projection
+recovers the complete registered ledgers of the spatial shard, including their padding.
+-/
+
+namespace SP1Clean.Export.NativeShard.SpatialReads
+open Circuit Air.Flat Semantics Soundness WriteEffects
+private abbrev F := ZMod SP1Prime
+local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
+variable (ctx : InstalledAssembly.Context)
+
+/-- The index of the original dispatcher is preserved by both spatial reads and event accounting. -/
+def dispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent := by
+  apply TableSlot.ofGetElem? (i := 106)
+  change (((assembly ctx).tables.set 6 _ ++ [_])[106]?) = _
+  rw [List.getElem?_append_left (by rw [List.length_set,table_count]; decide),List.getElem?_set_ne (by decide),
+    retained_at ctx (by decide) (by decide),NativeShard.dispatcher_at]
+
+/-- The spatial native verifier with an authenticated event count and the shared read-byte accounting tables. -/
+def withCumulativeResources : Ensemble F SP1PublicIO :=
+  CumulativeInstallation.assembly (withEventCounter ctx) (dispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
+
+/-- The common registry has the 121 spatial event-counted tables and two resource tables. -/
+theorem withCumulativeResources_count : (withCumulativeResources ctx).tables.length = 123 := by
+  rw [withCumulativeResources,CumulativeInstallation.table_count,withEventCounter_count]
+
+private theorem spatial_lookupFree : LookupFree (assembly ctx).tables := by
+  let original := NativeShard.endpoint_lookup_free ctx
+  have widened : LookupFree (OrderedGaps.assembly ctx).tables := by
+    apply LookupFree.append
+    · apply LookupFree.map
+      intro id member
+      rw [OrderedMemoryGapProviders.lookups]
+      apply original _ ∘ List.mem_of_mem_take (i := 3)
+      rw [OrderedGaps.original_prefix]
+      exact List.mem_map_of_mem member
+    · exact fun _ member => original _ (List.mem_of_mem_drop member)
+  rw [(appended ctx).tables]
+  apply widened.append
+  apply LookupFree.cons _ (LookupFree.cons _ LookupFree.nil)
+  · apply Component.lookups_eq_nil_of_main
+    exact Guarded.main_lookups _ (WriteProbe.QuietOpening.guardSupported _)
+  · rw [Component.lookups_eq]
+    rfl
+
+/-- Acceptance of the common physical witness enforces the public read-byte ceiling on
+the sum of lengths of its active WRITE dispatcher rows. -/
+theorem read_bound (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    let base := withEventCounter ctx
+    let slot := dispatchSlot ctx
+    CumulativeBudget.activeReads (CumulativeInstallation.readSource base slot
+      (CumulativeInstallation.project base slot w)) ≤ ctx.limits.readBytes :=
+  CumulativeInstallation.project_read_bound _ _ _ w
+    (ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)) checked fit raw
+
+/-- Each previously registered physical ledger is preserved on projection, with the same
+sequence of interactions and multiplicities. -/
+theorem cumulative_ledger (w : EnsembleWitness (withCumulativeResources ctx))
+    (ch : RawChannel F) (registered : ch ∈ (withEventCounter ctx).channels) :
+    (CumulativeInstallation.project (withEventCounter ctx) (dispatchSlot ctx) w).interactionsWith ch =
+      w.interactionsWith ch :=
+  CumulativeInstallation.project_ledger _ _ w ch registered
+
+end SP1Clean.Export.NativeShard.SpatialReads

@@ -27,8 +27,8 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
 
 /-- Every generated unit receipt has bounded clocks, including original sources whose contents
 no WRITE request used. -/
-theorem compiled_bounded : ∀ r ∈ Counted.live (records (compiledSource run routed data hint packets)), Counted.Bounded r := by
-  let sources := compiledSource run routed data hint packets
+theorem sourcesForKeys_bounded (requested : List ℕ) : ∀ r ∈ Counted.live (records (sourcesForKeys run routed data hint requested)), Counted.Bounded r := by
+  let sources := sourcesForKeys run routed data hint requested
   let fit := heights run routed
   let stream := MixedMemoryHistory.stream image source events rows
   let canonical := MixedMemoryHistory.canonical run.1 routed
@@ -59,6 +59,10 @@ theorem compiled_bounded : ∀ r ∈ Counted.live (records (compiledSource run r
     exact finalTable_bounded ram _ (terminals_ordered _ _ _ canonical data hint)
       (fun _ mem => terminal_bounded _ _ _ (fun _ used => MixedMemoryHistory.posted_clock_bound run.1 routed used) data hint mem)
       data _ (terminals_fit ram _ stream _ canonical data hint) occurs receipt
+
+/-- Every original publisher in the complete packet-key boundary has bounded receipt clocks. -/
+theorem compiled_bounded : ∀ r ∈ Counted.live (records (compiledSource run routed data hint packets)), Counted.Bounded r :=
+  sourcesForKeys_bounded run routed data hint _
 
 /-- The original source receipts remain bounded on every canonical supervisor built around this execution. -/
 theorem source_bounded (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F)

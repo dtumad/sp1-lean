@@ -134,8 +134,10 @@ The mixed compiler replays the ordered event prefix to obtain each operand's pre
 timestamp. ECALL updates x5, x10 and x11. HINT_READ also posts every padded destination cell,
 including the terminal word for empty and word-aligned hints. The same queue node and prior
 frontier supply each word row and its actual pre- and post-write Sail values. The transfer and
-RAM-write tables have independent padding and a closed signed transfer ledger. Constructing and
-balancing all tables together and installing all eight handlers remain compiler obligations (#12).
+RAM-write tables have independent padding and a closed signed transfer ledger. The eight-handler native compiler constructs a single witness satisfying every row
+constraint at the public header. The remaining completeness obligation covers the balance
+and field-size bound for every registered channel on that same witness.
+[Native shard construction](../SP1Clean/Export/NativeShardCompilation.lean)
 
 Complete API migrations replace old objects and all in-repository consumers. There is no external
 compatibility requirement. Prefer one transition/trace, one interpretation/Realizes boundary,

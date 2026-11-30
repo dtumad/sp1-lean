@@ -12,12 +12,14 @@ variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : Hos
 
 attribute [local irreducible] base withSources
 
-private theorem readback_absent : readbackChannel.toRaw ∉ (base image source target final).channels := by
+/-- The original supervisor has no raw WRITE readback channel. -/
+theorem readback_absent : readbackChannel.toRaw ∉ (base image source target final).channels := by
   have names := (withSources image source target final).unique_channel_names
   rw [channels_eq, List.map_cons, List.nodup_cons] at names
   exact fun used => names.1 (List.mem_map_of_mem (f := RawChannel.name) used)
 
-private theorem verifier_silent (env : Environment F) :
+/-- Publishing the original Memory sources introduces no verifier readback occurrences. -/
+theorem verifier_silent (env : Environment F) :
     (withSources image source target final).verifierOperations.interactionValuesWith readbackChannel.toRaw env = [] := by
   change ((withSources image source target final).verifier.operations.circuitOperations).interactionValuesWith _ env = []
   rw [verifier_eq]
@@ -75,6 +77,17 @@ private theorem indexOrder (n : ℕ) (size : n = 98) :
   subst n
   decide
 
+/-- Enumerate the complete 98-slot publisher prefix in the canonical source order.
+A slot with no source contributes an empty ledger. -/
+theorem readback_slots (rows : List (Table F)) (size : rows.length = 98) (f : Source → List (Interaction F))
+    (atSlot : ∀ i : Fin rows.length, rows[i.val].interactionsWith readbackChannel.toRaw = (sourceAt i.val).toList.flatMap f) :
+    (rows.flatMap (·.interactionsWith readbackChannel.toRaw)).Perm (sources.flatMap f) := by
+  have ordered := (indexOrder rows.length size).flatMap (f := f) (g := f) (fun _ _ => List.Perm.refl _)
+  refine (List.Perm.of_eq ?_).trans ordered
+  rw [List.filterMap_eq_flatMap_toList, List.flatMap_assoc]
+  conv_lhs => rw [← List.ofFn_getElem (xs := rows), List.ofFn_eq_map, List.flatMap_map]
+  exact List.flatMap_congr (fun i _ => atSlot i)
+
 /-- The added protocol on the decorated registry contains exactly the 31 true source ledgers.
 The permutation changes component-group order only; every signed padding occurrence remains. -/
 theorem readback_ledger (w : EnsembleWitness (withSources image source target final)) :
@@ -85,10 +98,6 @@ theorem readback_ledger (w : EnsembleWitness (withSources image source target fi
   change (_ ++ w.tables.flatMap (·.interactionsWith readbackChannel.toRaw)).Perm (sources.flatMap f)
   rw [show w.verifierInteractionsWith readbackChannel.toRaw = [] from verifier_silent image source target final _, List.nil_append]
   have size : w.tables.length = 98 := by rw [← w.same_length, tables_eq, List.length_mapIdx, base_length]
-  have ordered := (indexOrder w.tables.length size).flatMap (f := f) (g := f) (fun _ _ => List.Perm.refl _)
-  refine (List.Perm.of_eq ?_).trans ordered
-  rw [List.filterMap_eq_flatMap_toList, List.flatMap_assoc]
-  conv_lhs => rw [← List.ofFn_getElem (xs := w.tables), List.ofFn_eq_map, List.flatMap_map]
-  exact List.flatMap_congr (fun i _ => table_ledger_at w i)
+  exact readback_slots w.tables size f (table_ledger_at w)
 
 end SP1Clean.Export.WriteSourceRegistry
