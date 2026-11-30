@@ -18,23 +18,8 @@ private theorem public_start (w : EnsembleWitness (assembly image source target 
     let ch := (cursorChannel (p := SP1Prime)).toRaw
     (w.interactionsWith ch).Perm ([cursorChannel.pushedValue (initialCursor source.clock)] ++ (observed w).interactionsWith ch) := by
   let ch := (cursorChannel (p := SP1Prime)).toRaw
-  let checker := WriteEffects.checker (p := SP1Prime) source.host target.host
-  let cursors := withCursors image source target final
-  let prev := checker.project (ens := cursors) w
-  have inside : ch ∈ cursors.channels := protocol_installed image source target final _ registered
-  have ledger : prev.interactionsWith ch = w.interactionsWith ch :=
-    checker.project_interactions _ ch (fun eq => checker.channel_not_mem cursors (eq ▸ inside))
-  change (w.interactionsWith ch).Perm _
-  rw [← ledger]
-  change ((withCursors image source target final).verifierOperations.interactionValuesWith ch w.data.publicEnvironment ++
-    w.toTables.interactionsWith ch).Perm ([cursorChannel.pushedValue (initialCursor source.clock)] ++
-    ((preprocessing image source target final).verifierOperations.interactionValuesWith ch w.data.publicEnvironment ++ w.toTables.interactionsWith ch))
-  rw [withCursors_ledger]
-  have onlyStart : ([cursorChannel.pushedValue (initialCursor source.clock),closeChannel.pulledValue (finalCursor target.clock (.fromEndpoints source.host target.host))].filter
-      (fun e : Interaction F => decide (e.channel = ch))) = [cursorChannel.pushedValue (initialCursor source.clock)] := by
-    simp [Channel.pushedValue,Channel.pulledValue,closeChannel,cursorChannel,ch,Channel.toRaw]
-  rw [onlyStart,← List.append_assoc]
-  exact (List.perm_append_comm ..).append_right _
+  have paid := public_endpoint_perm w ch (protocol_installed image source target final _ registered)
+  simpa [Channel.pushedValue,Channel.pulledValue,closeChannel,cursorChannel,ch,Channel.toRaw] using paid
 
 private theorem cursor_occurrences (w : EnsembleWitness (assembly image source target final)) :
     let seen := observed w

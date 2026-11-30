@@ -9,6 +9,7 @@ keep exactly the same ordered verifier and table traffic after both public proje
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics
+open scoped Classical
 
 private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
@@ -33,6 +34,35 @@ theorem withPublicChecks_constraints (w : EnsembleWitness (preprocessing image s
 theorem observed_constraints (w : EnsembleWitness (assembly image source target final)) :
     w.Constraints ↔ (observed w).Constraints := Iff.rfl
 
+/-- The cursor endpoints contribute precisely their matching receipts to each older
+registered channel. The original verifier precedes the endpoints and all table sites follow them. -/
+theorem public_endpoint_ledger (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel F)
+    (registered : ch ∈ (preprocessing image source target final).channels) :
+    w.interactionsWith ch =
+      (preprocessing image source target final).verifierOperations.interactionValuesWith ch w.data.publicEnvironment ++
+      [WriteEffects.cursorChannel.pushedValue (WriteEffects.initialCursor source.clock),
+       WriteEffects.closeChannel.pulledValue (WriteEffects.finalCursor target.clock (.fromEndpoints source.host target.host))].filter
+        (fun e : Interaction F => decide (e.channel = ch)) ++ w.toTables.interactionsWith ch := by
+  let checker := WriteEffects.checker (p := SP1Prime) source.host target.host
+  let cursors := withCursors image source target final
+  have inside : ch ∈ cursors.channels := registered
+  refine (checker.project_interactions (ens := cursors) w ch
+    (fun eq => checker.channel_not_mem cursors (eq ▸ inside))).symm.trans ?_
+  exact congrArg (· ++ w.toTables.interactionsWith ch) (withCursors_ledger ..)
+
+/-- Moving the public endpoint receipts in front of the old verifier preserves the
+whole ordered physical table contribution and the signed multiset. -/
+theorem public_endpoint_perm (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel F)
+    (registered : ch ∈ (preprocessing image source target final).channels) :
+    (w.interactionsWith ch).Perm
+      ([WriteEffects.cursorChannel.pushedValue (WriteEffects.initialCursor source.clock),
+        WriteEffects.closeChannel.pulledValue (WriteEffects.finalCursor target.clock (.fromEndpoints source.host target.host))].filter
+        (fun e : Interaction F => decide (e.channel = ch)) ++ (observed w).interactionsWith ch) := by
+  rw [public_endpoint_ledger w ch registered]
+  change List.Perm ((_ ++ _) ++ w.toTables.interactionsWith ch) (_ ++ (_ ++ w.toTables.interactionsWith ch))
+  rw [← List.append_assoc]
+  exact (List.perm_append_comm ..).append_right _
+
 /-- An old registered channel other than the two cursor endpoint channels has exactly its
 original signed occurrences after erasing the two public verifiers. -/
 theorem observed_ledger (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel F)
@@ -43,17 +73,8 @@ theorem observed_ledger (w : EnsembleWitness (assembly image source target final
     fun eq => silent (congrArg RawChannel.name eq ▸ List.mem_cons_self)
   have close : (WriteEffects.closeChannel (p := SP1Prime)).toRaw ≠ ch :=
     fun eq => silent (congrArg RawChannel.name eq ▸ List.mem_cons_of_mem _ List.mem_cons_self)
-  let checker := WriteEffects.checker (p := SP1Prime) source.host target.host
-  let cursors := withCursors image source target final
-  let prev := checker.project (ens := cursors) w
-  have installed : ch ∈ cursors.channels := by unfold cursors withCursors; exact registered
-  have checkerLedger : prev.interactionsWith ch = w.interactionsWith ch :=
-    checker.project_interactions _ ch (fun eq => checker.channel_not_mem cursors (eq ▸ installed))
-  apply Eq.trans _ checkerLedger
-  change (preprocessing image source target final).verifierOperations.interactionValuesWith ch w.data.publicEnvironment ++
-    w.toTables.interactionsWith ch = (withCursors image source target final).verifierOperations.interactionValuesWith ch w.data.publicEnvironment ++ _
-  rw [withCursors_ledger]
-  simp [Channel.pushedValue, Channel.pulledValue, cursor, close, prev]
+  rw [public_endpoint_ledger w ch registered]
+  simp [Channel.pushedValue,Channel.pulledValue,cursor,close]
   rfl
 
 /-- Adding the public verifiers preserves every occurrence on a previously registered silent channel. -/
