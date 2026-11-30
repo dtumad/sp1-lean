@@ -32,7 +32,8 @@ and finalizers. The constructor takes the other supervisor tables as a typed arg
 The native 117-table observer extends WRITE with read-only guest-memory observations. A single
 pass over the mixed execution constructs the dispatcher and the four allocation tables.
 Every hint node retains its permanent pointer, and every padded word binds to the actual
-bytes even after a pop. At the fixed-provider preset, one physical witness contains fourteen generated observer tables.
+bytes even after a pop. At the fixed-provider preset, one physical witness combines the
+generated read, dispatch, allocation and outgoing queue tables.
 Five read and two commitment ledgers balance. Four classifier handoffs and four allocation or
 block channels also pass the field-count test and match all active messages. Raw native
 acceptance determines a unique persistent store, including the bytes of nodes popped during
