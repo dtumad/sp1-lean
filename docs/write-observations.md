@@ -130,7 +130,10 @@ the host-effect receivers. [Physical components](../SP1Clean/Proofs/Operations/W
 ## Native stream and queue endpoints
 
 The native WRITE observer decorates 31 of the supervisor’s 98 tables and adds 19
-observation and allocation tables. Its classified WRITE header opens a guest interval at the incoming ECALL clock.
+observation and allocation tables. The public shard adds the immutable commitment
+declaration source as its 118th table. [Public shard construction](../SP1Clean/Export/NativeShardCompilation.lean)
+
+The classified WRITE header opens a guest interval at the incoming ECALL clock.
 Each grouped word consumes its original eight observed lanes. The receipt checks the selected
 lanes against one or two aligned destination blocks and checks the last block's actual extent.
 This preserves empty and ignored writes, repeated positions, and writes crossing a block
