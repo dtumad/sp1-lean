@@ -50,9 +50,8 @@ up to its own push. The last pushed word survives after that time. The existing 
 balance proof supplies these record handoffs even for aliased touch slots. The native observer
 registers its read-only probe alongside the physical producers and uses version intervals for
 private lookups by location and clock. For a queried location untouched by execution, the
-sparse boundary construction supplies the snapshot word. The full acceptance proof must
-authenticate every accepted read against the execution history and relate the packet sequence
-to the stream positions and final queue.
+sparse boundary construction supplies the snapshot word. In an accepted native witness,
+one replay from the incoming snapshot supplies the reads for every chronological WRITE.
 [Typed Memory record intervals](../SP1Clean/Proofs/Completeness/MemoryVersionHistory.lean)
 
 ## Native probe table
