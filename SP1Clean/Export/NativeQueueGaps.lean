@@ -22,7 +22,7 @@ theorem QueueMatches.time {c : GroundingCarrier (cpuBoundary w)} {i : Fin c.orde
     (HostQueueCPUOrder.call_time q))
 
 private theorem no_ticket_at {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)} {store : Store}
-    (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (i : Fin c.ordered.length) (gap : ∀ op ∈ queueOperations (observed w), HostQueueOrder.time (queueEdge op).2 ≠ c.timeline.start i.val)
     (d : Dispatch F) (md : d ∈ ds) (atCpu : DispatchAt c i d) : d.flags.direct + d.flags.hook ≠ 1 := by
   intro allocates
@@ -36,7 +36,7 @@ private theorem no_ticket_at {c : GroundingCarrier (cpuBoundary w)} {ds : List (
 
 private theorem gap_write {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store}
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store}
     (tape : ObservedWriteTape w store ds) {limit : ℕ} (previous : PrefixSteps c valid limit)
     (k : Fin ds.length) (early : (position k).val < limit)
     (gap : ∀ op ∈ queueOperations (observed w), HostQueueOrder.time (queueEdge op).2 ≠ c.timeline.start (position k).val)
@@ -67,7 +67,7 @@ private theorem gap_write {valid : image.Valid} {c : GroundingCarrier (cpuBounda
 list. All possible allocating WRITEs and HINT_READ rows are excluded via the genuine ledgers. -/
 theorem SailWrites.queue_gap {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store}
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store}
     (tape : ObservedWriteTape w store ds) {limit : ℕ} (previous : PrefixSteps c valid limit) (i : Fin c.ordered.length) (early : i.val < limit)
     (gap : ∀ op ∈ queueOperations (observed w), HostQueueOrder.time (queueEdge op).2 ≠ c.timeline.start i.val)
     (state : State F) (before : QueueStateAt store c valid i.val state) : QueueStateAt store c valid (i.val+1) state := by

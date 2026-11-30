@@ -79,6 +79,34 @@ theorem DeclarationsOpen.channel {ens : Ensemble F SP1PublicIO} {w : EnsembleWit
     (different : ch ≠ CommitmentDeclaration.channel.toRaw) : w.BalancedChannel ch :=
   (Balance.logUp (F := F)).balancedInteractions_of_balanced _ (fit ch member) (raw ch member different)
 
+/-- The physical host and transcript tables share all observer ledgers except the two
+publication protocols whose supplies may be installed outside the observer itself. -/
+def ExternalSourcesOpen {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens) : Prop :=
+  ∀ ch ∈ ens.channels, ch ≠ CommitmentDeclaration.channel.toRaw → ch ≠ WriteProbe.versionChannel.toRaw →
+    LogUpBalanced (w.interactionsWith ch)
+
+/-- A fully funded point-version observer supplies every internal host protocol. -/
+theorem DeclarationsOpen.effects {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness ens} (raw : DeclarationsOpen w) :
+    ExternalSourcesOpen w := fun ch member declaration _ => raw ch member declaration
+
+/-- The field occurrence bound turns each signed internal ledger into matched occurrences. -/
+theorem ExternalSourcesOpen.channel {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness ens}
+    (raw : ExternalSourcesOpen w) (fit : w.InteractionsFit .logUp) (ch : RawChannel F) (member : ch ∈ ens.channels)
+    (declaration : ch ≠ CommitmentDeclaration.channel.toRaw)
+    (version : ch ≠ WriteProbe.versionChannel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl) :
+    w.BalancedChannel ch :=
+  (Balance.logUp (F := F)).balancedInteractions_of_balanced _ (fit ch member) (raw ch member declaration version)
+
+/-- A host protocol silent on the public checkers retains its balanced preprocessing ledger. -/
+theorem observed_effect_balance (w : EnsembleWitness (assembly image source target final)) (fit : w.InteractionsFit .logUp)
+    (balanced : ExternalSourcesOpen w) (ch : RawChannel F) (registered : ch ∈ (preprocessing image source target final).channels)
+    (silent : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name, (WriteEffects.closeChannel (p := SP1Prime)).name])
+    (internal : ch ≠ CommitmentDeclaration.channel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl)
+    (version : ch ≠ WriteProbe.versionChannel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl) :
+    (observed w).BalancedChannel ch := by
+  rw [EnsembleWitness.BalancedChannel, observed_ledger w ch registered silent]
+  exact balanced.channel fit ch (List.mem_append_left _ registered) internal version
+
 /-- Per-channel balance transports across both public projections precisely on silent channels. -/
 theorem observed_balance (w : EnsembleWitness (assembly image source target final)) (fit : w.InteractionsFit .logUp)
     (balanced : DeclarationsOpen w) (ch : RawChannel F) (registered : ch ∈ (preprocessing image source target final).channels)

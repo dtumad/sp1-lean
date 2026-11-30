@@ -21,7 +21,7 @@ private theorem stream_of_route (route : WriteRoute) (streams : WriteStreams) (o
     exact ⟨reply.request.input,by simp only [StreamKey.contents,found,Option.map_some],fun _ _ => size⟩
 
 private theorem hook_reply (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
     {fd : BitVec 32} (route : d.route = .hook fd) :
     ∃ reply, (WriteStreams.fromEndpoints source.host target.host).hooks[Address.toNat d.previous.replies]? = some reply ∧
       reply.request.descriptor = fd ∧ reply.request.input.length = Address.toNat d.length := by
@@ -35,7 +35,7 @@ private theorem hook_reply (w : EnsembleWitness (native image source target)) (o
   exact ⟨reply,found,BitVec.eq_of_toNat_eq desc,size⟩
 
 private theorem published (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
     {key : StreamKey} (selected : destinationKey d.route (Address.toNat d.previous.replies) = some key) :
     ∃ stream, key.contents (.fromEndpoints source.host target.host) = some stream ∧
       (∀ r, key = .request r → stream.length = Address.toNat d.length) := by
@@ -61,7 +61,7 @@ def PublicSliceAt (w : EnsembleWitness (native image source target)) (d : Dispat
 /-- The selected destination for each physical CPU WRITE is determined by its released
 semantic descriptor. Both partial ends of each source word use real occupied public bytes. -/
 theorem native_public_slice (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w)) :
     PublicSliceAt w d := by
   intro key selected
   obtain ⟨stream,found,requestLength⟩ := published w ok fit raw d md selected
@@ -107,7 +107,7 @@ def HookRequestAt (w : EnsembleWitness (native image source target)) (d : Dispat
 
 /-- Every physical hook consumes and journals precisely the original guest request bytes and descriptor. -/
 theorem native_hook_request (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
     {fd : BitVec 32} (route : d.route = .hook fd) : HookRequestAt w d fd := by
   let s := WriteStreams.fromEndpoints source.host target.host
   let ordinal := Address.toNat d.previous.replies

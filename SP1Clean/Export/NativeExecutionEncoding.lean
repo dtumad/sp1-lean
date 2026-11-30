@@ -15,7 +15,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 /-- Every original instruction uses the released memory span and link-write width at its
 actual source. All ordinary and host events begin in the native clock phase. -/
 theorem NativeRealizedExecution.encoding {v : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {paths : MemoryPaths} {last : ExecutionState}
-    (run : NativeRealizedExecution w v c paths last) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (run : NativeRealizedExecution w v c paths last) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ExecutionPath.Encoded (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram v) source.realize c.events ∧
       ExecutionPath.ReleaseLinks (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram v) source.realize c.events := by
   have inputs := native_replay_inputs w checked fit raw

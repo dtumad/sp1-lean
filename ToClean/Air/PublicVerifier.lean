@@ -277,6 +277,26 @@ theorem installed_check_length {ens : Ensemble F PublicIO}
   rw [Verifier.checkZeros_values]
   simp [List.length_flatMap, List.map_const', Nat.mul_comm]
 
+/-- At any physical witness, the dedicated assertion ledger fits and balances exactly when
+the public checker accepts its committed input and data. -/
+theorem own_ledger_iff [ComputableRingChar F] {ens : Ensemble F PublicIO}
+    (witness : EnsembleWitness (check.install ens)) (bound : check.CountBound) :
+    ((Balance.logUp (F := F)).fits (witness.interactionsWith (check.channel ens)).length ∧
+      LogUpBalanced (witness.interactionsWith (check.channel ens))) ↔
+      check.Checks witness.publicInput witness.data := by
+  constructor
+  · rintro ⟨room,raw⟩
+    have matched := (Balance.logUp (F := F)).balancedInteractions_of_balanced _ room raw
+    rw [check.installed_check_interactions] at matched
+    exact (check.program_balanced_iff ens _ _).mp matched
+  · intro checked
+    constructor
+    · rw [check.installed_check_length]
+      simpa only [CountBound, Balance.logUp, ComputableRingChar.char_eq, decide_eq_true_eq] using bound
+    · rw [check.installed_check_interactions]
+      apply Verifier.checkZeros_logUp_of_checks
+      exact checked.1
+
 /-- Installing checks preserves the original height-indexed statement and adds their meaning.
 The static bound is for the additional check channel; the original height capacity remains checked. -/
 theorem statement_iff [ComputableRingChar F] (ens : Ensemble F PublicIO)
@@ -302,6 +322,7 @@ theorem statement_iff [ComputableRingChar F] (ens : Ensemble F PublicIO)
       (witness.interactionsFit_iff .logUp).mp (sameHeights ▸ fit)
     have checked : check.Checks witness.publicInput witness.data :=
       (checks ..).mpr (same ▸ spec)
+    have own := (check.own_ledger_iff (check.lift witness) bound).mpr checked
     have newFits : (check.lift witness).InteractionsFit .logUp := by
       intro channel member
       change channel ∈ ens.channels ++ [check.channel ens] at member
@@ -312,8 +333,7 @@ theorem statement_iff [ComputableRingChar F] (ens : Ensemble F PublicIO)
         rw [← check.project_interactions (check.lift witness) channel different]
         exact fits channel old
       · obtain rfl := List.mem_singleton.mp added
-        rw [check.installed_check_length]
-        simpa only [CountBound, Balance.logUp, ComputableRingChar.char_eq, decide_eq_true_eq] using bound
+        exact own.1
     have newBalanced : (check.lift witness).Balanced .logUp := by
       intro channel member
       change channel ∈ ens.channels ++ [check.channel ens] at member
@@ -325,10 +345,7 @@ theorem statement_iff [ComputableRingChar F] (ens : Ensemble F PublicIO)
         rw [← check.project_interactions (check.lift witness) channel different]
         exact balanced channel old
       · obtain rfl := List.mem_singleton.mp added
-        change LogUpBalanced ((check.lift witness).interactionsWith (check.channel ens))
-        rw [check.installed_check_interactions]
-        apply Verifier.checkZeros_logUp_of_checks
-        exact checked.1
+        exact own.2
     refine ⟨?_, check.lift witness, same, sameHeights, constraints, newBalanced⟩
     rw [← sameHeights]
     exact ((check.lift witness).interactionsFit_iff .logUp).mpr newFits

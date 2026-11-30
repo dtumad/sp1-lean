@@ -91,7 +91,7 @@ def allocationInputs (w : EnsembleWitness (preprocessing image source target fin
 /-- Every physical unit node is a checked fresh append. Every first or successor cursor
 is matched to a final or predecessor cursor at its complete typed value. -/
 theorem allocation_endpoints (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let ins := allocationInputs (observed w)
     (ins.1.map Open.first ++ ins.2.map Step.after).Perm (ins.1.map Open.last ++ ins.2.map Step.before) ∧
       ∀ r ∈ ins.2, r.Valid := by
@@ -100,7 +100,7 @@ theorem allocation_endpoints (w : EnsembleWitness (assembly image source target 
   let s : TableSlot (preprocessing image source target final).tables stepComponent := slot image source target final 16
   let ch := (cursorChannel (p := SP1Prime)).toRaw
   have checks := (observed_constraints w).mp checked
-  have paid := observed_balance w fit raw ch (protocol_installed image source target final _ allocator_channel) (of_decide_eq_true rfl)
+  have paid := observed_effect_balance w fit raw ch (protocol_installed image source target final _ allocator_channel) (of_decide_eq_true rfl)
   change BalancedInteractions (seen.interactionsWith ch) at paid
   rw [allocation_cursor_ledger seen] at paid
   have ol := input_ledger Open (o.table seen) ch openCursors (fun env => by
@@ -169,7 +169,7 @@ theorem allocation_walk_progress {rows : List (Step F)} {start finish : Cursor F
 walks in physical opening order. Each consumes exactly the authorised number of fresh nodes,
 including zero on empty hooks. Final cursors retain their full source, clock and state. -/
 theorem native_allocation_walks (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let ins := allocationInputs (observed w)
     ∃ paths : List (List (Step F) × Cursor F),
       List.Forall₂ (fun (call : Open F) path =>

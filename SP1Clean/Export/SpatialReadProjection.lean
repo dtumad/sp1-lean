@@ -138,7 +138,8 @@ theorem projectNative_with_opening (w : EnsembleWitness (withCumulativeResources
   change ch ∉ [(words ctx).channel.toRaw]
   exact fun mem => word_channel_absent ctx (List.mem_singleton.mp mem ▸ ordered)
 
-private theorem endpoint_registered {ch : RawChannel F} (old : ch ∈ (NativeShard.assembly ctx).channels) :
+/-- The cumulative spatial verifier retains every registered native endpoint channel. -/
+theorem endpoint_registered {ch : RawChannel F} (old : ch ∈ (NativeShard.assembly ctx).channels) :
     ch ∈ (withCumulativeResources ctx).channels :=
   List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old))))
 

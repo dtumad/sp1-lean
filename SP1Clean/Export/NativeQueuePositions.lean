@@ -19,7 +19,7 @@ def QueueAt (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch F))
     | .inr header => ∃ d ∈ ds, DispatchAt c i d ∧ header.ticket = d.ticket d.flags
 
 private theorem hint_at (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch F))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (q : HostQueueOrder.Row (p := SP1Prime)) (mq : q ∈ hintHandlerRows (observed w)) : ∃ i, QueueAt c ds i (.inl q) := by
   let host := nativeHost w
   let call := HostQueueCPUOrder.call q
@@ -45,7 +45,7 @@ private theorem hint_at (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispa
   exact ⟨i,time.symm.trans (stamp.trans (HostQueueCPUOrder.call_time q)),input,eq,mq,same⟩
 
 private theorem open_at (c : GroundingCarrier (cpuBoundary w)) {store : Store} {ds : List (Dispatch F)}
-    (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {o : Open F} (mo : o ∈ (allocationInputs (observed w)).1) : ∃ i, QueueAt c ds i (.inr o) := by
   have tickets := (native_allocation_tickets w checked fit raw).1
   obtain ⟨d,md,ticket⟩ := List.mem_map.mp (tickets.mem_iff.mpr (List.mem_map_of_mem (f := Open.ticket) mo))
@@ -62,7 +62,7 @@ private theorem open_at (c : GroundingCarrier (cpuBoundary w)) {store : Store} {
 boundaries are retained, including the empty walk, and each actual handler or allocation
 belongs to exactly one CPU position. -/
 theorem ObservedWriteTape.queue_positions {store : Store} {ds : List (Dispatch F)} (tape : ObservedWriteTape w store ds)
-    (c : GroundingCarrier (cpuBoundary w)) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (c : GroundingCarrier (cpuBoundary w)) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃ (ops : List QueueOperation) (position : Fin ops.length → Fin c.ordered.length),
       ops.Perm (queueOperations (observed w)) ∧
       Walk.IsWalk queueEdge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) (finalQueue (observed w)) ops ∧

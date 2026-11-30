@@ -28,18 +28,18 @@ theorem native_write_cpu_replay (w : EnsembleWitness (native image source target
       paths.output? image source .stdout ds = some streams.stdout ∧ paths.output? image source .stderr ds = some streams.stderr ∧
         paths.output? image source .publicValues ds = some streams.publicOutput := by
   obtain ⟨store,⟨stored,ds,paths,tape,replay,observations,streams⟩,_⟩ := native_realized_write_tape w checked fit raw
-  have h := native_replay_inputs w checked fit raw
+  have h := native_replay_inputs w checked fit raw.effects
   have valid := (LocalCore.public_contract_of_byte (cpuCore w) h.cpu.sourceChecks h.cpu.verifierByte).2.1.1.1
-  obtain ⟨c⟩ := native_grounding_carrier w checked fit raw
+  obtain ⟨c⟩ := h.grounding_carrier
   obtain ⟨position,increasing,order⟩ := tape.cpu_positions c
   refine ⟨store,⟨stored,valid,c,ds,paths,position,tape,replay,increasing,?_,?_,streams⟩,?_⟩
   · exact fun _ within => replay.wordAt_cpu_prefix h c within
   · intro i
     have live := List.getElem_mem (l := ds) i.isLt
-    exact ⟨(order i).1,observations _ live,replay.sail_write_execution checked fit raw c valid
+    exact ⟨(order i).1,observations _ live,replay.sail_write_execution h (native_dispatch_read_coverage w checked fit raw.effects) (replay.receipts checked fit raw) c valid
       (tape.exhaustive.mem_iff.mp live) (order i).1⟩
   · intro other accepted
-    obtain ⟨original,_,unique⟩ := native_persistent_queue_unique w checked fit raw
+    obtain ⟨original,_,unique⟩ := native_persistent_queue_unique w checked fit raw.effects
     exact (unique other accepted.1).trans (unique store stored).symm
 
 end SP1Clean.Export.WriteObservationAssembly

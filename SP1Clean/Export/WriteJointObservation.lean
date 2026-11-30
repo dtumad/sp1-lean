@@ -80,6 +80,48 @@ structure ObserverRows (source target : ExecutionSnapshot) (limits : ResourceLim
   /-- The semantic shard limits bound the complete observer contribution. -/
   byteBound : observerByteSites entries ≤ observerByteBudget limits
 
+/-- The original supervisor accepts a generated provider bank and installs the full
+observer on its rows. The resulting receipts include independent physical counts
+for the immutable HINT, permission, stream and request handoffs. -/
+noncomputable def ObservationInstallation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+    (release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
+    {rows : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
+    (data : ProverData F) (hint : ProverHint F) (final : HostHintQueue.State F) (header : SP1PublicIO F)
+    (packets : List WriteObservations.Packet) (entries : List Entry) (suffix : List (Table F))
+    (registered : suffix.map Table.component = tables ctx.source ctx.target)
+    (remaining : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target final) : Prop :=
+  let fixed := WriteMixedControlTables.install release routed data remaining
+  let w := WriteMixedSourceTables.ofExecution release routed final data hint header (WriteMixedHostTables.install release.1 data (WriteMixedFixedResources.install release routed data hint packets fixed)) packets
+  let pre := build w suffix registered
+  let full := withPublicChecks pre
+  (∀ t ∈ full.tables.drop (installSources w).tables.length, t.Constraints ∧ t.Guarantees) ∧
+  (∀ id, WriteMixedHostTables.InstalledAt pre id (WriteMixedHostTables.table release.1 data id)) ∧
+  (∀ k, WriteMixedControlTables.InstalledAt pre k (WriteMixedControlTables.table release routed data k)) ∧
+  (MixedHaltPadding.inputs ctx.source ctx.target).map (fun _ => (0 : BitVec 32)) ++ events.filterMap (hostExitAfter none) =
+    [(SP1StateBoundary.haltCode ctx.source ctx.target).getD 0] ∧
+  ControlLedgers full header events rows ∧
+  (∀ d, CheckedLedger (full.interactionsWith (HostCommitChip.stateChannel d).toRaw) (WriteMixedHostTables.bankStateSites release.1 d)) ∧
+  CheckedLedger (full.interactionsWith HostHintQueue.nodeChannel.toRaw) (InstalledAssembly.immutableNodeSites release.1 data entries) ∧
+  CheckedLedger (full.interactionsWith HostHintQueue.wordChannel.toRaw) (InstalledAssembly.immutableWordSites release.1 data entries) ∧
+  CheckedLedger (full.interactionsWith HintReadWordChip.stateChannel.toRaw)
+    (2 * ((HintHandlers.readTable release.1 data).length + (HintHandlers.transferTable release.1 false data).length +
+      (HintHandlers.transferTable release.1 true data).length)) ∧
+  CheckedLedger (full.interactionsWith WritePermissionProvider.channel.toRaw) (WriteMixedPermissionLedger.occurrences events rows) ∧
+  (∀ ch ∈ readProtocols, LogUpBalanced (full.interactionsWith ch)) ∧
+  (∀ ch ∈ fundedProtocols, LogUpBalanced (full.interactionsWith ch) ∧
+    (Balance.logUp (F := F)).fits (full.interactionsWith ch).length = true ∧ BalancedInteractions (full.interactionsWith ch)) ∧
+  CheckedLedger (full.interactionsWith WriteEffects.sliceChannel.toRaw)
+    (WitnessGeneration.demandHeight (WriteObservations.wordProbes (inputs entries).packets) + 512) ∧
+  CheckedLedger (full.interactionsWith HostHintSnapshot.channel.toRaw)
+    (2 * (HostHintSnapshot.inventory (p := SP1Prime) ctx.target.host.io.hints).height + 2) ∧
+  CheckedLedger (full.interactionsWith WriteEffects.recordChannel.toRaw)
+    ((WriteEffects.streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height +
+      3 * WitnessGeneration.demandHeight (inputs entries).dispatches.length + WitnessGeneration.demandHeight (inputs entries).nodes.length) ∧
+  ∀ r : Fin 4, let ledger := full.interactionsWith (effectProtocols[r.val]'r.isLt)
+    ledger.length = 2 * effectDemandHeight (entries := entries) r ∧ LogUpBalanced ledger ∧
+      (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger
+
 /-- One release-encodable run supplies all nineteen native observer tables, the Memory and
 commitment families, the private outgoing queue state and its immutable reader counts.
 The complete slice and queue-walk ledgers keep their exact physical occurrence counts. -/
@@ -108,36 +150,7 @@ noncomputable def ObservationAllocation {ctx : InstalledAssembly.Context} {event
         let suffix := front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans
         ∃ observedRows : ObserverRows ctx.source ctx.target ctx.limits entries suffix,
           ∀ (remaining : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target final),
-            let fixed := WriteMixedControlTables.install release routed data remaining
-            let w := WriteMixedSourceTables.ofExecution release routed final data hint header (WriteMixedHostTables.install release.1 data (WriteMixedFixedResources.install release routed data hint packets fixed)) packets
-            let pre := build w suffix observedRows.registered
-            let full := withPublicChecks pre
-            (∀ t ∈ full.tables.drop (installSources w).tables.length, t.Constraints ∧ t.Guarantees) ∧
-            (∀ id, WriteMixedHostTables.InstalledAt pre id (WriteMixedHostTables.table release.1 data id)) ∧
-            (∀ k, WriteMixedControlTables.InstalledAt pre k (WriteMixedControlTables.table release routed data k)) ∧
-            (MixedHaltPadding.inputs ctx.source ctx.target).map (fun _ => (0 : BitVec 32)) ++ events.filterMap (hostExitAfter none) =
-              [(SP1StateBoundary.haltCode ctx.source ctx.target).getD 0] ∧
-            ControlLedgers full header events rows ∧
-            (∀ d, LogUpBalanced (full.interactionsWith (HostCommitChip.stateChannel d).toRaw)) ∧
-            CheckedLedger (full.interactionsWith HostHintQueue.nodeChannel.toRaw) (InstalledAssembly.immutableNodeSites release.1 data entries) ∧
-            CheckedLedger (full.interactionsWith HostHintQueue.wordChannel.toRaw) (InstalledAssembly.immutableWordSites release.1 data entries) ∧
-            CheckedLedger (full.interactionsWith HintReadWordChip.stateChannel.toRaw)
-              (2 * ((HintHandlers.readTable release.1 data).length + (HintHandlers.transferTable release.1 false data).length +
-                (HintHandlers.transferTable release.1 true data).length)) ∧
-            CheckedLedger (full.interactionsWith WritePermissionProvider.channel.toRaw) (WriteMixedPermissionLedger.occurrences events rows) ∧
-            (∀ ch ∈ readProtocols, LogUpBalanced (full.interactionsWith ch)) ∧
-            (∀ ch ∈ fundedProtocols, LogUpBalanced (full.interactionsWith ch) ∧
-              (Balance.logUp (F := F)).fits (full.interactionsWith ch).length = true ∧ BalancedInteractions (full.interactionsWith ch)) ∧
-            CheckedLedger (full.interactionsWith WriteEffects.sliceChannel.toRaw)
-              (WitnessGeneration.demandHeight (WriteObservations.wordProbes (inputs entries).packets) + 512) ∧
-            CheckedLedger (full.interactionsWith HostHintSnapshot.channel.toRaw)
-              (2 * (HostHintSnapshot.inventory (p := SP1Prime) ctx.target.host.io.hints).height + 2) ∧
-            CheckedLedger (full.interactionsWith WriteEffects.recordChannel.toRaw)
-              ((WriteEffects.streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height +
-                3 * WitnessGeneration.demandHeight (inputs entries).dispatches.length + WitnessGeneration.demandHeight (inputs entries).nodes.length) ∧
-            ∀ r : Fin 4, let ledger := full.interactionsWith (effectProtocols[r.val]'r.isLt)
-              ledger.length = 2 * effectDemandHeight (entries := entries) r ∧ LogUpBalanced ledger ∧
-                (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger
+            ObservationInstallation (ctx := ctx) release routed data hint final header packets entries suffix observedRows.registered remaining
 
 /-- Construct the mixed-execution tables and their shared physical ledgers from the chronological tape. -/
 theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -200,7 +213,9 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   have byteCount := compiled_observer_byte_count ctx.image final cap s metadata data realized front hints plans frontHeights rfl rfl reg
   have byteBound := observerByteSites_le_budget run.1 (preset.trans InstalledAssembly.fixedProviderPreset_le_native) readers collected
   refine ⟨⟨reg, suffixGood, generated_byte_readers suffix reg suffixGood, byteCount, byteBound⟩, ?_⟩
-  intro remaining fixed w pre full
+  intro remaining
+  unfold ObservationInstallation
+  intro fixed w pre full
   obtain ⟨_,banks,bankPaid,readPaid⟩ := install final header (WriteMixedFixedResources.install release routed data hint (inputs entries).packets fixed) tail ptail
   have endpoints := installed_endpoint_ledgers w suffix reg (s.groups data) plan _ _ rfl rfl rfl rfl
   obtain ⟨nodeLedger,wordLedger,cursorLedger⟩ := installed_immutable_ledgers release routed data hint (inputs entries).packets header remaining
@@ -211,7 +226,7 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
     installed_control_ledgers release routed data hint _ header remaining suffix reg run.1 preset,
     ?_,nodeLedger ▸ nodePaid,wordLedger ▸ wordPaid,?_,?_,?_,?_,?_,?_,?_,?_⟩
   · intro d
-    change LogUpBalanced ((withPublicChecks pre).interactionsWith _)
+    change CheckedLedger ((withPublicChecks pre).interactionsWith _) _
     rw [public_bank pre d _ (banks (.bank d none))]
     exact bankPaid d
   · obtain ⟨size,fit,matched⟩ := HintHandlers.transfer_matches release.1 data

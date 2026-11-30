@@ -19,7 +19,7 @@ theorem native_halt_inputs (valid : image.Valid) (h : ReplayInputs w) {row : Hal
 
 /-- A real legacy HALT grounds its complete State and Memory footprints at the actual native cut. -/
 theorem native_halt_engineFacts (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (i : Fin c.ordered.length) {row : HaltChip.Inputs F} (atRow : c.ordered[i.val] = .halt row) :
     let facts := eventFacts (cpuBoundary w).data (cpuWords w) (.halt row)
     LocalStepFact (image.toGuestProgram valid) (c.trajectory valid) source.sail.realize c.timeline facts ∧
@@ -33,7 +33,7 @@ theorem native_halt_engineFacts (valid : image.Valid) (c : GroundingCarrier (cpu
 WRITE/empty/ignored call internally. Its remaining row rule concerns only other ECALLs. -/
 theorem SailWrites.ground_of_syscalls {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (other : ∀ (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs F), c.ordered[i.val] = .syscall row →
       (HostCallChip.message row).code.toBitVec64 ≠ SyscallKind.write.code → PrefixSteps c valid i.val →
       let facts := eventFacts (cpuBoundary w).data (cpuWords w) (.syscall row)

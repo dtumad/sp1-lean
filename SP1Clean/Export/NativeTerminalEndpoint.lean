@@ -11,7 +11,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : Ensembl
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private theorem terminal_paid (w : EnsembleWitness (native image source target)) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+private theorem terminal_paid (w : EnsembleWitness (native image source target)) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     (cpuBoundary w).BalancedChannel HostExitBoundary.channel.toRaw := by
   let old := supervisor (observed w)
   let ch := HostExitBoundary.channel (p := SP1Prime) |>.toRaw
@@ -30,7 +30,7 @@ private theorem terminal_paid (w : EnsembleWitness (native image source target))
 before this segment retains the optional exit code authenticated by the original boundary. -/
 theorem NativeRealizedExecution.target_exit {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
     {paths : MemoryPaths} {last : ExecutionState} {store : Store} (execution : NativeRealizedExecution w valid c paths last)
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (stored : PersistentQueue w store) :
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (stored : PersistentQueue w store) :
     last.host.exitCode = target.host.exitCode := by
   have inputs := native_replay_inputs w checked fit raw
   have validRows := HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ inputs.checked)

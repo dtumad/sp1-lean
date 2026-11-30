@@ -33,7 +33,7 @@ private theorem record_in_assembly (w : EnsembleWitness (assembly image source t
 HINT_READ and HINT_READ word transfers) binds to the same persistent store as all WRITE
 allocations, regardless of whether the individual record was fixed or produced at runtime. -/
 theorem native_host_reads {w : EnsembleWitness (native image source target)} (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : HintQueue.Store} (stored : PersistentQueue w store) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : HintQueue.Store} (stored : PersistentQueue w store) :
     (∀ n, nodeChannel.pulledValue n ∈ (nativeHost w).interactionsWith nodeChannel.toRaw → n.Valid ∧ n.Binds store) ∧
     (∀ r, wordChannel.pulledValue r ∈ (nativeHost w).interactionsWith wordChannel.toRaw → r.Valid ∧ r.Binds store) := by
   obtain ⟨ns,ws⟩ := assembled_hint_read_origins w checked fit raw
@@ -56,7 +56,7 @@ theorem native_host_reads {w : EnsembleWitness (native image source target)} (ch
 /-- The full Byte producer serves all original host lookups, including those in the
 ordinary control receivers. No standalone Byte balance on the projected prefix is needed. -/
 theorem native_host_bytes (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∀ t ∈ (nativeHost w).tables, t.ChannelGuarantees byteChannel.toRaw := by
   let old := supervisor (observed w)
   have ledger := host_core_ledger old byteChannel.toRaw (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels])
@@ -69,7 +69,7 @@ theorem native_host_bytes (w : EnsembleWitness (assembly image source target fin
 /-- All guarded HINT_READ and HINT_LEN rows satisfy their handler contracts from the
 actual native Byte and immutable record sources. -/
 theorem native_host_queue_specs {w : EnsembleWitness (native image source target)} (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : HintQueue.Store} (stored : PersistentQueue w store) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : HintQueue.Store} (stored : PersistentQueue w store) :
     ∀ t ∈ HostHintReadLocal.queueTables (nativeHost w), t.Spec := by
   let host := nativeHost w
   have h := supervisor_constraints _ ((observed_constraints w).mp checked)

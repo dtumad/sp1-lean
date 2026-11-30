@@ -10,7 +10,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : Ensembl
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private theorem exit_paid (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+private theorem exit_paid (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     (cpuCore w).BalancedChannel exitChannel.toRaw := by
   let old := supervisor (observed w)
   have core : exitChannel.toRaw ∈ (LocalCore.baseEnsemble (p := SP1Prime) image source).channels := by
@@ -26,7 +26,7 @@ private theorem exit_paid (fit : w.InteractionsFit .logUp) (raw : DeclarationsOp
 a continuing segment or one whose incoming host is already stopped. -/
 theorem NativeRealizedExecution.public_exit {v : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {paths : MemoryPaths}
     (run : NativeRealizedExecution w v c paths target.realize) (checked : w.Constraints) (fit : w.InteractionsFit .logUp)
-    (raw : DeclarationsOpen w) : (cpuBoundary w).publicInput.exit_code.val = ((SP1StateBoundary.haltCode source target).getD 0).toNat := by
+    (raw : ExternalSourcesOpen w) : (cpuBoundary w).publicInput.exit_code.val = ((SP1StateBoundary.haltCode source target).getD 0).toNat := by
   have inputs := native_replay_inputs w checked fit raw
   have paid : (cpuCore w).BalancedChannel exitChannel.toRaw := exit_paid fit raw
   have program : (cpuCore w).BalancedChannel programChannel.toRaw :=

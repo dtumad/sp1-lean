@@ -169,23 +169,39 @@ the verifier-fixed ROM. Repeated PCs retain their multiplicities. The physical c
 includes instruction padding and the optional checkpoint HALT pull of weight zero.
 The sixteen public and deferred COMMIT lanes fund the immutable declaration ledger.
 The public Exit ledger includes the header pull and every padded ECALL and checkpoint site.
-All fourteen named channels satisfy signed balance and field fit together. The full
-assembly registers 62 channels.
+The WRITE effect-header and aligned-word ledgers use exactly two occurrences per
+padded call and padded word-read row, respectively. The same witness preserves
+the ordered ledgers for sixteen further protocols, including the HINT and allocation
+tables and the two independently padded mutable commitment banks. The fixed public
+commitment and resource assertions are funded by the canonical header of this execution.
+All 34 named channels balance and fit the field on the same witness. The full assembly
+registers 62 distinct channels, leaving 28 outside the compiler's joint funding theorem.
 [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
 
 Every active quiet opening on an accepting spatial witness agrees with the verifier-fixed
 source memory at every aligned address it covers. Its gap pull places each such address
 strictly between its two advertised ranks. Both ranks match those of an active ordered
-Memory boundary row on the same witness. [Opening authentication](../SP1Clean/Export/SpatialQuietOpeningSoundness.lean)
+Memory boundary row on the same witness. The accepted CPU, HINT_READ and refresh rows
+determine source-authenticated per-location histories. The ordered frontier excludes
+all touched words inside the gap, so every nonzero publication from a quiet opening
+answers its reads from one shared history at the requested clock.
+[Quiet reads on the accepted witness](../SP1Clean/Export/SpatialGapExclusion.lean)
 
 An accepting spatial witness projects back to the original 118 endpoint tables. Erasing the
 last gap-count cell on each incoming register, RAM and terminal row preserves the original
 constraints, public header and field occurrence bounds. The WRITE version ledger balances
 when the projected endpoint is combined with the opening at slot 118. Every other original
 channel retains its full signed ledger in order.
-Full equivalence still requires funding and capacity for the remaining channels, spatial
-soundness for all eight calls, and verifier bounds for padded writes, allocations, live
-hints, live hint bytes and boundary payload.
+Every active WRITE buffer read is authenticated against the same memory history as
+the CPU, for both touched and untouched words. The ordered host calls reconstruct the
+complete target snapshot, including stdout, public values, hook effects and the hint
+queue. The supplied public input agrees with the canonical execution header and both
+immutable commitment banks. The event and read-byte counters bound this same tape.
+[Authenticated reads](../SP1Clean/Export/SpatialReadAuthentication.lean) · [Spatial execution soundness](../SP1Clean/Export/SpatialExecutionFacts.lean)
+
+Full equivalence still requires funding and capacity for the remaining channels and
+verifier bounds for padded writes, allocations, live hints, live hint bytes and
+boundary payload.
 [Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean) · [Spatial witness construction](../SP1Clean/Export/SpatialReadCompleteness.lean) · [Projection to the original endpoint](../SP1Clean/Export/SpatialReadProjection.lean)
 
 For a release execution in the fixed-provider preset, the mixed compiler constructs all

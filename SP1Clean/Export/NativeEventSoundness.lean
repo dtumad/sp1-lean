@@ -37,8 +37,12 @@ attribute [local irreducible] WriteObservationAssembly.withCursors WriteObservat
 def declarationsOf (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withDeclarations ctx) :=
   (CommitmentBoundary.checker ctx.commitments).project ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project w)
 
-private theorem program_rows (w : EnsembleWitness (assembly ctx)) :
-    (LocalCore.programTable (cpuCore (projectObserver (declarationsOf w)))).table = ((programSlot ctx).table w).table := by
+/-- Every core table preceding the host-specific HALT suffix recovers its real row arrays
+through declaration, observer, receipt and supervisor projection. -/
+theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 57)
+    (enough : i.val < (cpuCore (projectObserver (declarationsOf w))).tables.length)
+    (shifted : i.val < w.tables.length) :
+    ((cpuCore (projectObserver (declarationsOf w))).tables[i.val]'enough).table = (w.tables[i.val]'shifted).table := by
   let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   let obs := projectObserver (declarationsOf w)
   let src := (appended ctx.image ctx.source ctx.target final).project (observed obs)
@@ -47,19 +51,24 @@ private theorem program_rows (w : EnsembleWitness (assembly ctx)) :
     change i < (HostObserved.ensemble ctx.image ctx.source ctx.target final).tables.length
     rw [HostObserved.tables_length]
     omega
-  have a := HostObserved.core_rows_before_halt old ⟨6,by decide⟩
-    (by rw [← EnsembleWitness.same_length]; exact (LocalCore.tables_length (p := SP1Prime) ctx.image ctx.source).symm ▸ (by decide : 6 < 61))
-    (by rw [← old.same_length]; exact before 6 (by decide))
-  have b := (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).rows src ⟨6,before 6 (by decide)⟩
-  have c := (appended ctx.image ctx.source ctx.target final).rows (observed obs) ⟨6,by
+  have a := HostObserved.core_rows_before_halt old i enough (by rw [← old.same_length]; exact before i.val i.isLt)
+  have b := (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).rows src ⟨i.val,before i.val i.isLt⟩
+  have c := (appended ctx.image ctx.source ctx.target final).rows (observed obs) ⟨i.val,by
     rw [← (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).length]
-    exact before 6 (by decide)⟩
-  have d := (declarationLayout ctx).rows (declarationsOf w) ⟨6,by
-    rw [observer_length]; decide⟩
+    exact before i.val i.isLt⟩
+  have d := (declarationLayout ctx).rows (declarationsOf w) ⟨i.val,by
+    rw [observer_length]; omega⟩
   exact a.trans (b.trans (c.trans d))
 
-private theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (c : GroundingCarrier (cpuBoundary w)) :
+/-- The core Program provider and native endpoint ROM contain identical arrays. -/
+theorem program_rows (w : EnsembleWitness (assembly ctx)) :
+    (LocalCore.programTable (cpuCore (projectObserver (declarationsOf w)))).table = ((programSlot ctx).table w).table := by
+  apply core_rows_before_halt w ⟨6,by decide⟩
+
+/-- The complete decoded CPU tape uses at most the total multiplicity of its physical
+Program ROM. This requires only the observer's internally funded channels. -/
+theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (c : GroundingCarrier (cpuBoundary w)) :
     c.events.length ≤ (((LocalCore.programTable (cpuCore w)).interactionsWith program).map Interaction.signedMult).sum.val := by
   let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   let old := supervisor (observed w)
@@ -74,6 +83,7 @@ private theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w
       (of_decide_eq_true rfl)).symm.trans (observed_ledger w program funded (of_decide_eq_true rfl)))
   have bounded : (w.interactionsWith program).length < SP1Prime := of_decide_eq_true (fit program registered)
   have full : LogUpBalanced (w.interactionsWith program) := raw program registered
+    (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl))
     (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl))
   simp only [ExecutionCarrier.events,List.length_map]
   rw [c.exhaustive.length_eq]
@@ -106,7 +116,7 @@ theorem eventWitness_soundness (w : EnsembleWitness (withEventCounter ctx)) (che
       (ProgramCounterInstallation.project_balance _ _ _ w funded))
   obtain ⟨c,facts,reads⟩ := soundness_of_declarations dec rfl ok fit raw declared resources
   have tape := carrier_fetch_bound (projectObserver dec) ((declarationLayout ctx).constraints dec
-    (observer_lookup_free ctx) ok) (projectObserver_fit dec fit) (projectObserver_open dec raw) c
+    (observer_lookup_free ctx) ok) (projectObserver_fit dec fit) (projectObserver_open dec raw).effects c
   have ledger := Table.interactionsWith_eq_of_rows _ _ program (program_rows prior) (by
     rw [LocalCore.programTable_component,(programSlot ctx).table_component prior])
   rw [ledger] at tape

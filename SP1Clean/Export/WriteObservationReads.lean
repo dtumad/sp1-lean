@@ -56,6 +56,32 @@ private theorem read_consumers (property : Read F → Prop) (c : Component F) (m
 
 variable {image source target final}
 
+/-- A positive contribution from the original observer's version ledger has a genuine
+timestamped physical source. This direction only needs balance of the readback channel. -/
+theorem point_version_origin (w : EnsembleWitness (preprocessing image source target final))
+    (checked : w.Constraints) (readback : w.BalancedChannel readbackChannel.toRaw) (i : Interaction F)
+    (member : i ∈ w.interactionsWith versionChannel.toRaw) (push : i.Push) :
+    ∃ v, i.msg = (toElements (M := Version) v).toArray ∧
+      Meaning (rawSource ((appended image source target final).project w)) v := by
+  let property := Meaning (rawSource ((appended image source target final).project w))
+  exact (appended image source target final).authenticated_push w versionChannel
+    (protocol_fresh image source target final _ List.mem_cons_self) (supplySlot image source target final) property
+    (authenticates_versions w checked readback) (version_consumers source target property) checked i member push
+
+/-- Send a property of each version to all the observer's physical read receipts.
+Each successful probe must request a version with its complete matching payload. -/
+theorem read_of_version_service (w : EnsembleWitness (preprocessing image source target final))
+    (checked : w.Constraints) (property : Read F → Prop)
+    (serves : ∀ v, versionChannel.pulledValue v ∈ w.interactionsWith versionChannel.toRaw → v.Serves property)
+    (readsPaid : w.BalancedChannel readChannel.toRaw) (r : Read F) (requested : readChannel.pulledValue r ∈ w.interactionsWith readChannel.toRaw) :
+    property r := by
+  let probes := probeSlot image source target final
+  have valid := authenticates_reads_of_versions (probes.table w) (probes.table_component w) (probes.table_constraints w checked)
+    property (fun v emitted => serves v (probes.table_interactions_subset w _ emitted))
+  exact (appended image source target final).authenticated_pull w readChannel
+    (protocol_fresh image source target final _ (List.mem_cons_of_mem _ List.mem_cons_self)) probes property valid
+    (read_consumers source target property) checked readsPaid r requested
+
 /-- Every physical probe receipt exposes its authentic source word and the two original
 clock endpoints bounding this exact incoming clock. -/
 theorem probe_reads (w : EnsembleWitness (preprocessing image source target final))
@@ -87,6 +113,10 @@ theorem read_origin (w : EnsembleWitness (preprocessing image source target fina
     (protocol_fresh image source target final _ reads) (probeSlot image source target final) property
     (probe_reads w checked readback versionsPaid) (read_consumers source target property) checked
     readsPaid read requested
+
+/-- A unit read pull physically emitted by the installed observer at a particular key, clock and word. -/
+def ReadReceipt {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens) (r : Read F) : Prop :=
+  readChannel.pulledValue r ∈ w.interactionsWith readChannel.toRaw
 
 /-- Raw LogUp acceptance of the host stream verifier authenticates each real probe push. -/
 theorem assembled_probe_reads (w : EnsembleWitness (assembly image source target final))

@@ -52,6 +52,28 @@ def erase (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (NativeShard.as
       exact List.drop_left' (by rfl)
     rw [later,List.take_append_drop])
 
+/-- Each incoming boundary table in the reconstructed endpoint consists of the same
+physical rows with the appended count cell removed. -/
+theorem erase_source_rows (w : EnsembleWitness (assembly ctx)) (i : Fin 3) :
+    ((erase ctx w).tables.map Table.table)[i.val]? =
+      ((w.tables.map Table.table)[i.val]?).map (List.map
+        (fun row => row.extract 0 (viewFor (p := SP1Prime) ctx.source.sail.memorySnapshot sourceIds[i.val]).component.width)) := by
+  have len : i.val < w.tables.length := by
+    rw [← w.same_length,table_count]
+    omega
+  rw [erase,EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.map_append,List.getElem?_append_left
+    (by simp only [List.length_map,List.length_ofFn]; exact i.isLt),List.map_ofFn,List.getElem?_ofFn,
+    dite_eq_left i.isLt,List.getElem?_map,List.getElem?_eq_getElem len,Option.map_some,Option.map_some]
+  rfl
+
+/-- Every array after the three widened source tables is preserved in its original
+position by erasure and reconstruction at the derived data. -/
+theorem erase_retained_arrays (w : EnsembleWitness (assembly ctx)) (i : ℕ) (afterSource : 3 ≤ i) :
+    ((erase ctx w).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
+  rw [erase,EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.map_append,
+    List.getElem?_append_right (by simpa only [List.length_map,List.length_ofFn] using afterSource),
+    List.length_map,List.length_ofFn,List.map_drop,List.getElem?_drop,Nat.add_sub_of_le afterSource]
+
 theorem erase_header (w : EnsembleWitness (assembly ctx)) : (erase ctx w).publicInput = w.publicInput :=
   EnsembleWitness.ofTables_publicInput ..
 

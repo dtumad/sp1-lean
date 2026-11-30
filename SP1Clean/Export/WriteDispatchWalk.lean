@@ -68,7 +68,7 @@ private theorem cursor_occurrences (w : EnsembleWitness (assembly image source t
   exact order
 
 private theorem stream_funding (w : EnsembleWitness (assembly image source target final)) (fit : w.InteractionsFit .logUp)
-    (raw : DeclarationsOpen w) :
+    (raw : ExternalSourcesOpen w) :
     let seen := observed w
     let d := slot image source target final 8
     let c := slot image source target final 14
@@ -143,7 +143,7 @@ private theorem close_once (start : StreamCursor F) (ds : List (Dispatch F × F)
 /-- Every accepted native WRITE appears once in a chronological list, from the public
 incoming counters to the physical terminal that receives the fixed endpoint counters. -/
 theorem native_dispatch_walk (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃ prior : fields 3 F, ∃ path : List (Dispatch F), path.Perm (physicalDispatches (observed w)) ∧
       Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
         ({finalCursor target.clock (.fromEndpoints source.host target.host) with clock := prior}) path := by
@@ -178,21 +178,21 @@ theorem native_dispatch_walk (w : EnsembleWitness (assembly image source target 
 /-- The public verifier enforces the full host boundary comparison and the natural
 bounds on the fixed stream records in every raw balanced native witness. -/
 theorem native_stream_boundary (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) : boundarySpec source.host target.host := by
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) : boundarySpec source.host target.host := by
   let checker := WriteEffects.checker (p := SP1Prime) source.host target.host
   let prior := withCursors image source target final
   have registered : checker.channel prior ∈ (assembly image source target final).channels :=
     List.mem_append_right _ (List.mem_singleton_self _)
   have different : checker.channel prior ≠ CommitmentDeclaration.channel.toRaw :=
     ne_of_apply_ne RawChannel.arity (of_decide_eq_true rfl)
-  have own := raw.channel fit (checker.channel prior) registered different
+  have own := raw.channel fit (checker.channel prior) registered different (ne_of_apply_ne RawChannel.arity (of_decide_eq_true rfl))
   change BalancedInteractions (w.interactionsWith (checker.channel prior)) at own
   have ledger := checker.installed_check_interactions (ens := prior) w
   have owned := (checker.program_balanced_iff prior w.publicInput w.data).mp (Eq.mp (congrArg BalancedInteractions ledger) own)
   exact (checker_checks source.host target.host w.publicInput w.data).mp owned
 
 private theorem endpoint_replies (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     Address.toNat (finalCursor (p := SP1Prime) target.clock (.fromEndpoints source.host target.host)).replies =
       (WriteStreams.fromEndpoints source.host target.host).hooks.length :=
   Address.toNat_ofNat _ (hooks_lt_of_inventory (native_stream_boundary w fit raw).2)
@@ -201,7 +201,7 @@ private theorem endpoint_replies (w : EnsembleWitness (assembly image source tar
 every position its reply ordinal is exactly the number of preceding classified hooks.
 The terminal counters are fixed even for a segment with no WRITE. -/
 theorem native_dispatch_chronology (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃ prior : fields 3 F, ∃ path : List (Dispatch F), path.Perm (physicalDispatches (observed w)) ∧
       Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
         ({finalCursor target.clock (.fromEndpoints source.host target.host) with clock := prior}) path ∧

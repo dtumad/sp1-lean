@@ -1,3 +1,5 @@
+import SP1Clean.Export.CheckedLedger
+import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
 import SP1Clean.Export.WriteObservationHandoff
 import SP1Clean.Export.WriteMixedHostData
 import SP1Clean.Soundness.HostHintReadBanks
@@ -39,16 +41,21 @@ variable {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.nati
     (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (remaining : Remaining image source target finish)
     (packets : List WriteObservations.Packet)
 
-/-- The physical original verifier endpoints and every installed signed occurrence close on
-both mutable commitment banks for any choice of the still-open component generators. -/
-theorem installed_bank_balances (suffix : List (Table F)) (physical : suffix.map Table.component = WriteObservationAssembly.tables source target)
+/-- The physical bank is precisely the two verifier endpoints and nine generated tables,
+including disabled occurrences and their original multiplicities. -/
+theorem installed_bank_ledger (suffix : List (Table F)) (physical : suffix.map Table.component = WriteObservationAssembly.tables source target)
     (d : Bool) :
     let w := WriteMixedSourceTables.ofExecution run routed finish data hint header (install run.1 data remaining) packets
     let full := WriteObservationAssembly.build w suffix physical
-    LogUpBalanced (full.interactionsWith (HostCommitChip.stateChannel d).toRaw) := by
+    let ch := HostCommitChip.stateChannel (p := SP1Prime) d
+    (full.interactionsWith ch.toRaw).Perm
+      ([ch.pushedValue (HostCommitBoundary.start (HostCommitEnsemble.sourceValues d source.host)),
+        ch.pulledValue (HostCommitBoundary.final (HostCommitEnsemble.sourceValues d target.host))] ++
+        HostCommitBank.indices.flatMap (fun idx => (table run.1 data (.bank d idx)).interactionsWith ch.toRaw)) := by
   intro w full
   let ch := (HostCommitChip.stateChannel (p := SP1Prime) d).toRaw
-  change LogUpBalanced ((WriteObservationAssembly.build w suffix physical).interactionsWith ch)
+  dsimp only
+  change ((WriteObservationAssembly.build w suffix physical).interactionsWith ch).Perm _
   have baseLedger : (boundary w).interactionsWith ch = w.interactionsWith ch := WriteObservationAssembly.bank_boundary_ledger w d
   rw [WriteObservationAssembly.build_ledger,
     show suffix.flatMap (·.interactionsWith ch) = [] from bank_silent d suffix physical, List.append_nil,
@@ -77,10 +84,47 @@ theorem installed_bank_balances (suffix : List (Table F)) (physical : suffix.map
       HostCommitBank.indices.flatMap (fun idx => (table run.1 data (.bank d idx)).interactionsWith ch) := by
     rw [HostHintReadBanks.bankTables, List.flatMap_map]
     exact List.flatMap_congr fun idx _ => built idx
-  intro msg
-  have fromPhysical := balanceOf_perm (message := msg) ledger
-  change balanceOf _ msg = _
-  rw [fromPhysical, show (HostHintReadBanks.bankTables d (boundary w)).flatMap (·.interactionsWith (HostCommitChip.stateChannel d).toRaw) = _ from family]
-  exact bank_state_balanced run.1 data d msg
+  rw [show (HostHintReadBanks.bankTables d (boundary w)).flatMap (·.interactionsWith (HostCommitChip.stateChannel d).toRaw) = _ from family] at ledger
+  exact ledger
+
+/-- Two public endpoints and two terminal entries surround the two occurrences per
+physical row in each of the eight commitment lanes. -/
+def bankStateSites {limits : ResourceLimits} (execution : AdmissibleExecution limits SP1Prime image source target events)
+    (d : Bool) : Nat := 4 + 2 * CommitBanks.declarationSites (bankRows execution d)
+
+/-- The generated bank ledger fits and matches on the complete original observer. -/
+theorem installed_bank_checked (suffix : List (Table F)) (physical : suffix.map Table.component = WriteObservationAssembly.tables source target)
+    (d : Bool) :
+    let w := WriteMixedSourceTables.ofExecution run routed finish data hint header (install run.1 data remaining) packets
+    let full := WriteObservationAssembly.build w suffix physical
+    CheckedLedger (full.interactionsWith (HostCommitChip.stateChannel d).toRaw) (bankStateSites run.1 d) := by
+  intro w full
+  let ch := HostCommitChip.stateChannel (p := SP1Prime) d
+  let rs := bankRows run.1 d
+  let ts := fun idx => (table run.1 data (.bank d idx)).interactionsWith ch.toRaw
+  have each (i : HostCommitBank.Index) : (ts i).length = match i with
+      | none => 2
+      | some slot => 2 * WitnessGeneration.demandHeight (CommitBanks.lane slot rs).length :=
+    CommitBanks.bank_state_count d rs _ data (bankLaneFits run.1 d) i
+  have total : (HostCommitBank.indices.flatMap ts).length = 2 * CommitBanks.declarationSites rs + 2 := by
+    simp only [HostCommitBank.indices,List.flatMap_append,List.length_append,List.flatMap_map,List.length_flatMap,
+      each,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero,
+      CommitBanks.declarationSites,List.sum_map_mul_left]
+  have perm := installed_bank_ledger run routed data hint header remaining packets suffix physical d
+  apply CheckedLedger.of_perm _ perm
+  apply CheckedLedger.of_size_lt
+  · rw [List.length_append]
+    change 2 + (HostCommitBank.indices.flatMap ts).length = _
+    rw [total]
+    change 2 + (2 * CommitBanks.declarationSites rs + 2) = 4 + 2 * CommitBanks.declarationSites rs
+    omega
+  · have limit := CommitBanks.declarationSites_le_twice rs
+    have count : rs.length ≤ 2^21 := by
+      rw [(CommitBanks.rows_origins (bankRows_eq run.1 d)).length_eq]
+      exact (List.length_filterMap_le ..).trans run.1.work.1
+    change 4 + 2 * CommitBanks.declarationSites rs < SP1Prime
+    apply lt_trans ?_ pow25_lt_sp1Prime
+    omega
+  · exact bank_state_balanced run.1 data d
 
 end SP1Clean.Export.WriteMixedHostTables

@@ -21,7 +21,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 /-- Every ordinary CPU occurrence on the native tape has its complete Sail chip effect and
 its authenticated permission, including the memory address window for stores. -/
 theorem native_ordinary_steps {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (grounded : PrefixSteps c valid c.ordered.length) : c.OrdinarySteps valid := by
   intro n current next row atRow prefixReplay ran
   obtain ⟨bound, atRow⟩ := List.getElem?_eq_some_iff.mp atRow
@@ -35,7 +35,7 @@ theorem native_ordinary_steps {valid : image.Valid} {c : GroundingCarrier (cpuBo
   exact ⟨step, effect, native_instruction_authorization checked fit raw (c.exhaustive.mem_iff.mp (atRow ▸ List.getElem_mem i.isLt))⟩
 
 private theorem path_of_grounding {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (grounded : PrefixSteps c valid c.ordered.length) {final : ExecutionState}
     (reached : c.pairedTrajectory valid c.events.length = some final) :
     ExecutionPath (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram valid) source.realize c.events final := by
@@ -70,6 +70,28 @@ structure NativeRealizedExecution (w : EnsembleWitness (native image source targ
   frontier : ∀ loc msg, LocalCore.memoryFinalFrontier (cpuCore w) loc = some msg →
     locContent final.sail loc = some msg.value.toBitVec64
 
+/-- Synchronizing the CPU and queue at their physical cuts yields the mixed execution
+for any authenticated interpretation of the observed WRITE inputs on these same paths. -/
+theorem SailWrites.realized_execution {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
+    {ds : List (Dispatch F)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
+    (writes : SailWrites w valid c ds paths position)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
+    {store : Store} (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds)
+    (replay : RealizedMemoryReplay w paths) (readInputs : ∀ d ∈ ds, RealizedWriteInput paths image source target store d) :
+    ∃ final, NativeRealizedExecution w valid c paths final := by
+  obtain ⟨grounded, state, frontier, queue⟩ := writes.grounded checked fit raw stored tape readInputs
+  have inputs := native_replay_inputs w checked fit raw
+  obtain ⟨final, reached, clock, pc⟩ := c.final_replay_of_timeline valid (native_timeline_events inputs c) state
+  refine ⟨final, path_of_grounding checked fit raw grounded reached, grounded, clock, pc, queue final ?_, ?_, ?_⟩
+  · simpa only [ExecutionCarrier.events, List.length_map] using reached
+  · intro n within
+    exact replay.reached_prefix inputs c valid within (fun i early => grounded i (lt_of_lt_of_le early within))
+  · intro loc msg last
+    have value := frontier loc msg last
+    have present : c.trajectory valid c.events.length = some final.sail := congrArg (Option.map ExecutionState.sail) reached
+    rw [← c.finalClock, ← c.events_length] at value
+    exact (localValueAt_stepStart_iff present).mp value
+
 /-- Local constraints, exact interaction-count fit and raw balance of the complete native
 assembly recover one exhaustive mixed execution, its physical WRITE transcript and its
 unique immutable queue store. All positions, paths, image validity and the final state are derived. -/
@@ -84,20 +106,10 @@ theorem native_realized_execution (w : EnsembleWitness (native image source targ
         paths.output? image source .publicValues ds = some streams.publicOutput := by
   obtain ⟨store, ⟨stored, valid, c, ds, paths, position, tape, replay, writes, streams⟩, unique⟩ :=
     native_sail_write_order w checked fit raw
-  obtain ⟨grounded, state, frontier, queue⟩ := writes.grounded checked fit raw stored tape replay
-  have inputs := native_replay_inputs w checked fit raw
-  obtain ⟨final, reached, clock, pc⟩ := c.final_replay_of_timeline valid (native_timeline_events inputs c) state
-  refine ⟨store, ⟨stored, valid, c, ds, paths, position, final, ?_, tape, replay, writes, streams⟩, ?_⟩
-  · refine ⟨path_of_grounding checked fit raw grounded reached, grounded, clock, pc, queue final ?_, ?_, ?_⟩
-    · simpa only [ExecutionCarrier.events, List.length_map] using reached
-    · intro n within
-      exact replay.reached_prefix inputs c valid within (fun i early => grounded i (lt_of_lt_of_le early within))
-    · intro loc msg last
-      have value := frontier loc msg last
-      have present : c.trajectory valid c.events.length = some final.sail := congrArg (Option.map ExecutionState.sail) reached
-      rw [← c.finalClock, ← c.events_length] at value
-      exact (localValueAt_stepStart_iff present).mp value
-  · rintro other ⟨sameStore, v, carrier, events, history, positions, _, _, sameTape, interpreted, calls, output⟩
-    exact unique other ⟨sameStore, v, carrier, events, history, positions, sameTape, interpreted, calls, output⟩
+  have observed := (replay.receipts checked fit raw).read_input (native_dispatch_read_coverage w checked fit raw.effects) tape
+  obtain ⟨final,execution⟩ := writes.realized_execution checked fit raw.effects stored tape replay observed
+  refine ⟨store,⟨stored,valid,c,ds,paths,position,final,execution,tape,replay,writes,streams⟩,?_⟩
+  rintro other ⟨sameStore, v, carrier, events, history, positions, _, _, sameTape, interpreted, calls, output⟩
+  exact unique other ⟨sameStore, v, carrier, events, history, positions, sameTape, interpreted, calls, output⟩
 
 end SP1Clean.Export.WriteObservationAssembly

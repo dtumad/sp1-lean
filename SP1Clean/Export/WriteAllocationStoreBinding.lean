@@ -32,7 +32,7 @@ structure PersistentQueue (w : EnsembleWitness (native image source target)) (st
 /-- Byte-level decoding of every physical dynamic word gives one persistent store for the
 entire segment. The allocation layouts, bounds and public ending queue follow from raw acceptance. -/
 theorem persistent_queue_of_decoded_words (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (bytes : Step F → Bytes)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (bytes : Step F → Bytes)
     (lengths : ∀ r ∈ (allocationInputs (observed w)).2, (bytes r).length = Address.toNat r.length)
     (content : ∀ word ∈ allocationWords (observed w), ∃ r ∈ (allocationInputs (observed w)).2,
       word.word ∈ nodeWordRows (p := SP1Prime) (Address.toNat r.node.node.pointer) (bytes r)) :

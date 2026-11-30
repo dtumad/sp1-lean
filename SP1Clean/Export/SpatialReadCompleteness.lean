@@ -1,10 +1,11 @@
+import SP1Clean.Export.SpatialPublicChecks
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialWholeByteCapacity
 
 /-! # Constructing the native spatial read witness
 
 For a release execution in the installed shard preset, the witness checks every physical
-table and funds the named Program, public Exit, commitment, read and accounting channels.
+table and funds the named instruction, lookup, host, permission, read and accounting channels.
 The regenerated provider bank serves the entire Byte demand within the field characteristic.
 The remaining registered channels still require a whole-shard balance and occurrence proof.
 -/
@@ -27,7 +28,9 @@ def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) 
 
 /-- Channels for which the spatial compiler supplies the full public LogUp obligation. -/
 def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
-  program :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: observationChannels ctx
+  StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
+    program :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw ::
+    BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
 private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : RawChannel F}
     (listed : ch ∈ observationChannels ctx) : ch ≠ byte := by
@@ -51,7 +54,7 @@ private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : Raw
 attribute [local irreducible] NativeShard.assembly ProgramCounterInstallation.compile CumulativeInstallation.compile
 
 /-- A release execution constructs one witness at its canonical header. Every row satisfies
-its constraints, and the Program, Byte, declaration, public Exit and ten read and accounting channels satisfy
+its constraints, and the funded instruction, lookup, host, permission, read and accounting channels satisfy
 both LogUp obligations on that witness. The Byte count includes every physical padding site. -/
 theorem compiled_witness {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
@@ -80,10 +83,19 @@ theorem compiled_witness {ctx : InstalledAssembly.Context} {events : List Execut
     ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))
   have programCount : (funded.interactionsWith program).length ≤ 541065217 :=
     (congrArg List.length programLedger).le.trans rows.program.1
-  refine ⟨funded,(ByteFunding.header ctx w typed).trans
-    ((CumulativeInstallation.compile_header _ (dispatchSlot ctx) base ctx.limits.readBytes).trans rows.header),
-    ByteFunding.constraints ctx w typed rows.constraints,byteCount,programCount,?_⟩
+  have header : funded.publicInput = ctx.header := (ByteFunding.header ctx w typed).trans
+    ((CumulativeInstallation.compile_header _ (dispatchSlot ctx) base ctx.limits.readBytes).trans rows.header)
+  refine ⟨funded,header,ByteFunding.constraints ctx w typed rows.constraints,byteCount,programCount,?_⟩
   intro ch listed
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact StatementCheck.funded ctx .commitment execution funded header
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact StatementCheck.funded ctx .resources execution funded header
+  rcases List.mem_append.mp listed with retained | listed
+  · obtain ⟨k,_,rfl⟩ := List.mem_map.mp retained
+    rw [show funded.interactionsWith k.channel = w.interactionsWith k.channel from
+      ByteFunding.other_ledger ctx w typed k.channel k.not_byte]
+    exact rows.retained k
   rcases List.mem_cons.mp listed with rfl | listed
   · refine ⟨?_,Eq.mpr (congrArg LogUpBalanced programLedger) rows.program.2⟩
     simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n] using
@@ -100,6 +112,15 @@ theorem compiled_witness {ctx : InstalledAssembly.Context} {events : List Execut
   · dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
     exact rows.exitCode
+  have effect (k : BufferEffect) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
+      LogUpBalanced (funded.interactionsWith k.channel) := by
+    dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed k.channel (by apply ne_of_apply_ne RawChannel.name; cases k <;> decide)]
+    exact ⟨(rows.bufferEffects k).fits,(rows.bufferEffects k).signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact effect .header
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact effect .word
   rw [show funded.interactionsWith ch = w.interactionsWith ch from
     ByteFunding.other_ledger ctx w typed ch (observation_not_byte ctx listed)]
   rcases List.mem_append.mp listed with protocol | other

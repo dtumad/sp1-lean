@@ -16,10 +16,6 @@ private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
     {w : EnsembleWitness (assembly image source target final)} {paths : MemoryPaths}
 
-/-- A receipt attests the actual word held by this one history at its own key and clock. -/
-def MemoryPaths.Reads (paths : MemoryPaths) (s : ExecutionSnapshot) (r : Read F) : Prop :=
-  paths.wordAt s (keyLocation r.key) (Address.toNat r.clock) = some r.value.toBitVec64
-
 /-- Original point versions serve the same read interpretation as spatial versions. -/
 theorem RealizedMemoryReplay.point_version (replay : RealizedMemoryReplay w paths) {v : Version F}
     (origin : AccessInventory.Meaning (rawSource ((appended image source target final).project (observed w))) v) :

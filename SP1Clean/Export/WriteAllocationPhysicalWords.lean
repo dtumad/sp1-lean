@@ -76,7 +76,7 @@ private theorem word_matches (seeds : List (Contents F × F)) (words : List (Wor
 /-- A seed or an active continuation is consumed at its exact full cursor; every enabled
 word has its checked row contract, even if its publication has zero external readers. -/
 theorem native_word_endpoints (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let seeds := allocationSeeds (observed w)
     let rows := allocationWords (observed w)
     (seeds.map Words.start ++ rows.flatMap (fun r => if r.payload.more = 1 then [r.next] else [])).Perm (rows.map Words.Row.prior) ∧
@@ -88,7 +88,7 @@ theorem native_word_endpoints (w : EnsembleWitness (assembly image source target
   let seeds := guardedInputs Contents (s.table seen)
   let rows := guardedInputs Words.Row (h.table seen)
   have valid := (observed_constraints w).mp checked
-  have paid := observed_balance w fit raw ch (protocol_installed image source target final _ word_registered) (of_decide_eq_true rfl)
+  have paid := observed_effect_balance w fit raw ch (protocol_installed image source target final _ word_registered) (of_decide_eq_true rfl)
   change BalancedInteractions (seen.interactionsWith ch) at paid
   rw [allocation_word_cursor_ledger] at paid
   have sl : (s.table seen).interactionsWith ch = seeds.flatMap Words.seedCursors := by

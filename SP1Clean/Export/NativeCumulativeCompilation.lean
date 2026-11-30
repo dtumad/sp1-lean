@@ -29,7 +29,7 @@ theorem original_read_capacity (w : EnsembleWitness (withEventCounter ctx)) (che
     2*(((eventDispatchSlot ctx).table w).table.length+1) < SP1Prime := by
   obtain ⟨ok,room,paid⟩ := originalObserver_valid w checked fit raw
   let obs := originalObserver w
-  have fact := native_dispatch_input_facts obs ok room paid
+  have fact := native_dispatch_input_facts obs ok room paid.effects
   have rows := event_dispatch_rows w
   constructor
   · rw [rows]
