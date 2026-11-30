@@ -1,16 +1,38 @@
+import SP1Clean.Export.InstalledBoundaryGrowth
+import SP1Clean.FormalModel.Contracts.StockPublicOutput
 import Lean
+import SP1Clean.Export.InstalledBumpTables
+import SP1Clean.Export.WriteProbeCapacity
+import SP1Clean.Export.WriteObservationAssembly
+import SP1Clean.Export.WriteStreamCapacity
+import SP1Clean.Proofs.Completeness.HintQueueSnapshot
+import SP1Clean.Proofs.Completeness.WritePacketHandoff
+import SP1Clean.Proofs.Completeness.WriteBufferTables
+import SP1Clean.Proofs.Completeness.MemoryVersionHistory
+import SP1CleanTest.Alignment.Core.MixedStateBumpEdges
 import SP1Clean.Soundness.Shard.Contract
+import SP1Clean.Proofs.Completeness.PublicHeader
+import SP1Clean.Proofs.Completeness.MixedAccessFrontier
+import SP1Clean.Proofs.Completeness.MixedInstructionBuckets
+import SP1Clean.Proofs.Completeness.WriteObservations
+import SP1Clean.Export.InstalledVerifierCapacity
+import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
 import SP1Clean.Soundness.HostRegisteredCalls
 import SP1Clean.Export.ShortShardChain
 import SP1CleanTest.Alignment.Core.FixedRamCapacity
 import SP1Clean.Export.FixedImageCapacity
 import SP1Clean.Export.FixedHintCapacity
+import SP1Clean.Proofs.Completeness.HintReadLedger
 import SP1Clean.Proofs.Completeness.HintReadCapacity
 import SP1Clean.Export.InstalledHintCompleteness
 import SP1Clean.Proofs.Completeness.ObservationCapacity
 import SP1Clean.Proofs.Completeness.HintInventory
 import SP1Clean.Proofs.Chips.HostControlPopulate
 import SP1Clean.Proofs.Completeness.ObservationData
+import SP1Clean.Proofs.Completeness.MixedInstructionTables
+import SP1Clean.Proofs.Completeness.MixedSyscallRows
+import SP1Clean.Proofs.Completeness.WriteObservationCuts
+import SP1Clean.Export.CompiledOrdinaryPreset
 
 /-! # Compiled native capstone contract audit
 
@@ -31,9 +53,8 @@ open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.Shard
 section Contract
 
 variable {p : ℕ} [Fact p.Prime]
-variable {PublicIO : TypeMap} [ProvableType PublicIO]
-variable (ensemble : Ensemble (ZMod p) PublicIO) (limits : ResourceLimits)
-  (commitments : CommitmentStatement) (image : ProgramImage) (source target : ExecutionSnapshot) (header : PublicIO (ZMod p))
+variable (ensemble : Ensemble (ZMod p) SP1PublicIO) (limits : ResourceLimits)
+  (commitments : CommitmentStatement) (image : ProgramImage) (source target : ExecutionSnapshot) (header : SP1PublicIO (ZMod p))
 
 example (heights : List ℕ) : ensemble.Statement Balance.logUp header heights ↔
     ensemble.interactionsFit Balance.logUp heights ∧
@@ -41,32 +62,32 @@ example (heights : List ℕ) : ensemble.Statement Balance.logUp header heights �
       witness.publicInput = header ∧ witness.heights = heights ∧
         witness.Constraints ∧ witness.Balanced Balance.logUp := Iff.rfl
 
-example : SoundnessTarget ensemble limits commitments image source target header =
+example : SoundnessTarget ensemble limits commitments image source target =
     (∀ publicInput heights, True → ensemble.Statement Balance.logUp publicInput heights →
       ∃ events, (sp1Machine p image).Trace source.realize events target.realize ∧
-        publicInput = header ∧ ExecutionSourceValid image source ∧
+        publicInput = SP1StateBoundary.ofExecution source target commitments ∧ ExecutionSourceValid image source ∧
         nativeProfile limits p image source target events ∧
         ExecutionPath.ReleaseLinks (policy p image) image.program source.realize events ∧
         commitments.WellFormed p ∧ commitments.Matches events) := rfl
 
-example : CompilerTarget ensemble limits commitments image source target header =
+example : CompilerTarget ensemble limits commitments image source target =
     EnsembleCompiler ensemble Balance.logUp (List ExecutionEvent)
       (fun publicInput events => (sp1Machine p image).Trace source.realize events target.realize ∧
-        publicInput = header ∧ ExecutionSourceValid image source ∧
+        publicInput = SP1StateBoundary.ofExecution source target commitments ∧ ExecutionSourceValid image source ∧
         nativeProfile limits p image source target events ∧
         ExecutionPath.ReleaseLinks (policy p image) image.program source.realize events ∧
         commitments.WellFormed p ∧ commitments.Matches events) := rfl
 
 -- Together the targets are exactly a realization of the SP1 machine.
-example (sound : SoundnessTarget ensemble limits commitments image source target header)
-    (compiler : CompilerTarget ensemble limits commitments image source target header) :
+example (sound : SoundnessTarget ensemble limits commitments image source target)
+    (compiler : CompilerTarget ensemble limits commitments image source target) :
     Realizes (sp1Machine p image) ensemble Balance.logUp (boundary source target)
-      (admissible limits commitments image source target header) :=
+      (admissible limits commitments image source target) :=
   ⟨sound, compiler⟩
 
-example (sound : SoundnessTarget ensemble limits commitments image source target header)
-    (compiler : CompilerTarget ensemble limits commitments image source target header) :
-    (∃ heights, ensemble.Statement Balance.logUp header heights) ↔ ∃ events, ReleaseStatementExecution limits p commitments image source target events :=
+example (sound : SoundnessTarget ensemble limits commitments image source target)
+    (compiler : CompilerTarget ensemble limits commitments image source target) :
+    (∃ heights, ensemble.Statement Balance.logUp (SP1StateBoundary.ofExecution source target commitments) heights) ↔ ∃ events, ReleaseStatementExecution limits p commitments image source target events :=
   SP1Clean.Soundness.Shard.statement_iff sound compiler
 
 end Contract
@@ -99,7 +120,7 @@ example :
         ∃ (events : List ExecutionEvent) (actual : ExecutionState),
           (sp1Machine p image).Trace source.realize events actual ∧
           commitments.Matches events ∧
-          (∀ event ∈ events, SixCallProfile.event event) ∧
+          (∀ event ∈ events, HostReceiptProfile.event true event) ∧
           ExecutionPath.Encoded (SP1Clean.FormalModel.Shard.policy p image) image.program source.realize events ∧
           ExecutionPath.ReleaseLinks (SP1Clean.FormalModel.Shard.policy p image) image.program source.realize events ∧
           SP1Clean.FormalModel.Shard.DynamicMatch source target events ∧ Endpoint source target final header events actual := Iff.rfl
@@ -120,6 +141,8 @@ open Lean
 
 /-- Exact declarations whose types/definitions determine the audited target and machine view. -/
 def roots : Array Name := #[
+  ``SP1Clean.FormalModel.StockPublicOutput.acceptsCore,
+  ``SP1Clean.FormalModel.StockPublicOutput.commitment_projection,
   ``SP1Clean.Soundness.Shard.statement_iff,
   ``SP1Clean.Soundness.Shard.SoundnessTarget,
   ``SP1Clean.Soundness.Shard.CompilerTarget,
@@ -130,6 +153,8 @@ def roots : Array Name := #[
   ``SP1Clean.Export.InstalledAssembly.statement_iff_fixedCursor,
   ``SP1Clean.Export.InstalledAssembly.trace_of_statement,
   ``SP1Clean.Export.InstalledAssembly.execution_of_statement,
+  ``SP1Clean.Export.InstalledAssembly.header_of_statement,
+  ``SP1Clean.Export.InstalledAssembly.native_short_soundnessTarget,
   ``SP1Clean.Export.InstalledAssembly.native_resources_of_statement,
   ``SP1Clean.Export.InstalledAssembly.release_statement_iff_of_statement,
   ``SP1Clean.Export.InstalledAssembly.native_release_statement_iff_peak,
@@ -139,6 +164,66 @@ def roots : Array Name := #[
   ``SP1Clean.Export.InstalledAssembly.soundness,
   ``SP1Clean.Export.InstalledAssembly.AcceptedChain.soundness,
   ``SP1Clean.Export.InstalledAssembly.AcceptedChain.boot_to_halt,
+  ``SP1Clean.TraceGen.statementExecution_headerChecks,
+  ``SP1Clean.Export.InstalledAssembly.fixedProviderPreset_base_fits,
+  ``SP1Clean.Export.InstalledAssembly.fixedProviderPreset_capacity,
+  ``SP1Clean.Export.InstalledAssembly.interactionsFit_grow_iff,
+  ``SP1Clean.HostCallChip.main_host_interactions,
+  ``SP1Clean.HostCallChip.main_other_interactions,
+  ``SP1Clean.Soundness.HostLocalCore.memoryInterior_eq,
+  ``SP1Clean.TraceGen.WriteObservations.read?_eq_some_iff,
+  ``SP1Clean.TraceGen.WriteObservations.of_admissibleExecution,
+  ``SP1Clean.TraceGen.WriteObservations.packets_at,
+  ``SP1Clean.Export.WriteObservationAssembly.statement_iff,
+  ``SP1Clean.Export.WriteObservationAssembly.statement_iff_of_execution,
+  ``SP1Clean.Export.InstalledAssembly.fixedProviderPreset_stream_height,
+  ``SP1Clean.TraceGen.admissibleExecution_hintSnapshot,
+  ``SP1Clean.TraceGen.admissibleExecution_writePacket,
+  ``SP1Clean.WriteBuffer.tables_cursor_closed,
+  ``SP1Clean.Export.InstalledAssembly.fixedProviderPreset_write_probe_bound,
+  ``SP1Clean.TraceGen.releaseAdmissibleExecution_instructionBuckets,
+  ``SP1Clean.TraceGen.releaseAdmissibleExecution_instructionTables,
+  ``SP1Clean.TraceGen.InstalledInstructionTables.generation_padding,
+  ``SP1Clean.TraceGen.InstalledInstructionTables.table_receipts,
+  ``SP1Clean.TraceGen.InstalledInstructionTables.receipt_weights,
+  ``SP1Clean.TraceGen.WriteObservations.installed_cuts,
+  ``SP1Clean.Soundness.WriteObservationHistory.versionIntervals_effects,
+  ``SP1Clean.TraceGen.WriteObservations.installed_versions,
+  ``SP1Clean.TraceGen.WriteObservations.checkPacket_iff_versions,
+  ``SP1Clean.TraceGen.MemoryHistoryAccess.matchingValues_of_balance,
+  ``SP1Clean.TraceGen.MemoryLocationHistory.heldAt_interval,
+  ``SP1Clean.TraceGen.MemoryLocationHistory.heldAt_final,
+  ``SP1Clean.Export.InstalledAssembly.fixedProviderPreset_ordinary_capacity,
+  ``SP1Clean.Export.InstalledAssembly.fixedProviderPreset_ordinary_base_fits,
+  ``SP1Clean.Export.InstalledAssembly.fixedProviderPreset_compiled_ordinary_fits,
+  ``SP1Clean.Export.InstalledAssembly.observation_constructed_heights,
+  ``SP1Clean.Export.InstalledAssembly.fixedProviderPreset_observation_base_fits,
+  ``SP1Clean.TraceGen.admissibleExecution_syscallPushedState,
+  ``SP1Clean.TraceGen.admissibleExecution_ordinaryPushedState,
+  ``SP1Clean.TraceGen.MixedBumpInput.stateBump?_eq_none_iff,
+  ``SP1Clean.TraceGen.routeBumpInputs?_at,
+  ``SP1Clean.TraceGen.admissibleExecution_routeMixedRows,
+  ``SP1Clean.TraceGen.routeMixedRows?_at,
+  ``SP1Clean.TraceGen.admissibleExecution_syscallInstruction,
+  ``SP1Clean.TraceGen.admissibleExecution_syscallInputs,
+  ``SP1Clean.TraceGen.syscallInstruction_stateMessages,
+  ``SP1Clean.TraceGen.admissibleExecution_mixedBumpInventory,
+  ``SP1Clean.Export.InstalledAssembly.bump_constructed_tables,
+  ``SP1Clean.Export.InstalledAssembly.ExecutionFacts.prefix_boundary_growth,
+  ``SP1Clean.Export.InstalledAssembly.fixedProvider_native_soundnessTarget,
+  ``SP1Clean.Export.InstalledAssembly.native_soundnessTarget_of_boundary_budget,
+  ``SP1Clean.Export.InstalledAssembly.fixedProviderPreset_bump_base_fits,
+  ``SP1CleanTest.MixedStateBumpEdges.low_pc_carry_at_full_upper_limbs,
+  ``SP1CleanTest.MixedStateBumpEdges.clock_carry_into_last_window,
+  ``SP1CleanTest.MixedStateBumpEdges.pc_carry_into_last_top_limb,
+  ``SP1CleanTest.MixedStateBumpEdges.clock_carry_past_last_window,
+  ``SP1CleanTest.MixedStateBumpEdges.pc_carry_past_last_top_limb,
+  ``SP1Clean.FormalModel.Shard.Executes.header_halt,
+  ``SP1Clean.TraceGen.HintReadTransfers.of_admissibleExecution,
+  ``SP1Clean.TraceGen.HintReadTransfers.tables_cursor_closed,
+  ``SP1Clean.TraceGen.admissibleExecution_compile_from_prefix,
+  ``SP1Clean.TraceGen.releaseAdmissibleExecution_compile_from_prefix,
+  ``SP1Clean.TraceGen.admissibleExecution_historicalHintCapacity,
   ``SP1Clean.TraceGen.admissibleExecution_observationWitness,
   ``SP1Clean.TraceGen.admissibleExecution_observationData,
   ``SP1Clean.TraceGen.admissibleExecution_observationFits,
@@ -149,6 +234,8 @@ def roots : Array Name := #[
   ``SP1Clean.Soundness.HostRegisteredCalls.noopTable_component,
   ``SP1Clean.Soundness.HostRegisteredCalls.receipt_heights,
   ``SP1Clean.Soundness.HostRegisteredCalls.classified,
+  ``SP1Clean.Semantics.HostReceiptProfile.installed_code_iff,
+  ``SP1Clean.Export.InstalledAssembly.enter_verify_slot,
   ``SP1Clean.TraceGen.routed_successor_at,
   ``SP1Clean.FormalModel.Shard.Executes.dynamicMatch,
   ``SP1Clean.Export.InstalledAssembly.executionFlag_iff_identity,

@@ -35,7 +35,8 @@ theorem memoryBinary_of_silent (component : Component (ZMod p))
   rw [InteractionRecovery.interactionsWith_main_eq_nil component.circuit.base _ _ _ silent] at member
   contradiction
 
-private theorem instruction_memoryBinary (component : Component (ZMod p))
+/-- Every original instruction Memory occurrence has a Boolean gate under its local constraints. -/
+theorem instruction_memoryBinary (component : Component (ZMod p))
     (member : component ∈ sp1Tables (p := p)) : MemoryBinary component := by
   obtain ⟨chip, chipMem, rfl⟩ := List.mem_map.mp member
   intro data physical constraints interaction emitted
@@ -82,7 +83,8 @@ private theorem halt_memoryBinary : MemoryBinary ({ circuit := HaltChip.circuit,
   simp [HaltChip.exposedMemoryInteractions, Channel.pulledIf, Channel.pushedIf,
     ChannelInteraction.toRaw, pulledIf_mult, pushedIf_mult]
 
-private theorem syscall_memoryBinary : MemoryBinary ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)) := by
+/-- The released ECALL uses its binary activity for every physical register access. -/
+theorem syscall_memoryBinary : MemoryBinary ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)) := by
   apply memoryBinary_of_gated SyscallInstrsChip.circuit SyscallInstrsChip.generation (fun input => input.is_real) ?_
     SyscallInstrsChip.selectorBinary_of_shallow
   intro input offset env

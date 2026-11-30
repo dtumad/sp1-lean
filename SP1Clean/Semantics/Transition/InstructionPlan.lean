@@ -19,8 +19,8 @@ projection:
 
 The emitted roles are in SP1 record-time order: `RAM`, C, B, A, with absent immediate roles omitted.
 No clock, timestamp, opcode copy, chip row, event record, or execution relation is introduced here.
-Facts connecting the target values to an official Sail step belong to the later compiler proof; the
-transparent `InstructionPlanReady` predicate exposes exactly when this pure extractor succeeds.
+The compiler proves that `instructionAccessPlan?` returns a plan at each ordinary step of an
+admissible execution.
 -/
 
 @[expose] public section
@@ -229,10 +229,6 @@ read-backs rather than architectural writes. -/
     Option InstructionAccessPlan :=
   (certifiedInstructionPlan? decoded source target).map CertifiedInstructionPlan.plan
 
-/-- The narrow, transparent representability boundary for the semantic access projection. -/
-def InstructionPlanReady (decoded : instruction) (source target : SailState) : Prop :=
-  ∃ plan, instructionAccessPlan? decoded source target = some plan
-
 /-- The role-only projection of the canonical instruction plan. This carries no values, clocks,
 or alternative execution semantics; the event compiler uses it to check adapter shape agreement. -/
 def instructionAccessSlots : instruction → List AccessSlot
@@ -243,16 +239,20 @@ def instructionAccessSlots : instruction → List AccessSlot
   | .LOAD _ | .STORE _ => [.ram, .opB, .opA]
   | _ => []
 
+private theorem byShape_of_extracted {decoded : instruction} {source target : SailState}
+    {plan : InstructionAccessPlan} (generated : instructionAccessPlan? decoded source target = some plan) :
+    (instructionPlanByShape? source target decoded).map (·.plan) = some plan := by
+  unfold instructionAccessPlan? certifiedInstructionPlan? at generated
+  split at generated
+  · contradiction
+  · exact generated
+
 /-- Erasing values from a successful canonical extraction yields exactly its instruction roles. -/
 theorem instructionAccessPlan_slots {decoded : instruction} {source target : SailState}
     {plan : InstructionAccessPlan}
     (generated : instructionAccessPlan? decoded source target = some plan) :
     plan.map PlannedTouch.slot = instructionAccessSlots decoded := by
-  have byShape : (instructionPlanByShape? source target decoded).map (·.plan) = some plan := by
-    unfold instructionAccessPlan? certifiedInstructionPlan? at generated
-    split at generated
-    · contradiction
-    · exact generated
+  have byShape := byShape_of_extracted generated
   clear generated
   cases decoded <;> rename_i chunk <;> cases chunk <;>
     simp only [instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?,
@@ -262,6 +262,56 @@ theorem instructionAccessPlan_slots {decoded : instruction} {source target : Sai
     rcases byShape with ⟨certified, generated, rfl⟩
     repeat' rcases generated with ⟨_, _, generated⟩
   all_goals rfl
+
+private theorem get_reg?_of_x0 (source : SailState) {rd : regidx}
+    (zero : SP1Clean.Soundness.Target.regidxIsX0 rd = true) :
+    source.get_reg? (regidxBits rd) = some 0 := by
+  cases rd with
+  | Regidx idx =>
+    change decide (idx = 0) = true at zero
+    simp [regidxBits, of_decide_eq_true zero, SailState.get_reg?]
+
+/-- On every canonical adapter shape, the A role named by a zero route key pulls the architectural
+zero. This also applies to the immutable A-role source register of branch and store instructions. -/
+theorem instructionAccessPlan_opA_x0 {decoded : instruction} {source target : SailState}
+    {plan : InstructionAccessPlan} {key : SP1Clean.Soundness.Target.InstructionRouteKey}
+    (generated : instructionAccessPlan? decoded source target = some plan)
+    (keyEq : instructionRouteKey decoded = some key) (zero : key.opAIsX0 = true)
+    {touch : PlannedTouch} (member : touch ∈ plan) (slot : touch.slot = .opA) : touch.pulled = 0 := by
+  have byShape := byShape_of_extracted generated
+  clear generated
+  cases decoded <;> rename_i chunk <;> cases chunk <;> simp only [instructionRouteKey] at keyEq
+  all_goals first | contradiction | cases Option.some.inj keyEq
+  all_goals
+    have read := get_reg?_of_x0 source zero
+    simp only [instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?, loadPlan?, storePlan?,
+      read, Option.map_eq_some_iff, Option.bind_eq_bind, Option.bind_some, Option.bind_eq_some_iff,
+      pure, Option.some.injEq] at byShape
+    obtain ⟨cert, generated, rfl⟩ := byShape
+    repeat' obtain ⟨_, _, generated⟩ := generated
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+    repeat' rcases member with rfl | member
+    all_goals first | contradiction | rfl
+
+/-- The base in the B slot of an extracted load or store comes from its decoded source register.
+This links the effective address used by the adapter to the address checked by native execution. -/
+theorem instructionAccessPlan_memory_base {decoded : instruction} {source target : SailState}
+    {plan : InstructionAccessPlan} (generated : instructionAccessPlan? decoded source target = some plan)
+    {touch : PlannedTouch} (member : touch ∈ plan) (slot : touch.slot = .opB) :
+    match (generalizing := false) decoded with
+    | .LOAD (_, rs1, _, _, _) | .STORE (_, _, rs1, _) => source.get_reg? (regidxBits rs1) = some touch.pulled
+    | _ => True := by
+  have byShape := byShape_of_extracted generated
+  clear generated
+  cases decoded <;> rename_i chunk <;> cases chunk <;> try trivial
+  all_goals
+    simp only [instructionPlanByShape?, loadPlan?, storePlan?, Option.map_eq_some_iff, Option.bind_eq_bind,
+      Option.bind_eq_some_iff, pure, Option.some.injEq] at byShape
+    obtain ⟨cert, generated, rfl⟩ := byShape
+    repeat' obtain ⟨_, _, generated⟩ := generated
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+    repeat' rcases member with rfl | member
+    all_goals first | contradiction | assumption
 
 /-- A produced plan is routed by one of the twenty-five canonical instruction-table identities. -/
 theorem instructionRouteId_exists_of_accessPlan {decoded : instruction} {source target : SailState}
@@ -373,12 +423,5 @@ theorem branchPlan_pulled {source target : SailState} {plan : InstructionAccessP
     read2, read1] at generated
   cases generated
   rfl
-
-/-- Constructor form of readiness, useful when the compiler retains the extracted plan. -/
-theorem InstructionPlanReady.of_generated {decoded : instruction} {source target : SailState}
-    {plan : InstructionAccessPlan}
-    (generated : instructionAccessPlan? decoded source target = some plan) :
-    InstructionPlanReady decoded source target :=
-  ⟨plan, generated⟩
 
 end SP1Clean.Semantics

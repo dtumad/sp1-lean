@@ -79,7 +79,10 @@ interpreter or scheduler.
   native execution-to-row generation or whole-ensemble balance.
 - The syscall instruction, full-code guard and installed host-call wrapper export through Clean.
   Rust compares released supervisor rows, shared buses and public-value bindings, including all
-  eight native codes, every commit slot and WRITE's extra register read. The public adapter uses
+  eight native codes and every commit slot. The native host handoff preserves every released ECALL column and Memory
+  occurrence and adds a receipt for the incoming clock, raw code, x10, x11 and result. The
+  released executor observes WRITE’s x12 without a timestamp update.
+  The public adapter uses
   named SP1 fields; `mprotect`'s additional supervisor trap cell must be zero before projection.
   Public queries retain all eight field coefficients from the selector bitmap. Inactive-row
   comparisons cover empty, unit, multi-hot, non-Boolean and cancelling weights, together with
@@ -101,7 +104,7 @@ interpreter or scheduler.
   and their count bounds. Rust tests accept arbitrary disabled cells and reject non-Boolean
   activity, missing real checks/transfers and activated padding. Repeated queue observations and overlapping reads also compare intermediate transfers with
   released execution, so the final RAM state cannot mask a bad earlier write. General generation
-  completeness and WRITE/VERIFY installation remain open.
+  completeness and WRITE installation remain open.
 - Source and target register authentication export their production sparse Memory provider and
   final-receipt consumer with separate fixed membership channels. Rust independently reconstructs
   register values and complete ledgers, including receipt clocks, and tests public binding and
