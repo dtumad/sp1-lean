@@ -18,6 +18,11 @@ within the wider native limits. With native limits on both sides, the recovered 
 the release execution statement exactly when its peak boundary payload fits the public limit.
 [Installed theorem](SP1Clean/Export/InstalledAssembly.lean) · [Short shards](SP1Clean/Export/ShortShard.lean) · [Arbitrary-duration bounds](SP1Clean/Export/InstalledBoundaryGrowth.lean) · [Peak payload criterion](SP1Clean/Export/InstalledExecutionResources.lean)
 
+The 118-table native shard also covers WRITE. Raw acceptance recovers one execution between
+the supplied complete endpoints for all eight host calls and binds its commitment statement.
+The full release statement holds on that execution exactly when its measured resource usage
+fits the public limits. [Native eight-handler soundness](SP1Clean/Export/NativeShardSoundness.lean)
+
 **Constructive completeness.** Given a release-encodable local execution, its commitment
 statement and limits within the fixed-provider preset, `NativeShard.compiled_rows` constructs
 one witness for all 118 tables. These comprise the 98 supervisor tables, 19 native WRITE
