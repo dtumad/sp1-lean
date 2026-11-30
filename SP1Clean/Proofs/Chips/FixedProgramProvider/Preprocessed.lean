@@ -4,6 +4,7 @@ import ToClean.Air.FixedPrefix
 import ToClean.Air.MessageIndex
 import ToClean.Air.FixedRows
 import ToClean.Air.ChannelClosure
+import ToClean.Circuit.EmittedInteraction
 import Mathlib.Data.Nat.Log
 
 /-! # Verifier-fixed Program instructions with prover-owned counts
@@ -278,6 +279,21 @@ theorem table_spec_and_requirements [Fact (2 ^ 17 < p)] (image : ProgramImage)
       (table.circuitAssumptions_of_assumptions assumptions row member)
       (constraints row member)
   exact ⟨fun row member => (sound row member).1, fun row member => (sound row member).2⟩
+
+/-- Every physical ROM row emits exactly its own Program message at its input count. -/
+theorem program_emission [Fact (2 ^ 17 < p)] (image : ProgramImage) (env : Environment (ZMod p)) :
+    let c := component (p := p) image
+    c.operations.interactionValuesWith programChannel.toRaw env =
+      [programChannel.emittedValue (c.rowInput env).2 (c.rowInput env).1] := by
+  let c := component (p := p) image
+  let input := varFromOffset Input (F := ZMod p) 0
+  change c.operations.interactionValuesWith programChannel.toRaw env = _
+  rw [Operations.interactionValuesWith, Component.interactionsWith_eq]
+  change ((((circuit image).main input).operations (size Input)).interactionsWith programChannel.toRaw).map _ = _
+  rw [main_program_interactions, List.map_singleton, Channel.eval_pushedIf]
+  have coords := eval_varFromOffset_valueFromOffset (F := ZMod p) Input 0 env
+  simp only [CircuitType.eval_provablePair_dispatch] at coords
+  exact congrArg (fun r : Input (ZMod p) => [programChannel.emittedValue r.2 r.1]) coords
 
 /-- A physical occurrence identifies both its complete instruction and its chosen count. -/
 theorem program_interaction [Fact (2 ^ 17 < p)] (image : ProgramImage)

@@ -31,6 +31,22 @@ private theorem length_le_nameBound {names : List String} {name : String} (membe
     · exact Nat.le_max_left ..
     · exact le_trans (ih member) (Nat.le_max_right ..)
 
+/-- Use the requested name whenever available. If it is occupied, generate a longer
+name, using the same length argument as verifier channel installation. -/
+def freshName (preferred : String) (names : List String) : String :=
+  if preferred ∈ names then preferred ++ String.ofList
+    (List.replicate (names.foldr (fun name bound => max name.length bound) 0 + 1) '_') else preferred
+
+/-- The allocated name is fresh across the entire supplied inventory. -/
+theorem freshName_not_mem (preferred : String) (names : List String) : freshName preferred names ∉ names := by
+  unfold freshName
+  split
+  · intro member
+    have upper := length_le_nameBound member
+    simp only [String.length_append,String.length_ofList,List.length_replicate] at upper
+    omega
+  · assumption
+
 /-- A name longer than every registered or actually used name, preserving the check's stem. -/
 def channelName (stem : String) (ens : Ensemble F PublicIO) : String :=
   stem ++ String.ofList

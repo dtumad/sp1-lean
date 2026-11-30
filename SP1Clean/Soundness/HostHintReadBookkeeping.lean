@@ -46,7 +46,7 @@ private theorem ordinary_platform {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] {
   exact Prod.ext refreshed (Prod.ext effect.interrupts effect.eventIndex)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-variable {extra : List (Component (ZMod p))} [GroundingResources extra]
+variable {extra : List (Component (ZMod p))}
 local instance bookkeepingLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 local instance bookkeepingLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 variable {image : ProgramImage} {source : ExecutionSnapshot}
@@ -58,7 +58,7 @@ variable [sourceRegistration : HostFinalMemory.Registration image source extra H
 
 private theorem step_bookkeeping (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (ordinary : carrier.OrdinarySteps valid)
     {n : ℕ} {current next : ExecutionState} {row : ExecutionRow p}
     (atRow : carrier.ordered[n]? = some row)
     (prefixReplay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
@@ -70,7 +70,7 @@ private theorem step_bookkeeping (valid : image.Valid)
         if row.event.isOrdinary then next.sail.regs.get? Register.PC else current.sail.regs.get? Register.nextPC := by
   cases row with
   | instruction row =>
-    have effect := (carrier.instruction_effect_at valid constraints balanced atRow prefixReplay replay).2
+    have effect := (ordinary atRow prefixReplay replay).2.1
     exact ⟨ordinary_retirement effect, effect.nextPC⟩
   | syscall row | halt row =>
     have step := (replayHost?_eq_some_iff _ _ _ _ _).mp replay
@@ -83,7 +83,7 @@ private theorem step_bookkeeping (valid : image.Valid)
 
 private theorem step_platform (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (ordinary : carrier.OrdinarySteps valid)
     {n : ℕ} {current next : ExecutionState} {row : ExecutionRow p}
     (atRow : carrier.ordered[n]? = some row)
     (prefixReplay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
@@ -93,7 +93,7 @@ private theorem step_platform (valid : image.Valid)
     platformObservation next.sail = platformTick (platformObservation current.sail) row.event.isOrdinary := by
   cases row with
   | instruction row =>
-    exact ordinary_platform (carrier.instruction_effect_at valid constraints balanced atRow prefixReplay replay).2
+    exact ordinary_platform (ordinary atRow prefixReplay replay).2.1
   | syscall row | halt row =>
     have step := (replayHost?_eq_some_iff _ _ _ _ _).mp replay
     cases step with
@@ -107,7 +107,7 @@ retirements are idempotent, and every host adapter preserves both observations. 
 host-only tapes retain the original values, including the original event marker. -/
 theorem GroundingCarrier.platform (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (ordinary : carrier.OrdinarySteps valid)
     {target : ExecutionState}
     (replay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events = some target) :
@@ -121,7 +121,7 @@ theorem GroundingCarrier.platform (valid : image.Valid)
   have folded := replayEvents?_fold ExecutionRow.event (fun state => platformObservation state.sail)
     (fun values row => platformTick values row.event.isOrdinary) replay
     (fun n current next row atRow prefixReplay step =>
-      step_platform valid carrier constraints balanced atRow
+      step_platform valid carrier ordinary atRow
         (by simpa only [ExecutionCarrier.events, List.map_take] using prefixReplay) step)
   rw [platformTick_fold] at folded
   have count : carrier.ordered.countP (fun row => row.event.isOrdinary) =
@@ -134,7 +134,7 @@ theorem GroundingCarrier.platform (valid : image.Valid)
 policy and handling empty segments, inhibited counting, and wraparound uniformly. -/
 theorem GroundingCarrier.retirement (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (ordinary : carrier.OrdinarySteps valid)
     {target : ExecutionState}
     (replay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events = some target) :
@@ -148,7 +148,7 @@ theorem GroundingCarrier.retirement (valid : image.Valid)
   have folded := replayEvents?_fold ExecutionRow.event (fun state => retirementObservation state.sail)
     (fun values row => retirementTick values row.event.isOrdinary) replay
     (fun n current next row atRow prefixReplay step =>
-      (step_bookkeeping valid carrier constraints balanced atRow
+      (step_bookkeeping valid carrier ordinary atRow
         (by simpa only [ExecutionCarrier.events, List.map_take] using prefixReplay) step).1)
   rw [retirementTick_fold] at folded
   have count : carrier.ordered.countP (fun row => row.event.isOrdinary) =
@@ -161,7 +161,7 @@ theorem GroundingCarrier.retirement (valid : image.Valid)
 preserve the incoming nextPC, including when HALT parks PC at its sentinel. -/
 theorem GroundingCarrier.nextPC (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (ordinary : carrier.OrdinarySteps valid)
     {target : ExecutionState}
     (replay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events = some target) :
@@ -172,6 +172,6 @@ theorem GroundingCarrier.nextPC (valid : image.Valid)
   intro n current next event atEvent prefixReplay step
   simp only [ExecutionCarrier.events, List.getElem?_map] at atEvent
   obtain ⟨row, atRow, rfl⟩ := Option.map_eq_some_iff.mp atEvent
-  exact (step_bookkeeping valid carrier constraints balanced atRow prefixReplay step).2
+  exact (step_bookkeeping valid carrier ordinary atRow prefixReplay step).2
 
 end SP1Clean.Soundness.HostHintReadCPU

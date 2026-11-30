@@ -35,7 +35,8 @@ private theorem parked (witness : EnsembleWitness (Installed image source target
   exact ⟨call, order.perm.mem_iff.mpr present, parked⟩
 
 omit [Fact (2 ^ 25 < p)] in
-private theorem publicExit_value (field : ZMod p)
+/-- The segment publishes the new halt code, and publishes zero on a continuing or already halted segment. -/
+theorem publicExit_value (field : ZMod p)
     (active : ∀ code, source.host.exitCode = none → target.host.exitCode = some code → code.toNat = field.val)
     (nonzero : field ≠ 0 → source.host.exitCode = none ∧ ∃ code, target.host.exitCode = some code) :
     field.val = ((SP1StateBoundary.haltCode source target).getD 0).toNat := by

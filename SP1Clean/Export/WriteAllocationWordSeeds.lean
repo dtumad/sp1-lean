@@ -29,7 +29,7 @@ theorem allocation_contents_ledger (w : EnsembleWitness (preprocessing image sou
 /-- Every fresh node starts exactly one word walk and every active word seed is funded by
 one of the actual nodes, regardless of its metadata reader count or length. -/
 theorem native_word_seeds (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ((allocationInputs (observed w)).2.map Step.contents).Perm (allocationSeeds (observed w)) := by
   let seen := observed w
   let ch := (contentsChannel (p := SP1Prime)).toRaw

@@ -239,6 +239,24 @@ theorem ExecutionPath.replay {policy : HostPolicy} {program : GuestProgram}
   | nil => rfl
   | cons step _ ih => simp only [replayEvents?, step.replay, Option.bind_some, ih]
 
+/-- Successful replay is a semantic path when every reached step has its semantic justification. -/
+theorem ExecutionPath.of_replay {policy : HostPolicy} {program : GuestProgram}
+    {source target : ExecutionState} {events : List Machine.ExecutionEvent}
+    (success : replayEvents? policy program source events = some target)
+    (sound : ∀ n current next event, events[n]? = some event →
+      replayEvents? policy program source (events.take n) = some current →
+      replayStep? policy program current event = some next →
+        ExecutionStep policy program current event next) :
+    ExecutionPath policy program source events target := by
+  induction events generalizing source with
+  | nil => cases success; exact .nil _
+  | cons event rest ih =>
+    obtain ⟨middle, step, suffix⟩ := Option.bind_eq_some_iff.mp success
+    refine .cons (sound 0 source middle event rfl rfl step) (ih suffix ?_)
+    intro n current next label atLabel prefixReplay replay
+    apply sound (n + 1) current next label (by simpa only [List.getElem?_cons_succ] using atLabel) _ replay
+    simpa only [List.take_succ_cons, replayEvents?, step, Option.bind_some] using prefixReplay
+
 /-- Prefix replay is the internal paired-state trajectory. Beyond the tape it holds the endpoint;
 that mathematical extension does not add semantic steps. -/
 noncomputable def executionTrajectory (policy : HostPolicy) (program : GuestProgram)

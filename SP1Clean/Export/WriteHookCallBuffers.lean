@@ -11,7 +11,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 /-- Every actually allocating dispatcher owns a matching complete header-to-header node
 walk, including the empty walk for a hook returning zero buffers. -/
 theorem native_dispatch_batch (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w)) :
     ∃ call ∈ (allocationInputs (observed w)).1, call.ticket = d.ticket d.flags ∧ ∃ rows,
       Walk.IsWalk (fun n : Step F => (n.before,n.after)) call.first call.last rows ∧
       rows.length = Address.toNat call.count ∧ ∀ n ∈ rows,n ∈ (allocationInputs (observed w)).2 := by
@@ -26,7 +26,7 @@ theorem native_dispatch_batch (w : EnsembleWitness (native image source target))
   exact ⟨call,mc,ticket,batch,walk,count,fun r m => used.mem_iff.mp (List.mem_flatten.mpr ⟨batch,(List.of_mem_zip both).2,m⟩)⟩
 
 private theorem dispatch_hook_metadata {final : HostHintQueue.State F} (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w))
     (hook : d.flags.hook = 1) {record : Record F} (asked : record ∈ d.metadataReads) : record.Binds (.fromEndpoints source.host target.host) := by
   let seen := observed w
   have on := ((native_allocation_tickets w ok fit raw).2 d md).2
@@ -79,7 +79,7 @@ private theorem walk_sources {rows : List (Step F)} {start finish : WriteAllocat
 /-- The endpoint reply assigned to an actual hook call has exactly its dispatched number
 of buffers. The authenticated descriptor and input length come from that same reply. -/
 theorem native_hook_reply (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w))
     (hook : d.flags.hook = 1) :
     ∃ reply, (WriteStreams.fromEndpoints source.host target.host).hooks[Address.toNat d.previous.replies]? = some reply ∧
       reply.hints.length = Address.toNat d.returned ∧ reply.request.descriptor.toNat = d.request.route.val ∧
@@ -137,7 +137,7 @@ def ReturnedBatchAt (w : EnsembleWitness (native image source target)) (store : 
     ∃ call ∈ (allocationInputs (observed w)).1, call.ticket = d.ticket d.flags ∧ ∃ reply rows,
       (WriteStreams.fromEndpoints source.host target.host).hooks[Address.toNat d.previous.replies]? = some reply ∧
       Walk.IsWalk (fun n : Step F => (n.before,n.after)) call.first call.last rows ∧
-      rows.length = reply.hints.length ∧ ∀ i : Fin rows.length, let n := rows[i.val]
+      rows.length = reply.hints.length ∧ (∀ n ∈ rows, n ∈ (allocationInputs (observed w)).2) ∧ ∀ i : Fin rows.length, let n := rows[i.val]
         n.direct = 0 ∧ n.reply = d.previous.replies ∧ Address.toNat n.index = rows.length-(i.val+1) ∧
         ∃ bytes, reply.hints[rows.length-(i.val+1)]? = some bytes ∧
           node? store (Address.toNat n.node.node.pointer) = some ⟨bytes,Address.toNat n.node.node.tail⟩
@@ -146,7 +146,7 @@ def ReturnedBatchAt (w : EnsembleWitness (native image source target)) (store : 
 Every returned hint is prepended in reverse order at its actual permanent identity, including
 empty buffers. A reply with no hints has an actual matching header and an empty walk. -/
 theorem native_hook_batch (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) {store : Store} (stored : PersistentQueue w store)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store} (stored : PersistentQueue w store)
     (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w)) (hook : d.flags.hook = 1) :
     ReturnedBatchAt w store d := by
   obtain ⟨reply,found,number,_,_⟩ := native_hook_reply w ok fit raw d md hook
@@ -155,7 +155,7 @@ theorem native_hook_batch (w : EnsembleWitness (native image source target)) (ok
   have notDirect : d.flags.direct = 0 := add_right_cancel (show d.flags.direct + 1 = 0+1 by simpa only [zero_add] using gate)
   obtain ⟨call,mc,ticket,rows,walk,size,phys⟩ := native_dispatch_batch w ok fit raw d md
   have count := hook_count ticket hook notDirect
-  refine ⟨call,mc,ticket,reply,rows,found,walk,(size.trans (congrArg Address.toNat count)).trans number.symm,?_⟩
+  refine ⟨call,mc,ticket,reply,rows,found,walk,(size.trans (congrArg Address.toNat count)).trans number.symm,phys,?_⟩
   intro i
   let r := rows[i.val]
   have mem := phys r (List.getElem_mem i.isLt)

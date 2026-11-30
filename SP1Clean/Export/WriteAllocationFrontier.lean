@@ -110,7 +110,7 @@ private theorem chronological_frontier (hs : List (HostQueueOrder.Row (p := SP1P
 /-- The physical persistent node pointers are precisely one contiguous range after the
 incoming frontier, in global queue order. Its length fixes the terminal seal frontier. -/
 theorem native_allocation_frontier (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     let seen := observed w
     let start := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) source.host.io.hints
     ∃ rows : List (Step F), rows.Perm (allocationInputs seen).2 ∧

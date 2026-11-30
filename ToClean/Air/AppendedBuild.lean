@@ -32,6 +32,12 @@ theorem extend_publicInput : (layout.extend w suffix registered).publicInput = w
 theorem extend_data : (layout.extend w suffix registered).data =
     deriveProverData (w.tables ++ suffix) (toElements w.publicInput).toArray := EnsembleWitness.ofTables_data ..
 
+/-- The ordered row arrays under canonical data are the original arrays followed by
+the physical suffix, independently of either inventory's generation data. -/
+theorem extend_arrays : (layout.extend w suffix registered).tables.map Table.table =
+    w.tables.map Table.table ++ suffix.map Table.table := by
+  simp only [extend,EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.map_append]
+
 theorem extend_heights : (layout.extend w suffix registered).heights = w.heights ++ suffix.map (·.length) := by
   simp only [extend, EnsembleWitness.heights, EnsembleWitness.ofTables_tables]
   change List.map (fun t : Table F => t.table.length) (withDerivedData _ _ _) = _

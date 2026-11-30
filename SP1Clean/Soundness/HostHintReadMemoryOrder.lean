@@ -115,11 +115,12 @@ private theorem consumed_bounds
   · obtain ⟨pair, pairMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp (Multiset.mem_filter.mp refresh).1)
     exact refreshBounds pair pairMem
 
-/-- The full host ledger bounds every prior/final record and orders every physical refresh.
-It closes the existing engine's row conditions for the enlarged register/RAM footprints. -/
-theorem source_memory_chronology
+omit [GroundingResources extra] in
+/-- CPU ordering and bounds on every consumed record determine the full row and refresh chronology. -/
+theorem memory_chronology_of_bounds
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (checked : (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).Constraints)
+    (ordering : LocalCore.OrderingChannels (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
     (ordered : List (ExecutionRow p))
     (exhaustive : ordered.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
     (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
@@ -127,11 +128,14 @@ theorem source_memory_chronology
     (rows : List (RowFacts p))
     (alignment : List.Forall₂ AlignedFacts rows (ordered.map (eventFacts witness.data
       (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (wordTables (HostHintQueueBoundary.projected witness))))))
-    (projection : ∀ loc, pushesAt rows loc = pushesAt (sourceExecutionRows witness) loc ∧
-      pullsAt rows loc = pullsAt (sourceExecutionRows witness) loc) :
+    (consumed : ∀ loc message, message ∈
+      Multiset.filter (fun m => MemoryMsg.locOf m = loc)
+        (↑(FinalMemoryEnsemble.records (LocalCore.finalWitness
+          (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))) : Multiset _) +
+      pullsAt rows loc + Multiset.filter (fun m => MemoryMsg.locOf m = loc)
+        (↑((LocalCore.memoryRefreshes (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))).map Prod.fst) : Multiset _) →
+      MemoryClockBounds message) :
     LocalCore.MemoryChronology (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) rows := by
-  have consumed := consumed_bounds witness constraints balanced rows
-    (aligned_push_bounds witness constraints balanced ordered exhaustive walk rows alignment) projection
   have prior : ∀ row ∈ rows, ∀ pull ∈ row.memPulls, MemoryClockBounds pull.1 := by
     intro row rowMem pull pullMem
     exact consumed (MemoryMsg.locOf pull.1) pull.1 (Multiset.mem_add.mpr (Or.inl
@@ -141,8 +145,6 @@ theorem source_memory_chronology
     intro pair pairMem
     exact consumed (MemoryMsg.locOf pair.1) pair.1 (Multiset.mem_add.mpr (Or.inr
       (Multiset.mem_filter.mpr ⟨Multiset.mem_coe.mpr (List.mem_map_of_mem pairMem), rfl⟩)))
-  have checked := HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints witness constraints)
-  have ordering := HostHintQueueBoundary.SourceWitness.orderingChannels witness constraints balanced
   have timing := LocalCore.ordered_rows_timing_of_orderingChannels _ checked ordering ordered exhaustive
   have edges : ExecutionRow.canonEdge (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data =
       ExecutionRow.canonEdge witness.data := funext fun row => row.canonEdge_setData _ _
@@ -168,6 +170,27 @@ theorem source_memory_chronology
     have member := List.mem_filter.mp (List.mem_of_head? present)
     exact consumed loc message (Multiset.mem_add.mpr (Or.inl (Multiset.mem_add.mpr (Or.inl
       (Multiset.mem_filter.mpr ⟨Multiset.mem_coe.mpr member.1, of_decide_eq_true member.2⟩)))))
+
+/-- The full host ledger bounds every prior/final record and orders every physical refresh.
+It closes the existing engine's row conditions for the enlarged register/RAM footprints. -/
+theorem source_memory_chronology
+    (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
+    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (ordered : List (ExecutionRow p))
+    (exhaustive : ordered.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
+    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+      (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered)
+    (rows : List (RowFacts p))
+    (alignment : List.Forall₂ AlignedFacts rows (ordered.map (eventFacts witness.data
+      (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (wordTables (HostHintQueueBoundary.projected witness))))))
+    (projection : ∀ loc, pushesAt rows loc = pushesAt (sourceExecutionRows witness) loc ∧
+      pullsAt rows loc = pullsAt (sourceExecutionRows witness) loc) :
+    LocalCore.MemoryChronology (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) rows := by
+  have consumed := consumed_bounds witness constraints balanced rows
+    (aligned_push_bounds witness constraints balanced ordered exhaustive walk rows alignment) projection
+  exact memory_chronology_of_bounds witness
+    (HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints witness constraints))
+    (HostHintQueueBoundary.SourceWitness.orderingChannels witness constraints balanced) ordered exhaustive walk rows alignment consumed
 
 /-- Constraints and balance construct the complete ordered host footprint and discharge all
 Memory clock conditions, without caller-supplied chronology or prior Memory truth. -/

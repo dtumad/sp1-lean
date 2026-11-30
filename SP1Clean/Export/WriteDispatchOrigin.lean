@@ -24,7 +24,7 @@ def physicalPackets (w : EnsembleWitness (preprocessing image source target fina
 The span and classifier both preserve the full instruction header. The classifier also
 establishes the released descriptor route for every dispatcher occurrence. -/
 theorem native_dispatch_headers (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ((physicalPackets (observed w)).map WritePacket.Inputs.header).Perm
       ((physicalDispatches (observed w)).map fun d => d.request.header) ∧
     ∀ d ∈ physicalDispatches (observed w), d.request.Valid ∧ ∃ span : WriteBuffer.Span F, span.Valid ∧ span.header = d.request.header := by
@@ -74,7 +74,7 @@ theorem native_dispatch_headers (w : EnsembleWitness (assembly image source targ
   exact ⟨cv.2 _ (requests.mem_iff.mpr (List.mem_map_of_mem md)),span,sv.2 span ms,h⟩
 
 private theorem packet_origin (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (p : WritePacket.Inputs F) (mp : p ∈ physicalPackets (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (p : WritePacket.Inputs F) (mp : p ∈ physicalPackets (observed w)) :
     let seen := observed w
     let host := WriteSourceRegistry.hostWitness (original seen)
     WritePacket.Spec p ∧ WriteProbe.ReadMeaning (rawSource ((appended image source target final).project seen)) p.read ∧
@@ -127,7 +127,7 @@ def DispatchOrigin (w : EnsembleWitness (assembly image source target final)) (d
 /-- The dispatcher has an actual active original CPU WRITE call, the original x12
 read at its incoming clock, and a route classified from its actual guest descriptor. -/
 theorem native_dispatch_origin (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w)) :
     DispatchOrigin w d := by
   obtain ⟨headers,checked⟩ := native_dispatch_headers w ok fit raw
   obtain ⟨p,mem,header⟩ := List.mem_map.mp (headers.mem_iff.mpr (List.mem_map_of_mem md))

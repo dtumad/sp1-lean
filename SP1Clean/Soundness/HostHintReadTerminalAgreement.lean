@@ -54,10 +54,14 @@ variable [sourceRegistration : HostFinalMemory.Registration image source extra H
   {sourceNames : HostFinalMemory.UniqueNames image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints)}
 
+omit [GroundingResources extra] in
 /-- Every semantic HALT receipt is exactly one authenticated physical handler receipt. -/
-theorem GroundingCarrier.terminal_receipts
+theorem GroundingCarrier.terminal_receipts_of_projection
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) :
+    (constraints : witness.Constraints)
+    (handoff : let host := HostHintQueueBoundary.projected witness
+      ((HostCallLedger.calls (HostLocalCore.hostCallTable host) host.data).filterMap HostTerminalLedger.receipt?).Perm
+        ((HostLocalHandoff.calls host).filterMap HostTerminalLedger.receipt?)) :
     (carrier.events.filterMap (hostExitAfter none)).Perm
       (((HostLocalHandoff.calls (HostHintQueueBoundary.projected witness)).filterMap
         HostTerminalLedger.receipt?).map (fun word => (Word.toBitVec64 word).setWidth 32)) := by
@@ -74,14 +78,23 @@ theorem GroundingCarrier.terminal_receipts
   have physical := (carrier.exhaustive.map ExecutionRow.event).filterMap (hostExitAfter none)
   simp only [List.filterMap_map, Function.comp_def] at physical
   rw [inventory] at physical
+  simp only [HostHintQueueBoundary.projected_data] at handoff
+  simpa only [ExecutionCarrier.events, List.filterMap_map, Function.comp_def] using
+    physical.trans (handoff.map
+      (fun word => (Word.toBitVec64 word).setWidth 32))
+
+/-- The seven-handler handoff specializes the filtered HALT receipt projection. -/
+theorem GroundingCarrier.terminal_receipts
+    {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
+    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) :
+    (carrier.events.filterMap (hostExitAfter none)).Perm
+      (((HostLocalHandoff.calls (HostHintQueueBoundary.projected witness)).filterMap
+        HostTerminalLedger.receipt?).map (fun word => (Word.toBitVec64 word).setWidth 32)) := by
   have interface := GroundingResources.sourceInterface (p := p) source.host.io.hints extra
   have handoff := HostLocalHandoff.calls_perm_of_balancedChannel (HostHintQueueBoundary.projected witness)
     (resources_hostCall_silent interface) (HostHintQueueBoundary.projected_constraints witness constraints)
     (HostHintQueueBoundary.projected_hostCall_balancedChannel witness balanced)
-  simp only [HostHintQueueBoundary.projected_data] at handoff
-  simpa only [ExecutionCarrier.events, List.filterMap_map, Function.comp_def] using
-    physical.trans ((handoff.filterMap HostTerminalLedger.receipt?).map
-      (fun word => (Word.toBitVec64 word).setWidth 32))
+  exact carrier.terminal_receipts_of_projection constraints (handoff.filterMap HostTerminalLedger.receipt?)
 
 private theorem decode_exit (code : BitVec 32) :
     (Word.toBitVec64 (HostExitBoundary.encode (p := p) code)).setWidth 32 = code := by
@@ -95,10 +108,16 @@ private theorem option_eq_of_perm {α : Type*} (left right : Option α)
   · simp at same
   · exact congrArg some (List.cons.inj (List.perm_singleton.mp same)).1
 
+omit [GroundingResources extra] in
 /-- The supplied optional exit is the actual endpoint's status, without a running-source premise. -/
-theorem GroundingCarrier.final_terminal (valid : image.Valid)
+theorem GroundingCarrier.final_terminal_of_receipts (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (selected : (carrier.events.filterMap (hostExitAfter none)).Perm
+      (((HostLocalHandoff.calls (HostHintQueueBoundary.projected witness)).filterMap HostTerminalLedger.receipt?).map
+        (fun word => (Word.toBitVec64 word).setWidth 32)))
+    (paid : ((HostLocalHandoff.calls (HostHintQueueBoundary.projected witness)).filterMap HostTerminalLedger.receipt?).Perm
+      (if source.host.exitCode = none then bankFinal.exitCode.toList.map HostExitBoundary.encode else []))
+    (initial : source.host.exitCode = none ∨ source.host.exitCode = bankFinal.exitCode)
     {target : ExecutionState}
     (path : ExecutionPath ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize carrier.events target) : target.host.exitCode = bankFinal.exitCode := by
@@ -107,19 +126,29 @@ theorem GroundingCarrier.final_terminal (valid : image.Valid)
     change carrier.events.filterMap (hostExitAfter none) =
       (if source.host.exitCode = none then target.host.exitCode.toList else []) at semantic
     rw [ite_eq_left running] at semantic
-    have ledger := (HostTerminalLedger.receipts witness constraints balanced).map
+    have ledger := paid.map
       (fun word => (Word.toBitVec64 word).setWidth 32)
     rw [ite_eq_left running] at ledger
     have decoded : (bankFinal.exitCode.toList.map (HostExitBoundary.encode (p := p))).map
         (fun word => (Word.toBitVec64 word).setWidth 32) = bankFinal.exitCode.toList := by
       simp only [List.map_map, Function.comp_def, decode_exit, List.map_id_fun', id_eq]
     rw [decoded] at ledger
-    have agrees := (carrier.terminal_receipts constraints balanced).trans ledger
+    have agrees := selected.trans ledger
     rw [semantic] at agrees
     exact option_eq_of_perm _ _ agrees
-  · have status := (HostTerminalLedger.source_status witness balanced).resolve_left running
+  · have status := initial.resolve_left running
     have unchanged := (path.of_halted running).2
     rw [unchanged]
     exact status
+
+/-- The original host assembly's optional exit equals the semantic endpoint for every incoming status. -/
+theorem GroundingCarrier.final_terminal (valid : image.Valid)
+    {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
+    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    {target : ExecutionState}
+    (path : ExecutionPath ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
+      source.realize carrier.events target) : target.host.exitCode = bankFinal.exitCode := by
+  exact carrier.final_terminal_of_receipts valid (carrier.terminal_receipts constraints balanced)
+    (HostTerminalLedger.receipts witness constraints balanced) (HostTerminalLedger.source_status witness balanced) path
 
 end SP1Clean.Soundness.HostHintReadCPU

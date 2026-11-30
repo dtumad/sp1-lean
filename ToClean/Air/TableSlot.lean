@@ -113,5 +113,39 @@ theorem table_interactions_subset (slot : TableSlot ens.tables component) (witne
   exact EnsembleWitness.mem_interactionsWith.mpr
     (Or.inr ⟨slot.table witness, slot.table_mem witness, member⟩)
 
+private theorem only_index {α β : Type*} (rows : List α) (i : Fin rows.length) (values : α → List β)
+    (silent : ∀ j : Fin rows.length, j.val ≠ i.val → values rows[j] = []) :
+    rows.flatMap values = values rows[i] := by
+  induction rows with
+  | nil => exact Fin.elim0 i
+  | cons head tail ih =>
+    rcases i with ⟨_ | n,inside⟩
+    · have quiet : tail.flatMap values = [] := by
+        apply List.flatMap_eq_nil_iff.mpr
+        intro v member
+        obtain ⟨j,h,rfl⟩ := List.mem_iff_getElem.mp member
+        exact silent ⟨j+1,by simpa using h⟩ (by simp)
+      simp [quiet]
+    · have off := silent ⟨0,by simp⟩ (by simp)
+      change values head = [] at off
+      rw [List.flatMap_cons,off,List.nil_append]
+      exact ih ⟨n,by simpa using inside⟩ (fun j ne => silent ⟨j.val+1,by simp⟩ (by simpa using ne))
+
+/-- A verifier-silent channel used only in this slot has exactly its physical ledger,
+in the original row order. No restriction is placed on multiplicities. -/
+theorem sole_ledger (slot : TableSlot ens.tables component) (w : EnsembleWitness ens) (ch : RawChannel F)
+    (verifier : w.verifierInteractionsWith ch = [])
+    (outside : ∀ j : Fin ens.tables.length, j.val ≠ slot.index.val → ch ∉ ens.tables[j].circuit.channels) :
+    w.interactionsWith ch = (slot.table w).interactionsWith ch := by
+  change w.verifierInteractionsWith ch ++ w.tables.flatMap _ = _
+  rw [verifier,List.nil_append]
+  apply only_index w.tables ⟨slot.index.val,w.same_length ▸ slot.index.isLt⟩
+  intro j other
+  apply Table.interactionsWith_nil_of_channel_not_mem
+  have inside : j.val < ens.tables.length := w.same_length.symm ▸ j.isLt
+  change ch ∉ (w.tables[j.val]'j.isLt).component.circuit.channels
+  rw [← w.same_circuits j.val inside]
+  exact outside ⟨j.val,inside⟩ other
+
 end TableSlot
 end Air.Flat

@@ -9,7 +9,7 @@ private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private theorem stored_group_lane (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) {store : Store} (stored : PersistentQueue w store)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store} (stored : PersistentQueue w store)
     (g : WriteEffects.Group F) (mg : g ∈ allocationGroups (observed w)) (direct : g.previous.sink = 14)
     {node : HintQueue.Node} (found : node? store (Address.toNat g.previous.owner) = some node)
     (j : Fin 8) (small : j.val < g.plan.size.val) :
@@ -46,7 +46,7 @@ def DirectBufferAt (w : EnsembleWitness (native image source target)) (store : S
 original guest byte at x11 plus its index, read at that dispatcher's incoming clock. The
 exact length and pointer come from the physical allocation, including the empty case. -/
 theorem native_direct_buffer (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) {store : Store} (stored : PersistentQueue w store)
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) {store : Store} (stored : PersistentQueue w store)
     (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w)) (direct : d.flags.direct = 1) :
     DirectBufferAt w store d := by
   obtain ⟨_,_,_,_,_,_,_,_,_,node,found,length,_⟩ := native_direct_node w ok fit raw stored d md direct

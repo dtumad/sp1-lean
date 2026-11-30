@@ -62,6 +62,15 @@ theorem baseWitness_hostBalanced (witness : EnsembleWitness (Installed image sou
     apply visible
     exact List.mem_append_right receiptChannels external
 
+/-- All five private outgoing Memory protocols occur in the installed physical registry. -/
+theorem private_registered (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State (ZMod p))
+    {ch : RawChannel (ZMod p)} (member : ch ∈ privateChannels target.sail.memorySnapshot) :
+    ch ∈ (Installed image source target final).channels := by
+  apply List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ ?_))
+  obtain ⟨component, present, used⟩ := List.mem_flatMap.mp (check_channels ch member)
+  exact (source_registration image source target.sail.memorySnapshot).tables component
+    (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ present))) used
+
 /-- The installed target comparison needs Byte closure and its private Memory channels only. -/
 theorem checkFinal_of_externalBalance
     (witness : EnsembleWitness (Installed image source target final))
@@ -74,10 +83,7 @@ theorem checkFinal_of_externalBalance
         OrdinaryObservation.stateChannel, Channels.byteChannel, Channel.toRaw])))
   · intro channel member
     apply balanced
-    · apply List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ ?_))
-      obtain ⟨component, present, used⟩ := List.mem_flatMap.mp (check_channels channel member)
-      exact (source_registration image source target.sail.memorySnapshot).tables component
-        (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ present))) used
+    · exact private_registered image source target _ member
     · simp only [privateChannels, List.mem_cons, List.not_mem_nil, or_false] at member
       rcases member with rfl | rfl | rfl | rfl | rfl <;>
         simp [externalChannels, CommitmentDeclaration.channel, InstructionReceipt.channel,

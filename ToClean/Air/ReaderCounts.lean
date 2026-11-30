@@ -50,6 +50,13 @@ theorem counts_at {n : Nat} (requests : List (Fin n)) (i : Fin n) :
   simpa only [counts, zero, Nat.zero_add] using
     accumulate requests (Vector.replicate n 0)
 
+/-- The natural counts of all physical rows add to the length of the request sequence. -/
+theorem total {n : Nat} (requests : List (Fin n)) : (∑ i : Fin n, (counts requests)[i]) = requests.length := by
+  simp only [counts_at]
+  rw [← List.sum_toFinset_count_eq_length requests]
+  exact (Finset.sum_subset (Finset.subset_univ _) (fun i _ unused => List.count_eq_zero.mpr
+    (fun member => unused (List.mem_toFinset.mpr member)))).symm
+
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
 
 private theorem balance_map {α : Type} (xs : List α) (f : α → Interaction F) (msg : Array F) :

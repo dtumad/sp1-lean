@@ -17,7 +17,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 /-- Every physical fresh-node pointer occurs exactly once, including nodes without metadata
 readers. A word's pointer consequently identifies at most one source node. -/
 theorem native_node_pointers_unique (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ((allocationInputs (observed w)).2.map (fun r => Address.toNat r.node.node.pointer)).Nodup := by
   obtain ⟨rows,allRows,ids,_⟩ := native_allocation_frontier w checked fit raw
   apply (allRows.map _).nodup_iff.mp
@@ -39,7 +39,7 @@ theorem PublishedBy.enabled {Input : TypeMap} [ProvableType Input] {Record : Typ
 /-- Fixed identities, physical tails and the sealed frontier leave exactly one persistent
 store for any supplied payload function. The word cursors determine the physical payloads. -/
 theorem native_store_for_payloads (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (bytes : Step F → Bytes) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (bytes : Step F → Bytes) :
     let base := (ofList source.host.io.hints).1
     let seen := observed w
     ∃! store : Store, Extends base store ∧ WellFormed store ∧
