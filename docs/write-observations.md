@@ -12,7 +12,7 @@ The `WriteObservations.of_admissibleExecution` theorem constructs the released r
 
 At a physical cut, `wordAt` starts with the supplied snapshot and scans only preceding active rows in State-channel order. It takes the value of a push at the architectural effect slot for the queried key. When no such push exists, the row’s grounded read-backs and frame proof preserve the held value. The proof uses the original messages of active guest events, including HINT_READ RAM effects. All padding occurrences and weights stay in the canonical ledger. Multiple probes can use the same preceding write, including at the same cut. [Physical prefix proof](../SP1Clean/Soundness/WriteObservationHistory.lean)
 
-The native `checkWriteInputs` procedure compares the proposed code, descriptor, and address with x5, x10, and x11. It compares the four proposed x12 limbs and every aligned word with the same prefix. `makePacket?` computes the length and word limbs from that history. `installed_cuts` derives the predecessor state for each cut of the currently supported host assembly from its constraints and balanced channels. State-channel ordering is proof-derived. The packet procedure runs on supplied ordered rows. Installing WRITE in the eight-call AIR still requires wiring the read-only observations to an active ECALL, constraining the descriptor effects and hook boundary, and discharging the extended row and ledger proofs. [Packet checker and constructor](../SP1Clean/Proofs/Completeness/WriteObservationPacket.lean) · [Installed-prefix theorem](../SP1Clean/Proofs/Completeness/WriteObservationCuts.lean)
+The native `checkWriteInputs` procedure compares the proposed code, descriptor, and address with x5, x10, and x11. It compares the four proposed x12 limbs and every aligned word with the same prefix. `makePacket?` computes the length and word limbs from that history. `installed_cuts` derives the predecessor state for each cut of the currently supported host assembly from its constraints and balanced channels. State-channel ordering is proof-derived. The packet procedure runs on supplied ordered rows. This prefix checker establishes the read-only inputs. The eight-call observer installs the ECALL packet and descriptor-effect tables and checks the public stream and hook endpoints. [Packet checker and constructor](../SP1Clean/Proofs/Completeness/WriteObservationPacket.lean) · [Installed-prefix theorem](../SP1Clean/Proofs/Completeness/WriteObservationCuts.lean)
 
 ## Committed public values and complete host effects
 
@@ -47,11 +47,12 @@ word, including when several calls observe the same cell.
 
 At SP1's finer Memory-record times an access supplies its pulled word from the previous clock
 up to its own push. The last pushed word survives after that time. The existing per-location
-balance proof supplies these record handoffs even for aliased touch slots. A native AIR provider
-can use the consecutive version boundaries for a private lookup keyed by location and time.
-It still has to authenticate complete boundary coverage, including the absence of prior effects
-for a source-only location, register the observer alongside the physical producers, and
-constrain the host effects of the selected packet.
+balance proof supplies these record handoffs even for aliased touch slots. The native observer
+registers its read-only probe alongside the physical producers and uses version intervals for
+private lookups by location and clock. For a queried location untouched by execution, the
+sparse boundary construction supplies the snapshot word. The full acceptance proof must
+authenticate every accepted read against the execution history and relate the packet sequence
+to the stream positions and final queue.
 [Typed Memory record intervals](../SP1Clean/Proofs/Completeness/MemoryVersionHistory.lean)
 
 ## Native probe table
@@ -127,8 +128,8 @@ the host-effect receivers. [Physical components](../SP1Clean/Proofs/Operations/W
 
 ## Native stream and queue endpoints
 
-The native observer decorates 31 of the supervisor’s 98 tables and registers 15 additional
-tables. Its classified WRITE header opens a guest interval at the incoming ECALL clock.
+The native WRITE observer decorates 31 of the supervisor’s 98 tables and adds 19
+observation and allocation tables. Its classified WRITE header opens a guest interval at the incoming ECALL clock.
 Each grouped word consumes its original eight observed lanes. The receipt checks the selected
 lanes against one or two aligned destination blocks and checks the last block's actual extent.
 This preserves empty and ignored writes, repeated positions, and writes crossing a block
@@ -143,11 +144,10 @@ visits each CPU event once, carrying the previous WRITE clock and persistent que
 A missing required guest read fails the same replay.
 [Dispatcher construction](../SP1Clean/Proofs/Completeness/WriteDispatchTable.lean) · [Ordered replay](../SP1Clean/Proofs/Completeness/WriteDispatchReplay.lean)
 
-A direct hint or a
-hook emits a queue-allocation ticket. The current registry has no receiver for that ticket.
-A nonempty direct hint also needs a block producer for its fresh pointer. These two obligations
-remain before the assembled eight-call statement can cover queue-changing writes.
-[Observer assembly](../SP1Clean/Export/WriteObservationAssembly.lean) · [Grouped row construction](../SP1Clean/Proofs/Completeness/WriteGroupRows.lean) · [Rows from an admitted WRITE](../SP1Clean/Proofs/Completeness/WriteWindowTape.lean)
+A direct hint or hook emits a queue-allocation ticket. The opening table consumes the
+ticket, and the step table records the new nodes. The seed and word tables bind each
+fresh pointer to its padded payload. Direct-hint placements read their private blocks
+from these generated word rows. [Installed allocation tables](../SP1Clean/Export/WriteInstalledAllocations.lean) · [Block ledger](../SP1Clean/Proofs/Completeness/WriteNativeBlockBalance.lean)
 
 At the native read and tick limits the call demand pads to at most `2^16` rows and grouped
 word demand to at most `2^28`. Each word emits two physical block occurrences. Decoding
