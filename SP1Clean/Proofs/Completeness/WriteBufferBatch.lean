@@ -72,6 +72,46 @@ def makePacketRows (location : ℕ × CoreSyscallEvent) (packet : WriteObservati
 def packetRows (events : List ExecutionEvent) (packets : List WriteObservations.Packet) : List (PacketRows (ZMod p)) :=
   List.zipWith makePacketRows (writeLabels 0 events) packets
 
+private theorem relatedRowsFrom {α : Type} (collect : ExecutionEvent × Nat → Option α)
+    (packet : α → WriteObservations.Packet) (related : PacketRows (ZMod p) → α → Prop)
+    (events : List ExecutionEvent) (start : Nat)
+    (active : ∀ e i, (e,i) ∈ events.zipIdx start → (collect (e,i)).isSome = WriteObservations.isWriteCall e)
+    (row : ∀ call i x, (.syscall call,i) ∈ events.zipIdx start → call.rawCode = SyscallKind.write.code →
+      collect (.syscall call,i) = some x → related (makePacketRows (i,call) (packet x)) x) :
+    let entries := (events.zipIdx start).filterMap collect
+    List.Forall₂ related (List.zipWith makePacketRows (writeLabels start events) (entries.map packet)) entries := by
+  induction events generalizing start with
+  | nil => exact .nil
+  | cons event rest ih =>
+    simp only [List.zipIdx_cons, List.filterMap_cons] at *
+    have tail := ih (start+1) (fun e i m => active e i (.tail _ m)) (fun call i x m => row call i x (.tail _ m))
+    have selected := active event start (.head _)
+    cases event with
+    | ordinary =>
+      have none : collect (.ordinary,start) = none := by simpa [WriteObservations.isWriteCall] using selected
+      simpa only [none,writeLabels] using tail
+    | syscall call =>
+      by_cases write : call.rawCode = SyscallKind.write.code
+      · have someEntry : (collect (.syscall call,start)).isSome := by simpa [WriteObservations.isWriteCall,write] using selected
+        obtain ⟨x,hx⟩ := Option.isSome_iff_exists.mp someEntry
+        simpa only [hx,writeLabels,ite_eq_left write,List.map_cons,List.zipWith_cons_cons] using
+          List.Forall₂.cons (row call start x (.head _) write hx) tail
+      · have none : collect (.syscall call,start) = none := by simpa [WriteObservations.isWriteCall,write] using selected
+        simpa only [none,writeLabels,ite_eq_right write] using tail
+
+/-- A collector that emits exactly at WRITE cuts is paired with the complete buffer rows in that
+same order. The local relation can depend on the original label, its index, and the emitted packet. -/
+theorem packetRows_related {α : Type} (collect : ExecutionEvent × Nat → Option α)
+    (packet : α → WriteObservations.Packet) (related : PacketRows (ZMod p) → α → Prop)
+    (events : List ExecutionEvent)
+    (active : ∀ e i, events[i]? = some e → (collect (e,i)).isSome = WriteObservations.isWriteCall e)
+    (row : ∀ call i x, events[i]? = some (.syscall call) → call.rawCode = SyscallKind.write.code →
+      collect (.syscall call,i) = some x → related (makePacketRows (i,call) (packet x)) x) :
+    let entries := events.zipIdx.filterMap collect
+    List.Forall₂ related (packetRows events (entries.map packet)) entries :=
+  relatedRowsFrom collect packet related events 0 (fun e i m => active e i (List.mk_mem_zipIdx_iff_getElem?.mp m))
+    (fun call i x m => row call i x (List.mk_mem_zipIdx_iff_getElem?.mp m))
+
 /-- A successful collection supplies one complete packet at every WRITE position. -/
 theorem packetRows_length {host : HostPolicy} {program : GuestProgram} {source : ExecutionState}
     {events : List ExecutionEvent} {packets : List WriteObservations.Packet}
@@ -162,6 +202,40 @@ private theorem cut_of_rank (events : List ExecutionEvent) (i : ℕ) (inside : i
     · obtain ⟨cut, later, here, write, rank⟩ := ih i (by simpa [List.countP_cons, yes] using inside)
       exact ⟨cut + 1, later, by simpa using here, write, by simp [yes, rank]⟩
 
+/-- Each packet in the ordered batch comes from one real WRITE and its native memory read. -/
+theorem packetRows_member {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}
+    {events : List ExecutionEvent} {packets : List WriteObservations.Packet} (run : AdmissibleExecution limits p image source target events)
+    (collected : WriteObservations.packets? (policy p image) image.program source.realize events = some packets)
+    {row : PacketRows (ZMod p)} (member : row ∈ packetRows events packets) :
+    ∃ cut call current frontier len buffer, events[cut]? = some (.syscall call) ∧ call.rawCode = SyscallKind.write.code ∧
+      mixedAccessPrefix (policy p image) image.program source.realize events cut = some (current, frontier) ∧
+      call.clock = current.clock ∧ WriteObservations.read? current.sail call = some (len, buffer) ∧
+      row = makePacketRows (cut, call) (len, buffer) := by
+  obtain ⟨i, inside, index⟩ := List.mem_iff_getElem.mp member
+  obtain ⟨cut, call, present, write, rank⟩ := cut_of_rank events i ((packetRows_length (p := p) collected) ▸ inside)
+  obtain ⟨current, frontier, len, buffer, prefixAt, clock, read, located⟩ := packetRows_at run collected present write
+  rw [rank, List.getElem?_eq_getElem inside, index] at located
+  exact ⟨cut, call, current, frontier, len, buffer, present, write, prefixAt, clock, read, Option.some.inj located⟩
+
+omit [Fact p.Prime] in
+/-- Read requests count one x12 length per packet in addition to every concrete aligned word. -/
+theorem readDemand_size (rows : List (PacketRows (ZMod p))) :
+    (readDemand rows).length = rows.length + (rows.flatMap PacketRows.steps).length := by
+  induction rows with
+  | nil => rfl
+  | cons row rows ih =>
+    simp only [readDemand, List.flatMap_cons, List.length_cons, List.length_append, List.length_map, PacketRows.reads] at ih ⊢
+    omega
+
+/-- The physical step inventory includes exactly the word reads of the semantic packet batch. -/
+theorem packetRows_words {host : HostPolicy} {program : GuestProgram} {source : ExecutionState}
+    {events : List ExecutionEvent} {packets : List WriteObservations.Packet}
+    (collected : WriteObservations.packets? host program source events = some packets) :
+    ((packetRows (p := p) events packets).flatMap PacketRows.steps).length = WriteObservations.wordProbes packets := by
+  have demand := readDemand_length (p := p) collected
+  rw [readDemand_size, packetRows_length collected, ← WriteObservations.packets_length collected] at demand
+  omega
+
 /-- A read-only supplier can attribute every input to its genuine original cut, architectural
 location, and full held Sail word. This includes repeated keys and the extra words of unaligned slices. -/
 theorem readDemand_at [Fact (2 ^ 17 < p)] {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}
@@ -169,23 +243,21 @@ theorem readDemand_at [Fact (2 ^ 17 < p)] {limits : ResourceLimits} {image : Pro
     (run : AdmissibleExecution limits p image source target events)
     (collected : WriteObservations.packets? (policy p image) image.program source.realize events = some packets)
     {cut : ℕ} {r : WriteProbe.Read (ZMod p)} (member : (cut, r) ∈ readDemand (packetRows events packets)) :
-    ∃ current frontier loc, mixedAccessPrefix (policy p image) image.program source.realize events cut = some (current, frontier) ∧
+    ∃ call current frontier loc, events[cut]? = some (.syscall call) ∧ call.rawCode = SyscallKind.write.code ∧
+      call.clock = current.clock ∧ mixedAccessPrefix (policy p image) image.program source.realize events cut = some (current, frontier) ∧
       WriteProbe.ValidKey loc.busAddress ∧ r.key = Address.ofNat loc.busAddress ∧ r.clock = Address.ofNat current.clock ∧
       r.value.isU64 ∧ locContent current.sail loc = some r.value.toBitVec64 := by
   obtain ⟨row, inBatch, tagged⟩ := List.mem_flatMap.mp member
   obtain ⟨actual, actualRead, same⟩ := List.mem_map.mp tagged
-  obtain ⟨i, inside, index⟩ := List.mem_iff_getElem.mp inBatch
-  obtain ⟨n, call, present, write, rank⟩ := cut_of_rank events i ((packetRows_length (p := p) collected) ▸ inside)
-  obtain ⟨current, frontier, len, buffer, prefixAt, clock, read, located⟩ := packetRows_at run collected present write
-  rw [rank, List.getElem?_eq_getElem inside, index] at located
-  cases Option.some.inj located
+  obtain ⟨n, call, current, frontier, len, buffer, present, write, prefixAt, clock, read, rfl⟩ :=
+    packetRows_member run collected inBatch
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj same
   obtain ⟨_, x12, lower, upper, count, atWord⟩ := WriteObservations.read?_eq_some_iff.mp read
   let h := headerOfCall (p := p) call.clock call len
   let words := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map bitVecToWord)
   change actual ∈ WriteProbe.Read.mk (Address.ofNat 12) h.clock h.length :: words.map Step.read at actualRead
   rcases List.mem_cons.mp actualRead with rfl | memory
-  · exact ⟨current, frontier, .reg 12, prefixAt, Or.inl rfl, rfl, congrArg Address.ofNat clock,
+  · exact ⟨call, current, frontier, .reg 12, present, write, clock, prefixAt, Or.inl rfl, rfl, congrArg Address.ofNat clock,
       isU64_bitVecToWord _, by simpa [h, headerOfCall, locContent, toBitVec64_bitVecToWord] using x12⟩
   · obtain ⟨j, inWords, keyAt⟩ := List.mem_iff_getElem.mp memory
     have bj : j < buffer.length := by simpa [words, wordSteps] using inWords
@@ -202,7 +274,7 @@ theorem readDemand_at [Fact (2 ^ 17 < p)] {limits : ResourceLimits} {image : Pro
     have key : loc.busAddress = 8 * (call.arg2.toNat / 8 + j) := by
       simp only [loc, MemLoc.busAddress, WriteObservations.cell, BitVec.toNat_ofNat,
         Nat.mod_eq_of_lt (show call.arg2.toNat / 8 + j < 2 ^ 61 by omega), Nat.mul_comm]
-    refine ⟨current, frontier, loc, prefixAt, Or.inr ⟨?_, ?_, ?_⟩, by rw [key], congrArg Address.ofNat clock,
+    refine ⟨call, current, frontier, loc, present, write, clock, prefixAt, Or.inr ⟨?_, ?_, ?_⟩, by rw [key], congrArg Address.ofNat clock,
       isU64_bitVecToWord _, ?_⟩
     · rw [key]; omega
     · rw [key]; omega

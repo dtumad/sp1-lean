@@ -126,6 +126,12 @@ def projected (witness : EnsembleWitness (ensemble image source final bankFinal 
   exact ((boundary source final bankFinal).project_publicInput (underlying witness)).trans
     (HaltPadding.project_publicInput witness)
 
+/-- The queue endpoint and HALT wrapper retain the original physical cells in every slot. -/
+theorem projected_rows
+    (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+    (projected witness).tables.map Table.table = witness.tables.map Table.table :=
+  HaltPadding.project_rows witness
+
 /-- Physical tables following the padding-only slot are unchanged; no verifier table is appended. -/
 theorem projected_drop
     (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
@@ -167,6 +173,17 @@ theorem projected_constraints
   ((boundary source final bankFinal).project_constraints (underlying witness)).mp
     (HaltPadding.constraints witness constraints)
 
+/-- A protocol unused by the queue/bank verifier keeps its entire signed physical ledger
+when the padding wrapper and the boundary verifier are projected away. -/
+theorem projected_silent_interactions
+    (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
+    (channel : RawChannel (ZMod p))
+    (registered : channel ∈ (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels).channels)
+    (silent : channel ∉ (boundary source final bankFinal).circuit.channels) :
+    (projected witness).interactionsWith channel = witness.interactionsWith channel :=
+  ((boundary source final bankFinal).project_silent_interactions (underlying witness) channel registered silent).trans
+    (HaltPadding.interactions witness channel)
+
 /-- Only channels without boundary emissions retain balance under physical projection. -/
 theorem projected_balancedChannel
     (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
@@ -179,15 +196,30 @@ theorem projected_balancedChannel
     (HaltPadding.balancedChannel witness channel
       (balanced channel (List.mem_append_left _ registered) visible))
 
+/-- The original assertion channel that enforces the incoming queue length, bank endpoints
+and halt compatibility. Its ledger can be transported through a larger physical installation. -/
+def assertionChannel (_ : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+    RawChannel (ZMod p) :=
+  (boundary source final bankFinal).channel (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels)
+
+/-- This assertion channel is actually registered by the original boundary verifier. -/
+theorem assertionChannel_registered
+    (w : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+    assertionChannel w ∈ (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels).channels := by
+  simp [assertionChannel,ensemble,HaltPadding.install,Ensemble.replaceComponent,ClosedVerifier.install]
+
+/-- The original boundary checks require only their dedicated assertion-channel balance. -/
+theorem checks_of_assertionChannel
+    (w : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
+    (paid : w.BalancedChannel (assertionChannel w)) : (boundary source final bankFinal).Checks w.data := by
+  have checked := ((boundary source final bankFinal).check_balanced_iff (underlying w)).mp (HaltPadding.balancedChannel w _ paid)
+  simpa only [underlying_data] using checked
+
 /-- Boundary assertions follow from their fresh check channel, not physical row constraints. -/
 theorem boundary_checks
     (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
     (balanced : Balanced witness) : (boundary source final bankFinal).Checks witness.data := by
-  have checked := ((boundary source final bankFinal).check_balanced_iff (underlying witness)).mp
-    (HaltPadding.balancedChannel witness _ (balanced _ (by simp [ensemble, HaltPadding.install,
-      Ensemble.replaceComponent, ClosedVerifier.install])
-      (verifier_visible _ _)))
-  simpa only [underlying_data] using checked
+  exact checks_of_assertionChannel witness (balanced _ (assertionChannel_registered witness) (verifier_visible _ _))
 
 theorem source_binding
     (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
@@ -291,7 +323,7 @@ private theorem boundary_core_silent (channel : RawChannel (ZMod p))
   exact Bool.noConfusion absent
 
 /-- No core channel is a final-memory receipt channel. -/
-private theorem core_visible (channel : RawChannel (ZMod p))
+theorem core_visible (channel : RawChannel (ZMod p))
     (registered : channel ∈ (LocalCore.baseEnsemble image source).channels) :
     channel ∉ hiddenChannels (p := p) := by
   have checked : (LocalCore.baseEnsemble (p := p) image source).channels.all
@@ -303,6 +335,15 @@ private theorem core_visible (channel : RawChannel (ZMod p))
   have absent := List.all_eq_true.mp checked channel registered
   rw [List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) member)] at absent
   exact Bool.noConfusion absent
+
+/-- The installed host boundary retains every signed occurrence on each original core channel. -/
+theorem projected_core_interactions
+    (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
+    (channel : RawChannel (ZMod p)) (registered : channel ∈ (LocalCore.baseEnsemble image source).channels) :
+    (projected witness).interactionsWith channel = witness.interactionsWith channel :=
+  projected_silent_interactions witness channel
+    (List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ registered)))))
+    (boundary_core_silent channel registered)
 
 /-- Core channels, including Memory and its private ordering ledgers, have no host-boundary traffic. -/
 theorem projected_core_balancedChannel
@@ -331,7 +372,7 @@ theorem record_channels
   · exact visible_of_name _ (of_decide_eq_true rfl)
   · apply auxiliary_channel_registered image source others resources channels HostHintReadCoverage.handler
       (by simp [receiver])
-    simp [HostHintReadCoverage.handler, HostHintReadChip.circuit, circuit_norm]
+    simp [HostHintReadCoverage.handler,HostHintReadChip.component,HostHintReadChip.guardedCircuit,Guarded.circuit, HostHintReadChip.circuit, circuit_norm]
   · exact boundary_silent _ (by simp [nodeChannel, stateChannel, Channel.toRaw])
       (by simp [nodeChannel, HostCommitChip.stateChannel, Channel.toRaw])
       (by simp [nodeChannel, HostCommitChip.stateChannel, Channel.toRaw])
@@ -339,7 +380,7 @@ theorem record_channels
   · exact visible_of_name _ (of_decide_eq_true rfl)
   · apply auxiliary_channel_registered image source others resources channels HostHintReadCoverage.handler
       (by simp [receiver])
-    simp [HostHintReadCoverage.handler, HostHintReadChip.circuit, circuit_norm]
+    simp [HostHintReadCoverage.handler,HostHintReadChip.component,HostHintReadChip.guardedCircuit,Guarded.circuit, HostHintReadChip.circuit, circuit_norm]
   · exact boundary_silent _ (by simp [wordChannel, stateChannel, Channel.toRaw])
       (by simp [wordChannel, HostCommitChip.stateChannel, Channel.toRaw])
       (by simp [wordChannel, HostCommitChip.stateChannel, Channel.toRaw])
@@ -401,6 +442,28 @@ theorem extraTables_eq
   rw [List.drop_drop, List.drop_drop]
   exact projected_drop witness 86 (by decide)
 
+/-- The original queue ledger has exactly the three handler families and the published
+boundary pair. This permutation remains available when an outer ensemble adds new queue edges. -/
+theorem queue_ledger
+    (witness : EnsembleWitness (ensemble image source final bankFinal HostCallReceivers.available resources channels availableNames channelNames availableTableChannels boundaryChannels))
+    (silent : ∀ component ∈ resources, stateChannel.toRaw ∉ component.circuit.channels) :
+    (witness.interactionsWith stateChannel.toRaw).Perm
+      ((queueTables (projected witness)).flatMap (·.interactionsWith stateChannel.toRaw) ++
+        [stateChannel.pushedValue (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints),stateChannel.pulledValue final]) := by
+  have registered := auxiliary_channel_registered image source HostCallReceivers.available resources channels
+    (names := availableNames) (channelNames := channelNames) (tableChannels := availableTableChannels) HostHintReadCoverage.handler (by simp [receiver]) stateChannel.toRaw
+    (by simp [HostHintReadCoverage.handler, HostHintReadChip.component, HostHintReadChip.guardedCircuit, Guarded.circuit, HostHintReadChip.circuit, circuit_norm])
+  have ledger := interactions_split witness stateChannel.toRaw registered
+  have extra : (extraTables (projected witness)).flatMap (·.interactionsWith stateChannel.toRaw) = [] := by
+    apply List.flatMap_eq_nil_iff.mpr
+    intro table member
+    apply table.interactionsWith_nil_of_channel_not_mem
+    apply silent table.component
+    rw [← extraTables_components (projected witness)]
+    exact List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
+  rwa [queue_interactions,extra,List.append_nil,ClosedVerifier.interactionsWith,ClosedVerifier.operations,
+    HostBoundary.closed_main,SP1Clean.HostBoundary.queue_values] at ledger
+
 /-- The complete queue ledger includes the verifier's endpoints and each physical handler row. -/
 theorem queue_balanced
     (witness : EnsembleWitness (ensemble image source final bankFinal HostCallReceivers.available resources channels availableNames channelNames availableTableChannels boundaryChannels))
@@ -411,22 +474,10 @@ theorem queue_balanced
       (queueTables (projected witness)).flatMap (·.interactionsWith stateChannel.toRaw)) := by
   have registered := auxiliary_channel_registered image source HostCallReceivers.available resources channels
     (names := availableNames) (channelNames := channelNames) (tableChannels := availableTableChannels) HostHintReadCoverage.handler (by simp [receiver]) stateChannel.toRaw
-    (by simp [HostHintReadCoverage.handler, HostHintReadChip.circuit, circuit_norm])
-  have ledger := BalancedInteractions.of_perm
-    (balanced stateChannel.toRaw (List.mem_append_left _ registered)
-      (visible_of_name _ (of_decide_eq_true rfl)))
-    (interactions_split witness stateChannel.toRaw registered)
-  have extra : (extraTables (projected witness)).flatMap (·.interactionsWith stateChannel.toRaw) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro table member
-    apply table.interactionsWith_nil_of_channel_not_mem
-    apply silent table.component
-    rw [← extraTables_components (projected witness)]
-    exact List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
-  rw [queue_interactions, extra, List.append_nil,
-    ClosedVerifier.interactionsWith, ClosedVerifier.operations, HostBoundary.closed_main,
-    SP1Clean.HostBoundary.queue_values] at ledger
-  exact BalancedInteractions.of_perm ledger (List.perm_append_comm ..)
+    (by simp [HostHintReadCoverage.handler,HostHintReadChip.component,HostHintReadChip.guardedCircuit,Guarded.circuit, HostHintReadChip.circuit, circuit_norm])
+  exact BalancedInteractions.of_perm
+    (balanced stateChannel.toRaw (List.mem_append_left _ registered) (visible_of_name _ (of_decide_eq_true rfl)))
+    ((queue_ledger witness silent).trans (List.perm_append_comm ..))
 
 /-- Every actual queue-handler row lies on the uniquely anchored path. Record authentication
 is retained for dynamic providers; this version covers resources without additional queue edges. -/
@@ -437,7 +488,7 @@ theorem queue_ordered
     (silent : ∀ component ∈ resources, stateChannel.toRaw ∉ component.circuit.channels)
     (constraints : witness.Constraints) (balanced : Balanced witness) :
     ∃ path : List (HostQueueOrder.Row (p := p)),
-      path.Perm (TransitionView.readIndexedRows HostQueueOrder.indices (queueTables (projected witness))) ∧
+      path.Perm (HostQueueOrder.activeRows (queueTables (projected witness))) ∧
       Walk.IsWalk HostQueueOrder.edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path := by
   have ordered := HostQueueOrder.ordered _ (queueTables_aligned (projected witness))
     (queue_specs (projected witness) interface store authenticated (projected_constraints witness constraints)
@@ -498,7 +549,7 @@ theorem source_queue_ordered
     (witness : SourceWitness image source final bankFinal extra channels sourceNames)
     (constraints : witness.Constraints) (balanced : Balanced witness) :
     ∃ path : List (HostQueueOrder.Row (p := p)),
-      path.Perm (TransitionView.readIndexedRows HostQueueOrder.indices (queueTables (projected witness))) ∧
+      path.Perm (HostQueueOrder.activeRows (queueTables (projected witness))) ∧
       Walk.IsWalk HostQueueOrder.edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path := by
   apply queue_ordered witness (GroundingResources.sourceInterface source.host.io.hints extra) (HintQueue.ofList source.host.io.hints).1
     _ _ constraints balanced

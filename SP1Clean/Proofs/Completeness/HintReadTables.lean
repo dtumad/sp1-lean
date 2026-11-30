@@ -87,6 +87,11 @@ private theorem history_complete {image : ProgramImage} {source target : Executi
     rw [success] at occurs
     exact correct entry occurs
 
+/-- Every HINT_READ word from the canonical mixed compiler is an active original row. -/
+theorem history_active {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (execution : AdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events) :
+    ∀ entry ∈ history image source events, entry.2.2 = 1 := fun e member => ((history_complete execution).2 e member).1
+
 /-- Inputs in a single physical variant, before applying demand padding. -/
 def selected (last : Bool) (entries : List Entry) : List (RowInput F) :=
   (entries.filter fun entry => entry.1 == last).map Prod.snd
@@ -131,7 +136,8 @@ theorem wordTable_length (last : Bool) (entries : List Entry) (data : ProverData
   change (_root_.List.map _ (physicalInputs last entries)).length = _
   exact (List.length_map ..).trans (physicalInputs_length last entries)
 
-private theorem table_ledger (last : Bool) (entries : List Entry) (data : ProverData F) (height)
+/-- The complete physical ledger of a generated transfer table for any decoded row-site equation. -/
+theorem wordTable_ledger (last : Bool) (entries : List Entry) (data : ProverData F) (height)
     (channel : RawChannel F) (values : RowInput F → List (Interaction F))
     (point : ∀ env, (HintReadCoverage.component last).operations.interactionValuesWith channel env =
       values (valueFromOffset RowInput 0 env)) :
@@ -154,13 +160,14 @@ theorem wordTable_cursors (last : Bool) (entries : List Entry) (data : ProverDat
     (wordTable last entries data height).interactionsWith stateChannel.toRaw =
       (physicalInputs last entries).flatMap fun row =>
         [stateChannel.pulledIfValue row.2 row.1.previous, stateChannel.pushedIfValue row.2 row.1.next] := by
-  apply table_ledger
+  apply wordTable_ledger
   intro env
   have eq := (HintReadCoverage.view (p := SP1Prime) last).interactions env
   rw [HintReadCoverage.view_activity, Guarded.eval_activity, eval_varFromOffset_valueFromOffset] at eq
   exact eq
 
-private theorem row_activity (last : Bool) (env : Environment F) :
+/-- Decoding the guarded word input recovers its actual physical activity cell. -/
+theorem row_activity (last : Bool) (env : Environment F) :
     HintReadCoverage.rowActivity (last, env) = (valueFromOffset RowInput 0 env).2 := by
   rw [← eval_varFromOffset_valueFromOffset RowInput 0 env]
   simpa only [HintReadCoverage.rowActivity, varFromOffset_pair, Nat.zero_add] using
@@ -173,7 +180,7 @@ theorem wordTable_memory (last : Bool) (entries : List Entry) (data : ProverData
       (physicalInputs last entries).flatMap fun row =>
         [Channels.memoryChannel.pulledIfValue row.2 row.1.ram.prior,
           Channels.memoryChannel.pushedIfValue row.2 row.1.ram.pushed] := by
-  apply table_ledger
+  apply wordTable_ledger
   intro env
   have eq := HintReadWriteLedger.row_memory_values (p := SP1Prime) (last, env)
   rw [row_activity] at eq
@@ -186,7 +193,7 @@ theorem wordTable_permissions (last : Bool) (entries : List Entry) (data : Prove
       (physicalInputs last entries).flatMap fun row =>
         List.ofFn (fun index : Fin 8 => WritePermissionProvider.channel.pulledIfValue row.2
           (Address.offset row.1.address (index.val : F))) := by
-  apply table_ledger
+  apply wordTable_ledger
   intro env
   have eq := HintReadWriteLedger.row_permission_values (p := SP1Prime) (last, env)
   rw [row_activity] at eq
@@ -204,7 +211,7 @@ theorem wordTable_hostRam (last : Bool) (entries : List Entry) (data : ProverDat
       (physicalInputs last entries).flatMap fun row =>
         [HostRamAccessChip.channel.pushedIfValue row.2 row.1.ram.message,
           HostRamAccessChip.channel.pulledIfValue row.2 row.1.ram.message] := by
-  apply table_ledger
+  apply wordTable_ledger
   intro env
   simp only [Operations.interactionValuesWith, Component.interactionsWith_eq]
   change (((circuit last).main (varFromOffset RowInput 0)).operations (size RowInput)).interactionValuesWith
@@ -226,6 +233,19 @@ theorem wordTable_hostRam_closed (last : Bool) (entries : List Entry) (data : Pr
     by_cases selected : (toElements row.1.ram.message).toArray = msg <;>
       simp [balanceOf, Channel.pulledIfValue, Channel.pushedIfValue, Interaction.signedMult, selected]
 
+/-- Each genuine HINT_READ word variant has at most the original paid write-byte count. -/
+theorem selected_count_bound {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (execution : AdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
+    (last : Bool) : (selected last (history image source events)).length ≤ SP1Prime - 1 := by
+  let lengths := events.filterMap HintReadDemand.length?
+  have charge := HintReadDemand.writeBytes execution.1.2
+  have paid := execution.2.2.1 .writeBytes
+  change _ ≤ SP1Prime - 1 at paid
+  have small : (selected last (history image source events)).length ≤ SP1Prime - 1 := by
+    rw [show (selected last (history image source events)).length = _ from selected_length execution last]
+    split <;> omega
+  exact small
+
 /-- Both variants have kernel-checked constraints and guarantees for the actual full tape and
 their exact independently rounded heights, with no supplied row evidence or height bound. -/
 theorem tables_of_admissibleExecution {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
@@ -235,13 +255,7 @@ theorem tables_of_admissibleExecution {image : ProgramImage} {source target : Ex
     ∃ height, (wordTable last entries data height).Constraints ∧ (wordTable last entries data height).Guarantees := by
   let entries := history image source events
   have honest := (history_complete execution).2
-  let lengths := events.filterMap HintReadDemand.length?
-  have charge := HintReadDemand.writeBytes execution.1.2
-  have paid := execution.2.2.1 .writeBytes
-  change _ ≤ SP1Prime - 1 at paid
-  have small : (selected last entries).length ≤ SP1Prime - 1 := by
-    rw [show (selected last entries).length = _ from selected_length execution last]
-    split <;> omega
+  have small := selected_count_bound execution last
   have height := (WitnessGeneration.demandHeight_bounds (selected last entries).length).2.trans (Nat.mul_le_mul_left 2 small)
   refine ⟨height.trans (by decide), ?_⟩
   let rows := physicalInputs last entries

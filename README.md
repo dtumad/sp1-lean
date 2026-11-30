@@ -12,23 +12,40 @@ contains the execution model, authenticated memory/host boundaries, and whole-ma
 infrastructure needed to assemble those chips.
 
 **Soundness.** Raw acceptance of the 100-table assembly yields a trace between the supplied
-complete Sail, host and clock states for all 25 ordinary instruction families and seven host calls.
-On the native preset, every clause of the released execution statement follows for a shard
-whose public clock advances by fewer than 16 ticks. For an arbitrary-length accepted shard,
-the remaining comparison is the peak boundary payload on that same trace.
-[Installed theorem](SP1Clean/Export/InstalledAssembly.lean) · [Short shards](SP1Clean/Export/ShortShard.lean) · [General release criterion](SP1Clean/Export/InstalledExecutionResources.lean)
+Sail, host and clock endpoints for all 25 ordinary instruction families and seven host calls.
+At the fixed-provider preset, an accepted shard of any duration yields a release execution
+within the wider native limits. With native limits on both sides, the recovered tape satisfies
+the release execution statement exactly when its peak boundary payload fits the public limit.
+[Installed theorem](SP1Clean/Export/InstalledAssembly.lean) · [Short shards](SP1Clean/Export/ShortShard.lean) · [Arbitrary-duration bounds](SP1Clean/Export/InstalledBoundaryGrowth.lean) · [Peak payload criterion](SP1Clean/Export/InstalledExecutionResources.lean)
 
-**Constructive completeness.** A bounded execution of the eight-call Sail model supplies the
-four observation tables and a persistent hint inventory, including every node and padded word
-after a pop. The local chip proofs construct witnesses for each supported ordinary instruction.
-Whole-assembly completeness still requires the joint instruction, Memory, host and provider
-witness, its channel balance and its physical capacity. Installing WRITE completes the eight-call handler inventory. [Observation tables](SP1Clean/Proofs/Completeness/ObservationData.lean) · [Hint inventory](SP1Clean/Proofs/Completeness/HintInventory.lean) · [Capstone obligations](https://github.com/dtumad/sp1-lean/issues/12)
+**Constructive completeness.** Given a release-encodable local execution, its commitment
+statement and limits within the fixed-provider preset, `NativeShard.compiled_rows` constructs
+one witness for all 118 tables. These comprise the 98 supervisor tables, 19 native WRITE
+observation and allocation tables, and the commitment declaration source. All row constraints
+hold at the canonical public header. On that witness the signed Byte ledger balances, and the
+commitment declaration ledger has its exact physical count, fits the field and matches every
+active occurrence. The execution can use all eight modeled host calls.
+[Public constructor and ledger theorems](SP1Clean/Export/NativeShardCompilation.lean)
 
-The fixed RAM providers use one row per maximal constant-byte run before padding. An empty
-shard with $2^{29}$ identical live bytes needs four rows for each endpoint RAM provider.
-The native preset also admits an empty shard whose alternating bytes force at least $2^{31}$
-rows. That execution has no installed witness at any public header or heights.
-[Canonical runs](SP1Clean/Semantics/Memory/MemoryIntervals.lean) · [Checked capacity examples](SP1CleanTest/Alignment/Core/FixedRamCapacity.lean)
+**Native WRITE observations.** An accepted witness for the 117-table observer determines the
+chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot
+and physical Memory history. The authenticated bytes determine what the shard appends to stdout,
+stderr and public output.
+Direct hints and supplied hook replies bind to a unique persistent store, including nodes
+later popped. The stock SP1 public-output check compares the committed public-values digest.
+[WRITE transcript](SP1Clean/Export/WriteRealizedTranscript.lean) · [Unique hint store](SP1Clean/Export/WriteAllocationStoreUnique.lean) · [Stock public-output check](SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
+
+**Remaining completeness obligation.** A full assembly statement needs every shared channel to
+balance and its physical occurrence count to fit the field on one witness. For the 118-table
+constructor, more than $2^{24}$ distinct boundary RAM words makes the Byte channel exceed
+that limit. At those generated table heights, every public header fails the raw statement.
+[Sparse RAM bound](SP1Clean/Export/WriteSparseByteCapacity.lean) · [Theorem at generated heights](SP1Clean/Export/NativeShardCompilation.lean) · [Capstone obligations](https://github.com/dtumad/sp1-lean/issues/12)
+
+The 100-table assembly's fixed RAM providers use one row per maximal constant-byte run before
+padding. An empty shard with $2^{29}$ identical live bytes needs four rows per endpoint RAM
+provider. The wider native preset also admits an empty shard whose alternating bytes force at
+least $2^{31}$ rows. For that execution the 100-table assembly has no witness at any header or
+heights. [Canonical runs](SP1Clean/Semantics/Memory/MemoryIntervals.lean) · [Checked capacity examples](SP1CleanTest/Alignment/Core/FixedRamCapacity.lean)
 
 ## Use and explore
 

@@ -44,6 +44,11 @@ private theorem commit_exit_silent (deferred : Bool) (slot : Fin 8) :
     CommitmentDeclaration.channel, HostCommitChip.stateChannel, byteChannel, publicValuesChannel,
     circuit_norm]
 
+private theorem noop_exit_silent :
+    HostExitBoundary.channel.toRaw ∉ (HostCallReceivers.profileNoop (p := p) true).component.circuit.channels := by
+  change HostExitBoundary.channel.toRaw ∉ [HostCallChip.channel.toRaw, HostCallChip.channel.toRaw]
+  simp [HostExitBoundary.channel, HostCallChip.channel, Channel.toRaw]
+
 private theorem control_values (receiver : HostLocalHandoff.Receiver (p := p))
     (member : receiver ∈ (HostCallReceivers.available (p := p)).take 18)
     (env : Environment (ZMod p)) (constraints : receiver.component.operations.ConstraintsHold env)
@@ -70,13 +75,8 @@ private theorem control_values (receiver : HostLocalHandoff.Receiver (p := p))
     simp only [HostCallReceivers.halt, Operations.interactionValuesWith, Component.interactionsWith_eq]
     exact (HostHaltChip.terminal_values _ _ env).trans (by
       rw [arg, eval_varFromOffset_valueFromOffset])
-  · obtain ⟨kind, _, valid⟩ := HostCallReceivers.profileNoop_spec true env constraints
-    have silent : HostExitBoundary.channel.toRaw ∉ (HostCallReceivers.profileNoop (p := p) true).component.circuit.channels := by
-      intro used
-      have present := List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)
-      change false = true at present
-      contradiction
-    rw [values_silent _ env silent]
+  · obtain ⟨kind, _, valid⟩ := HostCallReceivers.profileNoop_spec true env constraints active
+    rw [values_silent _ env noop_exit_silent]
     rw [HostCallReceivers.profileNoop_message true]
     have three : (3 : ZMod p).val = 3 :=
       ZMod.val_natCast_of_lt (show (3 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
@@ -112,7 +112,7 @@ private theorem inactive_control_silent (receiver : HostLocalHandoff.Receiver (p
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, List.mem_ofFn] at member
   rcases member with ((rfl | rfl) | ⟨slot, rfl⟩) | ⟨slot, rfl⟩
   · exact False.elim (inactive rfl)
-  · exact False.elim (inactive rfl)
+  · exact values_silent _ env noop_exit_silent
   · exact values_silent _ env (commit_exit_silent false slot)
   · exact values_silent _ env (commit_exit_silent true slot)
 
@@ -194,9 +194,10 @@ private theorem receipt_none_of_queue (message : HostCallChip.Message (ZMod p))
   exact ite_eq_right nonzero
 
 private theorem queue_receipt (row : HostQueueOrder.Row (p := p))
-    (valid : (HostQueueOrder.view row.1).component.Spec row.2) :
+    (valid : (HostQueueOrder.view row.1).component.Spec row.2)
+    (active : row.2 (HostQueueOrder.view row.1).activity = 1) :
     receipt? (HostQueueCPUOrder.call row) = none :=
-  receipt_none_of_queue _ _ (queue_projection row valid).2
+  receipt_none_of_queue _ _ (queue_projection row valid active).2
 
 private theorem filterMap_right {α β : Type*} (select : α → Option β)
     (all front back : List α) (permutation : all.Perm (front ++ back))
@@ -217,6 +218,7 @@ private theorem calls_receipts
   obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp member
   exact queue_receipt row
     (HostQueueOrder.rows_spec _ (queueTables_aligned witness) specs row rowMem)
+    (TransitionView.mem_readIndexedActiveRows.mp rowMem).2
 
 variable {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState}
 

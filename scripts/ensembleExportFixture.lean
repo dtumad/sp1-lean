@@ -10,7 +10,9 @@ import SP1CleanTest.Core.SnapshotRegisterExport
 import SP1CleanTest.Core.StaticProviderExport
 import SP1CleanTest.Core.RamExport
 import SP1CleanTest.Core.ProgramExport
+import SP1CleanTest.Core.WriteAllocationExport
 import SP1CleanTest.Core.HintSourceExport
+import SP1CleanTest.Core.HintSnapshotGeneration
 import SP1CleanTest.Core.WritePermissionExport
 import SP1CleanTest.Alignment.Support.InstalledAssemblyExport
 import SP1CleanTest.Alignment.Support.StoppedAssemblyFixture
@@ -26,6 +28,7 @@ The comparison script regenerates twice, checks the completion marker and compil
 -/
 
 open Lean SP1CleanTest.Core.EnsembleExport SP1CleanTest.Alignment.InstalledAssemblyReference
+open SP1CleanTest.Core.ComponentExport (physicalReference)
 
 private def expressionDegree : Expression (ZMod SP1Clean.SP1Prime) → ℕ
   | .var _ => 1
@@ -402,6 +405,7 @@ private def exportEnsembleFixture : IO Unit := do
       SP1CleanTest.Core.SyscallCodeExport.rustExports ++
       SP1CleanTest.Core.ProgramExport.rustExports ++
       SP1CleanTest.Core.WritePermissionExport.rustExports ++
+      [("hint_target_suffix.rs", SP1CleanTest.Core.HintSnapshotGeneration.rustExport)] ++
       SP1CleanTest.Core.HintSourceExport.rustExports ++
       SP1CleanTest.Core.SnapshotRegisterExport.rustExports ++
       SP1CleanTest.Core.SnapshotRegisterExport.Target.rustExports ++
@@ -411,6 +415,9 @@ private def exportEnsembleFixture : IO Unit := do
       | .ok value => pure value
       | .error message => throw (IO.userError message)
     IO.FS.writeFile (out / name) source
+  let (allocation, rows) ← IO.ofExcept SP1CleanTest.Core.WriteAllocationExport.fixture
+  IO.FS.writeFile (out / "write_allocation.rs") allocation
+  IO.FS.writeFile (out / "write_allocation.reference.json") (rows.compress ++ "\n")
   IO.FS.writeFile (out / "host_control.reference.json")
     (SP1CleanTest.Core.HostControlExport.reference.compress ++ "\n")
   let hints ← match SP1CleanTest.Core.HostControlExport.hintReference with

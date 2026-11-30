@@ -314,6 +314,16 @@ theorem rowPrefix_buildRow (c : Component F) (input : c.Input F) (data : ProverD
   rw [valueFromOffset_fromArray] at same
   simpa only [ProvableType.toElements_fromElements] using congrArg toElements same
 
+/-- For a preallocated table the official row builder preserves every fixed input cell. -/
+theorem fixedRowsMatch_buildRows (c : Component F) (inputs : List (c.Input F)) (data : ProverData F)
+    (hint : ProverHint F) {mode : WitnessGeneration.PreallocatedMode F c.Input}
+    (generation : c.generation = .preallocated mode) :
+    c.FixedRowsMatch (inputs.map (c.buildRow · data hint)) ↔
+      inputs.length = mode.height.toNat ∧
+        ∀ (i : ℕ) (bound : i < inputs.length), mode.FixedAt (UInt64.ofNat i) inputs[i] := by
+  simp only [FixedRowsMatch, generation, List.length_map, List.getElem_map, rowPrefix_buildRow,
+    ProvableType.fromElements_toElements]
+
 end Component
 
 /-! ## Assembling a whole table -/
@@ -363,6 +373,15 @@ variable (c : Component F) (inputs : List (c.Input F)) (data : ProverData F) (hi
     (build c inputs data hint bounded fixed consistent).table = inputs.map (c.buildRow · data hint) := rfl
 
 @[simp] lemma build_length : (build c inputs data hint bounded fixed consistent).length = inputs.length := List.length_map ..
+
+/-- Reading the input prefix of every generated array recovers the exact original inputs
+at arbitrary evaluation data, including inputs generated for padding. -/
+theorem build_inputs (evaluation : ProverData F) :
+    (build c inputs data hint bounded fixed consistent).table.map (fun cells => c.rowInput (Environment.fromArray cells evaluation)) = inputs := by
+  rw [build_table, List.map_map]
+  calc
+    _ = inputs.map id := List.map_congr_left fun input _ => c.rowInput_buildRow input data evaluation hint
+    _ = inputs := List.map_id ..
 
 /-- Generation records the environment used by the row witnesses. -/
 @[simp] theorem build_data : (build c inputs data hint bounded fixed consistent).data = data := rfl

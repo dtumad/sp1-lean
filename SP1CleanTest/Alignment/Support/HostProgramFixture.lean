@@ -99,14 +99,14 @@ def ecall (construction : Construction) (policy : HostPolicy) (program : Target.
   if event.rawCode = 0 then
     return { next with consumers := next.consumers ++ [⟨64, (toElements (HostHaltChip.populate message)).toList⟩] }
   if event.rawCode = SyscallKind.enterUnconstrained.code ∨ event.rawCode = SyscallKind.verifyProof.code then
-    return { next with consumers := next.consumers ++ [⟨65, (toElements message).toList⟩] }
+    return { next with consumers := next.consumers ++ [⟨65, (toElements (M := HostNoopChip.RowInput) (message, 1)).toList⟩] }
   if event.rawCode = 240 ∨ event.rawCode = 241 then
     let some executed := before.host.run policy before.sail.readContext | throw "host dispatch disagreed"
     if event.rawCode = 240 then
       let handler := HostHintLengthChip.populate next.store next.queueHead next.queueClock before.clock executed
       return { next with
         queueClock := before.clock
-        consumers := next.consumers ++ [⟨if next.queueHead = 0 then 83 else 82, (toElements handler).toList⟩] }
+        consumers := next.consumers ++ [⟨if next.queueHead = 0 then 83 else 82, (toElements (M := HostHintLengthChip.RowInput) (handler,1)).toList⟩] }
     let handler := HostHintReadChip.populate next.store next.queueHead next.queueClock before.clock executed
     let some node := HintQueue.node? next.store next.queueHead | throw "missing hint node"
     for index in List.range (HintQueue.wordCount node.bytes) do
@@ -125,7 +125,7 @@ def ecall (construction : Construction) (policy : HostPolicy) (program : Target.
         consumers := next.consumers ++ [⟨if last then 85 else 84, (toElements transfer).toList⟩] }
     return { next with
       queueClock := before.clock, queueHead := node.tail
-      consumers := next.consumers ++ [⟨63, (toElements handler).toList⟩] }
+      consumers := next.consumers ++ [⟨63, (toElements (M := HostHintReadChip.RowInput) (handler,1)).toList⟩] }
   let deferred := decide (event.rawCode = 26)
   unless event.rawCode = 16 || deferred do throw "fixture expected COMMIT or HALT"
   if bound : event.arg1.toNat < 8 then

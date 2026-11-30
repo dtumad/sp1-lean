@@ -48,7 +48,7 @@ attribute [local circuit_norm] ProtectedStore.byte ProtectedStore.half Protected
   HostCommitBoundary.terminal HostCommitBoundary.terminalMain
   WritePermissionProvider.component WritePermissionProvider.membershipComponent
   ProgramImage.writePermissionTable StaticTable.component HostCallLedger.producer
-  HostCallReceivers.halt HostCallReceivers.noop HostCallReceivers.commit
+  HostCallReceivers.halt HostCallReceivers.profileNoop HostCallReceivers.commit
   HostCallReceivers.hintLength HostHintReadHandoff.receiver HostHintReadCoverage.handler
   HintReadCoverage.view HintReadCoverage.component HaltPaddingChip.component
 
@@ -83,15 +83,8 @@ theorem hostTables_lookupFree (image : ProgramImage) (source : ExecutionSnapshot
 private theorem noop_lookupFree (includeVerify : Bool) :
     (HostCallReceivers.profileNoop (p := p) includeVerify).component.operations.lookups = [] := by
   rw [Component.lookups_eq]
-  cases includeVerify with
-  | false =>
-    change ((HostNoopChip.main .enter (varFromOffset HostNoopChip.Inputs (F := ZMod p) 0)).operations
-      (size HostNoopChip.Inputs)).lookups = []
-    simp [circuit_norm]
-  | true =>
-    change ((HostNoopChip.choiceMain (varFromOffset HostNoopChip.Inputs (F := ZMod p) 0)).operations
-      (size HostNoopChip.Inputs)).lookups = []
-    simp [HostNoopChip.choiceMain, circuit_norm]
+  exact Guarded.main_lookups (HostNoopChip.activeCircuit (p := p) includeVerify) inferInstance
+    (varFromOffset HostNoopChip.RowInput 0) (size HostNoopChip.RowInput)
 
 /-- Every implemented control, commitment and HINT_LEN receiver is lookup-free. -/
 theorem available_lookupFree (includeVerify : Bool := true) :
@@ -101,7 +94,14 @@ theorem available_lookupFree (includeVerify : Bool := true) :
   simp only [HostCallReceivers.availableFor, List.mem_append, List.mem_cons, List.mem_ofFn,
     List.not_mem_nil, or_false] at member
   rcases member with (((rfl | rfl) | ⟨slot, rfl⟩) | ⟨slot, rfl⟩) | rfl | rfl
-  all_goals first | exact noop_lookupFree includeVerify | row_lookups
+  · row_lookups
+  · exact noop_lookupFree includeVerify
+  · row_lookups
+  · row_lookups
+  · rw [Component.lookups_eq]
+    exact Guarded.main_lookups (HostHintLengthChip.circuit false) inferInstance _ _
+  · rw [Component.lookups_eq]
+    exact Guarded.main_lookups (HostHintLengthChip.circuit true) inferInstance _ _
 
 /-- The ordinary observation consumer and its three terminals are lookup-free. -/
 theorem observation_lookupFree : LookupFree (Soundness.OrdinaryObservation.tables (p := p)) := by
@@ -122,7 +122,9 @@ theorem registered_lookupFree (hints : List Bytes) :
     LookupFree ((HostHintReadHandoff.receiver (p := p) :: HostCallReceivers.available).map
       (·.component) ++
         (HostHintReadHandoff.wordResources ++ HostHintReadLocal.sourceResources hints)) := by
-  refine LookupFree.append (LookupFree.cons (by row_lookups) available_lookupFree) ?_
+  refine LookupFree.append (LookupFree.cons ?_ available_lookupFree) ?_
+  · rw [Component.lookups_eq]
+    exact Guarded.main_lookups HostHintReadChip.circuit inferInstance _ _
   simp only [HostHintReadLocal.sourceResources, ← List.append_assoc]
   refine LookupFree.append ?_ observation_lookupFree
   simp only [HostHintReadHandoff.wordResources, HostHintReadLocal.bankResources, List.cons_append,

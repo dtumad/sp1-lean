@@ -46,7 +46,8 @@ structure CircuitStateTimeStep {Input Output : TypeMap}
     rowView.is_real = 1 →
     Semantics.StateMsg.timeNat (statePushOfView rowView) =
       Semantics.StateMsg.timeNat (statePullOfView rowView) + 8 ∧
-      Semantics.activeClockPhase (Semantics.StateMsg.timeNat (statePullOfView rowView))
+      Semantics.activeClockPhase (Semantics.StateMsg.timeNat (statePullOfView rowView)) ∧
+      (statePullOfView rowView).clk_low.val < 2 ^ 24
 
 /-- A channel guarantee for an operation list restricts to its leading subcircuit. -/
 theorem channelGuarantees_head_subcircuit {F : Type} [FiniteField F]
@@ -161,7 +162,6 @@ theorem Readers.CPUState.bounds_of_byteGuarantees
     · simp only [Readers.CPUState.circuit, Readers.CPUState.main, circuit_norm,
         second, List.mem_cons]
     · rfl
-  have h13p : (13 : ℕ) < p := lt_trans (Nat.lt_two_pow_self) Readers.CPUState.hn13
   have firstMult : (fun x => Expression.eval env x) first.toRaw.mult = 1 := by
     simpa only [first, circuit_norm] using real
   have secondMult : (fun x => Expression.eval env x) second.toRaw.mult = 1 := by
@@ -189,7 +189,7 @@ theorem Readers.CPUState.bounds_of_byteGuarantees
   rw [firstMsgEq] at firstSpec
   rw [secondMsgEq] at secondSpec
   constructor
-  · have range := (byteRowSpec_range _ h13p).mp firstSpec
+  · have range := (byteRowSpec_range (n := 13) _ (by decide)).mp firstSpec
     exact range
   · have range := ((byteRowSpec_u8range_pair _ _).mp secondSpec).1
     exact range
@@ -267,7 +267,7 @@ theorem Readers.RegisterAccessTimestamp.bounds_of_byteGuarantees
   rw [firstMsgEq] at firstSpec
   rw [secondMsgEq] at secondSpec
   constructor
-  · exact (byteRowSpec_range _ sixteen_lt).mp firstSpec
+  · exact (byteRowSpec_u16 _).mp firstSpec
   · exact ((byteRowSpec_u8range_pair _ _).mp secondSpec).1
 
 /-- The generic RAM `MemoryAccess` reader's two Byte pulls range-check its explicit 16/8-bit
@@ -327,7 +327,7 @@ theorem Readers.MemoryAccess.diffBounds_of_byteGuarantees
       Expression.eval]
   rw [firstMsgEq] at firstSpec
   rw [secondMsgEq] at secondSpec
-  exact ⟨(byteRowSpec_range _ sixteen_lt).mp firstSpec,
+  exact ⟨(byteRowSpec_u16 _).mp firstSpec,
     ((byteRowSpec_u8range_pair _ _).mp secondSpec).1⟩
 
 /-- The retained RAM reader's three equality constraints and two Byte pulls imply exactly its
@@ -757,7 +757,8 @@ theorem stateTimeStep_of_cpuState_byteGuarantees
     (real : rowView.is_real = 1) :
     Semantics.StateMsg.timeNat (statePushOfView rowView) =
       Semantics.StateMsg.timeNat (statePullOfView rowView) + 8 ∧
-      Semantics.activeClockPhase (Semantics.StateMsg.timeNat (statePullOfView rowView)) := by
+      Semantics.activeClockPhase (Semantics.StateMsg.timeNat (statePullOfView rowView)) ∧
+      (statePullOfView rowView).clk_low.val < 2 ^ 24 := by
   have cpuReal : Expression.eval env cpuInput.is_real = 1 := binding.real_eq.trans real
   obtain ⟨clk0Bound, clk1Bound⟩ :=
     Readers.CPUState.bounds_of_byteGuarantees cpuInput cpuOffset env guarantees cpuReal
@@ -766,10 +767,12 @@ theorem stateTimeStep_of_cpuState_byteGuarantees
     Semantics.clkNat rowView.state.clk_high
       (rowView.state.clk_0_16 + rowView.state.clk_16_24 * 65536) + 8 ∧
     Semantics.activeClockPhase (Semantics.clkNat rowView.state.clk_high
-      (rowView.state.clk_0_16 + rowView.state.clk_16_24 * 65536))
+      (rowView.state.clk_0_16 + rowView.state.clk_16_24 * 65536)) ∧
+    (rowView.state.clk_0_16 + rowView.state.clk_16_24 * 65536).val < 2 ^ 24
   rw [← binding.clkHigh_eq, ← binding.clk0_eq, ← binding.clk1_eq]
   exact ⟨TimeExtraction.clkNat_add_eight_of_cpuState_bounds _ _ _ clk0Bound clk1Bound,
-    TimeExtraction.clkNat_phase_of_cpuState_bounds _ _ _ clk0Bound clk1Bound⟩
+    TimeExtraction.clkNat_phase_of_cpuState_bounds _ _ _ clk0Bound clk1Bound,
+    by have bound := (TimeExtraction.clkVal_small_add_of_cpuState_bounds _ _ 0 (by decide) clk0Bound clk1Bound).1; omega⟩
 
 /-- A retained `CPUState` reader plus the finished Byte guarantees proves exact eight-tick progress
 for the completed chip circuit.  This is the reusable bridge from local chip composition to the
@@ -793,7 +796,8 @@ theorem circuitStateTimeStep_of_cpuStateContract {Input Output : TypeMap}
   change component.operations.ChannelGuarantees byteChannel.toRaw env → rowView.is_real = 1 →
     Semantics.StateMsg.timeNat (statePushOfView rowView) =
       Semantics.StateMsg.timeNat (statePullOfView rowView) + 8 ∧
-      Semantics.activeClockPhase (Semantics.StateMsg.timeNat (statePullOfView rowView))
+      Semantics.activeClockPhase (Semantics.StateMsg.timeNat (statePullOfView rowView)) ∧
+      (statePullOfView rowView).clk_low.val < 2 ^ 24
   intro guarantees real
   have rowGuarantees : component.rowOperations.ChannelGuarantees byteChannel.toRaw env :=
     (Component.channelGuarantees_iff env byteChannel.toRaw).mp guarantees

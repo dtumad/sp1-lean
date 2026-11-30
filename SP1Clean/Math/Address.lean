@@ -24,6 +24,12 @@ def ofNat (address : ℕ) : fields 3 (ZMod p) :=
   #v[(address % 2 ^ 16 : ℕ), ((address / 2 ^ 16) % 2 ^ 16 : ℕ),
     ((address / 2 ^ 32) % 2 ^ 16 : ℕ)]
 
+/-- Zero has three zero limbs. -/
+theorem ofNat_zero : ofNat (p := p) 0 = 0 := by
+  ext i inside
+  have cases : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+  rcases cases with rfl | rfl | rfl <;> simp [ofNat]
+
 /-- Small offsets within the low limb, used for naturally aligned byte footprints. -/
 def offset {F : Type} [Add F] (address : fields 3 F) (index : F) : fields 3 F :=
   #v[address[0] + index, address[1], address[2]]
@@ -33,6 +39,15 @@ theorem offset_zero {F : Type} [AddZeroClass F] (address : fields 3 F) :
   ext index hi
   have cases : index = 0 ∨ index = 1 ∨ index = 2 := by omega
   rcases cases with rfl | rfl | rfl <;> simp [offset]
+
+/-- An arithmetic offset within the low address limb is exactly the canonical packed sum. -/
+theorem offset_ofNat (address index : ℕ) (within : address % 2 ^ 16 + index < 2 ^ 16) :
+    offset (ofNat (p := p) address) (index : ZMod p) = ofNat (address + index) := by
+  have low : (address + index) % 2 ^ 16 = address % 2 ^ 16 + index := by omega
+  have mid : (address + index) / 2 ^ 16 = address / 2 ^ 16 := by omega
+  have top : (address + index) / 2 ^ 32 = address / 2 ^ 32 := by omega
+  norm_num only at low mid top
+  simp [ofNat, offset, low, mid, top]
 
 variable [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

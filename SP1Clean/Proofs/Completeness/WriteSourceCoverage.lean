@@ -1,3 +1,4 @@
+import SP1Clean.Native.Operations.WriteProbeAccess
 import SP1Clean.Proofs.Completeness.WriteCountedRouting
 import SP1Clean.Proofs.Completeness.WriteSparseBoundaries
 
@@ -16,21 +17,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
-private theorem addressBounded (parts : ClockParts (ZMod p)) (bound : parts.Bounded) : Address.Bounded parts.address := by
-  obtain ⟨lo, midLo, midHi, hi⟩ := bound
-  have field := Fact.out (p := 2 ^ 25 < p)
-  have mid : (parts.midLow + parts.midHigh * 256).val = parts.midLow.val + parts.midHigh.val * 256 := by
-    have packed : (((parts.midLow.val + parts.midHigh.val * 256 : ℕ) : ZMod p)) =
-        parts.midLow + parts.midHigh * 256 := by simp
-    rw [← packed, ZMod.val_natCast_of_lt (by omega)]
-  intro i
-  fin_cases i
-  · exact lo
-  · change (parts.midLow + parts.midHigh * 256).val < _
-    rw [mid]
-    omega
-  · exact hi
-
 /-- The native circuit accepts the full desired read directly from its original physical
 split-clock receipt at every covered incoming clock. -/
 theorem covers_record (r : Readback (ZMod p)) (bounded : Bounded r)
@@ -45,11 +31,52 @@ theorem covers_record (r : Readback (ZMod p)) (bounded : Bounded r)
   have high := (ClockParts.split r.currentHigh r.currentLow).time current
   rw [prevHigh, prevLow] at low
   rw [currHigh, currLow] at high
-  refine ⟨⟨keyBound, legal, word, addressBounded _ previous, Address.bounded_ofNat _, addressBounded _ current, ?_, ?_⟩, rfl⟩
+  refine ⟨⟨keyBound, legal, word, ClockParts.address_bounded _ previous, Address.bounded_ofNat _, ClockParts.address_bounded _ current, ?_, ?_⟩, rfl⟩
   · change Address.toNat (ClockParts.split r.previousHigh r.previousLow).address ≤ Address.toNat (Address.ofNat clock)
     simpa only [low, Address.toNat_ofNat _ fits] using within.1
   · change Address.toNat (Address.ofNat clock) ≤ Address.toNat (ClockParts.split r.currentHigh r.currentLow).address
     simpa only [high, Address.toNat_ofNat _ fits] using within.2
+
+/-- Both timestamp pairs on an encoded Memory predecessor fit the 24-bit supply columns. -/
+theorem bounded_compiled_entry (entry : MemRecordEntry) (last : ℕ) (previous : entry.clk < 2 ^ 48)
+    (current : last < 2 ^ 48) :
+    Bounded (AccessSupply.atClock (F := ZMod p) ((last / 2 ^ 24 : ℕ), (last % 2 ^ 24 : ℕ)) entry.toMemoryMsg) := by
+  have characteristic := Fact.out (p := 2 ^ 24 < p)
+  change ((entry.clk / 2 ^ 24 : ℕ) : ZMod p).val < _ ∧ ((entry.clk % 2 ^ 24 : ℕ) : ZMod p).val < _ ∧
+    ((last / 2 ^ 24 : ℕ) : ZMod p).val < _ ∧ ((last % 2 ^ 24 : ℕ) : ZMod p).val < _
+  repeat' rw [ZMod.val_natCast_of_lt (by omega)]
+  omega
+
+/-- A canonical split-clock Memory entry covers its exact field-encoded address and value up to
+the physical receipt's closing clock. This applies to original accesses and to finalizers. -/
+theorem covers_compiled_entry (entry : MemRecordEntry) (last time : ℕ) (legal : ValidKey entry.addr)
+    (lo : entry.clk ≤ time) (hi : time ≤ last) (fits : last < 2 ^ 48) :
+    let receipt := AccessSupply.atClock (F := ZMod p) ((last / 2 ^ 24 : ℕ), (last % 2 ^ 24 : ℕ)) entry.toMemoryMsg
+    Covers receipt ⟨Address.ofNat entry.addr, Address.ofNat time, Target.bitVecToWord (BitVec.ofNat 64 entry.value)⟩ := by
+  intro receipt
+  have characteristic := Fact.out (p := 2 ^ 24 < p)
+  have bounded := bounded_compiled_entry (p := p) entry last (lo.trans_lt (hi.trans_lt fits)) fits
+  have key : receipt.key = Address.ofNat entry.addr := rfl
+  have addressFits : entry.addr < 2 ^ 48 := by
+    rcases legal with reg | ram
+    · omega
+    · exact ram.2.1
+  have decode (n : ℕ) (small : n < 2 ^ 48) :
+      clkNat ((n / 2 ^ 24 : ℕ) : ZMod p) ((n % 2 ^ 24 : ℕ) : ZMod p) = n := by
+    unfold clkNat
+    repeat' rw [ZMod.val_natCast_of_lt (by omega)]
+    omega
+  have value : receipt.value = Target.bitVecToWord (BitVec.ofNat 64 entry.value) :=
+    Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (Target.isU64_bitVecToWord _)
+      ((toBitVec64_wordOfNat _).trans (Target.toBitVec64_bitVecToWord _).symm)
+  have within : clkNat receipt.previousHigh receipt.previousLow ≤ time ∧ time ≤ clkNat receipt.currentHigh receipt.currentLow := by
+    change clkNat ((entry.clk / 2 ^ 24 : ℕ) : ZMod p) ((entry.clk % 2 ^ 24 : ℕ) : ZMod p) ≤ _ ∧
+      _ ≤ clkNat ((last / 2 ^ 24 : ℕ) : ZMod p) ((last % 2 ^ 24 : ℕ) : ZMod p)
+    rw [decode _ (by omega), decode last fits]
+    exact ⟨lo, hi⟩
+  have result := covers_record receipt bounded (key ▸ Address.bounded_ofNat _) (by rwa [key, Address.toNat_ofNat _ addressFits])
+    (wordOfNat_isU64 _) time (hi.trans_lt fits) within
+  rwa [key, value] at result
 
 /-- Each extra key requested from the real snapshot has a concrete original finalizer row
 that supplies the entire time range as a source for the counted table. Both boundary rows

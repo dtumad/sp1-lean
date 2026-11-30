@@ -50,9 +50,8 @@ up to its own push. The last pushed word survives after that time. The existing 
 balance proof supplies these record handoffs even for aliased touch slots. The native observer
 registers its read-only probe alongside the physical producers and uses version intervals for
 private lookups by location and clock. For a queried location untouched by execution, the
-sparse boundary construction supplies the snapshot word. The full acceptance proof must
-authenticate every accepted read against the execution history and relate the packet sequence
-to the stream positions and final queue.
+sparse boundary construction supplies the snapshot word. In an accepted native witness,
+one replay from the incoming snapshot supplies the reads for every chronological WRITE.
 [Typed Memory record intervals](../SP1Clean/Proofs/Completeness/MemoryVersionHistory.lean)
 
 ## Native probe table
@@ -98,8 +97,10 @@ When this total fits the prime field, raw receipt balance and the supplier’s p
 trace each positive version to a specific original source. All original guest Memory multiplicities and padding are preserved. At canonical
 ordinary-block data, mixed execution constructs each protected ordinary table with one to
 three predecessor occurrences on every physical row. ECALL contributes three and each
-HINT_READ word contributes one. The observer installs each publisher at its original physical position. Projecting an accepted native
-witness back to the supervisor still requires recovering its State and Memory histories alongside the eighth host receiver.
+HINT_READ word contributes one. The observer installs each publisher at its original physical position.
+For an accepted native witness, the realized Memory replay covers the original CPU, HINT_READ
+and refresh occurrences and serves the register and RAM queries of every WRITE.
+[Realized Memory replay](../SP1Clean/Export/WriteRealizedReplay.lean)
 [Source inventory](../SP1Clean/Soundness/WriteAccessInventory.lean) · [Mixed ordinary construction](../SP1Clean/Proofs/Completeness/WriteOrdinaryTables.lean) · [Mixed refresh construction](../SP1Clean/Export/WriteRefreshTables.lean)
 
 ## Read-only probe demand
@@ -128,13 +129,37 @@ the host-effect receivers. [Physical components](../SP1Clean/Proofs/Operations/W
 
 ## Native stream and queue endpoints
 
-The native observer decorates 31 of the supervisor’s 98 tables. Its packet, span, word and
-lane tables join memory observations by the full incoming clock and address. A selected
-byte also carries its destination position. For each active fixed transcript record, the
-public source and target snapshots determine the bytes, hook ordinal and metadata. The
-public checker enforces the three output prefixes, the consumed reply prefix, the matching
-request suffix, and representability of every fixed record. Every resource-admissible mixed
-execution satisfies these checks. [Observer assembly](../SP1Clean/Export/WriteObservationAssembly.lean) · [Execution theorem](../SP1Clean/Proofs/Completeness/WriteStreamExecution.lean)
+The native WRITE observer decorates 31 of the supervisor’s 98 tables and adds 19
+observation and allocation tables. The public shard adds the immutable commitment
+declaration source as its 118th table. [Public shard construction](../SP1Clean/Export/NativeShardCompilation.lean)
+
+The classified WRITE header opens a guest interval at the incoming ECALL clock.
+Each grouped word consumes its original eight observed lanes. The receipt checks the selected
+lanes against one or two aligned destination blocks and checks the last block's actual extent.
+This preserves empty and ignored writes, repeated positions, and writes crossing a block
+boundary. The public verifier seeds all four chronological counters and requires the final
+stdout, stderr, public-output and hook positions from the two snapshots. Hook metadata includes
+the supplied reply's descriptor, request length and number of returned hints. For an admissible
+execution, the dispatcher gets its incoming clock from the last WRITE, or from the source clock
+when there has been none. Its four counters come from the actual host prefix. Each WRITE
+generates one active physical row, including empty and ignored writes. Its outgoing cursor
+agrees with the post-call snapshot, and demand padding fits the call-count bound. The constructor
+visits each CPU event once, carrying the previous WRITE clock and persistent queue cursor.
+A missing required guest read fails the same replay.
+[Dispatcher construction](../SP1Clean/Proofs/Completeness/WriteDispatchTable.lean) · [Ordered replay](../SP1Clean/Proofs/Completeness/WriteDispatchReplay.lean)
+
+A direct hint or hook emits a queue-allocation ticket. The opening table consumes the
+ticket, and the step table records the new nodes. The seed and word tables bind each
+fresh pointer to its padded payload. Direct-hint placements read their private blocks
+from these generated word rows. [Installed allocation tables](../SP1Clean/Export/WriteInstalledAllocations.lean) · [Block ledger](../SP1Clean/Proofs/Completeness/WriteNativeBlockBalance.lean)
+
+At the native read and tick limits the call demand pads to at most `2^16` rows and grouped
+word demand to at most `2^28`. Each word emits two physical block occurrences. Decoding
+and dispatch spend four shared SP1 Byte occurrences per padded word and per padded call,
+respectively. Fixed payload blocks and metadata rows fit heights `2^29` and `2^30` under the
+existing endpoint budgets. These bounds measure this fragment. Other components on the same
+channel also contribute to the complete assembly total.
+[Joint occurrence formula](../SP1Clean/Proofs/Completeness/WritePlacementCapacity.lean) · [Paid fixed heights](../SP1Clean/Proofs/Completeness/WriteFixedDataCapacity.lean)
 
 To recover the outgoing hints, follow the final private head through the persistent store.
 Each node lookup fixes its tail and length. Each word lookup fixes eight bytes and the
@@ -143,6 +168,39 @@ the last target buffer establishes equality of the complete queue. This permits 
 head or allocation frontier larger than the queue length after a pop.
 [Snapshot lookup characterization](../SP1Clean/Semantics/Host/HintQueueSnapshot.lean)
 
-The full native acceptance theorem still needs to connect consecutive WRITE clocks, close
-all per-stream positions, and connect the final queue walk to the physical host state and
-node providers. The stock SDK digest statement above applies independently.
+The native assembly installs one fixed row per outgoing padded word and a single terminal
+row. The terminal consumes the complete private queue state, starts the word walk at its
+actual head, and requires the last cursor to reach zero. Every word takes its ordinal,
+flags, byte length and contents from the public target. The constructor follows the actual store after replay, including surviving allocations.
+The generated word and seal tables satisfy the local constraints and close the complete
+signed walk ledger, including padded zero multiplicities. The seal consumes the private
+head, allocation frontier and clock exactly once. The next shard starts from its own
+canonical numbering of that target. The boundary payload covers all padded words,
+giving a physical reader height of at most `2^26` under the fixed-provider preset.
+At padded height `h`, these two tables contribute `2h + 2` walk occurrences, `h` node
+occurrences, `h` word occurrences and two state occurrences. The generated Rust fixture
+uses both production source tables to prove and verify an outgoing suffix after a pop.
+The backend rejects a changed tail on its aligned padding word and a changed terminal
+allocation frontier.
+[Physical reader](../SP1Clean/Native/Operations/HintQueueSnapshot.lean) · [Constructive ledger](../SP1Clean/Proofs/Completeness/HintSnapshotLedger.lean) · [Capacity](../SP1Clean/Export/HintSnapshotCapacity.lean) · [Backend fixture](../rust/sp1-comparison/tests/hint_source_export.rs)
+
+Raw acceptance of the native observer determines a unique persistent hint store. The
+incoming snapshot fixes the original nodes. The physical allocation walk gives one fresh
+pointer per active node in order, and the word walk recovers its exact byte length and
+contents, including empty buffers and aligned terminal padding. This covers popped nodes
+and words with no later readers. Following the sealed head in this store returns exactly
+the public outgoing hint buffers. [Native store uniqueness](../SP1Clean/Export/WriteAllocationStoreUnique.lean)
+
+At the fixed-provider preset, the grouped guest words, fixed endpoint blocks and four
+allocation tables share a single funded word array. Their three private allocation
+channels and the external block channel balance and satisfy Clean’s field-count check.
+The table heights bound the full block ledger by 939,524,096 occurrences, including
+inactive rows and repeated lookups. [Preset bound](../SP1Clean/Export/WriteBlockPreset.lean) · [Physical installation](../SP1Clean/Export/WriteFundedInstallation.lean)
+
+For an accepted native witness, the chronological WRITE rows recover the bytes appended
+to stdout, stderr and public output during this shard from the same realized Memory replay.
+A direct hint binds its bytes to
+the new node in the persistent store, and a hook binds its request to the supplied reply.
+Full mixed-execution soundness still requires a Sail and host transition for every CPU step
+between the supplied endpoints. The stock verifier exposes the public-values digest.
+[Realized WRITE transcript](../SP1Clean/Export/WriteRealizedTranscript.lean) · [Stock public statement](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
