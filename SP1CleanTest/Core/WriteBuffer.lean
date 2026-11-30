@@ -19,7 +19,7 @@ private abbrev F := ZMod SP1Prime
 #guard_msgs in
 #assert_exportable (spanComponent (p := SP1Prime)).circuit
 
-/-- info: exportable ✓ (48 witness cells) -/
+/-- info: exportable ✓ (52 witness cells) -/
 #guard_msgs in
 #assert_exportable (wordComponent (p := SP1Prime)).circuit
 

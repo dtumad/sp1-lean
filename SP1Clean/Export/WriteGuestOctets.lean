@@ -28,19 +28,18 @@ theorem native_guest_octets (w : EnsembleWitness (assembly image source target f
   let d := slot image source target final 6
   let p := slot image source target final 9
   have checked := (observed_constraints w).mp ok
-  have byte := (byte_guarantees seen checked (observed_byte_balance w fit raw)).2
   have buf := guarded_table_facts (I := WriteBuffer.Step) (t := b.table seen) (P := WriteBuffer.Step.Valid) (by
     intro row m
     have c := b.table_constraints seen checked row m
-    have v := byte _ (b.table_mem seen) row m
-    rw [b.table_component seen] at c v
-    exact WriteBuffer.wordInput_valid _ c v)
+    rw [b.table_component seen] at c
+    exact WriteBuffer.wordInput_valid _ c)
+  have decoded (row) (present : row ∈ (d.table seen).table) :=
+    decoder_valid_at ((d.table seen).environment row) (by
+      have c := d.table_constraints seen checked row present
+      rwa [d.table_component seen] at c)
   have dec := guarded_table_facts (I := WordRow) (t := d.table seen) (P := WordRow.Valid) (by
-    intro row m
-    have c := d.table_constraints seen checked row m
-    have v := byte _ (d.table_mem seen) row m
-    rw [d.table_component seen] at c v
-    exact decoder_valid_at _ c v)
+    intro row present
+    exact ⟨(decoded row present).1,fun active => ((decoded row present).2 active).1⟩)
   have grp := guarded_table_facts (I := WriteEffects.Group) (t := p.table seen) (P := WriteEffects.Group.Valid) (by
     intro row m
     have c := p.table_constraints seen checked row m
@@ -53,9 +52,10 @@ theorem native_guest_octets (w : EnsembleWitness (assembly image source target f
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
     rfl WriteBuffer.Step.read WordRow.read WriteBuffer.word_forward_at decoder_word_at buf.1 dec.1
     (observed_balance w fit raw _ (protocol_installed image source target final _ regW) (of_decide_eq_true rfl))
-  have octets := guarded_slots_perm octetsChannel seen 6 9 regO
+  have octets := guarded_output_perm octetsChannel seen 6 9 regO
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
-    rfl (fun r : WordRow F => r.octets (256 : F)⁻¹) WriteEffects.Group.octets decoder_octets_at group_octets_at dec.1 grp.1
+    rfl WordRow.octets WriteEffects.Group.octets physicalOctets decoder_octets_at
+    (fun row present on => ((decoded row present).2 on).2) group_octets_at dec.1 grp.1
     (observed_balance w fit raw _ (protocol_installed image source target final _ regO) (of_decide_eq_true rfl))
   obtain ⟨r,mr,equal⟩ := List.mem_map.mp (octets.mem_iff.mpr (List.mem_map_of_mem mem))
   obtain ⟨s,ms,same⟩ := List.mem_map.mp (words.mem_iff.mpr (List.mem_map_of_mem mr))

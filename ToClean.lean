@@ -41,6 +41,7 @@ public import ToClean.Circuit.InteractionRecovery
 public import ToClean.Circuit.EmittedInteraction
 public import ToClean.Gadgets.LookupProjection
 public import ToClean.Gadgets.BitwiseByte
+public import ToClean.Gadgets.UInt16Octets
 public import ToClean.Gadgets.OneHot
 public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural
@@ -62,11 +63,13 @@ public import ToClean.Air.EnsembleCheck
 public import ToClean.Air.DemandHeightInterval
 public import ToClean.Air.DemandPadding
 public import ToClean.Air.GuardedDemandTable
+public import ToClean.Air.GuardedOutput
 public import ToClean.Air.GuardedLedger
 public import ToClean.Circuit.StaticTable
 public import ToClean.Air.TableBuild
 public import ToClean.Air.BuiltRowSuffix
 public import ToClean.Air.LookupFree
+public import ToClean.Air.LookupFreeBuild
 public import ToClean.Air.TableEvaluation
 public import ToClean.Air.UnitBalance
 public import ToClean.Air.TransitionView

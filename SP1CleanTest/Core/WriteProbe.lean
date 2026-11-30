@@ -111,7 +111,7 @@ private def quietCheck (r : QuietRange.Inputs F) (count : F) : Bool × Bool :=
     | .assert eq => env eq == 0
     | .lookup .. => false
     | _ => true
-  let actual := ((FlatOperation.interactions flat).map fun a => a.eval env).filter (fun a => a.channel.name != "SP1Byte")
+  let actual := (FlatOperation.interactions flat).map fun a => a.eval env
   let wanted := [(QuietOpening.source memory).channel.pulledValue ⟨r.source,1⟩,
     OrderedMemoryGap.channel.pulledValue (r.previous,r.current),versionChannel.emittedValue count r.version]
   let payload (a : Interaction F) := (a.channel.name,a.direction,a.mult,a.msg)
@@ -127,9 +127,11 @@ example :
       quietRow 65529 65561 65536 65552 65536 65552,
       quietRow 0 65561 0 65560 12 65552,
       quietRow 65529 65561 65536 65560 65552 65536,
-      quietRow 65529 (top+1) 65536 top (top-8) (top-8)]
+      quietRow 65529 (top+1) 65536 top (top-8) (top-8),
+      quietRow 65529 (top+1) 65536 top (top-1) (top-1),
+      quietRow 65529 top 65536 top (top-1) (top-1)]
     rs.map (fun r => quietCheck r 3) =
-      [(true,true),(false,true),(false,true),(false,true),(false,true),(false,true),(true,true)] := by native_decide
+      [(true,true),(false,true),(false,true),(false,true),(false,true),(false,true),(true,true),(true,true),(false,true)] := by native_decide
 
 open Air.Flat.WitnessGeneration in
 private def countQuiet : Except String (ℕ × F × F × F × Bool) := do
@@ -149,8 +151,7 @@ private def countQuiet : Except String (ℕ × F × F × F × Bool) := do
   let some repeated := state.answer? (query r.version (-2)) (.empty F) hints | throw "missing repeated quiet version"
   let state := state.applyChange repeated
   let some row := state.rows[0]? | throw "missing counted opening"
-  let privateReads := (rowInteractions state row (.empty F)).filter (fun i => i.channel.name != "SP1Byte")
-  let [fixed,gap,version] := privateReads | throw "wrong quiet opening traffic"
+  let [fixed,gap,version] := rowInteractions state row (.empty F) | throw "wrong quiet opening traffic"
   return (state.rows.size,fixed.mult,gap.mult,version.mult,
     (state.answer? (query { r.version with value := forged } (-1)) (.empty F) hints).isNone)
 

@@ -79,6 +79,32 @@ def install (w : EnsembleWitness (OrderedGaps.assembly ctx))
     rw [updated,List.map_append,List.map_append,List.map_take,List.map_drop,w.tables_map_component,registered,
       ← packet_component_window ctx,parts])
 
+/-- The two appended components and the widened incoming providers preserve lookup freedom. -/
+theorem spatial_lookupFree : LookupFree (assembly ctx).tables := by
+  rw [(appended ctx).tables]
+  apply (OrderedGaps.lookupFree ctx (NativeShard.endpoint_lookup_free ctx)).append
+  apply LookupFree.cons _ (LookupFree.cons _ LookupFree.nil)
+  · apply Component.lookups_eq_nil_of_main
+    exact Guarded.main_lookups _ (QuietOpening.guardSupported _)
+  · rw [Component.lookups_eq]
+    rfl
+
+/-- All checks on the five replaced roles and the two appended roles survive installation
+beside the checked tables outside the packet window. -/
+theorem install_constraints (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F))
+    (registered suffix) (prior : w.Constraints) (checked : ∀ t ∈ block ++ extraRows, t.Constraints) :
+    (install ctx w block extraRows registered suffix).Constraints := by
+  unfold install
+  apply EnsembleWitness.ofTables_constraints (spatial_lookupFree ctx)
+  intro t used
+  rcases List.mem_append.mp used with retained | new
+  · rcases List.mem_append.mp retained with front | rest
+    · exact prior t (List.mem_of_mem_take front)
+    rcases List.mem_append.mp rest with installed | tail
+    · exact checked t (List.mem_append_left _ installed)
+    · exact prior t (List.mem_of_mem_drop tail)
+  · exact checked t (List.mem_append_right _ new)
+
 theorem install_arrays (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix) :
     (install ctx w block extraRows registered suffix).tables.map Table.table =
       (updated w.tables block ++ extraRows).map Table.table := by

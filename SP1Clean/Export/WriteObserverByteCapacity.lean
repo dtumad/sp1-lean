@@ -18,9 +18,9 @@ private abbrev F := ZMod SP1Prime
 
 /-- Physical Byte occurrences computed from the chronological observer inputs. -/
 def observerByteSites (entries : List Entry) : Nat :=
-  14 * demandHeight (inputs entries).packets.length +
-    7 * demandHeight (WriteObservations.wordProbes (inputs entries).packets) +
-    3 * demandHeight (inputs entries).nodes.length
+  observerByteCost (demandHeight (inputs entries).packets.length)
+    (demandHeight (WriteObservations.wordProbes (inputs entries).packets))
+    (demandHeight (inputs entries).nodes.length)
 
 /-- The actual generated rows attain the count, including the complete zero-weight padding
 of each demand bucket. Unused fixed tables contribute zero at every physical height. -/
@@ -45,7 +45,8 @@ theorem compiled_observer_byte_count (image : ProgramImage) {source target : Exe
   simp only [observerByteWidths, fundedSuffix, effectMiddle, List.map_append, heights, List.map_cons,
     List.map_nil, List.cons_append, List.nil_append, List.zipWith_cons_cons, List.zipWith_nil_left,
     List.sum_cons, List.sum_nil, Nat.mul_zero, Nat.add_zero, Nat.zero_add, octets.2.2.2, dispatch.2.2.2,
-    nodeHeight, observerByteSites]
+    nodeHeight, observerByteSites, observerByteCost, alignedWordByteWidth]
+  dsimp only [observerByteWidths, List.getElem_cons_zero, List.getElem_cons_succ]
   omega
 
 /-- The number of emitted allocation steps is the cumulative allocation resource, even
@@ -64,7 +65,7 @@ def observerByteBudget (limits : ResourceLimits) : Nat :=
   let calls := min limits.events (limits.ticks / 264)
   let words := (limits.readBytes + 14 * calls) / 8
   let nodes := min limits.allocatedHints ((limits.boundaryBytes + limits.writeBytes - 125) / 8)
-  14 * demandHeight calls + 7 * demandHeight words + 3 * demandHeight nodes
+  observerByteCost (demandHeight calls) (demandHeight words) (demandHeight nodes)
 
 /-- The semantic resource contract implies the observer reservation for every collected tape. -/
 theorem observerByteSites_le_budget {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}
@@ -89,7 +90,7 @@ theorem observerByteSites_le_budget {limits : ResourceLimits} {image : ProgramIm
   have charged := word_charge run limitsFit readers collected
   have nodes : (inputs entries).nodes.length ≤ min limits.allocatedHints ((limits.boundaryBytes + limits.writeBytes - 125) / 8) :=
     le_min allocated (by omega)
-  exact Nat.add_le_add (Nat.add_le_add (Nat.mul_le_mul_left 14 (demandHeight_mono calls))
-    (Nat.mul_le_mul_left 7 (demandHeight_mono guest))) (Nat.mul_le_mul_left 3 (demandHeight_mono nodes))
+  exact Nat.add_le_add (Nat.add_le_add (Nat.mul_le_mul_left _ (demandHeight_mono calls))
+    (Nat.mul_le_mul_left _ (demandHeight_mono guest))) (Nat.mul_le_mul_left _ (demandHeight_mono nodes))
 
 end SP1Clean.Export.WriteObservationAssembly

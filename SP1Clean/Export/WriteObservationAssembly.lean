@@ -55,7 +55,7 @@ private instance : NeZero protocols.length := ⟨by decide⟩
 /-- Channel registration slots for every entry of the physical suffix. Entries retain
 their original order and duplicate channel declarations. -/
 private def protocolSlots : List (List (Fin protocols.length)) :=
-  [[2,6],[6,7],[0,7,8],[1,1,1,1,1,1,8,9,9,10],[1,9,7,9,11],[10,12],[11,1,13],[14],
+  [[2,6],[6,7],[0,7,8],[1,1,1,1,1,1,8,9,9,10],[9,7,9,11],[10,12],[11,13],[14],
    [12,17,1,1,1,1,14,14,14,15,14,18,15,17],[13,19,15,20,20,20,15],
    [16,3,4,16,3,4],[5,16,5,16],[20],[19],[17,21],[18,5,22,22,5],[1,22,14,14,3,23,22],
    [23,24],[24,20,20,4,24]]

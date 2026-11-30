@@ -68,6 +68,10 @@ import SP1Clean.Export.MixedInstructionCapacity
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapFunding
 import SP1Clean.Export.OrderedRamCapacity
 import SP1Clean.Export.SpatialReadCompilation
+import SP1Clean.Export.SpatialReadCompleteness
+import SP1Clean.Export.SpatialReadProjection
+import SP1Clean.Export.WriteQuietReplay
+import SP1Clean.Proofs.Completeness.WriteBufferFootprint
 import SP1Clean.Export.WritePacketReadCapacity
 import SP1Clean.Proofs.Completeness.WriteProbeBatchLedger
 import SP1Clean.Export.FixedImageCapacity
@@ -516,7 +520,15 @@ def roots : Array Name := #[
   ``SP1Clean.WriteBuffer.pointReads_partition,
   ``SP1Clean.WriteProbe.joint_ledgers,
   ``SP1Clean.Export.WritePacketReadCapacity.compiled,
-  ``SP1Clean.Export.WriteQuietCapacity.byte_readers,
+  ``SP1Clean.WriteProbe.QuietOpening.physical_sites,
+  ``SP1Clean.WordOrder.circuit,
+  ``SP1Clean.MemoryRank.circuit,
+  ``SP1Clean.Export.NativeShard.OrderedGaps.withSnapshots_constraints,
+  ``SP1Clean.Export.NativeShard.SpatialReads.opening_byte_ledger,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_read_charges,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_observation_witness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.projectOrdered_constraints,
+  ``SP1Clean.Export.NativeShard.SpatialReads.projectOrdered_ledger,
   ``SP1Clean.Soundness.ByteProviderDemand.supply_height_le,
   ``SP1Clean.Export.WriteMixedSourceTables.point_source_capacity,
   ``SP1Clean.Export.WriteMixedSourceTables.split_packet_tables,
@@ -533,7 +545,24 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.whole_readback,
   ``SP1Clean.Export.NativeShard.SpatialReads.whole_gap,
   ``SP1Clean.Export.NativeShard.SpatialReads.shared_byte_lower_bound,
-  ``SP1Clean.Export.NativeShard.SpatialReads.no_statement_at_compiler_heights,
+  ``SP1Clean.AddressSuccessor.circuit,
+  ``SP1Clean.AddressSuccessor.Spec.maximal,
+  ``SP1Clean.AddressSuccessor.Spec.div8_canonical,
+  ``SP1Clean.WriteBuffer.word_byte_width,
+  ``SP1Clean.WriteEffects.wordComponent_width,
+  ``SP1Clean.WriteEffects.decoder_valid_at,
+  ``SP1Clean.WriteEffects.WordOctets.circuit,
+  ``SP1Clean.WriteProbe.authenticates_reads_of_versions,
+  ``SP1Clean.Export.WriteObservationAssembly.RealizedMemoryReplay.quiet_version,
+  ``SP1Clean.Export.NativeShard.SpatialReads.shared_byte_cost,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_shared_byte_reservation,
+  ``SP1Clean.Export.NativeShard.SpatialReads.CumulativeByteReservation.fits,
+  ``SP1Clean.Export.NativeShard.SpatialReads.CumulativeByteReservation.with_hint_reads,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Block.Placed.instruction_ledger,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Block.Placed.byte_reservation,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HintReadRows.ledger,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HintReadRows.byte_reservation,
+  ``SP1Clean.WriteEffects.decoder_constraints_of_inactive,
   ``SP1Clean.Export.NativeShard.withCumulativeResources_soundness,
   ``SP1Clean.Export.NativeShard.withCumulativeResources_compile,
   ``SP1Clean.Export.CumulativeInstallation.compile_statement,
@@ -548,7 +577,7 @@ def roots : Array Name := #[
   ``SP1Clean.CumulativeBudget.terminalTable_valid,
   ``SP1Clean.Export.CumulativeInstallation.project_ledger,
   ``SP1Clean.Export.CumulativeInstallation.issued_ledger,
-  ``SP1Clean.WriteProbe.QuietOpening.byte_fit_iff,
+  ``SP1Clean.WriteProbe.QuietOpening.no_byte,
   ``SP1CleanTest.Alignment.Core.SparseWriteCapacity.admissible,
   ``SP1CleanTest.Alignment.Core.SparseWriteCapacity.one_quiet_opening,
   ``SP1CleanTest.Alignment.Core.SparseWriteCapacity.one_physical_opening,

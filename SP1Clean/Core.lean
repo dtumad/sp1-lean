@@ -43,6 +43,7 @@ import SP1Clean.Circuits.Types.U16MSBOperation
 import SP1Clean.Circuits.Types.U16toU8Operation
 import SP1Clean.FormalModel.Contracts.AddressDiv8
 import SP1Clean.FormalModel.Contracts.AddressOrder
+import SP1Clean.FormalModel.Contracts.AddressSuccessor
 import SP1Clean.FormalModel.Contracts.BoundedWord
 import SP1Clean.FormalModel.Contracts.ChipAssumptions
 import SP1Clean.FormalModel.Contracts.Chips
@@ -78,6 +79,7 @@ import SP1Clean.Semantics.Host.HookReplyReplay
 import SP1Clean.Semantics.Host.WriteStreamMetadata
 import SP1Clean.FormalModel.Contracts.WritePlacement
 import SP1Clean.Native.Operations.AddressSum
+import SP1Clean.Native.Operations.AddressSuccessor
 import SP1Clean.Native.Operations.CumulativeBudget
 import SP1Clean.Proofs.Operations.CumulativeBudget
 import SP1Clean.Proofs.Operations.CumulativeLedgers
@@ -87,6 +89,7 @@ import SP1Clean.Proofs.Operations.CumulativePhysicalRows
 import SP1Clean.Proofs.Operations.CumulativeFunding
 import SP1Clean.Native.Operations.WriteDescriptor
 import SP1Clean.Native.Operations.WriteEffects
+import SP1Clean.Native.Operations.WriteWordOctets
 import SP1Clean.Native.Operations.WriteStreamBoundary
 import SP1Clean.Native.Operations.WriteStreamSource
 import SP1Clean.Proofs.Operations.WriteEffects
@@ -456,6 +459,7 @@ import SP1Clean.Circuits.Gadgets.U16MSB
 import SP1Clean.Circuits.Gadgets.U16toU8Safe
 import SP1Clean.Native.Operations.MemoryRank
 import SP1Clean.Native.Operations.UnsignedWordComparison
+import SP1Clean.Native.Operations.WordOrder
 import SP1Clean.Native.Operations.WordRangeCheck
 import SP1Clean.Native.Operations.WriteBuffer
 import SP1Clean.Native.Operations.WriteCellEndpoint

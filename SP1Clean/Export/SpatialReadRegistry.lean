@@ -127,21 +127,15 @@ private theorem extra_channels :
     List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ registered))
   have ver : (versionChannel (p := SP1Prime)).toRaw ∈ (NativeShard.assembly ctx).channels :=
     embed _ (List.mem_append_left _ (show versionChannel.toRaw ∈ WriteObservationAssembly.channels from List.mem_cons_self))
-  let pos : TableSlot (preprocessing ctx.image ctx.source ctx.target last).tables WriteBuffer.spanComponent :=
-    WriteObservationAssembly.slot ctx.image ctx.source ctx.target last 3
-  have byte := embed Channels.byteChannel.toRaw ((preprocessing ctx.image ctx.source ctx.target last).tables_channels _
-    (pos.component_eq ▸ List.getElem_mem pos.index.isLt)
-    (show Channels.byteChannel.toRaw ∈ WriteBuffer.spanComponent.circuit.channels from List.mem_cons_self))
   intro c listed ch used
   change ch ∈ _ :: OrderedMemoryGap.channel.toRaw :: (NativeShard.assembly ctx).channels
   simp only [extra,List.mem_cons,List.not_mem_nil,or_false] at listed
   rcases listed with rfl | rfl
-  · change ch ∈ ([(source ctx).channel.toRaw,OrderedMemoryGap.channel.toRaw] ++ List.replicate 8 Channels.byteChannel.toRaw ++ [versionChannel.toRaw]) at used
-    simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false,List.mem_replicate] at used
-    rcases used with ((rfl | rfl) | ⟨_,rfl⟩) | rfl
+  · change ch ∈ [(source ctx).channel.toRaw,OrderedMemoryGap.channel.toRaw,versionChannel.toRaw] at used
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at used
+    rcases used with rfl | rfl | rfl
     · exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ byte)
     · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ver)
   · change ch ∈ [(source ctx).channel.toRaw] at used
     exact List.mem_singleton.mp used ▸ List.mem_cons_self

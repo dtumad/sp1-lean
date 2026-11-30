@@ -52,6 +52,11 @@ def project {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size} (w : Ense
 
 variable {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size}
 
+/-- Removing the resource rows and the dispatcher decoration preserves the public header. -/
+theorem project_header (w : EnsembleWitness (assembly base slot limits fits)) :
+    (project base slot w).publicInput = w.publicInput :=
+  ((retained base slot).publicInput _).trans ((appended base slot limits fits).publicInput w)
+
 theorem suffix_silent (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
     ∀ c ∈ extra base limits fits, ch ∉ c.circuit.channels := by
   obtain ⟨a,b⟩ := old_distinct base ch old

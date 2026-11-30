@@ -57,6 +57,11 @@ import SP1Clean.Export.SpatialReadInstallation
 import SP1Clean.Export.SpatialByteCapacity
 import SP1Clean.Export.SpatialCompilerHeights
 import SP1Clean.Export.SpatialCumulativeResources
+import SP1Clean.Export.SpatialReadProjection
+import SP1Clean.Export.SpatialHintReadCapacity
+import SP1Clean.Export.SpatialInstructionCapacity
+import SP1Clean.Export.SpatialOriginalSlots
+import SP1Clean.Export.SpatialReadCharges
 import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadBlock
 import SP1Clean.Export.SpatialReadLedgerRegistry
@@ -64,6 +69,7 @@ import SP1Clean.Export.SpatialReadLedgers
 import SP1Clean.Export.SpatialReadbackLedger
 import SP1Clean.Export.SpatialOpeningRows
 import SP1Clean.Export.SpatialReadCompilation
+import SP1Clean.Export.SpatialReadCompleteness
 import SP1Clean.Export.OrderedMemoryGapInstallation
 import SP1Clean.Export.OrderedMemoryGapFunding
 import SP1Clean.Export.NativeShardBoundary
@@ -387,6 +393,7 @@ import SP1Clean.Export.WritePlacementWalks
 import SP1Clean.Export.WritePublicBlockLanes
 import SP1Clean.Export.WritePublicSlices
 import SP1Clean.Export.WriteRealizedBuffers
+import SP1Clean.Export.WriteQuietReplay
 import SP1Clean.Export.WriteRealizedReplay
 import SP1Clean.Export.WriteRealizedTranscript
 import SP1Clean.Export.WriteReplayChannels

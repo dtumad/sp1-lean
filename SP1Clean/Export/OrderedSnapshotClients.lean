@@ -141,6 +141,23 @@ noncomputable def install (w : EnsembleWitness (NativeShard.assembly ctx)) : Ens
 theorem install_publicInput (w : EnsembleWitness (NativeShard.assembly ctx)) :
     (install ctx run routed data hint keys w).publicInput = w.publicInput := by simp only [install,EnsembleWitness.ofTables_publicInput]
 
+/-- All six regenerated clients and the retained prefix and suffix satisfy their assertions at final data. -/
+theorem install_constraints (w : EnsembleWitness (NativeShard.assembly ctx))
+    (free : LookupFree (NativeShard.assembly ctx).tables) (checked : w.Constraints) :
+    (install ctx run routed data hint keys w).Constraints := by
+  apply EnsembleWitness.ofTables_constraints free
+  intro t used
+  obtain ⟨i,atSlot⟩ := List.getElem?_of_mem used
+  rw [List.getElem?_mapIdx] at atSlot
+  cases old : w.tables[i]? with
+  | none => simp [old] at atSlot
+  | some row =>
+    rw [old,Option.map_some] at atSlot
+    obtain rfl := Option.some.inj atSlot
+    cases entry : roleAt i with
+    | none => simpa only [select,entry,Option.elim_none] using checked row (List.mem_of_getElem? old)
+    | some item => simpa only [select,entry,Option.elim_some] using (table_valid ctx run routed data hint keys item.1 item.2).1
+
 /-- Canonical data rebinding preserves precisely the selected row arrays. -/
 theorem install_arrays (w : EnsembleWitness (NativeShard.assembly ctx)) (role : Role) (ram : Bool) :
     let pos := WriteMixedFixedResources.position (role.resource ram)

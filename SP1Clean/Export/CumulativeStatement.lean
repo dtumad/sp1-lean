@@ -81,7 +81,7 @@ theorem compile_cost (limit : ℕ) :
     rw [Channel.gatedTransitionLedger_length,size]
 
 /-- Complete raw field balance for the new buses, from the authentic active source widths. -/
-theorem compile_funded (limit : ℕ) (ok : w.Constraints) (width : activeReads (readSource base slot w) < 2^48)
+theorem compile_funded_of_bits (limit : ℕ) (bits : ∀ x ∈ readSource base slot w, IsBool x.2) (width : activeReads (readSource base slot w) < 2^48)
     (bounded : ∀ r ∈ sourceRows base slot w, r.2 = 1 → Address.Bounded r.1.payloadLength) :
     let next := compile base slot w limit
     LogUpBalanced (next.interactionsWith (chargeChannel (names base)).toRaw) ∧
@@ -96,12 +96,20 @@ theorem compile_funded (limit : ℕ) (ok : w.Constraints) (width : activeReads (
     obtain ⟨inSource,one⟩ := List.mem_filter.mp m
     rw [Address.ofNat_toNat (bounded r inSource (of_decide_eq_true one))]
   have eqSum := sum_stamps base slot w
-  have raw := canonical_funding (names base) 0 work ((slot.table w).table.length-work.length) src (source_bits base slot w ok)
+  have raw := canonical_funding (names base) 0 work ((slot.table w).table.length-work.length) src bits
     (eqSum.trans_lt width) issued
   obtain ⟨a,b⟩ := compile_accounting base slot w limit
   dsimp only
   rw [a,b]
   exact ⟨raw.1,eqSum ▸ raw.2⟩
+
+/-- Checked dispatcher rows supply the same physical Boolean gates for arbitrary witnesses. -/
+theorem compile_funded (limit : ℕ) (ok : w.Constraints) (width : activeReads (readSource base slot w) < 2^48)
+    (bounded : ∀ r ∈ sourceRows base slot w, r.2 = 1 → Address.Bounded r.1.payloadLength) :
+    let next := compile base slot w limit
+    LogUpBalanced (next.interactionsWith (chargeChannel (names base)).toRaw) ∧
+      LogUpBalanced (next.interactionsWith (stateChannel (names base)).toRaw) :=
+  compile_funded_of_bits base slot w limit (source_bits base slot w ok) width bounded
 
 /-- The physical construction lifts a funded witness when its actual source charge is
 within the ceiling and the two new occurrence counts fit. The native specialization

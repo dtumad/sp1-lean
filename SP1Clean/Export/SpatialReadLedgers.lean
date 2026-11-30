@@ -41,15 +41,13 @@ private def sites : Protocol → List Bool
 
 private theorem protocol_slots (ctx : InstalledAssembly.Context) (ch : RawChannel F) :
     (packetComponents ++ extra ctx).map (select ch) = packetComponents.map (select ch) ++
-      [["sp1.native.write_source_words",(OrderedMemoryGap.channel (p := SP1Prime)).name] ++
-        List.replicate 8 (Channels.byteChannel (p := SP1Prime)).name ++ [(versionChannel (p := SP1Prime)).name],
+      [["sp1.native.write_source_words",(OrderedMemoryGap.channel (p := SP1Prime)).name,(versionChannel (p := SP1Prime)).name],
         ["sp1.native.write_source_words"]].map (fun ns => ns.contains ch.name) := by
   let names := (QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).channel.toRaw.name
   have same : names = "sp1.native.write_source_words" := by
     change (QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).name = _
     simp only [QuietOpening.source,ByteMemory.wordTable,StaticTable.ofRows]
-  change packetComponents.map (select ch) ++ [[names,(OrderedMemoryGap.channel (p := SP1Prime)).name] ++
-    List.replicate 8 (Channels.byteChannel (p := SP1Prime)).name ++ [(versionChannel (p := SP1Prime)).name],
+  change packetComponents.map (select ch) ++ [[names,(OrderedMemoryGap.channel (p := SP1Prime)).name,(versionChannel (p := SP1Prime)).name],
     [names]].map (fun (ns : List String) => ns.contains ch.name) = _
   rw [same]
 

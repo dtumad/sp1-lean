@@ -1,5 +1,4 @@
 import SP1Clean.Export.InstalledFixedPreset
-import SP1Clean.Export.WriteByteConsumers
 import SP1Clean.Proofs.Completeness.WriteQuietByteCost
 import SP1Clean.Proofs.Completeness.WriteQuietProbeBatch
 
@@ -13,20 +12,6 @@ namespace SP1Clean.Export.WriteQuietCapacity
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteProbe WriteProbe.QuietOpening
 private abbrev F := ZMod SP1Prime
-
-/-- The eight arithmetic reads of each opening can enter the shared Byte provider's
-actual demand list. Every active request has a servable payload. -/
-theorem byte_readers (memory : ByteMemory) (rows : List (QuietOpening.Inputs F)) (data : ProverData F) (height)
-    (checked : (QuietOpening.table memory rows data height).Constraints)
-    (guarantees : (QuietOpening.table memory rows data height).Guarantees) :
-    WriteByteConsumers.Reads ((QuietOpening.table memory rows data height).interactionsWith Channels.byteChannel.toRaw) := by
-  let t := QuietOpening.table memory rows data height
-  apply WriteByteConsumers.of_table t _ guarantees (QuietOpening.byte_direction memory)
-  intro row member
-  apply Operations.requirements_of_not_mem _ _ _ (t.component.inChannelsOrRequirements_of_constraints _ (checked row member)) _
-  change Channels.byteChannel.toRaw ∉ [(WriteProbe.versionChannel (p := SP1Prime)).toRaw]
-  simp only [List.mem_singleton]
-  exact fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq)
 
 /-- The same endpoint support that pays for byte runs also pays for the fixed aligned-word
 source, even when several nonzero bytes fall in one word. -/

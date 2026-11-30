@@ -188,7 +188,7 @@ theorem one_physical_opening (data : ProverData (ZMod SP1Prime)) (hint : ProverH
       ∃ fits : Air.Flat.WitnessGeneration.demandHeight rows.length ≤ UInt64.size,
         rows.map Prod.snd = [((2^24 + 1 : ℕ) : ZMod SP1Prime)] ∧
         let t := WriteProbe.QuietOpening.table source.sail.memory rows data fits
-        t.length = 1 ∧ (t.interactionsWith Channels.byteChannel.toRaw).length = 8 ∧ t.Constraints ∧ t.Guarantees := by
+        t.length = 1 ∧ t.interactionsWith Channels.byteChannel.toRaw = [] ∧ t.Constraints ∧ t.Guarantees := by
   obtain ⟨mixed,route,opening⟩ := one_quiet_opening
   obtain ⟨packets,collected⟩ := WriteObservations.admissible_packets admissible.1
   refine ⟨mixed,packets,route,collected,?_⟩
@@ -202,7 +202,7 @@ theorem one_physical_opening (data : ProverData (ZMod SP1Prime)) (hint : ProverH
   have one : rows.length = 1 := (List.length_map ..).symm.trans (congrArg List.length weights)
   have scheduled : Air.Flat.WitnessGeneration.demandHeight rows.length = 1 := by rw [one]; decide
   refine ⟨fits,weights,height.trans scheduled,?_,checked,valid⟩
-  rw [WriteProbe.QuietOpening.byte_cost,scheduled]
+  exact WriteProbe.QuietOpening.no_byte source.sail.memory _ rfl
 
 private theorem requested_window {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize [.syscall event] = some packets) :

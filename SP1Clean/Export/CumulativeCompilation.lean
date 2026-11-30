@@ -42,6 +42,12 @@ def compile (limit : ℕ) : EnsembleWitness (assembly base slot #v[limit] (by de
 
 theorem compile_header (limit : ℕ) : (compile base slot w limit).publicInput = w.publicInput := rfl
 
+/-- The two resource tables follow the original physical arrays, including every disabled row. -/
+theorem compile_arrays (limit : ℕ) :
+    (compile base slot w limit).tables.map Table.table = w.tables.map Table.table ++
+      (suffix base slot w limit).map Table.table := by
+  rw [compile,Ensemble.AppendedTables.extend_arrays,Ensemble.SameRows.arrays]
+
 theorem compile_heights (limit : ℕ) : (compile base slot w limit).heights = w.heights ++ [(slot.table w).table.length,1] := by
   rw [compile,Ensemble.AppendedTables.extend_heights,(retained base slot).symm.heights]
   congr 1

@@ -154,7 +154,7 @@ theorem Entry.placementGroups_octets (full : WriteStreams) (e : Entry) :
     let header := e.dispatch.request.header
     (e.placementGroups full).map Group.octets =
       (effectRows (p := SP1Prime) (Address.toNat header.clock) header.descriptor.toBitVec64 header.address.toBitVec64
-        e.packet.1 e.packet.2).2.map (WordRow.octets (256 : F)⁻¹) := by
+        e.packet.1 e.packet.2).2.map WordRow.octets := by
   unfold Entry.placementGroups Entry.directGroups Entry.publicGroups
   by_cases direct : e.dispatch.flags.direct = 1
   · simp only [ite_eq_left direct,List.append_nil]

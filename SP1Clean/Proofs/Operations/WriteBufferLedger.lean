@@ -43,7 +43,7 @@ private theorem step_end_values (s : Var Step (ZMod p)) (o : ℕ) (env : Environ
     ((stepMain s).operations o).interactionValuesWith channel.toRaw env =
       [channel.pulledValue (ProvableStruct.eval env s).source, channel.pushedValue (ProvableStruct.eval env s).target] := by
   have raw : ((stepMain s).operations o).interactionsWith channel.toRaw = [(channel.pulled s.source).toRaw, (channel.pushed s.target).toRaw] := by
-    rw [step_nonbyte _ _ _ (by simp [channel, byteChannel, circuit_norm])]
+    rw [Operations.interactionsWith, step_interactions]
     simp [channel, WriteProbe.readChannel, wordChannel, circuit_norm]
   rw [Operations.interactionValuesWith, raw]
   simp only [List.map_cons, List.map_nil, Channel.eval_pulled, Channel.eval_pushed,
@@ -68,7 +68,7 @@ private theorem span_effect_values (s : Var Span (ZMod p)) (o : ℕ) (env : Envi
 private theorem step_read_values (s : Var Step (ZMod p)) (o : ℕ) (env : Environment (ZMod p)) :
     ((stepMain s).operations o).interactionValuesWith WriteProbe.readChannel.toRaw env = [WriteProbe.readChannel.pulledValue (eval env s.read)] := by
   have raw : ((stepMain s).operations o).interactionsWith WriteProbe.readChannel.toRaw = [(WriteProbe.readChannel.pulled s.read).toRaw] := by
-    rw [step_nonbyte _ _ _ (by simp [WriteProbe.readChannel, byteChannel, circuit_norm])]
+    rw [Operations.interactionsWith, step_interactions]
     simp [channel, WriteProbe.readChannel, wordChannel, circuit_norm]
   rw [Operations.interactionValuesWith, raw]
   simp only [List.map_cons, List.map_nil, Channel.eval_pulled]
@@ -76,7 +76,7 @@ private theorem step_read_values (s : Var Step (ZMod p)) (o : ℕ) (env : Enviro
 private theorem step_word_values (s : Var Step (ZMod p)) (o : ℕ) (env : Environment (ZMod p)) :
     ((stepMain s).operations o).interactionValuesWith wordChannel.toRaw env = [wordChannel.pushedValue (eval env s.read)] := by
   have raw : ((stepMain s).operations o).interactionsWith wordChannel.toRaw = [(wordChannel.pushed s.read).toRaw] := by
-    rw [step_nonbyte _ _ _ (by simp [wordChannel, byteChannel, circuit_norm])]
+    rw [Operations.interactionsWith, step_interactions]
     simp [channel, WriteProbe.readChannel, wordChannel, circuit_norm]
   rw [Operations.interactionValuesWith, raw]
   simp only [List.map_cons, List.map_nil, Channel.eval_pushed]
