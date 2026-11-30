@@ -53,7 +53,7 @@ def stateChannel {p : ℕ} (names : Names) : Channel (ZMod p) KeyAmount where
 structure Addition (F : Type) where
   /-- Resource whose running total this row advances. -/
   key : F
-  /-- Clock of the dispatcher row that issued the charge. -/
+  /-- Clock cells of the source row that issued the charge, in that resource’s encoding. -/
   clock : fields 3 F
   /-- Previous total, charge and next total with witnesses for limb addition. -/
   sum : AddressSum.Inputs F
@@ -96,15 +96,12 @@ def additionCircuit : GeneralFormalCircuit (ZMod p) Addition unit where
     circuit_proof_start [additionMain,AddressSum.circuit,chargeChannel,stateChannel]
     tauto
 
-private def stampKey (a : fields 3 (Expression (ZMod p))) : Witgen.U64Expr (ZMod p) :=
-  a[0].val + a[1].val*65536 + a[2].val*4294967296
-
 /-- Demand on an authentic resource and ECALL clock selects the complete checked row.
 Private inputs cannot redirect a charge, even if the amount occurs at other clocks. -/
 def additionComponent : Component (ZMod p) where
   circuit := additionCircuit names
   generation := Witgen.HintIndex.unitDemandKeys names.charges (chargeChannel names) .push
-    (fun m => [m.1.1.val,stampKey m.1.2]) Addition.receipt Addition.active
+    (fun m => [m.1.1.val,m.1.2[0].val,m.1.2[1].val,m.1.2[2].val]) Addition.receipt Addition.active
 
 /-- Fixed resource key and ceiling, followed by the final total and its multiplicity. -/
 abbrev Terminal := ProvablePair KeyAmount (ProvablePair (fields 3) field)

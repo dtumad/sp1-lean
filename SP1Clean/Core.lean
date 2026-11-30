@@ -87,6 +87,7 @@ import SP1Clean.Native.Operations.CumulativeTables
 import SP1Clean.Proofs.Operations.CumulativeReadSource
 import SP1Clean.Proofs.Operations.CumulativePhysicalRows
 import SP1Clean.Proofs.Operations.CumulativeFunding
+import SP1Clean.Proofs.Operations.CumulativeKeyedFunding
 import SP1Clean.Native.Operations.WriteDescriptor
 import SP1Clean.Native.Operations.WriteEffects
 import SP1Clean.Native.Operations.WriteWordOctets
@@ -565,6 +566,7 @@ import SP1Clean.Proofs.Chips.HostHintReadChip.Bridge
 import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
 import SP1Clean.Proofs.Chips.HostHintReadChip.Ledger
 import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+import SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge
 import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger

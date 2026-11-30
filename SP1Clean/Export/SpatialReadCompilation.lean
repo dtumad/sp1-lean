@@ -1,5 +1,7 @@
 import SP1Clean.Export.SpatialCommitmentLedger
 import SP1Clean.Export.SpatialObserverFunding
+import SP1Clean.Export.SpatialSyscallFunding
+import SP1Clean.Export.SpatialHostCallFunding
 import SP1Clean.Export.SpatialExitFunding
 import SP1Clean.Export.SpatialWriteEffectLedgers
 import SP1Clean.Export.SpatialProgramFunding
@@ -57,7 +59,7 @@ private theorem generated :
     let keys := registerRequests (!batch.isEmpty)
     let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
     ∃ b : Block, b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
-      b.FromOpenings ctx events mixed packets data hint ∧ b.FromBuffer events packets data ∧
+      b.FromOpenings ctx events mixed packets data hint ∧ b.FromBuffer events packets data ∧ b.FromPackets events packets data ∧
       b.spans.length = WitnessGeneration.demandHeight packets.length ∧
       b.words.length = WitnessGeneration.demandHeight (WriteObservations.wordProbes packets) := by
   intro run batch keys original
@@ -116,7 +118,7 @@ private theorem generated :
     rw [WriteBuffer.wordTable_length]
     exact congrArg ht wordCount
   refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩,
-    ⟨ho,rfl⟩,⟨hspan,hw,rfl,rfl⟩,spanLen,wordLen⟩
+    ⟨ho,rfl⟩,⟨hspan,hw,rfl,rfl⟩,⟨hp,rfl⟩,spanLen,wordLen⟩
   · rw [pointLen]; exact readback
   · rw [pointLen,openingLen,probeLen,show rows.length = opens.length from List.length_map ..]; exact versions
   · rw [probeLen,packetLen,wordLen]; exact reads
@@ -248,6 +250,10 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
   /-- The public exit code is balanced against the padded ECALL and checkpoint ledgers. -/
   exitCode : let ledger := (accountReads base).interactionsWith (Channels.exitChannel (p := SP1Prime)).toRaw
     (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
+  /-- The actual ECALL cells pay all eight host calls, charging every padded receiver row. -/
+  hostCall : CheckedLedger ((accountReads base).interactionsWith HostCallChip.channel.toRaw) (hostCallSites (ctx := ctx) run.1 data packets)
+  /-- Generic syscall routing counts one disabled occurrence per scheduled ECALL row. -/
+  syscall : CheckedLedger ((accountReads base).interactionsWith Channels.syscallChannel.toRaw) (syscallSites mixed)
   /-- Both WRITE buffer senders pay their retained host-effect receivers. -/
   bufferEffects : ∀ k : BufferEffect, CheckedLedger ((accountReads base).interactionsWith k.channel) (k.sites packets)
   /-- Each retained protocol keeps the complete balance and capacity of the original observer. -/
@@ -298,7 +304,7 @@ theorem compiled :
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
   refine ⟨rows,route,packets,collect,?_⟩
   intro keys original
-  obtain ⟨b,cert,openingOrigin,bufferOrigin,spanHeight,wordHeight⟩ := generated (ctx := ctx) execution preset route collect data hint
+  obtain ⟨b,cert,openingOrigin,bufferOrigin,packetOrigin,spanHeight,wordHeight⟩ := generated (ctx := ctx) execution preset route collect data hint
   let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
   let initial := fundedWitness (ctx := ctx) execution native route data hint packets prepared
   let ordered := OrderedGaps.withSnapshots ctx run.1 route data hint packets initial
@@ -346,6 +352,8 @@ theorem compiled :
       cert.previous_roles cert.added_roles
     declarations := ⟨declarations.fits,declarations.signed⟩
     exitCode := ⟨exitCode.fits,exitCode.signed⟩
+    hostCall := (compiled_host_call (ctx := ctx) execution native route data hint packets collect prepared b cert packetOrigin).1
+    syscall := compiled_syscall (ctx := ctx) execution preset route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles
     bufferEffects := fun k => (compiled_buffer_effects (ctx := ctx) execution route data hint packets preset collect emitted
       b cert bufferOrigin front registered cap alloc _ realized _ _ prepared k).1
     retained := fun k => by

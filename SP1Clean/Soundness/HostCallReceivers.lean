@@ -113,6 +113,18 @@ theorem commit_message (deferred : Bool) (slot : Fin 8) (env : Environment (ZMod
   rw [CircuitType.eval_var_provablePair] at decoded
   exact congrArg (fun input : HostCommitChip.Inputs (ZMod p) => input.call) (congrArg Prod.fst decoded)
 
+/-- Both HINT_LEN routes read their complete call from the original guarded row. -/
+theorem hintLength_message (empty : Bool) (env : Environment (ZMod p)) :
+    (hintLength (p := p) empty).message env = (valueFromOffset HostHintLengthChip.RowInput 0 env).1.call := by
+  have evaluated (input : Var HostHintLengthChip.Inputs (ZMod p)) : eval env input.call = (eval env input).call := by
+    cases input
+    simp only [circuit_norm]
+  change eval env (varFromOffset HostHintLengthChip.RowInput 0).1.call = _
+  rw [evaluated]
+  have decoded := eval_varFromOffset_valueFromOffset HostHintLengthChip.RowInput 0 env
+  rw [CircuitType.eval_var_provablePair] at decoded
+  exact congrArg (fun input : HostHintLengthChip.Inputs (ZMod p) => input.call) (congrArg Prod.fst decoded)
+
 /-- A commitment receiver uses the same guard as its bank transition view. -/
 theorem commit_activity (deferred : Bool) (slot : Fin 8) :
     (commit (p := p) deferred slot).activity = (varFromOffset HostCommitChip.RowInput 0).2 := by

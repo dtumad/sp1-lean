@@ -72,6 +72,9 @@ import SP1Clean.Proofs.Completeness.InstalledProgramFetches
 import SP1Clean.Proofs.Completeness.MixedSyscallFetches
 import SP1Clean.Export.SpatialFundedInstructionCapacity
 import SP1Clean.Export.SpatialReadCompleteness
+import SP1Clean.Export.SpatialHostResourceSoundness
+import SP1Clean.Export.SpatialHostResourceCompleteness
+import SP1CleanTest.Alignment.Core.HintWriteBudget
 import SP1Clean.Export.SpatialChannelCount
 import SP1Clean.Export.SpatialQuietOpeningSoundness
 import SP1Clean.Export.SpatialGapSources
@@ -542,6 +545,11 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.opening_byte_ledger,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_read_charges,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_witness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_host_call_geometry,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_host_call,
+  ``SP1Clean.TraceGen.MixedSyscallTable.routing_weights,
+  ``SP1Clean.Export.MixedSyscallLedger.supervisor,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_syscall,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_program,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_declarations,
   ``SP1Clean.Export.NativeShard.SpatialReads.compiled_exit,
@@ -554,6 +562,12 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.carrier_event_bound,
   ``SP1Clean.Export.NativeShard.SpatialReads.physical_read_bytes_bound,
   ``SP1Clean.Export.NativeShard.SpatialReads.soundness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.execution_write_words,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.soundness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.CompilerFunding,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.compiled_witness,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.channels_eq,
+  ``SP1CleanTest.Alignment.HintWriteBudget.raw_rejects,
   ``SP1Clean.Export.NativeShard.SpatialReads.StatementCheck.ledger_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.execution_path_of_statement,
   ``SP1Clean.Export.NativeShard.SpatialReads.authentic_receipts,

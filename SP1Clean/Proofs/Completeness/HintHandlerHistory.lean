@@ -13,7 +13,7 @@ prefix of the original mixed tape.
 
 namespace SP1Clean.TraceGen.HintHandlers
 
-open Circuit Air.Flat Semantics HintQueue Machine FormalModel.Shard
+open Circuit Air.Flat Semantics HintQueue Machine FormalModel.Shard Soundness.Target
 private abbrev F := ZMod SP1Prime
 
 /-- A single active physical receiver input before distribution to the three demand tables. -/
@@ -92,7 +92,7 @@ theorem at_complete {image : ProgramImage} {source target : ExecutionSnapshot} {
       HintQueueReaders.at? image source events cut =
         some ⟨selected.toList.flatMap Row.nodes, selected.toList.flatMap Row.words ++ transfers.map transferWord⟩ ∧
       HintReadTransfers.endpoints transfers = ((selected.bind Row.read?).toList.flatMap headerCursors) ∧
-      (selected.bind Row.read?).isSome = (HintReadDemand.length? event).isSome := by
+      (selected.bind Row.read?).map (fun r => Word.toNat r.call.arg2) = HintReadDemand.length? event := by
   dsimp only
   obtain ⟨reached, cursor, _, path, stored, rep, _, headBound, storeBound, _⟩ := admissibleExecution_hintInventory run cut
   cases event with
@@ -128,7 +128,10 @@ theorem at_complete {image : ProgramImage} {source target : ExecutionSnapshot} {
         obtain ⟨nodes, words⟩ := HintQueueReaders.read_demand cursor call read prev exec found frontier reached.sail
         simp only [ite_eq_left read, Option.toList_some, List.mem_cons, List.not_mem_nil, or_false,
           List.flatMap_cons, List.flatMap_nil, List.append_nil, Row.nodes, Row.words, List.cons_append, List.nil_append]
-        refine ⟨fun _ eq => eq ▸ valid.1, ?_, ?_, by simp [Row.read?, HintReadDemand.length?, read]⟩
+        have arg : call.arg2 = exec.arg2 := by rw [eventEq]; rfl
+        have sameLength : Word.toNat (bitVecToWord (p := SP1Prime) exec.arg2) = exec.arg2.toNat := by
+          rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _),toBitVec64_bitVecToWord]
+        refine ⟨fun _ eq => eq ▸ valid.1, ?_, ?_, ?_⟩
         · apply congrArg some
           refine demand_eq nodes ?_
           rw [show transferWord = (fun e => (e.2.1.step e.1).word) from rfl]
@@ -138,6 +141,8 @@ theorem at_complete {image : ProgramImage} {source target : ExecutionSnapshot} {
           have span := HintReadSpan.domain_of_permitted bytes _ exec.arg1.toNat (by rfl) (by rfl) aligned permitted
           simpa [HintReadTransfers.rowsAt?, present, read, compiled, stored, found, address, Row.read?, headerCursors,
             prev] using HintReadTransfers.endpoints_eq_handler cursor.1 cursor.2 prev call.clock exec bytes length span frontier reached.sail
+        · simpa only [Row.read?,Option.bind_some,Option.map_some,HintReadDemand.length?,read,ite_true,arg,
+            Option.some.injEq,HostHintReadChip.populate,HostControl.message] using sameLength
       · by_cases len : call.rawCode = SyscallKind.hintLength.code
         · have kind : exec.kind = .hintLength := SyscallKind.code_injective (by simpa only [eventEq, HostExecution.toEvent] using len)
           have valid := HostHintLengthChip.populate_spec_of_run (p := SP1Prime) cursor.1 cursor.2 prev call.clock

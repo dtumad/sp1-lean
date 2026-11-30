@@ -41,7 +41,8 @@ def publisherIndex (id : WriteProbe.AccessInventory.Source) : Fin 98 := ⟨posit
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   withEventCounter withCumulativeResources WriteSourceRegistry.base WriteSourceRegistry.withSources
 
-private theorem spatial_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) :
+/-- Entries above the boundary and before the packet window retain their original supervisor component. -/
+theorem spatial_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) :
     (assembly ctx).tables[i.val]? =
       (withSources ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? := by
   let src := withSources ctx.image ctx.source ctx.target (finish ctx)

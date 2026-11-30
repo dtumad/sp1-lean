@@ -25,6 +25,8 @@ structure ReadCharges (ctx : InstalledAssembly.Context) (events : List Execution
     executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes
   within : activeReads (CumulativeInstallation.readSource _ (dispatchSlot ctx) w) ≤ ctx.limits.readBytes
   width : activeReads (CumulativeInstallation.readSource _ (dispatchSlot ctx) w) < 2^48
+  /-- Every enabled charge carries the genuine canonical unsigned size. -/
+  amounts : ∀ r ∈ CumulativeInstallation.sourceRows _ (dispatchSlot ctx) w, r.2 = 1 → Address.Bounded r.1.payloadLength
   charge : let full := CumulativeInstallation.compile _ (dispatchSlot ctx) w ctx.limits.readBytes
     CheckedLedger (full.interactionsWith (chargeChannel (CumulativeInstallation.names (withEventCounter ctx))).toRaw)
       (2 * ((dispatchSlot ctx).table w).table.length)
@@ -119,7 +121,7 @@ private theorem charges_from_rows (w : EnsembleWitness (withEventCounter ctx))
   obtain ⟨charge,state⟩ := CumulativeInstallation.compile_funded_of_bits _ (dispatchSlot ctx) w ctx.limits.readBytes bits width bounded
   obtain ⟨chargeSize,stateSize⟩ := CumulativeInstallation.compile_cost _ (dispatchSlot ctx) w ctx.limits.readBytes
   have small : 2 * (2^16 + 1) < SP1Prime := by decide
-  exact ⟨size.trans (congrArg _ count),height,reads,within,width,CheckedLedger.of_size_lt chargeSize (by omega) charge,
+  exact ⟨size.trans (congrArg _ count),height,reads,within,width,bounded,CheckedLedger.of_size_lt chargeSize (by omega) charge,
     CheckedLedger.of_size_lt stateSize (by omega) state⟩
 
 private theorem source_from_cells (w : EnsembleWitness (withEventCounter ctx)) (xs : List (Dispatch F)) (fit)

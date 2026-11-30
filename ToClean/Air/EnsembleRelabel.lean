@@ -1,5 +1,6 @@
 module
 
+public import ToClean.Air.ComponentReplacement
 public import ToClean.Air.EnsembleProjection
 public import ToClean.Air.LookupFree
 public import ToClean.Air.TableSlot
@@ -47,6 +48,24 @@ theorem ofDecoration (keep : RawChannel F → Prop) (a b : Ensemble F Public)
     (entries : ∀ i : Fin a.tables.length, Component.SameRows keep a.tables[i.val]
       (b.tables[i.val]'(by rw [length]; exact i.isLt))) : Ensemble.SameRows keep a b :=
   ⟨length.symm, verifier.symm, entries⟩
+/-- A row-preserving decoration of one registered slot transports the whole ensemble
+on the same channels. All other physical positions retain their original components. -/
+theorem ofReplacement {keep : RawChannel F → Prop} (ens : Ensemble F Public)
+    {before after : Component F} (slot : TableSlot ens.tables before)
+    (same : Component.SameRows keep before after) (registered : after.circuit.channels ⊆ ens.channels) :
+    Ensemble.SameRows keep ens (ens.replaceComponent slot after same.name.symm registered) := by
+  apply ofDecoration keep ens (ens.replaceComponent slot after same.name.symm registered) (List.length_set ..) rfl
+  intro i
+  have inside : i.val < (ens.tables.set slot.index.val after).length := by simpa only [List.length_set] using i.isLt
+  change Component.SameRows _ _ ((ens.tables.set slot.index.val after)[i.val]'inside)
+  rw [List.getElem_set inside]
+  split
+  next here =>
+    have position : i = slot.index := Fin.ext here.symm
+    subst i
+    rwa [slot.component_eq]
+  next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩
+
 variable {keep : RawChannel F → Prop} {a b : Ensemble F Public} (same : Ensemble.SameRows keep a b)
 
 include same in

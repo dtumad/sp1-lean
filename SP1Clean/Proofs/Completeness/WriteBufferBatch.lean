@@ -67,6 +67,26 @@ private theorem labels_at (start : ℕ) {events : List ExecutionEvent} {cut : �
         by_cases isWrite : earlier.rawCode = SyscallKind.write.code <;>
           simpa [writeLabels, List.countP_cons, WriteObservations.isWriteCall, isWrite, Nat.add_assoc, Nat.add_comm 1] using tail
 
+private theorem label_located (start : Nat) {events : List ExecutionEvent} {location : Nat × CoreSyscallEvent}
+    (listed : location ∈ writeLabels start events) :
+    ∃ cut, location.1 = start + cut ∧ events[cut]? = some (.syscall location.2) := by
+  induction events generalizing start with
+  | nil => simp [writeLabels] at listed
+  | cons event events ih =>
+    have later (h : location ∈ writeLabels (start+1) events) :
+        ∃ cut, location.1 = start + cut ∧ (event :: events)[cut]? = some (.syscall location.2) := by
+      obtain ⟨i, index, present⟩ := ih (start+1) h
+      exact ⟨i+1,by omega,present⟩
+    cases event with
+    | ordinary => exact later listed
+    | syscall call =>
+      by_cases write : call.rawCode = SyscallKind.write.code
+      · rw [writeLabels,ite_eq_left write] at listed
+        rcases List.mem_cons.mp listed with rfl | tail
+        · exact ⟨0,rfl,rfl⟩
+        · exact later tail
+      · exact later (by simpa only [writeLabels,ite_eq_right write] using listed)
+
 /-- Physical rows for an original WRITE label and its actual semantic packet. -/
 def makePacketRows (location : ℕ × CoreSyscallEvent) (packet : WriteObservations.Packet) : PacketRows (ZMod p) :=
   let h := headerOfCall (p := p) location.2.clock location.2 packet.1
@@ -102,6 +122,37 @@ private theorem relatedRowsFrom {α : Type} (collect : ExecutionEvent × Nat →
           List.Forall₂.cons (row call start x (.head _) write hx) tail
       · have none : collect (.syscall call,start) = none := by simpa [WriteObservations.isWriteCall,write] using selected
         simpa only [none,writeLabels,ite_eq_right write] using tail
+
+/-- Selecting an observation from every actual packet preserves its corresponding WRITE
+event and its order in the mixed tape, even if argument words repeat. -/
+theorem packetRows_messages {α : Type} {host : HostPolicy} {program : GuestProgram} {source : ExecutionState}
+    {events : List ExecutionEvent} {packets : List WriteObservations.Packet}
+    (collected : WriteObservations.packets? host program source events = some packets)
+    (read : PacketRows (ZMod p) → α) (message : CoreSyscallEvent → α)
+    (authentic : ∀ r ∈ packetRows events packets, ∀ c, events[r.cut]? = some (.syscall c) → read r = message c) :
+    (packetRows events packets).map read = events.filterMap (fun
+      | .ordinary => none
+      | .syscall c => if c.rawCode = SyscallKind.write.code then some (message c) else none) := by
+  have labels (start : Nat) (es : List ExecutionEvent) : (writeLabels start es).map (fun l => message l.2) =
+      es.filterMap (fun | .ordinary => none | .syscall c => if c.rawCode = SyscallKind.write.code then some (message c) else none) := by
+    induction es generalizing start with
+    | nil => rfl
+    | cons e es ih =>
+      cases e with
+      | ordinary => exact ih _
+      | syscall c => by_cases h : c.rawCode = SyscallKind.write.code <;> simp [writeLabels,h,ih]
+  rw [← labels 0]
+  have count := (labels_length 0 events).trans (WriteObservations.packets_length collected).symm
+  apply List.ext_getElem
+  · simp only [List.length_map,packetRows,List.length_zipWith,count,Nat.min_self]
+  intro i left right
+  rw [List.getElem_map,List.getElem_map]
+  let r := (packetRows (p := p) events packets)[i]'(by simpa using left)
+  let loc := (writeLabels 0 events)[i]'(by simpa using right)
+  obtain ⟨cut, index, present⟩ := label_located 0 (List.getElem_mem (l := writeLabels 0 events) (n := i) (by simpa using right))
+  have cutEq : r.cut = loc.1 := by simp only [r,loc,packetRows,List.getElem_zipWith,makePacketRows]
+  apply authentic r (List.getElem_mem _) loc.2
+  simpa only [cutEq, loc, index, Nat.zero_add] using present
 
 /-- A collector that emits exactly at WRITE cuts is paired with the complete buffer rows in that
 same order. The local relation can depend on the original label, its index, and the emitted packet. -/

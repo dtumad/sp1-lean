@@ -80,7 +80,22 @@ import SP1Clean.Export.SpatialWriteEffectLedgers
 import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.SpatialRetainedProtocols
 import SP1Clean.Export.SpatialFundedInstructionCapacity
+import SP1Clean.Export.MixedHostCallTables
+import SP1Clean.Export.MixedSyscallLedger
 import SP1Clean.Export.SpatialHintReadCapacity
+import SP1Clean.Export.SpatialHostResources
+import SP1Clean.Export.SpatialHostChargeSources
+import SP1Clean.Export.SpatialHostResourceBounds
+import SP1Clean.Export.SpatialHostCompiledInputs
+import SP1Clean.Export.SpatialHostResourceCompleteness
+import SP1Clean.Export.SpatialHostResourceCompilation
+import SP1Clean.Export.SpatialHostResourceProjection
+import SP1Clean.Export.SpatialHostResourceSoundness
+import SP1Clean.Export.SpatialHintWordCharges
+import SP1Clean.Export.SpatialCompiledHintCharges
+import SP1Clean.Export.SpatialHostCallGeometry
+import SP1Clean.Export.SpatialHostCallFunding
+import SP1Clean.Export.SpatialSyscallFunding
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialObserverByteCapacity
 import SP1Clean.Export.SpatialObserverByteReaders
@@ -150,6 +165,7 @@ import SP1Clean.Export.NativeExecutionPath
 import SP1Clean.Export.NativeHeaderExit
 import SP1Clean.Export.NativeHintGrounding
 import SP1Clean.Export.NativeHintResources
+import SP1Clean.Export.NativeHintWordCharges
 import SP1Clean.Export.NativeHostReadContracts
 import SP1Clean.Export.NativeHostStreams
 import SP1Clean.Export.NativeOrdinaryGrounding
@@ -192,6 +208,7 @@ import SP1Clean.Proofs.Completeness.WriteSlicePlans
 import SP1Clean.Proofs.Completeness.WriteStreamTerminal
 import SP1Clean.Proofs.Completeness.CumulativeTables
 import SP1Clean.Proofs.Completeness.CumulativeFunding
+import SP1Clean.Proofs.Completeness.CumulativeHostTables
 import SP1Clean.Proofs.Completeness.WriteBlockCapacity
 import SP1Clean.Export.WriteObservationProjection
 import SP1Clean.Export.WriteObservationBuild
@@ -331,6 +348,7 @@ import SP1Clean.Proofs.Completeness.QuietWordIntervals
 import SP1Clean.Proofs.Completeness.WordIntervalReads
 import SP1Clean.Proofs.Completeness.MixedProgramFetches
 import SP1Clean.Proofs.Completeness.MixedSyscallFetches
+import SP1Clean.Proofs.Completeness.MixedSyscallRouting
 import SP1Clean.Proofs.Completeness.PermissionTables
 import SP1Clean.Proofs.Completeness.MixedPermissionDemand
 import SP1Clean.Proofs.Completeness.WriteMetadataTable
@@ -535,6 +553,8 @@ import SP1Clean.Proofs.Completeness.MixedMemoryPosts
 import SP1Clean.Proofs.Completeness.MixedMemorySyscall
 import SP1Clean.Proofs.Completeness.HostControlHistory
 import SP1Clean.Proofs.Completeness.HostControlTables
+import SP1Clean.Proofs.Completeness.MixedHandlerReceipts
+import SP1Clean.Proofs.Completeness.MixedHostCallReceipts
 import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
 import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
 import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
@@ -680,9 +700,11 @@ import SP1Clean.Proofs.Completeness.HintReadCapacity
 import SP1Clean.Proofs.Completeness.ObservationCapacity
 import SP1Clean.Proofs.Completeness.HintHandlerHistory
 import SP1Clean.Proofs.Completeness.HintHandlerLedger
+import SP1Clean.Proofs.Completeness.HintHostCallLedger
 import SP1Clean.Proofs.Completeness.HintHandlerPadding
 import SP1Clean.Proofs.Completeness.HintHandlerTables
 import SP1Clean.Proofs.Completeness.HintHandlerTransfers
+import SP1Clean.Proofs.Completeness.HintWordCharges
 import SP1Clean.Proofs.Completeness.HintQueueJointFunding
 import SP1Clean.Proofs.Completeness.HintSnapshotRecords
 import SP1Clean.Soundness.HostExecutionEffect
@@ -714,6 +736,8 @@ import SP1Clean.Soundness.HostHintReadLocalRecords
 import SP1Clean.Soundness.HostHintReadMemoryEffect
 import SP1Clean.Soundness.HostHintReadMemoryOrder
 import SP1Clean.Soundness.HostHintReadPartition
+import SP1Clean.Soundness.HintWordChargeCount
+import SP1Clean.Soundness.HintWordChargePartition
 import SP1Clean.Soundness.HostHintReadSyscallExecution
 import SP1Clean.Soundness.HostHintReadTerminalAgreement
 import SP1Clean.Soundness.HostHintReadTerminalProjection

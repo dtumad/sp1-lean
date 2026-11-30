@@ -32,26 +32,27 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 attribute [local irreducible] OrderedGaps.assembly NativeShard.assembly SpatialReads.assembly
   OrderedGaps.withSnapshots fundedWitness WriteSourceRegistry.base WriteObservationAssembly.preprocessing
 
-/-- All fourteen retained observer slots keep their original ordered occurrences after
-snapshot reconstruction. The immutable declaration contributes no other protocol. -/
-theorem retained_observer_ledger (ch : RawChannel F) (outside : ch ≠ CommitmentDeclaration.channel.toRaw) :
+/-- Every suffix of the nineteen observation tables retains its original occurrences
+through snapshot reconstruction. The appended declaration serves its own channel. -/
+theorem ordered_observer_slice (skip : Nat) (bound : skip ≤ 19) (ch : RawChannel F) (outside : ch ≠ CommitmentDeclaration.channel.toRaw) :
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono bounds) routed data hint packets initial
-    (ordered.tables.drop 103).flatMap (·.interactionsWith ch) = (suffix.drop 5).flatMap (·.interactionsWith ch) := by
+    (ordered.tables.drop (98 + skip)).flatMap (·.interactionsWith ch) = (suffix.drop skip).flatMap (·.interactionsWith ch) := by
   intro initial ordered
   have size : ordered.tables.length = 118 := ordered.same_length.symm.trans (OrderedGaps.table_count ctx)
   have length : suffix.length = 19 := (List.length_map ..).symm.trans (congrArg List.length prepared.registered)
-  suffices equal : (ordered.tables.drop 103).map (·.interactionsWith ch) = (suffix.drop 5).map (·.interactionsWith ch) ++ [[]] by
-    change ((ordered.tables.drop 103).map _).flatten = ((suffix.drop 5).map _).flatten
+  suffices equal : (ordered.tables.drop (98 + skip)).map (·.interactionsWith ch) = (suffix.drop skip).map (·.interactionsWith ch) ++ [[]] by
+    change ((ordered.tables.drop (98 + skip)).map _).flatten = ((suffix.drop skip).map _).flatten
     rw [equal,List.flatten_append,List.flatten_cons,List.flatten_nil,List.nil_append,List.append_nil]
   apply List.ext_getElem
   · simp only [List.length_map,List.length_drop,List.length_append,List.length_cons,List.length_nil,size,length]
+    omega
   intro n left right
-  have within : n < (ordered.tables.drop 103).length := by simpa only [List.length_map] using left
-  let t := (ordered.tables.drop 103)[n]
-  let pos := 103 + n
-  let k := 5 + n
-  have short : n < 15 := by simpa only [List.length_drop,size] using within
+  have within : n < (ordered.tables.drop (98 + skip)).length := by simpa only [List.length_map] using left
+  let t := (ordered.tables.drop (98 + skip))[n]
+  let pos := 98 + skip + n
+  let k := skip + n
+  have short : n < 118 - (98 + skip) := by simpa only [List.length_drop,size] using within
   have inside : pos < ordered.tables.length := by dsimp [pos]; omega
   have actual : ordered.tables[pos]? = some t := by
     rw [List.getElem?_eq_getElem inside]
@@ -89,8 +90,15 @@ theorem retained_observer_ledger (ch : RawChannel F) (outside : ch ≠ Commitmen
       rw [Option.some.inj role]
       exact fun used => outside (List.mem_singleton.mp used)
     rw [List.getElem_append_right (by simp only [List.length_map,List.length_drop,length]; dsimp [k] at last; omega)]
-    have index : n - ((suffix.drop 5).map (·.interactionsWith ch)).length = 0 := by
+    have index : n - ((suffix.drop skip).map (·.interactionsWith ch)).length = 0 := by
       simp only [List.length_map,List.length_drop,length]; omega
     simpa only [index,List.getElem_cons_zero] using silent
+
+/-- The fourteen observer roles after the replaced spatial block retain their exact ledger. -/
+theorem retained_observer_ledger (ch : RawChannel F) (outside : ch ≠ CommitmentDeclaration.channel.toRaw) :
+    let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
+    let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono bounds) routed data hint packets initial
+    (ordered.tables.drop 103).flatMap (·.interactionsWith ch) = (suffix.drop 5).flatMap (·.interactionsWith ch) :=
+  ordered_observer_slice execution bounds routed data hint packets prepared 5 (by decide) ch outside
 
 end SP1Clean.Export.NativeShard.SpatialReads

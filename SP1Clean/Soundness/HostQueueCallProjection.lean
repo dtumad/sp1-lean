@@ -425,10 +425,10 @@ private theorem projection_of_split {Message Row Label : Type*}
 
 /-- The complete installed receiver inventory excludes WRITE and projects to precisely the
 physical queue-handler actions. No successful host execution is a premise. -/
-theorem calls_projection
+theorem calls_projection_of_guarantees
     (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels))
-    (interface : ExtensionInterface (HostCallReceivers.availableFor includeVerify) resources)
-    (constraints : witness.Constraints) (balanced : witness.BalancedChannel Channels.byteChannel.toRaw)
+    (constraints : witness.Constraints)
+    (bytes : ∀ table ∈ witness.tables, table.ChannelGuarantees Channels.byteChannel.toRaw)
     (specs : ∀ table ∈ queueTables witness, table.Spec) :
     (∀ message ∈ HostLocalHandoff.calls witness, safe message) ∧
       ((HostLocalHandoff.calls witness).filterMap stamped).Perm
@@ -442,7 +442,19 @@ theorem calls_projection
     refine ⟨facts.1, ?_⟩
     simp only [stamped, facts.2, Option.map_some, call_time]
   · intro message member
-    have facts := control_calls_of_guarantees witness constraints (byte_guarantees witness interface constraints balanced) message member
+    have facts := control_calls_of_guarantees witness constraints bytes message member
     exact ⟨facts.1, by simp only [stamped, facts.2.1, Option.map_none]⟩
+
+/-- A balanced local Byte provider supplies the seven-receiver queue projection. -/
+theorem calls_projection
+    (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels))
+    (interface : ExtensionInterface (HostCallReceivers.availableFor includeVerify) resources)
+    (constraints : witness.Constraints) (balanced : witness.BalancedChannel Channels.byteChannel.toRaw)
+    (specs : ∀ table ∈ queueTables witness, table.Spec) :
+    (∀ message ∈ HostLocalHandoff.calls witness, safe message) ∧
+      ((HostLocalHandoff.calls witness).filterMap stamped).Perm
+        ((HostQueueOrder.activeRows (queueTables witness)).map fun row =>
+          (eventTime row, HostQueueHistory.event row)) :=
+  calls_projection_of_guarantees witness constraints (byte_guarantees witness interface constraints balanced) specs
 
 end SP1Clean.Soundness.HostQueueCallProjection

@@ -14,7 +14,8 @@ private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
   (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
 
-private theorem read_sites {M : TypeMap} [ProvableType M] (ch : Channel F M) (record : HostHintReadChip.Inputs F → M F)
+/-- Lift an original guarded HINT_READ row projection to the full padded table. -/
+theorem readTable_sites {M : TypeMap} [ProvableType M] (ch : Channel F M) (record : HostHintReadChip.Inputs F → M F)
     (point : ∀ env, HostHintReadCoverage.handler.operations.interactionValuesWith ch.toRaw env =
       [ch.pulledIfValue (env HostHintReadCoverage.activity) (record (HostHintReadCoverage.input env))]) :
     (readTable run data).interactionsWith ch.toRaw =
@@ -34,8 +35,8 @@ theorem readTable_records :
     let rs := guardedRows (F := F) (readRows (history image source events))
     (readTable run data).interactionsWith nodeChannel.toRaw = rs.map (fun r => nodeChannel.pulledIfValue r.2 r.1.node) ∧
     (readTable run data).interactionsWith wordChannel.toRaw = rs.map (fun r => wordChannel.pulledIfValue r.2 r.1.endStep.word) :=
-  ⟨read_sites run data nodeChannel _ (fun env => (HostHintReadLocal.handler_record_sites env).1),
-   read_sites run data wordChannel (fun r => r.endStep.word) (fun env => (HostHintReadLocal.handler_record_sites env).2)⟩
+  ⟨readTable_sites run data nodeChannel _ (fun env => (HostHintReadLocal.handler_record_sites env).1),
+   readTable_sites run data wordChannel (fun r => r.endStep.word) (fun env => (HostHintReadLocal.handler_record_sites env).2)⟩
 
 /-- Nonempty HINT_LEN requests its head on every physical row with the stored activity. -/
 theorem lengthTable_nodes :

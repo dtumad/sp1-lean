@@ -52,7 +52,7 @@ private theorem extra_silent (ctx : InstalledAssembly.Context) (c : Component F)
 
 /-- Every component changed by the spatial installation is silent on the public Exit protocol. -/
 theorem exit_retained (ctx : InstalledAssembly.Context) : RetainedLedger ctx bus :=
-  ⟨source_silent ctx,finals_silent,ne_of_apply_ne RawChannel.name (by decide),clients_silent ctx,packet_silent,extra_silent ctx⟩
+  ⟨⟨source_silent ctx,finals_silent,ne_of_apply_ne RawChannel.name (by decide),clients_silent ctx⟩,packet_silent,extra_silent ctx⟩
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
