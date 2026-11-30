@@ -3,6 +3,7 @@ import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.SpatialSyscallFunding
 import SP1Clean.Export.MixedCpuStateLedger
 import SP1Clean.Export.SpatialPublicValuesFunding
+import SP1Clean.Export.SpatialPermissionMembership
 import SP1Clean.Export.SpatialHostCallFunding
 import SP1Clean.Export.SpatialExitFunding
 import SP1Clean.Export.SpatialWriteEffectLedgers
@@ -262,6 +263,10 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
   /-- All spatial CPU State edges pay the verifier's two public endpoints. -/
   cpuState : let ledger := (accountReads base).interactionsWith Channels.stateChannel.toRaw
     (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
+  /-- The fixed interval table serves all padded guard rows on the final Byte-funded witness. -/
+  permissionMembership : ∀ typed, CheckedLedger
+    ((ByteFunding.replace ctx (accountReads base) typed).interactionsWith ctx.image.writePermissionTable.channel.toRaw)
+    (SpatialPermissionMembership.sites ctx.image events mixed)
   /-- Both WRITE buffer senders pay their retained host-effect receivers. -/
   bufferEffects : ∀ k : BufferEffect, CheckedLedger ((accountReads base).interactionsWith k.channel) (k.sites packets)
   /-- Each retained protocol keeps the complete balance and capacity of the original observer. -/
@@ -382,6 +387,8 @@ theorem compiled :
       have paid := (compiled_cpu_state (ctx := ctx) execution native route data hint packets prepared preset
         b.previous b.added cert.previous_roles cert.added_roles).1
       exact ⟨paid.fits,paid.signed⟩
+    permissionMembership := (compiled_permission_membership (ctx := ctx) execution preset route data hint packets prepared
+      b.previous b.added cert.previous_roles cert.added_roles).2
     bufferEffects := fun k => (compiled_buffer_effects (ctx := ctx) execution route data hint packets preset collect emitted
       b cert bufferOrigin front registered cap alloc _ realized _ _ prepared k).1
     retained := fun k => by

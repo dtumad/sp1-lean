@@ -33,7 +33,7 @@ def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
     ExecutionBoundaryCheck.source.channel ctx :: ExecutionBoundaryCheck.sail.channel ctx ::
     ClosedBoundaryCheck.host.channel ctx :: ClosedBoundaryCheck.memory.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
     programBus :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: HostCallChip.channel.toRaw :: Channels.syscallChannel.toRaw :: Channels.publicValuesChannel.toRaw :: Channels.stateChannel.toRaw ::
-    BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
+    ctx.image.writePermissionTable.channel.toRaw :: BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
 private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : RawChannel F}
     (listed : ch ∈ observationChannels ctx) : ch ≠ byte := by
@@ -160,6 +160,9 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   · dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
     exact rows.cpuState
+  rcases List.mem_cons.mp listed with rfl | listed
+  · have paid := rows.permissionMembership typed
+    exact ⟨paid.fits,paid.signed⟩
   have effect (k : BufferEffect) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
       LogUpBalanced (funded.interactionsWith k.channel) := by
     dsimp only [funded]

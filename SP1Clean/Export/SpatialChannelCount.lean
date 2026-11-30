@@ -15,15 +15,15 @@ theorem withCumulativeResources_channelCount (ctx : InstalledAssembly.Context) :
     (withCumulativeResources ctx).channels.length = 62 := by
   rfl
 
-/-- The construction pays forty-four named protocols on its single final witness. -/
-theorem fundedChannels_length (ctx : InstalledAssembly.Context) : (fundedChannels ctx).length = 44 := rfl
+/-- The construction pays forty-five named protocols on its single final witness. -/
+theorem fundedChannels_length (ctx : InstalledAssembly.Context) : (fundedChannels ctx).length = 45 := rfl
 
 /-- Physical registry positions in the same order as the compiler's public channel list. -/
 private def fundedSlots : List (Fin 62) :=
   59 :: 60 :: 61 :: ExecutionBoundaryCheck.source.index :: ExecutionBoundaryCheck.sail.index ::
     ClosedBoundaryCheck.host.index :: ClosedBoundaryCheck.memory.index :: RetainedProtocol.all.map (fun k => ⟨5 + k.observerIndex, by
     cases k <;> first | decide | rename_i deferred; cases deferred <;> decide⟩) ++
-    [34,33,52,36,25,37,38,32,9,10,7,8,6,5,3,24,4,2,1,0]
+    [34,33,52,36,25,37,38,32,27,9,10,7,8,6,5,3,24,4,2,1,0]
 
 private def channelAt (ctx : InstalledAssembly.Context) : Fin 62 → RawChannel (ZMod SP1Prime) :=
   (withCumulativeResources ctx).channels.get ∘ Fin.cast (withCumulativeResources_channelCount ctx).symm
@@ -64,9 +64,9 @@ theorem fundedChannels_unique_names (ctx : InstalledAssembly.Context) :
     (fundedChannels_registered ctx hx) (fundedChannels_registered ctx hy)
 
 open scoped Classical in
-/-- The registered protocols outside the constructive funding theorem form a set of size 18. -/
+/-- The registered protocols outside the constructive funding theorem form a set of size 17. -/
 theorem remainingChannels_card (ctx : InstalledAssembly.Context) :
-    ((withCumulativeResources ctx).channels.toFinset \ (fundedChannels ctx).toFinset).card = 18 := by
+    ((withCumulativeResources ctx).channels.toFinset \ (fundedChannels ctx).toFinset).card = 17 := by
   have inside : (fundedChannels ctx).toFinset ⊆ (withCumulativeResources ctx).channels.toFinset :=
     fun _ used => List.mem_toFinset.mpr (fundedChannels_registered ctx (List.mem_toFinset.mp used))
   rw [Finset.card_sdiff_of_subset inside,
