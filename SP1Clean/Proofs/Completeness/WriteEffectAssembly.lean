@@ -71,12 +71,12 @@ private theorem request_checked (rows : List (Request F)) (data : ProverData F) 
   exact ⟨rfl,good.1,good.2,(Table.ofInputs_length (requestComponent (p := SP1Prime)) padded data (size.trans_le fit) (fun _ => trivial)).trans size⟩
 
 private theorem octet_checked (rows : List (WordRow F)) (data : ProverData F) (fit)
-    (honest : ∀ r ∈ rows, (fun r : WordRow F => r.read.value.isU64 ∧ r.low = (U16toU8OperationSafe.populate r.read.value).low_bytes) r) :
+    (honest : ∀ r ∈ rows, (fun r : WordRow F => r.read.value.isU64) r) :
     EffectTableChecked (octetTable rows data fit) wordComponent (WitnessGeneration.demandHeight rows.length) := by
   let padded := WitnessGeneration.guardedRows (F := F) rows
   have size : padded.length = WitnessGeneration.demandHeight rows.length := WitnessGeneration.guardedRows_length rows
   have good := Table.ofInputs_valid (wordComponent (p := SP1Prime)) padded data (size.trans_le fit) (fun _ => trivial)
-    (WitnessGeneration.guardedRows_all (fun r : WordRow F => r.read.value.isU64 ∧ r.low = (U16toU8OperationSafe.populate r.read.value).low_bytes) honest)
+    (WitnessGeneration.guardedRows_all (fun r : WordRow F => r.read.value.isU64) honest)
   exact ⟨rfl,good.1,good.2,(Table.ofInputs_length (wordComponent (p := SP1Prime)) padded data (size.trans_le fit) (fun _ => trivial)).trans size⟩
 
 private theorem dispatch_checked (rows : List (Dispatch F)) (data : ProverData F) (fit)
@@ -129,7 +129,7 @@ theorem native_effect_tables {image : ProgramImage} {source target : ExecutionSn
   have headers : spans.map WriteBuffer.Span.header = requests.map Request.header := by
     simpa only [spans,batch,requests,inputs,List.map_map,Function.comp_def] using hh
   have reads : words.map WriteBuffer.Step.read = decoders.map WordRow.read := ww
-  have octets : decoders.map (WordRow.octets (256 : F)⁻¹) = groups.map Group.octets := oo
+  have octets : decoders.map WordRow.octets = groups.map Group.octets := oo
   obtain ⟨packets,got,count,callsFit,wordsFit⟩ := admissible_placement_heights run (.refl _)
   cases Option.some.inj (observed.symm.trans got)
   have spanCount : spans.length = callCount := by
@@ -150,7 +150,7 @@ theorem native_effect_tables {image : ProgramImage} {source target : ExecutionSn
     obtain ⟨d,original,rfl⟩ := List.mem_map.mp mem
     obtain ⟨e,used,rfl⟩ := List.mem_map.mp original
     exact reqValid _ used
-  let wordHonest := fun (r : WordRow F) => r.read.value.isU64 ∧ r.low = (U16toU8OperationSafe.populate r.read.value).low_bytes
+  let wordHonest := fun (r : WordRow F) => r.read.value.isU64
   have decoderHonest : ∀ r ∈ decoders, wordHonest r := by
     intro r mem
     obtain ⟨e,_,used⟩ := List.mem_flatMap.mp mem
@@ -175,7 +175,7 @@ theorem native_effect_tables {image : ProgramImage} {source target : ExecutionSn
     simpa only [← List.map_eq_flatMap] using WriteBuffer.wordTable_values words data bounds.words
   · exact join requestChannel requests dispatches id Dispatch.request (requestTable_requests requests data bounds.requests) (dispatchTable_requests dispatches data bounds.dispatches)
       (List.map_id _) (congrArg _ requestCount) capC
-  · exact join octetsChannel decoders groups (WordRow.octets (256 : F)⁻¹) Group.octets (octetTable_octets decoders data bounds.decoders) (groupTable_octets groups data bounds.groups)
+  · exact join octetsChannel decoders groups WordRow.octets Group.octets (octetTable_octets decoders data bounds.decoders decoderHonest) (groupTable_octets groups data bounds.groups)
       octets (congrArg _ decoderCount) capW
 
 /-- A full native execution supplies its own collector result and all observer tables on that single result. -/

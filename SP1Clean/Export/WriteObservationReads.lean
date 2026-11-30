@@ -90,7 +90,7 @@ theorem read_origin (w : EnsembleWitness (preprocessing image source target fina
 
 /-- Raw LogUp acceptance of the host stream verifier authenticates each real probe push. -/
 theorem assembled_probe_reads (w : EnsembleWitness (assembly image source target final))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ((probeSlot image source target final).table (observed w)).Authenticates readChannel
       (ReadMeaning (rawSource ((appended image source target final).project (observed w)))) :=
   probe_reads (observed w) ((observed_constraints w).mp checked)
@@ -100,7 +100,7 @@ theorem assembled_probe_reads (w : EnsembleWitness (assembly image source target
 /-- At the public stream checker, a requested x12 or RAM receipt identifies its original
 physical source and both inclusive clocks under raw LogUp acceptance. -/
 theorem assembled_read_origin (w : EnsembleWitness (assembly image source target final))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (read : Read F)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (read : Read F)
     (requested : readChannel.pulledValue read ∈ w.interactionsWith readChannel.toRaw) :
     ReadMeaning (rawSource ((appended image source target final).project (observed w))) read := by
   have reads := protocol_installed image source target final _ (show (readChannel (p := SP1Prime)).toRaw ∈ channels

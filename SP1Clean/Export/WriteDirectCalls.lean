@@ -11,14 +11,14 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 /-- The public stream walk assigns a unique incoming ECALL clock to each physical
 dispatcher, including nonallocating and zero-length calls. -/
 theorem native_dispatch_clocks (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ((physicalDispatches (observed w)).map (fun d => Address.toNat d.request.header.clock)).Nodup := by
   obtain ⟨_,path,all,_,times,_,_⟩ := native_dispatch_chronology w ok fit raw
   exact (all.map (fun d : Dispatch F => Address.toNat d.request.header.clock)).nodup_iff.mp (times.imp Nat.ne_of_lt)
 
 /-- Every active dispatcher is valid, and a route requesting allocation supplies a physical allocating row. -/
 theorem physical_dispatch_valid (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (mem : d ∈ physicalDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (mem : d ∈ physicalDispatches (observed w)) :
     d.Valid ∧ (d.flags.direct+d.flags.hook = 1 → d ∈ allocatingDispatches (observed w)) := by
   obtain ⟨r,kept,rfl⟩ := List.mem_map.mp mem
   obtain ⟨present,one⟩ := List.mem_filter.mp kept
@@ -30,7 +30,7 @@ theorem physical_dispatch_valid (w : EnsembleWitness (native image source target
 
 /-- An allocating ticket comes from an active physical dispatcher. -/
 theorem allocating_dispatch_active (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (mem : d ∈ allocatingDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (mem : d ∈ allocatingDispatches (observed w)) :
     d ∈ physicalDispatches (observed w) := by
   have gate := ((native_allocation_tickets w ok fit raw).2 d mem).2
   obtain ⟨r,kept,rfl⟩ := List.mem_map.mp mem
@@ -68,7 +68,7 @@ private theorem walk_key {groups : List (WriteEffects.Group F)} {start finish : 
 /-- Every actual dispatcher has its own complete placement walk to the finish it declared.
 The full position multiset and incoming ECALL clock identify the owner of every endpoint. -/
 theorem native_dispatch_placement (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w)) :
     ∃ groups : List (WriteEffects.Group F),
       Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) (d.finish d.flags) groups ∧
       ∀ g ∈ groups,g ∈ placementSteps (observed w) := by

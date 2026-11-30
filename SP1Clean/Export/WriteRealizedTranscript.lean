@@ -33,8 +33,18 @@ private theorem gather_eq {R : Type} (selected : R → Bool) (read : R → Optio
     · simp [gather,e,tail,head.1 e]
     · simp [gather,e,tail,head.2 e]
 
+/-- When every selected guest read succeeds, the interpreter result is exactly the ordered
+concatenation of those buffers. Failure cannot introduce a shorter output. -/
+theorem MemoryPaths.output_of_reads (paths : MemoryPaths) (image : ProgramImage) (s : ExecutionSnapshot)
+    (rows : List (Dispatch F)) (route : WriteRoute) (total : ∀ d ∈ rows, ∃ bytes, paths.writeBytes? image s d = some bytes) :
+    paths.output? image s route rows = some (rows.flatMap (fun d => if d.route = route then (paths.writeBytes? image s d).getD [] else [])) := by
+  apply gather_eq
+  intro d m
+  obtain ⟨b, read⟩ := total d m
+  exact ⟨fun no => by simp [of_decide_eq_false no],fun yes => by simp [of_decide_eq_true yes,read]⟩
+
 private theorem read_output {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {rows : List (Dispatch F)}
-    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
+    (replay : RealizedMemoryReplay w paths) (ok : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w)
     (all : rows.Perm (physicalDispatches (observed w))) {route : WriteRoute} {stream : Bytes} (emitted : OutputTranscript w rows route stream) :
     paths.output? image source route rows = some stream := by
   obtain ⟨payload,rfl,each⟩ := emitted
@@ -56,9 +66,10 @@ def RealizedWriteInput (paths : MemoryPaths) (image : ProgramImage) (source targ
       target.host.requests[source.host.requests.length + Address.toNat d.previous.replies]? = some reply.request ∧
         reply.request = ⟨fd,bytes⟩)
 
-private theorem read_input {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {store : Store} {rows : List (Dispatch F)}
+/-- On a fixed observed tape, the realized Memory path supplies the complete request and direct-node bytes. -/
+theorem RealizedMemoryReplay.read_input {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {store : Store} {rows : List (Dispatch F)}
     (replay : RealizedMemoryReplay w paths) (tape : ObservedWriteTape w store rows) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) (d : Dispatch F) (mr : d ∈ rows) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (d : Dispatch F) (mr : d ∈ rows) :
     RealizedWriteInput paths image source target store d := by
   have md := tape.exhaustive.mem_iff.mp mr
   obtain ⟨bytes,read,size,_⟩ := replay.buffer_exists ok fit raw md
@@ -76,7 +87,7 @@ private theorem read_input {w : EnsembleWitness (native image source target)} {p
 physical replay jointly determine the complete interpreter reads, output streams, indexed
 hook requests, direct hints and hook return batches of an accepted native witness. -/
 theorem native_realized_write_tape (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ (rows : List (Dispatch F)) (paths : MemoryPaths),
       ObservedWriteTape w store rows ∧ RealizedMemoryReplay w paths ∧
       (∀ d ∈ rows, RealizedWriteInput paths image source target store d) ∧
@@ -86,7 +97,7 @@ theorem native_realized_write_tape (w : EnsembleWitness (native image source tar
   obtain ⟨store,⟨stored,rows,tape⟩,unique⟩ := native_observed_write_tape w ok fit raw
   obtain ⟨paths,replay⟩ := native_realized_memory w ok fit raw
   obtain ⟨out,err,pub⟩ := tape.outputs
-  refine ⟨store,⟨stored,rows,paths,tape,replay,read_input replay tape ok fit raw,
+  refine ⟨store,⟨stored,rows,paths,tape,replay,replay.read_input tape ok fit raw,
     read_output replay ok fit raw tape.exhaustive out,read_output replay ok fit raw tape.exhaustive err,
     read_output replay ok fit raw tape.exhaustive pub⟩,?_⟩
   rintro other ⟨persisted,tape,_,seen,_⟩

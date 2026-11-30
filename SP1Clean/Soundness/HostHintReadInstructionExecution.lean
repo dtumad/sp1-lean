@@ -30,38 +30,66 @@ variable [sourceRegistration : HostFinalMemory.Registration image source extra H
   {sourceNames : HostFinalMemory.UniqueNames image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints)}
 
-private theorem instruction_inputs (valid : image.Valid)
+/-- Physical evidence used to ground one ordinary CPU row on the paired trajectory. -/
+structure InstructionGroundingInputs (valid : image.Valid) (row : DecodedInstructionRow p)
+    (data : ProverData (ZMod p)) : Prop where
+  static : DecodedRowStaticInputs row data
+  real : (row.toChipRow data).is_real = 1
+  decoded : Target.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow data).view).toRow
+  permission : Target.RowWritePermitted image (row.toChipRow data).view
+  duration : StateMsg.timeNat (row.ordinaryRowFacts data).statePush =
+    StateMsg.timeNat (row.ordinaryRowFacts data).statePull + 8
+
+/-- Original constraints, Byte ranges and the committed ROM identify the decoded row
+and its exact State edge. Memory permission comes from the physical store guard. -/
+theorem instruction_grounding_inputs (valid : image.Valid) (core : EnsembleWitness (LocalCore.ensemble (p := p) image source))
+    (data : ProverData (ZMod p)) (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core)
+    (programBalance : core.BalancedChannel programChannel.toRaw) {row : DecodedInstructionRow p}
+    (member : ExecutionRow.instruction row ∈ LocalCore.executionRows core)
+    (permission : Target.RowWritePermitted image (row.toChipRow data).view) :
+    InstructionGroundingInputs valid row data := by
+  have active : row ∈ LocalCore.instructionRows core ∧ (row.toChipRow core.data).is_real = 1 := by
+    simpa [LocalCore.executionRows, LocalCore.activeInstructionRows] using member
+  have program := LocalCore.program_guarantees_of_balance image source core checked programBalance
+  have inputs := (LocalCore.instruction_staticInputs core checked ordering.byte program.2 active.1).setData data
+  have committed := LocalCore.instructionRows_program_committed_of_balance valid core checked programBalance active.1 active.2
+  rw [row.toChipRow_setData core.data data] at committed active
+  have duration := (LocalCore.executionRows_advancing_of_orderingChannels core checked ordering member).2
+  rw [ExecutionRow.edge_setData (.instruction row) core.data data, ExecutionRow.edge_eq_facts] at duration
+  exact ⟨inputs, active.2, committed.decoded_of_opcode_ne
+    (supportedChip_fetchDiscriminantShape row.chip inputs.registered data row.physical inputs.constraints inputs.byte active.2),
+    permission, duration⟩
+
+/-- The queue-boundary assembly supplies ordinary row evidence from its original physical tables. -/
+theorem source_instruction_inputs (valid : image.Valid)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     {row : DecodedInstructionRow p}
     (member : ExecutionRow.instruction row ∈
       LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))) :
-    DecodedRowStaticInputs row witness.data ∧
-      Target.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow witness.data).view).toRow := by
+    InstructionGroundingInputs valid row witness.data := by
+  let host := HostHintQueueBoundary.projected witness
+  let core := HostLocalCore.localWitness host
   have checks := HostHintQueueBoundary.projected_constraints witness constraints
-  have checked := HostLocalCore.localWitness_constraints _ checks
-  have ordering := HostHintQueueBoundary.SourceWitness.orderingChannels witness constraints balanced
-  have active : row ∈ LocalCore.instructionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) ∧
-      (row.toChipRow (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data).is_real = 1 := by
-    simpa [LocalCore.executionRows, LocalCore.activeInstructionRows] using member
-  have programBalance : (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).BalancedChannel
-      programChannel.toRaw := by
-    change BalancedInteractions ((HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).interactionsWith _)
+  refine instruction_grounding_inputs valid core _ (HostLocalCore.localWitness_constraints _ checks)
+    (HostHintQueueBoundary.SourceWitness.orderingChannels witness constraints balanced) ?_ member ?_
+  · change BalancedInteractions (core.interactionsWith _)
     rw [HostLocalCore.localWitness_program _ (source_program_silent source)]
     exact HostHintQueueBoundary.projected_core_balancedChannel witness balanced _
       (by simp [LocalCore.baseEnsemble, sp1Ensemble_channels])
-  have program := LocalCore.program_guarantees_of_balance image source _ checked programBalance
-  have inputs := (LocalCore.instruction_staticInputs _ checked ordering.byte program.2 active.1).setData witness.data
-  have committed := LocalCore.instructionRows_program_committed_of_balance valid _ checked programBalance active.1 active.2
-  rw [row.toChipRow_setData (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data witness.data] at committed active
-  refine ⟨inputs, ?_⟩
-  exact committed.decoded_of_opcode_ne
-    (supportedChip_fetchDiscriminantShape row.chip inputs.registered witness.data row.physical
-      inputs.constraints inputs.byte active.2)
+  · have active : row ∈ LocalCore.instructionRows core ∧ (row.toChipRow core.data).is_real = 1 := by
+      simpa [LocalCore.executionRows, LocalCore.activeInstructionRows, core, host] using member
+    have perm := HostLocalCore.instructionRows_write_permitted host
+      (auxiliary_permission_pulls (HostQueueCurrent.source_permission_pulls source))
+      (auxiliary_membership_silent (HostQueueCurrent.source_membership_silent image source)) checks
+      (HostHintQueueBoundary.projected_permission_balancedChannel witness balanced)
+      (HostHintQueueBoundary.projected_permission_membership_balancedChannel witness balanced) active.1 active.2
+    rwa [row.toChipRow_setData core.data witness.data] at perm
 
+omit [GroundingResources extra] in
 private theorem trajectory_ordinary (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (runningSource : source.host.exitCode = none)
     {row : DecodedInstructionRow p}
     (member : ExecutionRow.instruction row ∈
       LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
@@ -81,7 +109,7 @@ private theorem trajectory_ordinary (valid : image.Valid)
     exact pc
   have notEcall := decoded.notEcall (by rwa [sail]) atPc
   obtain ⟨_, _, fetched, _, _⟩ := decoded
-  have running := carrier.pairedTrajectory_running_of_fetch valid constraints balanced member paired atPc fetched
+  have running := replayEvents?_running_of_fetch runningSource paired atPc fetched
   change (ExecutionCarrier.pairedTrajectory carrier _ _ _ (n + 1)).map ExecutionState.sail = _
   rw [ExecutionCarrier.pairedTrajectory_succ carrier _ _ _ member time]
   change ((carrier.pairedTrajectory valid n).bind _).map ExecutionState.sail = _
@@ -90,63 +118,46 @@ private theorem trajectory_ordinary (valid : image.Valid)
   rw [replayStep?_ordinary_sail _ _ _ running notEcall]
   simp only [GroundingCarrier.trajectory, paired, Option.map_some, Option.bind_some]
 
+omit [GroundingResources extra] in
 /-- All 25 ordinary instruction families supply complete step/frame facts on the same carrier
 as the hint handlers. ROM preservation and absence of added hint accesses follow from the AIR. -/
 theorem GroundingCarrier.instruction_engineFacts (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (runningSource : source.host.exitCode = none)
     {row : DecodedInstructionRow p}
     (member : ExecutionRow.instruction row ∈
-      LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))) :
+      LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
+    (evidence : InstructionGroundingInputs valid row witness.data)
+    (noWords : wordsAt witness.data (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
+      (wordTables (HostHintQueueBoundary.projected witness))) (.instruction row) = []) :
     LocalStepFact (image.toGuestProgram valid) (carrier.trajectory valid) source.sail.realize carrier.timeline
         (eventFacts witness.data (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
           (wordTables (HostHintQueueBoundary.projected witness))) (.instruction row)) ∧
       FrameFact (image.toGuestProgram valid) (carrier.trajectory valid) source.sail.realize carrier.timeline
         (eventFacts witness.data (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
           (wordTables (HostHintQueueBoundary.projected witness))) (.instruction row)) := by
-  have noWords := source_wordsAt_nil_of_not_read witness constraints balanced (.instruction row) member
-    (fun _ impossible => by cases impossible)
   simp only [eventFacts, noWords, List.map_nil, List.append_nil]
   change LocalStepFact _ _ _ _ (row.ordinaryRowFacts witness.data) ∧
     FrameFact _ _ _ _ (row.ordinaryRowFacts witness.data)
-  have checked := instruction_inputs valid witness constraints balanced member
-  have contracts := supportedChip_groundingContracts row.chip checked.1.registered
-  have active : row ∈ LocalCore.instructionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) ∧
-      (row.toChipRow (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data).is_real = 1 := by
-    simpa [LocalCore.executionRows, LocalCore.activeInstructionRows] using member
-  have checks := HostHintQueueBoundary.projected_constraints witness constraints
-  have permissions := HostHintQueueBoundary.projected_permission_balancedChannel witness balanced
-  have permission := HostLocalCore.instructionRows_write_permitted (HostHintQueueBoundary.projected witness)
-    (auxiliary_permission_pulls (HostQueueCurrent.source_permission_pulls source))
-    (auxiliary_membership_silent (HostQueueCurrent.source_membership_silent image source)) checks permissions
-    (HostHintQueueBoundary.projected_permission_membership_balancedChannel witness balanced) active.1 active.2
-  rw [row.toChipRow_setData (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data witness.data] at permission active
-  apply contracts.engineFactsLocal_of_rowEffect witness.data row rfl checked.1 active.2 _ checked.2
+  have contracts := supportedChip_groundingContracts row.chip evidence.static.registered
+  apply contracts.engineFactsLocal_of_rowEffect witness.data row rfl evidence.static evidence.real _ evidence.decoded
     (carrier.trajectory valid) source.sail.realize carrier.timeline
-    (fun _ effect loaded => effect.romLoaded_of_writePermission valid permission loaded)
+    (fun _ effect loaded => effect.romLoaded_of_writePermission valid evidence.permission loaded)
   · intro n time
     have successor := ExecutionCarrier.originalTimeStep carrier member n time
-    have ordering := HostHintQueueBoundary.SourceWitness.orderingChannels witness constraints balanced
-    have duration := (LocalCore.executionRows_advancing_of_orderingChannels _
-      (HostLocalCore.localWitness_constraints _ checks) ordering member).2
-    rw [ExecutionRow.edge_setData (.instruction row)
-      (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data witness.data,
-      ExecutionRow.edge_eq_facts] at duration
-    change StateMsg.timeNat (row.ordinaryRowFacts witness.data).statePush =
-      StateMsg.timeNat (row.ordinaryRowFacts witness.data).statePull + 8 at duration
     change StateMsg.timeNat (row.ordinaryRowFacts witness.data).statePush = carrier.timeline.start (n + 1) at successor
-    exact successor.symm.trans (duration.trans (congrArg (fun clock => clock + 8) time))
-  · exact trajectory_ordinary valid carrier constraints balanced member checked.2
+    exact successor.symm.trans (evidence.duration.trans (congrArg (fun clock => clock + 8) time))
+  · exact trajectory_ordinary valid carrier runningSource member evidence.decoded
 
+omit [GroundingResources extra] in
 /-- Grounded ordinary operands yield a normally retiring semantic step from the actual paired
 state, with write permission from the installed AIR. Instruction dispatch and readiness stay
 inside the registered chip contracts. -/
 theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
-    (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
+    (runningSource : source.host.exitCode = none)
     {row : DecodedInstructionRow p}
-    (member : ExecutionRow.instruction row ∈
-      LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
+    (evidence : InstructionGroundingInputs valid row witness.data)
     (pull : LocalStateTruth (image.toGuestProgram valid) (carrier.trajectory valid) carrier.timeline
       (row.ordinaryRowFacts witness.data).statePull)
     (currency : ∀ mp ∈ (row.ordinaryRowFacts witness.data).memPulls,
@@ -165,26 +176,15 @@ theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
       Target.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow witness.data).view).toRow ∧
       current.sail.regs.get? LeanRV64D.Register.PC = some (Target.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) ∧
       Target.SailConfigured current.sail := by
-  have checked := instruction_inputs valid witness constraints balanced member
-  have contracts := supportedChip_groundingContracts row.chip checked.1.registered
-  have active : row ∈ LocalCore.instructionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) ∧
-      (row.toChipRow (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data).is_real = 1 := by
-    simpa [LocalCore.executionRows, LocalCore.activeInstructionRows] using member
-  have permission := HostLocalCore.instructionRows_write_permitted (HostHintQueueBoundary.projected witness)
-    (auxiliary_permission_pulls (HostQueueCurrent.source_permission_pulls source))
-    (auxiliary_membership_silent (HostQueueCurrent.source_membership_silent image source))
-    (HostHintQueueBoundary.projected_constraints witness constraints)
-    (HostHintQueueBoundary.projected_permission_balancedChannel witness balanced)
-    (HostHintQueueBoundary.projected_permission_membership_balancedChannel witness balanced) active.1 active.2
-  rw [row.toChipRow_setData (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data witness.data] at permission active
-  have guard := contracts.routingLocal witness.data row rfl checked.1.constraints active.2 _ checked.2
+  have contracts := supportedChip_groundingContracts row.chip evidence.static.registered
+  have guard := contracts.routingLocal witness.data row rfl evidence.static.constraints evidence.real _ evidence.decoded
   have migrated : (row.toChipRow witness.data).kind.advance.isSome = true := contracts.migrated
   have memory := row.memoryChannelGuarantees_of_pullCurrency witness.data
     (fun mp hmp => ⟨(currency mp hmp).1, (currency mp hmp).2.1⟩)
   have inputs : DecodedRowOpenSoundnessInputs row witness.data :=
-    ⟨contracts.assumptionsLocal witness.data row rfl checked.1 active.2 _ checked.2 memory, memory⟩
-  have wiring := contracts.wiringLocal witness.data row rfl checked.1 active.2 _ checked.2 inputs
-  have ready := contracts.readinessLocal witness.data row rfl checked.1 active.2 guard _ checked.2 inputs
+    ⟨contracts.assumptionsLocal witness.data row rfl evidence.static evidence.real _ evidence.decoded memory, memory⟩
+  have wiring := contracts.wiringLocal witness.data row rfl evidence.static evidence.real _ evidence.decoded inputs
+  have ready := contracts.readinessLocal witness.data row rfl evidence.static evidence.real guard _ evidence.decoded inputs
   obtain ⟨m, state, statePresent, atTime, pc, rom, configured⟩ := pull
   have same : m = n := start_injective carrier.timeline (atTime.symm.trans time)
   subst m
@@ -195,7 +195,7 @@ theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
   change current.sail.regs.get? LeanRV64D.Register.PC =
     some (StateMsg.pcBits (row.ordinaryRowFacts witness.data).statePull) at pc
   obtain ⟨next, _, effect⟩ := wiring.advance_at (ChipKind.advancePayload_of_migrated migrated)
-    active.2 (checked.1.chipSpec inputs) checked.2 ready before time pc rom configured
+    evidence.real (evidence.static.chipSpec inputs) evidence.decoded ready before time pc rom configured
     (fun mp hmp => ⟨(currency mp hmp).1, (currency mp hmp).2.2⟩)
   have atPc : current.sail.regs.get? LeanRV64D.Register.PC =
       some (Target.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) := by
@@ -207,15 +207,15 @@ theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
     (fun mp hmp => (currency mp hmp).2.2) before time
   have pulls := wiring.memoryPullsBound_of_pullCurrency
     (fun mp hmp => (currency mp hmp).2.2) before time
-  have permitted := row.write_permittedAt checked.1.registered witness.data _ current.sail
-    active.2 (checked.1.chipSpec inputs) (ready current.sail operands sourceA pulls)
-    atPc operands checked.2 permission
-  have notEcall := checked.2.notEcall configured atPc
-  obtain ⟨_, _, fetched, _, _⟩ := checked.2
-  have running := carrier.pairedTrajectory_running_of_fetch valid constraints balanced member present atPc fetched
+  have permitted := row.write_permittedAt evidence.static.registered witness.data _ current.sail
+    evidence.real (evidence.static.chipSpec inputs) (ready current.sail operands sourceA pulls)
+    atPc operands evidence.decoded evidence.permission
+  have notEcall := evidence.decoded.notEcall configured atPc
+  obtain ⟨_, _, fetched, _, _⟩ := evidence.decoded
+  have running := replayEvents?_running_of_fetch runningSource present atPc fetched
   exact ⟨⟨next, current.host, current.clock + Machine.ordinarySchedule.duration⟩,
-    .ordinary running notEcall effect.normal permitted, effect, permitted, checked.1,
-    ⟨inputs, ready current.sail operands sourceA pulls, operands⟩, active.2, checked.2, atPc, configured⟩
+    .ordinary running notEcall effect.normal permitted, effect, permitted, evidence.static,
+    ⟨inputs, ready current.sail operands sourceA pulls, operands⟩, evidence.real, evidence.decoded, atPc, configured⟩
 
 /-- Projection to normal retirement keeps the original instruction-step interface. -/
 theorem GroundingCarrier.instruction_step (valid : image.Valid)
@@ -235,7 +235,8 @@ theorem GroundingCarrier.instruction_step (valid : image.Valid)
     (time : StateMsg.timeNat (row.ordinaryRowFacts witness.data).statePull = carrier.timeline.start n) :
     ∃ next, ExecutionStep ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       current .ordinary next := by
-  obtain ⟨next, step, _⟩ := carrier.instruction_step_effect valid constraints balanced member pull currency present time
+  obtain ⟨next, step, _⟩ := carrier.instruction_step_effect valid (carrier.source_running constraints balanced member)
+    (source_instruction_inputs valid witness constraints balanced member) pull currency present time
   exact ⟨next, step⟩
 
 end SP1Clean.Soundness.HostHintReadCPU

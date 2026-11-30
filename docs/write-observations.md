@@ -4,7 +4,7 @@ SP1 v6.10.0 reads the byte count from x12. It rounds the buffer address down to 
 
 The execution tracer records the ECALL's x11, x10 and x5 accesses. Its syscall dispatcher returns `Ok(None)` for WRITE. The released SyscallInstrs row has no x12 or buffer-word transition for WRITE. A compiler can recover the values of x12 and the covered RAM cells from the complete incoming Sail state and the genuine execution prefix. The native read-only observer recovers those same values from the authenticated incoming snapshot and preceding rows of the physical Memory history. [Released ECALL records](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/tracing.rs#L905-L931) · [Released syscall dispatch](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/vm/syscall.rs#L403-L413)
 
-The native `HostCallChip` publishes the incoming clock, raw syscall code, x10, x11 and returned x5. Its complete Memory ledger equals that of the released instruction for every physical row, including padding. `HostRamReadChip` advances the predecessor timestamp of every traced RAM read. The installed six- and seven-call profiles exclude WRITE. Installing released WRITE requires connecting these read-only operands to an active WRITE handler while retaining the released Memory history.
+The native `HostCallChip` publishes the incoming clock, raw syscall code, x10, x11 and returned x5. Its complete Memory ledger equals that of the released instruction for every physical row, including padding. `HostRamReadChip` advances the predecessor timestamp of every traced RAM read. The eight-handler native verifier ties the read-only operands to the active WRITE and its host effect while preserving that Memory history. [Native execution theorem](../SP1Clean/Export/NativeShardSoundness.lean)
 
 The local host boundary stores raw stdout/stderr bytes before the released formatter's UTF-8 conversion and line-oriented output. Public-value bytes append to the public output, and descriptor 14 prepends the buffer to the hint queue. Seven builtin hook descriptors consume the next declared reply only when its low-u32 descriptor and input bytes match. The returned hints precede the existing queue in the declared order. Matching a transcript authenticates that request and response association. Proving that the released builtin computes those response bytes requires formalizing each hook or explicitly binding an external result. The semantic construction uses this existing transcript boundary. [Released descriptor dispatch](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/minimal/write.rs#L209-L242) · [Descriptor values](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/primitives/src/consts.rs#L95-L144)
 
@@ -12,7 +12,7 @@ The `WriteObservations.of_admissibleExecution` theorem constructs the released r
 
 At a physical cut, `wordAt` starts with the supplied snapshot and scans only preceding active rows in State-channel order. It takes the value of a push at the architectural effect slot for the queried key. When no such push exists, the row’s grounded read-backs and frame proof preserve the held value. The proof uses the original messages of active guest events, including HINT_READ RAM effects. All padding occurrences and weights stay in the canonical ledger. Multiple probes can use the same preceding write, including at the same cut. [Physical prefix proof](../SP1Clean/Soundness/WriteObservationHistory.lean)
 
-The native `checkWriteInputs` procedure compares the proposed code, descriptor, and address with x5, x10, and x11. It compares the four proposed x12 limbs and every aligned word with the same prefix. `makePacket?` computes the length and word limbs from that history. `installed_cuts` derives the predecessor state for each cut of the currently supported host assembly from its constraints and balanced channels. State-channel ordering is proof-derived. The packet procedure runs on supplied ordered rows. This prefix checker establishes the read-only inputs. The eight-call observer installs the ECALL packet and descriptor-effect tables and checks the public stream and hook endpoints. [Packet checker and constructor](../SP1Clean/Proofs/Completeness/WriteObservationPacket.lean) · [Installed-prefix theorem](../SP1Clean/Proofs/Completeness/WriteObservationCuts.lean)
+The native `checkWriteInputs` procedure compares the proposed code, descriptor, and address with x5, x10, and x11. It compares the four proposed x12 limbs and every aligned word with the same prefix. `makePacket?` computes the length and word limbs from that history. `installed_cuts` derives the predecessor state for each cut of the currently supported host assembly from its constraints and balanced channels. State-channel ordering is proof-derived. On supplied ordered rows, the prefix checker establishes the read-only inputs. The eight-handler verifier uses the active ECALL, the dispatcher and the realized host transcript to recover the complete step. [Packet checker and constructor](../SP1Clean/Proofs/Completeness/WriteObservationPacket.lean) · [Installed-prefix theorem](../SP1Clean/Proofs/Completeness/WriteObservationCuts.lean)
 
 ## Committed public values and complete host effects
 
@@ -48,10 +48,10 @@ word, including when several calls observe the same cell.
 At SP1's finer Memory-record times an access supplies its pulled word from the previous clock
 up to its own push. The last pushed word survives after that time. The existing per-location
 balance proof supplies these record handoffs even for aliased touch slots. The native observer
-registers its read-only probe alongside the physical producers and uses version intervals for
-private lookups by location and clock. For a queried location untouched by execution, the
-sparse boundary construction supplies the snapshot word. In an accepted native witness,
-one replay from the incoming snapshot supplies the reads for every chronological WRITE.
+registers its probe alongside the physical producers. On the 117-table observer, one replay
+from the incoming snapshot supplies the reads for every chronological WRITE. For an untouched
+word, the spatial compiler intersects a fixed snapshot interval with the gap between consecutive
+original Memory keys to supply the matching probes at their CPU cuts.
 [Typed Memory record intervals](../SP1Clean/Proofs/Completeness/MemoryVersionHistory.lean)
 
 ## Native probe table
@@ -97,11 +97,11 @@ When this total fits the prime field, raw receipt balance and the supplier’s p
 trace each positive version to a specific original source. All original guest Memory multiplicities and padding are preserved. At canonical
 ordinary-block data, mixed execution constructs each protected ordinary table with one to
 three predecessor occurrences on every physical row. ECALL contributes three and each
-HINT_READ word contributes one. The observer installs each publisher at its original physical position.
-For an accepted native witness, the realized Memory replay covers the original CPU, HINT_READ
-and refresh occurrences and serves the register and RAM queries of every WRITE.
-[Realized Memory replay](../SP1Clean/Export/WriteRealizedReplay.lean)
-[Source inventory](../SP1Clean/Soundness/WriteAccessInventory.lean) · [Mixed ordinary construction](../SP1Clean/Proofs/Completeness/WriteOrdinaryTables.lean) · [Mixed refresh construction](../SP1Clean/Export/WriteRefreshTables.lean)
+HINT_READ word contributes one. The observer retains each publisher at its original physical
+position. On the 118-table native shard, the eight-handler soundness theorem recovers State
+and Memory histories on the same accepted witness. The realized Memory replay covers CPU,
+HINT_READ and refresh occurrences and supplies each WRITE's register and RAM queries.
+[Realized Memory replay](../SP1Clean/Export/WriteRealizedReplay.lean) · [Source inventory](../SP1Clean/Soundness/WriteAccessInventory.lean) · [Mixed ordinary construction](../SP1Clean/Proofs/Completeness/WriteOrdinaryTables.lean) · [Mixed refresh construction](../SP1Clean/Export/WriteRefreshTables.lean)
 
 ## Read-only probe demand
 
@@ -115,6 +115,29 @@ At `fixedProviderPreset`, `C ≤ 63,550` and `W ≤ 266,449,516`. Together at mo
 266,513,066 x12 and RAM probes fit a power-of-two height of `2^28` for the native table's
 one row per probe. Each physical row contributes one occurrence to each of its two private
 channels, including zero-weight padding. [Semantic packet accounting](../SP1Clean/Proofs/Completeness/WriteProbeDemand.lean) · [Preset bound](../SP1Clean/Export/WriteProbeCapacity.lean)
+
+The six-table compiler routes x12 and touched words to their temporal predecessors. It
+routes untouched words through the intersection of a fixed source interval and a gap in
+the original Memory keys. One probe table serves both groups. Its receipts agree with
+the original packet demand in clock, key, four value limbs and multiplicity. At native
+limits, all five read protocols have exact physical counts, signed balance, field fit and
+matching active occurrences. The 121-table spatial installation retains all 31
+original publisher arrays, places the five existing read roles at slots 98–102, and
+adds the opening and its fixed word source at 118 and 119. The event counter occupies
+slot 120. Its complete event ledger contains one site per padded ROM row and one
+terminal debit for the routed tape. The compiler checks the row constraints of all 121
+tables with the prover data derived from their combined physical rows. The cumulative
+read extension checks all 123 tables. Its addition rows record the lengths of the
+actual dispatcher at slot 106, and its final sum equals the execution's read-byte use.
+The compiler proves whole-shard balance and field fit for the 31-publisher readback
+channel, versions, read receipts, packet headers, buffer cursors, fixed aligned
+words and ordered gaps. The opening rows use the actual gaps between touched Memory
+keys. Each opening reads the fixed source and the ordered gap and publishes the clipped
+version at its actual count. The four endpoint comparisons use 22 local cells each.
+The successor uses six and represents the rank of the greatest key as `2^48`, below the
+exclusive terminal `2^48 + 1`. The guarded row has 418 cells and 413 local constraints.
+Its three signed interactions contribute zero shared Byte sites.
+[Six-table compiler](../SP1Clean/Export/WriteSplitPacketTables.lean) · [Physical installation](../SP1Clean/Export/SpatialReadCompilation.lean) · [Gap funding](../SP1Clean/Export/OrderedMemoryGapFunding.lean)
 
 ## Physical buffer coverage
 
@@ -149,14 +172,15 @@ A missing required guest read fails the same replay.
 [Dispatcher construction](../SP1Clean/Proofs/Completeness/WriteDispatchTable.lean) · [Ordered replay](../SP1Clean/Proofs/Completeness/WriteDispatchReplay.lean)
 
 A direct hint or hook emits a queue-allocation ticket. The opening table consumes the
-ticket, and the step table records the new nodes. The seed and word tables bind each
-fresh pointer to its padded payload. Direct-hint placements read their private blocks
-from these generated word rows. [Installed allocation tables](../SP1Clean/Export/WriteInstalledAllocations.lean) · [Block ledger](../SP1Clean/Proofs/Completeness/WriteNativeBlockBalance.lean)
+ticket, and the step table authenticates the new nodes. The seed and word tables bind each
+fresh pointer to its padded payload. Direct-hint placements read their private blocks from
+the same funded word array. [Installed allocation tables](../SP1Clean/Export/WriteInstalledAllocations.lean) · [Allocation and block ledgers](../SP1Clean/Export/WriteFundedInstallation.lean)
 
 At the native read and tick limits the call demand pads to at most `2^16` rows and grouped
-word demand to at most `2^28`. Each word emits two physical block occurrences. Decoding
-and dispatch spend four shared SP1 Byte occurrences per padded word and per padded call,
-respectively. Fixed payload blocks and metadata rows fit heights `2^29` and `2^30` under the
+word demand to at most `2^28`. Each word emits two physical block occurrences. The 75-column decoder uses 64 local
+bit witnesses to produce the eight little-endian lanes of the authenticated word. Its only
+channel interactions are the original word pull and the octet push at the same key and clock.
+Dispatch uses four shared SP1 Byte occurrences per padded call. Fixed payload blocks and metadata rows fit heights `2^29` and `2^30` under the
 existing endpoint budgets. These bounds measure this fragment. Other components on the same
 channel also contribute to the complete assembly total.
 [Joint occurrence formula](../SP1Clean/Proofs/Completeness/WritePlacementCapacity.lean) · [Paid fixed heights](../SP1Clean/Proofs/Completeness/WriteFixedDataCapacity.lean)
@@ -201,6 +225,7 @@ For an accepted native witness, the chronological WRITE rows recover the bytes a
 to stdout, stderr and public output during this shard from the same realized Memory replay.
 A direct hint binds its bytes to
 the new node in the persistent store, and a hook binds its request to the supplied reply.
-Full mixed-execution soundness still requires a Sail and host transition for every CPU step
-between the supplied endpoints. The stock verifier exposes the public-values digest.
-[Realized WRITE transcript](../SP1Clean/Export/WriteRealizedTranscript.lean) · [Stock public statement](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
+Acceptance of the 118-table native shard yields a trace of complete Sail and host transitions
+between the supplied endpoints. On that trace, the full release statement holds exactly when
+its measured resource usage fits the public limits. The stock verifier exposes the public-values digest.
+[Realized WRITE transcript](../SP1Clean/Export/WriteRealizedTranscript.lean) · [Native shard soundness](../SP1Clean/Export/NativeShardSoundness.lean) · [Stock public statement](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)

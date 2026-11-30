@@ -186,6 +186,26 @@ private theorem byte_permitted (readOnly : ℕ → Bool) (address : ℕ)
   simpa only [zero, Nat.add_zero] using writable
 
 /-- Fixed-provider writability and the checked handler span yield the actual host policy. -/
+theorem word_permission_policy_of_lower (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels))
+    (pulls : ∀ component ∈ others.map (·.component) ++ resources, WritePermission.Pulls component)
+    (members : ∀ component ∈ others.map (·.component) ++ resources,
+      image.writePermissionTable.channel.toRaw ∉ component.circuit.channelsWithRequirements)
+    (constraints : witness.Constraints) (permissions : witness.BalancedChannel WritePermissionProvider.channel.toRaw)
+    (membershipBalance : witness.BalancedChannel image.writePermissionTable.channel.toRaw)
+    (wordSpecs : HintReadCoverage.Steps (TransitionView.readIndexedRows HintReadCoverage.variants (wordTables witness)))
+    (lower : ∀ row ∈ TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (wordTables witness),
+      2 ^ 16 ≤ Address.toNat (HintReadCoverage.rowInput row).address)
+    (address : fields 3 (ZMod p))
+    (member : WritePermissionProvider.channel.pulledValue address ∈
+      (wordTables witness).flatMap (·.interactionsWith WritePermissionProvider.channel.toRaw)) :
+    (HostMemoryPolicy.mk image.readOnly NativeLayout.guestMemory).permits (Address.toNat address) 1 = true := by
+  have permitted := word_permission_permitted witness pulls members constraints permissions membershipBalance address member
+  exact byte_permitted image.readOnly (Address.toNat address)
+    (permission_request_lower (wordTables witness) (wordTables_aligned witness) wordSpecs
+      lower address member)
+    permitted.2.1 permitted.2.2
+
+/-- With standalone HostCall and cursor balance, the original handlers also supply the RAM lower bound. -/
 theorem word_permission_policy (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels))
     (interface : ExtensionInterface others resources)
     (pulls : ∀ component ∈ others.map (·.component) ++ resources, WritePermission.Pulls component)
@@ -201,12 +221,9 @@ theorem word_permission_policy (witness : EnsembleWitness (ensemble image source
     (address : fields 3 (ZMod p))
     (member : WritePermissionProvider.channel.pulledValue address ∈
       (wordTables witness).flatMap (·.interactionsWith WritePermissionProvider.channel.toRaw)) :
-    (HostMemoryPolicy.mk image.readOnly NativeLayout.guestMemory).permits (Address.toNat address) 1 = true := by
-  have permitted := word_permission_permitted witness pulls members constraints permissions membershipBalance address member
-  exact byte_permitted image.readOnly (Address.toNat address)
-    (permission_request_lower (wordTables witness) (wordTables_aligned witness) wordSpecs
-      (row_address_lower witness interface constraints ordering calls cursor handlerSpecs wordSpecs) address member)
-    permitted.2.1 permitted.2.2
+    (HostMemoryPolicy.mk image.readOnly NativeLayout.guestMemory).permits (Address.toNat address) 1 = true :=
+  word_permission_policy_of_lower witness pulls members constraints permissions membershipBalance wordSpecs
+    (row_address_lower witness interface constraints ordering calls cursor handlerSpecs wordSpecs) address member
 
 /-- The installed AIR supplies all handoff/cursor accounting for concrete HINT_READ execution.
 The fixed image provider authenticates every permission. The remaining premises are local
@@ -246,11 +263,17 @@ theorem run_of_witness (witness : EnsembleWitness (ensemble image source others 
   have present : env ∈ HostHintReadCoverage.activeEnvs (handlerTable witness) (handlerTable witness).data := by
     simpa only [shared] using member
   have unique := handler_clocks_nodup_of_channels witness interface constraints ordering calls
-  exact HostHintReadPartition.run_of_shared_tables (handlerTable witness) (handlerTable_component witness) (constraints _ (handlerTable_mem witness)) handlerSpecs (wordTables witness) (wordTables_aligned witness) wordSpecs env present
+  obtain ⟨bytes,rest,hints,next,ran,wordsOut⟩ := HostHintReadPartition.run_of_shared_tables (handlerTable witness) (handlerTable_component witness) (constraints _ (handlerTable_mem witness)) handlerSpecs (wordTables witness) (wordTables_aligned witness) wordSpecs env present
     (by simpa only [shared] using unique)
     (cursor_balanced_of_balancedChannel witness interface cursor)
-    host store current header ending words running ⟨{ readOnly := image.readOnly }, p⟩ context
+    host store current.2.2.2 header ending words running ⟨{ readOnly := image.readOnly }, p⟩ context
     (word_permission_policy witness interface pulls members constraints permissions membershipBalance ordering calls cursor handlerSpecs wordSpecs) code arg1 arg2
+  obtain ⟨r, mr, eq⟩ := List.mem_map.mp (List.mem_filter.mp present).1
+  have good : HostHintReadCoverage.handler.Spec env := by
+    rw [← eq, ← handlerTable_component witness]
+    exact handlerSpecs r mr
+  have valid := HostHintReadCoverage.active_spec env good (of_decide_eq_true (List.mem_filter.mp present).2)
+  exact ⟨bytes,rest,hints,⟨valid.2.2.2.2.2.2.2.2.2.2.1,current.2.1,current.2.2.1,next⟩,ran,wordsOut⟩
 
 
 end SP1Clean.Soundness.HostHintReadLocal

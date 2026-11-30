@@ -1,7 +1,7 @@
 module
 
 public import ToClean.Air.AppendedTables
-public import ToClean.Air.EnsembleBuild
+public import ToClean.Air.LookupFreeBuild
 
 /-! # Building an extended ensemble from original and appended physical tables
 
@@ -32,6 +32,12 @@ theorem extend_publicInput : (layout.extend w suffix registered).publicInput = w
 theorem extend_data : (layout.extend w suffix registered).data =
     deriveProverData (w.tables ++ suffix) (toElements w.publicInput).toArray := EnsembleWitness.ofTables_data ..
 
+/-- The ordered row arrays under canonical data are the original arrays followed by
+the physical suffix, independently of either inventory's generation data. -/
+theorem extend_arrays : (layout.extend w suffix registered).tables.map Table.table =
+    w.tables.map Table.table ++ suffix.map Table.table := by
+  simp only [extend,EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.map_append]
+
 theorem extend_heights : (layout.extend w suffix registered).heights = w.heights ++ suffix.map (·.length) := by
   simp only [extend, EnsembleWitness.heights, EnsembleWitness.ofTables_tables]
   change List.map (fun t : Table F => t.table.length) (withDerivedData _ _ _) = _
@@ -54,16 +60,8 @@ theorem extend_ledger (ch : RawChannel F) : (layout.extend w suffix registered).
 /-- All physical constraints are preserved by the one shared final-data installation. -/
 theorem extend_constraints (free : LookupFree whole.tables) (prior : w.Constraints)
     (added : ∀ t ∈ suffix, t.Constraints) : (layout.extend w suffix registered).Constraints := by
-  intro t member row included
-  have lookups := free t.component (EnsembleWitness.component_mem_tables_of_mem member)
-  rw [extend, EnsembleWitness.ofTables_tables] at member
-  have mapped := List.mem_map_of_mem (f := fun t : Table F => (t.component, t.table)) member
-  rw [withDerivedData_map] at mapped
-  obtain ⟨old, orig, same⟩ := List.mem_map.mp mapped
-  obtain ⟨component, rows⟩ := Prod.mk.inj same
-  have checked := (List.mem_append.mp orig).elim (prior old) (added old)
-  have holds := checked row (rows ▸ included)
-  rw [component] at holds
-  exact t.component.constraintsHold_setData lookups holds
+  apply EnsembleWitness.ofTables_constraints free
+  intro t member
+  exact (List.mem_append.mp member).elim (prior t) (added t)
 
 end Air.Flat.Ensemble.AppendedTables

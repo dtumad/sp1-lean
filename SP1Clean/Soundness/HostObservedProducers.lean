@@ -98,7 +98,7 @@ theorem decoded_receipts (witness : EnsembleWitness (ensemble image source targe
 /-- The 25 producer tables and the active consumer rows describe the same complete multiset
 of successor messages, including repeated PCs at different times. -/
 theorem active_receipts (witness : EnsembleWitness (ensemble image source target final))
-    (checked : witness.Constraints) (balanced : DeclarationsOpen witness)
+    (checked : witness.Constraints) (ledger : witness.BalancedChannel InstructionReceipt.channel.toRaw)
     (consumerSpec : (observationTable witness 0).Spec) :
     let core := HostFinalMemory.coreWitness (baseWitness witness)
     ((LocalCore.activeInstructionRows core).map (fun row => statePushMessage (row.toChipRow core.data))).Perm
@@ -106,13 +106,6 @@ theorem active_receipts (witness : EnsembleWitness (ensemble image source target
   let core := HostFinalMemory.coreWitness (baseWitness witness)
   let observed := observationTable witness 0
   have registered : observed.component = OrdinaryObservation.consumer := (observationSlot 0).table_component witness
-  have membership : observed ∈ witness.tables := (observationSlot 0).table_mem witness
-  have channelIn : InstructionReceipt.channel.toRaw ∈ (ensemble image source target final).channels := by
-    apply (ensemble image source target final).tables_channels observed.component (witness.component_mem_tables_of_mem membership)
-    rw [registered]
-    apply List.mem_append_right
-    exact List.mem_cons_self
-  have ledger := balanced _ channelIn (by simp [InstructionReceipt.channel, CommitmentDeclaration.channel, Channel.toRaw])
   change BalancedInteractions (witness.interactionsWith InstructionReceipt.channel.toRaw) at ledger
   rw [receipt_rows, decoded_receipts] at ledger
   have coreChecks : core.Constraints := by

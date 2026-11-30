@@ -24,16 +24,16 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
 
 /-- A classified ordinary, ECALL, HINT_READ or refresh transfer is positively funded at its original generated site. -/
 theorem predecessor_mem_live {id : Source} {r : Readback F} (chosen : GeneratedPredecessor image source events rows id r)
-    (packets : List WriteObservations.Packet) : r ∈ Counted.live (records (compiledSource run routed data hint packets)) := by
+    (requested : List ℕ) : r ∈ Counted.live (records (sourcesForKeys run routed data hint requested)) := by
   let fit := heights run routed
-  let generated := compiledSource run routed data hint packets
+  let generated := sourcesForKeys run routed data hint requested
   have atRow (id : Source) (after : 6 ≤ position id)
       (unit : ∀ eval, ∃ cells ∈ (table rows _ fit data hint id after).table, (1,r) ∈ rowRecords id (Environment.fromArray cells eval)) :
       r ∈ Counted.live (records generated) := by
     obtain ⟨cells, inTable, receipt⟩ := unit (generated id).data
     have physical : cells ∈ (generated id).table := by
-      change cells ∈ (compiledSource run routed data hint packets id).table
-      rwa [compiledSource_later run routed data hint packets id after]
+      change cells ∈ (sourcesForKeys run routed data hint requested id).table
+      rwa [sourcesForKeys_later run routed data hint requested id after]
     have paid : (1,r) ∈ records generated :=
       List.mem_flatMap.mpr ⟨id, sources_complete id, List.mem_flatMap.mpr ⟨cells, physical, receipt⟩⟩
     exact List.mem_map.mpr ⟨(1,r), List.mem_filter.mpr ⟨paid, by simp⟩, rfl⟩
@@ -60,14 +60,24 @@ variable {packets : List WriteObservations.Packet}
 
 include collected
 
-/-- The original generated publishers fund the exact word and incoming WRITE clock of every x12 or buffer read. -/
-theorem compiled_funded {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
-    ∃ r ∈ Counted.live (records (compiledSource run routed data hint packets)), Counted.Covers r read := by
+/-- An actual read covered by either the original key inventory or the chosen extra keys
+has an original positively funded predecessor. The temporal route may select a touched
+address even when its key was never requested as a supplementary boundary row. -/
+theorem funded_at_keys (requested : List ℕ) {cut : ℕ} {read : Read F}
+    (member : (cut, read) ∈ readDemand (packetRows events packets))
+    (present : Address.toNat read.key ∈ (memoryInitialEntries (MixedMemoryHistory.stream image source events rows)).map MemRecordEntry.addr ∨
+      Address.toNat read.key ∈ requested) :
+    ∃ r ∈ Counted.live (records (sourcesForKeys run routed data hint requested)), Counted.Covers r read := by
   obtain terminal | later := WriteBoundaryBuild.read_source_of_rows run.1 collected routed member data hint
-    (compiledSource run routed data hint packets) (fun _ => rfl)
+    (sourcesForKeys run routed data hint requested) present (fun _ => rfl)
   · exact terminal
   · obtain ⟨id, r, generated, covers⟩ := classify_predecessor run routed later
-    exact ⟨r, predecessor_mem_live run routed data hint generated packets, covers⟩
+    exact ⟨r, predecessor_mem_live run routed data hint generated requested, covers⟩
+
+/-- The original generated publishers fund the exact word and incoming WRITE clock of every x12 or buffer read. -/
+theorem compiled_funded {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
+    ∃ r ∈ Counted.live (records (compiledSource run routed data hint packets)), Counted.Covers r read :=
+  funded_at_keys run routed data hint collected _ member (Or.inr (WriteBoundaryBuild.mem_demandKeys member))
 
 /-- Counted routing succeeds on the generated publishers before installing any other supervisor slot.
 Each repeated request remains at its original position in the returned array. -/

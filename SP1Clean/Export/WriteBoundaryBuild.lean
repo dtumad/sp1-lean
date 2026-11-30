@@ -1,7 +1,7 @@
 import SP1Clean.Export.WriteSourceProjection
 import SP1Clean.Proofs.Completeness.WriteSparseMemory
 import SP1Clean.Proofs.Completeness.WriteSparseOrder
-import ToClean.Air.EnsembleBuild
+import ToClean.Air.LookupFreeBuild
 
 /-! # Installing the compiled Memory boundary in the supervisor
 
@@ -84,22 +84,9 @@ theorem build_constraints (image : ProgramImage) (source target : ExecutionSnaps
     (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (suffix : List (Table F)) (registered)
     (checked : ∀ t ∈ suffix, t.Constraints) :
     (build image source target endQueue stream requested guest.canonical data hint header suffix registered).Constraints := by
-  intro t member row included
-  have free := HostObserved.lookupFree (image := image) (source := source) (target := target) (final := endQueue)
-    t.component (EnsembleWitness.component_mem_tables_of_mem member)
-  rw [build, EnsembleWitness.ofTables_tables] at member
-  have mapped := List.mem_map_of_mem (f := fun t : Table F => (t.component, t.table)) member
-  rw [withDerivedData_map] at mapped
-  obtain ⟨old, orig, same⟩ := List.mem_map.mp mapped
-  have valid : old.Constraints := by
-    rcases List.mem_append.mp orig with first | rest
-    · exact (boundaryTables_valid _ _ _ guest _ _ old first).1
-    · exact checked old rest
-  have eqComponent := congrArg Prod.fst same
-  have eqRows := congrArg Prod.snd same
-  change old.component = t.component at eqComponent
-  change old.table = t.table at eqRows
-  exact t.component.constraintsHold_setData free (eqComponent ▸ valid row (eqRows ▸ included))
+  apply EnsembleWitness.ofTables_constraints (HostObserved.lookupFree (image := image) (source := source) (target := target) (final := endQueue))
+  intro t member
+  exact (List.mem_append.mp member).elim (fun first => (boundaryTables_valid _ _ _ guest _ _ t first).1) (checked t)
 
 /-- The original boundary finalizers retain their exact generated row arrays under canonical installation. -/
 theorem finalizer_rows (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State F)

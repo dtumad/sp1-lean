@@ -34,50 +34,40 @@ theorem Step.populate_honest (clock : fields 3 (ZMod p)) (i : ℕ) (word : Word 
     by simp [populate, Address.toNat_ofNat _ n, Address.toNat_ofNat _ (show i < 2 ^ 48 by omega)]⟩, rfl⟩
 
 omit [Fact (2 ^ 17 < p)] in
-private theorem one_word : Word.isU64 (#v[1, 0, 0, 0] : Word (ZMod p)) ∧
-    Word.toNat (#v[1, 0, 0, 0] : Word (ZMod p)) = 1 := by
-  constructor
-  · apply Word.isU64_of_cases <;> simp only [circuit_norm, ZMod.val_one, ZMod.val_zero] <;> omega
-  · simp [Word.toNat_def, ZMod.val_one]
-
-omit [Fact (2 ^ 17 < p)] in
 private theorem step_sound (s : Step (ZMod p)) {d : AddressDiv8.Output (ZMod p)}
-    (div : AddressDiv8.Spec s.division d) (index : d.quotient = s.index) (align : d.remainder = 0)
-    (sum : AddrAddOperation.Assumptions ⟨Address.asWord s.index, #v[1, 0, 0, 0], ⟨s.next⟩, 1⟩ →
-      AddrAddOperation.Spec ⟨Address.asWord s.index, #v[1, 0, 0, 0], ⟨s.next⟩, 1⟩) : s.Valid := by
+    {next : fields 3 (ZMod p)} (div : AddressDiv8.Spec s.division d)
+    (index : d.quotient = s.index) (align : d.remainder = 0)
+    (succ : Address.Bounded d.quotient → AddressSuccessor.Spec d.quotient next)
+    (agrees : next = s.next) : s.Valid := by
+  obtain ⟨bounded, _⟩ := (succ div.2.2.1).div8_successor div
+  have advance := (succ div.2.2.1).value
   obtain ⟨low, _, qBound, q, rem, _⟩ := div
-  rw [index] at qBound q
+  rw [index] at qBound q advance
+  rw [agrees] at bounded advance
   simp only [Step.division, Address.toNat_asWord, align, ZMod.val_zero] at q rem
-  have := Address.toNat_lt qBound
-  obtain ⟨next, eq, _⟩ := AddrAddOperation.exact_sum _ _ _ (sum ⟨Address.isU64_asWord qBound, one_word.1, Or.inr rfl⟩)
-    (by rw [Address.toNat_asWord, one_word.2]; omega)
-  exact ⟨Address.bounded_of_isU64_asWord low, qBound, next, by omega, by simpa [Address.toNat_asWord, one_word.2] using eq⟩
+  exact ⟨Address.bounded_of_isU64_asWord low, qBound, bounded, by omega, advance⟩
 
 private theorem step_checks (s : Step (ZMod p)) (valid : s.Valid) {d : AddressDiv8.Output (ZMod p)}
-    (div : AddressDiv8.Spec s.division d) :
-    d.quotient = s.index ∧ d.remainder = 0 ∧
-      (AddrAddOperation.Assumptions ⟨Address.asWord s.index, #v[1, 0, 0, 0], ⟨s.next⟩, 1⟩ ∧
-       AddrAddOperation.Spec ⟨Address.asWord s.index, #v[1, 0, 0, 0], ⟨s.next⟩, 1⟩) := by
+    {next : fields 3 (ZMod p)} (div : AddressDiv8.Spec s.division d)
+    (succ : Address.Bounded d.quotient → AddressSuccessor.Spec d.quotient next) :
+    d.quotient = s.index ∧ d.remainder = 0 ∧ Address.Bounded d.quotient ∧ next = s.next := by
+  have nextValue := (succ div.2.2.1).div8_canonical div
   obtain ⟨_, idx, nxt, address, successor⟩ := valid
   obtain ⟨_, _, qBound, q, rem, _⟩ := div
-  simp only [Step.division, Address.toNat_asWord, address] at q rem
-  refine ⟨?_, ?_, ⟨Address.isU64_asWord idx, one_word.1, Or.inr rfl⟩, ?_⟩
+  simp only [Step.division, Address.toNat_asWord, address] at q rem nextValue
+  refine ⟨?_, ZMod.val_injective _ (by rw [ZMod.val_zero]; omega), qBound, ?_⟩
   · rw [← Address.ofNat_toNat qBound, ← Address.ofNat_toNat idx]
     congr 1
     omega
-  · exact ZMod.val_injective _ (by rw [ZMod.val_zero]; omega)
-  · apply AddrAddOperation.spec_of_sum _ _ _ nxt
-    rwa [Address.toNat_asWord, one_word.2]
+  · rw [nextValue, ← Address.ofNat_toNat nxt, successor]
+    congr 1
+    omega
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_division (env : Environment (ZMod p)) (s : Var Step (ZMod p)) :
     ProvableStruct.eval env s.division = (ProvableStruct.eval env s).division := by
   rcases s with ⟨⟨_,_,_⟩,_,_,_⟩
   simp only [Step.division, Address.asWord, circuit_norm]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem eval_asWord (env : Environment (ZMod p)) (x : fields 3 (Expression (ZMod p))) :
-    Eval.eval env (Address.asWord x) = Address.asWord (Eval.eval env x) := by simp only [Address.asWord, circuit_norm]
 
 /-- The actual word-transfer circuit on the read and cursor buses. -/
 def stepCircuit : GeneralFormalCircuit (ZMod p) Step unit where
@@ -89,17 +79,17 @@ def stepCircuit : GeneralFormalCircuit (ZMod p) Step unit where
   Spec s _ _ := s.Valid
   ProverAssumptions s _ _ := s.Honest
   soundness := by
-    circuit_proof_start [stepMain, AddressDiv8.circuit, Gadgets.Equality.circuit, AddrAddOperation.circuit,
-      channel, wordChannel, WriteProbe.readChannel, eval_division, eval_asWord]
-    obtain ⟨d, index, aligned, successor⟩ := h_holds
-    exact step_sound _ d index aligned successor
+    circuit_proof_start [stepMain, AddressDiv8.circuit, Gadgets.Equality.circuit, AddressSuccessor.circuit,
+      channel, wordChannel, WriteProbe.readChannel, eval_division]
+    obtain ⟨d, index, aligned, successor, agrees⟩ := h_holds
+    exact step_sound _ d index aligned successor agrees
   completeness := by
-    circuit_proof_start [stepMain, AddressDiv8.circuit, Gadgets.Equality.circuit, AddrAddOperation.circuit,
-      channel, wordChannel, WriteProbe.readChannel, eval_division, eval_asWord]
+    circuit_proof_start [stepMain, AddressDiv8.circuit, Gadgets.Equality.circuit, AddressSuccessor.circuit,
+      channel, wordChannel, WriteProbe.readChannel, eval_division]
     obtain ⟨valid, prepared⟩ := h_assumptions
     have a : AddressDiv8.ProverAssumptions _ := ⟨Address.isU64_asWord valid.1,
       by simpa only [Step.division, Address.toNat_asWord] using Address.toNat_lt valid.1, prepared⟩
-    exact ⟨a, step_checks _ valid (h_env a)⟩
+    exact ⟨a, step_checks _ valid (h_env.1 a) h_env.2⟩
 
 /-- Both typed header endpoint words are exact and cover the released guest RAM window. -/
 def Span.Valid (s : Span (ZMod p)) : Prop :=

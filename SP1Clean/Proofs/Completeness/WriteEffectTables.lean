@@ -1,3 +1,4 @@
+import ToClean.Air.GuardedOutput
 import SP1Clean.Proofs.Operations.WritePlacementPlans
 import SP1Clean.Proofs.Operations.WriteRequestRows
 import SP1Clean.Proofs.Operations.WriteOctetRows
@@ -60,14 +61,47 @@ theorem dispatchTable_requests (rows : List (Dispatch F)) (data : ProverData F) 
     ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial)
   exact dispatch_request_at
 
-/-- Each decoder publishes eight checked byte lanes at its original guest key and clock. -/
-theorem octetTable_octets (rows : List (WordRow F)) (data : ProverData F) (fit) :
+/-- The generated decoder publishes all eight canonical lanes at every physical position.
+The all-zero padding input also satisfies the underlying decoder's range assumption. -/
+theorem octetTable_octets (rows : List (WordRow F)) (data : ProverData F) (fit)
+    (bounded : ∀ r ∈ rows, r.read.value.isU64) :
     (octetTable rows data fit).interactionsWith octetsChannel.toRaw =
-      (WitnessGeneration.guardedRows rows).map (fun r => octetsChannel.pushedIfValue r.2 (r.1.octets (256 : F)⁻¹)) := by
+      (WitnessGeneration.guardedRows rows).map (fun r => octetsChannel.pushedIfValue r.2 r.1.octets) := by
   rw [List.map_eq_flatMap]
-  apply Table.ofInputs_ledger wordComponent (WitnessGeneration.guardedRows rows) data
+  apply Table.ofInputs_built_ledger wordComponent (WitnessGeneration.guardedRows rows) data
     ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial)
-  exact decoder_octets_at
+  intro requested used
+  let c := wordComponent (p := SP1Prime)
+  let committed := c.inputData (WitnessGeneration.guardedRows rows) data
+  let env := ProverEnvironment.fromArray (c.buildRow requested committed (.empty _)) committed (.empty _)
+  let I := ProvablePair WordRow field
+  let iv := varFromOffset I (F := F) 0
+  have inputValue : valueFromOffset I 0 env.toEnvironment = requested :=
+    c.rowInput_buildRow requested committed committed (.empty _)
+  have read : eval env.toEnvironment iv.1 = requested.1 := by
+    have first : eval env.toEnvironment iv.1 = (eval env.toEnvironment iv).1 := by simp only [I,circuit_norm]
+    rw [first,show iv = varFromOffset I 0 from rfl,eval_varFromOffset_valueFromOffset,inputValue]
+  have range : requested.1.read.value.isU64 := by
+    rcases List.mem_append.mp used with active | padding
+    · obtain ⟨r,m,rfl⟩ := List.mem_map.mp active
+      exact bounded r m
+    · obtain ⟨_,rfl⟩ := List.mem_replicate.mp padding
+      intro i
+      change ((fromElements (M := WordRow) (Vector.replicate _ (0 : F))).read.value[i]).val < 2^16
+      simp [fromElements,circuit_norm]
+      have zero : ((Vector.replicate 7 (0 : F)).extract 3 7)[i.val] = 0 := by
+        rw [Vector.getElem_extract,Vector.getElem_replicate]
+      exact (congrArg ZMod.val zero).trans_lt (by decide)
+  have spec := Guarded.generated_child_spec wordCircuit wordGuardSupported iv (size I) env
+    (c.buildRow_usesLocalWitnesses requested committed (.empty _)) (by
+      rw [read]
+      exact range) trivial
+  rw [read] at spec
+  have output : c.rowOutput env.toEnvironment = WordOctets.decode requested.1.read.value := spec.2
+  change c.operations.interactionValuesWith octetsChannel.toRaw env.toEnvironment = _
+  rw [decoder_octets_at]
+  dsimp only [I] at inputValue
+  simp only [physicalOctets,inputValue,output,c,WordRow.octets]
 
 /-- Even an ignored placement consumes its original full octet occurrence. -/
 theorem groupTable_octets (rows : List (Group F)) (data : ProverData F) (fit) :

@@ -148,7 +148,8 @@ theorem word_guarantees (witness : EnsembleWitness (ensemble image source others
   (witness.channelGuarantees_of_authenticated_pulls wordChannel
     (fun record member => (word_authenticated witness store authenticated balanced record member).1)).2
 
-private theorem handler_spec_of_channels (env : Environment (ZMod p))
+/-- The guarded HINT_READ specification needs only its local assertions and its three consumed channel guarantees. -/
+theorem handler_spec_of_channels (env : Environment (ZMod p))
     (constraints : (HostHintReadCoverage.handler (p := p)).operations.ConstraintsHold env)
     (bytes : HostHintReadCoverage.handler.operations.ChannelGuarantees Channels.byteChannel.toRaw env)
     (nodes : HostHintReadCoverage.handler.operations.ChannelGuarantees nodeChannel.toRaw env)

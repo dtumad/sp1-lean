@@ -47,7 +47,7 @@ def artifact_names():
     ] + [name + "_byte_provider.rs" for name in ["and", "or", "xor", "u8_range", "ltu", "msb"]]
     files += [f"range_{n}_provider.rs" for n in range(17)] + ["memory_bump.rs", "state_bump.rs"]
     files += ["syscall_instruction.rs", "core_syscall.rs", "host_call.rs"]
-    files += ["write_packet.rs", "write_route.rs", "write_octets.rs", "host_halt.rs", "host_enter.rs", "host_verify.rs", "host_enter_or_verify.rs", "host_control.reference.json",
+    files += ["write_packet.rs", "write_route.rs", "write_octets.rs", "write_quiet_opening.rs", "host_halt.rs", "host_enter.rs", "host_verify.rs", "host_enter_or_verify.rs", "host_control.reference.json",
               "host_commit_terminal.rs", "host_deferred_terminal.rs"]
     files += [f"host_{bank}_{slot}.rs" for bank in ["commit", "deferred"] for slot in range(8)]
     files += ["host_hint_length_empty.rs", "host_hint_length.rs", "host_hint_read.rs",

@@ -15,12 +15,11 @@ table and provider from data and prove success throughout the same semantic doma
 declarations remain executable but are outside the proof statement. Digest-word coverage is not
 assumed. An invalid image is rejected, because admissibility requires a valid source.
 
-These target types describe the full eight-call resource-bounded artifact. Raw acceptance
-of the installed seven-handler assembly already yields a trace between the two supplied complete
-states with matching commitment declarations. Extending that proof to all eight calls and
-the full resource profile, and constructing all tables from an admissible trace, remain open.
-The public execution relation consists of the complete boundaries, tape, resources and
-commitments. Released Rust comparison exercises the independent implementation.
+The native observation verifier reconstructs all eight host calls, the ordinary Sail steps,
+the supplied complete endpoints and the commitment declarations. Its read-counted extension
+also binds public event and read-byte ceilings to the same tape. The full targets here still
+require all resource limits and a compiler that funds every channel of the same assembly.
+Released Rust comparisons exercise the independent implementation.
 -/
 
 namespace SP1Clean.Soundness.Shard

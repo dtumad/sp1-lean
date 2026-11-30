@@ -42,17 +42,6 @@ theorem Endpoint.host_eq {source target : ExecutionSnapshot} {final : HostHintQu
   obtain ⟨hints, decoded, host⟩ := endpoint.host
   exact host.trans (checked.outgoing_eq decoded)
 
-omit [Fact (2 ^ 25 < p)] in
-/-- A checked target stores the PC it reports. -/
-private theorem pc_present {source target : ExecutionSnapshot} {header : SP1PublicIO (ZMod p)}
-    (boundary : SailBoundary.Spec source target header) :
-    target.sail.registers.get? Register.PC = some target.pc := by
-  have present : (target.sail.registers.get? Register.PC).isSome :=
-    Std.ExtDHashMap.isSome_get?_iff_mem.mpr (boundary.initialized Register.PC)
-  cases stored : target.sail.registers.get? Register.PC with
-  | none => simp [stored] at present
-  | some value => simp [ExecutionSnapshot.pc, stored]
-
 /-- **The final state of an accepted trace is the supplied target**, once the target's dynamic
 Sail bookkeeping and host hint suffix agree with the trace. -/
 theorem Endpoint.realize_eq {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
@@ -67,18 +56,11 @@ theorem Endpoint.realize_eq {source target : ExecutionSnapshot} {final : HostHin
     SailBoundary.TargetFor.pc pcBound boundary.2.1
   have preserved (reg : Register) (frozen : SailSnapshot.executionRegister reg = false) :
       actual.sail.regs.get? reg = source.sail.registers.get? reg := by
-    simp only [SailSnapshot.executionRegister, decide_eq_false_iff_not, not_or, not_exists,
-      not_and] at frozen
-    obtain ⟨pc, next, retired, increment, interrupts, eventIndex, gprs⟩ := frozen
-    apply endpoint.preserved reg pc next retired increment interrupts eventIndex
-    intro index same
-    by_cases zero : index = 0
-    · subst zero
-      exact gprs 31#5 (by decide) (by simpa using same)
-    · exact gprs index zero same
+    obtain ⟨pc, next, retired, increment, interrupts, eventIndex, gprs⟩ := SailSnapshot.fixed_register frozen
+    exact endpoint.preserved reg pc next retired increment interrupts eventIndex gprs
   have sail : actual.sail = target.sail.realize := by
     apply SailSnapshot.realize_eq_of_observations boundary.frame endpoint.ram endpoint.registers
-    · rw [endpoint.pc, finalPc, pc_present boundary]
+    · rw [endpoint.pc, finalPc, boundary.pc_present]
     · rw [endpoint.nextPC, finalPc, dynamic.nextPC]
     · rw [endpoint.retired, dynamic.retired]
     · rw [endpoint.increment, dynamic.increment]

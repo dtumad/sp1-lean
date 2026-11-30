@@ -41,6 +41,22 @@ theorem mem_cells (span : MemorySpan) (cell : ℕ) :
   · simp only [List.mem_range'_1]
     omega
 
+/-- Exclusive word index of the aligned cell cover. An empty cover ends where it starts. -/
+def pastLastCell (span : MemorySpan) : ℕ :=
+  if span.length = 0 then span.address / 8 else (span.address + span.length - 1) / 8 + 1
+
+/-- The width of the aligned cell cover, including a span with no requested bytes. -/
+theorem length_cells (span : MemorySpan) :
+    span.cells.length = span.pastLastCell - span.address / 8 := by
+  unfold cells pastLastCell
+  split <;> simp_all
+
+/-- The list of cells is exactly this half-open interval, including for unaligned empty spans. -/
+theorem mem_cells_iff_range (span : MemorySpan) (cell : ℕ) :
+    cell ∈ span.cells ↔ span.address / 8 ≤ cell ∧ cell < span.pastLastCell := by
+  rw [mem_cells, pastLastCell]
+  split <;> omega
+
 theorem nodup_cells (span : MemorySpan) : span.cells.Nodup := by
   unfold cells
   split_ifs

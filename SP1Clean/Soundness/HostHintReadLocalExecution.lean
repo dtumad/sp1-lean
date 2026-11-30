@@ -97,7 +97,8 @@ private theorem handler_pull_mem (witness : EnsembleWitness (ensemble image sour
     witness.same_data _ (handlerTable_mem witness)
   simpa only [Table.environment, shared, handlerTable_component witness] using present
 
-private theorem consumer_pull_mem (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels))
+/-- Each active RAM transfer consumes its own immutable word in the physical host ledger. -/
+theorem consumer_pull_mem (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels))
     (row : HintReadCoverage.Row (p := p))
     (member : row ∈ TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (wordTables witness)) :
     wordChannel.pulledValue ((HintReadCoverage.rowInput row).step row.1).word ∈

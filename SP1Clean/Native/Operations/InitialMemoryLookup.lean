@@ -37,44 +37,16 @@ theorem membership_height_lt_uint64 (memory : ByteMemory) (name : String) :
   norm_num [UInt64.size] at *
   omega
 
-omit [Fact (2 ^ 17 < p)] in
-private theorem compare_lower {address lower : Word (ZMod p)}
-    {cols : Circuits.Types.LtOperationUnsigned (ZMod p)}
-    (spec : LtOperationUnsigned.Spec ⟨address, lower, cols, 1⟩)
-    (zero : cols.u16_compare_operation.bit = 0) : Word.toNat lower ≤ Word.toNat address := by
-  have equal := (LtOperationUnsigned.result_semantic spec rfl).1
-  change cols.u16_compare_operation.bit = if Word.toNat address < Word.toNat lower then 1 else 0 at equal
-  rw [zero] at equal
-  split at equal
-  · exact False.elim (zero_ne_one equal)
-  · omega
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem compare_upper {address upper : Word (ZMod p)}
-    {cols : Circuits.Types.LtOperationUnsigned (ZMod p)}
-    (spec : LtOperationUnsigned.Spec ⟨address, upper, cols, 1⟩)
-    (one : cols.u16_compare_operation.bit - 1 = 0) : Word.toNat address < Word.toNat upper := by
-  have equal := (LtOperationUnsigned.result_semantic spec rfl).1
-  change cols.u16_compare_operation.bit = if Word.toNat address < Word.toNat upper then 1 else 0 at equal
-  rw [sub_eq_zero.mp one] at equal
-  split at equal
-  · assumption
-  · exact False.elim (one_ne_zero equal)
-
 /-- Select and authenticate a fixed interval, then return its byte. -/
 def main (memory : ByteMemory) (limit : ℕ) (address : Var Word (ZMod p))
     (tableName : String := "sp1.native.initial_memory") : Circuit (ZMod p) (Expression (ZMod p)) := do
   let interval ← witnessIR MemoryIntervalRow (intervalIR memory limit address)
   (membership memory limit tableName).channel.pull ⟨interval, 1⟩
   assertion WordRangeCheck.circuit address
-  let lower ← witness (var := Var Circuits.Types.LtOperationUnsigned)
-    (comparisonFE (address.map Witgen.FExpr.expr) (interval.lower.map Witgen.FExpr.expr))
-  assertion LtOperationUnsigned.circuit ⟨address, interval.lower, lower, 1⟩
-  assertZero lower.u16_compare_operation.bit
-  let upper ← witness (var := Var Circuits.Types.LtOperationUnsigned)
-    (comparisonFE (address.map Witgen.FExpr.expr) (interval.upper.map Witgen.FExpr.expr))
-  assertion LtOperationUnsigned.circuit ⟨address, interval.upper, upper, 1⟩
-  assertZero (upper.u16_compare_operation.bit - 1)
+  let lower ← LtOperationUnsigned.compareCircuit (address, interval.lower)
+  assertZero lower
+  let upper ← LtOperationUnsigned.compareCircuit (address, interval.upper)
+  assertZero (upper - 1)
   return interval.value
 
 @[local circuit_norm] private theorem range_guarantees :
@@ -82,10 +54,6 @@ def main (memory : ByteMemory) (limit : ℕ) (address : Var Word (ZMod p))
 
 @[local circuit_norm] private theorem range_requirements :
     (WordRangeCheck.circuit (p := p)).channelsWithRequirements = [] := rfl
-
-@[local circuit_norm] private theorem compare_guarantees :
-    (LtOperationUnsigned.circuit (p := p)).channelsWithGuarantees =
-      [SP1Clean.Channels.byteChannel.toRaw] := rfl
 
 instance elaborated (memory : ByteMemory) (limit : ℕ) (tableName : String) :
     ElaboratedCircuit (ZMod p) Word field (main memory limit (tableName := tableName)) where
@@ -107,10 +75,18 @@ def circuitNamed (memory : ByteMemory) (limit : ℕ) (limitBound : limit < 2 ^ 6
       membership, StaticTable.channel]
     obtain ⟨member, addressBound, lowerSpec, lowerZero, upperSpec, upperOne⟩ := h_holds
     have ranges := memory.fixedTable_sound limit limitBound _ member
-    have lower := lowerSpec ⟨fun _ => ⟨addressBound, ranges.1⟩, Or.inr rfl⟩
-    have upper := upperSpec ⟨fun _ => ⟨addressBound, ranges.2.1⟩, Or.inr rfl⟩
-    have inside := And.intro (compare_lower lower lowerZero) (compare_upper upper upperOne)
-    exact ⟨addressBound, memory.fixedTable_read limit limitBound _ member _ inside⟩
+    have lower := lowerSpec ⟨addressBound,ranges.1⟩
+    have upper := upperSpec ⟨addressBound,ranges.2.1⟩
+    change _ = (if Word.toNat input < _ then (1 : ZMod p) else 0) at lower upper
+    rw [lowerZero] at lower
+    rw [sub_eq_zero.mp upperOne] at upper
+    have insideLower := (show ¬ Word.toNat input < _ from by
+      intro below
+      exact zero_ne_one (lower.trans (ite_eq_left below)))
+    have insideUpper := (show Word.toNat input < _ from by
+      by_contra outside
+      exact one_ne_zero (upper.trans (ite_eq_right outside)))
+    exact ⟨addressBound, memory.fixedTable_read limit limitBound _ member _ ⟨Nat.le_of_not_gt insideLower,insideUpper⟩⟩
   completeness := by
     circuit_proof_start [WordRangeCheck.circuit, WordRangeCheck.Assumptions, WordRangeCheck.Spec,
       ProverAssumptions, membership, StaticTable.channel]
@@ -139,22 +115,6 @@ def circuitNamed (memory : ByteMemory) (limit : ℕ) (limitBound : limit < 2 ^ 6
     have lowerEq := congrArg MemoryIntervalRow.lower selected
     have upperEq := congrArg MemoryIntervalRow.upper selected
     dsimp only at lowerEq upperEq
-    have lowerWitness := h_env.2.1.trans
-      (comparisonFE_eval { env := env } _ _ input (interval.encode (p := p)).lower inputEval
-        (by intro i hi; simpa only [Vector.getElem_map, Witgen.FExpr.eval, ProvableType.getElem_eval_fields,
-        circuit_norm] using
-          congrArg (fun word : Word (ZMod p) => word[i]) lowerEq))
-    have upperWitness := h_env.2.2.trans
-      (comparisonFE_eval { env := env } _ _ input (interval.encode (p := p)).upper inputEval
-        (by intro i hi; simpa only [Vector.getElem_map, Witgen.FExpr.eval, ProvableType.getElem_eval_fields,
-        circuit_norm] using
-          congrArg (fun word : Word (ZMod p) => word[i]) upperEq))
-    have lowerBit := congrArg (fun cols : Circuits.Types.LtOperationUnsigned (ZMod p) =>
-      cols.u16_compare_operation.bit) lowerWitness
-    have upperBit := congrArg (fun cols : Circuits.Types.LtOperationUnsigned (ZMod p) =>
-      cols.u16_compare_operation.bit) upperWitness
-    dsimp only at lowerBit upperBit
-    rw [selected, lowerEq, upperEq, lowerWitness, upperWitness, lowerBit, upperBit]
     have member := (memory.fixedTable_spec limit (interval.encode (p := p))).mpr
       ⟨interval, selection.1, rfl⟩
     have ranges := memory.fixedTable_sound limit limitBound _ member
@@ -166,15 +126,15 @@ def circuitNamed (memory : ByteMemory) (limit : ℕ) (limitBound : limit < 2 ^ 6
     have upperLt : Word.toNat input < Word.toNat (interval.encode (p := p)).upper := by
       rw [encoding.2]
       exact selection.2.1.2
-    have lowerSpec := LtOperationUnsigned.spec_populate h_assumptions.1 ranges.1
-    have upperSpec := LtOperationUnsigned.spec_populate h_assumptions.1 ranges.2.1
-    have lowerResult := (LtOperationUnsigned.result_semantic lowerSpec rfl).1
-    have upperResult := (LtOperationUnsigned.result_semantic upperSpec rfl).1
-    refine ⟨member, h_assumptions.1,
-      ⟨⟨fun _ => ⟨h_assumptions.1, ranges.1⟩, Or.inr rfl⟩, lowerSpec⟩, ?_,
-      ⟨⟨fun _ => ⟨h_assumptions.1, ranges.2.1⟩, Or.inr rfl⟩, upperSpec⟩, ?_⟩
-    · simpa only [ite_eq_right (Nat.not_lt.mpr lowerLe)] using lowerResult
-    · rw [upperResult, ite_eq_left upperLt, sub_self]
+    rw [lowerEq] at h_env
+    rw [upperEq] at h_env
+    have lower := h_env.2.1 ⟨h_assumptions.1,ranges.1⟩
+    have upper := h_env.2.2 ⟨h_assumptions.1,ranges.2.1⟩
+    change _ = (if Word.toNat input < _ then (1 : ZMod p) else 0) at lower upper
+    rw [selected,lowerEq,upperEq]
+    refine ⟨member,h_assumptions.1,⟨h_assumptions.1,ranges.1⟩,?_,⟨h_assumptions.1,ranges.2.1⟩,?_⟩
+    · simpa only [ite_eq_right (Nat.not_lt.mpr lowerLe)] using lower
+    · rw [upper,ite_eq_left upperLt,sub_self]
 
 @[circuit_norm ↓, explicit_circuit_norm] theorem circuitNamed_elaborated (memory : ByteMemory)
     (limit : ℕ) (limitBound : limit < 2 ^ 64) (tableName : String) :
@@ -203,7 +163,7 @@ abbrev circuit (memory : ByteMemory) (limit : ℕ) (limitBound : limit < 2 ^ 64)
 theorem main_lookups (memory : ByteMemory) (limit : ℕ)
     (input : Var Word (ZMod p)) (name : String) (offset : ℕ) :
     ((main memory limit input name).operations offset).lookups = [] := by
-  simp [main, WordRangeCheck.circuit, LtOperationUnsigned.circuit,
+  simp [main, WordRangeCheck.circuit, LtOperationUnsigned.compareCircuit, LtOperationUnsigned.compareMain, LtOperationUnsigned.circuit,
     LtOperationUnsigned.main, U16CompareOperation.circuit, U16CompareOperation.main,
     Gadgets.Equality.main, circuit_norm]
 

@@ -22,14 +22,7 @@ noncomputable def occurrences (events : List ExecutionEvent) (rows : List MixedC
     8 * (demandHeight (HintReadDemand.continuing lengths) + demandHeight lengths.length)
 
 private theorem store_width (id : InstructionChipId) : (original (.ordinary id)).channelWidth bus ≤ 8 := by
-  classical
-  have typed : (original (.ordinary id)).channelWidth bus ≤ InstalledAssembly.rowOccurrences (original (.ordinary id)) bus.name := by
-    unfold Component.channelWidth Operations.interactionsWith InstalledAssembly.rowOccurrences
-    rw [← List.countP_eq_length_filter]
-    apply List.countP_mono_left
-    intro interaction _ same
-    exact beq_iff_eq.mpr (congrArg RawChannel.name (of_decide_eq_true same))
-  exact typed.trans (InstalledAssembly.ordinary_row_width id bus.name)
+  exact (InstalledAssembly.channelWidth_le_rowOccurrences _ _).trans (InstalledAssembly.ordinary_row_width id bus.name)
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}

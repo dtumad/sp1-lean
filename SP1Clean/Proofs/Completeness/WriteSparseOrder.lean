@@ -42,6 +42,20 @@ def terminalTable (name : String) (distinct : name ≠ "SP1Byte") (rows : List (
   let c := (OrderedMemoryEnsemble.terminalView (p := p) name distinct).component
   Table.ofInputs c [OrderedBoundaryEnd.populate (cursor (lastCursor 0 rows)) OrderedMemoryEnsemble.endKey] data (by change 1 ≤ UInt64.size; decide) (fun _ => trivial)
 
+/-- The actual last cursor and fixed end form a valid terminal input for every prover
+data environment, including the closing edge of the empty inventory. -/
+theorem terminalInput_valid (name : String) (rows : List (Terminal (ZMod p)))
+    (bounded : ∀ r ∈ rows, r.key < 2 ^ 48) (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
+    (OrderedBoundaryEnd.circuit name OrderedMemoryEnsemble.endKey).ProverAssumptions
+      (OrderedBoundaryEnd.populate (cursor (lastCursor 0 rows)) OrderedMemoryEnsemble.endKey) data hint := by
+  have last := lastCursor_bound rows 0 (by decide) bounded
+  apply OrderedBoundaryEnd.populate_assumptions
+  · exact Target.isU64_bitVecToWord _
+  · have : Fact (1 < p) := ⟨(Fact.out (p := p.Prime)).one_lt⟩
+    apply Word.isU64_of_cases <;> norm_num [OrderedMemoryEnsemble.endKey, ZMod.val_one]
+  · rw [cursor_value (by omega), OrderedMemoryEnsemble.endKey_toNat]
+    omega
+
 /-- The exact final row is honest for every legal native key inventory, including an empty one. -/
 theorem terminalTable_valid (name : String) (distinct : name ≠ "SP1Byte") (rows : List (Terminal (ZMod p)))
     (bounded : ∀ r ∈ rows, r.key < 2 ^ 48) (data : ProverData (ZMod p)) :
@@ -50,13 +64,7 @@ theorem terminalTable_valid (name : String) (distinct : name ≠ "SP1Byte") (row
   apply Table.ofInputs_valid
   intro input member
   obtain rfl := List.mem_singleton.mp member
-  have last := lastCursor_bound rows 0 (by decide) bounded
-  apply OrderedBoundaryEnd.populate_assumptions
-  · exact Target.isU64_bitVecToWord _
-  · have : Fact (1 < p) := ⟨(Fact.out (p := p.Prime)).one_lt⟩
-    apply Word.isU64_of_cases <;> norm_num [OrderedMemoryEnsemble.endKey, ZMod.val_one]
-  · rw [cursor_value (by omega), OrderedMemoryEnsemble.endKey_toNat]
-    omega
+  exact terminalInput_valid name rows bounded _ _
 
 /-- A single terminal row consumes the actual last cursor and publishes the verifier's
 fixed end marker at unit weight. -/

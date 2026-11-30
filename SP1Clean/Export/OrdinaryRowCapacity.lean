@@ -1,4 +1,5 @@
 import SP1Clean.Export.InstalledFixedInventory
+import ToClean.Air.Footprint
 
 /-! # Per-channel widths of the 25 installed ordinary instruction circuits
 
@@ -224,6 +225,16 @@ theorem ordinary_row_width (id : InstructionChipId) (name : String) :
   by_cases present : name ∈ rowChannelNames table
   · exact of_decide_eq_true ((List.all_eq_true.mp counted) name (by simpa using present))
   · simp [List.count_eq_zero.mpr present]
+
+/-- A typed channel selects only sites bearing its verifier name. -/
+theorem channelWidth_le_rowOccurrences (table : Component Fp) (ch : RawChannel Fp) :
+    table.channelWidth ch ≤ rowOccurrences table ch.name := by
+  classical
+  unfold Component.channelWidth Operations.interactionsWith rowOccurrences
+  rw [← List.countP_eq_length_filter]
+  apply List.countP_mono_left
+  intro interaction _ same
+  exact beq_iff_eq.mpr (congrArg RawChannel.name (of_decide_eq_true same))
 
 /-- Every actual Byte site on the original 25 instruction circuits is a pull, including
 protected stores and disabled physical rows. -/

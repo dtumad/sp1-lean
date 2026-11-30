@@ -98,7 +98,8 @@ theorem wordResources_hostCall_silent : ∀ component ∈ wordResources (p := p)
   simp only [wordResources, List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with rfl | rfl <;> change false = true at present <;> contradiction
 
-private theorem callClock_nodup_of_receiver (table : Table (ZMod p)) (data : ProverData (ZMod p))
+/-- A unique complete receiver clock sequence transfers to the handler row environments. -/
+theorem callClock_nodup_of_receiver (table : Table (ZMod p)) (data : ProverData (ZMod p))
     (unique : ((ReceiverView.tableMessages receiver table).map HostCallLedger.clock).Nodup) :
     ((activeEnvs table data).map HostHintReadPartition.callClock).Nodup := by
   have inputs (row : Array (ZMod p)) : input (table.environment row) = input (Environment.fromArray row data) :=

@@ -64,7 +64,8 @@ private theorem address (i : Var AddressOperation.Inputs F) (n : ℕ) :
 
 private theorem lookup (m : ByteMemory) (k : String) (apart : k ≠ "SP1Byte") (i : Var Word F) (n : ℕ) :
     ((InitialMemoryLookup.main m (2^48) i k).operations n).interactions.countP onByte = 2 := by
-  simp only [InitialMemoryLookup.main,circuit_norm,FormalAssertion.toSubcircuit_interactions,
+  simp only [InitialMemoryLookup.main, LtOperationUnsigned.compareCircuit, LtOperationUnsigned.compareMain,
+    FormalCircuit.toSubcircuit_interactions,circuit_norm,FormalAssertion.toSubcircuit_interactions,
     List.countP_append,word,cmp,List.countP_cons]
   simp [onByte,InitialMemoryLookup.membership,StaticTable.channel,apart,circuit_norm]
 
@@ -142,6 +143,42 @@ open FormalModel.Shard WriteProbe.SparseBoundary
 def ramCount (initial : ExecutionSnapshot) (stream : List MemoryHistoryAccess) (keys : List ℕ)
     (data : ProverData F) (hint : ProverHint F) : ℕ :=
   ((terminals initial.sail.memorySnapshot stream keys data hint).filter (fun r => r.ram == true)).length
+
+/-- A consecutive window of genuine requested word keys contributes its full distinct
+word count, independently of aliasing with other requests or previously touched memory. -/
+theorem word_range_le_count (initial : ExecutionSnapshot) (stream : List MemoryHistoryAccess)
+    (guest : MemoryAddressesInLayout stream) (requested : List ℕ) (data : ProverData F) (hint : ProverHint F)
+    (first amount : ℕ) (lower : 2^16 ≤ 8*first) (upper : 8*(first+amount) ≤ 2^48)
+    (covered : ∀ i < amount, 8*(first + i) ∈ requested) :
+    amount ≤ ramCount initial stream requested data hint := by
+  let ts := terminals initial.sail.memorySnapshot stream requested data hint
+  let selected := (ts.filter (fun r => r.ram == true)).map Terminal.key
+  let edge : ℕ ↪ ℕ := ⟨fun i => 8*(first + i),by intro i j eq; dsimp only at eq; omega⟩
+  have subset : (Finset.range amount).map edge ⊆ selected.toFinset := by
+    intro key inside
+    obtain ⟨i,used,rfl⟩ := Finset.mem_map.mp inside
+    have lt := Finset.mem_range.mp used
+    have large : 2^16 ≤ 8*(first + i) := by omega
+    have small : 8*(first + i) < 2^48 := by omega
+    have found : 8*(first + i) ∈ ts.map Terminal.key := by
+      rw [show ts = _ from rfl,terminals_keys _ _ _ guest.canonical data hint]
+      exact mem_keys.mpr (.inr ⟨covered i lt,.inr ⟨large,small,Nat.mul_mod_right ..⟩⟩)
+    obtain ⟨r,member,eq⟩ := List.mem_map.mp found
+    have valid := terminals_valid _ stream requested guest data hint r member
+    have tag : r.ram = true := by
+      cases t : r.ram
+      · have d := valid.2.2.2
+        rw [t] at d
+        change FinalRegisterProvider.Domain r.record at d
+        have address := valid.1.trans eq
+        simp only [MemoryBoundary.address,Word.toNat,circuit_norm,d.2.1,d.2.2,ZMod.val_zero,zero_mul,add_zero] at address
+        have reg := d.1
+        omega
+      · rfl
+    apply List.mem_toFinset.mpr
+    exact List.mem_map.mpr ⟨r,List.mem_filter.mpr ⟨member,by simp [tag]⟩,eq⟩
+  have size := (Finset.card_le_card subset).trans selected.toFinset_card_le
+  simpa only [Finset.card_map,Finset.card_range,selected,List.length_map,ramCount,ts] using size
 
 private theorem slot_cost {image : ProgramImage} {initial final : ExecutionSnapshot} {finish : HostHintQueue.State F}
     (w : EnsembleWitness (base image initial final finish)) (i : Fin w.tables.length)

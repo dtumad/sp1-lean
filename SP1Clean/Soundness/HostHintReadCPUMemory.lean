@@ -173,7 +173,8 @@ theorem handler_writes
   rw [HostHintReadPartition.active_rows_for] at present
   exact consumer_word_binding witness store authenticated records.word row (List.mem_filter.mp present).1
 
-private theorem wordsAt_tables (data : ProverData (ZMod p)) (tables : List (Table (ZMod p)))
+/-- Selecting word transfers at an original CPU clock agrees with the masked physical tables. -/
+theorem wordsAt_tables (data : ProverData (ZMod p)) (tables : List (Table (ZMod p)))
     (event : ExecutionRow p) :
     wordsAt data (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view tables) event =
       HintReadCoverage.activeRows (HostHintReadPartition.rowsFor (cpuClock data event) tables) := by
@@ -287,7 +288,8 @@ theorem source_word_steps
   simpa only [HostHintQueueBoundary.projected_data] using steps
 
 omit [Fact (2 ^ 25 < p)] in
-private theorem read_call_code [Fact (2 ^ 17 < p)]
+/-- The active HINT_READ handler fixes the complete original CPU syscall code. -/
+theorem read_call_code [Fact (2 ^ 17 < p)]
     (wrapper : SyscallInstrsChip.Inputs (ZMod p))
     (input : HostHintReadChip.Inputs (ZMod p))
     (same : HostCallChip.message wrapper = input.call) (spec : HostHintReadChip.Spec input) :

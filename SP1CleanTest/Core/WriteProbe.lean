@@ -1,4 +1,5 @@
 import SP1Clean.Proofs.Operations.WriteProbeLedger
+import SP1Clean.Proofs.Operations.WriteQuietOpening
 import SP1Clean.Math.SP1Field
 import Clean.Circuit.WitnessExport
 import Clean.Air.WitnessGeneration
@@ -16,12 +17,12 @@ open Circuit SP1Clean SP1Clean.WriteProbe
 
 private abbrev F := ZMod SP1Prime
 
-/-- info: exportable ✓ (346 witness cells) -/
+/-- info: exportable ✓ (514 witness cells) -/
 #guard_msgs in
 #assert_exportable (guarded (p := SP1Prime))
 
 private def version (key lower upper : ℕ) (value : Word F) : Version F :=
-  ⟨Address.ofNat key, Address.ofNat lower, Address.ofNat upper, value⟩
+  Version.atKey (Address.ofNat key) (Address.ofNat lower) (Address.ofNat upper) value
 
 private def read (key clock : ℕ) (value : Word F) : Read F := ⟨Address.ofNat key, Address.ofNat clock, value⟩
 
@@ -42,7 +43,7 @@ private def evaluate (input : RowInput F) (supplied : Version F) (requested : Re
     ((readChannel (p := SP1Prime)).name, .push, expectedMultiplicity, (toElements requested).toArray)])
 
 private def check (candidate : Version F) (time : ℕ) (supplied : Version F) (requested : Read F) : Bool × Bool :=
-  evaluate (populate candidate (Address.ofNat time), 1) supplied requested
+  evaluate (populate candidate requested.key (Address.ofNat time), 1) supplied requested
 
 private def held : Word F := #v[7, 11, 23, 65535]
 private def forged : Word F := #v[7, 11, 24, 65535]
@@ -54,6 +55,13 @@ theorem acceptsLegalProbes :
       let v := version key lo hi held
       check v clock v (read key clock held) == (true, true)) = true := by native_decide
 
+/-- The guarded AIR accepts all three aligned keys on one genuine range and excludes its
+neighbors, an unaligned interior address and an x12 read with the same returned word. -/
+example :
+    let v : Version F := ⟨Address.ofNat 65536, Address.ofNat 65552, Address.ofNat 0, Address.ofNat 64, held⟩
+    ([65536,65544,65552,65560,65537,12].map fun key => (check v 32 v (read key 32 held)).1) =
+      [true,true,true,false,false,false] := by native_decide
+
 /-- A later genuine interval, a reversed interval, misaligned RAM, another register, and
 noncanonical clock/value limbs fail even when the advertised supply matches the row. -/
 theorem rejectsMalformedRows :
@@ -64,17 +72,17 @@ theorem rejectsMalformedRows :
      !(check (version 65536 33 17 held) 24 ram (read 65536 24 held)).1,
      !(check (version 65537 17 32 held) 24 ram (read 65537 24 held)).1,
      !(check (version 11 17 32 held) 24 ram (read 11 24 held)).1,
-     !(evaluate ({ populate ram (Address.ofNat 24) with quotients := #v[1, 0, 0] }, 1) ram (read 65536 24 held)).1,
+     !(evaluate ({ populate ram ram.firstKey (Address.ofNat 24) with quotients := #v[1, 0, 0] }, 1) ram (read 65536 24 held)).1,
      !(check badWord 24 badWord (read 65536 24 badWord.value)).1,
-     !(evaluate (populate ram badClock, 1) ram ⟨ram.key, badClock, held⟩).1,
-     !(evaluate (populate ram (Address.ofNat 24), 2) ram (read 65536 24 held)).1].all id = true := by
+     !(evaluate (populate ram ram.firstKey badClock, 1) ram ⟨ram.firstKey, badClock, held⟩).1,
+     !(evaluate (populate ram ram.firstKey (Address.ofNat 24), 2) ram (read 65536 24 held)).1].all id = true := by
   native_decide
 
 /-- A disabled row retains the two correctly shaped occurrences with zero weight, even when
 its unconstrained payload would fail an active address and clock check. -/
 theorem paddingEmitsZeroWeight :
     let unused := version 11 33 17 forged
-    evaluate (populate unused (Address.ofNat 42), 0) unused (read 11 42 forged) 0 = (true, true) := by
+    evaluate (populate unused (Address.ofNat 11) (Address.ofNat 42), 0) unused (read 11 42 forged) 0 = (true, true) := by
   native_decide
 
 /-- A well-formed alternate value or shifted clock is caught by the full private receipts.
@@ -87,12 +95,76 @@ theorem rejectsForgedJoins :
      check (version 65536 16 32 held) 23 correct (read 65536 23 held)] =
       [(true, false), (true, false), (true, false)] := by native_decide
 
+private def word (n : ℕ) : Word F := Soundness.Target.bitVecToWord (BitVec.ofNat 64 n)
+
+private def quietRow (previous current sourceLo sourceHi first last : ℕ) : QuietRange.Inputs F :=
+  ⟨word previous, word current, ⟨word sourceLo,word sourceHi,held⟩,Address.ofNat first,Address.ofNat last⟩
+
+/-- Run the actual arithmetic and compare the three private occurrences against the two
+independent source payloads and the repeated probe version. -/
+private def quietCheck (r : QuietRange.Inputs F) (count : F) : Bool × Bool :=
+  let memory : Semantics.ByteMemory := ⟨[]⟩
+  let program := QuietOpening.main memory (varFromOffset QuietOpening.Inputs 0)
+  let env := (program.proverEnvironment (.empty _) (toElements (M := QuietOpening.Inputs) (r,count)).toList).toEnvironment
+  let flat := (program.operations (size QuietOpening.Inputs)).toFlat
+  let valid := flat.all fun op => match op with
+    | .assert eq => env eq == 0
+    | .lookup .. => false
+    | _ => true
+  let actual := (FlatOperation.interactions flat).map fun a => a.eval env
+  let wanted := [(QuietOpening.source memory).channel.pulledValue ⟨r.source,1⟩,
+    OrderedMemoryGap.channel.pulledValue (r.previous,r.current),versionChannel.emittedValue count r.version]
+  let payload (a : Interaction F) := (a.channel.name,a.direction,a.mult,a.msg)
+  (valid,actual.map payload == wanted.map payload)
+
+/-- Both original records at the ends of a gap are excluded. The fixed upper bound is
+exclusive, x12 cannot enter a quiet span, and the high sentinel survives limb carries. -/
+example :
+    let top := 2^48
+    let rs := [quietRow 65529 65561 65536 65560 65536 65552,
+      quietRow 65537 65561 65536 65560 65536 65552,
+      quietRow 65529 65553 65536 65560 65536 65552,
+      quietRow 65529 65561 65536 65552 65536 65552,
+      quietRow 0 65561 0 65560 12 65552,
+      quietRow 65529 65561 65536 65560 65552 65536,
+      quietRow 65529 (top+1) 65536 top (top-8) (top-8),
+      quietRow 65529 (top+1) 65536 top (top-1) (top-1),
+      quietRow 65529 top 65536 top (top-1) (top-1)]
+    rs.map (fun r => quietCheck r 3) =
+      [(true,true),(false,true),(false,true),(false,true),(false,true),(false,true),(true,true),(true,true),(false,true)] := by native_decide
+
+open Air.Flat.WitnessGeneration in
+private def countQuiet : Except String (ℕ × F × F × F × Bool) := do
+  let r := quietRow 65529 65561 65536 65560 65536 65552
+  let c := QuietOpening.component (p := SP1Prime) ⟨[]⟩
+  let key := [UInt64.ofNat (Address.toNat r.firstKey), UInt64.ofNat (Address.toNat r.lastKey)]
+  let idx ← Witgen.HintIndex.prepareKeys (Input := ProvablePair QuietRange.Inputs field) [(key,(r,1))]
+  let name := c.circuit.name
+  let hints : ProverHint F := readNamedRows [
+    (name ++ ".index", .ofRows (idx.index.map (·.toArray)) 1),
+    (name, .ofRows (idx.inputs.map (·.toArray)) (size (ProvablePair QuietRange.Inputs field)))]
+  let column ← (validateComponent c).mapError toString
+  let state := ComponentState.initial c column
+  let query (v : Version F) (mult : ℤ) : Demand F := ⟨(versionChannel (p := SP1Prime)).name, (toElements v).toArray, mult⟩
+  let some added := state.answer? (query r.version (-1)) (.empty F) hints | throw "missing quiet version"
+  let state := state.applyChange added
+  let some repeated := state.answer? (query r.version (-2)) (.empty F) hints | throw "missing repeated quiet version"
+  let state := state.applyChange repeated
+  let some row := state.rows[0]? | throw "missing counted opening"
+  let [fixed,gap,version] := rowInteractions state row (.empty F) | throw "wrong quiet opening traffic"
+  return (state.rows.size,fixed.mult,gap.mult,version.mult,
+    (state.answer? (query { r.version with value := forged } (-1)) (.empty F) hints).isNone)
+
+/-- Real demand routing coalesces repeated pulls into one counted version. Both original
+source requests stay at unit weight and a forged value at the same endpoints is rejected. -/
+example : countQuiet = .ok (1,1,1,3,true) := by native_decide
+
 /-- Run the registered demand guard with actual private index pages and canonical row inputs. -/
 private def routing (request : Read F) : Except String Bool := do
   let clock : UInt64 := 2 ^ 32 + 17
   let ram : UInt64 := 2 ^ 40 + 8
   let input (key time : UInt64) (value : Word F) : RowInput F :=
-    (populate (version key.toNat 0 (2 ^ 48 - 1) value) (Address.ofNat time.toNat), 1)
+    (populate (version key.toNat 0 (2 ^ 48 - 1) value) (Address.ofNat key.toNat) (Address.ofNat time.toNat), 1)
   let indexed ← Witgen.HintIndex.prepareKeys (Input := RowInput)
     [([clock, 12], input 12 clock held), ([clock, ram], input ram clock forged),
      ([clock + 1, ram], input ram (clock + 1) held)]
