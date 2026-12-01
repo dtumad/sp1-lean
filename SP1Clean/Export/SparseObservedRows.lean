@@ -20,6 +20,10 @@ structure ObservedRows where
   original : OriginalRows
   /-- The original 19 native observation components in their installed suffix order. -/
   suffix : List (Table F)
+  /-- Chronological sparse inputs retained for the ordered Memory and resource extensions. -/
+  retirements : List Retirement
+  /-- The actual last allocation state and per-address access frontier. -/
+  outgoing : SparseQueue.Cursor × AccessFrontier
 
 /-- The declared target queue token of the observed supervisor. Its outgoing reader and seal
 supply the real private head, allocation frontier and timestamp on the observation side. -/
@@ -52,11 +56,46 @@ def observed? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) :
     let family ← clientFamily? ctx.image ctx.source ctx.target events groups out.1 data (.empty F)
     let suffix ← observationTables? ctx events groups out.1 family data
     let original ← fundFamily? ctx (targetToken ctx.target) family (observerByteRows suffix) data
-    return ⟨original,suffix⟩
+    return ⟨original,suffix,groups,out⟩
 
 attribute [local irreducible] base WriteGeneratedByteClients.supervisor
   WriteGeneratedByteClients.tables WriteGeneratedByteClients.demand
   WriteGeneratedByteClients.assemble WriteObservationAssembly.fundedSuffix
+
+/-- The six deterministic observer generators identify the complete physical suffix for any
+occurrences returned by the native allocation proof. All use the same sparse retirement cuts. -/
+theorem observationTables?_of_cuts {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+    (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
+    {rows : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
+    (data : ProverData F) (hint : ProverHint F) {groups : List Retirement} {out : SparseQueue.Cursor × AccessFrontier}
+    (ending : AtCut ctx.image ctx.source events events.length out) (len : groups.length = events.length)
+    (cuts : ∀ i event, events[i]? = some event → ∃ r, groups[i]? = some r ∧ Retirement.At ctx.image ctx.source events rows i event r)
+    {packets : List WriteObservations.Packet} (samePackets : observedPackets groups = packets)
+    {front : List (Table F)} (builtFront : WriteProbe.Counted.readFront? (WriteMixedSourceTables.compiledSource run routed data hint packets)
+      (WriteBuffer.packetRows events packets) data = some front)
+    {entries : List Entry} (written : native? ctx.image ctx.source events (HintQueueReaders.freshDemand run.1).readers = some entries)
+    {six : SixTables entries ctx.source.host ctx.target.host} (builtSix : sixTables? entries ctx.source.host ctx.target.host = some six)
+    (cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host))
+    {plan : Table F} (builtPlan : sliceTable? ctx.source.host ctx.target.host entries data = some plan) :
+    let metadata := Metadata.table run.1 (HintQueueReaders.freshDemand run.1).readers written data
+    let hints := WriteObservationAssembly.outgoingTables (ctx := ctx) run.1 data
+    observationTables? ctx events groups out.1 (reference run routed data hint packets) data = some
+      (front ++ WriteObservationAssembly.fundedSuffix six data (WriteObservationAssembly.effectMiddle cap data metadata) hints
+        [plan,closeTable ctx.source ctx.target events data]) := by
+  intro metadata hints
+  let readers := (HintQueueReaders.freshDemand run.1).readers
+  have fixed := effectTables?_of_execution run.1 readers written cap data
+  have outgoing := outgoingTables?_of_cut run.1 ending data
+  have filled : writeEntries groups (freshReads ctx.source ctx.target groups out.1).readers = entries := by
+    rw [freshReads_of_cuts run.1 ending len cuts]
+    exact Option.some.inj ((writeEntries_of_cuts run.1 len cuts readers).symm.trans written)
+  rw [observationTables?,filled,samePackets,observerTables,builtSix]
+  dsimp only [Bind.bind]
+  change ((WriteProbe.Counted.readFront? (WriteMixedSourceTables.compiledSource run routed data hint packets)
+    (WriteBuffer.packetRows events packets) data).bind _) = _
+  rw [builtFront,Option.bind_some,fixed,Option.bind_some,outgoing,Option.bind_some,builtPlan]
+  rfl
 
 /-- The physical registration, canonical cells and signed observation receipts for the emitted rows. -/
 def ObservedRows.Correct {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -67,10 +106,13 @@ def ObservedRows.Correct {ctx : InstalledAssembly.Context} {events : List Execut
     let finish := targetToken ctx.target
     let data := ProverData.empty F
     let hint := ProverHint.empty F
+    retirements? ctx.image ctx.source events = some (made.retirements,made.outgoing) ∧
     made.original.tables.map Table.component = (base ctx.image ctx.source ctx.target finish).tables ∧
       ∃ (rows : List MixedCompiledRow)
         (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
         (packets : List WriteObservations.Packet), WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets ∧
+        made.retirements.flatMap Retirement.memory = MixedMemoryHistory.stream ctx.image ctx.source events rows ∧
+        observedPackets made.retirements = packets ∧
         ∃ (entries : List Entry), native? ctx.image ctx.source events (HintQueueReaders.freshDemand run.1).readers = some entries ∧
         ∃ prepared : WriteObservationAssembly.ObserverRows ctx.source ctx.target ctx.limits entries made.suffix,
           let reads := WriteGeneratedByteClients.demand run routed finish data hint ctx.header packets made.suffix
@@ -99,7 +141,6 @@ theorem observed?_of_statement {ctx : InstalledAssembly.Context} {events : List 
   have count : rows.length = events.length := (Option.some.inj (otherRoute.symm.trans routed)) ▸ otherCount
   obtain ⟨groups,out,pass,ending,len,cuts⟩ := retirements?_of_admissible run.1 routed
   let family := reference run routed data hint packets
-  have fresh := freshReads_of_cuts run.1 ending len cuts
   let readers := (HintQueueReaders.freshDemand run.1).readers
   have entryEq : writeEntries groups readers = entries :=
     Option.some.inj ((writeEntries_of_cuts run.1 len cuts readers).symm.trans written)
@@ -114,19 +155,8 @@ theorem observed?_of_statement {ctx : InstalledAssembly.Context} {events : List 
   let hints := WriteObservationAssembly.outgoingTables (ctx := ctx) run.1 data
   let suffix := front ++ WriteObservationAssembly.fundedSuffix six data (WriteObservationAssembly.effectMiddle cap data metadata) hints
     [plan,closeTable ctx.source ctx.target events data]
-  have components : observationTables? ctx events groups out.1 family data = some suffix := by
-    have sixBuild := checkedSix.toChecked.computed
-    have fixed := effectTables?_of_execution run.1 readers written cap data
-    have outgoing := outgoingTables?_of_cut run.1 ending data
-    have filled : writeEntries groups (freshReads ctx.source ctx.target groups out.1).readers = entries := by
-      rw [fresh]
-      exact entryEq
-    rw [observationTables?,filled,samePackets,observerTables,sixBuild]
-    dsimp only [Bind.bind]
-    change ((WriteProbe.Counted.readFront? (WriteMixedSourceTables.compiledSource run routed data hint packets)
-      (WriteBuffer.packetRows events packets) data).bind _) = _
-    rw [builtFront,Option.bind_some,fixed,Option.bind_some,outgoing,Option.bind_some,builtPlan]
-    rfl
+  have components : observationTables? ctx events groups out.1 family data = some suffix :=
+    observationTables?_of_cuts run routed data hint ending len cuts samePackets builtFront written checkedSix.toChecked.computed cap builtPlan
   let clients := WriteGeneratedByteClients.tables run routed finish data hint ctx.header packets
   let input := WriteGeneratedByteClients.demand run routed finish data hint ctx.header packets suffix
   have limbs : ctx.header.LimbBounds := ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1
@@ -134,9 +164,9 @@ theorem observed?_of_statement {ctx : InstalledAssembly.Context} {events : List 
   let serve := fun i (used : i ∈ input) => (typed i used).2
   let paid := fun i => ByteProviderDemand.table (ByteProviderDemand.requested input) (ByteProviderDemand.readerCount input)
     (ByteProviderDemand.requested_servable input serve) data (WriteByteProviderInstallation.provider i)
-  let made : ObservedRows := ⟨⟨finish,assemble clients paid⟩,suffix⟩
-  refine ⟨made,?_,assembled_layout run routed finish data hint ctx.header packets input serve,rows,routed,packets,received,entries,written,
-    prepared,assembled_arrays run routed finish data hint ctx.header packets input serve,installation⟩
+  let made : ObservedRows := ⟨⟨finish,assemble clients paid⟩,suffix,groups,out⟩
+  refine ⟨made,?_,pass,assembled_layout run routed finish data hint ctx.header packets input serve,rows,routed,packets,received,
+    (physical_histories len count cuts).2.2,samePackets,entries,written,prepared,assembled_arrays run routed finish data hint ctx.header packets input serve,installation⟩
   have funding := fundFamily?_observer run routed finish data hint packets prepared.registered limbs prepared.byteReads
   rw [observed?,pass]
   dsimp only [Bind.bind]
