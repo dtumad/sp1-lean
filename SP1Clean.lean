@@ -620,6 +620,8 @@ import SP1Clean.Proofs.Completeness.SparseHintWordInputs
 import SP1Clean.Proofs.Completeness.HintReadLedger
 import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
 import SP1Clean.Proofs.Completeness.SparseInstructionTables
+import SP1Clean.Proofs.Completeness.MutableHintQueue
+import SP1Clean.Proofs.Completeness.SparseQueueRows
 import SP1Clean.Proofs.Completeness.SparseRows
 import SP1Clean.Proofs.Completeness.SparseTape
 import SP1Clean.Proofs.Completeness.MixedAccessFrontier

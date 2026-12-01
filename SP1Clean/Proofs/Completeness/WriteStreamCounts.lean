@@ -51,7 +51,7 @@ theorem advance_correct {host : HostPolicy} {program : Soundness.Target.GuestPro
     exact ⟨{}, by constructor <;> simp, (same earlier).symm⟩
   | syscall call =>
     by_cases write : call.rawCode = SyscallKind.write.code
-    · simp only [WriteObservations.packetAt?,ite_eq_left write,Option.map_eq_some_iff] at observed
+    · simp only [WriteObservations.packetAt?, WriteObservations.packetWith?,ite_eq_left write,Option.map_eq_some_iff] at observed
       obtain ⟨⟨len,buffer⟩,read,rfl⟩ := observed
       have x12 := (WriteObservations.read?_eq_some_iff.mp read).2.1
       cases step with
@@ -67,7 +67,7 @@ theorem advance_correct {host : HostPolicy} {program : Soundness.Target.GuestPro
         rw [hostEq,changed]
         have effect := (WriteRoute.effect_iff _ _ _ _).mpr output
         exact ⟨_,WriteStreams.ofEvent_binds effect,write_count earlier effect size⟩
-    · simp only [WriteObservations.packetAt?,ite_eq_right write,Option.some.injEq] at observed
+    · simp only [WriteObservations.packetAt?, WriteObservations.packetWith?,ite_eq_right write,Option.some.injEq] at observed
       subst packet
       exact ⟨{},nonwrite_streams step write,(same earlier).symm⟩
 
