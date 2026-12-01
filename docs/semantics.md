@@ -171,7 +171,7 @@ The sixteen public and deferred COMMIT lanes fund the immutable declaration ledg
 The public Exit ledger includes the header pull and every padded ECALL and checkpoint site.
 The WRITE effect-header and aligned-word ledgers use exactly two occurrences per
 padded call and padded word-read row, respectively. The same witness preserves
-the ordered ledgers for seventeen further protocols, including the HINT and allocation
+the ordered ledgers for eighteen further protocols, including the HINT and allocation
 tables and the two independently padded mutable commitment banks. Allocating WRITEs
 publish a queue ticket that its allocation header consumes with the same clock, route,
 and arguments. Empty hook replies still open a ticket. The independently padded dispatch
@@ -210,8 +210,9 @@ each padded HINT_READ transfer. The public WRITE terminal and its fixed row cont
 one occurrence each, including on an empty shard. The ordinary receipt and observation
 state, the WRITE cursor and byte positions, the final register and RAM values, and
 the final-change check balance on the same witness. Each grouped guest-word slice
-pays its own dispatch interval. The registry theorem counts the distinct paid
-channels and the remaining complement within the 62-channel assembly.
+pays its own dispatch interval. The mutable hint-state ledger also balances across HINT_READ, HINT_LEN and allocating
+WRITEs. The original Memory ledger has at most 1,958,740,038 physical occurrences.
+Together these proofs cover all 62 distinct registered channels.
 [Registered channels](../SP1Clean/Export/SpatialChannelCount.lean) · [WRITE byte positions](../SP1Clean/Export/SpatialWritePositionFunding.lean)
 [HostCall ledger](../SP1Clean/Export/SpatialHostCallFunding.lean) · [Syscall routing](../SP1Clean/Export/SpatialSyscallFunding.lean) · [PublicValues ledger](../SP1Clean/Export/SpatialPublicValuesFunding.lean) · [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
 
@@ -259,8 +260,9 @@ The hint-occupancy verifier has 125 tables. Its two additional channels authenti
 the live-node count and total hint bytes of every reachable queue head. Each freshly
 allocated node extends its parent's counts. The recovered CPU and host path satisfies
 both ceilings at every semantic cut, including calls that return multiple buffers.
-For that same path, the full release contract reduces to its peak complete-boundary
-byte bound. [Raw-verifier theorem](../SP1Clean/Export/HintOccupancyCapstone.lean) · [Constructed witness](../SP1Clean/Export/HintOccupancyCompilation.lean)
+Conversely, every release execution within the preset produces a witness satisfying all 125
+tables and 64 channels. For a path recovered from raw acceptance, the full release contract
+reduces to its peak complete-boundary byte bound. [Raw-verifier theorem](../SP1Clean/Export/HintOccupancyCapstone.lean) · [Constructive raw acceptance](../SP1Clean/Export/NativeShardCompleteness.lean)
 
 The complete boundary counts live RAM bytes, variable host data and Sail output.
 Each retirement has an exact change computed from its original pulled and posted
@@ -285,8 +287,8 @@ balance. The immutable declaration ledger also has a checked physical count and 
 the original ROM rows through the observer and declaration builders proves that their field
 weight equals the routed event count reduced modulo the characteristic. [Canonical mixed compiler](../SP1Clean/Export/NativeMixedEventCounter.lean)
 
-Full native completeness requires simultaneous funding and capacity for all registered
-channels on one witness. An admitted single-call WRITE reads 128 MiB plus eight bytes
+The spatial compiler funds all registered channels on one witness, including on a
+single-call WRITE that reads 128 MiB plus eight bytes
 from almost-empty RAM. At the original compiler's generated heights, every public
 header fails the occurrence check. The spatial compiler serves its 16,777,217 word
 reads with one opening. All three RAM boundary tables have height zero on this run.

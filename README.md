@@ -11,23 +11,22 @@ soundness and completeness proofs, and bridges to the generated RISC-V Sail mode
 contains the execution model, authenticated memory/host boundaries, and whole-machine proof
 infrastructure needed to assemble those chips.
 
-## The 123-table native shard
+## Native shard completeness
 
-**Constructive completeness.** A release-encodable local execution within the fixed-provider
-preset supplies a witness at its canonical public header for each of three verifiers. One
-bounds read bytes, the second also bounds padded guest writes, and the third adds a limit on
-newly allocated hints. On each verifier's own witness, all 123 tables satisfy their constraints.
-The same 53 of 62 registered channels balance at every message and their physical occurrence
-counts fit the field, including padding. Full completeness still requires both properties for
-the remaining nine channels on that witness. [Read-budget construction](SP1Clean/Export/SpatialReadCompleteness.lean) · [Read/write construction](SP1Clean/Export/SpatialHostResourceCompleteness.lean) · [Allocation-bounded construction](SP1Clean/Export/SpatialAllocationCompleteness.lean) · [Channel count](SP1Clean/Export/SpatialChannelCount.lean)
+**Constructive completeness.** Every release-encodable local execution within the fixed-provider
+preset supplies a witness at its canonical public header. The 123-table allocation-bounded verifier
+accepts exactly the supplied event tape on that witness. All 62 registered channels balance and
+fit the field, including repeated messages and padding. The 125-table hint-occupancy verifier
+also accepts the execution at the generated heights and funds all 64 channels.
+[Completeness theorems](SP1Clean/Export/NativeShardCompleteness.lean) · [Exact-tape checker](SP1Clean/Export/SpatialTapeStatement.lean) · [Physical channel inventory](SP1Clean/Export/SpatialChannelCount.lean)
 
-**Soundness.** Raw acceptance of the allocation-bounded verifier recovers one execution
-between the supplied complete Sail, host and clock endpoints, covering all 25 ordinary
-instruction families and all eight host calls. The public header, commitments and bounds on
-ticks, retired events, bytes read, padded bytes written and new hint allocations all hold on
-that execution. Its full release statement holds exactly when peak live hint count, peak live
-hint bytes and peak total boundary payload fit their public limits. These three peak checks
-remain to be enforced by the verifier. [Execution and resource bounds](SP1Clean/Export/SpatialAllocationSoundness.lean) · [Remaining peak checks](SP1Clean/Export/SpatialAllocationPeaks.lean)
+**Soundness.** Raw acceptance recovers a path between the supplied complete Sail, host and clock
+endpoints, covering all 25 ordinary instruction families and all eight host calls. The
+allocation-bounded verifier proves the header, commitments and limits on ticks, events, bytes
+read, padded bytes written and hint allocations. The 125-table verifier also proves the peak
+live hint count and peak live hint bytes. On that path, the remaining condition for the full
+release statement is the peak size of the complete boundary across all execution cuts.
+[Execution and resource bounds](SP1Clean/Export/SpatialAllocationSoundness.lean) · [Hint peaks and remaining condition](SP1Clean/Export/HintOccupancyCapstone.lean)
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot
