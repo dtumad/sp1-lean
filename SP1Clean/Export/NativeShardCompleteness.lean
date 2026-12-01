@@ -14,14 +14,18 @@ open Circuit Air.Flat Semantics FormalModel.Shard Machine HintNodeOccupancy
 private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
+attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly withCumulativeResources
+
 private theorem allocation_channels : (HostResources.withAllocationLimit ctx).channels =
-    (withCumulativeResources ctx).channels := HostResources.channels_eq ctx
+    (withCumulativeResources ctx).channels := by
+  unfold HostResources.withAllocationLimit
+  change (HostResources.assembly ctx).channels = _
+  exact HostResources.channels_eq ctx
 
 private theorem peak_channels : (HintPeaks.assembly ctx).channels =
     nodeTicket.toRaw :: channel.toRaw :: (HostResources.withAllocationLimit ctx).channels := rfl
 
-attribute [local irreducible] HostResources.withAllocationLimit HintPeaks.assembly withCumulativeResources
-  HostResources.assembly SpatialReads.assembly NativeShard.assembly fundedChannels
+attribute [local irreducible] HostResources.withAllocationLimit HintPeaks.assembly fundedChannels
 
 namespace HostResources
 
