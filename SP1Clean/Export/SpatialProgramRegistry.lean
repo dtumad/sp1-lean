@@ -2,6 +2,7 @@ import SP1Clean.Export.SpatialReadLedgerRegistry
 import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.NativeMixedEventCounter
 import SP1Clean.Export.WriteReplayChannels
+import SP1Clean.Export.WriteSupervisorInventory
 
 /-! # Physical scope of the Program channel on the spatial shard
 
@@ -56,47 +57,10 @@ private theorem bank_scope (id : ByteProviderDemand.Id) : excludes (ByteProvider
   · cases op <;> apply by_name <;> exact of_decide_eq_true rfl
   · apply by_name; exact of_decide_eq_true rfl
 
-private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (inside : 6 ≤ n) (late : n < 98)
+private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (inside : 6 ≤ n)
     (off : readsProgram n = false) {c : Component F} (atSlot : (base ctx.image ctx.source ctx.target (finish ctx)).tables[n]? = some c) : excludes c := by
-  cases src : sourceAt n with
-  | some id =>
-    have pos := position_of_sourceAt src
-    have located := original_at ctx.image ctx.source ctx.target (finish ctx) id
-    rw [pos,atSlot] at located
-    exact Option.some.inj located ▸ source_scope id (pos ▸ off)
-  | none =>
-    cases h : WriteMixedHostTables.indexAt n with
-    | some id =>
-      have located := WriteMixedHostTables.registered_at ctx.image ctx.source ctx.target (finish ctx) id
-      rw [WriteMixedHostTables.position_of_indexAt h,atSlot] at located
-      exact Option.some.inj located ▸ host_scope id
-    | none =>
-      cases h' : WriteMixedFixedResources.indexAt n with
-      | some id =>
-        have pos := WriteMixedFixedResources.position_of_indexAt h'
-        have located := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target (finish ctx) id
-        rw [pos,atSlot] at located
-        exact Option.some.inj located ▸ fixed_scope ctx id (pos ▸ off)
-      | none =>
-        cases h'' : WriteMixedControlTables.indexAt n with
-        | some id =>
-          have pos : WriteMixedControlTables.position id = n := eq_of_beq (List.find?_some (p := fun j => WriteMixedControlTables.position j == n) h'')
-          have located := WriteMixedControlTables.registered_at ctx.image ctx.source ctx.target (finish ctx) id
-          rw [pos,atSlot] at located
-          exact Option.some.inj located ▸ control_scope id (pos ▸ off)
-        | none =>
-          have mem : n ∈ (List.range' 6 (((base ctx.image ctx.source ctx.target (finish ctx)).tables).drop 6).length).filter
-              (fun j => (sourceAt j).isNone && (WriteMixedHostTables.indexAt j).isNone &&
-                (WriteMixedFixedResources.indexAt j).isNone && (WriteMixedControlTables.indexAt j).isNone) := by
-            apply List.mem_filter.mpr
-            refine ⟨List.mem_range'_1.mpr ?_,by simp [src,h,h',h'']⟩
-            rw [List.length_drop,base_length]; omega
-          rw [WriteMixedControlTables.remaining_positions,List.mem_range'_1] at mem
-          let slot : Fin 23 := ⟨n-32,by omega⟩
-          have pos : 32 + slot.val = n := by dsimp [slot]; omega
-          have located := WriteByteProviderInstallation.registered ctx.image ctx.source ctx.target (finish ctx) slot
-          rw [pos,atSlot] at located
-          exact Option.some.inj located ▸ bank_scope _
+  exact supervisorCases inside atSlot (fun i c => readsProgram i = false → excludes c)
+    source_scope (fun id _ => host_scope id) (fixed_scope ctx) control_scope (fun i _ => bank_scope _) off
 
 private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (inside : n < 120)
     (off : readsProgram n = false) {c : Component F} (located : (assembly ctx).tables[n]? = some c) : excludes c := by
@@ -144,7 +108,7 @@ private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (inside : n 
     cases choice : sourceAt n with
     | none =>
       rw [decorate,choice]
-      exact original_scope ctx (by omega) supervisorSlot off pos
+      exact original_scope ctx (by omega) off pos
     | some id =>
       rw [decorate,choice]
       intro used
