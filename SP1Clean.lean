@@ -4,6 +4,7 @@ import SP1Clean.Export.FixedHintAssembly
 import SP1Clean.Proofs.Completeness.HintOccupancyCounts
 import SP1Clean.Proofs.Completeness.HintOccupancyTables
 import SP1Clean.Export.HintOccupancyProjection
+import SP1Clean.Export.HintOccupancyCompilation
 import SP1Clean.Export.HintOccupancyFunding
 import SP1Clean.Export.HintOccupancySourceFunding
 import SP1Clean.Proofs.Completeness.HintOccupancyPopulate
