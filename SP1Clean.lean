@@ -646,6 +646,8 @@ import SP1Clean.Export.SparseOriginalSupervisor
 import SP1Clean.Export.SparseOriginalWitness
 import SP1Clean.Export.SparseObserverEffects
 import SP1Clean.Export.SparseObserverByte
+import SP1Clean.Export.SparseObservedRows
+import SP1Clean.Export.SparseObservedWitness
 import SP1Clean.Proofs.Completeness.SparseTape
 import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.Proofs.Completeness.UntouchedMemory
