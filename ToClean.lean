@@ -50,6 +50,7 @@ public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry
 public import ToClean.Air.EnsembleBuild
+public import ToClean.Air.EnsembleCells
 public import ToClean.Air.VerifierExtension
 public import ToClean.Air.VerifierChannel
 public import ToClean.Air.PublicVerifier
