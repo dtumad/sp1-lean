@@ -1,6 +1,7 @@
 import SP1Clean.Core
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BoundaryPayloadSources
+import SP1Clean.Export.BoundaryPayloadSourceRecords
 import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.FixedHintAssembly
 import SP1Clean.Proofs.Completeness.HintOccupancyCounts
@@ -10,6 +11,7 @@ import SP1Clean.Export.HintOccupancyProjection
 import SP1Clean.Export.HintOccupancyOrigins
 import SP1Clean.Export.HintOccupancyTickets
 import SP1Clean.Export.HintOccupancyObserver
+import SP1Clean.Export.NativeShardCompleteness
 import SP1Clean.Export.HintOccupancyCapstone
 import SP1Clean.Export.HintOccupancyReplay
 import SP1Clean.Export.HintOccupancyStore

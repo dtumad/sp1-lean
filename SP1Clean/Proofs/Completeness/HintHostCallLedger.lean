@@ -42,7 +42,7 @@ private theorem at_call {cut : Nat} {e : ExecutionEvent} (present : events[cut]?
       obtain ⟨pc,execution,_,_,executed,_,_,eventEq⟩ := HostState.step_observations success
       have message : eventHostMessage (p := SP1Prime) call = HostControl.message call.clock execution := by
         rw [eventEq]; rfl
-      simp only [at?,present,trajectory,executed,stored,Option.bind_eq_bind,Option.bind_some,pure,selectCall,message]
+      simp only [at?,fromCall?,present,trajectory,executed,stored,Option.bind_eq_bind,Option.bind_some,selectCall,message]
       by_cases read : call.rawCode = SyscallKind.hintRead.code
       · simp [read,Row.call,HostHintReadChip.populate]
       · have different : SyscallKind.hintLength.code ≠ SyscallKind.hintRead.code := by decide
