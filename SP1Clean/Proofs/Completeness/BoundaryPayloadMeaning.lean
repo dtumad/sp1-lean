@@ -40,18 +40,24 @@ theorem Host.hint_change {r : Host F} (valid : r.Valid) (read : r.hint = 1) :
     unpack,eight,zero] at removed added
   exact congrArg₂ PayloadChange.mk (by omega) (by omega)
 
-/-- All released routes, including each recognized hook descriptor, account for the exact semantic host change. -/
-theorem Host.write_change {r : Host F} (valid : r.Valid) (write : r.hint = 0) (fd : BitVec 64)
-    (classified : r.route = ((WriteRoute.ofDescriptor fd).tag : F)) :
-    r.change = (WriteRoute.ofDescriptor fd).payloadChange (Address.toNat r.length) := by
+/-- Both signed amounts are fixed by the actual five WRITE dispatch flags. -/
+theorem Host.write_change_of_flags {r : Host F} (valid : r.Valid) (write : r.hint = 0) (route : WriteRoute)
+    (classified : flagsFor r.route = routeFlags route) :
+    r.change = route.payloadChange (Address.toNat r.length) := by
   obtain ⟨_,_,_,_,spent,made⟩ := valid
   have removed := spent.2.2.2
   have added := made.2.2.2
-  rw [classified,semantic_flags] at removed added
-  cases route : WriteRoute.ofDescriptor fd <;> rw [route] at removed added
+  rw [classified] at removed added
+  cases route
   all_goals
     simp only [Host.spent,Host.made,Host.scaleLength,write,routeFlags,DispatchFlags.hook,sub_zero,sub_self,
       zero_mul,add_zero,zero_add,one_mul,mul_one,mul_zero,unpack,eight,zero] at removed added
     apply congrArg₂ PayloadChange.mk <;> omega
+
+/-- All released routes, including each recognized hook descriptor, account for the exact semantic host change. -/
+theorem Host.write_change {r : Host F} (valid : r.Valid) (write : r.hint = 0) (fd : BitVec 64)
+    (classified : r.route = ((WriteRoute.ofDescriptor fd).tag : F)) :
+    r.change = (WriteRoute.ofDescriptor fd).payloadChange (Address.toNat r.length) :=
+  r.write_change_of_flags valid write _ ((congrArg flagsFor classified).trans (semantic_flags fd))
 
 end SP1Clean.BoundaryPayload

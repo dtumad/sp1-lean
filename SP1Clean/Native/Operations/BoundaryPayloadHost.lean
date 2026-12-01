@@ -109,6 +109,12 @@ def Host.Valid (r : Host (ZMod p)) : Prop :=
     AddressSum.Spec (r.spent (flagsFor r.route)) ∧ AddressSum.Spec (r.made (flagsFor r.route))
 
 omit [Fact (2^24 < p)] in
+/-- Evaluating the published host header commutes with choosing its physical clock encoding. -/
+theorem Host.eval_header (env : Environment (ZMod p)) (r : Var Host (ZMod p)) :
+    ProvableStruct.eval env r.header = (eval env r).header := by
+  simp only [Host.header,choose,ClockParts.low24,ClockParts.high24,ClockParts.address,circuit_norm]
+
+omit [Fact (2^24 < p)] in
 private theorem eval_spent (env : Environment (ZMod p)) (r : Var Host (ZMod p)) (g : Var DispatchFlags (ZMod p)) :
     ProvableStruct.eval env (r.spent g) = (eval env r).spent (eval env g) := by simp only [Host.spent,Host.scaleLength,DispatchFlags.hook,circuit_norm]
 

@@ -93,6 +93,8 @@ import SP1Clean.Native.Operations.BoundaryPayloadRam
 import SP1Clean.Native.Operations.BoundaryPayloadHost
 import SP1Clean.Proofs.Operations.BoundaryPayloadPhysical
 import SP1Clean.Proofs.Operations.BoundaryPayloadRowChecks
+import SP1Clean.Proofs.Operations.BoundaryPayloadCutValues
+import SP1Clean.Proofs.Operations.BoundaryPayloadSourceValues
 import SP1Clean.Native.Operations.HintOccupancyStep
 import SP1Clean.Proofs.Operations.HintOccupancyRows
 import SP1Clean.Proofs.Operations.HintOccupancyInduction
@@ -237,6 +239,7 @@ import SP1Clean.Semantics.Execution.CheckEventTape
 import SP1Clean.Semantics.Execution.ClockDeterminacy
 import SP1Clean.Semantics.Execution.ParkedSyscall
 import SP1Clean.Semantics.Execution.ExecutionReplay
+import SP1Clean.Semantics.Resources.BoundaryPayloadPeak
 import SP1Clean.Semantics.Resources.BoundaryGrowth
 import SP1Clean.Semantics.Resources.ExecutionResources
 import SP1Clean.Semantics.Resources.HistoricalHintWords
