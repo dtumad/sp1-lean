@@ -81,7 +81,7 @@ theorem sourcesForKeys_supply_fit (requested : List ℕ) :
   have height (id : Source) : (generated id).length ≤ 2 ^ 50 := by
     rcases finalizer_or_later id with ⟨ram, rfl⟩ | after
     · change (sourcesForKeys run routed data hint requested (.finalizer ram)).table.length ≤ _
-      rw [sourcesForKeys, finalTable_length]
+      rw [sourcesForKeys, sourceTables, finalTable_length]
       exact (demandHeight_le_pow (terminal_count_bound ram _ _ _ (MixedMemoryHistory.canonical run.1 routed) data hint)).trans (by decide)
     · change (sourcesForKeys run routed data hint requested id).length ≤ _
       rw [sourcesForKeys_later run routed data hint requested id after]
