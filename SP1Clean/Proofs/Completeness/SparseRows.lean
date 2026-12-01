@@ -136,4 +136,37 @@ theorem compileRows?_of_admissible {limits : ResourceLimits} {p : ℕ} {image : 
     source AccessFrontier.initial events rows valid.configured valid.romLoaded path encoded route
   exact ⟨rows, out, last, built, route, equal, by simpa only [mixedAccessPrefix, List.take_length] using folded, length⟩
 
+/-- A finite retirement uses exactly the row and successor access frontier of
+the original mixed compiler at the same tape position. -/
+theorem compileRow?_at {limits : ResourceLimits} {p : ℕ} {image : ProgramImage}
+    {source target before next : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution limits p image source target events) {rows : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy p image) image.program AccessFrontier.initial source.realize events = some rows)
+    {cut : ℕ} {event : ExecutionEvent} (present : events[cut]? = some event) (frontier : AccessFrontier)
+    (atCut : mixedAccessPrefix (policy p image) image.program source.realize events cut = some (before.realize,frontier))
+    (stepped : replayStep? (policy p image) image.program before.realize event = some next.realize) :
+    ∃ row outgoing, compileRow? image.program before next frontier event = some (row,outgoing) ∧ rows[cut]? = some row ∧
+      mixedAccessPrefix (policy p image) image.program source.realize events (cut+1) = some (next.realize,outgoing) := by
+  obtain ⟨_, _, _, arrived, replay, entry⟩ := routeMixedRows?_at routed present
+  cases Option.some.inj (atCut.symm.trans arrived)
+  cases Option.some.inj (stepped.symm.trans replay)
+  obtain ⟨_, _, earlier, cutEq, _⟩ := admissibleExecution_mixedAccessPrefix run cut
+  cases Option.some.inj (atCut.symm.trans cutEq)
+  rw [mixedAccessPrefix_succ _ _ _ _ present,atCut,Option.bind_some]
+  cases event with
+  | ordinary =>
+    obtain ⟨view,row,projected,compiled,located⟩ := entry
+    have valid := run.1.1
+    have projected' : before.sail.projectInstruction? image.program next.sail = some view := by
+      have same := project_eq (valid := valid.1.1) valid.1.2.1 before.sail next.sail (run.1.frame_prefix earlier).1
+      rw [← image.program_eq valid.1.1] at same
+      exact same.trans projected
+    have made : compileInstructionEvent? view frontier before.clock = some row := compiled
+    refine ⟨.ordinary row,row.nextFrontier,?_,located,?_⟩
+    · simp [compileRow?,projected',made]
+    · simp [mixedAccessStep,emitMixedAccessStep?,stepped,projected,compiled]
+  | syscall call =>
+    exact ⟨.syscall frontier before.clock call,syscallFrontier frontier before.clock call,rfl,entry,by
+      simp [mixedAccessStep,emitMixedAccessStep?,stepped]; rfl⟩
+
 end SP1Clean.TraceGen.SparseTape

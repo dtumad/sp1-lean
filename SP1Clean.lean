@@ -137,6 +137,10 @@ import SP1Clean.Export.FinalMemoryLedgerRegistry
 import SP1Clean.Proofs.Completeness.MixedHintMemoryMessages
 import SP1Clean.Proofs.Completeness.MixedSyscallMemoryLedger
 import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
+import SP1Clean.Proofs.Completeness.GeneratedInstructionEffect
+import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
+import SP1Clean.Proofs.Completeness.OrdinaryMemoryTable
+import SP1Clean.Export.OrdinaryMemoryTransfers
 import SP1Clean.Proofs.Completeness.MixedMemoryHandoffLedger
 import SP1Clean.Proofs.Completeness.MixedFinalChangeLedger
 import SP1Clean.Export.SpatialFinalMemoryLedgers
@@ -625,6 +629,8 @@ import SP1Clean.Proofs.Completeness.SparseInstructionTables
 import SP1Clean.Proofs.Completeness.MutableHintQueue
 import SP1Clean.Proofs.Completeness.SparseQueueRows
 import SP1Clean.Proofs.Completeness.SparseRows
+import SP1Clean.Proofs.Completeness.SparseRetirements
+import SP1Clean.Export.SparseMemoryBlock
 import SP1Clean.Proofs.Completeness.SparseTape
 import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.Proofs.Completeness.UntouchedMemory

@@ -1,3 +1,4 @@
+import ToMathlib.ListStateTraversal
 import SP1Clean.Proofs.Completeness.SparseTape
 import SP1Clean.Proofs.Completeness.HintHandlerHistory
 import SP1Clean.Proofs.Completeness.WriteWitnessPosition
@@ -53,14 +54,6 @@ def step? (image : ProgramImage) (event : ExecutionEvent) (c : Cursor) : Option 
 /-- Collect all rows in one forward traversal with the outgoing cursor returned at the same time. -/
 def collect? (image : ProgramImage) (c : Cursor) (events : List ExecutionEvent) : Option (List Rows × Cursor) :=
   (events.mapM (m := StateT Cursor Option) (step? image)).run c
-
-private theorem collect?_cons (image : ProgramImage) (c : Cursor) (event : ExecutionEvent) (rest : List ExecutionEvent) :
-    collect? image c (event :: rest) = (do
-      let (row, next) ← step? image event c
-      let (rs, out) ← collect? image next rest
-      pure (row :: rs, out)) := by
-  simp only [collect?, List.mapM_cons]
-  rfl
 
 /-- The sparse cursor realizes the exact semantic prefix and both physical clocks at the given cut. -/
 structure AtCut (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) (cut : Nat) (c : Cursor) : Prop where
@@ -152,37 +145,6 @@ theorem step?_of_cut (run : AdmissibleExecution (.native SP1Prime) SP1Prime imag
       rw [before.streams]
       exact counts.2
 
-private theorem collect_from (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
-    (rest : List ExecutionEvent) (cut : Nat) (c : Cursor) (suffix : events.drop cut = rest)
-    (bound : cut ≤ events.length) (before : AtCut image source events cut c) :
-    ∃ rows out, collect? image c rest = some (rows, out) ∧
-      AtCut image source events events.length out ∧ rows.length = rest.length ∧
-      ∀ i event, rest[i]? = some event → ∃ row, rows[i]? = some row ∧ AtRow image source events (cut + i) event row := by
-  induction rest generalizing cut c with
-  | nil =>
-    have stop : cut = events.length := by
-      have len := congrArg List.length suffix
-      simp only [List.length_drop, List.length_nil] at len
-      omega
-    exact ⟨[],c,rfl,stop ▸ before,rfl,by simp⟩
-  | cons event rest ih =>
-    have present : events[cut]? = some event := by
-      have h := congrArg (fun es : List ExecutionEvent => es[0]?) suffix
-      simpa only [List.getElem?_drop, Nat.add_zero, List.getElem?_cons_zero] using h
-    obtain ⟨row, next, first, checked, after⟩ := step?_of_cut run present before
-    have later : events.drop (cut+1) = rest := by
-      rw [← List.drop_drop, suffix]
-      rfl
-    obtain ⟨rows, out, built, final, length, each⟩ :=
-      ih (cut+1) next later (List.getElem?_eq_some_iff.mp present).1 after
-    refine ⟨row :: rows,out,by simp [collect?_cons,first,built],final,by simp [length],?_⟩
-    intro i e found
-    cases i with
-    | zero => cases found; exact ⟨row,rfl,checked⟩
-    | succ i =>
-      obtain ⟨r,atRow,hit⟩ := each i e found
-      exact ⟨r,atRow,by simpa only [Nat.add_right_comm, Nat.add_assoc, Nat.add_comm 1] using hit⟩
-
 /-- Every admissible mixed tape constructs all three guarded hint handler families, every WRITE
 dispatch and all allocator inputs. Each original tape cut is authenticated together with the
 outgoing persistent history, queue clock, stream positions and complete machine state. -/
@@ -191,9 +153,10 @@ theorem collect?_of_admissible (run : AdmissibleExecution (.native SP1Prime) SP1
       AtCut image source events events.length out ∧ out.state.realize = target.realize ∧ rows.length = events.length ∧
       ∀ i event, events[i]? = some event → ∃ row, rows[i]? = some row ∧ AtRow image source events i event row := by
   have start : AtCut image source events 0 (Cursor.initial source) := ⟨rfl,rfl,rfl,rfl,rfl⟩
-  obtain ⟨rows,out,built,last,len,atRows⟩ := collect_from run events 0 _ rfl (Nat.zero_le _) start
+  obtain ⟨rows,out,built,last,len,atRows⟩ := List.mapM_stateT_option_of_invariant events (step? image)
+    (AtCut image source events) (AtRow image source events) (fun _ _ _ present prior => step?_of_cut run present prior) _ start
   have endState := last.reached
   rw [executionTrajectory, List.take_length] at endState
-  exact ⟨rows,out,built,last,Option.some.inj (endState.symm.trans run.1.2.replay),len,by simpa using atRows⟩
+  exact ⟨rows,out,built,last,Option.some.inj (endState.symm.trans run.1.2.replay),len,atRows⟩
 
 end SP1Clean.TraceGen.SparseQueue
