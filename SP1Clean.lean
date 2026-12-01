@@ -1,6 +1,10 @@
 import SP1Clean.Core
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.FixedHintAssembly
+import SP1Clean.Proofs.Completeness.HintOccupancyCounts
+import SP1Clean.Proofs.Completeness.HintOccupancyTables
+import SP1Clean.Export.HintOccupancyProjection
+import SP1Clean.Export.HintOccupancyFunding
 import SP1Clean.Export.HintOccupancySourceFunding
 import SP1Clean.Proofs.Completeness.HintOccupancyPopulate
 import SP1Clean.Export.HintOccupancyNames
