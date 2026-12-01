@@ -1,3 +1,9 @@
+import SP1Clean.Proofs.Completeness.SparseInstructionTables
+import SP1Clean.Proofs.Completeness.SparseHintWordInputs
+import SP1Clean.Proofs.Completeness.BatchBoundaryPayload
+import SP1Clean.Export.SpatialTapeStatement
+import SP1Clean.Export.HintOccupancyCompilation
+import SP1Clean.Export.HintOccupancyReplay
 import SP1Clean.Proofs.Completeness.WritePlacementCapacity
 import SP1Clean.Proofs.Completeness.WriteWindowTape
 import SP1Clean.Export.InstalledBoundaryGrowth
@@ -625,6 +631,20 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.projectNative_constraints,
   ``SP1Clean.Export.NativeShard.SpatialReads.projectNative_with_opening,
   ``SP1Clean.Export.NativeShard.SpatialReads.endpoint_of_statement,
+  ``SP1Clean.TraceGen.SparseTape.replayNative?_iff,
+  ``SP1Clean.TraceGen.SparseTape.replayNative?_equivalent_iff,
+  ``SP1Clean.TraceGen.SparseTape.compileRows?_of_admissible,
+  ``SP1Clean.TraceGen.SparseTape.instructionTables?_of_release,
+  ``SP1Clean.TraceGen.HintReadTransfers.sparseInputs?_at,
+  ``SP1Clean.Semantics.ExecutionStep.hostPayload_balance,
+  ``SP1Clean.TraceGen.MixedMemoryHistory.batch_boundaryPayload,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.checkExecution_iff,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_writeCursor,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_writePositions,
+  ``SP1Clean.Export.NativeShard.SpatialReads.compiled_ordinaryObservation,
+  ``SP1Clean.Export.NativeShard.SpatialReads.FinalMemoryLedgers.compiled,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HintPeaks.compiled_witness,
+  ``SP1Clean.Export.WriteObservationAssembly.NativeRealizedExecution.live_peaks,
   ``SP1Clean.Export.NativeShard.SpatialReads.withCumulativeResources_channelCount,
   ``SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_registered,
   ``SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_length,
