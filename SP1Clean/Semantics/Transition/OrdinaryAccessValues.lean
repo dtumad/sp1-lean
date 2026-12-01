@@ -1,4 +1,6 @@
-import SP1Clean.Semantics.Transition.AccessPlan
+module
+
+public import SP1Clean.Semantics.Transition.AccessPlan
 
 /-! # Architectural values at ordinary Memory transfer slots
 
@@ -6,6 +8,8 @@ Within one instruction only the RAM word at +1 and the A register at +4 can chan
 value. Every earlier alias at a register is consequently a read-back of the incoming
 word, and every effect-slot transfer is the final transfer at that location.
 -/
+
+@[expose] public section
 
 namespace SP1Clean.Semantics.InstructionAccessPlan
 

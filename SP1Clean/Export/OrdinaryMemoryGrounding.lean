@@ -1,6 +1,6 @@
 import SP1Clean.Export.OrdinaryMemoryTransfers
 import SP1Clean.Proofs.Completeness.GeneratedInstructionEffect
-import SP1Clean.Proofs.Completeness.OrdinaryAccessValues
+import SP1Clean.Semantics.Transition.OrdinaryAccessValues
 
 /-! # The genuine instruction row recovers the Sail successor
 
