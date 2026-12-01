@@ -114,13 +114,15 @@ theorem check_height (ram : Bool) :
     (table ctx run routed data hint keys .check ram).length = WitnessGeneration.demandHeight (ts.filter (fun r => r.ram == ram)).length :=
   MixedTargetMemory.checkTable_length _ _ _ _ _ _
 
-private noncomputable def select (i : ℕ) (old : Table F) : Table F :=
-  (roleAt i).elim old (fun entry => table ctx run routed data hint keys entry.1 entry.2)
+private def select (family : Role → Bool → Table F) (i : ℕ) (old : Table F) : Table F :=
+  (roleAt i).elim old (fun entry => family entry.1 entry.2)
 
-/-- Regenerate the six snapshot slots at their original positions and rebind all entries
-to the resulting canonical prover data. -/
-noncomputable def install (w : EnsembleWitness (NativeShard.assembly ctx)) : EnsembleWitness (NativeShard.assembly ctx) :=
-  EnsembleWitness.ofTables _ (w.tables.mapIdx (select ctx run routed data hint keys)) w.publicInput (by
+/-- Install a registered family at the six fixed snapshot positions. Every table is rebound
+to the same canonical data. -/
+def installTables (family : Role → Bool → Table F)
+    (layout : ∀ role ram, (family role ram).component = WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram))
+    (w : EnsembleWitness (NativeShard.assembly ctx)) : EnsembleWitness (NativeShard.assembly ctx) :=
+  EnsembleWitness.ofTables _ (w.tables.mapIdx (select family)) w.publicInput (by
     apply List.ext_getElem?
     intro i
     rw [List.getElem?_map,List.getElem?_mapIdx,← w.tables_map_component,List.getElem?_map]
@@ -137,17 +139,21 @@ noncomputable def install (w : EnsembleWitness (NativeShard.assembly ctx)) : Ens
         have slot := registered ctx role ram
         dsimp only at slot
         rw [positionOfRole atRole,← eq] at slot
-        exact congrArg some ((table_component ctx run routed data hint keys role ram).trans (Option.some.inj slot).symm))
+        exact congrArg some ((layout role ram).trans (Option.some.inj slot).symm))
+
+/-- Regenerate the six snapshot slots from the selected keys of the released execution. -/
+noncomputable def install (w : EnsembleWitness (NativeShard.assembly ctx)) : EnsembleWitness (NativeShard.assembly ctx) :=
+  installTables ctx (table ctx run routed data hint keys) (table_component ctx run routed data hint keys) w
 
 theorem install_publicInput (w : EnsembleWitness (NativeShard.assembly ctx)) :
-    (install ctx run routed data hint keys w).publicInput = w.publicInput := by simp only [install,EnsembleWitness.ofTables_publicInput]
+    (install ctx run routed data hint keys w).publicInput = w.publicInput := by simp only [install,installTables,EnsembleWitness.ofTables_publicInput]
 
 /-- Regenerating the six snapshot clients preserves every ordered occurrence on channels
 outside those six components. The other tables keep their original physical rows. -/
 theorem install_other_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel F)
     (other : ∀ (role : Role) (ram : Bool), ch ∉ (WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram)).circuit.channels) :
     (install ctx run routed data hint keys w).interactionsWith ch = w.interactionsWith ch := by
-  let updated := w.tables.mapIdx (select ctx run routed data hint keys)
+  let updated := w.tables.mapIdx (select (table ctx run routed data hint keys))
   have same : updated.map (·.interactionsWith ch) = w.tables.map (·.interactionsWith ch) := by
     apply List.ext_getElem?
     intro i
@@ -174,13 +180,14 @@ theorem install_other_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (c
     rfl
   change new.verifierInteractionsWith ch ++ new.tables.flatMap _ = w.verifierInteractionsWith ch ++ _
   rw [verifier]
-  simp only [new,install,EnsembleWitness.ofTables_tables,withDerivedData_interactionsWith]
+  simp only [new,install,installTables,EnsembleWitness.ofTables_tables,withDerivedData_interactionsWith]
   exact congrArg (List.append _) (congrArg List.flatten same)
 
 /-- All six regenerated clients and the retained prefix and suffix satisfy their assertions at final data. -/
 theorem install_constraints (w : EnsembleWitness (NativeShard.assembly ctx))
     (free : LookupFree (NativeShard.assembly ctx).tables) (checked : w.Constraints) :
     (install ctx run routed data hint keys w).Constraints := by
+  unfold install installTables
   apply EnsembleWitness.ofTables_constraints free
   intro t used
   obtain ⟨i,atSlot⟩ := List.getElem?_of_mem used
@@ -202,14 +209,14 @@ theorem install_arrays (w : EnsembleWitness (NativeShard.assembly ctx)) (role : 
   intro pos
   have bound := (List.getElem?_eq_some_iff.mp (registered ctx role ram)).1
   have inside : pos < w.tables.length := w.same_length ▸ bound
-  simp only [install,EnsembleWitness.ofTables_tables,withDerivedData_map_table,
+  simp only [install,installTables,EnsembleWitness.ofTables_tables,withDerivedData_map_table,
     List.getElem?_map,List.getElem?_mapIdx,List.getElem?_eq_getElem inside,Option.map_some,
     select,pos,roleAtposition,Option.elim_some]
 
 /-- Every position outside the six endpoint roles retains its original physical array. -/
 theorem install_other_arrays (w : EnsembleWitness (NativeShard.assembly ctx)) (i : ℕ) (other : roleAt i = none) :
     ((install ctx run routed data hint keys w).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
-  simp only [install,EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.getElem?_map,List.getElem?_mapIdx]
+  simp only [install,installTables,EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.getElem?_map,List.getElem?_mapIdx]
   cases w.tables[i]? <;> simp only [Option.map_none,Option.map_some,select,other,Option.elim_none]
 
 /-- Funding the six endpoint clients keeps the rows at every original Memory publisher. -/

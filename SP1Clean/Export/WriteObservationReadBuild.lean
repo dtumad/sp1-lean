@@ -1,7 +1,7 @@
 import SP1Clean.Export.WriteMixedSupplyBounds
 import SP1Clean.Export.WriteMixedBankBalances
 import SP1Clean.Export.WriteInstalledReadBalances
-import SP1Clean.Proofs.Completeness.WritePacketAssembly
+import SP1Clean.Proofs.Completeness.WriteReadFront
 
 /-! # Compiling the first five native WRITE observer tables together
 
@@ -41,6 +41,7 @@ theorem counted_packet_tables {events : List ExecutionEvent}
         let spans := WriteBuffer.spanTable (batch.map WriteBuffer.PacketRows.span) data hs
         let words := WriteBuffer.wordTable (batch.flatMap WriteBuffer.PacketRows.steps) data hw
         let block := [supply, probe, packet, spans, words]
+        readFront? generated batch data = some block ∧
         block.map (·.component) = (tables source target).take 5 ∧
         (∀ t ∈ block, t.Constraints ∧ t.Guarantees) ∧
         block.map (·.length) = [sourceRows.length, packets.length + WriteObservations.wordProbes packets,
@@ -95,7 +96,7 @@ theorem counted_packet_tables {events : List ExecutionEvent}
     · exact ⟨pc, pg⟩
     · exact ⟨sc, sg⟩
     · exact ⟨wc, wg⟩
-  refine ⟨hc, hq, hp, hs, hw, rfl, valid, ?_, readback, versions, readBus, headers, cursor, ?_⟩
+  refine ⟨hc, hq, hp, hs, hw, readFront?_of_route generated batch data routed hc hq hp hs hw, rfl, valid, ?_, readback, versions, readBus, headers, cursor, ?_⟩
   · dsimp only [inputs, sourceRows, generated] at qh
     simp only [List.map_cons, List.map_nil, supply_height, qh, ph, sh, wh]
   · intro final header remaining tail registered w full

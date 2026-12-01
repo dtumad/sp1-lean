@@ -1,6 +1,6 @@
 import SP1Clean.Proofs.Completeness.WriteAllocationSix
 import SP1Clean.Proofs.Completeness.WriteEffectTables
-import ToClean.Air.StaticReadCounts
+import ToClean.Air.ComputedReadCounts
 import ToClean.Air.GuardedLedger
 
 /-! # Fixed alignment plans for the actual native WRITE placement table
@@ -14,6 +14,12 @@ namespace SP1Clean.WriteEffects.Witness
 open Air.Flat Circuit Semantics Machine FormalModel.Shard TraceGen WriteAllocation
 private abbrev F := ZMod SP1Prime
 
+/-- Allocate the 512 fixed slice-plan cells from the observed guest groups, retaining repeated plans. -/
+def sliceTable? (source target : HostState) (entries : List Entry) (data : ProverData F) : Option (Table F) :=
+  let groups := entries.flatMap (Entry.placementGroups (.fromEndpoints source target))
+  (planTable (p := SP1Prime)).countedPayload? sliceChannel (by intros; trivial)
+    (planTable_height.trans_lt (by decide)) (groups.map Group.plan) data
+
 /-- The original verifier-fixed plan table, funded from the actual guest groups on the
 complete mixed execution. The signed ledger and count use the very same placement table
 that funds external stream blocks and receives the decoded guest octets. -/
@@ -21,7 +27,7 @@ theorem native_slice_table {image : ProgramImage} {source target : ExecutionSnap
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers)
     {entries : List Entry} (collected : native? image source events readers = some entries)
     (s : SixTables entries source.host target.host) (data : ProverData F) :
-    ∃ plans : Table F, plans.component = planComponent ∧ plans.Constraints ∧ plans.Guarantees ∧
+    ∃ plans : Table F, sliceTable? source.host target.host entries data = some plans ∧ plans.component = planComponent ∧ plans.Constraints ∧ plans.Guarantees ∧
       plans.length = 512 ∧ let ledger := (s.groups data).interactionsWith sliceChannel.toRaw ++ plans.interactionsWith sliceChannel.toRaw
       ledger.length = WitnessGeneration.demandHeight (WriteObservations.wordProbes (inputs entries).packets) + 512 ∧
       LogUpBalanced ledger ∧ (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger := by
@@ -39,7 +45,7 @@ theorem native_slice_table {image : ProgramImage} {source target : ExecutionSnap
     (groups.map Group.plan) available data
   have pf : plans.component = planComponent := rfl
   have rows : plans.length = 512 := (provider.buildPayload_length ..).trans height
-  refine ⟨plans,pf,valid,guar,rows,?_⟩
+  refine ⟨plans,provider.countedPayload?_of_covered sliceChannel (by intros; trivial) bounded _ available data,pf,valid,guar,rows,?_⟩
   intro ledger
   have groupRows := groupTable_plans groups data s.groupFit
   have order : groups.length = WriteObservations.wordProbes (inputs entries).packets := placementGroups_length full entries

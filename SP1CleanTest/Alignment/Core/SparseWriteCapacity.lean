@@ -243,7 +243,7 @@ theorem original_height_obstruction :
   have preset := ResourceLimits.LE.refl InstalledAssembly.fixedProviderPreset
   let data := ProverData.empty (ZMod SP1Prime)
   let hint := ProverHint.empty (ZMod SP1Prime)
-  obtain ⟨mixed,routed,packets,collected,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,prepared,_⟩ :=
+  obtain ⟨mixed,routed,packets,collected,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,prepared,_⟩ :=
     WriteObservationAssembly.native_observation_allocation (ctx := context) execution preset data hint
   have native := InstalledAssembly.fixedProviderPreset_le_native
   have count := WriteSparseByteCapacity.word_range_le_count source (MixedMemoryHistory.stream image source [.syscall event] mixed)

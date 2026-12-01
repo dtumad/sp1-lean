@@ -58,18 +58,24 @@ end MixedProgramFetches
 namespace SparseTape
 open Semantics.HintQueue HintQueueReaders
 
+/-- All chronological handler reads together with the outgoing snapshot walk, before splitting by pointer. -/
+def queueDemand (target : ExecutionSnapshot) (groups : List Retirement) (cursor : SparseQueue.Cursor) : Demand :=
+  collect (groups.map Retirement.hintDemand) (snapshot cursor.store.1 cursor.store.2 target.host.io.hints)
+
 /-- Count the actual reads of incoming nodes and words over all retirement cuts and the closing queue. -/
 def incoming (source target : ExecutionSnapshot) (groups : List Retirement) (cursor : SparseQueue.Cursor) : Demand :=
-  (collect (groups.map Retirement.hintDemand) (snapshot cursor.store.1 cursor.store.2 target.host.io.hints)).select
-    (fun ptr => ptr ≤ source.host.io.hints.length)
+  (queueDemand target groups cursor).select (fun ptr => ptr ≤ source.host.io.hints.length)
 
-/-- The finite incoming-reader tape coincides with the complete semantic reader inventory. -/
-theorem incoming_of_cuts {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow} {groups : List Retirement} {out : SparseQueue.Cursor × AccessFrontier}
     (ending : AtCut image source events events.length out) (len : groups.length = events.length)
-    (atRows : ∀ i event, events[i]? = some event → ∃ r, groups[i]? = some r ∧ Retirement.At image source events rows i event r) :
-    incoming source target groups out.1 = incomingDemand run := by
+    (atRows : ∀ i event, events[i]? = some event → ∃ r, groups[i]? = some r ∧ Retirement.At image source events rows i event r)
+
+include ending len atRows in
+/-- The whole observed demand agrees with the canonical per-cut history and closing store. -/
+theorem queueDemand_of_cuts : queueDemand target groups out.1 =
+    collect (history image source events) (snapshot (finalCursor run).1 (finalCursor run).2 target.host.io.hints) := by
   let row (i : Fin events.length) := groups[i.val]'(by rw [len]; exact i.isLt)
   have spine : (List.finRange events.length).map row = groups := by
     apply List.ext_getElem
@@ -84,7 +90,13 @@ theorem incoming_of_cuts {image : ProgramImage} {source target : ExecutionSnapsh
     exact List.filterMap_eq_map_iff_forall_eq_some.mpr fun i _ => each i
   have final := ending.1.stored
   rw [List.take_length,finalCursor_done run] at final
-  simp only [incoming,incomingDemand,demands,Option.some.inj final]
+  simp only [queueDemand,demands,Option.some.inj final]
+
+include ending len atRows in
+/-- The finite incoming-reader tape coincides with the complete semantic reader inventory. -/
+theorem incoming_of_cuts : incoming source target groups out.1 = incomingDemand run := by
+  rw [incoming,queueDemand_of_cuts run ending len atRows]
+  rfl
 
 /-- The two fixed immutable HINT providers use just the initial inventory and actual incoming reads. -/
 def fixedHintTables? (hints : List Bytes) (reads : Demand) (data : ProverData F) : Option (Table F × Table F) := do

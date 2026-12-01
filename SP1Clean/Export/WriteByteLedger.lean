@@ -37,13 +37,10 @@ theorem on_byte (suffix : List (Table F)) : ∀ i ∈ demand w suffix, i.channel
   · obtain ⟨t,_,member⟩ := List.mem_flatMap.mp seen
     exact t.channel_eq_of_mem_interactionsWith member
 
-/-- Restoring the literal provider window recovers the complete installed Byte ledger
-up to permutation, including all registered suffix tables. -/
-theorem split (suffix : List (Table F)) (registered : suffix.map Table.component = WriteObservationAssembly.tables source target) :
-    ((WriteObservationAssembly.build w suffix registered).interactionsWith bus).Perm
+/-- Partition the physical provider window while preserving every verifier, reader and suffix occurrence. -/
+theorem split_rows (suffix : List (Table F)) :
+    (w.interactionsWith bus ++ suffix.flatMap (·.interactionsWith bus)).Perm
       (demand w suffix ++ (providers w).flatMap (·.interactionsWith bus)) := by
-  rw [WriteObservationAssembly.build_ledger,installSources_ledger _ _ (by
-    intro eq; exact Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq))]
   have parts (ts : List (Table F)) :
       ts = ts.take 32 ++ ((ts.drop 32).take 23 ++ ts.drop 55) := by
     have tail := List.take_append_drop 23 (ts.drop 32)
@@ -59,6 +56,15 @@ theorem split (suffix : List (Table F)) (registered : suffix.map Table.component
   conv_lhs => rw [parts w.tables]
   simp only [demand,clients,providers,List.flatMap_append]
   exact reorder ..
+
+/-- Restoring the literal provider window recovers the complete installed Byte ledger
+up to permutation, including all registered suffix tables. -/
+theorem split (suffix : List (Table F)) (registered : suffix.map Table.component = WriteObservationAssembly.tables source target) :
+    ((WriteObservationAssembly.build w suffix registered).interactionsWith bus).Perm
+      (demand w suffix ++ (providers w).flatMap (·.interactionsWith bus)) := by
+  rw [WriteObservationAssembly.build_ledger,installSources_ledger _ _ (by
+    intro eq; exact Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq))]
+  exact split_rows w suffix
 
 /-- The exact unweighted cost of the reader ledger counts disabled physical rows and
 the complete public verifier as well as the observation suffix. -/

@@ -1,18 +1,21 @@
 import SP1Clean.Proofs.Completeness.SparseQueueRows
+import SP1Clean.Proofs.Completeness.WriteAllocationSix
 
 /-! # Mixed queue-clock regression with a pop, an empty hook and stdout -/
 
 namespace SP1CleanTest.Alignment.Core.SparseQueueRows
 open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
 
-private def image : ProgramImage where
+/-- Instructions for the mixed queue and three-descriptor WRITE fixture. -/
+def image : ProgramImage where
   entry := 65536
   rom := [(65536, 0x73), (65540, 0x0f100293), (65544, 0x73), (65548, 0x0f000293),
     (65552, 0x73), (65556, 0x00200293), (65560, 0x00e00513), (65564, 0x00008593),
     (65568, 0x73), (65572, 0x00f00513), (65576, 0x73), (65580, 0x00100513), (65584, 0x73)]
   image := [(71001, 9), (71002, 7)]
 
-private def source : ExecutionSnapshot where
+/-- Incoming empty hint, unaligned two-byte guest buffer and one supplied hook reply. -/
+def source : ExecutionSnapshot where
   sail := {
     registers := (((((configuredState 65536).regs.insert .x5 240).insert .x10 70000).insert
       .x11 0).insert .x12 2).insert .x1 71001
@@ -23,7 +26,8 @@ private def source : ExecutionSnapshot where
 private def call (clock : Nat) (pc : BitVec 64) (kind : SyscallKind) (x10 x11 result : BitVec 64) : ExecutionEvent :=
   .syscall ⟨clock,pc,pc+4,kind.code,x10,x11,result⟩
 
-private def events : List ExecutionEvent :=
+/-- HINT_LEN, HINT_READ and ordinary updates, followed by direct, hook and stdout WRITEs. -/
+def events : List ExecutionEvent :=
   [call 1 65536 .hintLength 70000 0 0, .ordinary, call 273 65544 .hintRead 70000 0 241,
    .ordinary, call 545 65552 .hintLength 70000 0 (-1), .ordinary, .ordinary, .ordinary,
    call 833 65568 .write 14 71001 2, .ordinary, call 1105 65576 .write 15 71001 2,
@@ -50,5 +54,19 @@ private def observed (result : List SparseQueue.Rows × SparseQueue.Cursor) : Bo
 head and allocates at a fresh pointer. The empty hook advances the queue clock while stdout
 advances only the dispatch clock. Every WRITE observes the same unaligned two-byte slice. -/
 example : (SparseQueue.collect? image (SparseQueue.Cursor.initial source) events).any observed = true := by native_decide
+
+private def allocationIndices (result : List SparseQueue.Rows × SparseQueue.Cursor) : Bool := Id.run do
+  let (rows, out) := result
+  let entries := (rows.filterMap SparseQueue.Rows.write).map
+    (fun w => w.entry ⟨fun _ => 0, fun _ => 0, fun _ => 0⟩)
+  let some scheduled := WriteEffects.Witness.sixTables? entries source.host out.state.host | return false
+  let some last := entries.getLast? | return false
+  let some (_, repeated, _) := WriteEffects.Witness.blockIndices? (entries ++ [last]) source.host out.state.host | return false
+  return scheduled.direct.map Fin.val == [0] && scheduled.publicReads.map Fin.val == [1,0] &&
+    scheduled.returns.isEmpty && repeated.map Fin.val == [1,0,0]
+
+/-- The direct hint uses its actual new word. The hook and stdout use distinct fixed rows
+despite identical bytes, and repeating the stdout demand charges the same row again. -/
+example : (SparseQueue.collect? image (SparseQueue.Cursor.initial source) events).any allocationIndices = true := by native_decide
 
 end SP1CleanTest.Alignment.Core.SparseQueueRows
