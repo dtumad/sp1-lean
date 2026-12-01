@@ -1,6 +1,7 @@
 import SP1Clean.Core
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.FixedHintAssembly
+import SP1Clean.Export.HintOccupancySourceFunding
 import SP1Clean.Export.InstalledAssembly
 import SP1Clean.Export.InstalledCapacity
 import SP1Clean.Export.InstalledFixedInventory
