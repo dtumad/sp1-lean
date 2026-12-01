@@ -34,13 +34,8 @@ theorem supervisorFromReads_header : (supervisorFromReads run routed final data 
 
 /-- All original supervisor constraints follow from the generators, including the installed
 release Byte components. Both disabled and repeated reader occurrences enter their tally. -/
-theorem supervisorFromReads_constraints : (supervisorFromReads run routed final data hint header packets reads typed).Constraints := by
-  unfold supervisorFromReads WriteGeneratedByteClients.supervisor
-  apply WriteMixedHostTables.supervisor_constraints data run routed header hint packets
-  apply WriteMixedFixedResources.install_valid run routed data hint packets
-  apply WriteMixedControlTables.install_valid run routed data
-  intro i a h f n
-  exact WriteByteProviderInstallation.remaining_valid image source target final _ _ _ data i a h f n
+theorem supervisorFromReads_constraints : (supervisorFromReads run routed final data hint header packets reads typed).Constraints :=
+  WriteFundedByteProviders.original_constraints run routed final data hint header packets reads (fun i h => (typed i h).2)
 
 attribute [local irreducible] base preprocessing build withPublicChecks supervisorFromReads statementWitness
 

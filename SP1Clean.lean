@@ -640,6 +640,7 @@ import SP1Clean.Proofs.Completeness.SparseFixedPayloads
 import SP1Clean.Export.SparseFixedMembership
 import SP1Clean.Export.SparseFixedBlock
 import SP1Clean.Export.SparseOriginalClients
+import SP1Clean.Export.SparseByteProviders
 import SP1Clean.Proofs.Completeness.SparseTape
 import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.Proofs.Completeness.UntouchedMemory
