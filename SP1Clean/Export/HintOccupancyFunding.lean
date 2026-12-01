@@ -62,7 +62,7 @@ theorem ticket_checked (data : ProverData F) (store : Store) :
 include finish in
 /-- Full counted signed balance and strict field fit for the entire occupancy channel. -/
 theorem occupancy_checked (data : ProverData F) :
-    let fixed :=  sourceTableFor (run.mono native) entries data
+    let fixed :=  sourceTableFor src.host.io.hints entries data (sourceEncodable_of_admissible (run.mono native))
     let added := freshFor run native readers collected data last.1
     CheckedLedger (fixed.interactionsWith channel.toRaw ++ added.interactionsWith channel.toRaw)
       ((HintNodeOccupancy.sourceTable (p := SP1Prime) src.host.io.hints).height + 2 * demandHeight (inputs entries).nodes.length) := by

@@ -19,7 +19,8 @@ private abbrev F := ZMod SP1Prime
 def sourceReads (hints : List Bytes) (entries : List Entry) : List (Receipt F) :=
   incomingReads hints ((inputs entries).nodes.map fun r => Address.toNat r.node.node.tail)
 
-private theorem encodable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+/-- The native resource limits imply that the complete incoming suffix inventory is encodable. -/
+theorem sourceEncodable_of_admissible {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) : SourceEncodable source.host.io.hints := by
   have count := run.2.2.2.1 .liveHints
   have bytes := run.2.2.2.1 .liveHintBytes
@@ -32,20 +33,20 @@ variable {image : ProgramImage} {src dst : ExecutionSnapshot} {events : List Exe
 
 /-- Allocate the request multiplicities on the fixed source rows from the same execution's
 native node inputs. Empty and repeated parent reads use the ordinary counted provider. -/
-def sourceTableFor (entries : List Entry) (data : ProverData F) : Table F :=
-  (HintNodeOccupancy.sourceTable src.host.io.hints).countedPayload channel
+def sourceTableFor (hints : List Bytes) (entries : List Entry) (data : ProverData F) (fits : SourceEncodable hints) : Table F :=
+  (HintNodeOccupancy.sourceTable hints).countedPayload channel
     (fun r allowed _ => (source_sound _ r allowed).1) (source_height_bound _).2
-    (sourceReads src.host.io.hints entries) (incomingReads_covered (encodable run) _) data
+    (sourceReads hints entries) (incomingReads_covered fits _) data
 
 /-- The physical source pays its complete share of the lookup on genuine node inputs. -/
 theorem sourceTableFor_checked (entries : List Entry) (data : ProverData F) :
-    let t := sourceTableFor run entries data
+    let t := sourceTableFor src.host.io.hints entries data (sourceEncodable_of_admissible run)
     t.component = HintNodeOccupancy.source src.host.io.hints ∧ t.Constraints ∧ t.Guarantees ∧
       (t.interactionsWith channel.toRaw).length = (HintNodeOccupancy.sourceTable (p := SP1Prime) src.host.io.hints).height ∧
       LogUpBalanced (t.interactionsWith channel.toRaw ++ (sourceReads src.host.io.hints entries).map channel.pulledValue) := by
   exact ⟨rfl,(HintNodeOccupancy.sourceTable src.host.io.hints).countedPayload_checked channel
     (fun r allowed _ => (source_sound _ r allowed).1) (source_height_bound _).2
-    (sourceReads src.host.io.hints entries) (incomingReads_covered (encodable run) _) data⟩
+    (sourceReads src.host.io.hints entries) (incomingReads_covered (sourceEncodable_of_admissible run) _) data⟩
 
 include run in
 /-- The incoming provider and a pull and publication per separately padded fresh-node row

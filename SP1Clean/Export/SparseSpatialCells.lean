@@ -44,15 +44,21 @@ theorem compileOrdered?_of_statement :
     cases Option.some.inj (ordered.symm.trans built)
     rfl
 
+/-- Complete the host resource and allocation installations on an already compiled ordered
+prefix. Keeping the retained trace available here also feeds the hint occupancy tables. -/
+def OrderedInputs.allocation? (input : OrderedInputs) (ctx : InstalledAssembly.Context) (events : List ExecutionEvent)
+    (actual : ObservedRows) (ordered : EnsembleWitness (OrderedGaps.assembly ctx)) :
+    Option (EnsembleWitness (HostResources.withAllocationLimit ctx)) :=
+  let counted := countedBlock? ctx ordered (actual.retirements.flatMap Retirement.memory) input.ends
+    (WriteBuffer.packetRows events (observedPackets actual.retirements)) (.empty F)
+  (counted.bind (HostResources.fundHost? ctx)).map fun paid =>
+    HostResources.sealWitness ctx paid (endQueue actual.outgoing.1)
+
 /-- Compile the 123-table spatial supervisor, including both host resource totals and the
 allocation-bound outgoing seal. The only public arguments are the context and event data. -/
 def compileAllocation? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) :
     Option (EnsembleWitness (HostResources.withAllocationLimit ctx)) :=
-  (compileOrdered? ctx events).bind fun (actual,input,ordered) =>
-    let counted := countedBlock? ctx ordered (actual.retirements.flatMap Retirement.memory) input.ends
-      (WriteBuffer.packetRows events (observedPackets actual.retirements)) (.empty F)
-    (counted.bind (HostResources.fundHost? ctx)).map fun paid =>
-      HostResources.sealWitness ctx paid (endQueue actual.outgoing.1)
+  (compileOrdered? ctx events).bind fun (actual,input,ordered) => input.allocation? ctx events actual ordered
 
 attribute [local irreducible] HostResources.sealWitness HostResources.fundHost? countedBlock? orderedInputs orderedWitness observedRows
 

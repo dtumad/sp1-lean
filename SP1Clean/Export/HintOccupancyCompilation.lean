@@ -1,5 +1,5 @@
 import SP1Clean.Export.HintOccupancyFunding
-import SP1Clean.Export.HintOccupancyProjection
+import SP1Clean.Export.SparseHintPeakRows
 
 /-! # Funding both peak channels on the very same native compiler witness
 
@@ -68,16 +68,16 @@ strictly below the field on this same physical witness. -/
 theorem compiled_witness {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
-    ∃ w : EnsembleWitness (assembly ctx), CompilerFunding ctx w ∧
+    ∃ w : EnsembleWitness (assembly ctx), SparseTape.compileHintPeaks? ctx events = some w ∧ CompilerFunding ctx w ∧
       ∀ ch ∈ [nodeTicket.toRaw,channel.toRaw], (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
   let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
   let run := execution.1.1.mono native
   let data := ProverData.empty F
   let readers := (HintQueueReaders.freshDemand run).readers
-  obtain ⟨base,old,_,entries,collected,room,cells⟩ := HostResources.allocation_compiled_witness ctx execution preset
+  obtain ⟨base,computed,old,entries,collected,room,cells⟩ := SparseTape.compileAllocation?_of_statement execution preset
   let final := HintQueueReaders.finalCursor run
   have finish := HintQueueReaders.finalCursor_done run
-  let fixed := HintOccupancy.sourceTableFor run entries data
+  let fixed := HintOccupancy.sourceTableFor ctx.source.host.io.hints entries data (HintOccupancy.sourceEncodable_of_admissible run)
   let dynamic := HintOccupancy.freshFor execution.1.1 native readers collected data final.1
   let added := [fixed,dynamic]
   have fixedOK := HintOccupancy.sourceTableFor_checked run entries data
@@ -104,7 +104,9 @@ theorem compiled_witness {events : List ExecutionEvent}
     simp only [added,List.flatMap_cons,List.flatMap_nil,List.append_nil]
   have original (ch) (m : ch ∈ (prior ctx).channels) : full.interactionsWith ch = base.interactionsWith ch :=
     prepend_silent ctx base added reg ch m
-  refine ⟨full,⟨((appended ctx).extend_publicInput ..).trans (((preserved ctx).symm.publicInput base).trans old.header),?_,?_,?_,?_⟩,?_⟩
+  have computedFull : SparseTape.compileHintPeaks? ctx events = some full :=
+    SparseTape.compileHintPeaks?_of_allocation execution preset computed collected
+  refine ⟨full,computedFull,⟨((appended ctx).extend_publicInput ..).trans (((preserved ctx).symm.publicInput base).trans old.header),?_,?_,?_,?_⟩,?_⟩
   · apply (appended ctx).extend_constraints _ _ reg (lookupFree ctx) ((preserved ctx).symm.constraints _ old.constraints)
     intro t mem
     rcases List.mem_cons.mp mem with rfl | last

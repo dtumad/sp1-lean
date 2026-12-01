@@ -215,6 +215,7 @@ import SP1Clean.Export.SpatialReadCharges
 import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadBlock
 import SP1Clean.Export.SparseSpatialReadBlock
+import SP1Clean.Export.SparseHintPeakRows
 import SP1Clean.Export.SparseSpatialCells
 import SP1Clean.Export.SpatialReadLedgerRegistry
 import SP1Clean.Export.SpatialReadLedgers
