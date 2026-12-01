@@ -1,4 +1,4 @@
-import SP1Clean.Export.SparseObservedRows
+import SP1Clean.Export.SparseNativeCells
 import SP1CleanTest.Alignment.Core.SparseQueueRows
 
 /-! # Executing the complete observed supervisor on a mixed WRITE shard
@@ -18,7 +18,8 @@ private def guest : Bytes := [9, 7]
 private def longHint : Bytes := [11, 12, 13, 14, 15, 16, 17, 18, 19]
 private def replies : List Bytes := [[], longHint, [42]]
 
-private def source : ExecutionSnapshot :=
+/-- Mixed WRITE source with an empty, two-word and single-byte returned hint. -/
+def source : ExecutionSnapshot :=
   { SparseQueueRows.source with host.replies := [⟨⟨15,guest⟩,replies⟩] }
 
 private def blocks (table : Table F) (dir : Channel.Direction) : List (Array F × Nat) :=
@@ -48,9 +49,9 @@ private def physical? : Option (Nat × Nat × Bool × Bool × Bool × Bool) := d
   let target ← source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events
   guard (target.host.io.hints == replies ++ [guest] && target.host.stdout == guest && target.host.replies.isEmpty)
   let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩
-  match SparseTape.observed? ctx events with
+  match SparseTape.compileObserved? ctx events with
   | none => none
-  | some result => do
+  | some (result,native) => do
     let suffix := result.suffix
     let original := result.original
     let registry := suffix.map (·.component.circuit.name) == (WriteObservationAssembly.tables source target).map (·.circuit.name)
@@ -58,9 +59,9 @@ private def physical? : Option (Nat × Nat × Bool × Bool × Bool × Bool) := d
     let originalBytes := WriteGeneratedByteClients.collect image source target original.finish (.empty F) ctx.header original.tables
     let extraBytes := suffix.flatMap (fun t => t.interactions.filter (fun i => i.channel.name == (Channels.byteChannel (p := SP1Prime)).name))
     let residual := Soundness.ByteProviderDemand.tally originalBytes
-    return (original.tables.length,suffix.length,registry,correctBlocks,!residual.isEmpty,(residual.addInteractions extraBytes).isEmpty)
+    return (original.tables.length,suffix.length,native.tables.length == 118 && registry,correctBlocks,!residual.isEmpty,(residual.addInteractions extraBytes).isEmpty)
 
-/-- All 117 physical tables are present. The original part carries a nonzero Byte surplus
+/-- All 118 native tables are present. The original part carries a nonzero Byte surplus
 which the real observer consumes exactly. -/
 example : physical? = some (98,19,true,true,true,true) := by native_decide
 
