@@ -16,9 +16,11 @@ def ordinaryMessage (v : Trace.RowView F) (r : Trace.RamAccessView F) : HostRamA
   ⟨state.clk_high,state.clk_low,r.address[0],r.address[1],r.address[2],r.priorValue,r.newValue⟩
 
 private abbrev Ch := memoryChannel (p := SP1Prime)
+/-- Read the instruction input in the representation selected by its physical chip. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Inputs :=
   (supportedChipFor id).kind.provableInputs
 
+/-- Decode the RAM publisher's columns using the selected instruction chip's layout. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Cols :=
   (supportedChipFor id).kind.provableCols
 
