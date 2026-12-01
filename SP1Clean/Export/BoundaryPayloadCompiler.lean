@@ -18,8 +18,11 @@ variable (ctx : InstalledAssembly.Context)
 
 /-- All signed source and receipt rows extracted from the original physical trace. -/
 structure Inputs where
+  /-- One receiver input per active RAM publisher, in source enumeration order. -/
   ram : List (Ram F)
+  /-- One receiver input per active HINT_READ or WRITE header. -/
   host : List (Host F)
+  /-- Receipts grouped by retirement clock for the prefix and cut tables. -/
   groups : List RetirementGroup
 
 /-- Read only the existing active ports to produce the two source receiver tables. -/

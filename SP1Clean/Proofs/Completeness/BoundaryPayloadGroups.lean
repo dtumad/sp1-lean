@@ -12,9 +12,13 @@ private abbrev F := ZMod SP1Prime
 
 /-- Data to construct every private prefix row and the terminal retirement row. -/
 structure RetirementGroup where
+  /-- The CPU clock shared by the sources of this group's receipts. -/
   clock : ℕ
+  /-- Every contribution at that clock, retaining duplicate receipts. -/
   receipts : List (Contribution F)
+  /-- Live boundary payload size immediately before the retirement, in bytes. -/
   before : ℕ
+  /-- Live boundary payload size immediately after the retirement, in bytes. -/
   after : ℕ
 
 /-- Total unpadded removals from the original receiver outputs. -/

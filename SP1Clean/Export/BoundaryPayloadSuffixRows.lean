@@ -16,10 +16,15 @@ private abbrev F := ZMod SP1Prime
 
 /-- All private physical rows after the original signed publishers, prior to gate filtering. -/
 structure SuffixRows where
+  /-- Physical RAM receiver inputs paired with the contribution output of each row. -/
   ram : List (Ram F × Contribution F)
+  /-- Physical HINT_READ and WRITE receiver rows, including disabled padding. -/
   host : List (Host F)
+  /-- Per-receipt rows that accumulate the consumed and produced bytes of each retirement. -/
   parts : List (BoundaryPayload.Part F)
+  /-- Rows applying each retirement's accumulated change to the live byte count. -/
   retirements : List (Retirement F)
+  /-- Final retirement rank and gate read from the single endpoint row. -/
   endpoint : Endpoints F
 
 /-- Actual interactions in the order in which the appended tables issue them. -/
