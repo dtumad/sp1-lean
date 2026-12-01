@@ -81,6 +81,8 @@ import SP1Clean.FormalModel.Contracts.WritePlacement
 import SP1Clean.Native.Operations.AddressSum
 import SP1Clean.Native.Operations.AddressSuccessor
 import SP1Clean.Native.Operations.CumulativeBudget
+import SP1Clean.Native.Operations.HintNodeOccupancy
+import SP1Clean.Native.Operations.HintOccupancySource
 import SP1Clean.Proofs.Operations.CumulativeBudget
 import SP1Clean.Proofs.Operations.CumulativeLedgers
 import SP1Clean.Native.Operations.CumulativeTables
