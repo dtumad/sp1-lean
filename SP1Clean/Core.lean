@@ -351,6 +351,7 @@ import SP1Clean.Semantics.Sail.RetirementRegisters
 import SP1Clean.Semantics.Sail.SailStepReduction
 import SP1Clean.Semantics.Sail.SailStoreFrame
 import SP1Clean.Semantics.Transition.TransitionDecode
+import SP1Clean.Semantics.Transition.SnapshotView
 import SP1Clean.Semantics.Transition.TransitionView
 import SP1Clean.Semantics.Transition.Truth
 import SP1Clean.Native.Chips.AddChip.Defs

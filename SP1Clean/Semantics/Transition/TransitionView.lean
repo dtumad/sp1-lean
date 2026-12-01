@@ -37,6 +37,18 @@ structure SP1TransitionView where
   chipId : InstructionChipId
   accessPlan? : Option InstructionAccessPlan
 
+/-- Complete a fetched and decoded view using the canonical image guards and route registry. -/
+def SP1TransitionView.ofDecoded? (pc : BitVec 64) (word : BitVec 32) (decoded : instruction)
+    (accesses : Option InstructionAccessPlan) : Option SP1TransitionView := do
+  if instructionImageOK decoded then
+    let routeKey ← instructionRouteKey decoded
+    let chipId ← instructionRouteId decoded
+    pure
+      { pc, word, decoded, routeKey, chipId
+        accessPlan? := accesses }
+  else
+    none
+
 /-- Project a located transition into the exact static information shared by native soundness and
 trace completeness. The official decoder is run only through `decodeLocated?`; every remaining
 field is obtained from the canonical Model-layer projection for that concern. -/
@@ -45,14 +57,7 @@ noncomputable def projectSP1Transition? (program : GuestProgram)
   let pc ← located.source.regs.get? Register.PC
   let word ← program.fetchWord pc
   let decoded ← decodeLocated? program located
-  if instructionImageOK decoded then
-    let routeKey ← instructionRouteKey decoded
-    let chipId ← instructionRouteId decoded
-    pure
-      { pc, word, decoded, routeKey, chipId
-        accessPlan? := instructionAccessPlan? decoded located.source located.transition.target }
-  else
-    none
+  SP1TransitionView.ofDecoded? pc word decoded (instructionAccessPlan? decoded located.source located.transition.target)
 
 /-- Successful projection exposes the exact canonical computations used to construct the view. -/
 theorem projectSP1Transition?_components
@@ -66,7 +71,7 @@ theorem projectSP1Transition?_components
       instructionRouteId view.decoded = some view.chipId ∧
       instructionAccessPlan? view.decoded located.source located.transition.target =
         view.accessPlan? := by
-  unfold projectSP1Transition? at projected
+  unfold projectSP1Transition? SP1TransitionView.ofDecoded? at projected
   cases pcEq : located.source.regs.get? Register.PC with
   | none => simp [pcEq] at projected
   | some pc =>

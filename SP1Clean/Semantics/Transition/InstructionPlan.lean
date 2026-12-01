@@ -73,9 +73,9 @@ private def ramAccess (cell : RamCell) (prior post : BitVec 64) : PlannedTouch w
 
 /-- A destination at `x0` is the adapter's immutable zero read-back; other destinations are read
 from the target state. -/
-private def destinationPost? (target : SailState) (index : BitVec 5)
+private def destinationPost? (target : LocationValues) (index : BitVec 5)
     (prior : BitVec 64) : Option (BitVec 64) :=
-  if index = 0 then some prior else target.get_reg? index
+  if index = 0 then some prior else target (.reg index)
 
 private theorem cba_wellFormed (c b a : BitVec 5) (cv bv av post : BitVec 64) :
     InstructionAccessPlan.WellFormed
@@ -118,66 +118,66 @@ private structure CertifiedInstructionPlan where
   wellFormed : plan.WellFormed
   length_le_three : plan.length ≤ 3
 
-private def cbaPlan? (source target : SailState) (rs2 rs1 rd : regidx) :
+private def cbaPlan? (source target : LocationValues) (rs2 rs1 rd : regidx) :
     Option CertifiedInstructionPlan := do
   let c := regidxBits rs2
   let b := regidxBits rs1
   let a := regidxBits rd
-  let cv ← source.get_reg? c
-  let bv ← source.get_reg? b
-  let av ← source.get_reg? a
+  let cv ← source (.reg c)
+  let bv ← source (.reg b)
+  let av ← source (.reg a)
   let post ← destinationPost? target a av
   pure ⟨[registerReadback .opC c cv, registerReadback .opB b bv,
     registerDestination a av post], cba_wellFormed c b a cv bv av post, by simp⟩
 
-private def baPlan? (source target : SailState) (rs1 rd : regidx) :
+private def baPlan? (source target : LocationValues) (rs1 rd : regidx) :
     Option CertifiedInstructionPlan := do
   let b := regidxBits rs1
   let a := regidxBits rd
-  let bv ← source.get_reg? b
-  let av ← source.get_reg? a
+  let bv ← source (.reg b)
+  let av ← source (.reg a)
   let post ← destinationPost? target a av
   pure ⟨[registerReadback .opB b bv, registerDestination a av post],
     ba_wellFormed b a bv av post, by simp⟩
 
-private def aPlan? (source target : SailState) (rd : regidx) :
+private def aPlan? (source target : LocationValues) (rd : regidx) :
     Option CertifiedInstructionPlan := do
   let a := regidxBits rd
-  let av ← source.get_reg? a
+  let av ← source (.reg a)
   let post ← destinationPost? target a av
   pure ⟨[registerDestination a av post], a_wellFormed a av post, by simp⟩
 
-private def baReadbackPlan? (source : SailState) (rsB rsA : regidx) :
+private def baReadbackPlan? (source : LocationValues) (rsB rsA : regidx) :
     Option CertifiedInstructionPlan := do
   let b := regidxBits rsB
   let a := regidxBits rsA
-  let bv ← source.get_reg? b
-  let av ← source.get_reg? a
+  let bv ← source (.reg b)
+  let av ← source (.reg a)
   pure ⟨[registerReadback .opB b bv, registerReadback .opA a av],
     baReadback_wellFormed b a bv av, by simp⟩
 
-private def loadPlan? (source target : SailState) (offset : BitVec 12)
+private def loadPlan? (source target : LocationValues) (offset : BitVec 12)
     (rs1 rd : regidx) : Option CertifiedInstructionPlan := do
   let b := regidxBits rs1
   let a := regidxBits rd
-  let bv ← source.get_reg? b
-  let av ← source.get_reg? a
+  let bv ← source (.reg b)
+  let av ← source (.reg a)
   let post ← destinationPost? target a av
   let cell := memoryRamCell bv offset
-  let oldRam ← ramWord64? source cell.baseAddr
-  let newRam ← ramWord64? target cell.baseAddr
+  let oldRam ← source (.ram cell)
+  let newRam ← target (.ram cell)
   pure ⟨[ramAccess cell oldRam newRam, registerReadback .opB b bv,
     registerDestination a av post], ramBa_wellFormed cell b a oldRam newRam bv av post, by simp⟩
 
-private def storePlan? (source target : SailState) (offset : BitVec 12)
+private def storePlan? (source target : LocationValues) (offset : BitVec 12)
     (rs2 rs1 : regidx) : Option CertifiedInstructionPlan := do
   let b := regidxBits rs1
   let a := regidxBits rs2
-  let bv ← source.get_reg? b
-  let av ← source.get_reg? a
+  let bv ← source (.reg b)
+  let av ← source (.reg a)
   let cell := memoryRamCell bv offset
-  let oldRam ← ramWord64? source cell.baseAddr
-  let newRam ← ramWord64? target cell.baseAddr
+  let oldRam ← source (.ram cell)
+  let newRam ← target (.ram cell)
   pure ⟨[ramAccess cell oldRam newRam, registerReadback .opB b bv,
     registerReadback .opA a av], ramBaReadback_wellFormed cell b a oldRam newRam bv av, by simp⟩
 
@@ -185,7 +185,7 @@ private def storePlan? (source target : SailState) (offset : BitVec 12)
 
 /-- The five adapter shapes selected by every instruction constructor covered by
 `instructionRouteId`.  This function assumes only that routing has already succeeded. -/
-private def instructionPlanByShape? (source target : SailState) :
+private def instructionPlanByShape? (source target : LocationValues) :
     instruction → Option CertifiedInstructionPlan
   | .RTYPE (rs2, rs1, rd, _) => cbaPlan? source target rs2 rs1 rd
   | .ITYPE (_, rs1, rd, _) => baPlan? source target rs1 rd
@@ -210,11 +210,16 @@ private def instructionPlanByShape? (source target : SailState) :
 /-- Proof-carrying implementation behind the public extractor.  The route guard is intentional:
 the shape match cannot accidentally make an instruction available outside the canonical supported
 profile if decode/routing changes later. -/
-private def certifiedInstructionPlan? (decoded : instruction) (source target : SailState) :
+private def certifiedInstructionPlan? (decoded : instruction) (source target : LocationValues) :
     Option CertifiedInstructionPlan :=
   match instructionRouteId decoded with
   | none => none
   | some _ => instructionPlanByShape? source target decoded
+
+/-- Extract the canonical adapter plan from any complete incoming and outgoing location readers. -/
+@[no_expose] def instructionAccessPlanFrom? (decoded : instruction) (source target : LocationValues) :
+    Option InstructionAccessPlan :=
+  (certifiedInstructionPlan? decoded source target).map CertifiedInstructionPlan.plan
 
 /-- Extract the exact field-free offline-memory roles of one supported decoded instruction.
 
@@ -222,9 +227,9 @@ The result contains at most three roles for the current supported profile: `C,B,
 ALU operations, `B,A` for immediate/control-source operations, `A` for J/U operations, and
 `RAM,B,A` for loads/stores.  An `x0` destination and the A slot of branch/store are immutable
 read-backs rather than architectural writes. -/
-@[no_expose] def instructionAccessPlan? (decoded : instruction) (source target : SailState) :
+def instructionAccessPlan? (decoded : instruction) (source target : SailState) :
     Option InstructionAccessPlan :=
-  (certifiedInstructionPlan? decoded source target).map CertifiedInstructionPlan.plan
+  instructionAccessPlanFrom? decoded (locContent source) (locContent target)
 
 /-- Operand roles and decoded register indices in SP1's genuine ascending access order.
 RAM's runtime address comes from the base register and signed immediate. -/
@@ -248,8 +253,8 @@ def PlannedTouch.operand (touch : PlannedTouch) : AccessSlot × Option (BitVec 5
 
 private theorem byShape_of_extracted {decoded : instruction} {source target : SailState}
     {plan : InstructionAccessPlan} (generated : instructionAccessPlan? decoded source target = some plan) :
-    (instructionPlanByShape? source target decoded).map (·.plan) = some plan := by
-  unfold instructionAccessPlan? certifiedInstructionPlan? at generated
+    (instructionPlanByShape? (locContent source) (locContent target) decoded).map (·.plan) = some plan := by
+  unfold instructionAccessPlan? instructionAccessPlanFrom? certifiedInstructionPlan? at generated
   split at generated
   · contradiction
   · exact generated
@@ -262,7 +267,7 @@ theorem instructionAccessPlan_operands {decoded : instruction} {source target : 
   have byShape := byShape_of_extracted generated
   clear generated
   cases decoded <;> rename_i chunk <;> cases chunk <;>
-    simp only [instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?,
+    simp only [locContent, instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?,
       loadPlan?, storePlan?, Option.map_eq_some_iff, Option.bind_eq_bind,
       Option.bind_eq_some_iff, pure, Option.some.injEq] at byShape
   all_goals
@@ -298,7 +303,7 @@ theorem instructionAccessPlan_opA_x0 {decoded : instruction} {source target : Sa
   all_goals first | contradiction | cases Option.some.inj keyEq
   all_goals
     have read := get_reg?_of_x0 source zero
-    simp only [instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?, loadPlan?, storePlan?,
+    simp only [locContent, instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?, loadPlan?, storePlan?,
       read, Option.map_eq_some_iff, Option.bind_eq_bind, Option.bind_some, Option.bind_eq_some_iff,
       pure, Option.some.injEq] at byShape
     obtain ⟨cert, generated, rfl⟩ := byShape
@@ -319,7 +324,7 @@ theorem instructionAccessPlan_memory_base {decoded : instruction} {source target
   clear generated
   cases decoded <;> rename_i chunk <;> cases chunk <;> try trivial
   all_goals
-    simp only [instructionPlanByShape?, loadPlan?, storePlan?, Option.map_eq_some_iff, Option.bind_eq_bind,
+    simp only [locContent, instructionPlanByShape?, loadPlan?, storePlan?, Option.map_eq_some_iff, Option.bind_eq_bind,
       Option.bind_eq_some_iff, pure, Option.some.injEq] at byShape
     obtain ⟨cert, generated, rfl⟩ := byShape
     repeat' obtain ⟨_, _, generated⟩ := generated
@@ -332,7 +337,7 @@ theorem instructionRouteId_exists_of_accessPlan {decoded : instruction} {source 
     {plan : InstructionAccessPlan}
     (generated : instructionAccessPlan? decoded source target = some plan) :
     ∃ id, instructionRouteId decoded = some id := by
-  unfold instructionAccessPlan? certifiedInstructionPlan? at generated
+  unfold instructionAccessPlan? instructionAccessPlanFrom? certifiedInstructionPlan? at generated
   cases routeEq : instructionRouteId decoded with
   | none => simp [routeEq] at generated
   | some id => exact ⟨id, rfl⟩
@@ -342,8 +347,8 @@ theorem instructionAccessPlan_wellFormed {decoded : instruction} {source target 
     {plan : InstructionAccessPlan}
     (generated : instructionAccessPlan? decoded source target = some plan) :
     plan.WellFormed := by
-  unfold instructionAccessPlan? at generated
-  cases certifiedEq : certifiedInstructionPlan? decoded source target with
+  unfold instructionAccessPlan? instructionAccessPlanFrom? at generated
+  cases certifiedEq : certifiedInstructionPlan? decoded (locContent source) (locContent target) with
   | none => simp [certifiedEq] at generated
   | some certified =>
       simp only [certifiedEq, Option.map_some, Option.some.injEq] at generated
@@ -355,8 +360,8 @@ theorem instructionAccessPlan_length_le_three {decoded : instruction} {source ta
     {plan : InstructionAccessPlan}
     (generated : instructionAccessPlan? decoded source target = some plan) :
     plan.length ≤ 3 := by
-  unfold instructionAccessPlan? at generated
-  cases certifiedEq : certifiedInstructionPlan? decoded source target with
+  unfold instructionAccessPlan? instructionAccessPlanFrom? at generated
+  cases certifiedEq : certifiedInstructionPlan? decoded (locContent source) (locContent target) with
   | none => simp [certifiedEq] at generated
   | some certified =>
       simp only [certifiedEq, Option.map_some, Option.some.injEq] at generated
@@ -385,7 +390,7 @@ theorem instructionAccessPlan?_isSome {decoded : instruction} {source target : S
   choose prior priorEq using fun index => Option.isSome_iff_exists.mp (incoming index)
   choose post postEq using fun index => Option.isSome_iff_exists.mp (outgoing index)
   obtain ⟨id, route⟩ := Option.isSome_iff_exists.mp routed
-  simp only [instructionAccessPlan?, certifiedInstructionPlan?, route, Option.isSome_map]
+  simp only [instructionAccessPlan?, instructionAccessPlanFrom?, certifiedInstructionPlan?, route, Option.isSome_map]
   have keySome : (instructionRouteKey decoded).isSome := by
     exact Option.isSome_of_isSome_bind routed
   obtain ⟨key, keyEq⟩ := Option.isSome_iff_exists.mp keySome
@@ -394,21 +399,21 @@ theorem instructionAccessPlan?_isSome {decoded : instruction} {source target : S
   all_goals try first
     | contradiction
     | solve
-      | simp only [instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?,
+      | simp only [locContent, instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?,
           priorEq, destinationPost?]
         split_ifs <;> simp [postEq]
-      | simp [instructionPlanByShape?, baReadbackPlan?, priorEq]
+      | simp [locContent, instructionPlanByShape?, baReadbackPlan?, priorEq]
   · rename_i offset rs1 rd unsigned width
     obtain ⟨oldPresent, newPresent⟩ := memory _ (priorEq (regidxBits rs1))
     obtain ⟨oldRam, oldEq⟩ := Option.isSome_iff_exists.mp oldPresent
     obtain ⟨newRam, newEq⟩ := Option.isSome_iff_exists.mp newPresent
-    simp only [instructionPlanByShape?, loadPlan?, priorEq, destinationPost?]
+    simp only [locContent, instructionPlanByShape?, loadPlan?, priorEq, destinationPost?]
     split_ifs <;> simp [postEq, oldEq, newEq]
   · rename_i offset rs2 rs1 width
     obtain ⟨oldPresent, newPresent⟩ := memory _ (priorEq (regidxBits rs1))
     obtain ⟨oldRam, oldEq⟩ := Option.isSome_iff_exists.mp oldPresent
     obtain ⟨newRam, newEq⟩ := Option.isSome_iff_exists.mp newPresent
-    simp [instructionPlanByShape?, storePlan?, priorEq, oldEq, newEq]
+    simp [locContent, instructionPlanByShape?, storePlan?, priorEq, oldEq, newEq]
 
 /-- A RAM location in the canonical plan belongs to a decoded load or store at its actual incoming base. -/
 theorem instructionAccessPlan_ram {source target : SailState} {plan : InstructionAccessPlan} {decoded : instruction}
@@ -421,7 +426,7 @@ theorem instructionAccessPlan_ram {source target : SailState} {plan : Instructio
   have shape := byShape_of_extracted generated
   clear generated
   cases decoded <;> rename_i operands <;> cases operands <;>
-    simp only [instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?, loadPlan?, storePlan?,
+    simp only [locContent, instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?, loadPlan?, storePlan?,
       Option.map_eq_some_iff, Option.bind_eq_bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at shape
   all_goals
     obtain ⟨cert, made, rfl⟩ := shape
@@ -438,7 +443,7 @@ theorem instructionAccessPlan_destination {source target : SailState} {plan : In
   cases decoded <;> rename_i operands <;> cases operands <;> simp only [instructionDestination?] at selected
   all_goals first | contradiction | cases Option.some.inj selected
   all_goals
-    simp only [instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, loadPlan?, Option.map_eq_some_iff,
+    simp only [locContent, instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, loadPlan?, Option.map_eq_some_iff,
       Option.bind_eq_bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at shape
     obtain ⟨cert, made, rfl⟩ := shape
     repeat' obtain ⟨_, _, made⟩ := made
@@ -451,7 +456,7 @@ theorem storePlan_cell {source target : SailState} {plan : InstructionAccessPlan
     (generated : instructionAccessPlan? (.STORE (imm, rs2, rs1, width)) source target = some plan) :
     MemLoc.ram (memoryRamCell base imm) ∈ plan.map PlannedTouch.loc := by
   have shape := byShape_of_extracted generated
-  simp only [instructionPlanByShape?, storePlan?, read, Option.bind_some, Option.map_eq_some_iff,
+  simp only [locContent, instructionPlanByShape?, storePlan?, read, Option.bind_some, Option.map_eq_some_iff,
     Option.bind_eq_bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at shape
   obtain ⟨cert, made, rfl⟩ := shape
   repeat' obtain ⟨_, _, made⟩ := made
@@ -465,10 +470,10 @@ theorem jalrPlan_pulled {source target : SailState} {plan : InstructionAccessPla
     (generated : instructionAccessPlan? (.JALR (imm, rs1, rd)) source target = some plan) :
     plan.map PlannedTouch.pulled = [base, prior] := by
   have route : instructionRouteId (.JALR (imm, rs1, rd)) = some .jalr := rfl
-  cases post : destinationPost? target (regidxBits rd) prior with
-  | none => simp [instructionAccessPlan?, certifiedInstructionPlan?, route, instructionPlanByShape?, baPlan?, read, dest, post] at generated
+  cases post : destinationPost? (locContent target) (regidxBits rd) prior with
+  | none => simp [instructionAccessPlan?, instructionAccessPlanFrom?, certifiedInstructionPlan?, locContent, route, instructionPlanByShape?, baPlan?, read, dest, post] at generated
   | some value =>
-    simp [instructionAccessPlan?, certifiedInstructionPlan?, route, instructionPlanByShape?, baPlan?,
+    simp [instructionAccessPlan?, instructionAccessPlanFrom?, certifiedInstructionPlan?, locContent, route, instructionPlanByShape?, baPlan?,
       read, dest, post] at generated
     cases generated
     rfl
@@ -480,7 +485,7 @@ theorem branchPlan_pulled {source target : SailState} {plan : InstructionAccessP
     (generated : instructionAccessPlan? (.BTYPE (imm, rs2, rs1, op)) source target = some plan) :
     plan.map PlannedTouch.pulled = [right, left] := by
   have route : instructionRouteId (.BTYPE (imm, rs2, rs1, op)) = some .branch := by cases op <;> rfl
-  simp [instructionAccessPlan?, certifiedInstructionPlan?, route, instructionPlanByShape?, baReadbackPlan?,
+  simp [instructionAccessPlan?, instructionAccessPlanFrom?, certifiedInstructionPlan?, locContent, route, instructionPlanByShape?, baReadbackPlan?,
     read2, read1] at generated
   cases generated
   rfl
@@ -502,7 +507,7 @@ private theorem readback_step (source target : SailState) (memory : Option RamCe
   exact Function.update_eq_self_iff.mpr same.symm
 
 private theorem destination_step (source target : SailState) (memory : Option RamCell) {index : BitVec 5} {prior post : BitVec 64}
-    (read : source.get_reg? index = some prior) (generated : destinationPost? target index prior = some post) :
+    (read : source.get_reg? index = some prior) (generated : destinationPost? (locContent target) index prior = some post) :
     InstructionAccessPlan.applyTouch? (afterWrites source target none memory) (registerDestination index prior post) =
       some (afterWrites source target (some index) memory) := by
   have pushed : target.get_reg? index = some post := by
@@ -510,7 +515,7 @@ private theorem destination_step (source target : SailState) (memory : Option Ra
     · rw [zero] at read generated ⊢
       simp only [SailState.get_reg?, ↓reduceIte, Option.some.injEq] at read ⊢
       simpa only [destinationPost?, ↓reduceIte, Option.some.injEq, ← read] using generated
-    · simpa only [destinationPost?, zero, ↓reduceIte] using generated
+    · simpa only [destinationPost?, zero, ↓reduceIte, locContent] using generated
   have same : afterWrites source target none memory (.reg index) = some prior := read
   simp only [InstructionAccessPlan.applyTouch?, registerDestination, same, ↓reduceIte, Option.some.injEq]
   funext loc
@@ -570,7 +575,7 @@ theorem instructionAccessPlan_runs {source target : SailState} {plan : Instructi
   have shape := byShape_of_extracted generated
   clear generated
   cases decoded <;> rename_i ops <;> cases ops <;>
-    simp only [instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?, loadPlan?, storePlan?,
+    simp only [locContent, instructionPlanByShape?, cbaPlan?, baPlan?, aPlan?, baReadbackPlan?, loadPlan?, storePlan?,
       Option.map_eq_some_iff, Option.bind_eq_bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at shape
   all_goals
     obtain ⟨cert, made, rfl⟩ := shape
