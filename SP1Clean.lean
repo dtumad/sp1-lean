@@ -2,6 +2,7 @@ import SP1Clean.Core
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.FixedHintAssembly
 import SP1Clean.Proofs.Completeness.HintOccupancyCounts
+import SP1Clean.Proofs.Completeness.BoundaryPayloadParts
 import SP1Clean.Proofs.Completeness.HintOccupancyTables
 import SP1Clean.Export.HintOccupancyProjection
 import SP1Clean.Export.HintOccupancyOrigins
@@ -493,6 +494,7 @@ import SP1Clean.Proofs.Completeness.WriteSparseOrder
 import SP1Clean.Proofs.Completeness.WriteAccessIntervals
 import SP1Clean.Proofs.Completeness.WriteOrdinaryTables
 import SP1Clean.Soundness.WriteOrdinarySources
+import SP1Clean.Soundness.BoundaryPayloadGrouping
 import SP1Clean.Soundness.WriteRegisterPredecessors
 import SP1Clean.Soundness.WriteHostSources
 import SP1Clean.Soundness.WriteAccessInventory
