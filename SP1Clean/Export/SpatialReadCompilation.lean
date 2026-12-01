@@ -354,7 +354,7 @@ theorem compiled :
         ∃ (w : EnsembleWitness (withEventCounter ctx)) (b : Block), CompiledRows run mixed packets data hint original
           (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) w b := by
   intro run
-  obtain ⟨rows,route,packets,collect,front,registered,entries,emitted,_,_,_,alloc,_,_,cap,realized,plan,_,_,_,_,_,_,_,prepared,remaining⟩ :=
+  obtain ⟨rows,route,packets,collect,front,_,registered,entries,emitted,_,_,_,alloc,_,_,cap,realized,plan,_,_,_,_,_,_,_,_,prepared,remaining⟩ :=
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
   refine ⟨rows,route,packets,collect,?_⟩
   intro keys original

@@ -473,6 +473,7 @@ import SP1Clean.Proofs.Completeness.WritePacketHandoff
 import SP1Clean.Proofs.Completeness.WritePacketInputs
 import SP1Clean.Proofs.Completeness.WritePacketTables
 import SP1Clean.Proofs.Completeness.WritePacketAssembly
+import SP1Clean.Proofs.Completeness.WriteReadFront
 import SP1Clean.Export.WriteProbeCapacity
 import SP1Clean.Export.WritePacketReadCapacity
 import SP1Clean.Export.WriteQuietCapacity
@@ -643,6 +644,8 @@ import SP1Clean.Export.SparseOriginalClients
 import SP1Clean.Export.SparseByteProviders
 import SP1Clean.Export.SparseOriginalSupervisor
 import SP1Clean.Export.SparseOriginalWitness
+import SP1Clean.Export.SparseObserverEffects
+import SP1Clean.Export.SparseObserverByte
 import SP1Clean.Proofs.Completeness.SparseTape
 import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.Proofs.Completeness.UntouchedMemory

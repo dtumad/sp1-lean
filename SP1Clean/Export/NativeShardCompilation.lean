@@ -164,7 +164,7 @@ theorem compiled_rows
       LogUpBalanced (w.interactionsWith byte) ∧ CheckedLedger (w.interactionsWith decl) (CommitmentReaders.sites execution.1.1) := by
   let data := ProverData.empty F
   let hint := ProverHint.empty F
-  obtain ⟨rows, routed, packets, _, front, _, entries, _, _, _, _, alloc, _, _, cap, _, plan, _, _, _, _, _, _, _,
+  obtain ⟨rows, routed, packets, _, front, _, _, entries, _, _, _, _, alloc, _, _, cap, _, plan, _, _, _, _, _, _, _, _,
     prepared, _⟩ := native_observation_allocation (ctx := ctx) execution preset data hint
   have nativeBounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
   have built := fundedWitness_rows (ctx := ctx) execution nativeBounds routed data hint packets prepared

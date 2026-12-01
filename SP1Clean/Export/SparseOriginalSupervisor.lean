@@ -28,16 +28,21 @@ structure OriginalRows where
 def endQueue (out : SparseQueue.Cursor) : HostHintQueue.State F :=
   HostHintQueue.State.encode out.queueClock out.store.2 out.store.1.size
 
+/-- Fund an already generated source family after every native extension has contributed
+its Byte sites. The caller can reuse exactly this family to generate readback observers. -/
+def fundFamily? (ctx : InstalledAssembly.Context) (finish : HostHintQueue.State F) (family : Origin → Table F)
+    (extra : List (Interaction F)) (data : ProverData F) : Option OriginalRows := do
+  let clients := ordered ctx.image ctx.source ctx.target finish family
+  let demand := collect ctx.image ctx.source ctx.target finish data ctx.header clients ++ extra
+  let paid ← WriteByteProviderInstallation.tables? demand data
+  return ⟨finish,assemble clients paid⟩
+
 /-- Compile the tables on an actual finite pass. Extension reads participate in the original
 23 buckets when additional observed components are installed. -/
 def fundOriginal? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (groups : List Retirement)
     (out : SparseQueue.Cursor) (extra : List (Interaction F)) (data : ProverData F) (hint : ProverHint F) : Option OriginalRows := do
   let family ← clientFamily? ctx.image ctx.source ctx.target events groups out data hint
-  let last := endQueue out
-  let clients := ordered ctx.image ctx.source ctx.target last family
-  let demand := collect ctx.image ctx.source ctx.target last data ctx.header clients ++ extra
-  let paid ← WriteByteProviderInstallation.tables? demand data
-  return ⟨last,assemble clients paid⟩
+  fundFamily? ctx (endQueue out) family extra data
 
 /-- Compile the whole original supervisor from only the public context and the event tape. -/
 def original? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) : Option OriginalRows :=
@@ -45,7 +50,8 @@ def original? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) :
   | none => none
   | some (groups,out) => fundOriginal? ctx events groups out.1 [] (.empty F) (.empty F)
 
-private theorem endQueue_eq {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+/-- The finite outgoing cursor seals exactly the last queue access of the released execution. -/
+theorem endQueue_eq {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {out : SparseQueue.Cursor × AccessFrontier} (cut : AtCut ctx.image ctx.source events events.length out) :
     endQueue out.1 = WriteObservationAssembly.outgoingState (ctx := ctx) run := by
@@ -102,7 +108,7 @@ theorem original?_of_statement {ctx : InstalledAssembly.Context} {events : List 
   change fundOriginal? ctx events groups out.1 [] data hint = some made
   unfold fundOriginal?
   rw [families]
-  dsimp only [Bind.bind,Option.bind_some]
+  dsimp only [Bind.bind,Option.bind_some,fundFamily?]
   dsimp only [clients,finish,packets] at selected
   rw [← selected]
   change (WriteByteProviderInstallation.tables?
