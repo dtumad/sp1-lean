@@ -50,6 +50,43 @@ def orderedInputs? (ctx : InstalledAssembly.Context) (events : List ExecutionEve
     return ⟨ends,openings,endpointFamily regs memory,fits⟩
   else none
 
+private theorem endpoint_registered (ctx : InstalledAssembly.Context) {ram : Bool} {ends : List (Terminal F)}
+    {data : ProverData F} {out : Endpoint} (hit : WriteMixedFixedResources.endpointTables?
+      ctx.source.sail.memorySnapshot ctx.target.sail.memorySnapshot ram ends data = some out) :
+    out.1.component = WriteMixedFixedResources.component ctx.image ctx.source ctx.target (.initial ram) ∧
+    out.2.1.component = WriteMixedFixedResources.component ctx.image ctx.source ctx.target (.check ram) ∧
+    out.2.2.component = WriteMixedFixedResources.component ctx.image ctx.source ctx.target (.final ram) := by
+  dsimp only [WriteMixedFixedResources.endpointTables?] at hit
+  split at hit
+  · obtain ⟨a,first,b⟩ := Option.bind_eq_some_iff.mp hit
+    obtain ⟨z,last,h⟩ := Option.bind_eq_some_iff.mp b
+    cases Option.some.inj h
+    exact ⟨StaticTable.countedMembership?_component _ _ first,by cases ram <;> rfl,StaticTable.countedMembership?_component _ _ last⟩
+  · contradiction
+
+/-- Registration follows from every successful construction, including arbitrary candidate input. -/
+theorem orderedInputs?_registered (ctx : InstalledAssembly.Context) (events : List ExecutionEvent)
+    (stream : List MemoryHistoryAccess) (packets : List WriteObservations.Packet)
+    (data : ProverData F) (hint : ProverHint F) {input : OrderedInputs}
+    (made : orderedInputs? ctx events stream packets data hint = some input) :
+    ∀ role ram, (input.clients role ram).component = WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram) := by
+  dsimp only [orderedInputs?] at made
+  split at made
+  · obtain ⟨regs,r,more⟩ := Option.bind_eq_some_iff.mp made
+    obtain ⟨mem,m,h⟩ := Option.bind_eq_some_iff.mp more
+    cases Option.some.inj h
+    have a := endpoint_registered ctx r
+    have b := endpoint_registered ctx m
+    intro role ram
+    cases role <;> cases ram
+    · exact a.1
+    · exact b.1
+    · exact a.2.1
+    · exact b.2.1
+    · exact a.2.2
+    · exact b.2.2
+  · contradiction
+
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {rows : List MixedCompiledRow}

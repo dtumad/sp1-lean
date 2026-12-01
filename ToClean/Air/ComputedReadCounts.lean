@@ -84,6 +84,14 @@ def countedMembership? (t : StaticTable F Row) (bounded : t.height < UInt64.size
   let ledger := client.interactions.filter fun i => i.channel.name == t.channel.name
   (t.readers? ledger).map fun ids => t.buildMembership bounded (fun i => ((ReaderCounts.counts ids)[i] : F)) data
 
+/-- Every counted membership output uses the original fixed provider's component. -/
+theorem countedMembership?_component (t : StaticTable F Row) (bounded : t.height < UInt64.size)
+    {client fixed : Table F} {data : ProverData F} (made : t.countedMembership? bounded client data = some fixed) :
+    fixed.component = t.component bounded := by
+  unfold countedMembership? at made
+  obtain ⟨ids,_,rfl⟩ := Option.map_eq_some_iff.mp made
+  rfl
+
 /-- Registered channel names recover the complete typed physical ledger before counting. -/
 theorem countedMembership?_of_registered {Public : TypeMap} [ProvableType Public] (ens : Ensemble F Public)
     (t : StaticTable F Row) (bounded : t.height < UInt64.size) (client : Table F) (data : ProverData F)

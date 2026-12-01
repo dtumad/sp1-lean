@@ -18,13 +18,6 @@ private abbrev F := ZMod SP1Prime
 abbrev RegisteredBlock (ctx : InstalledAssembly.Context) :=
   {b : Block // b.previous.map Table.component = packetComponents ∧ b.added.map Table.component = extra ctx}
 
-private theorem membership_component {Row : TypeMap} [ProvableType Row] {t : StaticTable F Row}
-    {bound : t.height < UInt64.size} {client fixed : Table F} {data : ProverData F}
-    (h : t.countedMembership? bound client data = some fixed) : fixed.component = t.component bound := by
-  unfold StaticTable.countedMembership? at h
-  obtain ⟨ids,_,rfl⟩ := Option.map_eq_some_iff.mp h
-  rfl
-
 /-- Route the complete read batch. Quiet intervals and their exact predecessor/successor keys
 come from the same ordered terminals used to populate the spatial Memory boundaries. -/
 private def splitPhysical? (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal F))
@@ -53,7 +46,7 @@ private def splitPhysical? (ctx : InstalledAssembly.Context) (stream : List Memo
         let b : Block := ⟨Counted.table supply data fit.1, WriteProbe.table probes data fit.2.2.1,
           WritePacket.table headers data fit.2.2.2.1, WriteBuffer.spanTable spans data fit.2.2.2.2.1,
           WriteBuffer.wordTable words data fit.2.2.2.2.2, opening, fixed⟩
-        some ⟨b, rfl, congrArg (fun c => [opening.component,c]) (membership_component made)⟩
+        some ⟨b, rfl, congrArg (fun c => [opening.component,c]) (src.countedMembership?_component _ made)⟩
     else none
 
 /-- Generate both temporal and quiet supplies against the original publishers' physical records. -/
