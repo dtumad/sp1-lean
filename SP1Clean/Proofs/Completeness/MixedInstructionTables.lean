@@ -138,7 +138,8 @@ structure Compiled (id : InstructionChipId) (bucket : List id.Event) (physical :
       actual.data = deriveProverData inventory publicInput ∧ actual.Constraints ∧ actual.Guarantees ∧
       ∀ channel, actual.interactionsWith channel = physical.interactionsWith channel
 
-private theorem compiled (id : InstructionChipId) (bucket : List id.Event)
+/-- The generated physical table has the registered inputs, constraints, guarantees, and canonical ledgers. -/
+theorem compiled (id : InstructionChipId) (bucket : List id.Event)
     (bounded : WitnessGeneration.demandHeight bucket.length ≤ UInt64.size) (valid : ∀ e ∈ bucket, id.Valid e) :
     Compiled id bucket (table id bucket (ProverData.empty _) (ProverHint.empty _) bounded) := by
   let built := table id bucket (ProverData.empty _) (ProverHint.empty _) bounded
