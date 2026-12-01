@@ -1,3 +1,4 @@
+import SP1Clean.Proofs.Completeness.MixedSyscallMemoryLedger
 import SP1Clean.Export.WriteGeneratedHostSources
 import SP1Clean.Proofs.Completeness.WriteFinalSourceBounds
 
@@ -14,31 +15,6 @@ open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.
 open WriteProbe WriteProbe.AccessInventory
 
 private abbrev F := ZMod SP1Prime
-
-private theorem syscall_clock {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
-    {rows : List MixedCompiledRow}
-    (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {f : AccessFrontier} {base : ℕ} {call : CoreSyscallEvent} (used : MixedCompiledRow.syscall f base call ∈ rows) :
-    base = call.clock ∧ activeClockPhase call.clock ∧ call.clock < 2 ^ 48 := by
-  obtain ⟨i, found⟩ := List.mem_iff_getElem?.mp used
-  obtain ⟨actual, made, size⟩ := admissibleExecution_routeMixedRows run
-  have length : rows.length = events.length := Option.some.inj (routed.symm.trans made) ▸ size
-  have inTape : i < events.length := (List.getElem?_eq_some_iff.mp found).1.trans_eq length
-  have present := List.getElem?_eq_getElem inTape
-  generalize events[i] = event at present
-  obtain ⟨current, incoming, next, prefixAt, _, emitted⟩ := routeMixedRows?_at routed present
-  cases event with
-  | ordinary =>
-    obtain ⟨_, _, _, _, atRow⟩ := emitted
-    cases Option.some.inj (found.symm.trans atRow)
-  | syscall candidate =>
-    cases Option.some.inj (found.symm.trans emitted)
-    obtain ⟨s, _, _, _, compared, step, _, _, phase, small, _⟩ := admissibleExecution_syscall_from_prefix run present
-    cases Option.some.inj (prefixAt.symm.trans compared)
-    have clock := step.startsAt
-    change call.clock = current.clock at clock
-    exact ⟨clock.symm, clock ▸ phase, clock ▸ (by omega)⟩
 
 private theorem operand_bound {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
@@ -78,7 +54,7 @@ theorem generated_ecall_bounded {image : ProgramImage} {source target : Executio
   cases entry with
   | ordinary => contradiction
   | syscall f base call =>
-    obtain ⟨rfl, phase, fits⟩ := syscall_clock run routed placed
+    obtain ⟨rfl, phase, fits⟩ := MixedMemoryHistory.syscall_clock run routed placed
     have input : syscallInstruction f call = HostCallLedger.input env := Option.some.inj decoded
     have mem : prior ∈ ((syscallRowFacts (syscallInstruction f call)).memPulls.map Prod.fst) := by
       rw [input]
