@@ -315,6 +315,7 @@ import SP1Clean.Circuits.Channels.SP1Constraint
 import SP1Clean.Math.SP1Field
 import SP1Clean.Semantics.Sail.SailDecode
 import SP1Clean.Semantics.Sail.SailMemory
+import SP1Clean.Semantics.Sail.SailMemoryExecute
 import SP1Clean.Semantics.Sail.SailPlatform
 import SP1Clean.Semantics.Sail.SailMemoryBytes
 import SP1Clean.Semantics.Sail.SailPure
