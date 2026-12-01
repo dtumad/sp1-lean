@@ -7,6 +7,7 @@ import SP1Clean.Export.HintOccupancyProjection
 import SP1Clean.Proofs.Operations.HintOccupancySoundness
 import SP1Clean.Export.HintOccupancyOrigins
 import SP1Clean.Export.HintOccupancyTickets
+import SP1Clean.Export.HintOccupancyReplay
 import SP1Clean.Export.HintOccupancyStore
 import SP1Clean.Export.HintOccupancyCompilation
 import SP1Clean.Export.HintOccupancyFunding
