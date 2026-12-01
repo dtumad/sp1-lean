@@ -87,6 +87,7 @@ import SP1Clean.Proofs.Operations.HintOccupancyPublication
 import SP1Clean.Native.Operations.HintOccupancyStep
 import SP1Clean.Proofs.Operations.HintOccupancyRows
 import SP1Clean.Proofs.Operations.HintOccupancyInduction
+import SP1Clean.Proofs.Operations.HintOccupancyPhysical
 import SP1Clean.Proofs.Operations.CumulativeBudget
 import SP1Clean.Proofs.Operations.CumulativeLedgers
 import SP1Clean.Native.Operations.CumulativeTables
