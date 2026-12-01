@@ -2,6 +2,7 @@ import SP1Clean.Core
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.FixedHintAssembly
 import SP1Clean.Export.HintOccupancySourceFunding
+import SP1Clean.Proofs.Completeness.HintOccupancyPopulate
 import SP1Clean.Export.HintOccupancyNames
 import SP1Clean.Export.HintOccupancyRegistry
 import SP1Clean.Export.HintOccupancyInstallation
