@@ -17,9 +17,30 @@ use clean_backend::{
 use fixture::fixture;
 use p3_field::PrimeCharacteristicRing;
 use p3_koala_bear::KoalaBear as F;
+use p3_matrix::dense::RowMajorMatrix;
 
 fixture!(mixed, installed_complete_payload);
 fixture!(empty, installed_complete_payload_empty);
+
+// Fixed columns are provided by the verifier. These are the independently generated
+// native witness's remaining columns, in the order of the emitted committed trace.
+fn committed_traces<P: GeneratedAirSpec>(tables: &[Vec<Vec<F>>]) -> Vec<RowMajorMatrix<F>> {
+    tables
+        .iter()
+        .enumerate()
+        .map(|(component, rows)| {
+            let values = rows
+                .iter()
+                .flat_map(|row| {
+                    row.iter().enumerate().filter_map(|(column, value)| {
+                        (!P::FIXED_COLUMNS[component].contains(&column)).then_some(*value)
+                    })
+                })
+                .collect();
+            RowMajorMatrix::new(values, P::WIDTHS[component])
+        })
+        .collect()
+}
 
 fn check<P: Program<F> + GeneratedAirSpec>(reference: &serde_json::Value, suffix: &[usize]) {
     let public = fields(&reference["publicInput"]);
@@ -66,6 +87,7 @@ fn check<P: Program<F> + GeneratedAirSpec>(reference: &serde_json::Value, suffix
         *expected
     );
     assert!(physical_balance::<P>(&public, &tables));
+    assembly::accept_traces::<P>(&public, committed_traces::<P>(&tables));
 
     // The private terminal clock can change to another well-formed rank. Its original
     // predecessor still names the authentic last contributing retirement.
@@ -81,6 +103,7 @@ fn check<P: Program<F> + GeneratedAirSpec>(reference: &serde_json::Value, suffix
         .iter()
         .all(|&value| value == F::ZERO));
     assert!(!physical_balance::<P>(&public, &tables));
+    assembly::reject_traces::<P>(&public, committed_traces::<P>(&tables));
 }
 
 #[test]

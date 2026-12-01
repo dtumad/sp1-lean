@@ -41,7 +41,8 @@ interpreter or scheduler.
 - Two fixtures lower the complete 130-table signed-payload verifier through Clean's Rust backend.
   One uses a 13-event mixed tape and the other uses the identity on the same nonempty incoming
   memory and host state. Rust evaluates the emitted constraints and fixed columns on Lean's
-  compiled rows, compares every physical interaction with Lean, and checks balance after changing
+  compiled rows and compares every physical interaction with Lean. The pinned Plonky3 test
+  backend proves and verifies both traces and rejects a fresh proof attempt after changing
   the private terminal rank. The mixed fixture supplies a hook reply for a two-byte request on
   descriptor 15. A regression checks that the pinned SP1 default ecrecover hook rejects this
   request at its 65-byte length check. The general data-only tape compiler runs in Lean. The raw ensemble

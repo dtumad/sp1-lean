@@ -171,8 +171,9 @@ are reconstructed independently from released shard public values; they are not 
 The complete 130-component verifier also has a mixed WRITE and HINT_READ fixture and an empty
 fixture with carried host state. Clean lowers all 130 AIRs, their generation modes and the verifier.
 Lean constructs the witness from the event tape. Rust evaluates each generated constraint and
-fixed column against those rows, reproduces all signed physical interactions and rejects a changed
-terminal rank. The mixed fixture uses an explicit host transcript. The pinned SP1 minimal
+fixed column against those rows and reproduces all signed physical interactions. With its FRI
+test parameters, the pinned Plonky3 backend proves and verifies both fixtures and rejects a
+fresh proof attempt on a modified terminal rank. The mixed fixture uses an explicit host transcript. The pinned SP1 minimal
 executor dispatches descriptor 15 to ecrecover, whose 65-byte length check rejects the fixture's
 two-byte request. A Rust test runs that released hook on the authenticated request bytes.
 Exporting the execution-to-row compiler and supplying the private-input schema for
