@@ -1,4 +1,4 @@
-import SP1Clean.Proofs.Completeness.MemoryInstructionRows
+import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
 import SP1Clean.Export.WriteGeneratedRegisterSources
 
 /-! # Original RAM receipts from generated loads and stores
@@ -11,12 +11,10 @@ row provides the full previous timestamp and displaced word.
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
-open WriteProbe WriteProbe.AccessInventory Soundness.Target
+open WriteProbe WriteProbe.AccessInventory Soundness.Target TraceGen.OrdinaryMemory
 
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
-
-private def ramEntry (e : MemoryEvent) : MemRecordEntry := ⟨e.addr / 8 * 8, e.prevMem, e.prevTsMem, true⟩
 
 private theorem aligned_fields {input : AddressOperation.Inputs F} {cols : Circuits.Types.AddressOperation F}
     {addr : ℕ} (spec : AddressOperation.Spec input cols) (raw : (Word.toNat input.b + Word.toNat input.cc) % 2 ^ 48 = addr) :
@@ -92,22 +90,40 @@ private theorem generated_ram_payload (id : InstructionChipId) (e : id.Event) {r
     have original : StoreDoubleChip.Spec e.toStoreDoubleInputs cols data := spec
     exact ramPrior_of_spec e valid.1.addr_lt _ (original.1.2.2.2 active) rfl rfl rfl rfl rfl rfl
 
-private theorem ram_consumed (id : InstructionChipId) (e : id.Event) {ram : MemoryEvent} (family : RoutedEvent.memoryEvent? ⟨id, e⟩ = some ram)
-    (cells : Array F) (data : ProverData F)
-    (real : ((supportedChipFor id).decodeRow data cells).is_real = 1) :
+/-- The real RAM input of a generated load or store is the complete aligned word and prior
+timestamp; instructions without the RAM port generate the empty list. -/
+theorem generated_ram_priors (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
+    (data evaluation : ProverData F) (hint : ProverHint F) :
+    let c := installed id
+    let input := InstalledInstructionTables.activeInput id e
+    let cells := c.buildRow input data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
-    ramPriorMessage (decodedRamAccess row data) ∈ row.consumedMemoryMessages data := by
-  intro row
-  cases id <;> simp only [RoutedEvent.memoryEvent?, reduceCtorEq] at family
-  case loadByte => rw [consumedMemoryMessages_eq_of_loadShape loadByteChip_loadMemoryInteractionShape row data rfl real]; exact List.mem_cons_self
-  case loadHalf => rw [consumedMemoryMessages_eq_of_loadShape loadHalfChip_loadMemoryInteractionShape row data rfl real]; exact List.mem_cons_self
-  case loadWord => rw [consumedMemoryMessages_eq_of_loadShape loadWordChip_loadMemoryInteractionShape row data rfl real]; exact List.mem_cons_self
-  case loadDouble => rw [consumedMemoryMessages_eq_of_loadShape loadDoubleChip_loadMemoryInteractionShape row data rfl real]; exact List.mem_cons_self
-  case loadX0 => rw [consumedMemoryMessages_eq_of_immutableRamShape loadX0Chip_immutableRamMemoryInteractionShape row data rfl real]; exact List.mem_cons_self
-  case storeByte => rw [consumedMemoryMessages_eq_of_immutableRamShape storeByteChip_immutableRamMemoryInteractionShape row data rfl real]; exact List.mem_cons_self
-  case storeHalf => rw [consumedMemoryMessages_eq_of_immutableRamShape storeHalfChip_immutableRamMemoryInteractionShape row data rfl real]; exact List.mem_cons_self
-  case storeWord => rw [consumedMemoryMessages_eq_of_immutableRamShape storeWordChip_immutableRamMemoryInteractionShape row data rfl real]; exact List.mem_cons_self
-  case storeDouble => rw [consumedMemoryMessages_eq_of_immutableRamShape storeDoubleChip_immutableRamMemoryInteractionShape row data rfl real]; exact List.mem_cons_self
+    (row.toChipRow evaluation).ramAccess.toList.map ramPriorMessage =
+      (RoutedEvent.mk id e).memoryEvent?.toList.map (fun ram => (ramEntry ram).toMemoryMsg) := by
+  intro c input cells row
+  let env := Environment.fromArray cells evaluation
+  let cols := (supportedChipFor id).table.rowOutput env
+  have actual : c.rowInput env = input := c.rowInput_buildRow _ _ _ _
+  have same : (row.toChipRow evaluation).ramAccess = (supportedChipFor id).kind.ramAccess input cols := by
+    change (supportedChipFor id).kind.ramAccess (c.rowInput env) cols = _
+    rw [actual]
+  have port : ((supportedChipFor id).kind.ramAccess input cols).isSome =
+      (RoutedEvent.mk id e).memoryEvent?.isSome := by cases id <;> rfl
+  rw [same]
+  cases h : (RoutedEvent.mk id e).memoryEvent? with
+  | none =>
+    cases access : (supportedChipFor id).kind.ramAccess input cols <;> simp_all
+  | some ram =>
+    have spec := InstalledInstructionTables.active_memory_spec id e valid h data evaluation hint
+    have active := InstalledInstructionTables.active_is_real id e valid data evaluation hint
+    change ((supportedChipFor id).kind.view (c.rowInput env) cols).is_real = 1 at active
+    rw [actual] at active
+    have payload := generated_ram_payload id e h valid cols data spec active
+    change ramPriorMessage (((supportedChipFor id).kind.ramAccess input cols).getD zeroRamAccess) = _ at payload
+    cases access : (supportedChipFor id).kind.ramAccess input cols with
+    | none => simp [h, access] at port
+    | some r => simpa only [access, Option.getD_some, Option.toList_some, List.map_cons, List.map_nil,
+        List.cons.injEq, and_true] using payload
 
 private theorem generated_ram_entry (id : InstructionChipId) (events : List id.Event) {e : id.Event}
     (used : e ∈ events) (valid : id.Valid e) {ram : MemoryEvent} (family : RoutedEvent.memoryEvent? ⟨id, e⟩ = some ram)
@@ -123,66 +139,31 @@ private theorem generated_ram_entry (id : InstructionChipId) (events : List id.E
   let cells := c.buildRow input original.data hint
   let env := Environment.fromArray cells evaluation
   let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
-  let cols := (supportedChipFor id).table.rowOutput env
   have actual : c.rowInput env = input := c.rowInput_buildRow _ _ _ _
   have present : cells ∈ original.table := by
     apply List.mem_map_of_mem (f := fun x => c.buildRow x original.data hint)
     exact List.mem_append_left _ (List.mem_map_of_mem used)
-  have spec := InstalledInstructionTables.active_memory_spec id e valid family original.data evaluation hint
+  obtain ⟨_, adapter⟩ := GeneratedInstructionView.of_cells id e evaluation cells actual
+  have checked := active_constraints id e valid original.data evaluation hint
   have active := InstalledInstructionTables.active_is_real id e valid original.data evaluation hint
-  have activeInput : ((supportedChipFor id).kind.view input cols).is_real = 1 := by
-    change ((supportedChipFor id).kind.view (c.rowInput env) cols).is_real = 1 at active
-    rwa [actual] at active
-  have payload := generated_ram_payload id e family valid cols original.data spec activeInput
-  have inLedger := ram_consumed id e family cells evaluation active
-  have same : decodedRamAccess row evaluation =
-      (((supportedChipFor id).kind.ramAccess input cols).getD zeroRamAccess) := by
-    change (((supportedChipFor id).kind.ramAccess (c.rowInput env) cols).getD zeroRamAccess) = _
-    rw [actual]
-  change ramPriorMessage (decodedRamAccess row evaluation) ∈ row.consumedMemoryMessages evaluation at inLedger
-  rw [same, payload] at inLedger
-  exact ⟨cells, present, ordinary_receipt_at_event id e evaluation cells actual inLedger⟩
-
-private theorem iType_prior_small (e : ITypeEvent) (a : e.opA < 32) (b : e.opB < 32) :
-    ∀ r ∈ e.predecessors, r.addr < 32 := by
-  simp [ITypeEvent.predecessors, a, b]
-
-private theorem rType_prior_small (e : RTypeEvent) (a : e.opA < 32) (b : e.opB < 32) (c : e.opC < 32) :
-    ∀ r ∈ e.predecessors, r.addr < 32 := by
-  simp [RTypeEvent.predecessors, a, b, c]
-
-private theorem alu_prior_small (e : ALUTypeEvent) (a : e.opA < 32) (b : e.opB < 32) (c : e.immC = 0 → e.opC < 32) :
-    ∀ r ∈ e.predecessors, r.addr < 32 := by
-  by_cases immediate : e.immC = 0 <;> simp [ALUTypeEvent.predecessors, immediate, c, a, b]
-
-private theorem ram_prior_large (e : MemoryEvent) (a : e.opA < 32) (b : e.opB < 32) {r : MemRecordEntry}
-    (used : r ∈ e.predecessors) (large : 32 ≤ r.addr) : r = ramEntry e := by
-  rcases List.mem_cons.mp used with prior | reg
-  · exact prior
-  · exact False.elim ((iType_prior_small e.toITypeEvent a b _ reg).not_ge large)
+  have shape := (OrdinaryMemory.active id row evaluation rfl checked active (adapter ▸ event_imm id e valid)).1
+  have ramRows := generated_ram_priors id e valid original.data evaluation hint
+  rw [family] at ramRows
+  have consumed : (ramEntry ram).toMemoryMsg ∈ row.consumedMemoryMessages evaluation := by
+    rw [shape, opened]
+    apply List.mem_append_left
+    rw [show (row.toChipRow evaluation).ramAccess.toList.map ramPriorMessage = [(ramEntry ram).toMemoryMsg] from ramRows]
+    exact List.mem_singleton_self _
+  exact ⟨cells, present, ordinary_receipt_at_event id e evaluation cells actual consumed⟩
 
 private theorem ram_origin (id : InstructionChipId) (e : id.Event) (valid : id.Valid e) {r : MemRecordEntry}
     (used : r ∈ (RoutedEvent.mk id e).predecessors) (large : 32 ≤ r.addr) :
     ∃ memory, RoutedEvent.memoryEvent? ⟨id, e⟩ = some memory ∧ r = ramEntry memory := by
-  cases id with
-  | add | sub | subw => exact False.elim ((rType_prior_small _ valid.opA_lt valid.opB_lt valid.opC_lt _ used).not_ge large)
-  | mul | divRem => exact False.elim ((rType_prior_small _ valid.1.opA_lt valid.1.opB_lt valid.1.opC_lt _ used).not_ge large)
-  | addi => exact False.elim ((iType_prior_small _ valid.opA_lt valid.opB_lt _ used).not_ge large)
-  | jalr | branch => exact False.elim ((iType_prior_small _ valid.1.opA_lt valid.1.opB_lt _ used).not_ge large)
-  | jal | uType =>
-    obtain rfl := List.mem_singleton.mp used
-    exact False.elim (valid.1.opA_lt.not_ge large)
-  | addw => exact False.elim ((alu_prior_small _ valid.opA_lt valid.opB_lt valid.opC_reg _ used).not_ge large)
-  | bitwise | lt | shiftLeft | shiftRight =>
-    exact False.elim ((alu_prior_small _ valid.1.opA_lt valid.1.opB_lt valid.1.opC_reg _ used).not_ge large)
-  | aluX0 =>
-    exact False.elim ((alu_prior_small _ (by rw [valid.opA_eq_zero]; decide) valid.opB_lt valid.opC_reg _ used).not_ge large)
-  | loadByte | loadHalf | loadWord | loadDouble =>
-    exact ⟨e, rfl, ram_prior_large _ valid.1.toITypeWellFormed.opA_lt valid.1.toITypeWellFormed.opB_lt used large⟩
-  | loadX0 =>
-    exact ⟨e, rfl, ram_prior_large _ (by rw [valid.1.opA_eq_zero]; decide) valid.1.opB_lt used large⟩
-  | storeByte => exact ⟨e, rfl, ram_prior_large _ valid.opA_lt valid.opB_lt used large⟩
-  | storeHalf | storeWord | storeDouble => exact ⟨e, rfl, ram_prior_large _ valid.1.opA_lt valid.1.opB_lt used large⟩
+  rw [split_predecessors] at used
+  rcases List.mem_append.mp used with ram | reg
+  · obtain ⟨memory, present, rfl⟩ := List.mem_map.mp ram
+    exact ⟨memory, Option.mem_toList.mp present, rfl⟩
+  · exact False.elim ((registerEntries_small id e valid r reg).not_ge large)
 
 /-- Every physically valid operand on the canonical mixed Sail tape, including a witnessed
 load or store address, supplies its full positive receipt from the selected original table. -/
