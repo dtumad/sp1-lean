@@ -134,6 +134,7 @@ import SP1Clean.Proofs.Completeness.MixedFinalValueReceipts
 import SP1Clean.Export.FinalMemoryLedgerRegistry
 import SP1Clean.Proofs.Completeness.MixedHintMemoryMessages
 import SP1Clean.Proofs.Completeness.MixedSyscallMemoryLedger
+import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
 import SP1Clean.Proofs.Completeness.MixedMemoryHandoffLedger
 import SP1Clean.Proofs.Completeness.MixedFinalChangeLedger
 import SP1Clean.Export.SpatialFinalMemoryLedgers
@@ -615,6 +616,7 @@ import SP1Clean.Proofs.Completeness.Providers
 import SP1Clean.Proofs.Completeness.PublicHeader
 import SP1Clean.Proofs.Completeness.HintReadTransfers
 import SP1Clean.Proofs.Completeness.HintReadTables
+import SP1Clean.Proofs.Completeness.SparseHintWordInputs
 import SP1Clean.Proofs.Completeness.HintReadLedger
 import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
 import SP1Clean.Proofs.Completeness.SparseInstructionTables

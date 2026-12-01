@@ -63,7 +63,7 @@ theorem read_demand (cursor : Store × Nat) (call : CoreSyscallEvent) (code : ca
       (request.rows frontier sail).map (fun e => (e.2.1.step e.1).word) := by
   dsimp only
   simp only [atCursor,code,eq_self,or_true,ite_true,decide_true,found,Option.map_some,Option.getD_some,one,
-    HostHintReadChip.populate,HostHintReadChip.Inputs.endStep,HintReadTransfers.Request.rows,List.map_map]
+    HostHintReadChip.populate,HostHintReadChip.Inputs.endStep,HintReadTransfers.Request.rows,HintReadTransfers.Request.rowsFrom,List.map_map]
   constructor
   · trivial
   congr 1

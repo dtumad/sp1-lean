@@ -40,7 +40,7 @@ private theorem request_addresses (req : Request) (frontier : AccessFrontier) (s
     (aligned : req.address % 8 = 0) :
     (req.rows frontier sail).flatMap (fun e => wordAddresses e.2) =
       (List.range' req.address (8 * wordCount req.bytes)).map (Address.ofNat (p := SP1Prime)) := by
-  rw [← byteRanges,List.map_flatMap,Request.rows,List.flatMap_map]
+  rw [← byteRanges,List.map_flatMap,Request.rows,Request.rowsFrom,List.flatMap_map]
   apply List.flatMap_congr
   intro i _
   exact row_addresses (req.destination i) (by unfold Request.destination; omega)
