@@ -86,6 +86,8 @@ import SP1Clean.Export.SpatialAllocationSoundness
 import SP1Clean.Export.SpatialHostBoundaryChecks
 import SP1Clean.Export.SpatialHostResourceCompleteness
 import SP1CleanTest.Alignment.Core.HintWriteBudget
+import SP1Clean.Export.NativeShardCompleteness
+import SP1Clean.Export.SparseFixedBlock
 import SP1Clean.Export.SpatialChannelCount
 import SP1Clean.Export.SpatialQuietOpeningSoundness
 import SP1Clean.Export.SpatialGapSources
@@ -646,6 +648,13 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.HintPeaks.compiled_witness,
   ``SP1Clean.Export.WriteObservationAssembly.NativeRealizedExecution.live_peaks,
   ``SP1Clean.Export.NativeShard.SpatialReads.withCumulativeResources_channelCount,
+  ``SP1Clean.Export.NativeShard.SpatialReads.registered_funded,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.complete,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HintPeaks.complete,
+  ``SP1Clean.Export.NativeShard.SpatialReads.HintPeaks.remaining_boundary,
+  ``SP1Clean.TraceGen.SparseTape.memorySources?_of_release,
+  ``SP1Clean.TraceGen.SparseTape.originalTables?_of_release,
+  ``SP1Clean.TraceGen.SparseTape.fixedTables?_of_release,
   ``SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_registered,
   ``SP1Clean.Export.NativeShard.SpatialReads.fundedChannels_length,
   ``SP1Clean.Export.NativeShard.SpatialReads.MemoryOrder.compiled,
