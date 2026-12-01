@@ -514,6 +514,7 @@ import SP1Clean.Soundness.WriteOrdinarySources
 import SP1Clean.Soundness.BoundaryPayloadRamSources
 import SP1Clean.Soundness.BoundaryPayloadHostSources
 import SP1Clean.Soundness.BoundaryPayloadGrouping
+import SP1Clean.Soundness.BoundaryPayloadChronology
 import SP1Clean.Soundness.WriteRegisterPredecessors
 import SP1Clean.Soundness.WriteHostSources
 import SP1Clean.Soundness.WriteAccessInventory
