@@ -91,6 +91,7 @@ import SP1Clean.Native.Operations.BoundaryPayloadClock
 import SP1Clean.Native.Operations.BoundaryPayloadEndpoints
 import SP1Clean.Native.Operations.BoundaryPayloadRam
 import SP1Clean.Native.Operations.BoundaryPayloadHost
+import SP1Clean.Proofs.Operations.BoundaryPayloadPhysical
 import SP1Clean.Native.Operations.HintOccupancyStep
 import SP1Clean.Proofs.Operations.HintOccupancyRows
 import SP1Clean.Proofs.Operations.HintOccupancyInduction
