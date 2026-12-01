@@ -1,6 +1,7 @@
 import SP1Clean.Export.HintOccupancyCompilation
 import SP1Clean.Export.HintOccupancyCapstone
-import SP1Clean.Export.SpatialTapeStatement
+import SP1Clean.Export.HintOccupancyStatement
+import SP1Clean.Export.SparseSpatialCells
 
 /-! # Constructive raw acceptance of the complete native shard
 
@@ -29,18 +30,19 @@ attribute [local irreducible] HostResources.withAllocationLimit HintPeaks.assemb
 
 namespace HostResources
 
-/-- Each bounded release execution constructs a 123-table raw witness that passes the
-finite checker on its supplied event tape and canonical public header. -/
+/-- The finite compiler returns the 123-table witness accepted on the supplied tape at its
+canonical public header. Every registered channel is funded on those exact physical rows. -/
 theorem complete {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
-    ∃ w : EnsembleWitness (withAllocationLimit ctx), w.publicInput = ctx.header ∧ checkExecution ctx w events = true := by
-  obtain ⟨w,funded,_⟩ := allocation_compiled_witness ctx execution preset
+    ∃ w : EnsembleWitness (withAllocationLimit ctx), TraceGen.SparseTape.compileAllocation? ctx events = some w ∧
+      w.publicInput = ctx.header ∧ checkExecution ctx w events = true := by
+  obtain ⟨w,emitted,funded,_⟩ := TraceGen.SparseTape.compileAllocation?_of_statement execution preset
   have paid (ch : RawChannel F) (registered : ch ∈ (withAllocationLimit ctx).channels) :
       (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
     rw [allocation_channels] at registered
     exact funded.channels ch (registered_funded ctx registered)
-  exact ⟨w,funded.header,(checkExecution_iff ctx w events).mpr
+  exact ⟨w,emitted,funded.header,(checkExecution_iff ctx w events).mpr
     ⟨(w.interactionsFit_iff .logUp).mpr (fun ch mem => (paid ch mem).1),
       funded.constraints,fun ch mem => (paid ch mem).2,execution.1.1.1.2⟩⟩
 
@@ -48,13 +50,14 @@ end HostResources
 
 namespace HintPeaks
 
-/-- All 125 tables satisfy the raw statement and every one of its 64 registered
-channels balances and fits at the physical heights of the same generated witness. -/
+/-- The finite compiler returns the 125-table witness accepted on the supplied tape. All 64
+registered channels balance and fit at the physical heights of that same witness. -/
 theorem complete {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
-    ∃ heights, (assembly ctx).Statement .logUp ctx.header heights := by
-  obtain ⟨w,funded,added⟩ := compiled_witness ctx execution preset
+    ∃ w : EnsembleWitness (assembly ctx), TraceGen.SparseTape.compileHintPeaks? ctx events = some w ∧
+      w.publicInput = ctx.header ∧ checkExecution ctx w events = true := by
+  obtain ⟨w,emitted,funded,added⟩ := compiled_witness ctx execution preset
   have paid (ch : RawChannel F) (registered : ch ∈ (assembly ctx).channels) :
       (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
     rw [peak_channels] at registered
@@ -64,8 +67,9 @@ theorem complete {events : List ExecutionEvent}
     · exact added _ (List.mem_cons_of_mem _ List.mem_cons_self)
     rw [allocation_channels] at previous
     exact funded.channels ch (registered_funded ctx previous)
-  exact ⟨w.heights,(w.interactionsFit_iff .logUp).mpr (fun ch mem => (paid ch mem).1),
-    w,funded.header,rfl,funded.constraints,fun ch mem => (paid ch mem).2⟩
+  exact ⟨w,emitted,funded.header,(checkExecution_iff ctx w events).mpr
+    ⟨(w.interactionsFit_iff .logUp).mpr (fun ch mem => (paid ch mem).1),
+      funded.constraints,fun ch mem => (paid ch mem).2,execution.1.1.1.2⟩⟩
 
 end HintPeaks
 end SP1Clean.Export.NativeShard.SpatialReads

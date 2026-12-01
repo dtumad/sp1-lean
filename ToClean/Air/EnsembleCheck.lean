@@ -2,6 +2,7 @@ module
 
 public import ToClean.Air.EnsembleBuild
 public import ToClean.Air.FiniteLookup
+public import ToClean.Air.LookupFree
 
 /-! # Executable checking of finite ensemble witnesses
 
@@ -64,6 +65,14 @@ theorem checkInteractionBalance_iff (characteristic : ℕ) (interactions : List 
   simp only [checkInteractionBalance, Bool.and_eq_true, decide_eq_true_eq, checkLogUpBalance_iff]
 
 namespace EnsembleCheck
+
+/-- An ensemble whose components have no lookup operations needs an empty fixed inventory. -/
+def ofLookupFree (free : LookupFree ens.tables) : EnsembleCheck ens where
+  lookups := []
+  lookups_unique := .nil
+  lookups_complete component member _ used := by
+    rw [free component member] at used
+    exact (List.not_mem_nil used).elim
 
 /-- Membership in the authenticated finite lookup inventory. -/
 def containsFixed (description : EnsembleCheck ens) (name : String) (entry : Array F) : Bool :=

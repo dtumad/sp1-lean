@@ -20,6 +20,7 @@ import SP1Clean.Proofs.Completeness.BoundaryPayloadRetirement
 import SP1Clean.Proofs.Completeness.BoundaryPayloadMeaning
 import SP1Clean.Proofs.Completeness.HintOccupancyTables
 import SP1Clean.Export.HintOccupancyProjection
+import SP1Clean.Export.HintOccupancyStatement
 import SP1Clean.Export.HintOccupancyOrigins
 import SP1Clean.Export.HintOccupancyTickets
 import SP1Clean.Export.HintOccupancyObserver
