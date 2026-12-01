@@ -14,6 +14,15 @@ open Circuit Air.Flat Semantics FormalModel.Shard Machine HintNodeOccupancy
 private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
+private theorem allocation_channels : (HostResources.withAllocationLimit ctx).channels =
+    (withCumulativeResources ctx).channels := HostResources.channels_eq ctx
+
+private theorem peak_channels : (HintPeaks.assembly ctx).channels =
+    nodeTicket.toRaw :: channel.toRaw :: (HostResources.withAllocationLimit ctx).channels := rfl
+
+attribute [local irreducible] HostResources.withAllocationLimit HintPeaks.assembly withCumulativeResources
+  HostResources.assembly SpatialReads.assembly NativeShard.assembly fundedChannels
+
 namespace HostResources
 
 /-- Each bounded release execution constructs a 123-table raw witness that passes the
@@ -23,9 +32,10 @@ theorem complete {events : List ExecutionEvent}
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ w : EnsembleWitness (withAllocationLimit ctx), w.publicInput = ctx.header ∧ checkExecution ctx w events = true := by
   obtain ⟨w,funded,_⟩ := allocation_compiled_witness ctx execution preset
-  have registry : (withAllocationLimit ctx).channels = (withCumulativeResources ctx).channels := channels_eq ctx
-  have paid ch (registered : ch ∈ (withAllocationLimit ctx).channels) :=
-    funded.channels ch (registered_funded ctx (registry ▸ registered))
+  have paid (ch : RawChannel F) (registered : ch ∈ (withAllocationLimit ctx).channels) :
+      (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
+    rw [allocation_channels] at registered
+    exact funded.channels ch (registered_funded ctx registered)
   exact ⟨w,funded.header,(checkExecution_iff ctx w events).mpr
     ⟨(w.interactionsFit_iff .logUp).mpr (fun ch mem => (paid ch mem).1),
       funded.constraints,fun ch mem => (paid ch mem).2,execution.1.1.1.2⟩⟩
@@ -41,15 +51,15 @@ theorem complete {events : List ExecutionEvent}
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ heights, (assembly ctx).Statement .logUp ctx.header heights := by
   obtain ⟨w,funded,added⟩ := compiled_witness ctx execution preset
-  have original : (prior ctx).channels = (withCumulativeResources ctx).channels := HostResources.channels_eq ctx
-  have paid ch (registered : ch ∈ (assembly ctx).channels) :
+  have paid (ch : RawChannel F) (registered : ch ∈ (assembly ctx).channels) :
       (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
-    change ch ∈ nodeTicket.toRaw :: channel.toRaw :: (prior ctx).channels at registered
+    rw [peak_channels] at registered
     rcases List.mem_cons.mp registered with rfl | tail
-    · exact added _ (by simp)
+    · exact added _ List.mem_cons_self
     rcases List.mem_cons.mp tail with rfl | previous
-    · exact added _ (by simp)
-    exact funded.channels ch (registered_funded ctx (original ▸ previous))
+    · exact added _ (List.mem_cons_of_mem _ List.mem_cons_self)
+    rw [allocation_channels] at previous
+    exact funded.channels ch (registered_funded ctx previous)
   exact ⟨w.heights,(w.interactionsFit_iff .logUp).mpr (fun ch mem => (paid ch mem).1),
     w,funded.header,rfl,funded.constraints,fun ch mem => (paid ch mem).2⟩
 
