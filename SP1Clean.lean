@@ -637,6 +637,8 @@ import SP1Clean.Proofs.Completeness.SparseRetirements
 import SP1Clean.Export.SparseMemoryBlock
 import SP1Clean.Export.SparseHostBlock
 import SP1Clean.Proofs.Completeness.SparseFixedPayloads
+import SP1Clean.Export.SparseFixedMembership
+import SP1Clean.Export.SparseFixedBlock
 import SP1Clean.Proofs.Completeness.SparseTape
 import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.Proofs.Completeness.UntouchedMemory
