@@ -1,3 +1,4 @@
+import SP1Clean.Export.InstalledMutableHintQueue
 import SP1Clean.Export.InstalledImmutableLedger
 import SP1Clean.Export.WriteObserverByteCapacity
 import SP1Clean.Export.WriteObservationReadBuild
@@ -120,6 +121,9 @@ noncomputable def ObservationInstallation {ctx : InstalledAssembly.Context} {eve
   CheckedLedger (full.interactionsWith WriteEffects.recordChannel.toRaw)
     ((WriteEffects.streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height +
       3 * WitnessGeneration.demandHeight (inputs entries).dispatches.length + WitnessGeneration.demandHeight (inputs entries).nodes.length) ∧
+  (final = HostHintQueueBoundary.initial ctx.target.host.io.hints →
+    CheckedLedger (full.interactionsWith (HostHintQueue.stateChannel (p := SP1Prime)).toRaw)
+      (mutableQueueSites (ctx := ctx) release.1 data entries)) ∧
   ∀ r : Fin 4, let ledger := full.interactionsWith (effectProtocols[r.val]'r.isLt)
     ledger.length = 2 * effectDemandHeight (entries := entries) r ∧ LogUpBalanced ledger ∧
       (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger
@@ -226,7 +230,7 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   refine ⟨installed_observer_rows w suffix reg suffixGood,banks,WriteMixedControlTables.installed_at release routed data hint _ header remaining suffix reg,
     MixedHaltPadding.receipt release.1.1.2,
     installed_control_ledgers release routed data hint _ header remaining suffix reg run.1 preset,
-    ?_,nodeLedger ▸ nodePaid,wordLedger ▸ wordPaid,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    ?_,nodeLedger ▸ nodePaid,wordLedger ▸ wordPaid,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   · intro d
     change CheckedLedger ((withPublicChecks pre).interactionsWith _) _
     rw [public_bank pre d _ (banks (.bank d none))]
@@ -256,6 +260,9 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   · change CheckedLedger ((withPublicChecks (build w suffix reg)).interactionsWith _) _
     rw [installed_metadata_ledger w suffix reg metadata _ (s.nodes data) rfl rfl rfl]
     exact ⟨md.count,md.signed,md.fits,md.matched⟩
+  · intro atEnd
+    subst final
+    exact installed_mutable_queue (ctx := ctx) release routed data hint _ header remaining suffix reg readers collected s.openFit rfl rfl
   · obtain ⟨_,_,_,hspan,hword,hrequest,hoctets⟩ := realized
     exact installed_effect_joins w suffix reg _ _ _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl hspan hword hrequest hoctets
 
