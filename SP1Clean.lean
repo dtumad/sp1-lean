@@ -129,6 +129,8 @@ import SP1Clean.Proofs.Completeness.MixedSnapshotChanges
 import SP1Clean.Proofs.Completeness.MixedTargetLedgers
 import SP1Clean.Proofs.Completeness.MixedFinalValueReceipts
 import SP1Clean.Export.FinalMemoryLedgerRegistry
+import SP1Clean.Proofs.Completeness.MixedHintMemoryMessages
+import SP1Clean.Proofs.Completeness.MixedSyscallMemoryLedger
 import SP1Clean.Proofs.Completeness.MixedMemoryHandoffLedger
 import SP1Clean.Proofs.Completeness.MixedFinalChangeLedger
 import SP1Clean.Export.SpatialFinalMemoryLedgers
