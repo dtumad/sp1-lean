@@ -145,6 +145,17 @@ import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
 import SP1Clean.Proofs.Completeness.OrdinaryMemoryTable
 import SP1Clean.Proofs.Completeness.OrdinaryPostValue
 import SP1Clean.Export.OrdinaryRowReplay
+import SP1Clean.Export.SpatialMemoryFunding
+import SP1Clean.Export.SpatialMemoryRegistry
+import SP1Clean.Export.MixedPhysicalMemoryCapacity
+import SP1Clean.Export.MixedPhysicalMemoryBoundary
+import SP1Clean.Export.MixedPhysicalMemoryBalance
+import SP1Clean.Export.MixedPhysicalMemorySides
+import SP1Clean.Export.OrdinaryMemoryBuckets
+import SP1Clean.Export.OrdinaryMemoryPostValues
+import SP1Clean.Export.OrdinaryMemoryPostClock
+import SP1Clean.Proofs.Completeness.OrdinaryPostHeaders
+import SP1Clean.Proofs.Completeness.OrdinaryPortSchedule
 import SP1Clean.Export.OrdinaryMemoryGrounding
 import SP1Clean.Export.OrdinaryMemoryTransfers
 import SP1Clean.Proofs.Completeness.MixedMemoryHandoffLedger
