@@ -518,6 +518,7 @@ import SP1Clean.Export.ShortShardChain
 import SP1Clean.Export.CheckedLedger
 import SP1Clean.Export.ImmutableQueueFunding
 import SP1Clean.Export.InstalledHintRows
+import SP1Clean.Export.MutableHintFunding
 import SP1Clean.Export.InstalledImmutableLedger
 import SP1Clean.Export.WriteAllocatedPayloads
 import SP1Clean.Export.WriteDirectBuffer
@@ -630,6 +631,7 @@ import SP1Clean.Proofs.Completeness.HintReadLedger
 import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
 import SP1Clean.Proofs.Completeness.SparseInstructionTables
 import SP1Clean.Proofs.Completeness.MutableHintQueue
+import SP1Clean.Proofs.Completeness.MutableHintTables
 import SP1Clean.Proofs.Completeness.SparseQueueInputs
 import SP1Clean.Proofs.Completeness.SparseQueueRows
 import SP1Clean.Proofs.Completeness.SparseRows
