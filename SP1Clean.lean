@@ -73,6 +73,8 @@ import SP1Clean.Export.SpatialReplayInputs
 import SP1Clean.Export.SpatialWriteTape
 import SP1Clean.Export.SpatialWriteExecution
 import SP1Clean.Export.SpatialExecutionEndpoint
+import SP1Clean.Export.SpatialEventTape
+import SP1Clean.Export.SpatialTapeStatement
 import SP1Clean.Export.SpatialExecutionFacts
 import SP1Clean.Export.SpatialResourceSoundness
 import SP1Clean.Export.SpatialPublicChecks
