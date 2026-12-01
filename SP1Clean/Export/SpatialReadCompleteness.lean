@@ -268,7 +268,7 @@ theorem compiled_witness {ctx : InstalledAssembly.Context} {events : List Execut
         LogUpBalanced (w.interactionsWith ch) := by
   let data := ProverData.empty F
   let hint := ProverHint.empty F
-  obtain ⟨mixed,route,packets,_,base,b,rows⟩ := compiled (ctx := ctx) execution preset data hint
+  obtain ⟨mixed,route,packets,_,base,b,_,rows⟩ := compiled (ctx := ctx) execution preset data hint
   have funding := rows.funding execution preset route
   exact ⟨_,funding.header,funding.constraints,funding.byteSites,funding.programSites,funding.channels⟩
 

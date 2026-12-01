@@ -50,10 +50,13 @@ theorem additionHeight_le (h : CompilerInputs ctx w) : additionHeight ctx w ≤ 
   have b := (bound _).trans h.hintHeight
   exact demandHeight_le_pow (by omega)
 
+private def suffixAtHeight (fit : additionHeight ctx w ≤ UInt64.size) : List (Table F) :=
+  [hostAdditionTable (names ctx) (sourceStamps (readWork ctx w)) (sourceStamps (hintWork ctx w)) w.data fit,
+   terminalTable (names ctx) (limits ctx) #v[activeReads (readWork ctx w),activeReads (hintWork ctx w)] (by decide) w.data]
+
 /-- Canonical arithmetic rows from the installed source inventory. -/
 def suffix (h : CompilerInputs ctx w) : List (Table F) :=
-  [hostAdditionTable (names ctx) (sourceStamps (readWork ctx w)) (sourceStamps (hintWork ctx w)) w.data ((additionHeight_le ctx w h).trans (by decide)),
-   terminalTable (names ctx) (limits ctx) #v[activeReads (readWork ctx w),activeReads (hintWork ctx w)] (by decide) w.data]
+  suffixAtHeight ctx w ((additionHeight_le ctx w h).trans (by decide))
 
 private theorem suffix_components (h : CompilerInputs ctx w) :
     (suffix ctx w h).map Table.component = CumulativeInstallation.extra (base ctx) (limits ctx) (by decide) := rfl
@@ -64,6 +67,18 @@ private def installed : EnsembleWitness (sources ctx) :=
 /-- Both shared counter tables follow the two authenticated source decorations on the actual witness. -/
 def compile (h : CompilerInputs ctx w) : EnsembleWitness (assembly ctx) :=
   (appended ctx).extend (installed ctx w) (suffix ctx w h) (suffix_components ctx w h)
+
+/-- Read both authenticated physical charge sources and build their joint addition and terminal
+tables. The check is precisely the combined table's backend height. -/
+def compile? : Option (EnsembleWitness (assembly ctx)) :=
+  if fit : additionHeight ctx w ≤ UInt64.size then
+    some ((appended ctx).extend (installed ctx w) (suffixAtHeight ctx w fit) rfl)
+  else none
+
+/-- The physical allocator returns exactly the certified two-resource witness. -/
+theorem compile?_of_inputs (h : CompilerInputs ctx w) : compile? ctx w = some (compile ctx w h) := by
+  unfold compile?
+  exact dite_eq_left ((additionHeight_le ctx w h).trans (by decide))
 
 theorem compile_header (h : CompilerInputs ctx w) : (compile ctx w h).publicInput = w.publicInput := by
   rw [compile,Ensemble.AppendedTables.extend_publicInput,installed,Ensemble.SameRows.publicInput,Ensemble.SameRows.publicInput]
@@ -121,11 +136,11 @@ private theorem compiled_ledgers (h : CompilerInputs ctx w) :
   dsimp only
   constructor
   · rw [compile,Ensemble.AppendedTables.extend_ledger,issued_ledger,(roundtrip ctx w).1,(roundtrip ctx w).2]
-    simp only [suffix,List.flatMap_cons,List.flatMap_nil,List.append_nil]
+    simp only [suffix,suffixAtHeight,List.flatMap_cons,List.flatMap_nil,List.append_nil]
     rw [quiet,List.append_nil,debit]
     rfl
   · rw [compile,Ensemble.AppendedTables.extend_ledger,state_silent,List.nil_append]
-    simp only [suffix,List.flatMap_cons,List.flatMap_nil,List.append_nil]
+    simp only [suffix,suffixAtHeight,List.flatMap_cons,List.flatMap_nil,List.append_nil]
     rw [states]
     exact congrArg (_ ++ ·) lastState
 

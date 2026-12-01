@@ -119,6 +119,15 @@ private theorem orderedInputs_eq {mixed : List MixedCompiledRow}
     orderedInputs execution preset = referenceInputs (ctx := ctx) (release execution preset) route (.empty F) (.empty F) ps :=
   Option.some.inj ((Option.some_get _).trans (computed execution preset route read))
 
+/-- The split read block reuses exactly the ordered terminals installed on the native boundaries. -/
+theorem orderedInputs_ends {mixed : List MixedCompiledRow}
+    (route : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
+    {ps : List WriteObservations.Packet}
+    (read : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some ps) :
+    (orderedInputs execution preset).ends = terminals ctx.source.sail.memorySnapshot (MixedMemoryHistory.stream ctx.image ctx.source events mixed)
+      (registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events ps).isEmpty)) (.empty F) (.empty F) :=
+  congrArg OrderedInputs.ends (orderedInputs_eq execution preset route read)
+
 private theorem registered (role : SnapshotClients.Role) (ram : Bool) :
     ((orderedInputs execution preset).clients role ram).component =
       WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram) := by

@@ -74,7 +74,7 @@ theorem compiled_witness {events : List ExecutionEvent}
   let run := execution.1.1.mono native
   let data := ProverData.empty F
   let readers := (HintQueueReaders.freshDemand run).readers
-  obtain ⟨base,old,entries,collected,room,cells⟩ := HostResources.allocation_compiled_witness ctx execution preset
+  obtain ⟨base,old,_,entries,collected,room,cells⟩ := HostResources.allocation_compiled_witness ctx execution preset
   let final := HintQueueReaders.finalCursor run
   have finish := HintQueueReaders.finalCursor_done run
   let fixed := HintOccupancy.sourceTableFor run entries data

@@ -1,3 +1,5 @@
+import SP1Clean.Export.SparseOrderedSnapshots
+import SP1Clean.Export.SparseSpatialReadBlock
 import SP1Clean.Export.SpatialCommitmentLedger
 import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.SpatialSyscallFunding
@@ -68,14 +70,15 @@ private theorem generated :
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     let keys := registerRequests (!batch.isEmpty)
     let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
-    ∃ b : Block, b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
+    let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
+    let ends := terminals ctx.source.sail.memorySnapshot stream keys data hint
+    ∃ b : Block, (splitBlock? ctx stream ends batch original data).map Subtype.val = some b ∧
+      b.Certified ctx original (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) ∧
       b.FromOpenings ctx events mixed packets data hint ∧ b.FromBuffer events packets data ∧ b.FromPackets events packets data ∧
       b.spans.length = WitnessGeneration.demandHeight packets.length ∧
       b.words.length = WitnessGeneration.demandHeight (WriteObservations.wordProbes packets) := by
-  intro run batch keys original
-  let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
+  intro run batch keys original stream ts
   let touched := QuietWordIntervals.touchedCells stream
-  let ts := terminals ctx.source.sail.memorySnapshot stream keys data hint
   let opens := QuietOpening.packetOpenings ctx.source.sail.memory touched (ts.map Terminal.key).toArray batch
   let physical := Counted.live (records original)
   obtain ⟨m,route,pkts,collect,built⟩ := WriteMixedSourceTables.split_packet_tables run data hint
@@ -83,11 +86,11 @@ private theorem generated :
   subst m
   have samePackets := Option.some.inj (collect.symm.trans collected)
   subst pkts
-  obtain ⟨requests,_,hs,ho,hq,hp,hspan,hw,checked,readback,versions,emitted,reads,headers,buffer⟩ := built
+  obtain ⟨requests,requested,hs,ho,hq,hp,hspan,hw,checked,readback,versions,emitted,reads,headers,buffer⟩ := built
   let rows := opens.map QuietOpening.PacketOpening.supply
   let opening := QuietOpening.table ctx.source.sail.memory rows data ho
   let src := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
-  obtain ⟨ids,_,fixedC,fixedG,size,balanced⟩ := QuietOpening.inputs_source_funded ctx.source.sail.memory touched
+  obtain ⟨ids,selected,fixedC,fixedG,size,balanced⟩ := QuietOpening.inputs_source_funded ctx.source.sail.memory touched
     (ts.map Terminal.key).toArray batch data ho
   let fixed := src.buildMembership (WordIntervalReads.index_bound ctx.source.sail.memory _)
     (fun i => ((ReaderCounts.counts ids)[i] : F)) data
@@ -127,7 +130,9 @@ private theorem generated :
     change (WriteBuffer.wordTable _ data hw).table.length = _
     rw [WriteBuffer.wordTable_length]
     exact congrArg ht wordCount
-  refine ⟨b,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩,
+  have scheduled : (splitBlock? ctx stream ts batch original data).map Subtype.val = some b :=
+    splitBlock?_of_route ctx stream ts batch original data requested hs ho hq hp hspan hw selected
+  refine ⟨b,scheduled,⟨rfl,rfl,checked_rows b checked ⟨fixedC,fixedG⟩,?_,?_,?_,?_,?_,?_⟩,
     ⟨ho,rfl⟩,⟨hspan,hw,rfl,rfl⟩,⟨hp,rfl⟩,spanLen,wordLen⟩
   · rw [pointLen]; exact readback
   · rw [pointLen,openingLen,probeLen,show rows.length = opens.length from List.length_map ..]; exact versions
@@ -247,6 +252,13 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
     (mixed : List MixedCompiledRow) (packets : List WriteObservations.Packet) (data : ProverData F) (hint : ProverHint F)
     (original : Source → Table F) (registered : ∀ id, (original id).component = AccessInventory.original id)
     (base : EnsembleWitness (withEventCounter ctx)) (b : Block) : Prop where
+  /-- The data-only temporal and quiet routing selects precisely the certified block. -/
+  scheduledBlock :
+    let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
+    let keys := registerRequests (!batch.isEmpty)
+    let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
+    let ends := terminals ctx.source.sail.memorySnapshot stream keys data hint
+    (splitBlock? ctx stream ends batch original data).map Subtype.val = some b
   /-- The verifier sees the canonical public input. -/
   header : base.publicInput = ctx.header
   /-- Constraints hold before cumulative read accounting. -/
@@ -341,6 +353,14 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
   /-- Cumulative funding preserves the base ledgers and their shared reservation. -/
   capacity : CumulativeByteReservation base
 
+/-- Populate the 121-table event-counted spatial ensemble from the retained sparse tape,
+using the original publisher rows exactly as they occur on its incoming ordered witness. -/
+def countedWitness? : Option (EnsembleWitness (withEventCounter ctx)) :=
+  let raw := SparseTape.observedRows execution preset
+  let batch := WriteBuffer.packetRows (p := SP1Prime) events (SparseTape.observedPackets raw.retirements)
+  countedBlock? ctx (SparseTape.orderedWitness execution preset) (raw.retirements.flatMap SparseTape.Retirement.memory)
+    (SparseTape.orderedInputs execution preset).ends batch (.empty F)
+
 /-- The release execution constructs the event-counted witness and its fully constrained
 read-budget extension at the canonical header. The physical dispatcher charges the execution's
 exact read bytes. Both resource ledgers and the packet ledgers are funded on that construction. -/
@@ -351,14 +371,16 @@ theorem compiled :
       ∃ packets, WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets ∧
         let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
         let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
-        ∃ (w : EnsembleWitness (withEventCounter ctx)) (b : Block), CompiledRows run mixed packets data hint original
+        ∃ (w : EnsembleWitness (withEventCounter ctx)) (b : Block),
+          (data = .empty F → hint = .empty F → countedWitness? (ctx := ctx) execution preset = some w) ∧
+          CompiledRows run mixed packets data hint original
           (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) w b := by
   intro run
-  obtain ⟨rows,route,packets,collect,front,_,registered,entries,emitted,_,_,_,alloc,_,_,cap,realized,plan,_,_,_,_,_,_,_,_,prepared,remaining⟩ :=
+  obtain ⟨rows,route,packets,collect,front,madeFront,registered,entries,emitted,_,_,_,alloc,paid,_,cap,realized,plan,madePlan,_,_,_,_,_,_,_,prepared,remaining⟩ :=
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
   refine ⟨rows,route,packets,collect,?_⟩
   intro keys original
-  obtain ⟨b,cert,openingOrigin,bufferOrigin,packetOrigin,spanHeight,wordHeight⟩ := generated (ctx := ctx) execution preset route collect data hint
+  obtain ⟨b,scheduled,cert,openingOrigin,bufferOrigin,packetOrigin,spanHeight,wordHeight⟩ := generated (ctx := ctx) execution preset route collect data hint
   let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
   let initial := fundedWitness (ctx := ctx) execution native route data hint packets prepared
   let ordered := OrderedGaps.withSnapshots ctx run.1 route data hint packets initial
@@ -415,7 +437,17 @@ theorem compiled :
   have declarations := (compiled_declarations (ctx := ctx) execution native route data hint packets prepared b cert).1
   have exitCode := (compiled_exit (ctx := ctx) execution preset route data hint packets prepared b.previous b.added
     cert.previous_roles cert.added_roles).1
-  refine ⟨full,b,{
+  have computed : data = .empty F → hint = .empty F → countedWitness? (ctx := ctx) execution preset = some full := by
+    rintro rfl rfl
+    have suffix := SparseTape.observedRows_suffix execution preset route collect madeFront emitted paid.toChecked.computed cap madePlan
+    have prior := SparseTape.nativeWitness_eq_funded execution preset route collect emitted suffix prepared
+    have orderedEq := SparseTape.orderedWitness_eq execution preset route collect
+    rw [prior] at orderedEq
+    obtain ⟨memory,packetsEq⟩ := SparseTape.observedRows_history execution preset route collect
+    rw [countedWitness?,memory,packetsEq,SparseTape.orderedInputs_ends execution preset route collect,orderedEq]
+    exact countedBlock?_of_split ctx ordered _ _ _ original _ actual scheduled cert.previous_roles cert.added_roles
+  refine ⟨full,b,computed,{
+    scheduledBlock := scheduled
     header := ?_
     outgoingSeal := sealCells
     allocatorOrigin := nodeCells

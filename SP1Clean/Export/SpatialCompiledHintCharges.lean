@@ -21,7 +21,7 @@ theorem compiled_hint_write_bytes {ctx : InstalledAssembly.Context} {events : Li
       hintWriteBytes ctx w = executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .writeBytes := by
   let data := ProverData.empty F
   let hint := ProverHint.empty F
-  obtain ⟨mixed,route,packets,_,base,b,rows⟩ := compiled (ctx := ctx) execution preset data hint
+  obtain ⟨mixed,route,packets,_,base,b,_,rows⟩ := compiled (ctx := ctx) execution preset data hint
   let w := accountReads base
   let typed := rows.byteReaders
   refine ⟨ByteFunding.replace ctx w typed, (ByteFunding.header ctx w typed).trans
