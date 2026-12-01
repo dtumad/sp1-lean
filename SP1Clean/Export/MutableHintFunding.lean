@@ -110,7 +110,8 @@ theorem mutableQueue_funded (readers : Readers) {entries : List Entry}
     have r := height.2.1
     have a := (height.2.2.1 false).2
     have b := (height.2.2.1 true).2
-    change _ < 2130706433
+    change _ < SP1Prime
+    unfold SP1Prime
     omega
   · intro msg
     have net := paid msg
