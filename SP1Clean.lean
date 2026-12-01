@@ -5,6 +5,9 @@ import SP1Clean.Export.BoundaryPayloadSourceRecords
 import SP1Clean.Export.BoundaryPayloadSourceCells
 import SP1Clean.Export.BoundaryPayloadHostHeaders
 import SP1Clean.Export.BoundaryPayloadMemoryReplay
+import SP1Clean.Export.BoundaryPayloadCarrier
+import SP1Clean.Export.BoundaryPayloadHintPorts
+import SP1Clean.Export.BoundaryPayloadReplaySources
 import SP1Clean.Export.BoundaryPayloadRamMeasure
 import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.BoundaryPayloadProjection
