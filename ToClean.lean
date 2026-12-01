@@ -32,6 +32,7 @@ public import ToClean.Air.StaticPayloadTable
 public import ToClean.Air.StaticMembershipTable
 public import ToClean.Air.StaticMembershipReaders
 public import ToClean.Air.StaticReadCounts
+public import ToClean.Air.ComputedReadCounts
 public import ToClean.Air.PayloadReadCounts
 public import ToClean.Circuit.WitnessCombinator
 public import Clean.Circuit.Theorems

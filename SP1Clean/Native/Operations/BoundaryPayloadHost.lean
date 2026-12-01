@@ -39,7 +39,8 @@ structure Host (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Host
 
-private def scale {F} [Mul F] (s : F) (a : fields 3 F) : fields 3 F := #v[s*a[0],s*a[1],s*a[2]]
+/-- Multiply every limb by a physical activity selector. -/
+def Host.scaleLength {F} [Mul F] (s : F) (a : fields 3 F) : fields 3 F := #v[s*a[0],s*a[1],s*a[2]]
 
 private def choose {F} [Add F] [Sub F] [Mul F] (s : F) (x y : fields 3 F) : fields 3 F :=
   #v[y[0]+s*(x[0]-y[0]), y[1]+s*(x[1]-y[1]), y[2]+s*(x[2]-y[2])]
@@ -54,11 +55,11 @@ def Host.receipt {F} [Add F] [Mul F] [One F] [OfNat F 256] (r : Host F) : Contri
 
 /-- A hint read removes its bytes and a header. A hook removes only a header. -/
 def Host.spent {F} [Add F] [Sub F] [Mul F] [Zero F] [One F] [OfNat F 8] (r : Host F) (flags : DispatchFlags F) : AddressSum.Inputs F :=
-  ⟨scale r.hint r.length,#v[8*(r.hint+(1-r.hint)*flags.hook),0,0],r.consumed⟩
+  ⟨Host.scaleLength r.hint r.length,#v[8*(r.hint+(1-r.hint)*flags.hook),0,0],r.consumed⟩
 
 /-- One exact length-bearing stream or direct-hint payload and its possible length prefix. -/
 def Host.made {F} [Add F] [Sub F] [Mul F] [Zero F] [One F] [OfNat F 8] (r : Host F) (flags : DispatchFlags F) : AddressSum.Inputs F :=
-  ⟨scale ((1-r.hint)*(flags.stdout+flags.stderr+flags.publicOutput+flags.direct)) r.length,
+  ⟨Host.scaleLength ((1-r.hint)*(flags.stdout+flags.stderr+flags.publicOutput+flags.direct)) r.length,
     #v[8*(1-r.hint)*flags.direct,0,0],r.produced⟩
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^24 < p)]
@@ -78,6 +79,19 @@ def hostMain (r : Var Host (ZMod p)) : Circuit (ZMod p) Unit := do
 
 instance hostElaborated : ElaboratedCircuit (ZMod p) Host unit hostMain := by elaborate_circuit
 
+omit [Fact (2^24 < p)] in
+/-- The raw HINT_READ header uses its two original bus clock limbs. -/
+theorem Host.header_hint (r : Host (ZMod p)) (read : r.hint = 1) :
+    r.header = ⟨1,#v[r.clock.low24,r.clock.high24,0],r.route,r.length⟩ := by
+  simp [Host.header,choose,read,circuit_norm]
+
+omit [Fact (2^24 < p)] in
+/-- The original WRITE header already uses the three-limb canonical clock. -/
+theorem Host.header_write (r : Host (ZMod p)) (write : r.hint = 0) :
+    r.header = ⟨0,r.clock.address,r.route,r.length⟩ := by
+  simp only [Host.header,choose,write,zero_mul,add_zero]
+  congr 1
+
 /-- The clock, actual byte length, and both nonwrapping signed contributions are determined locally. -/
 def Host.Valid (r : Host (ZMod p)) : Prop :=
   IsBool r.active ∧ IsBool r.hint ∧ r.clock.Bounded ∧ Address.Bounded r.length ∧
@@ -85,11 +99,11 @@ def Host.Valid (r : Host (ZMod p)) : Prop :=
 
 omit [Fact (2^24 < p)] in
 private theorem eval_spent (env : Environment (ZMod p)) (r : Var Host (ZMod p)) (g : Var DispatchFlags (ZMod p)) :
-    ProvableStruct.eval env (r.spent g) = (eval env r).spent (eval env g) := by simp only [Host.spent,scale,DispatchFlags.hook,circuit_norm]
+    ProvableStruct.eval env (r.spent g) = (eval env r).spent (eval env g) := by simp only [Host.spent,Host.scaleLength,DispatchFlags.hook,circuit_norm]
 
 omit [Fact (2^24 < p)] in
 private theorem eval_made (env : Environment (ZMod p)) (r : Var Host (ZMod p)) (g : Var DispatchFlags (ZMod p)) :
-    ProvableStruct.eval env (r.made g) = (eval env r).made (eval env g) := by simp only [Host.made,scale,circuit_norm]
+    ProvableStruct.eval env (r.made g) = (eval env r).made (eval env g) := by simp only [Host.made,Host.scaleLength,circuit_norm]
 
 omit [Fact (2^24 < p)] in
 private theorem eval_asWord (env : Environment (ZMod p)) (a : fields 3 (Expression (ZMod p))) :
@@ -100,7 +114,7 @@ def hostCircuit : GeneralFormalCircuit (ZMod p) Host unit where
   name := (headerChannel (p := p)).name
   main := hostMain
   elaborated := hostElaborated
-  computableWitnesses := by computable_witnesses [Host.spent,Host.made,Host.header,Host.receipt,scale,choose,
+  computableWitnesses := by computable_witnesses [Host.spent,Host.made,Host.header,Host.receipt,Host.scaleLength,choose,
     ClockParts.low24,ClockParts.high24,ClockParts.address,DispatchFlags.hook,Address.asWord]
   Spec r _ _ := r.Valid
   ProverAssumptions r _ _ := r.Valid

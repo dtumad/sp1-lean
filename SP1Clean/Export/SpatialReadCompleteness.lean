@@ -9,7 +9,7 @@ import SP1Clean.Export.SpatialWholeByteCapacity
 For a release execution in the installed shard preset, the witness checks every physical
 table and funds the named instruction, lookup, host, permission, read and accounting channels.
 The regenerated provider bank serves the entire Byte demand within the field characteristic.
-The remaining registered channels still require a whole-shard balance and occurrence proof.
+The physical channel inventory identifies this funded list with the entire registered ensemble.
 -/
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
