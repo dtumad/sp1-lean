@@ -24,8 +24,11 @@ def compileRow? (program : GuestProgram) (source next : ExecutionSnapshot) (fron
 
 /-- The ordered native row spine and its complete outgoing machine state and memory timestamps. -/
 structure CompiledTape where
+  /-- The ordinary and syscall table inputs in chronological order. -/
   rows : List MixedCompiledRow
+  /-- Complete sparse state after the last event. -/
   final : ExecutionSnapshot
+  /-- The latest bus timestamp for every register and RAM word. -/
   frontier : AccessFrontier
 
 /-- Compile the chronological inputs of the 25 ordinary chips and the ECALL adapter, threading the
