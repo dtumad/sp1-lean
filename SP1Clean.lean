@@ -5,9 +5,11 @@ import SP1Clean.Export.BoundaryPayloadSourceRecords
 import SP1Clean.Export.BoundaryPayloadRamMeasure
 import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.BoundaryPayloadProjection
+import SP1Clean.Export.BoundaryPayloadInternalLedgers
 import SP1Clean.Export.FixedHintAssembly
 import SP1Clean.Proofs.Completeness.HintOccupancyCounts
 import SP1Clean.Proofs.Completeness.BoundaryPayloadParts
+import SP1Clean.Proofs.Completeness.BoundaryPayloadCapacity
 import SP1Clean.Proofs.Completeness.BoundaryPayloadRetirement
 import SP1Clean.Proofs.Completeness.BoundaryPayloadMeaning
 import SP1Clean.Proofs.Completeness.HintOccupancyTables
