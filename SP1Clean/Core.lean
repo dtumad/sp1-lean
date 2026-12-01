@@ -207,6 +207,9 @@ import SP1Clean.Semantics.Execution.Execution
 import SP1Clean.Semantics.Execution.ExecutionBoot
 import SP1Clean.Semantics.Execution.ExecutionEncoding
 import SP1Clean.Semantics.Execution.ReleaseLinks
+import SP1Clean.Semantics.Execution.ArithmeticSnapshot
+import SP1Clean.Semantics.Execution.ArithmeticTape
+import SP1Clean.Semantics.Execution.RetireSnapshot
 import SP1Clean.Semantics.Execution.ExecutionMemory
 import SP1Clean.Semantics.Execution.ExecutionAccess
 import SP1Clean.Semantics.Execution.ExecutionFrame
