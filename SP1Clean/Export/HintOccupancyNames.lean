@@ -1,10 +1,10 @@
 import SP1Clean.Export.SpatialAllocationSeal
 
-/-! # Fresh names for the two installed hint-peak roles
+/-! # Fresh names for the installed peak resource checks
 
 The existing registry contains fixed physical names and verifier or budget names
 generated against the public context. The latter either keep their distinct
-preferred name or end in an underscore. Neither case can shadow the suffix roles.
+preferred name or end in an underscore. Neither case can shadow the suffix and boundary-payload roles.
 -/
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
@@ -14,12 +14,19 @@ private abbrev F := ZMod SP1Prime
 
 inductive NewName where
   | ticket | lookup | fixed | fresh
+  | payloadContribution | payloadPrefix | payloadSummary | payloadCut | payloadRam | payloadHost
 
 def NewName.text : NewName → String
   | .ticket => "sp1.native.hint_suffix_node"
   | .lookup => "sp1.native.hint_suffix_occupancy"
   | .fixed => "sp1.native.hint_suffix_occupancy.source"
   | .fresh => "sp1.native.hint_suffix_step"
+  | .payloadContribution => "sp1.native.boundary_payload_contribution"
+  | .payloadPrefix => "sp1.native.boundary_payload_prefix"
+  | .payloadSummary => "sp1.native.boundary_payload_summary"
+  | .payloadCut => "sp1.native.boundary_payload_cut"
+  | .payloadRam => "sp1.native.boundary_payload_ram"
+  | .payloadHost => "sp1.native.boundary_payload_host"
 
 private theorem ending (n : NewName) : n.text.toList.getLast? ≠ some '_' := by cases n <;> decide
 

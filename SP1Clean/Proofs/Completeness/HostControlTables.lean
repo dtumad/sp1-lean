@@ -38,14 +38,23 @@ private theorem noop_height : demandHeight (noopRows events).length ≤ 2^16 := 
   have used := cost events
   omega
 
+/-- Populate the unguarded HALT rows at their actual height. -/
+def haltTableFrom (events : List ExecutionEvent) (data : ProverData F) (fits : (haltRows events).length ≤ UInt64.size) :
+    Table F := Table.ofInputs HostCallReceivers.halt.component (haltRows events) data fits (fun _ => trivial)
+
+/-- Populate the shared no-effect handler and its physical padding. -/
+def noopTableFrom (events : List ExecutionEvent) (data : ProverData F)
+    (fits : demandHeight (noopRows events).length ≤ UInt64.size) : Table F :=
+  Table.ofInputs (HostNoopChip.component true) (guardedRows (noopRows events)) data
+    ((guardedRows_length _).trans_le fits) (fun _ => trivial)
+
 /-- The original HALT table. Its actual singleton or empty height already equals demand padding. -/
 def haltTable : Table F :=
-  Table.ofInputs HostCallReceivers.halt.component (haltRows events) data ((halt_length run).trans (by decide)) (fun _ => trivial)
+  haltTableFrom events data ((halt_length run).trans (by decide))
 
 /-- Populate the original shared no-effect slot, with inactive rows at every padding position. -/
 def noopTable : Table F :=
-  Table.ofInputs (HostNoopChip.component true) (guardedRows (noopRows events)) data
-    ((guardedRows_length _).trans_le ((noop_height run).trans (by decide))) (fun _ => trivial)
+  noopTableFrom events data ((noop_height run).trans (by decide))
 
 /-- Both generated tables meet the sound and complete component contracts at their actual demand heights. -/
 theorem tables_checked :
@@ -74,7 +83,7 @@ theorem halt_ledgers :
     let t := haltTable run data
     t.interactionsWith HostCallChip.channel.toRaw = ((haltRows events).map (·.call)).map HostCallChip.channel.pulledValue ∧
     t.interactionsWith HostExitBoundary.channel.toRaw = ((haltRows events).map (·.call.arg1)).map HostExitBoundary.channel.pushedValue := by
-  dsimp only
+  dsimp only [haltTable,haltTableFrom]
   constructor
   · rw [List.map_map, List.map_eq_flatMap]
     apply Table.ofInputs_ledger
@@ -98,7 +107,7 @@ theorem halt_ledgers :
 theorem noop_ledger :
     (noopTable run data).interactionsWith HostCallChip.channel.toRaw =
       (guardedRows (F := F) (noopRows events)).map (fun r => HostCallChip.channel.pulledIfValue r.2 r.1) := by
-  rw [List.map_eq_flatMap]
+  rw [noopTable,noopTableFrom,List.map_eq_flatMap]
   apply Table.ofInputs_ledger
   intro env
   have law := (HostCallReceivers.profileNoop (p := SP1Prime) true).interactions env
@@ -193,7 +202,7 @@ theorem host_matches :
   obtain ⟨compiled, built, sums⟩ := host_handoffs run data
   refine ⟨compiled, built, ?_⟩
   intro k
-  dsimp only
+  dsimp only [noopTable,noopTableFrom]
   let ms := compiled.filterMap (instructionMessage? k)
   let t := match k with | .halt => haltTable run data | .noop => noopTable run data
   let ledger := ms.map HostCallChip.channel.pushedValue ++ t.interactionsWith HostCallChip.channel.toRaw

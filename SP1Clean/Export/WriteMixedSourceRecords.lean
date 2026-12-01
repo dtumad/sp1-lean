@@ -49,17 +49,60 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
 
-/-- The 31 original read-back providers generated before assembling any other supervisor component. -/
-noncomputable def sourcesForKeys (requested : List ℕ) : Source → Table F
-  | .finalizer ram =>
-    let stream := MixedMemoryHistory.stream image source events rows
-    finalTable ram (terminals source.sail.memorySnapshot stream requested data hint) data
-      (terminals_fit ram _ _ _ (MixedMemoryHistory.canonical run.1 routed) data hint)
-  | .refresh => table rows _ (heights run routed) data hint .refresh (by decide)
-  | .host id => table rows _ (heights run routed) data hint (.host id) (by cases id with
+/-- The 31 original Memory publishers, assembled from typed chronological rows and the
+single ordered terminal inventory shared by both finalizers. -/
+def sourceTables (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F))
+    (fit : Heights rows words) (ends : List (Terminal F)) (data : ProverData F) (hint : ProverHint F)
+    (endFit : ∀ ram, WitnessGeneration.demandHeight (finalInputs ram 0 ends).length ≤ UInt64.size) : Source → Table F
+  | .finalizer ram => finalTable ram ends data (endFit ram)
+  | .refresh => table rows words fit data hint .refresh (by decide)
+  | .host id => table rows words fit data hint (.host id) (by cases id with
       | ecall => decide
       | word last => cases last <;> decide)
-  | .ordinary id => table rows _ (heights run routed) data hint (.ordinary id) (by change 6 ≤ 7 + _; omega)
+  | .ordinary id => table rows words fit data hint (.ordinary id) (by change 6 ≤ 7 + _; omega)
+
+/-- Compute the rounded-height predicate for the finite registry of native input families. -/
+private instance (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F)) :
+    Decidable (Heights rows words) :=
+  decidable_of_iff
+    ((∀ id ∈ InstructionChipId.all, WitnessGeneration.demandHeight (bucket rows id).length ≤ UInt64.size) ∧
+      WitnessGeneration.demandHeight (rows.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length ≤ UInt64.size ∧
+      (∀ last, WitnessGeneration.demandHeight (HintReadTransfers.selected last words).length ≤ UInt64.size) ∧
+      WitnessGeneration.demandHeight (MixedBumpInput.memoryRows (rows.map MixedCompiledRow.bumpInput)).length ≤ UInt64.size ∧
+      WitnessGeneration.demandHeight (MixedBumpInput.stateRows (rows.map MixedCompiledRow.bumpInput)).length ≤ UInt64.size)
+    ⟨fun h => ⟨fun id => h.1 id (InstructionChipId.mem_all id), h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩,
+     fun h => ⟨fun id _ => h.ordinary id,h.ecall,h.hint,h.memory,h.state⟩⟩
+
+/-- Compile every original Memory publisher from finite rows. The only checked sizes
+are the actual rounded heights used to index the emitted tables. -/
+def sourceTables? (snapshot : MemorySnapshot) (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F))
+    (stream : List MemoryHistoryAccess) (requested : List ℕ) (data : ProverData F) (hint : ProverHint F) :
+    Option (Source → Table F) :=
+  if fit : Heights rows words then
+    let ends := terminals snapshot stream requested data hint
+    if endFit : ∀ ram, WitnessGeneration.demandHeight (finalInputs ram 0 ends).length ≤ UInt64.size then
+      some (sourceTables rows words fit ends data hint endFit)
+    else none
+  else none
+
+/-- The 31 original read-back providers generated before assembling any other supervisor component. -/
+noncomputable def sourcesForKeys (requested : List ℕ) : Source → Table F :=
+  let stream := MixedMemoryHistory.stream image source events rows
+  sourceTables rows (HintReadTransfers.history image source events) (heights run routed)
+    (terminals source.sail.memorySnapshot stream requested data hint) data hint
+    (fun ram => terminals_fit ram _ _ _ (MixedMemoryHistory.canonical run.1 routed) data hint)
+
+/-- The released execution supplies every checked height. Each returned table agrees
+with the original compiler's array, including both ordered finalizers and refreshes. -/
+theorem sourceTables?_of_release (requested : List ℕ) :
+    sourceTables? source.sail.memorySnapshot rows (HintReadTransfers.history image source events)
+      (MixedMemoryHistory.stream image source events rows) requested data hint = some (sourcesForKeys run routed data hint requested) := by
+  let stream := MixedMemoryHistory.stream image source events rows
+  let ends := terminals source.sail.memorySnapshot stream requested data hint
+  have endFit : ∀ ram, WitnessGeneration.demandHeight (finalInputs ram 0 ends).length ≤ UInt64.size :=
+    fun ram => terminals_fit ram _ _ _ (MixedMemoryHistory.canonical run.1 routed) data hint
+  dsimp only [ends,stream] at endFit
+  simp only [sourceTables?, dite_eq_left (heights run routed), dite_eq_left endFit, sourcesForKeys]
 
 /-- Temporal sources of the point-per-word compiler, including all packet keys in the boundary. -/
 noncomputable def compiledSource : Source → Table F :=

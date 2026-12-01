@@ -33,7 +33,7 @@ def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
   streamCheck ctx :: StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx ::
     ExecutionBoundaryCheck.source.channel ctx :: ExecutionBoundaryCheck.sail.channel ctx ::
     ClosedBoundaryCheck.host.channel ctx :: ClosedBoundaryCheck.memory.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
-    InstructionReceipt.channel.toRaw :: SP1Clean.OrdinaryObservation.stateChannel.toRaw :: WriteEffects.positionChannel.toRaw :: WriteEffects.cursorChannel.toRaw :: WriteEffects.closeChannel.toRaw :: HostRamAccessChip.channel.toRaw :: MemoryOrder.initial.channel :: MemoryOrder.final.channel ::
+    InstructionReceipt.channel.toRaw :: SP1Clean.OrdinaryObservation.stateChannel.toRaw :: WriteEffects.positionChannel.toRaw :: WriteEffects.cursorChannel.toRaw :: WriteEffects.closeChannel.toRaw :: HostRamAccessChip.channel.toRaw :: Channels.memoryChannel.toRaw :: MemoryOrder.initial.channel :: MemoryOrder.final.channel ::
     SnapshotMembership.channel ctx false false :: SnapshotMembership.channel ctx false true ::
     SnapshotMembership.channel ctx true false :: SnapshotMembership.channel ctx true true ::
     (FinalMemoryLedgers.Kind.value false).channel :: (FinalMemoryLedgers.Kind.value true).channel :: FinalMemoryLedgers.Kind.changes.channel ::
@@ -156,6 +156,11 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   · dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
     exact ⟨rows.hostRam.fits,rows.hostRam.signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
+  · dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
+    have paid := CheckedLedger.of_size_lt rfl (rows.memory.1.trans_lt (by decide : 1_958_740_038 < SP1Prime)) rows.memory.2
+    exact transfer (eventReg (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (MemoryFunding.registered ctx)))) paid
   have ordered (k : MemoryOrder) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
       LogUpBalanced (funded.interactionsWith k.channel) := by
     dsimp only [funded]

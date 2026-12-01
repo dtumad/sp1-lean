@@ -20,12 +20,15 @@ def isWriteCall : ExecutionEvent → Bool
   | .ordinary => false
   | .syscall call => decide (call.rawCode = SyscallKind.write.code)
 
-/-- Inspect a single event. A successful non-WRITE yields an empty observation, while a
-missing required WRITE read rejects the event. -/
-def packetAt? (source : SailState) : ExecutionEvent → Option (Option Packet)
+/-- Select the WRITE observer at a tape cut. A missing required slice rejects that event. -/
+def packetWith? (observe : CoreSyscallEvent → Option Packet) : ExecutionEvent → Option (Option Packet)
   | .ordinary => some none
   | .syscall call =>
-    if call.rawCode = SyscallKind.write.code then (read? source call).map some else some none
+    if call.rawCode = SyscallKind.write.code then (observe call).map some else some none
+
+/-- The semantic WRITE observer reads x12 and every touched RAM word from the genuine Sail source. -/
+def packetAt? (source : SailState) : ExecutionEvent → Option (Option Packet) :=
+  packetWith? (read? source)
 
 /-- Collect in tape order, dropping only non-WRITE events. A missing required word rejects
 the collection, including when the missing unaligned word supplies zero payload bytes. -/
@@ -55,10 +58,10 @@ theorem packets_length {host : HostPolicy} {program : GuestProgram} {source : Ex
       simpa [List.countP_cons, isWriteCall] using tail
     | syscall call =>
       by_cases code : call.rawCode = SyscallKind.write.code
-      · simp only [packetAt?, ite_eq_left code, Option.map_eq_some_iff] at got
+      · simp only [packetAt?, packetWith?, ite_eq_left code, Option.map_eq_some_iff] at got
         obtain ⟨packet, _, rfl⟩ := got
         simp [isWriteCall, code, tail]
-      · simp only [packetAt?, ite_eq_right code, Option.some.injEq] at got
+      · simp only [packetAt?, packetWith?, ite_eq_right code, Option.some.injEq] at got
         subst here
         simpa [List.countP_cons, isWriteCall, code] using tail
 
@@ -77,7 +80,7 @@ theorem packets_at {host : HostPolicy} {program : GuestProgram} {source : Execut
     cases cut with
     | zero =>
       cases present
-      simp only [packetAt?, ite_eq_left code, Option.map_eq_some_iff] at got
+      simp only [packetAt?, packetWith?, ite_eq_left code, Option.map_eq_some_iff] at got
       obtain ⟨packet, read, rfl⟩ := got
       exact ⟨source, packet, rfl, read, rfl⟩
     | succ cut =>
@@ -89,10 +92,10 @@ theorem packets_at {host : HostPolicy} {program : GuestProgram} {source : Execut
         simpa [List.countP_cons, isWriteCall] using rank
       | syscall earlier =>
         by_cases active : earlier.rawCode = SyscallKind.write.code
-        · simp only [packetAt?, ite_eq_left active, Option.map_eq_some_iff] at got
+        · simp only [packetAt?, packetWith?, ite_eq_left active, Option.map_eq_some_iff] at got
           obtain ⟨first, _, rfl⟩ := got
           simpa [List.countP_cons, isWriteCall, active] using rank
-        · simp only [packetAt?, ite_eq_right active, Option.some.injEq] at got
+        · simp only [packetAt?, packetWith?, ite_eq_right active, Option.some.injEq] at got
           subst here
           simpa [List.countP_cons, isWriteCall, active] using rank
 
@@ -121,7 +124,7 @@ private theorem step_cost {host : HostPolicy} {program : GuestProgram} {current 
     obtain ⟨pc, run, _, _, ran, _, _, rfl⟩ := HostState.step_observations success
     by_cases kind : run.kind = .write
     · have code : (run.toEvent current.clock pc).rawCode = SyscallKind.write.code := congrArg SyscallKind.code kind
-      simp only [packetAt?, ite_eq_left code, Option.map_eq_some_iff] at collected
+      simp only [packetAt?, packetWith?, ite_eq_left code, Option.map_eq_some_iff] at collected
       obtain ⟨⟨len, buffer⟩, got, rfl⟩ := collected
       have facts := read?_eq_some_iff.mp got
       have x : (HostReadContext.ofSail current.sail).register 12 = some len := facts.2.1
@@ -138,7 +141,7 @@ private theorem step_cost {host : HostPolicy} {program : GuestProgram} {current 
           HostExecution.readByteCount, span]
       · simpa [wordProbes, requestedBytes, size] using bounds
     · have code : (run.toEvent current.clock pc).rawCode ≠ SyscallKind.write.code := fun eq => kind (SyscallKind.code_injective eq)
-      simp only [packetAt?, ite_eq_right code, Option.some.injEq] at collected
+      simp only [packetAt?, packetWith?, ite_eq_right code, Option.some.injEq] at collected
       subst packet
       have empty : run.readSpans? (HostReadContext.ofSail current.sail) = some [] := by
         cases selected : run.kind <;> simp_all [HostExecution.readSpans?]
@@ -188,7 +191,7 @@ private theorem packets_from {limits : ResourceLimits} {p : ℕ} {image : Progra
       simp only [replayEvents?_append, reached, Option.bind_some, replayEvents?, step.replay]
     obtain ⟨rest, collected⟩ := ih _ part' reached'
     cases event with
-    | ordinary => exact ⟨rest, by simp [packets?, packetAt?, step.replay, collected]⟩
+    | ordinary => exact ⟨rest, by simp [packets?, packetAt?, packetWith?, step.replay, collected]⟩
     | syscall call =>
       by_cases code : call.rawCode = SyscallKind.write.code
       · have present : events[before.length]? = some (.syscall call) := by simp [part]
@@ -198,8 +201,8 @@ private theorem packets_from {limits : ResourceLimits} {p : ℕ} {image : Progra
         obtain ⟨t, f, replay, same, _⟩ := admissibleExecution_mixedAccessPrefix execution before.length
         obtain rfl := Option.some.inj (replay.symm.trans atCut)
         obtain rfl := (Prod.mk.inj (Option.some.inj (built.symm.trans same))).1
-        exact ⟨(len, buffer) :: rest, by simp [packets?, packetAt?, code, got, step.replay, collected]⟩
-      · exact ⟨rest, by simp [packets?, packetAt?, code, step.replay, collected]⟩
+        exact ⟨(len, buffer) :: rest, by simp [packets?, packetAt?, packetWith?, code, got, step.replay, collected]⟩
+      · exact ⟨rest, by simp [packets?, packetAt?, packetWith?, code, step.replay, collected]⟩
 
 /-- Complete execution semantics supply every required WRITE packet at arbitrary resource limits. -/
 theorem admissible_packets {limits : ResourceLimits} {p : ℕ} {image : ProgramImage}

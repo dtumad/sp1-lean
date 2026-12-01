@@ -18,6 +18,7 @@ inductive RetainedProtocol where
   | hintNode | hintWord | hintTransfer | permission | hostExit
   | queueTicket | slice | hintSnapshot | record | request | octets
   | block | allocationCursor | contents | wordCursor
+  | hintState
   | commit (deferred : Bool)
   deriving DecidableEq
 
@@ -25,6 +26,7 @@ inductive RetainedProtocol where
 def RetainedProtocol.channel : RetainedProtocol → RawChannel F
   | .hintNode => HostHintQueue.nodeChannel.toRaw
   | .hintWord => HostHintQueue.wordChannel.toRaw
+  | .hintState => HostHintQueue.stateChannel.toRaw
   | .hintTransfer => HintReadWordChip.stateChannel.toRaw
   | .permission => WritePermissionProvider.channel.toRaw
   | .hostExit => HostExitBoundary.channel.toRaw
@@ -43,7 +45,7 @@ def RetainedProtocol.channel : RetainedProtocol → RawChannel F
 /-- All transferred protocols in the order used by the release compiler. -/
 def RetainedProtocol.all : List RetainedProtocol :=
   [.hintNode,.hintWord,.hintTransfer,.permission,.hostExit,.queueTicket,.slice,.hintSnapshot,.record,.request,.octets,
-   .block,.allocationCursor,.contents,.wordCursor,.commit false,.commit true]
+   .block,.allocationCursor,.contents,.wordCursor,.commit false,.commit true,.hintState]
 
 /-- Zero-based channel position in the original public observer. -/
 def RetainedProtocol.observerIndex : RetainedProtocol → Nat
@@ -51,6 +53,7 @@ def RetainedProtocol.observerIndex : RetainedProtocol → Nat
   | .queueTicket => 12 | .slice => 13 | .hintSnapshot => 10 | .record => 8 | .request => 6 | .octets => 7
   | .block => 14 | .allocationCursor => 16 | .contents => 17 | .wordCursor => 18
   | .commit false => 39 | .commit true => 40
+  | .hintState => 37
 
 /-- Every retained handoff occupies its indicated physical registry position. -/
 theorem RetainedProtocol.observer_slot (ctx : InstalledAssembly.Context) (k : RetainedProtocol) :

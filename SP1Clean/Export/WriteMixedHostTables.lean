@@ -64,12 +64,15 @@ private theorem ordinaryFits :
   obtain rfl := Option.some.inj ((ordinaryRows_eq run).symm.trans emitted)
   exact fit
 
+/-- The chronological ordinary consumer and its three endpoint selectors at the exact padded height. -/
+def observationTables (source target : SailSnapshot) (rows : List RoutedEvent) (data : ProverData F)
+    (fit : rows.length + demandPadding rows.length ≤ UInt64.size) : List (Table F) :=
+  let input := terminalInput (history (startFor (p := SP1Prime) source) rows).2
+  paddedTable source rows (demandPadding rows.length) data fit ::
+    observationTerminalTables (Mode.of source target) input data
+
 private noncomputable def ordinaryTables (data : ProverData F) : List (Table F) :=
-  let rows := ordinaryRows run
-  let start := startFor (p := SP1Prime) source.sail
-  let input := terminalInput (history start rows).2
-  paddedTable source.sail rows (demandPadding rows.length) data (ordinaryFits run) ::
-    observationTerminalTables (Mode.of source.sail target.sail) input data
+  observationTables source.sail target.sail (ordinaryRows run) data (ordinaryFits run)
 
 private theorem ordinary_valid (data : ProverData F) :
     ∀ t ∈ ordinaryTables run data, t.Constraints ∧ t.Guarantees := by
@@ -86,6 +89,43 @@ variable (data : ProverData F)
 noncomputable def table : Index → Table F
   | .bank d i => builtBank run d data i
   | .observation i => (ordinaryTables run data)[i.val]'i.isLt
+
+/-- Compile a commitment bank and its terminal from its recorded calls. -/
+private def bank? (d : Bool) (source target : ExecutionSnapshot) (events : List ExecutionEvent) (data : ProverData F) :
+    Option (HostCommitBank.Index → Table F) :=
+  match CommitBanks.rows? d 0 (source.host.bank d) (CommitBanks.calls d events) with
+  | none => none
+  | some rs => if fits : ∀ slot : Fin 8, demandHeight (CommitBanks.lane slot rs).length ≤ UInt64.size then
+      some (CommitBanks.bankTable d rs (lastState d events target) data fits)
+    else none
+
+/-- Compile all 22 commitment and ordinary-observation slots from native finite inputs. -/
+def tables? (source target : ExecutionSnapshot) (events : List ExecutionEvent) (ordinary : List RoutedEvent)
+    (data : ProverData F) : Option (Index → Table F) := do
+  let publicBank ← bank? false source target events data
+  let deferredBank ← bank? true source target events data
+  if fits : ordinary.length + demandPadding ordinary.length ≤ UInt64.size then
+    let obs := observationTables source.sail target.sail ordinary data fits
+    return fun k => match k with
+      | .bank false i => publicBank i
+      | .bank true i => deferredBank i
+      | .observation i => obs[i.val]'i.isLt
+  else none
+
+/-- The finite instruction inputs and call tape produce exactly the 22 tables held
+by the installed mixed witness. -/
+theorem tables?_of_execution {ordinary : List RoutedEvent}
+    (routed : routeObservations? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some ordinary) :
+    tables? source target events ordinary data = some (table run data) := by
+  cases Option.some.inj ((ordinaryRows_eq run).symm.trans routed)
+  have banks (d : Bool) : bank? d source target events data = some (builtBank run d data) := by
+    simp only [bank?,bankRows_eq run d,dite_eq_left (bankLaneFits run d),builtBank]
+  simp only [tables?,banks,Bind.bind,Option.bind_some,dite_eq_left (ordinaryFits run),Option.pure_def,
+    Option.some.injEq]
+  funext k
+  cases k with
+  | bank d i => cases d <;> rfl
+  | observation i => rfl
 
 /-- The ordinary-observation consumer pads the actual ordinary subsequence at its own demand height. -/
 theorem observation_height : (table run data (.observation 0)).length = demandHeight (events.countP ExecutionEvent.isOrdinary) := by

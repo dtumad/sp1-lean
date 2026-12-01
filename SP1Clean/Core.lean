@@ -84,6 +84,13 @@ import SP1Clean.Native.Operations.CumulativeBudget
 import SP1Clean.Native.Operations.HintNodeOccupancy
 import SP1Clean.Native.Operations.HintOccupancySource
 import SP1Clean.Proofs.Operations.HintOccupancyPublication
+import SP1Clean.Native.Operations.BoundaryPayloadStep
+import SP1Clean.Native.Operations.BoundaryPayloadWord
+import SP1Clean.Native.Operations.BoundaryPayloadParts
+import SP1Clean.Native.Operations.BoundaryPayloadClock
+import SP1Clean.Native.Operations.BoundaryPayloadEndpoints
+import SP1Clean.Native.Operations.BoundaryPayloadRam
+import SP1Clean.Native.Operations.BoundaryPayloadHost
 import SP1Clean.Native.Operations.HintOccupancyStep
 import SP1Clean.Proofs.Operations.HintOccupancyRows
 import SP1Clean.Proofs.Operations.HintOccupancyInduction
@@ -339,6 +346,7 @@ import SP1Clean.Semantics.Transition.EventTime
 import SP1Clean.Semantics.Transition.GenericTruth
 import SP1Clean.Semantics.Sail.GuestProgram
 import SP1Clean.Semantics.Transition.InstructionPlan
+import SP1Clean.Semantics.Transition.OrdinaryAccessValues
 import SP1Clean.Semantics.Transition.MicroTime
 import SP1Clean.Semantics.Execution.ProgramCommitment
 import SP1Clean.Semantics.Sail.SailArithmeticExecute

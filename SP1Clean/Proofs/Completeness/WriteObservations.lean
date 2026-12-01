@@ -159,16 +159,20 @@ theorem frontier_frame {call : CoreSyscallEvent} (code : call.rawCode = SyscallK
   · intro address
     simp [syscallFrontier, code, show SyscallKind.write.code ≠ SyscallKind.hintRead.code by decide]
 
-/-- Recover x12 and the untraced word slice from a genuine replay state. This procedure
-fails if any observed word is missing, including an unselected part of a boundary word. -/
-def read? (source : SailState) (call : CoreSyscallEvent) : Option (BitVec 64 × List (BitVec 64)) := do
+/-- Read x12 and the complete aligned slice using the canonical register/RAM location reader. -/
+def readFrom? (source : LocationValues) (call : CoreSyscallEvent) : Option (BitVec 64 × List (BitVec 64)) := do
   if call.rawCode ≠ SyscallKind.write.code then none else
-  let length ← source.get_reg? 12
+  let length ← source (.reg 12)
   if 2 ^ 16 ≤ call.arg2.toNat ∧ call.arg2.toNat + length.toNat ≤ 2 ^ 48 then
     let buffer ← (List.range (wordCount call.arg2.toNat length.toNat)).mapM fun i =>
-      ramWord64? source (cell call.arg2.toNat i).baseAddr
+      source (.ram (cell call.arg2.toNat i))
     return (length, buffer)
   else none
+
+/-- Recover x12 and the untraced word slice from a genuine replay state. This procedure
+fails if any observed word is missing, including an unselected part of a boundary word. -/
+def read? (source : SailState) (call : CoreSyscallEvent) : Option (BitVec 64 × List (BitVec 64)) :=
+  readFrom? (locContent source) call
 
 private theorem map_words_iff {source : SailState} {address length : ℕ} {buffer : List (BitVec 64)} :
     (List.range (wordCount address length)).mapM (fun i => ramWord64? source (cell address i).baseAddr) = some buffer ↔
@@ -197,7 +201,7 @@ theorem read?_eq_some_iff {source : SailState} {call : CoreSyscallEvent} {length
         ∀ i, i < buffer.length → ramWord64? source (cell call.arg2.toNat i).baseAddr = buffer[i]? := by
   constructor
   · intro ran
-    unfold read? at ran
+    unfold read? readFrom? at ran
     split at ran
     · contradiction
     rename_i sameCode
@@ -211,7 +215,7 @@ theorem read?_eq_some_iff {source : SailState} {call : CoreSyscallEvent} {length
     · contradiction
   · rintro ⟨code, x12, lower, upper, words⟩
     have full := map_words_iff.mpr words
-    simp only [read?, code, ne_eq, not_true_eq_false, ↓reduceIte, x12, bind, Option.bind_some,
+    simp only [read?, readFrom?, locContent, code, ne_eq, not_true_eq_false, ↓reduceIte, x12, bind, Option.bind_some,
       lower, upper, and_self, full, pure]
 
 /-- Consequences of direct hint and hook dispatch. The hook clause consumes precisely one

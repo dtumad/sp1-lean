@@ -55,7 +55,7 @@ theorem heights {image : ProgramImage} {source target : ExecutionSnapshot} {even
 
 /-- Construct an original Memory source whose physical index lies after the six boundary
 components. The two finalizers belong to the generated boundary prefix. -/
-noncomputable def table (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F))
+def table (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F))
     (fit : Heights rows words) (data : ProverData F) (hint : ProverHint F) :
     (id : Source) → 6 ≤ position id → Table F
   | .ordinary id, _ => InstalledInstructionTables.table id (bucket rows id) data hint (fit.ordinary id)

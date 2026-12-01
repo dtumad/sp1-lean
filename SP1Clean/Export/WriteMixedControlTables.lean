@@ -89,6 +89,49 @@ noncomputable def table : Index → Table F
   | .hintRead => HintHandlers.readTable run.1 data
   | .hintLength empty => HintHandlers.lengthTable run.1 empty data
 
+/-- Exact physical row-index bounds of the seven control tables. HINT_LEN uses two
+separately padded tables and HALT has its original unguarded height. -/
+private def Fits (events : List ExecutionEvent) (rs : List MixedCompiledRow) (hs : List HintHandlers.Row) : Prop :=
+  WitnessGeneration.demandHeight (MixedBumpInput.memoryRows (rs.map MixedCompiledRow.bumpInput)).length ≤ UInt64.size ∧
+  WitnessGeneration.demandHeight (MixedBumpInput.stateRows (rs.map MixedCompiledRow.bumpInput)).length ≤ UInt64.size ∧
+  (ControlHandlers.haltRows events).length ≤ UInt64.size ∧
+  WitnessGeneration.demandHeight (ControlHandlers.noopRows events).length ≤ UInt64.size ∧
+  WitnessGeneration.demandHeight (HintHandlers.readRows hs).length ≤ UInt64.size ∧
+  ∀ empty, WitnessGeneration.demandHeight (HintHandlers.lengthRows empty hs).length ≤ UInt64.size
+
+private instance (events : List ExecutionEvent) (rs : List MixedCompiledRow) (hs : List HintHandlers.Row) :
+    Decidable (Fits events rs hs) := by unfold Fits; infer_instance
+
+/-- Generate all seven control roles from the chronological instruction and HINT handler inputs. -/
+def tables? (source target : ExecutionSnapshot) (events : List ExecutionEvent) (rs : List MixedCompiledRow)
+    (hs : List HintHandlers.Row) (data : ProverData F) : Option (Index → Table F) :=
+  if fits : Fits events rs hs then
+    some fun
+      | .stateBump => (InstalledAssembly.bumpTables (MixedBumpInput.memoryRows (rs.map MixedCompiledRow.bumpInput))
+          (MixedBumpInput.stateRows (rs.map MixedCompiledRow.bumpInput)) data fits.1 fits.2.1).2
+      | .haltPadding => MixedHaltPadding.table source target data
+      | .halt => ControlHandlers.haltTableFrom events data fits.2.2.1
+      | .noop => ControlHandlers.noopTableFrom events data fits.2.2.2.1
+      | .hintRead => HostHintReadChip.tableFor (HintHandlers.readRows hs) data fits.2.2.2.2.1
+      | .hintLength empty => HostHintLengthChip.tableFor empty (HintHandlers.lengthRows empty hs) data (fits.2.2.2.2.2 empty)
+  else none
+
+/-- Every checked control height follows from the execution and every returned role has
+the same original cells and padding as the semantic compiler. -/
+theorem tables?_of_execution :
+    tables? source target events rows (HintHandlers.history image source events) data = some (table run routed data) := by
+  have sizes := WriteMixedSourceTables.heights run routed
+  obtain ⟨_,_,_,_,_,hh,ne,ns⟩ := ControlHandlers.tables_checked run.1 data
+  obtain ⟨rh,rb,ls,_⟩ := HintHandlers.tables_heights run.1 data
+  have fit : Fits events rows (HintHandlers.history image source events) :=
+    ⟨sizes.memory,sizes.state,(ControlHandlers.halt_length run.1).trans (by decide),
+      ne.symm.le.trans (ns.trans (by decide)),rh.symm.le.trans (rb.trans (by decide)),
+      fun empty => (ls empty).1.symm.le.trans ((ls empty).2.trans (by decide))⟩
+  rw [tables?,dite_eq_left fit]
+  apply congrArg some
+  funext k
+  cases k <;> rfl
+
 /-- The generated arrays have exactly their registered components. -/
 theorem table_component (k : Index) : (table run routed data k).component = component k := by cases k <;> rfl
 

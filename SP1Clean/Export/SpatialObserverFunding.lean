@@ -21,6 +21,7 @@ noncomputable def RetainedProtocol.sites (run : AdmissibleExecution (.native SP1
     (rows : List MixedCompiledRow) (data : ProverData F) (entries : List Entry) : RetainedProtocol → Option Nat
   | .hintNode => some (InstalledAssembly.immutableNodeSites run data entries)
   | .hintWord => some (InstalledAssembly.immutableWordSites run data entries)
+  | .hintState => some (mutableQueueSites (ctx := ctx) run data entries)
   | .hintTransfer => some (2 * ((HintHandlers.readTable run data).length + (HintHandlers.transferTable run false data).length +
       (HintHandlers.transferTable run true data).length))
   | .permission => some (WriteMixedPermissionLedger.occurrences events rows)
@@ -65,7 +66,7 @@ private theorem original_receipts (registered : suffix.map Table.component = tab
     let old := withPublicChecks (build w suffix registered)
     ∀ k : RetainedProtocol, k.Funded (ctx := ctx) run.1 rows data entries (old.interactionsWith k.channel) := by
   intro w old k
-  obtain ⟨_,_,_,_,controls,banks,nodes,words,transfer,permission,_,allocation,tickets,slice,snapshot,record,effects⟩ := checked
+  obtain ⟨_,_,_,_,controls,banks,nodes,words,transfer,permission,_,allocation,tickets,slice,snapshot,record,queue,effects⟩ := checked
   have counted (p : RetainedProtocol) {n : Nat} (scheduled : p.sites (ctx := ctx) run.1 rows data entries = some n)
       (paid : CheckedLedger (old.interactionsWith p.channel) n) :
       p.Funded (ctx := ctx) run.1 rows data entries (old.interactionsWith p.channel) :=
@@ -78,6 +79,7 @@ private theorem original_receipts (registered : suffix.map Table.component = tab
   | commit d => exact counted (.commit d) rfl (banks d)
   | hintNode => exact counted .hintNode rfl nodes
   | hintWord => exact counted .hintWord rfl words
+  | hintState => exact counted .hintState rfl (queue rfl)
   | hintTransfer => exact counted .hintTransfer rfl transfer
   | permission => exact counted .permission rfl permission
   | hostExit => exact counted .hostExit rfl controls.terminal

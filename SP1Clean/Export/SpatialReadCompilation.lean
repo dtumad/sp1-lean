@@ -9,6 +9,7 @@ import SP1Clean.Export.SpatialWriteCursorFunding
 import SP1Clean.Export.SpatialWritePositionFunding
 import SP1Clean.Export.SpatialFinalMemoryLedgers
 import SP1Clean.Export.SpatialSnapshotMembership
+import SP1Clean.Export.SpatialMemoryFunding
 import SP1Clean.Export.SpatialMemoryOrder
 import SP1Clean.Export.SpatialHostRamFunding
 import SP1Clean.Export.SpatialHostCallFunding
@@ -294,6 +295,9 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
   /-- Register and RAM readers meet their counted physical bank at both complete endpoints. -/
   membership : ∀ closing ram, CheckedLedger (base.interactionsWith (SnapshotMembership.channel ctx closing ram))
     (SnapshotMembership.sites ctx closing ram events mixed packets data hint)
+  /-- Every physical transfer, both boundaries and checkpoint padding on the common Memory bus. -/
+  memory : let ledger := base.interactionsWith Channels.memoryChannel.toRaw
+    ledger.length ≤ 1_958_740_038 ∧ LogUpBalanced ledger
   /-- Both complete ordered Memory walks use these exact padded register and RAM heights. -/
   memoryOrder : ∀ k : MemoryOrder, CheckedLedger (base.interactionsWith k.channel) (MemoryOrder.sites ctx events mixed packets data hint)
   /-- All spatial CPU State edges pay the verifier's two public endpoints. -/
@@ -453,6 +457,10 @@ theorem compiled :
     finalMemory := FinalMemoryLedgers.compiled ctx run.1 route data hint packets initial b.previous b.added cert.previous_roles cert.added_roles
     membership := SnapshotMembership.compiled execution.1.1 preset route data hint packets initial b.previous b.added
       cert.previous_roles cert.added_roles
+    memory := by
+      have paid := MemoryFunding.compiled (ctx := ctx) execution native route data hint packets prepared
+        b.previous b.added cert.previous_roles cert.added_roles
+      exact ⟨paid.size.le.trans (MixedPhysicalMemory.capacity run route _ data hint),paid.signed⟩
     memoryOrder := MemoryOrder.compiled ctx run.1 route data hint packets initial b.previous b.added cert.previous_roles cert.added_roles
     cpuState := by
       have paid := (compiled_cpu_state (ctx := ctx) execution native route data hint packets prepared preset

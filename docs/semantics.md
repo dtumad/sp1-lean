@@ -207,9 +207,12 @@ one request per physical permission guard row. Their combined padded count is at
 register or RAM row. The four fixed snapshot banks serve one request per register row
 and eight per RAM row at both endpoints. The host RAM channel pairs both occurrences of
 each padded HINT_READ transfer. The public WRITE terminal and its fixed row contribute
-one occurrence each, including on an empty shard. All 53 named channels
-balance and fit the field on the same witness. The full assembly registers 62
-distinct channels, leaving nine outside the compiler's joint funding theorem.
+one occurrence each, including on an empty shard. The ordinary receipt and observation
+state, the WRITE cursor and byte positions, the final register and RAM values, and
+the final-change check balance on the same witness. Each grouped guest-word slice
+pays its own dispatch interval. The registry theorem counts the distinct paid
+channels and the remaining complement within the 62-channel assembly.
+[Registered channels](../SP1Clean/Export/SpatialChannelCount.lean) · [WRITE byte positions](../SP1Clean/Export/SpatialWritePositionFunding.lean)
 [HostCall ledger](../SP1Clean/Export/SpatialHostCallFunding.lean) · [Syscall routing](../SP1Clean/Export/SpatialSyscallFunding.lean) · [PublicValues ledger](../SP1Clean/Export/SpatialPublicValuesFunding.lean) · [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
 
 Every active quiet opening on an accepting spatial witness agrees with the verifier-fixed
@@ -240,7 +243,7 @@ execution satisfying all three public bounds for events, reads and writes.
 Conversely, a release execution in the fixed-provider preset constructs a witness on
 this same verifier. Its 121 event-counted tables retain the funded Byte providers.
 One addition table serves both charge types, and one terminal table checks both limits.
-All 123 tables satisfy their constraints and the same 53 registered channels balance
+All 123 tables satisfy their constraints and the compiler’s registered channels balance
 and fit, including the complete charge and running-total ledgers.
 [Two-resource soundness](../SP1Clean/Export/SpatialHostResourceSoundness.lean) · [Two-resource construction](../SP1Clean/Export/SpatialHostResourceCompleteness.lean) · [Padded write cutoffs](../SP1CleanTest/Alignment/Core/HintWriteBudget.lean)
 
@@ -249,22 +252,30 @@ against the incoming hint count plus the public allowance. Hint reads can pop a 
 while its allocation still counts. The compiler satisfies this comparator on the same
 funded witness. Both directions use the original seal at slot 109 and all 123 physical roles.
 The read-budget, joint read/write-budget and allocation-bound verifiers each fund the
-same 53 registered channels on their own constructed witness.
+same registered channels on their own constructed witness.
 [Allocation soundness](../SP1Clean/Export/SpatialAllocationSoundness.lean) · [Allocation witness](../SP1Clean/Export/SpatialAllocationCompleteness.lean)
 
-On that verifier the remaining semantic inequalities concern peak live hint count, peak
-live hint bytes and peak complete-boundary payload. Lean proves that one forward pass
-over the replay's final immutable hint store checks the first two exactly. Each new
-node extends the count and byte sum at its tail. Every allocated node in a multi-hint
-hook reply represents a suffix of the real queue produced by that call. Enforcing
-these peak checks in the verifier and funding the remaining nine channels are open.
-[Queue occupancy](../SP1Clean/Semantics/Resources/HintQueueOccupancy.lean) · [Remaining peaks](../SP1Clean/Export/SpatialAllocationPeaks.lean)
+The hint-occupancy verifier has 125 tables. Its two additional channels authenticate
+the live-node count and total hint bytes of every reachable queue head. Each freshly
+allocated node extends its parent's counts. The recovered CPU and host path satisfies
+both ceilings at every semantic cut, including calls that return multiple buffers.
+For that same path, the full release contract reduces to its peak complete-boundary
+byte bound. [Raw-verifier theorem](../SP1Clean/Export/HintOccupancyCapstone.lean) · [Constructed witness](../SP1Clean/Export/HintOccupancyCompilation.lean)
 
-For the complete-boundary peak, each ordinary or host retirement preserves RAM
-outside its write span. Its exact payload change is determined by the old and new
-nonzero-byte counts inside that span and the old and new host payloads. The identity
-also covers clears, overwrites and retirements that write no bytes.
-[Boundary payload accounting](../SP1Clean/Semantics/Resources/BoundaryGrowth.lean)
+The complete boundary counts live RAM bytes, variable host data and Sail output.
+Each retirement has an exact change computed from its original pulled and posted
+RAM words and the successful host operation. HINT_READ charges all padded RAM words
+together at the call boundary. A hook moves its request and returned buffers and
+consumes one eight-byte list prefix. Physical enforcement of the resulting peak
+remains open. [Retirement accounting](../SP1Clean/Proofs/Completeness/BatchBoundaryPayload.lean) · [Host payload](../SP1Clean/Semantics/Resources/HostPayloadChange.lean)
+
+The executable sparse traversal retains the whole guest and host state, queue store
+and access frontier. It constructs all 31 original Memory publishers, including
+the 25 ordinary instruction tables, ECALL, the two HINT_READ word roles, register
+refresh and the ordered register and RAM finalizers. Lean identifies the emitted
+arrays with the semantic compiler. A mixed regression decodes the padded write
+and the final values of a touched and an untouched word.
+[Finite compiler](../SP1Clean/Export/SparseMemoryBlock.lean) · [Regression](../SP1CleanTest/Alignment/Core/SparseMemoryBlock.lean)
 
 [Read-budget regression](../SP1CleanTest/Alignment/Core/ReadBudget.lean) · [Physical width](../SP1Clean/Export/NativeReadCapacity.lean) · [Shared accounting](../SP1Clean/Proofs/Operations/CumulativeLedgers.lean) · [Event and read soundness](../SP1Clean/Export/NativeCumulativeSoundness.lean) · [Read-counter construction](../SP1Clean/Export/NativeCumulativeCompilation.lean) · [Common spatial verifier](../SP1Clean/Export/SpatialCumulativeResources.lean) · [Spatial witness construction](../SP1Clean/Export/SpatialReadCompleteness.lean) · [Projection to the original endpoint](../SP1Clean/Export/SpatialReadProjection.lean)
 
