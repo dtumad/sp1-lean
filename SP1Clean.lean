@@ -17,6 +17,8 @@ import SP1Clean.Export.BoundaryPayloadRamSoundness
 import SP1Clean.Export.BoundaryPayloadRamOrigins
 import SP1Clean.Export.BoundaryPayloadCompiledCells
 import SP1Clean.Export.BoundaryPayloadRamCapacity
+import SP1Clean.Export.BoundaryPayloadHostCapacity
+import SP1Clean.Export.BoundaryPayloadReceiverCapacity
 import SP1Clean.Export.BoundaryPayloadHostPorts
 import SP1Clean.Export.NativeHintPayloadCuts
 import SP1Clean.Export.BoundaryPayloadHostOrigins
