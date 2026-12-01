@@ -88,6 +88,30 @@ private theorem event_live (source : ExecutionState) (policy : HostPolicy) (even
     dsimp only [ExecutionState.eventResources,HostState.eventResources]
     split <;> exact ⟨rfl,rfl⟩
 
+/-- Bounds on the paired host queue at every reached cut give the exact two live resource
+bounds of the execution tape. This also covers an empty local segment. -/
+theorem execution_le_of_cuts {limits : ResourceLimits} {policy : HostPolicy} {program : GuestProgram}
+    {source target : ExecutionState} {events : List ExecutionEvent} (path : ExecutionPath policy program source events target)
+    (atCut : ∀ i ≤ events.length, ∀ current, executionTrajectory policy program source events i = some current →
+      QueueFits limits current.host.io.hints) :
+    executionResources policy program source events .liveHints ≤ limits.liveHints ∧
+      executionResources policy program source events .liveHintBytes ≤ limits.liveHintBytes := by
+  induction path with
+  | nil => exact ⟨Nat.zero_le _,Nat.zero_le _⟩
+  | @cons source middle target event rest step _ ih =>
+    have tail (i) (within : i ≤ rest.length) (current : ExecutionState)
+        (here : executionTrajectory policy program middle rest i = some current) : QueueFits limits current.host.io.hints := by
+      apply atCut (i+1) (Nat.succ_le_succ within) current
+      simpa only [executionTrajectory,List.take_succ_cons,replayEvents?,step.replay,Option.bind_some] using here
+    have before := atCut 0 (Nat.zero_le _) source rfl
+    have after := tail 0 (Nat.zero_le _) middle rfl
+    obtain ⟨count,bytes⟩ := event_live source policy event
+    obtain ⟨tailCount,tailBytes⟩ := ih tail
+    rw [executionResources_cons step]
+    simp only [ResourceUsage.combine,ResourceKind.cumulative,Bool.false_eq_true,↓reduceIte,count,bytes,Nat.max_zero,max_le_iff,
+      ExecutionState.resources]
+    exact ⟨⟨before.1,after.1,tailCount⟩,before.2,after.2,tailBytes⟩
+
 /-- Checking all roots in the final store accounts for exactly the incoming inventory
 and both live peaks of the complete mixed execution, including across pops. -/
 theorem storeAfter_fits_iff {limits : ResourceLimits} {policy : HostPolicy} {program : GuestProgram}

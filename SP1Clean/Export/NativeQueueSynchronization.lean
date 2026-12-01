@@ -20,7 +20,8 @@ theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cp
     (limit : ℕ) (within : limit ≤ c.ordered.length) (previous : PrefixSteps c valid limit) :
     (∀ (i : Fin c.ordered.length), i.val ≤ limit → ∀ (row : SyscallInstrsChip.Inputs F), c.ordered[i.val] = .syscall row →
       ∀ q, QueueMatches w row q → QueueStateAt store c valid i.val (HostQueueOrder.edge q).1) ∧
-      (limit = c.ordered.length → QueueStateAt store c valid limit (finalQueue (observed w))) := by
+      (limit = c.ordered.length → QueueStateAt store c valid limit (finalQueue (observed w))) ∧
+      ∀ cut ≤ limit, ∃ state, QueueStateAt store c valid cut state := by
   obtain ⟨ops,pos,allOps,walk,inc,placed⟩ := tape.queue_positions c checked fit raw
   let stamp := fun op : QueueOperation => c.timeline.stepOf (HostQueueOrder.time (queueEdge op).2)
   have atStart (n : Nat) : c.timeline.stepOf (c.timeline.start n) = n :=
@@ -65,7 +66,7 @@ theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cp
       change c.timeline.stepOf _ = _
       rw [same,atStart])
   have result := Walk.synchronize queueEdge stamp ops walk chronological limit (QueueStateAt store c valid) start step stay
-  constructor
+  refine ⟨?_,?_,result.2.2⟩
   · intro i before row atRow q matched
     have m : Sum.inl q ∈ ops := allOps.mem_iff.mpr (List.mem_append_left _ (List.mem_map_of_mem (f := Sum.inl) matched.1))
     have eq : stamp (.inl q) = i.val := by
@@ -73,7 +74,7 @@ theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cp
       rw [← matched.time atRow,atStart]
     exact eq ▸ result.1 _ m (eq ▸ before)
   · intro endAt
-    apply result.2
+    apply result.2.1
     intro op m
     obtain ⟨n,hn,eq⟩ := List.mem_iff_getElem.mp m
     have k := rank ⟨n,hn⟩
@@ -99,7 +100,7 @@ theorem SailWrites.grounded {valid : image.Valid} {c : GroundingCarrier (cpuBoun
     exact (writes.queue_at_cuts checked fit raw stored tape readInputs i.val i.isLt.le earlier).1 i le_rfl row atRow q matched)
   refine ⟨allDone,state,frontier,?_⟩
   intro last reached
-  have atEnd := (writes.queue_at_cuts checked fit raw stored tape readInputs _ le_rfl allDone).2 rfl last reached
+  have atEnd := (writes.queue_at_cuts checked fit raw stored tape readInputs _ le_rfl allDone).2.1 rfl last reached
   exact atEnd.unique stored.outgoing
 
 end SP1Clean.Export.WriteObservationAssembly

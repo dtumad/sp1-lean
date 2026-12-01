@@ -1,5 +1,5 @@
 import SP1Clean.Export.WriteReturnedBuffers
-import SP1Clean.Proofs.Operations.HintOccupancyInduction
+import SP1Clean.Proofs.Operations.HintOccupancySoundness
 
 /-! # Live hint bounds on the native observer's exact persistent store
 
@@ -31,15 +31,16 @@ ceilings for the full persistent store of an accepting native witness. -/
 theorem physical_store_peaks (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
     (limits : ResourceLimits) (input : QueueFits limits source.host.io.hints) (rows : List (HintNodeOccupancy.Step F))
-    (valid : ∀ r ∈ rows, r.Valid limits)
+    (localCheck : ∀ r ∈ rows, r.parent.Bounded → r.Valid limits)
     (tickets : ((allocationInputs (observed w)).2.map (·.node.node)).Perm (rows.map (·.node)))
     (parents : ∀ r ∈ rows,(sourceTable source.host.io.hints).Spec r.parent ∨ ∃ q ∈ rows,q.child = r.parent) :
     checkOccupancies limits store = true := by
-  have localRows (r) (mem : r ∈ rows) : r.Valid limits ∧ r.Stored store := by
+  have actual (r) (mem : r ∈ rows) : r.Stored store := by
     have node := tickets.mem_iff.mpr (List.mem_map_of_mem (f := HintNodeOccupancy.Step.node) mem)
     obtain ⟨original,used,same⟩ := List.mem_map.mp node
-    exact ⟨valid _ mem,occupancy_stored w ok fit raw stored r original used same⟩
-  have fresh := authenticated_fresh stored.wellFormed stored.extension localRows parents
+    exact occupancy_stored w ok fit raw stored r original used same
+  have valid := valid_via_parents stored.wellFormed actual localCheck parents
+  have fresh := authenticated_fresh stored.wellFormed stored.extension (fun r mem => ⟨valid r mem,actual r mem⟩) parents
   apply all_roots_fit stored.wellFormed stored.extension input (fun r member => by
     obtain ⟨queue,rep,_,bound⟩ := fresh r member
     exact ⟨queue,rep,bound⟩)
