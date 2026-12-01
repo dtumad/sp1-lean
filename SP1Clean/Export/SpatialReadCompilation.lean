@@ -6,6 +6,7 @@ import SP1Clean.Export.SpatialPublicValuesFunding
 import SP1Clean.Export.SpatialPermissionMembership
 import SP1Clean.Export.SpatialOrdinaryObservationFunding
 import SP1Clean.Export.SpatialWriteCursorFunding
+import SP1Clean.Export.SpatialWritePositionFunding
 import SP1Clean.Export.SpatialFinalMemoryLedgers
 import SP1Clean.Export.SpatialSnapshotMembership
 import SP1Clean.Export.SpatialMemoryOrder
@@ -281,6 +282,9 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
     (WriteMixedHostTables.historicalSites run mixed)
   /-- Padded HINT_READ transfers each fund a request and its matching update. -/
   hostRam : CheckedLedger ((accountReads base).interactionsWith HostRamAccessChip.channel.toRaw) (WriteHostRamLedger.sites events)
+  /-- Every dispatched byte interval is paid by its actual grouped guest-word slices. -/
+  writePositions : CheckedLedger ((accountReads base).interactionsWith WriteEffects.positionChannel.toRaw)
+    (writePositionSites events packets)
   /-- All padded dispatcher transitions and the two endpoints of the chronological WRITE cursor. -/
   writeCursor : CheckedLedger ((accountReads base).interactionsWith WriteEffects.cursorChannel.toRaw)
     (2 + 2 * WitnessGeneration.demandHeight (events.countP WriteObservations.isWriteCall))
@@ -432,6 +436,13 @@ theorem compiled :
       cert.previous_roles cert.added_roles
     ordinaryObservation := compiled_ordinaryObservation (ctx := ctx) execution native route data hint packets prepared
       b.previous b.added cert.previous_roles cert.added_roles
+    writePositions := by
+      apply compiled_writePositions (ctx := ctx) execution native route data hint packets prepared emitted collect cap.dispatches alloc.groupFit _ _
+        b.previous b.added cert.previous_roles cert.added_roles
+      all_goals
+        have first : front.length = 5 := (List.length_map ..).symm.trans (congrArg List.length registered)
+        rw [List.getElem?_append_right (by rw [first]; decide),first]
+        rfl
     writeCursor := by
       apply compiled_writeCursor (ctx := ctx) execution native route data hint packets prepared emitted cap.dispatches _ _
         b.previous b.added cert.previous_roles cert.added_roles

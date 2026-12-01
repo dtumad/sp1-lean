@@ -4,7 +4,6 @@ import SP1Clean.Export.FixedHintAssembly
 import SP1Clean.Proofs.Completeness.HintOccupancyCounts
 import SP1Clean.Proofs.Completeness.HintOccupancyTables
 import SP1Clean.Export.HintOccupancyProjection
-import SP1Clean.Proofs.Operations.HintOccupancySoundness
 import SP1Clean.Export.HintOccupancyOrigins
 import SP1Clean.Export.HintOccupancyTickets
 import SP1Clean.Export.HintOccupancyReplay
@@ -145,8 +144,12 @@ import SP1Clean.Export.WriteOrdinaryReceipts
 import SP1Clean.Export.SpatialOrdinaryObservationFunding
 import SP1Clean.Proofs.Completeness.WriteCursorWalk
 import SP1Clean.Proofs.Completeness.WriteCursorLedger
+import SP1Clean.Proofs.Completeness.PacketPlacementWalk
+import SP1Clean.Proofs.Completeness.WalkLedger
+import SP1Clean.Proofs.Completeness.WritePlacementLedger
 import SP1Clean.Export.SpatialMemoryOrder
 import SP1Clean.Export.SpatialWriteCursorFunding
+import SP1Clean.Export.SpatialWritePositionFunding
 import SP1Clean.Export.SpatialWriteTerminal
 import SP1Clean.Export.SpatialSyscallFunding
 import SP1Clean.Export.SpatialPublicValuesFunding
@@ -602,6 +605,8 @@ import SP1Clean.Proofs.Completeness.Ledger
 import SP1Clean.Proofs.Completeness.MemoryHistory
 import SP1Clean.Proofs.Completeness.MemoryReadbackIntervals
 import SP1Clean.Proofs.Completeness.MemoryRecordExecution
+import SP1Clean.Proofs.Completeness.MemoryPayload
+import SP1Clean.Proofs.Completeness.BatchBoundaryPayload
 import SP1Clean.Proofs.Completeness.MemoryHistoryValues
 import SP1Clean.Proofs.Completeness.MemoryVersionHistory
 import SP1Clean.Proofs.Completeness.ProviderInteractions

@@ -33,7 +33,7 @@ def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
   streamCheck ctx :: StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx ::
     ExecutionBoundaryCheck.source.channel ctx :: ExecutionBoundaryCheck.sail.channel ctx ::
     ClosedBoundaryCheck.host.channel ctx :: ClosedBoundaryCheck.memory.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
-    InstructionReceipt.channel.toRaw :: SP1Clean.OrdinaryObservation.stateChannel.toRaw :: WriteEffects.cursorChannel.toRaw :: WriteEffects.closeChannel.toRaw :: HostRamAccessChip.channel.toRaw :: MemoryOrder.initial.channel :: MemoryOrder.final.channel ::
+    InstructionReceipt.channel.toRaw :: SP1Clean.OrdinaryObservation.stateChannel.toRaw :: WriteEffects.positionChannel.toRaw :: WriteEffects.cursorChannel.toRaw :: WriteEffects.closeChannel.toRaw :: HostRamAccessChip.channel.toRaw :: MemoryOrder.initial.channel :: MemoryOrder.final.channel ::
     SnapshotMembership.channel ctx false false :: SnapshotMembership.channel ctx false true ::
     SnapshotMembership.channel ctx true false :: SnapshotMembership.channel ctx true true ::
     (FinalMemoryLedgers.Kind.value false).channel :: (FinalMemoryLedgers.Kind.value true).channel :: FinalMemoryLedgers.Kind.changes.channel ::
@@ -141,6 +141,10 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   · dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
     exact ⟨rows.ordinaryObservation.2.fits,rows.ordinaryObservation.2.signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
+  · dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
+    exact ⟨rows.writePositions.fits,rows.writePositions.signed⟩
   rcases List.mem_cons.mp listed with rfl | listed
   · dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]

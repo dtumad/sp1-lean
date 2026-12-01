@@ -1,4 +1,5 @@
 import SP1Clean.Proofs.Completeness.WriteBlockRequests
+import SP1Clean.Proofs.Completeness.PacketPlacementWalk
 
 /-! # All grouped guest-word placements of a chronological WRITE collection
 
@@ -147,6 +148,110 @@ theorem native_public_groups {image : ProgramImage} {source target : ExecutionSn
         rw [zero] at group
         rw [ignored_silent group] at requested
         contradiction
+
+private theorem placementGroups_of_dispatch {fd address len : BitVec 64} {clk prev : Nat} {earlier full : WriteStreams}
+    {host : HostState} {store : HintQueue.Store} {buf : List (BitVec 64)} {entry : Entry}
+    (dispatch : entry.dispatch = dispatchRow fd address len clk prev earlier host store) (packet : entry.packet = (len,buf))
+    (time : clk < 2^48) (fits : streamCost earlier < 2^48) :
+    let route := WriteRoute.ofDescriptor fd
+    entry.placementGroups full =
+      packetGroups clk address.toNat len.toNat (effectSink route : F) (Address.ofNat (destinationOwner route earlier store))
+        buf (destinationOffset route earlier) (destinationBytes route earlier full (WriteObservations.payload buf address.toNat len.toNat)) := by
+  let d := dispatchRow fd address len clk prev earlier host store
+  intro route
+  rw [Entry.placementGroups,Entry.directGroups,Entry.publicGroups,dispatch,packet]
+  by_cases direct : d.flags.direct = 1
+  · rw [ite_eq_left direct,ite_eq_left direct,List.append_nil]
+    have hint : route = .hint := by
+      cases tag : WriteRoute.ofDescriptor fd <;> simp [d,route,dispatchRow,dispatchColumns,tag,routeFlags] at direct ⊢
+    change packetGroups (Address.toNat d.request.header.clock) d.request.header.address.toBitVec64.toNat len.toNat 14
+      d.pointer buf 0 (WriteObservations.payload buf d.request.header.address.toBitVec64.toNat len.toNat) = _
+    have clkEq : Address.toNat d.request.header.clock = clk := Address.toNat_ofNat _ time
+    have addrEq : d.request.header.address.toBitVec64 = address := toBitVec64_bitVecToWord _
+    rw [clkEq,addrEq,hint]
+    rfl
+  · rw [ite_eq_right direct,ite_eq_right direct,List.nil_append]
+    exact packet_eq time fits
+
+private theorem owner_inactive {K : Type} [Field K] (d : Dispatch K) (g : DispatchFlags K)
+    (direct : g.direct = 0) (hook : g.hook = 0) : d.owner g = #v[0,0,0] := by
+  simp only [Dispatch.owner,direct,hook,zero_mul,add_zero,threeLimbs]
+
+private theorem owner_direct {K : Type} [Field K] (d : Dispatch K) (g : DispatchFlags K)
+    (direct : g.direct = 1) (hook : g.hook = 0) : d.owner g = d.pointer := by
+  simp only [Dispatch.owner,direct,hook,one_mul,zero_mul,add_zero,threeLimbs]
+  ext i h
+  interval_cases i <;> rfl
+
+private theorem owner_hook {K : Type} [Field K] (d : Dispatch K) (g : DispatchFlags K)
+    (direct : g.direct = 0) (hook : g.hook = 1) : d.owner g = d.previous.replies := by
+  simp only [Dispatch.owner,direct,hook,zero_mul,one_mul,zero_add,threeLimbs]
+  ext i h
+  interval_cases i <;> rfl
+
+private theorem dispatch_destination (route : WriteRoute) (d : Dispatch F) (earlier : WriteStreams) (store : HintQueue.Store)
+    (flags : d.flags = routeFlags route) (ptr : d.pointer = Address.ofNat (store.size+1))
+    (replies : d.previous.replies = Address.ofNat earlier.hooks.length) :
+    d.flags.sink = (effectSink route : F) ∧ d.owner d.flags = Address.ofNat (destinationOwner route earlier store) := by
+  rw [flags]
+  constructor
+  · cases route <;> first | rfl | change (routeFlags (.hook 0)).sink = (3 : F); decide +kernel
+  · have empty : (#v[0,0,0] : fields 3 F) = Address.ofNat 0 := by decide +kernel
+    cases route
+    case hint => exact (owner_direct d _ rfl (by decide +kernel)).trans ptr
+    case hook fd =>
+      have active : (routeFlags (.hook 0)).hook = 1 := by decide +kernel
+      exact (owner_hook d _ rfl active).trans replies
+    all_goals exact (owner_inactive d _ rfl (by decide +kernel)).trans empty
+
+private theorem dispatch_positions {fd address len : BitVec 64} {clk prev : Nat} {earlier : WriteStreams}
+    {host : HostState} {store : HintQueue.Store} (ok : (dispatchRow fd address len clk prev earlier host store).Valid) :
+    let d := dispatchRow fd address len clk prev earlier host store
+    let route := WriteRoute.ofDescriptor fd
+    let point := placementAt clk (effectSink route : F) (Address.ofNat (destinationOwner route earlier store))
+      address.toNat (destinationOffset route earlier)
+    d.start d.flags = point 0 ∧ d.finish d.flags = point len.toNat := by
+  intro d route point
+  have pos : d.outputPosition d.flags = Address.ofNat (destinationOffset route earlier) := ok.2.2.2.1.symm
+  have selected := dispatch_destination route d earlier store rfl rfl rfl
+  simp only [Dispatch.start,Dispatch.finish,selected.1,selected.2,pos,point,placementAt,Nat.add_zero]
+  exact ⟨rfl,rfl⟩
+
+/-- The actual positive windows of a chronological WRITE form a complete walk between
+its dispatcher's two placement tickets, for every descriptor and every byte length. -/
+theorem native_entry_placement_walk {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {readers : Readers}
+    {entries : List Entry} (collected : native? image source events readers = some entries) {entry : Entry} (member : entry ∈ entries) :
+    let d := entry.dispatch
+    let groups := entry.placementGroups (.fromEndpoints source.host target.host)
+    Soundness.Walk.IsWalk (fun g : Group F => (g.previous,g.next)) (d.start d.flags) (d.finish d.flags)
+      (groups.filter (fun g => decide (g.plan.nonempty = 1))) := by
+  intro d groups
+  obtain ⟨actual,built,ordered,_⟩ := native_inputs run readers
+  cases Option.some.inj (collected.symm.trans built)
+  rw [ordered] at member
+  obtain ⟨⟨e,i⟩,indexed,emitted⟩ := List.mem_filterMap.mp member
+  change position image source events readers e i = some entry at emitted
+  have present := List.mk_mem_zipIdx_iff_getElem?.mp indexed
+  have real := (native_position_active run readers present).1
+  rw [emitted] at real
+  cases e with
+  | ordinary => contradiction
+  | syscall call =>
+    have write : call.rawCode = SyscallKind.write.code := of_decide_eq_true real.symm
+    obtain ⟨current,_,cursor,_,len,buf,_,reached,_,_,_,read,occurs,packet,dispatch,valid,_⟩ := native_position run readers present write
+    cases Option.some.inj (emitted.symm.trans occurs)
+    obtain ⟨_,_,lower,upper,count,_⟩ := WriteObservations.read?_eq_some_iff.mp read
+    have endTime := run.1.2.clock_at present reached
+    have bounded := run.2.2.2.2.2.1
+    change current.clock + 264 ≤ target.clock at endTime
+    change target.clock < 2^48 at bounded
+    have generated := placementGroups_of_dispatch (full := WriteStreams.fromEndpoints source.host target.host)
+      dispatch packet (by omega) (paid_prefix run reached)
+    have ends := dispatch_positions (dispatch ▸ valid)
+    change Soundness.Walk.IsWalk _ (entry.dispatch.start entry.dispatch.flags) (entry.dispatch.finish entry.dispatch.flags) _
+    rw [show groups = _ from generated,dispatch,ends.1,ends.2]
+    exact packetGroups_walk _ _ _ _ _ buf _ _ (by omega) upper count
 
 /-- Occurrence-by-occurrence, groups receive the same clock, raw guest address and eight
 decoded bytes as the physical word decoder for the collected packet. -/

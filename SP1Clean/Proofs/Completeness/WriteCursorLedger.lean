@@ -2,7 +2,7 @@ import SP1Clean.Proofs.Completeness.WriteCursorWalk
 import SP1Clean.Proofs.Completeness.WriteStreamTerminal
 import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 import SP1Clean.Proofs.Operations.WriteChronologyRows
-import SP1Clean.Soundness.RankedGrounding
+import SP1Clean.Proofs.Completeness.WalkLedger
 
 /-! # Exact physical funding of the chronological WRITE cursor
 
@@ -74,24 +74,12 @@ theorem compiled_cursor (run : AdmissibleExecution (.native SP1Prime) SP1Prime i
   · rw [count]
     exact (Nat.add_le_add_left (Nat.mul_le_mul_left 2 bound) 2).trans_lt (by decide)
   have walk : Walk.IsWalk edge start last rows := generated.symm ▸ dispatchInputs_walk run
-  have perm := RankedGrounding.endpointBalanced_of_isWalk edge walk
-  have msgs : (start :: rows.map (fun r => (edge r).2)).Perm (last :: rows.map (fun r => (edge r).1)) := by
-    simpa only [RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe] using perm
-  have closed := (ch.transitionLedger_balanced_iff start last rows edge).mpr msgs
-  have binary : ∀ i ∈ ch.transitionLedger start last rows edge, IsBool i.mult := by
-    intro i used
-    have actual := (ch.transitionLedger_perm start last rows edge).mem_iff.mp used
-    rcases List.mem_append.mp actual with pos | neg
-    · obtain ⟨_,_,rfl⟩ := List.mem_map.mp pos
-      exact Or.inr rfl
-    · obtain ⟨_,_,rfl⟩ := List.mem_map.mp neg
-      exact Or.inr rfl
   intro msg
   have padding := WitnessGeneration.guardedRows_balanceOf rows dispatchCursors msg (by
     simp only [dispatchCursors,balanceOf_cons]
     simp [Channel.pulledIfValue,Channel.pushedIfValue,Interaction.signedMult,balanceOf]
     exact ite_self 0)
-  have joined := closed.logUp_of_isBool binary msg
+  have joined := Walk.transition_logUp ch edge walk msg
   change balanceOf ([ch.pushedValue start] ++ [ch.pulledValue last] ++ rows.flatMap (fun r => dispatchCursors (r,1))) msg = 0 at joined
   rw [ledger,balanceOf_append,balanceOf_append,padding,add_right_comm]
   simpa only [balanceOf_append,add_assoc] using joined
