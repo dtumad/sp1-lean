@@ -18,42 +18,45 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : Ensembl
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private def readLength (stamp : ℕ × HintQueue.Event) : Option ℕ :=
+private def readStamp (stamp : ℕ × HintQueue.Event) : Option (ℕ × ℕ) :=
   match stamp.2 with
-  | .read n => some n
+  | .read n => some (stamp.1,n)
   | _ => none
 
-private theorem cpu_length (data : ProverData F) (r : ExecutionRow SP1Prime) :
-    (HostQueueCPUReplay.stampedCPU data r).bind readLength = HintReadDemand.length? r.event := by
+private theorem cpu_stamp (data : ProverData F) (r : ExecutionRow SP1Prime) :
+    (HostQueueCPUReplay.stampedCPU data r).bind readStamp = (HintReadDemand.length? r.event).map (fun n => (StateMsg.timeNat (r.edge data).1,n)) := by
   unfold HostQueueCPUReplay.stampedCPU
   cases r.event with
   | ordinary => rfl
   | syscall call =>
     simp only [queueEvent?, queueCallEvent?, HintReadDemand.length?]
     by_cases len : call.rawCode = SyscallKind.hintLength.code
-    · simp [len, SyscallKind.code, readLength]
+    · simp [len, SyscallKind.code, readStamp]
     · rw [ite_eq_right len]
-      by_cases read : call.rawCode = SyscallKind.hintRead.code <;> simp [read, readLength]
+      by_cases read : call.rawCode = SyscallKind.hintRead.code <;> simp [read, readStamp]
 
-private theorem header_lengths (first : Table F) (rest : List (Table F)) :
-    ((HostQueueOrder.activeRows (first :: rest)).filterMap (fun r => readLength (HostQueueCPUOrder.eventTime r, HostQueueHistory.event r))) =
-      (HostHintReadCoverage.activeEnvs first first.data).map (fun env => Word.toNat (HostHintReadCoverage.input env).call.arg2) := by
+private theorem header_stamps (first : Table F) (rest : List (Table F)) :
+    ((HostQueueOrder.activeRows (first :: rest)).filterMap (fun r => readStamp (HostQueueCPUOrder.eventTime r, HostQueueHistory.event r))) =
+      (HostHintReadCoverage.activeEnvs first first.data).map (fun env => let call := (HostHintReadCoverage.input env).call
+        (clkNat call.clk_high call.clk_low,Word.toNat call.arg2)) := by
   rcases rest with _ | ⟨t, _ | ⟨u, rest⟩⟩ <;>
     simp [HostQueueOrder.activeRows, TransitionView.readIndexedActiveRows,TransitionView.readIndexedRows,
       HostQueueOrder.indices, HostQueueOrder.view, HostQueueOrder.readView, HostHintReadCoverage.activeEnvs,
-      List.filter_map,List.filterMap_map,List.map_map,Table.environment,Function.comp_def,readLength,HostQueueHistory.event]
+      List.filter_map,List.filterMap_map,List.map_map,Table.environment,Function.comp_def,readStamp,HostQueueHistory.event,HostQueueCPUOrder.eventTime,HostQueueOrder.time,HostQueueOrder.edge,HostHintReadChip.Inputs.next]
   all_goals
     apply congrArg (List.map _)
     apply List.filter_congr
     intro row _
     exact congrArg (@decide _) (Subsingleton.elim _ _)
 
-/-- All and only the real CPU HINT_READ lengths reach the original physical read headers. -/
-theorem native_hint_lengths (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (funded : ExternalSourcesOpen w)
+/-- The original CPU clock and unpadded length of every HINT_READ, with physical multiplicities. -/
+theorem native_hint_stamps (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (funded : ExternalSourcesOpen w)
     (c : GroundingCarrier (cpuBoundary w)) :
-    (c.events.filterMap HintReadDemand.length?).Perm
+    (c.ordered.filterMap (fun row => (HintReadDemand.length? row.event).map
+      (fun n => (StateMsg.timeNat (row.edge (nativeHost w).data).1,n)))).Perm
       ((HostHintReadCoverage.activeEnvs (handlerTable (nativeHost w)) (handlerTable (nativeHost w)).data).map
-        fun env => Word.toNat (HostHintReadCoverage.input env).call.arg2) := by
+        fun env => let call := (HostHintReadCoverage.input env).call
+        (clkNat call.clk_high call.clk_low,Word.toNat call.arg2)) := by
   let host := nativeHost w
   have h := native_replay_inputs w checked fit funded
   have ok := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _
@@ -69,12 +72,20 @@ theorem native_hint_lengths (checked : w.Constraints) (fit : w.InteractionsFit .
   have sys := HostQueueCPUReplay.cpu_inventory host ok
   have cpu := c.exhaustive.filterMap (HostQueueCPUReplay.stampedCPU host.data)
   rw [sys] at cpu
-  have all := (cpu.trans (signed.trans observedCalls)).filterMap readLength
+  have all := (cpu.trans (signed.trans observedCalls)).filterMap readStamp
   rw [List.filterMap_filterMap, List.filterMap_map] at all
-  simp only [Function.comp_def,cpu_length] at all
-  change (c.ordered.map ExecutionRow.event |>.filterMap _).Perm _
-  rw [List.filterMap_map]
-  exact all.trans (List.Perm.of_eq (header_lengths (handlerTable host) _))
+  simp only [Function.comp_def,cpu_stamp] at all
+  exact all.trans (List.Perm.of_eq (header_stamps (handlerTable host) _))
+
+/-- All and only the real CPU HINT_READ lengths reach the original physical read headers. -/
+theorem native_hint_lengths (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (funded : ExternalSourcesOpen w)
+    (c : GroundingCarrier (cpuBoundary w)) :
+    (c.events.filterMap HintReadDemand.length?).Perm
+      ((HostHintReadCoverage.activeEnvs (handlerTable (nativeHost w)) (handlerTable (nativeHost w)).data).map
+        fun env => Word.toNat (HostHintReadCoverage.input env).call.arg2) := by
+  have lengths := (native_hint_stamps checked fit funded c).map Prod.snd
+  simpa only [ExecutionCarrier.events,List.filterMap_map,List.map_filterMap,List.map_map,
+    Function.comp_def,Option.map_map,Option.map_id'] using lengths
 
 /-- The physical cursor walk accounts for every real transfer in the actual handler span sums. -/
 theorem native_hint_spans (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (funded : ExternalSourcesOpen w) :
