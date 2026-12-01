@@ -2,6 +2,7 @@ import SP1Clean.Core
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BoundaryPayloadSources
 import SP1Clean.Export.BoundaryPayloadSourceRecords
+import SP1Clean.Export.BoundaryPayloadRamMeasure
 import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.BoundaryPayloadProjection
 import SP1Clean.Export.FixedHintAssembly
