@@ -108,6 +108,14 @@ private theorem total_eq (state : ExecutionState)
     have := i.isLt
     omega
 
+/-- The number of live represented bytes is the sum of the eight-byte word payloads
+over the addressable RAM window. This identifies the measure for physical history cuts. -/
+theorem memorySupport_eq_word_sum (state : ExecutionState)
+    (present : ∀ a < NativeLayout.sailMemory.upper, (state.sail.mem.get? a).isSome) :
+    state.memorySupport.card =
+      ∑ i ∈ Finset.range (2^45), liveOctets ((locContent state.sail (.ram (BitVec.ofNat 61 i))).getD 0) :=
+  total_eq state present
+
 /-- Grouping the complete transfer list by retirement gives the exact change to
 live bytes, even when a hint read overwrites many full words. -/
 theorem Transfers.memorySupport_balance {before after : ExecutionState} {f g : AccessFrontier}
