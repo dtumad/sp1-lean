@@ -236,6 +236,7 @@ import SP1Clean.Semantics.Resources.HintQueuePeaks
 import SP1Clean.Semantics.Resources.HintQueueOccupancy
 import SP1Clean.Semantics.Resources.HintReadDemand
 import SP1Clean.Semantics.Resources.HostReceiptResources
+import SP1Clean.Semantics.Resources.HostPayloadChange
 import SP1Clean.Semantics.Execution.ExecutionSnapshot
 import SP1Clean.Semantics.Host.HintQueue
 import SP1Clean.Semantics.Host.HintQueueSuffix
