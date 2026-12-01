@@ -1,5 +1,6 @@
 import SP1Clean.Proofs.Completeness.SparseRows
 import SP1Clean.Proofs.Completeness.SparseQueueRows
+import SP1Clean.Proofs.Completeness.HintQueueReaders
 import SP1Clean.Proofs.Completeness.SparseHintWordInputs
 import SP1Clean.Proofs.Completeness.MixedMemoryHistory
 import ToMathlib.ListStateTraversal
@@ -18,6 +19,8 @@ open Semantics Machine FormalModel.Shard
 structure Retirement where
   instruction : MixedCompiledRow
   host : SparseQueue.Rows
+  /-- Immutable metadata and word requests at the incoming persistent head. -/
+  hintDemand : HintQueueReaders.Demand
   words : List (Bool × HintReadWordChip.RowInput (ZMod SP1Prime))
 
 /-- Full chronological Memory transfers from this retirement's original instruction,
@@ -31,7 +34,7 @@ def retirement? (image : ProgramImage) (event : ExecutionEvent) :
   let (host, next) ← SparseQueue.step? image event cursor
   let (instruction, outgoing) ← compileRow? image.program cursor.state next.state frontier event
   let words ← HintReadTransfers.sparseInputs? cursor.state.sail frontier cursor.store event
-  return (⟨instruction, host, words⟩, next, outgoing)
+  return (⟨instruction, host, HintQueueReaders.atCursor cursor.store event, words⟩, next, outgoing)
 
 /-- Compile every physical input group and retain the complete outgoing state and frontier. -/
 def retirements? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) :
@@ -49,6 +52,7 @@ structure Retirement.At (image : ProgramImage) (source : ExecutionSnapshot) (eve
     (rows : List MixedCompiledRow) (i : Nat) (event : ExecutionEvent) (r : Retirement) : Prop where
   instruction : rows[i]? = some r.instruction
   host : SparseQueue.AtRow image source events i event r.host
+  hintDemand : HintQueueReaders.at? image source events i = some r.hintDemand
   words : HintReadTransfers.rowsAt? image source events i = some r.words
 
 /-- A release-independent admissible execution suffices for the full chronological pass.
@@ -67,7 +71,9 @@ theorem retirements?_of_admissible {image : ProgramImage} {source target : Execu
     rw [executionTrajectory_succ _ _ _ _ present,prior.1.reached,Option.bind_some] at replay
     obtain ⟨inst,outgoing,compiled,atInst,posted⟩ := compileRow?_at run routed present c.2 prior.2 replay
     obtain ⟨words,made,atWords⟩ := HintReadTransfers.sparseInputs?_at run present c.1.state c.2 c.1.store prior.2 prior.1.stored
-    refine ⟨⟨inst,host,words⟩,⟨next,outgoing⟩,?_,⟨atInst,atHost,atWords⟩,after,posted⟩
+    have reads : HintQueueReaders.at? image source events i = some (HintQueueReaders.atCursor c.1.store event) := by
+      simp only [HintQueueReaders.at?,present,prior.1.stored,bind,Option.bind_some,Option.pure_def]
+    refine ⟨⟨inst,host,_,words⟩,⟨next,outgoing⟩,?_,⟨atInst,atHost,reads,atWords⟩,after,posted⟩
     simp only [retirement?, StateT.run, emitted, bind, Option.bind_some, compiled, made]
     rfl
   · exact ⟨⟨rfl,rfl,rfl,rfl,rfl⟩,rfl⟩
