@@ -4,6 +4,9 @@ import SP1Clean.Export.SpatialSyscallFunding
 import SP1Clean.Export.MixedCpuStateLedger
 import SP1Clean.Export.SpatialPublicValuesFunding
 import SP1Clean.Export.SpatialPermissionMembership
+import SP1Clean.Export.SpatialOrdinaryObservationFunding
+import SP1Clean.Export.SpatialWriteCursorFunding
+import SP1Clean.Export.SpatialFinalMemoryLedgers
 import SP1Clean.Export.SpatialSnapshotMembership
 import SP1Clean.Export.SpatialMemoryOrder
 import SP1Clean.Export.SpatialHostRamFunding
@@ -264,6 +267,11 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
   /-- The public exit code is balanced against the padded ECALL and checkpoint ledgers. -/
   exitCode : let ledger := (accountReads base).interactionsWith (Channels.exitChannel (p := SP1Prime)).toRaw
     (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
+  /-- All physical ordinary producers and the chronological consumer use the same successors. -/
+  ordinaryObservation : CheckedLedger ((accountReads base).interactionsWith InstructionReceipt.channel.toRaw)
+      (WriteOrdinaryReceipts.sites (mixed.filterMap MixedCompiledRow.ordinaryObservation?)) ∧
+    CheckedLedger ((accountReads base).interactionsWith SP1Clean.OrdinaryObservation.stateChannel.toRaw)
+      (2 * WitnessGeneration.demandHeight (events.countP ExecutionEvent.isOrdinary) + 4)
   /-- The actual ECALL cells pay all eight host calls, charging every padded receiver row. -/
   hostCall : CheckedLedger ((accountReads base).interactionsWith HostCallChip.channel.toRaw) (hostCallSites (ctx := ctx) run.1 data packets)
   /-- Generic syscall routing counts one disabled occurrence per scheduled ECALL row. -/
@@ -273,6 +281,12 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
     (WriteMixedHostTables.historicalSites run mixed)
   /-- Padded HINT_READ transfers each fund a request and its matching update. -/
   hostRam : CheckedLedger ((accountReads base).interactionsWith HostRamAccessChip.channel.toRaw) (WriteHostRamLedger.sites events)
+  /-- All padded dispatcher transitions and the two endpoints of the chronological WRITE cursor. -/
+  writeCursor : CheckedLedger ((accountReads base).interactionsWith WriteEffects.cursorChannel.toRaw)
+    (2 + 2 * WitnessGeneration.demandHeight (events.countP WriteObservations.isWriteCall))
+  /-- The two final-value receipts and the verifier’s exact tagged changes consume the terminal rows. -/
+  finalMemory : ∀ k : FinalMemoryLedgers.Kind, CheckedLedger (base.interactionsWith k.channel)
+    (FinalMemoryLedgers.sites ctx events mixed packets data hint k)
   /-- Register and RAM readers meet their counted physical bank at both complete endpoints. -/
   membership : ∀ closing ram, CheckedLedger (base.interactionsWith (SnapshotMembership.channel ctx closing ram))
     (SnapshotMembership.sites ctx closing ram events mixed packets data hint)
@@ -416,6 +430,16 @@ theorem compiled :
       cert.previous_roles cert.added_roles
     hostRam := compiled_hostRam (ctx := ctx) execution native route data hint packets prepared b.previous b.added
       cert.previous_roles cert.added_roles
+    ordinaryObservation := compiled_ordinaryObservation (ctx := ctx) execution native route data hint packets prepared
+      b.previous b.added cert.previous_roles cert.added_roles
+    writeCursor := by
+      apply compiled_writeCursor (ctx := ctx) execution native route data hint packets prepared emitted cap.dispatches _ _
+        b.previous b.added cert.previous_roles cert.added_roles
+      all_goals
+        have first : front.length = 5 := (List.length_map ..).symm.trans (congrArg List.length registered)
+        rw [List.getElem?_append_right (by rw [first]; decide),first]
+        rfl
+    finalMemory := FinalMemoryLedgers.compiled ctx run.1 route data hint packets initial b.previous b.added cert.previous_roles cert.added_roles
     membership := SnapshotMembership.compiled execution.1.1 preset route data hint packets initial b.previous b.added
       cert.previous_roles cert.added_roles
     memoryOrder := MemoryOrder.compiled ctx run.1 route data hint packets initial b.previous b.added cert.previous_roles cert.added_roles
