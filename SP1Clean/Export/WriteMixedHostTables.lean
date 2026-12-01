@@ -126,4 +126,16 @@ theorem bank_state_balanced (d : Bool) :
   exact CommitBanks.state_balanced d (bankRows run d) _ (lastState d events target) data
     (bankLaneFits run d) chain
 
+/-- The four generated observation slots carry exactly the chronological consumer and
+the three terminal tables selected by the semantic source and target. -/
+theorem observation_tables {rows : List RoutedEvent}
+    (emitted : routeObservations? (policy SP1Prime image) image.program (fun _ => 0) source.realize events = some rows)
+    (fit : rows.length + demandPadding rows.length ≤ UInt64.size) :
+    (List.finRange 4).map (fun i => table run data (.observation i)) =
+      paddedTable source.sail rows (demandPadding rows.length) data fit ::
+        observationTerminalTables (Mode.of source.sail target.sail)
+          (terminalInput (history (startFor (p := SP1Prime) source.sail) rows).2) data := by
+  obtain rfl := Option.some.inj ((ordinaryRows_eq run).symm.trans emitted)
+  rfl
+
 end SP1Clean.Export.WriteMixedHostTables

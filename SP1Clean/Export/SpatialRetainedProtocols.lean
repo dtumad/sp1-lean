@@ -67,13 +67,15 @@ theorem RetainedProtocol.cumulative_slot (ctx : InstalledAssembly.Context) (k : 
 theorem RetainedProtocol.not_byte (k : RetainedProtocol) : k.channel ≠ (Channels.byteChannel (p := SP1Prime)).toRaw :=
   ne_of_apply_ne RawChannel.name (by cases k <;> first | decide | rename_i d; cases d <;> decide)
 
-private def names := (Channels.syscallChannel (p := SP1Prime)).name ::
-  (Channels.publicValuesChannel (p := SP1Prime)).name :: (HostRamAccessChip.channel (p := SP1Prime)).name ::
+private def names := [(Channels.syscallChannel (p := SP1Prime)).name,
+  (Channels.publicValuesChannel (p := SP1Prime)).name,(HostRamAccessChip.channel (p := SP1Prime)).name,
+  (WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.positionChannel (p := SP1Prime)).name,
+  (InstructionReceipt.channel (p := SP1Prime)).name,(SP1Clean.OrdinaryObservation.stateChannel (p := SP1Prime)).name] ++
     RetainedProtocol.all.map (fun k => k.channel.name)
 
 private theorem named (k : RetainedProtocol) : k.channel.name ∈ names := by
   have listed : k ∈ RetainedProtocol.all := by cases k <;> first | decide | rename_i d; cases d <;> decide
-  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_map_of_mem listed)))
+  exact List.mem_append_right _ (List.mem_map_of_mem listed)
 
 private def separateFromProtocols (xs : List String) := names.all fun n => !(xs.contains n)
 
@@ -131,5 +133,17 @@ theorem ecall_retained (ctx : InstalledAssembly.Context) :
 theorem hostRam_retained (ctx : InstalledAssembly.Context) :
     RetainedLedger ctx (HostRamAccessChip.channel (p := SP1Prime)).toRaw :=
   scope_of_name ctx (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+
+/-- Spatial replacement leaves the two original chronological WRITE walks intact. -/
+theorem writePositions_retained (ctx : InstalledAssembly.Context) :
+    RetainedLedger ctx (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ∧
+    RetainedLedger ctx (WriteEffects.positionChannel (p := SP1Prime)).toRaw :=
+  ⟨scope_of_name ctx (by decide),scope_of_name ctx (by decide)⟩
+
+/-- Both ordinary instruction protocols survive the spatial replacement. -/
+theorem ordinary_retained (ctx : InstalledAssembly.Context) :
+    RetainedLedger ctx (InstructionReceipt.channel (p := SP1Prime)).toRaw ∧
+    RetainedLedger ctx (SP1Clean.OrdinaryObservation.stateChannel (p := SP1Prime)).toRaw :=
+  ⟨scope_of_name ctx (by decide),scope_of_name ctx (by decide)⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads
