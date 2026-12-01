@@ -24,15 +24,14 @@ theorem Rows.opening?_eq (r : Rows) (readers : Readers) :
 
 /-- Filtering the compiler's chronological groups yields exactly the original complete HINT and
 WRITE input tapes. Their mutable openings are independent of the three immutable reader counts. -/
-theorem physical_inputs {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows out}
-    (built : collect? image (Cursor.initial source) events = some (rows,out)) (readers : Readers) :
+theorem physical_inputs_of_rows {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List Rows}
+    (len : rows.length = events.length)
+    (atRows : ∀ i event, events[i]? = some event → ∃ row, rows[i]? = some row ∧ AtRow image source events i event row) (readers : Readers) :
     let entries := rows.filterMap fun r => r.write.map (·.entry readers)
     rows.filterMap Rows.hint = HintHandlers.history image source events ∧
       Witness.native? image source events readers = some entries ∧
       rows.filterMap Rows.opening? = (Witness.inputs entries).openings := by
-  obtain ⟨rs,c,actual,_,_,len,atRows⟩ := collect?_of_admissible run
-  cases Option.some.inj (built.symm.trans actual)
   let row (i : Fin events.length) := rows[i.val]'(by rw [len]; exact i.isLt)
   have here (i : Fin events.length) : AtRow image source events i.val events[i.val] (row i) := by
     obtain ⟨r,hit,ok⟩ := atRows i.val _ (List.getElem?_eq_getElem i.isLt)
@@ -63,5 +62,17 @@ theorem physical_inputs {image : ProgramImage} {source target : ExecutionSnapsho
     apply List.filterMap_congr
     intro r _
     simpa only [Option.map_bind,Option.bind_map,Function.comp_def] using r.opening?_eq readers
+
+/-- The standalone sparse queue traversal supplies the same physical projections. -/
+theorem physical_inputs {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows out}
+    (built : collect? image (Cursor.initial source) events = some (rows,out)) (readers : Readers) :
+    let entries := rows.filterMap fun r => r.write.map (·.entry readers)
+    rows.filterMap Rows.hint = HintHandlers.history image source events ∧
+      Witness.native? image source events readers = some entries ∧
+      rows.filterMap Rows.opening? = (Witness.inputs entries).openings := by
+  obtain ⟨rs,c,actual,_,_,len,atRows⟩ := collect?_of_admissible run
+  cases Option.some.inj (built.symm.trans actual)
+  exact physical_inputs_of_rows run len atRows readers
 
 end SP1Clean.TraceGen.SparseQueue

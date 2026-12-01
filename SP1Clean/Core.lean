@@ -340,6 +340,7 @@ import SP1Clean.Semantics.Transition.EventTime
 import SP1Clean.Semantics.Transition.GenericTruth
 import SP1Clean.Semantics.Sail.GuestProgram
 import SP1Clean.Semantics.Transition.InstructionPlan
+import SP1Clean.Semantics.Transition.OrdinaryAccessValues
 import SP1Clean.Semantics.Transition.MicroTime
 import SP1Clean.Semantics.Execution.ProgramCommitment
 import SP1Clean.Semantics.Sail.SailArithmeticExecute
