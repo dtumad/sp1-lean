@@ -2,6 +2,9 @@ import SP1Clean.Core
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BoundaryPayloadSources
 import SP1Clean.Export.BoundaryPayloadSourceRecords
+import SP1Clean.Export.BoundaryPayloadSourceCells
+import SP1Clean.Export.BoundaryPayloadHostHeaders
+import SP1Clean.Export.BoundaryPayloadMemoryReplay
 import SP1Clean.Export.BoundaryPayloadRamMeasure
 import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.BoundaryPayloadProjection
