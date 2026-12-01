@@ -3,9 +3,11 @@ import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BoundaryPayloadSources
 import SP1Clean.Export.BoundaryPayloadSourceRecords
 import SP1Clean.Export.BoundaryPayloadInstallation
+import SP1Clean.Export.BoundaryPayloadProjection
 import SP1Clean.Export.FixedHintAssembly
 import SP1Clean.Proofs.Completeness.HintOccupancyCounts
 import SP1Clean.Proofs.Completeness.BoundaryPayloadParts
+import SP1Clean.Proofs.Completeness.BoundaryPayloadRetirement
 import SP1Clean.Proofs.Completeness.HintOccupancyTables
 import SP1Clean.Export.HintOccupancyProjection
 import SP1Clean.Export.HintOccupancyOrigins
