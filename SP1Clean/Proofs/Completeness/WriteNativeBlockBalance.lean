@@ -1,3 +1,4 @@
+import ToClean.Air.IndexedReaders
 import SP1Clean.Proofs.Completeness.WriteCollectedGroups
 import SP1Clean.Proofs.Completeness.WriteCombinedBlockBalance
 
@@ -40,6 +41,48 @@ theorem native_public_indices {image : ProgramImage} {source target : ExecutionS
   obtain ⟨i,same,live⟩ := (provider.spec_iff_fixedEntry b).mp funded
   exact ⟨i,live,same⟩
 
+private instance : Hashable (StreamBlock F) := ⟨fun block => hash ((toElements block).toArray.map ZMod.val)⟩
+
+/-- Original row indices for private guest reads, public guest reads and returned hint words. -/
+abbrev BlockIndices (entries : List Entry) (source target : HostState) :=
+  let provider := blockTable (p := SP1Prime) (WriteStreams.fromEndpoints source target)
+  List (Fin (inputs entries).words.length) × List (Fin provider.height) × List (Fin provider.height)
+
+/-- Index the actual enabled word rows, retaining their original physical positions. -/
+private def wordIndex (words : List (Words.Row F)) :=
+  let rows := words.toArray
+  ReaderCounts.sourceIndex (n := words.length) (fun i => (rows[i.val]'(by simp [rows])).directGate == 1)
+    (fun i => (rows[i.val]'(by simp [rows])).direct)
+
+/-- Index the actual eligible verifier-fixed entries, sharing the decoded fixed array over both query families. -/
+private def endpointIndex (provider : StaticTable F StreamBlock) :=
+  let rows := Vector.ofFn (fun i : Fin provider.height => provider.fixedEntry i.val)
+  ReaderCounts.sourceIndex (fun i => rows[i].eligible == 1) (fun i => rows[i].payload)
+
+/-- Schedule every active block request at its first eligible source. Both endpoint readers
+share one index; independent left and right sites each retain one use. -/
+def blockIndices? (entries : List Entry) (source target : HostState) : Option (BlockIndices entries source target) := do
+  let full := WriteStreams.fromEndpoints source target
+  let words := (inputs entries).words
+  let allocated := wordIndex words
+  let fixed := endpointIndex (blockTable full)
+  let direct ← ((entries.flatMap Entry.directGroups).flatMap directRequests).mapM (fun b => allocated[b]?)
+  let publicReads ← ((entries.flatMap (Entry.publicGroups full)).flatMap directRequests).mapM (fun b => fixed[b]?)
+  let returns ← (returnedRequests words).mapM (fun b => fixed[b]?)
+  return (direct, publicReads, returns)
+
+private theorem assign_covered {n : Nat} (gate : Fin n → F) (payload : Fin n → StreamBlock F)
+    {queries : List (StreamBlock F)} {covered : List (Fin n)} (order : covered.map payload = queries)
+    (positive : ∀ i ∈ covered, gate i = 1) :
+    let table := ReaderCounts.sourceIndex (fun i => gate i == 1) payload
+    ∃ ids, queries.mapM (fun b => table[b]?) = some ids ∧ ids.map payload = queries ∧ ∀ i ∈ ids, gate i = 1 := by
+  obtain ⟨ids,made,orderOK,live⟩ := ReaderCounts.sourceIndex_assign (fun i => gate i == 1) payload queries (by
+    intro b occurs
+    rw [← order] at occurs
+    obtain ⟨i,used,rfl⟩ := List.mem_map.mp occurs
+    exact ⟨i,by simp [positive i used],rfl⟩)
+  exact ⟨ids,made,orderOK,fun i used => eq_of_beq (live i used)⟩
+
 /-- The complete word-sized WRITE stream channel balances for every admitted native shard,
 using one chronological placement table, one allocation-word table and one endpoint provider.
 Their original component identities, validation and full physical occurrence count are
@@ -55,13 +98,22 @@ theorem native_combined_block_balance {image : ProgramImage} {source target : Ex
     ∃ (direct : List (Fin rows.length)) (publicReads returns : List (Fin provider.height))
       (hg : WitnessGeneration.demandHeight groups.length ≤ UInt64.size)
       (hw : WitnessGeneration.demandHeight (fundedWords rows direct).length ≤ UInt64.size) (hf : provider.height < UInt64.size),
+      blockIndices? entries source.host target.host = some (direct, publicReads, returns) ∧
       let counts := ReaderCounts.counts (publicReads ++ returns)
       CombinedBlocksChecked source.host target.host groups.length rows.length (groupTable groups data hg)
         (Words.wordTable (fundedWords rows direct) data hw)
         (provider.buildPayload blockChannel (by intros; trivial) hf (fun i => (counts[i] : F)) data) := by
   intro full groups rows provider
-  obtain ⟨⟨direct,directOrder,directOn⟩,⟨returns,returnOrder,returnOn⟩⟩ := native_block_indices run readers collected
-  obtain ⟨publicReads,publicOrder,publicOn⟩ := native_public_indices run readers collected
+  obtain ⟨⟨_,d,dp⟩,⟨_,r,rp⟩⟩ := native_block_indices run readers collected
+  obtain ⟨_,p,pp⟩ := native_public_indices run readers collected
+  obtain ⟨direct,directBuilt,directOrder,directOn⟩ := assign_covered _ _ d dp
+  obtain ⟨publicReads,publicBuilt,publicOrder,publicOn⟩ := assign_covered _ _ p pp
+  obtain ⟨returns,returnBuilt,returnOrder,returnOn⟩ := assign_covered _ _ r rp
+  have builtIndices : blockIndices? entries source.host target.host = some (direct,publicReads,returns) := by
+    unfold blockIndices? wordIndex endpointIndex
+    simp only [Fin.getElem_fin,List.getElem_toArray,Vector.getElem_ofFn]
+    simp only [Fin.getElem_fin] at directBuilt
+    simp only [directBuilt,publicBuilt,returnBuilt,Bind.bind,Option.bind_some,Option.pure_def]
   obtain ⟨actual,built,_,observed,_,_,_,honest⟩ := native_inputs run readers
   cases Option.some.inj (collected.symm.trans built)
   have shape := partition full entries
@@ -83,7 +135,7 @@ theorem native_combined_block_balance {image : ProgramImage} {source target : Ex
   have hw : WitnessGeneration.demandHeight rows.length ≤ UInt64.size :=
     (WitnessGeneration.demandHeight_le_pow (native_word_capacity run readers collected)).trans (show 2^29 ≤ UInt64.size by decide)
   have hf : provider.height < UInt64.size := (admissible_fixed_heights run).1.trans_lt (by decide)
-  refine ⟨direct,publicReads,returns,hg,?_,hf,combined_block_balance _ _ groups rows direct publicReads returns hg hw hf
+  refine ⟨direct,publicReads,returns,hg,?_,hf,builtIndices,combined_block_balance _ _ groups rows direct publicReads returns hg hw hf
     groupOK honest.words separated returnOrder directOn ?_ data⟩
   · rwa [fundedWords_length]
   · intro i belongs
@@ -104,6 +156,7 @@ theorem native_block_tables {image : ProgramImage} {source target : ExecutionSna
       ∃ (direct : List (Fin rows.length)) (publicReads returns : List (Fin provider.height))
         (hg : WitnessGeneration.demandHeight groups.length ≤ UInt64.size)
         (hw : WitnessGeneration.demandHeight (fundedWords rows direct).length ≤ UInt64.size) (hf : provider.height < UInt64.size),
+        blockIndices? entries source.host target.host = some (direct, publicReads, returns) ∧
         CombinedBlocksChecked source.host target.host groups.length rows.length (groupTable groups data hg)
           (Words.wordTable (fundedWords rows direct) data hw)
           (provider.buildPayload blockChannel (by intros; trivial) hf (fun i => ((ReaderCounts.counts (publicReads ++ returns))[i] : F)) data) := by

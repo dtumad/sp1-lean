@@ -1,4 +1,5 @@
 import SP1Clean.Proofs.Completeness.SparseQueueRows
+import SP1Clean.Proofs.Completeness.WriteAllocationSix
 
 /-! # Mixed queue-clock regression with a pop, an empty hook and stdout -/
 
@@ -50,5 +51,19 @@ private def observed (result : List SparseQueue.Rows × SparseQueue.Cursor) : Bo
 head and allocates at a fresh pointer. The empty hook advances the queue clock while stdout
 advances only the dispatch clock. Every WRITE observes the same unaligned two-byte slice. -/
 example : (SparseQueue.collect? image (SparseQueue.Cursor.initial source) events).any observed = true := by native_decide
+
+private def allocationIndices (result : List SparseQueue.Rows × SparseQueue.Cursor) : Bool := Id.run do
+  let (rows, out) := result
+  let entries := (rows.filterMap SparseQueue.Rows.write).map
+    (fun w => w.entry ⟨fun _ => 0, fun _ => 0, fun _ => 0⟩)
+  let some scheduled := WriteEffects.Witness.sixTables? entries source.host out.state.host | return false
+  let some last := entries.getLast? | return false
+  let some (_, repeated, _) := WriteEffects.Witness.blockIndices? (entries ++ [last]) source.host out.state.host | return false
+  return scheduled.direct.map Fin.val == [0] && scheduled.publicReads.map Fin.val == [1,0] &&
+    scheduled.returns.isEmpty && repeated.map Fin.val == [1,0,0]
+
+/-- The direct hint uses its actual new word. The hook and stdout use distinct fixed rows
+despite identical bytes, and repeating the stdout demand charges the same row again. -/
+example : (SparseQueue.collect? image (SparseQueue.Cursor.initial source) events).any allocationIndices = true := by native_decide
 
 end SP1CleanTest.Alignment.Core.SparseQueueRows

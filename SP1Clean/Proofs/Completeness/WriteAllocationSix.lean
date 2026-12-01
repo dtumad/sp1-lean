@@ -34,6 +34,21 @@ structure SixTables (entries : List Entry) (source target : HostState) where
   /-- Original word count before filling the independent block-reader field. -/
   wordFit : WitnessGeneration.demandHeight (inputs entries).words.length ≤ UInt64.size
 
+/-- Build the six physical schedules from the collected rows and public endpoints. The size
+checks are exactly the bounds required by the installed backend components. -/
+def sixTables? (entries : List Entry) (source target : HostState) : Option (SixTables entries source target) := do
+  let (direct, publicReads, returns) ← blockIndices? entries source target
+  let full := WriteStreams.fromEndpoints source target
+  let rows := inputs entries
+  if fit : WitnessGeneration.demandHeight (entries.flatMap (Entry.placementGroups full)).length ≤ UInt64.size ∧
+      (blockTable (p := SP1Prime) full).height < UInt64.size ∧
+      WitnessGeneration.demandHeight rows.openings.length ≤ UInt64.size ∧
+      WitnessGeneration.demandHeight rows.nodes.length ≤ UInt64.size ∧
+      WitnessGeneration.demandHeight rows.contents.length ≤ UInt64.size ∧
+      WitnessGeneration.demandHeight rows.words.length ≤ UInt64.size then
+    some ⟨direct,publicReads,returns,fit.1,fit.2.1,fit.2.2.1,fit.2.2.2.1,fit.2.2.2.2.1,fit.2.2.2.2.2⟩
+  else none
+
 variable {entries : List Entry} {source target : HostState}
 
 /-- One chronological group for every guest word on every descriptor route. -/
@@ -75,6 +90,8 @@ noncomputable def SixTables.blockLedger (s : SixTables entries source target) (d
 /-- Validation of the original six components, their private joins, and their signed block
 ledger. At full native limits, the external count needs its separate sharp physical test. -/
 structure SixTables.Checked (s : SixTables entries source target) (data : ProverData F) : Prop where
+  /-- These are exactly the six schedules output by the executable construction. -/
+  computed : sixTables? entries source target = some s
   /-- Original identities, constraints, guarantees, signed block balance and exact block count. -/
   blocks : CombinedBlocksChecked source target (entries.flatMap (Entry.placementGroups (.fromEndpoints source target))).length
     (inputs entries).words.length (s.groups data) (s.words data) (s.fixed data)
@@ -101,14 +118,18 @@ theorem native_six_tables {image : ProgramImage} {source target : ExecutionSnaps
     ∃ entries, native? image source events readers = some entries ∧
       ∃ s : SixTables entries source.host target.host, s.Checked data := by
   intro readers
-  obtain ⟨entries,collected,direct,publicReads,returns,hg,_,hf,block⟩ := native_block_tables run data nodeReads wordReads
+  obtain ⟨entries,collected,direct,publicReads,returns,hg,_,hf,scheduled,block⟩ := native_block_tables run data nodeReads wordReads
   obtain ⟨other,replayed,installed,_⟩ := native_allocation_assembly run readers data
   cases Option.some.inj (collected.symm.trans replayed)
   obtain ⟨hc,hn,hs,hw,callOK,callG,nodeOK,nodeG,seedOK,seedG,_,_,call,node,body⟩ := installed
   obtain ⟨other,replayed,_,_,_,_,matching⟩ := native_private_matches run readers data
   cases Option.some.inj (collected.symm.trans replayed)
   let s : SixTables entries source.host target.host := ⟨direct,publicReads,returns,hg,hf,hc,hn,hs,hw⟩
-  refine ⟨entries,collected,s,block,⟨rfl,callOK,callG⟩,⟨rfl,nodeOK,nodeG⟩,⟨rfl,seedOK,seedG⟩,?_,fundedWords_queue ..⟩
+  have computed : sixTables? entries source.host target.host = some s := by
+    rw [sixTables?,scheduled]
+    dsimp only [Bind.bind, Option.bind]
+    exact dite_eq_left ⟨hg,hf,hc,hn,hs,hw⟩
+  refine ⟨entries,collected,s,computed,block,⟨rfl,callOK,callG⟩,⟨rfl,nodeOK,nodeG⟩,⟨rfl,seedOK,seedG⟩,?_,fundedWords_queue ..⟩
   intro ledger member
   have same := fundedWords_cursors (inputs entries).words direct data hw
   change ledger ∈ [_,_,(s.seeds data).interactionsWith Words.cursorChannel.toRaw ++
