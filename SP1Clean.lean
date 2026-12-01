@@ -77,6 +77,7 @@ import SP1Clean.Export.SpatialBoundaryByteReaders
 import SP1Clean.Export.SpatialBumpObservationCapacity
 import SP1Clean.Export.SpatialByteCapacity
 import SP1Clean.Export.SpatialByteFunding
+import SP1Clean.Export.SparseSpatialByte
 import SP1Clean.Export.SpatialCpuState
 import SP1Clean.Export.SpatialWholeByteCapacity
 import SP1Clean.Export.SpatialByteReaders
