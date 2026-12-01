@@ -19,14 +19,10 @@ theorem hostClockParts_spec (a : fields 3 F) (bounded : Address.Bounded a) :
     (hostClockParts a).Bounded ∧ (hostClockParts a).address = a := by
   have mid := bounded 1
   have small : a[1].val/256 < 256 := by change a[1].val < 65536 at mid; omega
+  have byte (n : ℕ) (h : n < 256) : (n : F).val < 256 := by
+    rwa [ZMod.val_natCast_of_lt (h.trans (by decide : 256 < SP1Prime))]
   constructor
-  · refine ⟨bounded 0,?_,?_,bounded 2⟩
-    · change ((a[1].val%256 : ℕ) : F).val < 256
-      rw [ZMod.val_natCast_of_lt (by have := Nat.mod_lt a[1].val (by decide : 0 < 256); change _ < 2130706433; omega)]
-      exact Nat.mod_lt _ (by decide)
-    · change ((a[1].val/256 : ℕ) : F).val < 256
-      rw [ZMod.val_natCast_of_lt (show a[1].val/256 < 2130706433 by omega)]
-      exact small
+  · exact ⟨bounded 0,byte _ (Nat.mod_lt _ (by decide : 0 < 256)),byte _ small,bounded 2⟩
   · have join : (a[1].val%256 : ℕ) + a[1].val/256 * 256 = a[1].val := by omega
     have field := congrArg (fun n : ℕ => (n : F)) join
     simp only [Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat,ZMod.natCast_zmod_val] at field
