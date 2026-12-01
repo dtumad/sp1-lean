@@ -518,6 +518,7 @@ import SP1Clean.Export.ShortShardChain
 import SP1Clean.Export.CheckedLedger
 import SP1Clean.Export.ImmutableQueueFunding
 import SP1Clean.Export.InstalledHintRows
+import SP1Clean.Export.InstalledMutableHintQueue
 import SP1Clean.Export.MutableHintFunding
 import SP1Clean.Export.InstalledImmutableLedger
 import SP1Clean.Export.WriteAllocatedPayloads
