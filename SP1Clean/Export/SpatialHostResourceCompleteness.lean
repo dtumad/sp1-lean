@@ -90,7 +90,8 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
     let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
     ∃ w : EnsembleWitness (assembly ctx), CompilerFunding ctx w ∧
       ((w.tables.map Table.table)[109]?) = some (HostHintSnapshot.Seal.tableFor ctx.target.host.io.hints
-        (WriteObservationAssembly.outgoingState (ctx := ctx) run) (.empty F)).table := by
+        (WriteObservationAssembly.outgoingState (ctx := ctx) run) (.empty F)).table ∧
+      AllocatorOrigin run (.empty F) ((w.tables.map Table.table)[114]?) := by
   intro run
   let data := ProverData.empty F
   let hint := ProverHint.empty F
@@ -113,10 +114,15 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
     rw [show whole.tables.map Table.table = _ from compile_arrays ctx prior inputs,List.getElem?_append_left (by
       rw [List.length_map,← prior.same_length,withEventCounter_count]; decide)]
     exact (fundedBase_cells ctx original typed ⟨109,by rw [withEventCounter_count]; decide⟩ (Or.inr (by change 55 ≤ 109; decide))).trans rows.outgoingSeal
+  have nodeCells : AllocatorOrigin run data ((whole.tables.map Table.table)[114]?) := by
+    rw [show whole.tables.map Table.table = _ from compile_arrays ctx prior inputs,List.getElem?_append_left (by
+      rw [List.length_map,← prior.same_length,withEventCounter_count]; decide),
+      fundedBase_cells ctx original typed ⟨114,by rw [withEventCounter_count]; decide⟩ (Or.inr (by change 55 ≤ 114; decide))]
+    exact rows.allocatorOrigin
   refine ⟨whole, assemble_funding ctx old whole paid
     ((compile_header ctx prior inputs).trans (CumulativeInstallation.project_header (base ctx) (dispatchSlot ctx) old))
     checked (fun ch m => (compile_prior ctx prior inputs ch m).trans
-      (CumulativeInstallation.project_ledger (base ctx) (dispatchSlot ctx) old ch m)) ?_,sealCells⟩
+      (CumulativeInstallation.project_ledger (base ctx) (dispatchSlot ctx) old ch m)) ?_,sealCells,nodeCells⟩
   intro ch used
   rcases List.mem_cons.mp used with rfl | m
   · exact ⟨charges.fits,charges.signed⟩
