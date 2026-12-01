@@ -17,9 +17,9 @@ infrastructure needed to assemble those chips.
 preset supplies a witness at its canonical public header for each of three verifiers. One
 bounds read bytes, the second also bounds padded guest writes, and the third adds a limit on
 newly allocated hints. On each verifier's own witness, all 123 tables satisfy their constraints.
-The same 45 of 62 registered channels balance at every message and their physical occurrence
+The same 53 of 62 registered channels balance at every message and their physical occurrence
 counts fit the field, including padding. Full completeness still requires both properties for
-the remaining 17 channels on that witness. [Read-budget construction](SP1Clean/Export/SpatialReadCompleteness.lean) · [Read/write construction](SP1Clean/Export/SpatialHostResourceCompleteness.lean) · [Allocation-bounded construction](SP1Clean/Export/SpatialAllocationCompleteness.lean) · [Channel count](SP1Clean/Export/SpatialChannelCount.lean)
+the remaining nine channels on that witness. [Read-budget construction](SP1Clean/Export/SpatialReadCompleteness.lean) · [Read/write construction](SP1Clean/Export/SpatialHostResourceCompleteness.lean) · [Allocation-bounded construction](SP1Clean/Export/SpatialAllocationCompleteness.lean) · [Channel count](SP1Clean/Export/SpatialChannelCount.lean)
 
 **Soundness.** Raw acceptance of the allocation-bounded verifier recovers one execution
 between the supplied complete Sail, host and clock endpoints, covering all 25 ordinary

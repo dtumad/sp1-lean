@@ -106,6 +106,14 @@ import SP1Clean.Export.SpatialHintWordCharges
 import SP1Clean.Export.SpatialCompiledHintCharges
 import SP1Clean.Export.SpatialHostCallGeometry
 import SP1Clean.Export.SpatialHostCallFunding
+import SP1Clean.Export.WriteHostRamLedger
+import SP1Clean.Export.SpatialHostRamFunding
+import SP1Clean.Export.WriteSupervisorInventory
+import SP1Clean.Export.SnapshotMembershipCapacity
+import SP1Clean.Export.SnapshotMembershipRegistry
+import SP1Clean.Export.SpatialSnapshotMembership
+import SP1Clean.Export.SpatialMemoryOrder
+import SP1Clean.Export.SpatialWriteTerminal
 import SP1Clean.Export.SpatialSyscallFunding
 import SP1Clean.Export.SpatialPublicValuesFunding
 import SP1Clean.Export.SpatialStreamCheck

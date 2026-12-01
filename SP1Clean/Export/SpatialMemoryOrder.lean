@@ -138,7 +138,8 @@ private theorem tail_silent (ctx : InstalledAssembly.Context) (k : MemoryOrder) 
   · obtain rfl := List.mem_singleton.mp decl
     cases k <;> exact silent rfl
 
-private theorem native_registered (ctx : InstalledAssembly.Context) (k : MemoryOrder) :
+/-- The two Memory order protocols are registered on the original native assembly. -/
+theorem native_registered (ctx : InstalledAssembly.Context) (k : MemoryOrder) :
     k.channel ∈ (NativeShard.assembly ctx).channels := by
   cases k
   · exact List.mem_of_getElem? (i := 23) rfl

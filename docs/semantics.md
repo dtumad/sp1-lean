@@ -203,9 +203,13 @@ or two deferred sites per padded bank row. On CPU State, the 25 ordinary tables,
 retirement to the next and telescope to the public endpoints. The full padded State
 ledger has at most 12,582,916 occurrences. On writable-interval membership, the fixed image table serves
 one request per physical permission guard row. Their combined padded count is at most
-570,425,344. All 45 named channels
+570,425,344. Each ordered Memory walk has four endpoint sites and two sites per padded
+register or RAM row. The four fixed snapshot banks serve one request per register row
+and eight per RAM row at both endpoints. The host RAM channel pairs both occurrences of
+each padded HINT_READ transfer. The public WRITE terminal and its fixed row contribute
+one occurrence each, including on an empty shard. All 53 named channels
 balance and fit the field on the same witness. The full assembly registers 62
-distinct channels, leaving 17 outside the compiler's joint funding theorem.
+distinct channels, leaving nine outside the compiler's joint funding theorem.
 [HostCall ledger](../SP1Clean/Export/SpatialHostCallFunding.lean) · [Syscall routing](../SP1Clean/Export/SpatialSyscallFunding.lean) · [PublicValues ledger](../SP1Clean/Export/SpatialPublicValuesFunding.lean) · [Constructed witness](../SP1Clean/Export/SpatialReadCompleteness.lean)
 
 Every active quiet opening on an accepting spatial witness agrees with the verifier-fixed
@@ -236,7 +240,7 @@ execution satisfying all three public bounds for events, reads and writes.
 Conversely, a release execution in the fixed-provider preset constructs a witness on
 this same verifier. Its 121 event-counted tables retain the funded Byte providers.
 One addition table serves both charge types, and one terminal table checks both limits.
-All 123 tables satisfy their constraints and the same 45 registered channels balance
+All 123 tables satisfy their constraints and the same 53 registered channels balance
 and fit, including the complete charge and running-total ledgers.
 [Two-resource soundness](../SP1Clean/Export/SpatialHostResourceSoundness.lean) · [Two-resource construction](../SP1Clean/Export/SpatialHostResourceCompleteness.lean) · [Padded write cutoffs](../SP1CleanTest/Alignment/Core/HintWriteBudget.lean)
 
@@ -245,7 +249,7 @@ against the incoming hint count plus the public allowance. Hint reads can pop a 
 while its allocation still counts. The compiler satisfies this comparator on the same
 funded witness. Both directions use the original seal at slot 109 and all 123 physical roles.
 The read-budget, joint read/write-budget and allocation-bound verifiers each fund the
-same 45 registered channels on their own constructed witness.
+same 53 registered channels on their own constructed witness.
 [Allocation soundness](../SP1Clean/Export/SpatialAllocationSoundness.lean) · [Allocation witness](../SP1Clean/Export/SpatialAllocationCompleteness.lean)
 
 On that verifier the remaining semantic inequalities concern peak live hint count, peak
@@ -253,7 +257,7 @@ live hint bytes and peak complete-boundary payload. Lean proves that one forward
 over the replay's final immutable hint store checks the first two exactly. Each new
 node extends the count and byte sum at its tail. Every allocated node in a multi-hint
 hook reply represents a suffix of the real queue produced by that call. Enforcing
-these peak checks in the verifier and funding the remaining 17 channels are open.
+these peak checks in the verifier and funding the remaining nine channels are open.
 [Queue occupancy](../SP1Clean/Semantics/Resources/HintQueueOccupancy.lean) · [Remaining peaks](../SP1Clean/Export/SpatialAllocationPeaks.lean)
 
 For the complete-boundary peak, each ordinary or host retirement preserves RAM
