@@ -14,8 +14,9 @@ infrastructure needed to assemble those chips.
 ## Native shard completeness
 
 For a fixed guest image, complete source and target snapshots, commitments and limits within
-the installed shard preset, **a witness checks at a given header on a given event tape if and
-only if the header is canonical and the tape executes between those snapshots**. The proof
+the installed shard preset, **some witness checks at a given header on a given event tape
+if and only if the header is canonical and the tape is a release execution between those
+snapshots satisfying those commitments and limits**. The proof
 covers 25 ordinary instruction families and eight host calls. Ordinary instructions use the
 configured Sail semantics. An actual JAL or JALR link written to a nonzero register must fit
 the released 48-bit encoding.
