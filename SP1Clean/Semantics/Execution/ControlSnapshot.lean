@@ -53,7 +53,9 @@ theorem stageRetirement_inputs (s : SailSnapshot) {pc : BitVec 64} (found : s.re
 
 /-- A selected control transfer can optionally write the incoming sequential PC to a register. -/
 structure ControlTransfer where
+  /-- Selected next PC after branch or jump evaluation. -/
   destination : BitVec 64
+  /-- Optional register receiving the sequential PC on a linking jump. -/
   link : Option (BitVec 5)
 
 /-- Compute the selected address using the existing Sail branch predicate, sign extension and JALR mask. -/

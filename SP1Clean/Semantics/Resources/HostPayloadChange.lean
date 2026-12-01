@@ -18,7 +18,9 @@ open Machine Soundness.Target
 /-- The retired event consumes and produces these numbers of encoded bytes.
 Keeping the two sides in naturals also describes a change that reduces the payload. -/
 structure PayloadChange where
+  /-- Bytes removed from the complete encoded host state. -/
   consumed : ℕ
+  /-- Bytes added to the complete encoded host state. -/
   produced : ℕ
 deriving DecidableEq, Repr
 

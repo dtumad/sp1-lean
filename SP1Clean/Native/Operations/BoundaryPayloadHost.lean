@@ -15,9 +15,13 @@ open Circuit Air.Flat WitnessGeneration WriteEffects
 
 /-- The two installed headers use different clock encodings. Both carry the unpadded length. -/
 structure HostHeader (F : Type) where
+  /-- One for a HINT_READ header and zero for a WRITE header. -/
   hint : F
+  /-- Incoming clock of the retiring instruction. -/
   clock : fields 3 F
+  /-- Classified WRITE destination tag, or zero for HINT_READ. -/
   route : F
+  /-- Unpadded byte length of the guest buffer or popped hint item. -/
   length : fields 3 F
 deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas HostHeader
@@ -29,12 +33,19 @@ def headerChannel {p : ℕ} : Channel (ZMod p) HostHeader where
 
 /-- The two sums are bound to this call's own route and length. -/
 structure Host (F : Type) where
+  /-- One for a HINT_READ header and zero for a WRITE header. -/
   hint : F
+  /-- Incoming clock of the retiring instruction. -/
   clock : ClockParts F
+  /-- Classified WRITE destination tag, or zero for HINT_READ. -/
   route : F
+  /-- Unpadded byte length of the guest buffer or popped hint item. -/
   length : fields 3 F
+  /-- Encoded host bytes removed by this call. -/
   consumed : fields 3 F
+  /-- Encoded host bytes added by this call. -/
   produced : fields 3 F
+  /-- One for an occupied physical row and zero for padding. -/
   active : F
 deriving ProvableStruct
 provable_struct_eval_lemmas Host

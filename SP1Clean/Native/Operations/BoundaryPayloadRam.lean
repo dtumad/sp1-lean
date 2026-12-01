@@ -20,10 +20,15 @@ def ramChannel {p : ℕ} : Channel (ZMod p) HostRamAccessChip.Message where
 
 /-- The clock's shared chunks convert the real Memory timestamp into the retirement cursor. -/
 structure Ram (F : Type) where
+  /-- Incoming clock of the retiring instruction. -/
   clock : ClockParts F
+  /-- Aligned RAM byte address of the original Memory interaction. -/
   address : fields 3 F
+  /-- Architectural word displaced by this transfer. -/
   prior : Word F
+  /-- Architectural word posted by this transfer. -/
   next : Word F
+  /-- One for an occupied physical row and zero for padding. -/
   active : F
 deriving ProvableStruct
 provable_struct_eval_lemmas Ram

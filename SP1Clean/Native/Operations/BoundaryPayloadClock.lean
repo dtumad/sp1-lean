@@ -21,11 +21,17 @@ def cutChannel {p : ℕ} : Channel (ZMod p) Cut where
 
 /-- Physical row closing one nonempty retirement group. -/
 structure Retirement (F : Type) where
+  /-- Incoming clock of the retiring instruction. -/
   clock : fields 3 F
+  /-- Number of source contributions accounted for at this clock. -/
   count : fields 3 F
+  /-- Clock rank consumed from the preceding retirement or incoming endpoint. -/
   previousRank : fields 3 F
+  /-- One plus the retirement clock for an active row. -/
   nextRank : fields 3 F
+  /-- Atomic payload update for all contributions at this clock. -/
   change : Step F
+  /-- One for an occupied physical row and zero for padding. -/
   active : F
 deriving ProvableStruct
 provable_struct_eval_lemmas Retirement

@@ -31,6 +31,7 @@ def original : Family → Component F
   | .ordinary id _ => OrdinarySources.component id
   | .hint last => HostSources.component (.word last)
 
+/-- Use the input encoding of the instruction selected by the physical inventory. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Inputs :=
   (supportedChipFor (p := SP1Prime) id).kind.provableInputs
 

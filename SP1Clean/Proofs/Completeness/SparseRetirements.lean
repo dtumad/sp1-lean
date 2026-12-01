@@ -17,10 +17,13 @@ open Semantics Machine FormalModel.Shard
 
 /-- Raw ingredients of the execution-dependent native tables at one semantic retirement. -/
 structure Retirement where
+  /-- The routed ordinary or syscall CPU row emitted for this retirement. -/
   instruction : MixedCompiledRow
+  /-- Original host rows emitted while advancing the persistent queue. -/
   host : SparseQueue.Rows
   /-- Immutable metadata and word requests at the incoming persistent head. -/
   hintDemand : HintQueueReaders.Demand
+  /-- Continuing and final HINT_READ word transfers in guest address order. -/
   words : List (Bool × HintReadWordChip.RowInput (ZMod SP1Prime))
 
 /-- Full chronological Memory transfers from this retirement's original instruction,

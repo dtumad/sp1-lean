@@ -16,26 +16,37 @@ open Circuit Air.Flat WitnessGeneration
 /-- A retirement clock in native three-limb order, the source kind and WRITE route,
 and the concrete byte address or unpadded host length identifying this occurrence. -/
 structure Source (F : Type) where
+  /-- Incoming clock of the retiring instruction. -/
   clock : fields 3 F
+  /-- Tag distinguishing the original RAM and host source roles. -/
   kind : F
+  /-- Classified WRITE destination tag, or zero for HINT_READ. -/
   route : F
+  /-- RAM address or unpadded host length carried by this source. -/
   detail : fields 3 F
 deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas Source
 
 /-- Authenticated consumption and production by one actual source. -/
 structure Contribution (F : Type) where
+  /-- Physical publisher key and retirement clock of this contribution. -/
   source : Source F
+  /-- Encoded bytes removed by this contribution. -/
   consumed : fields 3 F
+  /-- Encoded bytes added by this contribution. -/
   produced : fields 3 F
 deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas Contribution
 
 /-- The number of contributions and both byte totals for a single retirement. -/
 structure Prefix (F : Type) where
+  /-- Incoming clock of the retiring instruction. -/
   clock : fields 3 F
+  /-- Number of source contributions accounted for at this clock. -/
   count : fields 3 F
+  /-- Total bytes consumed by the prefix at this clock. -/
   consumed : fields 3 F
+  /-- Total bytes produced by the prefix at this clock. -/
   produced : fields 3 F
 deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas Prefix
@@ -57,12 +68,19 @@ def summaryChannel {p : ℕ} : Channel (ZMod p) Prefix where
 
 /-- Each active row either advances its private prefix or finishes the retirement. -/
 structure Part (F : Type) where
+  /-- The original signed contribution consumed by this prefix step. -/
   receipt : Contribution F
+  /-- Accumulated contribution count and byte totals before this row. -/
   before : Prefix F
+  /-- Accumulated number of contributions after this row. -/
   nextCount : fields 3 F
+  /-- Accumulated consumed bytes after this row. -/
   nextConsumed : fields 3 F
+  /-- Accumulated produced bytes after this row. -/
   nextProduced : fields 3 F
+  /-- One when another part follows at this clock. -/
   more : F
+  /-- One when this part closes the retirement and issues its summary. -/
   last : F
 deriving ProvableStruct
 provable_struct_eval_lemmas Part
@@ -77,8 +95,10 @@ def Part.next {F} (r : Part F) : Prefix F :=
 /-- All three additions stay within the unsigned address representation. -/
 def Part.advance {F} [Add F] [Zero F] (r : Part F) : AddressSum.Inputs F :=
   ⟨r.before.count,#v[r.active,0,0],r.nextCount⟩
+/-- Unsigned addition checking the next accumulated consumed-byte total. -/
 def Part.addConsumed {F} (r : Part F) : AddressSum.Inputs F :=
   ⟨r.before.consumed,r.receipt.consumed,r.nextConsumed⟩
+/-- Unsigned addition checking the next accumulated produced-byte total. -/
 def Part.addProduced {F} (r : Part F) : AddressSum.Inputs F :=
   ⟨r.before.produced,r.receipt.produced,r.nextProduced⟩
 

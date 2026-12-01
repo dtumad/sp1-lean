@@ -13,9 +13,11 @@ open WriteProbe WriteProbe.SparseBoundary WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
 private abbrev ch := memoryChannel (p := SP1Prime)
 
+/-- Use the input encoding of the instruction selected by the physical inventory. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Inputs :=
   (supportedChipFor (p := SP1Prime) id).kind.provableInputs
 
+/-- Use the column encoding of the instruction selected by the physical inventory. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Cols :=
   (supportedChipFor (p := SP1Prime) id).kind.provableCols
 

@@ -12,10 +12,12 @@ open Air.Flat Circuit Semantics Soundness TraceGen HostResources
 
 private abbrev F := ZMod SP1Prime
 
+/-- Roles introduced by the hint occupancy and complete payload extensions. -/
 inductive NewName where
   | ticket | lookup | fixed | fresh
   | payloadContribution | payloadPrefix | payloadSummary | payloadCut | payloadRam | payloadHost
 
+/-- Registered table or channel name for this extension role. -/
 def NewName.text : NewName → String
   | .ticket => "sp1.native.hint_suffix_node"
   | .lookup => "sp1.native.hint_suffix_occupancy"

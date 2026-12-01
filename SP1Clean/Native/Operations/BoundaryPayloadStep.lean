@@ -14,9 +14,13 @@ open Circuit
 
 /-- All four amounts name complete cuts or activity of the same retirement. -/
 structure Amounts (F : Type) where
+  /-- Size of the complete boundary immediately before retirement. -/
   before : fields 3 F
+  /-- Size of the complete boundary immediately after retirement. -/
   after : fields 3 F
+  /-- Total encoded bytes consumed by this retirement. -/
   consumed : fields 3 F
+  /-- Total encoded bytes produced by this retirement. -/
   produced : fields 3 F
 deriving ProvableStruct
 provable_struct_eval_lemmas Amounts
@@ -26,8 +30,11 @@ def Amounts.reverse {F} (a : Amounts F) : Amounts F := ⟨a.after,a.before,a.pro
 
 /-- A signed change can be witnessed without writing any out-of-range sum. -/
 structure Step (F : Type) where
+  /-- The two complete cut sizes and both sides of the authenticated change. -/
   amounts : Amounts F
+  /-- One selects an increasing update and zero selects the reverse orientation. -/
   grows : F
+  /-- Unsigned magnitude of the change in complete boundary size. -/
   magnitude : fields 3 F
 deriving ProvableStruct
 provable_struct_eval_lemmas Step
@@ -68,6 +75,7 @@ omit [Fact (2^17 < p)] in
 private theorem eval_pick (env : Environment (ZMod p)) (g : Expression (ZMod p)) (a b : Var (fields 3) (ZMod p)) :
     eval env (pick g a b) = pick (env g) (eval env a) (eval env b) := by simp only [pick,circuit_norm]
 
+/-- Check the signed byte change and the public size ceiling after retirement. -/
 def main (limit : ℕ) (s : Var Step (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool s.grows
   let a := s.amounts
