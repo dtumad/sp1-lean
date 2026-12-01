@@ -4,6 +4,9 @@ import SP1Clean.Export.SpatialSyscallFunding
 import SP1Clean.Export.MixedCpuStateLedger
 import SP1Clean.Export.SpatialPublicValuesFunding
 import SP1Clean.Export.SpatialPermissionMembership
+import SP1Clean.Export.SpatialSnapshotMembership
+import SP1Clean.Export.SpatialMemoryOrder
+import SP1Clean.Export.SpatialHostRamFunding
 import SP1Clean.Export.SpatialHostCallFunding
 import SP1Clean.Export.SpatialExitFunding
 import SP1Clean.Export.SpatialWriteEffectLedgers
@@ -260,6 +263,13 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
   /-- Historical ECALL commitment reads agree with the two physical banks at their complete padded heights. -/
   publicValues : CheckedLedger ((accountReads base).interactionsWith Channels.publicValuesChannel.toRaw)
     (WriteMixedHostTables.historicalSites run mixed)
+  /-- Padded HINT_READ transfers each fund a request and its matching update. -/
+  hostRam : CheckedLedger ((accountReads base).interactionsWith HostRamAccessChip.channel.toRaw) (WriteHostRamLedger.sites events)
+  /-- Register and RAM readers meet their counted physical bank at both complete endpoints. -/
+  membership : ∀ closing ram, CheckedLedger (base.interactionsWith (SnapshotMembership.channel ctx closing ram))
+    (SnapshotMembership.sites ctx closing ram events mixed packets data hint)
+  /-- Both complete ordered Memory walks use these exact padded register and RAM heights. -/
+  memoryOrder : ∀ k : MemoryOrder, CheckedLedger (base.interactionsWith k.channel) (MemoryOrder.sites ctx events mixed packets data hint)
   /-- All spatial CPU State edges pay the verifier's two public endpoints. -/
   cpuState : let ledger := (accountReads base).interactionsWith Channels.stateChannel.toRaw
     (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
@@ -383,6 +393,11 @@ theorem compiled :
     syscall := compiled_syscall (ctx := ctx) execution preset route data hint packets prepared b.previous b.added cert.previous_roles cert.added_roles
     publicValues := compiled_publicValues (ctx := ctx) execution native route data hint packets prepared b.previous b.added
       cert.previous_roles cert.added_roles
+    hostRam := compiled_hostRam (ctx := ctx) execution native route data hint packets prepared b.previous b.added
+      cert.previous_roles cert.added_roles
+    membership := SnapshotMembership.compiled execution.1.1 preset route data hint packets initial b.previous b.added
+      cert.previous_roles cert.added_roles
+    memoryOrder := MemoryOrder.compiled ctx run.1 route data hint packets initial b.previous b.added cert.previous_roles cert.added_roles
     cpuState := by
       have paid := (compiled_cpu_state (ctx := ctx) execution native route data hint packets prepared preset
         b.previous b.added cert.previous_roles cert.added_roles).1

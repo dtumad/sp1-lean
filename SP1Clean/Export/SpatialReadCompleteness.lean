@@ -1,4 +1,5 @@
 import SP1Clean.Export.SpatialExecutionBoundaryChecks
+import SP1Clean.Export.SpatialWriteTerminal
 import SP1Clean.Export.SpatialStreamCheck
 import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialWholeByteCapacity
@@ -32,6 +33,9 @@ def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
   streamCheck ctx :: StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx ::
     ExecutionBoundaryCheck.source.channel ctx :: ExecutionBoundaryCheck.sail.channel ctx ::
     ClosedBoundaryCheck.host.channel ctx :: ClosedBoundaryCheck.memory.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
+    WriteEffects.closeChannel.toRaw :: HostRamAccessChip.channel.toRaw :: MemoryOrder.initial.channel :: MemoryOrder.final.channel ::
+    SnapshotMembership.channel ctx false false :: SnapshotMembership.channel ctx false true ::
+    SnapshotMembership.channel ctx true false :: SnapshotMembership.channel ctx true true ::
     programBus :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: HostCallChip.channel.toRaw :: Channels.syscallChannel.toRaw :: Channels.publicValuesChannel.toRaw :: Channels.stateChannel.toRaw ::
     ctx.image.writePermissionTable.channel.toRaw :: BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
@@ -128,6 +132,43 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
     rw [show funded.interactionsWith k.channel = w.interactionsWith k.channel from
       ByteFunding.other_ledger ctx w typed k.channel k.not_byte]
     exact rows.retained k
+  rcases List.mem_cons.mp listed with rfl | listed
+  · have paid := writeTerminal_funded ctx funded (ByteFunding.constraints ctx w typed rows.constraints)
+    exact ⟨paid.fits,paid.signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
+  · dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
+    exact ⟨rows.hostRam.fits,rows.hostRam.signed⟩
+  have ordered (k : MemoryOrder) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
+      LogUpBalanced (funded.interactionsWith k.channel) := by
+    dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by cases k <;> decide))]
+    exact transfer (eventReg (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (MemoryOrder.native_registered ctx k))))
+      (rows.memoryOrder k)
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact ordered .initial
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact ordered .final
+  have membership (closing ram : Bool) :
+      let ch := SnapshotMembership.channel ctx closing ram
+      (Balance.logUp (F := F)).fits (funded.interactionsWith ch).length ∧ LogUpBalanced (funded.interactionsWith ch) := by
+    intro ch
+    have nonByte : ch ≠ byte := ne_of_apply_ne RawChannel.name (by
+      dsimp only [ch]
+      rw [SnapshotMembership.channel_name]
+      cases closing <;> cases ram <;> decide)
+    dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed ch nonByte]
+    exact transfer (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (SnapshotMembership.registered ctx closing ram)))) (rows.membership closing ram)
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact membership false false
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact membership false true
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact membership true false
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact membership true true
   rcases List.mem_cons.mp listed with rfl | listed
   · refine ⟨?_,Eq.mpr (congrArg LogUpBalanced programLedger) rows.program.2⟩
     simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n] using

@@ -40,6 +40,20 @@ theorem dispatch_cursors_at (env : Environment F) :
   simp only [List.map_cons,List.map_nil,Channel.pushedValue,Channel.pulledValue,Channel.pushedIfValue,Channel.pulledIfValue,
     mul_one,Guarded.eval_activity,proj,input,I,eval_varFromOffset_valueFromOffset,dispatchCursors]
 
+private theorem close_interactions (source target : ExecutionSnapshot) :
+    let stop := finalCursor (p := SP1Prime) target.clock (.fromEndpoints source.host target.host)
+    let input := varFromOffset CloseInput (F := F) 0
+    (closeComponent (p := SP1Prime) source target).operations.interactions =
+      [(cursorChannel.pulled (input.source (const stop))).toRaw,(closeChannel.pushedIf input.count (const stop)).toRaw] := by
+  intro stop input
+  have sum (x : Var AddressSum.Inputs F) (off : Nat) :
+      FlatOperation.interactions (AddressSum.circuit.toSubcircuit off x).ops.toFlat = [] := by
+    rw [FormalAssertion.toSubcircuit_interactions]
+    exact AddressSum.interactions x off
+  rw [Component.interactions_eq]
+  change ((closeMain stop input).operations (size CloseInput)).interactions = _
+  simp only [closeMain,circuit_norm,sum,List.nil_append]
+
 /-- The real closing row consumes its own prior clock with the outgoing endpoint counters. -/
 theorem close_cursor_at (source target : ExecutionSnapshot) (env : Environment F) :
     let r := valueFromOffset CloseInput 0 env
@@ -48,21 +62,32 @@ theorem close_cursor_at (source target : ExecutionSnapshot) (env : Environment F
       [cursorChannel.pulledValue (r.source stop)] := by
   let stop := finalCursor (p := SP1Prime) target.clock (.fromEndpoints source.host target.host)
   let input := varFromOffset CloseInput (F := F) 0
-  have sum (x : Var AddressSum.Inputs F) (off : Nat) :
-      FlatOperation.interactions (AddressSum.circuit.toSubcircuit off x).ops.toFlat = [] := by
-    rw [FormalAssertion.toSubcircuit_interactions]
-    exact AddressSum.interactions x off
-  have raw : (closeComponent (p := SP1Prime) source target).operations.interactions =
-      [(cursorChannel.pulled (input.source (const stop))).toRaw,(closeChannel.pushedIf input.count (const stop)).toRaw] := by
-    rw [Component.interactions_eq]
-    change ((closeMain stop input).operations (size CloseInput)).interactions = _
-    simp only [closeMain,circuit_norm,sum,List.nil_append]
   have decode (i : Var CloseInput F) (c : Var StreamCursor F) : eval env (i.source c) = (eval env i).source (eval env c) := by
     rcases i with ⟨_,_,_,_⟩
     rcases c with ⟨_,_,_,_,_⟩
     simp only [CloseInput.source,circuit_norm]
-  rw [Operations.interactionValuesWith_eq_filter,Operations.interactionValues,raw]
-  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,decode,ProvableType.eval_const,input,eval_varFromOffset_valueFromOffset]
-  simp [Channel.pulledValue,Channel.pushedIfValue,cursorChannel,closeChannel,Channel.toRaw,stop]
+  rw [Operations.interactionValuesWith_eq_filter,Operations.interactionValues,close_interactions source target]
+  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,decode,ProvableType.eval_const,eval_varFromOffset_valueFromOffset]
+  simp [Channel.pulledValue,Channel.pushedIfValue,cursorChannel,closeChannel,Channel.toRaw]
+
+/-- The constraints of a closing row force the unit multiplicity of its outgoing ticket. -/
+theorem close_ticket_at (source target : ExecutionSnapshot) (env : Environment F)
+    (checked : (closeComponent (p := SP1Prime) source target).operations.ConstraintsHold env) :
+    let stop := finalCursor target.clock (.fromEndpoints source.host target.host)
+    (closeComponent source target).operations.interactionValuesWith closeChannel.toRaw env =
+      [closeChannel.pushedValue stop] := by
+  let stop := finalCursor (p := SP1Prime) target.clock (.fromEndpoints source.host target.host)
+  let input := varFromOffset CloseInput (F := F) 0
+  have constraints := (Component.constraintsHold_iff env).mp checked
+  change ((closeMain stop input).operations (size CloseInput)).ConstraintsHold env at constraints
+  simp only [closeMain,circuit_norm] at constraints
+  have ticket := constraints.1 _ (Or.inl rfl)
+  have count := constraints.1 _ (Or.inr (Or.inl rfl))
+  rw [eval_sub,sub_eq_zero] at ticket count
+  have unit : Expression.eval env input.count = 1 := count.trans ticket
+  rw [Operations.interactionValuesWith_eq_filter,Operations.interactionValues,close_interactions source target]
+  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,ProvableType.eval_const]
+  simp [Channel.pulledValue,Channel.pushedIfValue,Channel.pushedValue,cursorChannel,closeChannel,Channel.toRaw,input] at unit ⊢
+  exact unit
 
 end SP1Clean.WriteEffects
