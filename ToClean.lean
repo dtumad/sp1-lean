@@ -69,6 +69,7 @@ public import ToClean.Air.FiniteLookup
 public import ToClean.Air.EnsembleCheck
 public import ToClean.Air.DemandHeightInterval
 public import ToClean.Air.DemandPadding
+public import ToClean.Air.GatedFunding
 public import ToClean.Air.GuardedDemandTable
 public import ToClean.Air.GuardedOutput
 public import ToClean.Air.GuardedLedger
@@ -78,6 +79,8 @@ public import ToClean.Air.BuiltRowSuffix
 public import ToClean.Air.LookupFree
 public import ToClean.Air.LookupFreeBuild
 public import ToClean.Air.TableEvaluation
+public import ToClean.Air.RelabelInverse
+public import ToClean.Air.TableReadback
 public import ToClean.Air.UnitBalance
 public import ToClean.Air.TransitionView
 public import ToClean.Air.ReceiverView

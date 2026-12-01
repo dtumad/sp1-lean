@@ -50,7 +50,8 @@ theorem fundedBase_cells (w : EnsembleWitness (base ctx))
     rw [CumulativeInstallation.compile_arrays,List.getElem?_append_left (by rw [List.length_map,← w.same_length]; exact i.isLt)]
   exact projected.trans ((ByteFunding.slot_arrays ctx counted typed i.val outside).trans original)
 
-private theorem funded_slot {c : Component F} (w : EnsembleWitness (base ctx))
+/-- The data viewed by a retained original table slot agrees before and after Byte funding. -/
+theorem funded_slot_cells {c : Component F} (w : EnsembleWitness (base ctx))
     (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w)))
     (slot : TableSlot (base ctx).tables c) (outside : slot.index.val < 32 ∨ 55 ≤ slot.index.val) :
     (slot.table w).table = (slot.table (fundedBase ctx w typed)).table := by
@@ -120,8 +121,8 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
   let prior := fundedBase ctx original typed
   have originalInputs := compiled_inputs (ctx := ctx) execution preset rows
   have inputs : CompilerInputs ctx prior := originalInputs.of_rows
-    (funded_slot ctx original typed (dispatchSlot ctx) (Or.inr (by change 55 ≤ 106; decide)))
-    (funded_slot ctx original typed (hintSlot ctx) (Or.inr (by change 55 ≤ 63; decide)))
+    (funded_slot_cells ctx original typed (dispatchSlot ctx) (Or.inr (by change 55 ≤ 106; decide)))
+    (funded_slot_cells ctx original typed (hintSlot ctx) (Or.inr (by change 55 ≤ 63; decide)))
   let whole := compile ctx prior inputs
   have paid : CompilerFunding ctx old := rows.funding execution preset route
   have free : LookupFree (base ctx).tables :=
