@@ -39,6 +39,7 @@ import SP1Clean.Export.BoundaryPayloadSchedule
 import SP1Clean.Export.BoundaryPayloadScheduleCuts
 import SP1Clean.Export.BoundaryPayloadCompleteness
 import SP1Clean.Export.BoundaryPayloadChain
+import SP1Clean.Export.BoundaryPayloadChainCompleteness
 import SP1Clean.Export.BoundaryPayloadSoundness
 import SP1Clean.Export.BoundaryPayloadSourceBound
 import SP1Clean.Export.BoundaryPayloadSourceSlots
