@@ -138,5 +138,9 @@ name = "assembly_ordinary_export"
 required-features = ["assembly-export"]
 
 [[test]]
+name = "assembly_payload_export"
+required-features = ["assembly-export"]
+
+[[test]]
 name = "assembly_stopped_export"
 required-features = ["assembly-export"]

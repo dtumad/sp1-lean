@@ -38,6 +38,15 @@ interpreter or scheduler.
   repeated commitments and partial/full declarations followed by HALT. Comparisons retain every row, empty position,
   verifier occurrence and physical count. Fresh proofs test endpoints, missing terminals,
   duplicate Exit, fixed-provider authentication, changed counts and padding. These are finite cases, not a total compiler.
+- Two fixtures lower the complete 130-table signed-payload verifier through Clean's Rust backend.
+  One uses a 13-event mixed tape and the other uses the identity on the same nonempty incoming
+  memory and host state. Rust evaluates the emitted constraints and fixed columns on Lean's
+  compiled rows, compares every physical interaction with Lean, and checks balance after changing
+  the private terminal rank. The mixed fixture supplies a hook reply for a two-byte request on
+  descriptor 15. A regression checks that the pinned SP1 default ecrecover hook rejects this
+  request at its 65-byte length check. The general data-only tape compiler runs in Lean. The raw ensemble
+  supplies zero private input fields and zero named hint descriptors to the Rust scheduler.
+  [Complete verifier comparison](../rust/sp1-comparison/tests/assembly_payload_export.rs)
 - Protected instruction rows publish their actual raw successor. The installed ordinary
   observation consumer orders those receipts and carries the retirement counter. Its padding
   row has zero weight on the Byte, receipt and observation channels. One verifier-selected

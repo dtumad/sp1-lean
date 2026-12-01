@@ -20,6 +20,7 @@ import SP1CleanTest.Alignment.Support.HintReadAssemblyFixture
 import SP1CleanTest.Alignment.Support.HaltAssemblyFixture
 import SP1CleanTest.Alignment.Support.CommitAssemblyFixture
 import SP1CleanTest.Alignment.Support.MixedAssemblyExport
+import SP1CleanTest.Alignment.Support.BoundaryPayloadExport
 
 /-! # Clean's built-in whole-ensemble Rust export fixture
 
@@ -388,6 +389,7 @@ private def exportEnsembleFixture : IO Unit := do
     SP1CleanTest.Alignment.SharedAssemblyExport.write shared out name exported
     IO.FS.writeFile (out / (name ++ ".reference.json"))
       ((← installedCommitReference context consumers header name).compress ++ "\n")
+  SP1CleanTest.Alignment.BoundaryPayloadExport.write shared out
   SP1CleanTest.Alignment.SharedAssemblyExport.finish shared out
   let exported ← match rust with
     | .ok value => pure value
