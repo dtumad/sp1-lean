@@ -37,6 +37,32 @@ private theorem previous_window {program : GuestProgram} {located : LocatedTrans
     rw [loc] at valid
     exact False.elim (valid.1.not_gt (by simpa only [operandPredecessor, loc, MemLoc.busAddress] using small))
 
+/-- Full prior words and clocks on the register adapter of one generated ordinary event,
+in its physical A/B/C order. -/
+theorem generated_register_priors {program : GuestProgram} {located : LocatedTransition} {view : SP1TransitionView}
+    {frontier : AccessFrontier} {base : ℕ} {result : CompiledInstructionEvent}
+    (projected : projectSP1Transition? program located = some view)
+    (made : compileInstructionEvent? view frontier base = some result) (phase : activeClockPhase base)
+    (canonical : ∀ t ∈ result.stamped, t.touch.loc.CanonicalAddress)
+    (valid : result.routed.id.Valid result.routed.event) (data evaluation : ProverData F) (hint : ProverHint F) :
+    let id := result.routed.id
+    let e := result.routed.event
+    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id e) data hint
+    let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
+    WriteProbe.OrdinarySources.registerPriors (r.toChipRow evaluation).view =
+      (registerEntries result.routed).reverse.map MemRecordEntry.toMemoryMsg := by
+  intro id e cells r
+  obtain ⟨state, adapter⟩ := GeneratedInstructionView.of_cells id e evaluation cells
+    ((installed id).rowInput_buildRow (InstalledInstructionTables.activeInput id e) data evaluation hint)
+  have coords := (compileInstructionEvent?_coordinates made).1
+  apply registerPriors_eq id e valid _ state adapter (coords ▸ phase)
+  intro record member
+  have small := registerEntries_small id e valid record member
+  refine ⟨small, ?_⟩
+  change record.clk / 2 ^ 24 = result.routed.clock / 2 ^ 24
+  rw [coords]
+  exact previous_window projected made phase canonical _ (registerEntries_subset _ member) small
+
 /-- Every physical prior of this genuine compiled instruction is the full field encoding
 of a stamped transfer, with exactly one occurrence for each scheduled role. -/
 theorem priors {program : GuestProgram} {located : LocatedTransition} {view : SP1TransitionView}
@@ -54,18 +80,12 @@ theorem priors {program : GuestProgram} {located : LocatedTransition} {view : SP
   let e := result.routed.event
   let v := (row.toChipRow evaluation).view
   have decoded := (installed id).rowInput_buildRow (InstalledInstructionTables.activeInput id e) data evaluation hint
-  obtain ⟨state, adapter⟩ := GeneratedInstructionView.of_cells id e evaluation cells decoded
+  have adapter := (GeneratedInstructionView.of_cells id e evaluation cells decoded).2
   have real := InstalledInstructionTables.active_is_real id e valid data evaluation hint
   have checked := active_constraints id e valid data evaluation hint
   have shape := (OrdinaryMemory.active id row evaluation rfl checked real (adapter ▸ event_imm id e valid)).1
-  have coordinates : result.routed.clock = base := (compileInstructionEvent?_coordinates made).1
-  have physical := registerPriors_eq id e valid v state adapter (coordinates ▸ phase) (by
-    intro r used
-    have small := registerEntries_small id e valid r used
-    refine ⟨small, ?_⟩
-    change r.clk / 2 ^ 24 = result.routed.clock / 2 ^ 24
-    rw [coordinates]
-    exact previous_window projected made phase canonical r (registerEntries_subset _ used) small)
+  have physical : WriteProbe.OrdinarySources.registerPriors v = _ :=
+    generated_register_priors projected made phase canonical valid data evaluation hint
   have ram := WriteSourceRegistry.generated_ram_priors id e valid data evaluation hint
   rw [shape, opened]
   change (_ ++ WriteProbe.OrdinarySources.registerPriors v).Perm _
