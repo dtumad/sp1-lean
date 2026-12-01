@@ -214,10 +214,15 @@ import SP1Clean.Semantics.Execution.Execution
 import SP1Clean.Semantics.Execution.ExecutionBoot
 import SP1Clean.Semantics.Execution.ExecutionEncoding
 import SP1Clean.Semantics.Execution.ReleaseLinks
+import SP1Clean.Semantics.Execution.ArithmeticSnapshot
+import SP1Clean.Semantics.Execution.ControlSnapshot
+import SP1Clean.Semantics.Execution.ArithmeticTape
+import SP1Clean.Semantics.Execution.RetireSnapshot
 import SP1Clean.Semantics.Execution.ExecutionMemory
 import SP1Clean.Semantics.Execution.ExecutionAccess
 import SP1Clean.Semantics.Execution.ExecutionFrame
 import SP1Clean.Semantics.Execution.ExecutionPath
+import SP1Clean.Semantics.Execution.CheckEventTape
 import SP1Clean.Semantics.Execution.ClockDeterminacy
 import SP1Clean.Semantics.Execution.ParkedSyscall
 import SP1Clean.Semantics.Execution.ExecutionReplay
@@ -256,6 +261,7 @@ import SP1Clean.Semantics.Host.HostReadWords
 import SP1Clean.Semantics.Host.HostReplay
 import SP1Clean.Semantics.Host.HostSail
 import SP1Clean.Semantics.Host.HostSnapshot
+import SP1Clean.Semantics.Host.HostTape
 import SP1Clean.Semantics.Host.HostReceiptProfile
 import SP1Clean.Semantics.Host.HostTerminal
 import SP1Clean.Semantics.ISA.InstructionBytes
@@ -316,6 +322,7 @@ import SP1Clean.Circuits.Channels.SP1Constraint
 import SP1Clean.Math.SP1Field
 import SP1Clean.Semantics.Sail.SailDecode
 import SP1Clean.Semantics.Sail.SailMemory
+import SP1Clean.Semantics.Sail.SailMemoryExecute
 import SP1Clean.Semantics.Sail.SailPlatform
 import SP1Clean.Semantics.Sail.SailMemoryBytes
 import SP1Clean.Semantics.Sail.SailPure

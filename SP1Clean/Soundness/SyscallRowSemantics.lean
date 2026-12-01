@@ -37,7 +37,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-! ## The row's event -/
 
 /-- The event denoted by a native syscall row. -/
-noncomputable def syscallEventOfRow (r : SyscallInstrsChip.Inputs (ZMod p)) : CoreSyscallEvent where
+def syscallEventOfRow (r : SyscallInstrsChip.Inputs (ZMod p)) : CoreSyscallEvent where
   clock := r.state.clk_high.val * 2 ^ 24 + r.state.clk_16_24.val * 2 ^ 16 + r.state.clk_0_16.val
   pc := BitVec.ofNat 64
     (r.state.pc[0].val + r.state.pc[1].val * 2 ^ 16 + r.state.pc[2].val * 2 ^ 32)
