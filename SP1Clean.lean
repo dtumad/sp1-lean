@@ -1,6 +1,7 @@
 import SP1Clean.Core
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BoundaryPayloadSources
+import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.FixedHintAssembly
 import SP1Clean.Proofs.Completeness.HintOccupancyCounts
 import SP1Clean.Proofs.Completeness.BoundaryPayloadParts

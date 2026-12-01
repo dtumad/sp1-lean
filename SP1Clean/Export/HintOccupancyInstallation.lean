@@ -38,7 +38,8 @@ def marked : Ensemble F SP1PublicIO :=
     · obtain rfl := List.mem_singleton.mp added
       exact List.mem_cons_self)
 
-private theorem marked_names : (marked ctx).tables.map (·.circuit.name) = (prior ctx).tables.map (·.circuit.name) := by
+/-- Issuing allocation tickets preserves the entire preceding table-name registry. -/
+theorem marked_names : (marked ctx).tables.map (·.circuit.name) = (prior ctx).tables.map (·.circuit.name) := by
   let slot := allocator ctx
   change ((prior ctx).tables.set slot.index.val AllocationSource.component).map _ = _
   rw [List.map_set]
