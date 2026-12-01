@@ -25,8 +25,7 @@ code and docs. Proof work takes priority within that sequence when it is a concr
 
 Completion requires strict build/test/lint and compiled trust checks, accurate scope claims,
 independent Rust comparison, migrated consumers and deletion of obsolete implementations.
-Capstone completeness stays open until its actual targets are inhabited. CI/build reports and
-historic progress belong to their PRs and issue history.
+The [native formal ensemble](../SP1Clean/Export/NativeShardRealization.lean) inhabits the soundness and constructive compiler targets for the installed shard preset. CI/build reports and historic progress belong to their PRs and issue history.
 
 Lint findings and package suppressions remain debt. Fix them while migrating their owners;
 measure proof performance rather than hiding new warnings or raising elaboration budgets.

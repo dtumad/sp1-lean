@@ -1,17 +1,22 @@
 # Semantics and scope
 
-The durable target is soundness and constructive completeness of native Clean AIR for **bounded
-local execution segments**, with complete source and target states and all eight constrained
-host calls. A segment may continue, halt, or be empty; boot-to-HALT is a corollary.
+The 130-table native Clean AIR realizes **bounded local execution segments** with complete
+Sail, host and clock endpoints and all eight constrained calls. Fix the image, commitments,
+source and target snapshots, and resource limits within the installed shard preset. For
+every claimed header and event tape, Lean proves
 
 ```text
-nativeEnsemble(context, commitments, source, target).Statement(canonicalHeader)
-  ↔ ∃ events, ReleaseStatementExecution(context, commitments, source, target, events)
+(∃ witness, witness.publicInput = header ∧ checkExecution context witness events = true)
+  ↔ header = context.header ∧ ReleaseStatementExecution limits p commitments image source target events
 ```
 
-The equivalence is checked conditional on supplying both the soundness proof and a constructive
-compiler. Its statement includes the broad resource-bounded Sail execution, commitment declarations,
-and the link writes representable by the pinned release. [Release statement](../SP1Clean/FormalModel/ShardRelease.lean) · [Soundness and compiler targets](../SP1Clean/Soundness/Shard/Contract.lean) · [Remaining obligations](https://github.com/dtumad/sp1-lean/issues/12)
+The compiler constructs the witness from the public context and event tape. Conversely,
+raw acceptance at any header and physical heights implies the release execution without
+assuming the construction preset. The release domain includes immutable declaration agreement,
+resource ceilings at execution cuts, and the enabled jump-link bound. Each member of a chain
+can choose its own heights. Equality of complete realized snapshots at adjacent cuts yields
+one path with the concatenated labels.
+[Formal ensemble](../SP1Clean/Export/NativeShardRealization.lean) · [Release statement](../SP1Clean/FormalModel/ShardRelease.lean) · [Chain proof](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean)
 
 ## State and execution
 
@@ -103,7 +108,8 @@ Adjacent segments use the same statement; cutting a segment preserves declaratio
 |---|---|
 | 25 instruction chips | Native soundness/completeness and Sail bridges; exported rows have separate released-Rust comparison tests |
 | Execution model | Complete steps/paths, finite boundaries, split/join, semantic boot/HALT, independent ROM/frame/fetch preservation and PolyFun connections |
-| Native shard construction | For a release execution within the fixed-provider preset, the compiler builds one witness at the canonical public header. All 118 tables satisfy their row constraints. The complete Byte ledger balances and the commitment-declaration ledger pays the actual declaration sites. Raw acceptance additionally requires field-count bounds and balance on every registered channel. [Native shard compiler](../SP1Clean/Export/NativeShardCompilation.lean) |
+| 130-table native shard | Raw acceptance implies the release execution. Within the installed preset, every exact release tape constructs a witness with all 70 channels balanced and within field capacity. [Equivalence](../SP1Clean/Export/NativeShardRealization.lean) |
+| 118-table observation construction | For a release execution within the fixed-provider preset, the compiler builds one witness at the canonical public header. All 118 tables satisfy their row constraints. The complete Byte ledger balances and the commitment-declaration ledger pays the actual declaration sites. Raw acceptance additionally requires field-count bounds and balance on every registered channel. [Native shard compiler](../SP1Clean/Export/NativeShardCompilation.lean) |
 | Installed host assembly | Raw acceptance derives a valid source, the public clock, PC and execution flag, and a PolyFun trace covering all 25 ordinary families and the seven installed syscalls. Both digests, both flags and each actual declaration agree with the verifier-owned commitment statement. [Trace theorem](../SP1Clean/Soundness/Shard/Trace.lean) |
 | Outgoing host and clock | The production verifier decodes the ordered target hint suffix in the immutable incoming queue and checks the preserved host fields. The recovered trace reaches the supplied host and clock within the elapsed-tick budget. Every prefix respects the incoming limits on hint count, hint bytes, requests and output bytes. A single fixed terminal row binds the public queue head and allocation frontier to a private 48-bit timestamp. The witness generator recovers that timestamp from the physical HINT_LEN and HINT_READ responses, with zero for an untouched queue. [Installed assembly](../SP1Clean/Export/InstalledAssembly.lean) |
 | Complete Memory boundary | Installed target values and untouched-location coverage imply the finite comparison, and the accepted execution ends with exactly the supplied integer registers and RAM; the complete Memory ensemble retains its separate public verifier |
@@ -186,9 +192,9 @@ fits precisely when the public input satisfies its boundary contract.
 The combined host verifier uses four signed occurrences to check that the incoming hint
 count fits 48 bits and that an already-stopped source retains its exit status. The outgoing
 Memory verifier has zero occurrences on its private assertion channel. Each changed
-location still emits a demand on the separate final-memory change data channel, whose
-whole-witness funding remains open.
-[Closed boundary ledgers](../SP1Clean/Export/SpatialClosedBoundaryChecks.lean)
+location emits a demand on the final-memory change channel. The ordered RAM and register
+finalizers supply the matching messages on the same constructed witness.
+[Closed boundary ledgers](../SP1Clean/Export/SpatialClosedBoundaryChecks.lean) · [Final-memory ledgers](../SP1Clean/Export/SpatialFinalMemoryLedgers.lean)
 
 On the HostCall channel the ECALL table supplies the fields consumed by all eight
 handler routes. Its exact occurrence count includes disabled ECALL rows, the padded
@@ -268,8 +274,12 @@ The complete boundary counts live RAM bytes, variable host data and Sail output.
 Each retirement has an exact change computed from its original pulled and posted
 RAM words and the successful host operation. HINT_READ charges all padded RAM words
 together at the call boundary. A hook moves its request and returned buffers and
-consumes one eight-byte list prefix. Physical enforcement of the resulting peak
-remains open. [Retirement accounting](../SP1Clean/Proofs/Completeness/BatchBoundaryPayload.lean) · [Host payload](../SP1Clean/Semantics/Resources/HostPayloadChange.lean)
+consumes one eight-byte list prefix. In the 130-table AIR, thirteen original RAM and
+host publishers supply these changes. Five tables measure the unsigned amounts, group
+them by retirement clock, check the signed update and bind the initial and final sizes.
+The checked size at each cut equals the payload of the complete reached state. The argument
+also covers cuts with no receipts and empty segments.
+[Retirement accounting](../SP1Clean/Proofs/Completeness/BatchBoundaryPayload.lean) · [Physical cut identity](../SP1Clean/Export/BoundaryPayloadCuts.lean) · [Complete-boundary soundness](../SP1Clean/Export/BoundaryPayloadSoundness.lean)
 
 The executable sparse traversal retains the whole guest and host state, queue store
 and access frontier. It constructs all 31 original Memory publishers, including

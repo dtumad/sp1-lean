@@ -13,20 +13,25 @@ infrastructure needed to assemble those chips.
 
 ## Native shard completeness
 
-**Constructive completeness.** Every release-encodable local execution within the fixed-provider
-preset supplies a witness at its canonical public header. The 123-table allocation-bounded verifier
-accepts exactly the supplied event tape on that witness. All 62 registered channels balance and
-fit the field, including repeated messages and padding. The 125-table hint-occupancy verifier
-also accepts the execution at the generated heights and funds all 64 channels.
-[Completeness theorems](SP1Clean/Export/NativeShardCompleteness.lean) · [Exact-tape checker](SP1Clean/Export/SpatialTapeStatement.lean) · [Physical channel inventory](SP1Clean/Export/SpatialChannelCount.lean)
+For a fixed guest image, complete source and target snapshots, commitments and limits within
+the installed shard preset, **a witness checks at a given header on a given event tape if and
+only if the header is canonical and the tape executes between those snapshots**. The proof
+covers 25 ordinary instruction families and eight host calls. Ordinary instructions use the
+configured Sail semantics. An actual JAL or JALR link written to a nonzero register must fit
+the released 48-bit encoding.
+[Formal ensemble and exact-tape equivalence](SP1Clean/Export/NativeShardRealization.lean) · [Release domain](SP1Clean/FormalModel/ShardRelease.lean)
 
-**Soundness.** Raw acceptance recovers a path between the supplied complete Sail, host and clock
-endpoints, covering all 25 ordinary instruction families and all eight host calls. The
-allocation-bounded verifier proves the header, commitments and limits on ticks, events, bytes
-read, padded bytes written and hint allocations. The 125-table verifier also proves the peak
-live hint count and peak live hint bytes. On that path, the remaining condition for the full
-release statement is the peak size of the complete boundary across all execution cuts.
-[Execution and resource bounds](SP1Clean/Export/SpatialAllocationSoundness.lean) · [Hint peaks and remaining condition](SP1Clean/Export/HintOccupancyCapstone.lean)
+The executable compiler takes the public context and event labels and builds all 130 tables.
+Lean proves that the resulting rows satisfy the constraints and that all 70 registered
+channels balance and fit the field at the generated heights. In the reverse direction,
+raw AIR acceptance at any header and heights recovers the execution, including the complete
+boundary-size limit at every retirement. This direction is independent of the compiler preset.
+[Constructive proof](SP1Clean/Export/BoundaryPayloadCompleteness.lean) · [Raw soundness](SP1Clean/Export/BoundaryPayloadSoundness.lean)
+
+Shards may be empty, continue an execution, or end in HALT. Independently compiled shards
+join when their complete realized states agree. For a chain starting at boot and ending
+with a stopped host, Lean recovers the final HALT and its exit operand on the concatenated tape.
+[Shard-chain equivalence and boot-to-HALT](SP1Clean/Export/BoundaryPayloadChainCompleteness.lean)
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot
