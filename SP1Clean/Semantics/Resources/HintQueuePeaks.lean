@@ -111,6 +111,19 @@ theorem storeAfter_fits_iff {limits : ResourceLimits} {policy : HostPolicy} {pro
       ExecutionState.resources,QueueFits] at incoming ⊢
     tauto
 
+/-- The incoming queue has the greatest count and byte sum among every suffix
+represented in its canonical store, including the empty root. -/
+theorem ofList_fits_iff (limits : ResourceLimits) (hints : List Bytes) :
+    StoreFits limits (ofList hints).1 ↔ QueueFits limits hints := by
+  have empty : StoreFits limits #[] := by
+    intro i xs rep
+    have zero : i = 0 := Nat.eq_zero_of_le_zero rep.bound
+    subst i
+    rw [rep.unique Represents.nil]
+    exact ⟨Nat.zero_le _,Nat.zero_le _⟩
+  have init := fits_prepend (limits := limits) wellFormed_empty Represents.nil hints
+  simp only [ofList,init,List.append_nil,empty,true_and]
+
 /-- Starting at a canonical queue, the final immutable nodes suffice to test the
 source count and bytes and every peak attained on the real execution, including an empty segment. -/
 theorem canonical_store_fits_iff {limits : ResourceLimits} {policy : HostPolicy} {program : GuestProgram}
@@ -119,14 +132,6 @@ theorem canonical_store_fits_iff {limits : ResourceLimits} {policy : HostPolicy}
     StoreFits limits next.1 ↔ QueueFits limits source.host.io.hints ∧
       executionResources policy program source events .liveHints ≤ limits.liveHints ∧
       executionResources policy program source events .liveHintBytes ≤ limits.liveHintBytes := by
-  rw [storeAfter_fits_iff path (ofList_wellFormed _) (ofList_represents _) built]
-  have empty : StoreFits limits #[] := by
-    intro i xs rep
-    have zero : i = 0 := Nat.eq_zero_of_le_zero rep.bound
-    subst i
-    rw [rep.unique Represents.nil]
-    exact ⟨Nat.zero_le _,Nat.zero_le _⟩
-  have init := fits_prepend (limits := limits) wellFormed_empty Represents.nil source.host.io.hints
-  simp only [ofList,init,List.append_nil,empty,true_and]
+  rw [storeAfter_fits_iff path (ofList_wellFormed _) (ofList_represents _) built,ofList_fits_iff]
 
 end SP1Clean.Semantics.HintQueue

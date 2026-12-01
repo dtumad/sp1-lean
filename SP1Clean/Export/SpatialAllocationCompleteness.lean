@@ -36,12 +36,14 @@ private theorem generated_frontier {events : List ExecutionEvent}
 theorem allocation_compiled_witness {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
-    ∃ w : EnsembleWitness (withAllocationLimit ctx), CompilerFunding ctx w := by
-  let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    ∃ w : EnsembleWitness (withAllocationLimit ctx), CompilerFunding ctx w ∧
+      AllocatorOrigin run (.empty F) ((w.tables.map Table.table)[114]?) := by
+  intro run
   let state := outgoingState (ctx := ctx) run
   let data := ProverData.empty F
   let hints := ctx.target.host.io.hints
-  obtain ⟨prior,funded,origin⟩ := compiled_sealed_witness ctx execution preset
+  obtain ⟨prior,funded,origin,nodes⟩ := compiled_sealed_witness ctx execution preset
   let rawSeal := Seal.tableFor hints state data
   let wide := Seal.Allocations.tableFor hints (allocationLimit ctx) state data
   have valid := Seal.Allocations.tableFor_valid hints (allocationLimit ctx) state data (generated_frontier ctx execution preset)
@@ -56,7 +58,10 @@ theorem allocation_compiled_witness {events : List ExecutionEvent}
     exact (Seal.Allocations.tableFor_ledger hints (allocationLimit ctx) state data ch).trans old.symm
   have checked := (sealSlot ctx).installTable_checked (after := allocationSeal ctx) rfl (seal_channels ctx) (host_lookupFree ctx)
     prior wide rfl (Seal.Allocations.lookups ..) funded.constraints valid
-  refine ⟨full,⟨funded.header,checked,?_,?_,?_⟩⟩
+  have kept : (full.tables.map Table.table)[114]? = (prior.tables.map Table.table)[114]? := by
+    simp only [full,TableSlot.installTable,EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.map_set]
+    exact List.getElem?_set_ne (by change (109 : ℕ) ≠ 114; decide)
+  refine ⟨full,⟨funded.header,checked,?_,?_,?_⟩,kept ▸ nodes⟩
   · rw [ledger]; exact funded.byteSites
   · rw [ledger]; exact funded.programSites
   · intro ch listed
