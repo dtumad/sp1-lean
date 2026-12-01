@@ -64,12 +64,13 @@ theorem fixedTables?_of_cuts {groups : List Retirement} {out : SparseQueue.Curso
 /-- One actual sparse pass produces all eleven fixed resources with their original physical
 arrays for every provider bank and every public header. Its WRITE packets agree with those
 of the existing semantic compiler for every immutable reader assignment. -/
-theorem fixedTables?_of_release (readers : Readers) :
+theorem fixedTables?_of_release :
     ∃ (rows : List MixedCompiledRow)
       (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows),
-      ∃ groups out fixed entries, retirements? image source events = some (groups,out) ∧
-        Witness.native? image source events readers = some entries ∧ (Witness.inputs entries).packets = observedPackets groups ∧
+      ∃ groups out fixed, retirements? image source events = some (groups,out) ∧
         fixedTables? image source target events groups out.1 data hint = some fixed ∧
+        (∀ readers : Readers, ∃ entries, Witness.native? image source events readers = some entries ∧
+          (Witness.inputs entries).packets = observedPackets groups) ∧
         ∀ finish header (bank : WriteMixedFixedResources.Remaining image source target finish) id,
           let packets := observedPackets groups
           let host := WriteMixedFixedResources.install run routed data hint packets bank
@@ -77,9 +78,11 @@ theorem fixedTables?_of_release (readers : Readers) :
           (w.tables.map Table.table)[WriteMixedFixedResources.position id]? = some (fixed id).table := by
   obtain ⟨rows,routed,count⟩ := admissibleExecution_routeMixedRows run.1
   obtain ⟨groups,out,made,ending,len,atRows⟩ := retirements?_of_admissible run.1 routed
-  obtain ⟨_,written,_⟩ := host_inputs run.1 len atRows readers
-  refine ⟨rows,routed,groups,out,_,_,made,written,?_,fixedTables?_of_cuts run routed data hint ending len count atRows,?_⟩
-  · simp only [Witness.inputs,List.map_filterMap,List.filterMap_map,observedPackets,Function.comp_def]
+  refine ⟨rows,routed,groups,out,_,made,fixedTables?_of_cuts run routed data hint ending len count atRows,?_,?_⟩
+  · intro readers
+    obtain ⟨_,written,_⟩ := host_inputs run.1 len atRows readers
+    refine ⟨_,written,?_⟩
+    simp only [Witness.inputs,List.map_filterMap,List.filterMap_map,observedPackets,Function.comp_def]
     apply List.filterMap_congr
     intro r _
     cases eqn : r.host.write <;> rfl

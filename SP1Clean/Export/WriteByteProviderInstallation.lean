@@ -17,6 +17,31 @@ variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : Ho
 /-- Component identity in the original verifier order, relative to position 32. -/
 def provider (pos : Fin 23) : Id := all[pos.val]'(by exact pos.isLt)
 
+/-- Build all 23 installed provider buckets from a single native tally. The only partial
+step checks the physical height used by Clean's table constructor. -/
+def tables? (reads : List (Interaction F)) (data : ProverData F) : Option (Fin 23 → Table F) :=
+  let ledger := tally reads
+  let support := ledger.demands.map fun d => messageKey d.message
+  let count := fun k : LookupKey => (ledger.net ("SP1Byte",fieldMessage k)).natAbs
+  if fit : ∀ i : Fin 23, WitnessGeneration.demandHeight (keys support (provider i)).length ≤ UInt64.size then
+    some fun i => tableAtHeight support count data (provider i) (by rw [List.length_map,height]; exact fit i)
+  else none
+
+/-- The real registered readers guarantee that all 23 height checks succeed. Each
+result is the original paid table, including its multiplicity cells and padding. -/
+theorem tables?_of_readers (reads : List (Interaction F)) (data : ProverData F)
+    (serve : ∀ i ∈ reads, i.mult ≠ 0 → ByteServable (messageKey i.msg)) :
+    tables? reads data = some (fun i => ByteProviderDemand.table (requested reads) (readerCount reads)
+      (requested_servable reads serve) data (provider i)) := by
+  have fit (i : Fin 23) : WitnessGeneration.demandHeight (keys (requested reads) (provider i)).length ≤ UInt64.size := by
+    rw [← table_height (p := SP1Prime) _ (readerCount reads) (requested_servable reads serve) data]
+    exact (ByteProviderDemand.table _ _ _ _ _).length_le
+  dsimp only [tables?]
+  split
+  · rfl
+  · rename_i rejected
+    exact False.elim (rejected fit)
+
 /-- Every slot in the residual window retains the original core verifier component. -/
 theorem registered (pos : Fin 23) :
     (base image source target finish).tables[32 + pos.val]? = some (ByteProviderDemand.component (p := SP1Prime) (provider pos)) := by

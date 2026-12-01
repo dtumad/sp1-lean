@@ -20,6 +20,7 @@ import SP1Clean.Proofs.Completeness.BoundaryPayloadRetirement
 import SP1Clean.Proofs.Completeness.BoundaryPayloadMeaning
 import SP1Clean.Proofs.Completeness.HintOccupancyTables
 import SP1Clean.Export.HintOccupancyProjection
+import SP1Clean.Export.HintOccupancyStatement
 import SP1Clean.Export.HintOccupancyOrigins
 import SP1Clean.Export.HintOccupancyTickets
 import SP1Clean.Export.HintOccupancyObserver
@@ -94,6 +95,7 @@ import SP1Clean.Export.SpatialBoundaryByteReaders
 import SP1Clean.Export.SpatialBumpObservationCapacity
 import SP1Clean.Export.SpatialByteCapacity
 import SP1Clean.Export.SpatialByteFunding
+import SP1Clean.Export.SparseSpatialByte
 import SP1Clean.Export.SpatialCpuState
 import SP1Clean.Export.SpatialWholeByteCapacity
 import SP1Clean.Export.SpatialByteReaders
@@ -213,6 +215,9 @@ import SP1Clean.Export.SpatialResidualByteCapacity
 import SP1Clean.Export.SpatialReadCharges
 import SP1Clean.Export.SpatialReadEvents
 import SP1Clean.Export.SpatialReadBlock
+import SP1Clean.Export.SparseSpatialReadBlock
+import SP1Clean.Export.SparseHintPeakRows
+import SP1Clean.Export.SparseSpatialCells
 import SP1Clean.Export.SpatialReadLedgerRegistry
 import SP1Clean.Export.SpatialReadLedgers
 import SP1Clean.Export.SpatialReadbackLedger
@@ -501,6 +506,7 @@ import SP1Clean.Proofs.Completeness.WritePacketHandoff
 import SP1Clean.Proofs.Completeness.WritePacketInputs
 import SP1Clean.Proofs.Completeness.WritePacketTables
 import SP1Clean.Proofs.Completeness.WritePacketAssembly
+import SP1Clean.Proofs.Completeness.WriteReadFront
 import SP1Clean.Export.WriteProbeCapacity
 import SP1Clean.Export.WritePacketReadCapacity
 import SP1Clean.Export.WriteQuietCapacity
@@ -675,6 +681,16 @@ import SP1Clean.Export.SparseHostBlock
 import SP1Clean.Proofs.Completeness.SparseFixedPayloads
 import SP1Clean.Export.SparseFixedMembership
 import SP1Clean.Export.SparseFixedBlock
+import SP1Clean.Export.SparseOriginalClients
+import SP1Clean.Export.SparseByteProviders
+import SP1Clean.Export.SparseOriginalSupervisor
+import SP1Clean.Export.SparseOriginalWitness
+import SP1Clean.Export.SparseObserverEffects
+import SP1Clean.Export.SparseObserverByte
+import SP1Clean.Export.SparseObservedRows
+import SP1Clean.Export.SparseObservedWitness
+import SP1Clean.Export.SparseNativeCells
+import SP1Clean.Export.SparseOrderedSnapshots
 import SP1Clean.Proofs.Completeness.SparseTape
 import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.Proofs.Completeness.UntouchedMemory

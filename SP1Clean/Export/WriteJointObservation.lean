@@ -143,14 +143,15 @@ noncomputable def ObservationAllocation {ctx : InstalledAssembly.Context} {event
     ∃ (rows : List MixedCompiledRow)
       (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows),
       ∃ packets, WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets ∧
-      ∃ front : List (Table F), front.map Table.component = (tables ctx.source ctx.target).take 5 ∧
+      ∃ front : List (Table F), readFront? (WriteMixedSourceTables.compiledSource release routed data hint packets)
+        (WriteBuffer.packetRows events packets) data = some front ∧ front.map Table.component = (tables ctx.source ctx.target).take 5 ∧
       ∃ (entries : List Entry) (collected : native? ctx.image ctx.source events uses.readers = some entries),
       let metadata := Metadata.table release.1 uses.readers collected data
       metadata.Constraints ∧ metadata.Guarantees ∧
       metadata.length = (WriteEffects.streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height ∧
       ∃ s : SixTables entries ctx.source.host ctx.target.host, InstalledAssembly.MatchedWriteAllocation s data ∧ HintQueueReaders.AllocationReads s uses data ∧
         ∃ cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host), cap.Realized data ∧
-        ∃ plan : Table F, plan.component = WriteEffects.planComponent ∧ plan.Constraints ∧ plan.Guarantees ∧ plan.length = 512 ∧
+        ∃ plan : Table F, sliceTable? ctx.source.host ctx.target.host entries data = some plan ∧ plan.component = WriteEffects.planComponent ∧ plan.Constraints ∧ plan.Guarantees ∧ plan.length = 512 ∧
           (∀ t ∈ hints, t.Constraints ∧ t.Guarantees) ∧ close.Constraints ∧ close.Guarantees ∧
         let plans := [plan,close]
         let suffix := front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans
@@ -166,7 +167,7 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   intro final header
   unfold ObservationAllocation
   intro release uses hints close
-  obtain ⟨rows,routed,packets,observed,requests,_,hc,hq,hp,hs,hw,physical,frontGood,frontHeights,_,_,_,_,_,install⟩ := counted_packet_tables release data hint
+  obtain ⟨rows,routed,packets,observed,requests,_,hc,hq,hp,hs,hw,madeFront,physical,frontGood,frontHeights,_,_,_,_,_,install⟩ := counted_packet_tables release data hint
   let generated := WriteMixedSourceTables.compiledSource release routed data hint packets
   let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
   let sources := live (records generated)
@@ -180,14 +181,14 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   cases Option.some.inj (collected.symm.trans built)
   obtain rfl := Option.some.inj (observed.symm.trans seen)
   have funding := HintQueueReaders.freshDemand_funded release.1 data collected s
-  obtain ⟨plan,planReg,planGood,planGuar,planSize,planCount,planSigned,planFit,planMatched⟩ :=
+  obtain ⟨plan,madePlan,planReg,planGood,planGuar,planSize,planCount,planSigned,planFit,planMatched⟩ :=
     native_slice_table release.1 readers collected s data
   obtain ⟨hintGood,hintMatch⟩ := outgoingTables_checked run.1 preset data
   obtain ⟨closeGood,closeGuar⟩ := WriteEffects.closeTable_valid release.1 data
   let metadata := Metadata.table release.1 readers collected data
   have md := Metadata.checked release.1 readers collected s cap data
-  refine ⟨rows,routed,_,observed,front,physical,entries,collected,md.constraints,md.guarantees,md.height,s,paid,funding,cap,realized,
-    plan,planReg,planGood,planGuar,planSize,hintGood,closeGood,closeGuar,?_⟩
+  refine ⟨rows,routed,_,observed,front,madeFront,physical,entries,collected,md.constraints,md.guarantees,md.height,s,paid,funding,cap,realized,
+    plan,madePlan,planReg,planGood,planGuar,planSize,hintGood,closeGood,closeGuar,?_⟩
   intro plans suffix
   have hh : hints.map Table.component = ((tables ctx.source ctx.target).drop 10).take 2 := rfl
   have hplans : plans.map Table.component = ((tables ctx.source ctx.target).drop 13).take 2 := by

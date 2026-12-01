@@ -130,14 +130,22 @@ balance connects a nonzero public code to a physical syscall and the Sail step t
 The checked
 Sail frame covers the simulator counter, output and every register outside the native write footprint.
 
-The mixed compiler replays the ordered event prefix to obtain each operand's previous Memory
-timestamp. ECALL updates x5, x10 and x11. HINT_READ also posts every padded destination cell,
+The mixed compiler threads each operand's previous Memory timestamp through one chronological
+retirement pass. ECALL updates x5, x10 and x11. HINT_READ also posts every padded destination cell,
 including the terminal word for empty and word-aligned hints. The same queue node and prior
 frontier supply each word row and its actual pre- and post-write Sail values. The transfer and
-RAM-write tables have independent padding and a closed signed transfer ledger. The eight-handler native compiler constructs a single witness satisfying every row
-constraint at the public header. The remaining completeness obligation covers the balance
-and field-size bound for every registered channel on that same witness.
-[Native shard construction](../SP1Clean/Export/NativeShardCompilation.lean)
+RAM-write tables have independent padding and a closed signed transfer ledger.
+
+The spatial compiler takes the public shard context and a finite event tape. For every
+release-encodable execution in the fixed-provider preset, it returns the 123-table witness
+accepted on that exact tape and its canonical header. The proof covers every physical
+component and every registered channel at the returned witness's heights. The 125-table
+compiler also authenticates both live HINT peaks and passes the tape checker with all 64
+registered channels in bounds and balanced. Its soundness theorem identifies
+the outstanding condition on the peak byte size of the complete execution boundary.
+[Executable spatial compiler](../SP1Clean/Export/SparseSpatialCells.lean) ·
+[Native completeness](../SP1Clean/Export/NativeShardCompleteness.lean) ·
+[HINT peak soundness](../SP1Clean/Export/HintOccupancyCapstone.lean)
 
 Complete API migrations replace old objects and all in-repository consumers. There is no external
 compatibility requirement. Prefer one transition/trace, one interpretation/Realizes boundary,
