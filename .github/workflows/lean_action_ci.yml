@@ -413,7 +413,6 @@ jobs:
       fail-fast: false
       # One job per fixture family and configuration: the stage is bounded by its slowest job,
       # not by queueing behind a fixed cap.
-      max-parallel: 18
       matrix:
         configuration: [default, mprotect]
         group:
@@ -424,6 +423,7 @@ jobs:
           - assembly_halt_export
           - assembly_commitments_export
           - assembly_ordinary_export
+          - assembly_payload_export
           - assembly_hints_export
           - assembly_enter_export
     env:
