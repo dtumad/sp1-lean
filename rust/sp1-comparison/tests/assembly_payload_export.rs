@@ -9,7 +9,7 @@ mod backend;
 #[path = "support/fixture.rs"]
 mod fixture;
 
-use assembly::{fields, physical_balance};
+use assembly::{committed_traces, fields, physical_balance, witness_tables};
 use clean_backend::{
     witness_generation::{Program, WitnessData},
     GeneratedAirSpec,
@@ -17,40 +17,14 @@ use clean_backend::{
 use fixture::fixture;
 use p3_field::PrimeCharacteristicRing;
 use p3_koala_bear::KoalaBear as F;
-use p3_matrix::dense::RowMajorMatrix;
 
 fixture!(mixed, installed_complete_payload);
 fixture!(empty, installed_complete_payload_empty);
 
-// Fixed columns are provided by the verifier. These are the independently generated
-// native witness's remaining columns, in the order of the emitted committed trace.
-fn committed_traces<P: GeneratedAirSpec>(tables: &[Vec<Vec<F>>]) -> Vec<RowMajorMatrix<F>> {
-    tables
-        .iter()
-        .enumerate()
-        .map(|(component, rows)| {
-            let values = rows
-                .iter()
-                .flat_map(|row| {
-                    row.iter().enumerate().filter_map(|(column, value)| {
-                        (!P::FIXED_COLUMNS[component].contains(&column)).then_some(*value)
-                    })
-                })
-                .collect();
-            RowMajorMatrix::new(values, P::WIDTHS[component])
-        })
-        .collect()
-}
-
 fn check<P: Program<F> + GeneratedAirSpec>(reference: &serde_json::Value, suffix: &[usize]) {
     let public = fields(&reference["publicInput"]);
     let expected = &reference["witness"];
-    let mut tables: Vec<Vec<Vec<F>>> = expected["tables"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|table| table.as_array().unwrap().iter().map(fields).collect())
-        .collect();
+    let mut tables = witness_tables(expected);
     assert_eq!(P::COMPONENTS, 130);
     assert_eq!(P::PROVER_INPUTS, 0);
     assert!(P::HINT_TABLES.is_empty());
@@ -61,23 +35,11 @@ fn check<P: Program<F> + GeneratedAirSpec>(reference: &serde_json::Value, suffix
     );
 
     for (component, rows) in tables.iter().enumerate() {
-        let height = <P as GeneratedAirSpec>::FIXED_HEIGHTS[component];
-        if height > 0 {
-            assert_eq!(rows.len(), height);
-        }
-        for (position, row) in rows.iter().enumerate() {
+        for row in rows {
             assert_eq!(row.len(), P::ROW_WIDTHS[component]);
             assert!(<P as GeneratedAirSpec>::constraints(component, row)
                 .iter()
                 .all(|&value| value == F::ZERO));
-            let fixed: Vec<_> = <P as GeneratedAirSpec>::FIXED_COLUMNS[component]
-                .iter()
-                .map(|&column| row[column])
-                .collect();
-            assert_eq!(
-                fixed,
-                <P as GeneratedAirSpec>::fixed_row::<F>(component, position as u64)
-            );
         }
     }
 

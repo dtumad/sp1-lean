@@ -53,6 +53,10 @@ name = "sp1-clean-comparison"
 path = "src/main.rs"
 required-features = ["inventory"]
 
+[[example]]
+name = "addi_to_plonky3"
+required-features = ["assembly-export"]
+
 [[test]]
 name = "release_semantics"
 required-features = ["inventory"]

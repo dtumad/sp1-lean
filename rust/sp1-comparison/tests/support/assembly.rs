@@ -5,7 +5,7 @@ use clean_backend::witness_generation::{generate, Program};
 use clean_backend::{EnsembleKey, EnsembleShapeError, GeneratedAirSpec};
 use p3_field::{PrimeCharacteristicRing, PrimeField64};
 use p3_koala_bear::KoalaBear as F;
-use p3_matrix::Matrix;
+use p3_matrix::{dense::RowMajorMatrix, Matrix};
 
 pub fn fields(value: &serde_json::Value) -> Vec<F> {
     value
@@ -13,6 +13,42 @@ pub fn fields(value: &serde_json::Value) -> Vec<F> {
         .unwrap()
         .iter()
         .map(|cell| F::from_u64(cell.as_u64().unwrap()))
+        .collect()
+}
+
+/// Decode the Lean compiler's row arrays in their physical table order.
+pub fn witness_tables(witness: &serde_json::Value) -> Vec<Vec<Vec<F>>> {
+    witness["tables"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|table| table.as_array().unwrap().iter().map(fields).collect())
+        .collect()
+}
+
+/// Check verifier-fixed columns and pass only prover-committed columns to Plonky3.
+pub fn committed_traces<P: GeneratedAirSpec>(tables: &[Vec<Vec<F>>]) -> Vec<RowMajorMatrix<F>> {
+    assert_eq!(tables.len(), P::WIDTHS.len());
+    tables
+        .iter()
+        .enumerate()
+        .map(|(component, rows)| {
+            let fixed_columns = P::FIXED_COLUMNS[component];
+            let width = P::WIDTHS[component];
+            if P::FIXED_HEIGHTS[component] > 0 {
+                assert_eq!(rows.len(), P::FIXED_HEIGHTS[component]);
+            }
+            let mut values = Vec::with_capacity(rows.len() * width);
+            for (position, row) in rows.iter().enumerate() {
+                assert_eq!(row.len(), width + fixed_columns.len());
+                let fixed: Vec<_> = fixed_columns.iter().map(|&column| row[column]).collect();
+                assert_eq!(fixed, P::fixed_row::<F>(component, position as u64));
+                values.extend(row.iter().enumerate().filter_map(|(column, &value)| {
+                    (!fixed_columns.contains(&column)).then_some(value)
+                }));
+            }
+            RowMajorMatrix::new(values, width)
+        })
         .collect()
 }
 

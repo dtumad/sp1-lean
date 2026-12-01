@@ -55,6 +55,8 @@ heights. [Canonical runs](SP1Clean/Semantics/Memory/MemoryIntervals.lean) · [Ch
 
 ## Use and explore
 
+[Follow one ADDI row from Lean through the raw Rust export to a Plonky3 proof.](docs/plonky3-demo.md)
+
 ```sh
 python3 scripts/prepare_sail.py
 lake build --wfail --iofail
