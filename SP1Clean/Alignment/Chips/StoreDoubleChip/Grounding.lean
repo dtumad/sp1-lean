@@ -311,7 +311,7 @@ theorem storeDoubleChip_memoryInteractionValues_eq (env : Environment (ZMod p)) 
           (Eval.eval env ((StoreDoubleChip.circuit (p := p)).output
             (varFromOffset (F := ZMod p) StoreDoubleChip.Inputs 0)
             (size StoreDoubleChip.Inputs))))).map TypedInteraction.raw := by
-  chipMemoryValues storeDouble immutableRamMemoryInteractions
+  chipMemoryValues p storeDouble immutableRamMemoryInteractions
   simp only [ramPriorMessage, ramPushMessage, rtypePriorMessage, rtypeReadBackMessage,
     StoreDoubleChip.rowView, StoreDoubleChip.ramAccessView, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, StoreDoubleChip.circuit, circuit_norm]
@@ -323,7 +323,7 @@ theorem storeDoubleChip_typedMemoryInteractions_eq (decoded : DecodedInstruction
     decoded.interactionsWith data memoryChannel =
       immutableRamMemoryInteractions (decoded.toChipRow data).view
         (decodedRamAccess decoded data) := by
-  chipTypedMemoryInteractions storeDouble immutableRamMemoryInteractions
+  chipTypedMemoryInteractions p storeDouble immutableRamMemoryInteractions
 
 /-- StoreDouble instantiates the authenticated immutable RAM/I-type interaction shape. -/
 noncomputable def storeDoubleChip_immutableRamMemoryInteractionShape :

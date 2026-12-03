@@ -759,7 +759,7 @@ theorem loadX0Chip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
           (Eval.eval env ((LoadX0Chip.circuit (p := p)).output
             (varFromOffset (F := ZMod p) LoadX0Chip.Inputs 0)
             (size LoadX0Chip.Inputs))))).map TypedInteraction.raw := by
-  chipMemoryValues loadX0 immutableRamMemoryInteractions
+  chipMemoryValues p loadX0 immutableRamMemoryInteractions
   simp only [ramPriorMessage, ramPushMessage, rtypePriorMessage, rtypeReadBackMessage,
     LoadX0Chip.rowView, LoadX0Chip.ramAccessView, LoadX0Chip.isReal,
     AddressOperation.alignedValue, Circuits.Types.ITypeReader.toAdapterView,
@@ -773,7 +773,7 @@ theorem loadX0Chip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p
     decoded.interactionsWith data memoryChannel =
       immutableRamMemoryInteractions (decoded.toChipRow data).view
         (decodedRamAccess decoded data) := by
-  chipTypedMemoryInteractions loadX0 immutableRamMemoryInteractions
+  chipTypedMemoryInteractions p loadX0 immutableRamMemoryInteractions
 
 /-- LoadX0 instantiates the authenticated immutable RAM/I-type interaction shape. -/
 noncomputable def loadX0Chip_immutableRamMemoryInteractionShape :

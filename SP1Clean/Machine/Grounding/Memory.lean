@@ -1913,7 +1913,7 @@ scoped macro "chipLoadAssumptionsEnv " r:ident : tactic => do
 /-- Peel a chip's exposed Memory interaction list down to `layout`'s message constructors. The
 per-chip closing `simp only` over the message projections stays at the call site: its lemma list
 is what differs between the register-writing loads, `LoadX0`, and the stores. -/
-scoped macro "chipMemoryValues " r:ident layout:ident : tactic => do
+scoped macro "chipMemoryValues " field:ident r:ident layout:ident : tactic => do
   let s := r.getId.toString
   let ns := Lean.Name.mkSimple (s.capitalize ++ "Chip")
   let inputs := Lean.mkIdent (ns ++ `Inputs)
@@ -1925,14 +1925,14 @@ scoped macro "chipMemoryValues " r:ident layout:ident : tactic => do
     (rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]
      change List.map (AbstractInteraction.eval $env)
          ((($main (varFromOffset $inputs 0)).operations
-           (size $inputs)).interactionsWith (memoryChannel (p := p)).toRaw) = _
+           (size $inputs)).interactionsWith (memoryChannel (p := $field)).toRaw) = _
      rw [$iwm:ident]
      simp only [$emi:ident, $layout:ident, List.map_cons, List.map_nil,
        TypedInteraction.pulledIfValue_raw, TypedInteraction.pushedIfValue_raw,
        Channel.eval_pulledIf, Channel.eval_pushedIf, eval_registerMemoryMessage]))
 
 /-- Lift a chip's evaluated Memory list to the folded decoded-row boundary against `layout`. -/
-scoped macro "chipTypedMemoryInteractions " r:ident layout:ident : tactic => do
+scoped macro "chipTypedMemoryInteractions " field:ident r:ident layout:ident : tactic => do
   let s := r.getId.toString
   let ns := Lean.Name.mkSimple (s.capitalize ++ "Chip")
   let generation := Lean.mkIdent (ns ++ `generation)
@@ -1948,11 +1948,11 @@ scoped macro "chipTypedMemoryInteractions " r:ident layout:ident : tactic => do
        $decoded $data $hchip
      intro env
      have inputEq : Eval.eval env (varFromOffset $inputs 0) =
-         ({ circuit := $circ (p := p), Assumptions := ($circ (p := p)).Assumptions, generation := $generation } : Component (ZMod p)).rowInput env :=
+         ({ circuit := $circ (p := $field), Assumptions := ($circ (p := $field)).Assumptions, generation := $generation } : Component (ZMod $field)).rowInput env :=
        eval_varFromOffset_valueFromOffset $inputs 0 env
      have outputEq : Eval.eval env
-         (($circ (p := p)).output (varFromOffset $inputs 0) (size $inputs)) =
-         ({ circuit := $circ (p := p), Assumptions := ($circ (p := p)).Assumptions, generation := $generation } : Component (ZMod p)).rowOutput env := by
+         (($circ (p := $field)).output (varFromOffset $inputs 0) (size $inputs)) =
+         ({ circuit := $circ (p := $field), Assumptions := ($circ (p := $field)).Assumptions, generation := $generation } : Component (ZMod $field)).rowOutput env := by
        simp only [Component.rowOutput, circuit_norm]
      simp only [$tbl:ident, $vw:ident, $ra:ident, Option.getD_some]
      rw [← inputEq, ← outputEq]

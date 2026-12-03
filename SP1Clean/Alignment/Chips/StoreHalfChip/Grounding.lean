@@ -693,7 +693,7 @@ theorem storeHalfChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
           (Eval.eval env ((StoreHalfChip.circuit (p := p)).output
             (varFromOffset (F := ZMod p) StoreHalfChip.Inputs 0)
             (size StoreHalfChip.Inputs))))).map TypedInteraction.raw := by
-  chipMemoryValues storeHalf immutableRamMemoryInteractions
+  chipMemoryValues p storeHalf immutableRamMemoryInteractions
   simp only [ramPriorMessage, ramPushMessage, rtypePriorMessage, rtypeReadBackMessage,
     StoreHalfChip.rowView, StoreHalfChip.ramAccessView, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, StoreHalfChip.circuit, circuit_norm]
@@ -705,7 +705,7 @@ theorem storeHalfChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRo
     decoded.interactionsWith data memoryChannel =
       immutableRamMemoryInteractions (decoded.toChipRow data).view
         (decodedRamAccess decoded data) := by
-  chipTypedMemoryInteractions storeHalf immutableRamMemoryInteractions
+  chipTypedMemoryInteractions p storeHalf immutableRamMemoryInteractions
 
 /-- StoreHalf instantiates the authenticated immutable RAM/I-type interaction shape. -/
 noncomputable def storeHalfChip_immutableRamMemoryInteractionShape :

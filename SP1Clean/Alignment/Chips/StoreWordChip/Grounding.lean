@@ -627,7 +627,7 @@ theorem storeWordChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
           (Eval.eval env ((StoreWordChip.circuit (p := p)).output
             (varFromOffset (F := ZMod p) StoreWordChip.Inputs 0)
             (size StoreWordChip.Inputs))))).map TypedInteraction.raw := by
-  chipMemoryValues storeWord immutableRamMemoryInteractions
+  chipMemoryValues p storeWord immutableRamMemoryInteractions
   simp only [ramPriorMessage, ramPushMessage, rtypePriorMessage, rtypeReadBackMessage,
     StoreWordChip.rowView, StoreWordChip.ramAccessView, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, StoreWordChip.circuit, circuit_norm]
@@ -639,7 +639,7 @@ theorem storeWordChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRo
     decoded.interactionsWith data memoryChannel =
       immutableRamMemoryInteractions (decoded.toChipRow data).view
         (decodedRamAccess decoded data) := by
-  chipTypedMemoryInteractions storeWord immutableRamMemoryInteractions
+  chipTypedMemoryInteractions p storeWord immutableRamMemoryInteractions
 
 /-- StoreWord instantiates the authenticated immutable RAM/I-type interaction shape. -/
 noncomputable def storeWordChip_immutableRamMemoryInteractionShape :

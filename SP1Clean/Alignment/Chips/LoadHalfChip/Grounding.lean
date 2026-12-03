@@ -420,7 +420,7 @@ theorem loadHalfChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
           (Eval.eval env ((LoadHalfChip.circuit (p := p)).output
             (varFromOffset (F := ZMod p) LoadHalfChip.Inputs 0)
             (size LoadHalfChip.Inputs))))).map TypedInteraction.raw := by
-  chipMemoryValues loadHalf loadMemoryInteractions
+  chipMemoryValues p loadHalf loadMemoryInteractions
   simp only [ramPriorMessage, ramPushMessage, rtypePriorMessage, rtypeReadBackMessage,
     rtypeWriteMessage, LoadHalfChip.rowView, LoadHalfChip.ramAccessView,
     LoadHalfChip.isReal, AddressOperation.alignedValue,
@@ -434,7 +434,7 @@ theorem loadHalfChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow
     decoded.interactionsWith data memoryChannel =
       loadMemoryInteractions (decoded.toChipRow data).view
         (decodedRamAccess decoded data) := by
-  chipTypedMemoryInteractions loadHalf loadMemoryInteractions
+  chipTypedMemoryInteractions p loadHalf loadMemoryInteractions
 
 /-- LoadHalf instantiates the authenticated normal-load interaction shape. -/
 noncomputable def loadHalfChip_loadMemoryInteractionShape :
