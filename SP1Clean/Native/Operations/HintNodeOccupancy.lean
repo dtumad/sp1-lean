@@ -77,7 +77,6 @@ and both child quantities locally. -/
 def circuit (limits : ResourceLimits) : FormalAssertion (ZMod p) Inputs where
   main := main limits
   elaborated := elaborated limits
-  computableWitnesses := by computable_witnesses
   Assumptions r := Address.Bounded r.prior.count
   Spec := Spec limits
   soundness := by

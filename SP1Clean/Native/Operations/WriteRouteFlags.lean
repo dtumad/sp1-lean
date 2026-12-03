@@ -34,7 +34,6 @@ instance flagsElaborated : ElaboratedCircuit (ZMod p) field DispatchFlags flagsM
 def flagsCircuit : GeneralFormalCircuit (ZMod p) field DispatchFlags where
   main := flagsMain
   elaborated := flagsElaborated
-  computableWitnesses := by computable_witnesses
   Spec r g _ := g = flagsFor r
   soundness := by
     circuit_proof_start [flagsMain, Gadgets.IsZeroField.circuit]

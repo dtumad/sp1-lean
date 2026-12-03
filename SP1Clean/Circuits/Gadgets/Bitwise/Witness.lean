@@ -7,7 +7,6 @@ public import ToClean.Circuit.WitgenEval
 public import SP1Clean.Semantics.Specs.Bitwise
 public import SP1Clean.Circuits.Gadgets.BitwiseBytes
 public import SP1Clean.Circuits.Gadgets.U16toU8Safe
-import ToClean.Circuit.IteDecide
 import Mathlib.Tactic.FinCases
 
 /-! # Bitwise word witnesses

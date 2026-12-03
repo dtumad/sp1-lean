@@ -69,7 +69,6 @@ def dispatchCircuit : GeneralFormalCircuit (ZMod p) Dispatch unit where
   name := "sp1.native.write_chronological_dispatch"
   main := dispatchMain
   elaborated := dispatchElaborated
-  computableWitnesses := by computable_witnesses
   Spec r _ _ := r.Valid
   ProverAssumptions r _ _ := r.Valid
   channelsWithRequirements := [recordChannel.toRaw, queueEffectChannel.toRaw, positionChannel.toRaw, cursorChannel.toRaw]

@@ -2,7 +2,6 @@ module
 
 public import SP1Clean.Semantics.Specs.IsZero
 public import SP1Clean.Math.Word
-public import ToClean.Circuit.IteDecide
 public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.CircuitProofStart
 

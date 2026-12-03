@@ -39,7 +39,6 @@ public import Clean.Circuit.Theorems
 public import Clean.Circuit.Subcircuit
 public import ToClean.Circuit.WitgenEval
 public import ToClean.Circuit.WitnessGeneration
-public import ToClean.Circuit.IteDecide
 public import ToClean.Circuit.InteractionRecovery
 public import ToClean.Circuit.EmittedInteraction
 public import ToClean.Gadgets.LookupProjection

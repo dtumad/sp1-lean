@@ -10,13 +10,18 @@ assertion, lookup, and full flat-operation equalities are missing. These compani
 ordinary, hint-bearing, and assertion subcircuits, letting a component extension preserve
 the original algebra without unfolding a proof-bearing subcircuit inside its consumer. They are
 intended for the same upstream module and require no application-specific assumptions.
-Flattening and loop projections compose these lists without duplicating normalization in consumers.
+Flattening and loop projections compose these lists. Channel exposures compose over list append.
 -/
 
 @[expose] public section
 
 variable {F : Type} [FiniteField F]
 variable {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
+
+/-- Exposing two lists of channels requires the exact interaction list for each exposure. -/
+theorem Operations.exposedChannelsLawful_append (ops : Operations F) (xs ys : List (ExposedChannel F)) :
+    ops.ExposedChannelsLawful (xs ++ ys) ↔ ops.ExposedChannelsLawful xs ∧ ops.ExposedChannelsLawful ys := by
+  simp only [Operations.ExposedChannelsLawful, List.forall_mem_append]
 
 /-- Flattening discards a general subcircuit's proof-bearing wrapper. -/
 theorem GeneralFormalCircuit.toSubcircuit_toFlat
