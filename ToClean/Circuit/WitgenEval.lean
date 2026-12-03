@@ -1,6 +1,6 @@
 module
 
-public import Clean.Circuit.WitnessIR
+public import Clean.Circuit.WitnessIRSugar
 
 /-! # Struct-level witness-IR evaluation: `toElements` collapse and gated struct payloads
 
@@ -57,13 +57,6 @@ theorem WitgenIR.getElem_eval_ofCompositeFExpr_fields {n : ℕ}
 theorem toElements_eval (ctx : Ctx F) (x : M (FExpr F)) :
     (toElements x).map (FExpr.eval ctx) = toElements (Witgen.eval ctx x) := by
   simp only [Witgen.eval, ProvableType.toElements_fromElements]
-
-/-- A typed witness program evaluates to the flattened value of its typed payload. -/
-theorem WitgenIR.eval_ofCompositeFExpr (x : M (FExpr F)) (env : ProverEnvironment F) :
-    (WitgenIR.ofCompositeFExpr x).eval env = toElements (Witgen.eval { env } x) := by
-  apply Vector.ext
-  intro i hi
-  rw [WitgenIR.getElem_eval_ofCompositeFExpr, ← toElements_eval, Vector.getElem_map]
 
 /-- Evaluating one flattened cell of a struct payload is the cell of the struct-level
 evaluation (the `Witgen` counterpart of `ProvableType.getElem_eval_toElements`). -/

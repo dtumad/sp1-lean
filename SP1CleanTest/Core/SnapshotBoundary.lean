@@ -35,7 +35,7 @@ private def evaluate {Input : TypeMap} [ProvableType Input]
     (program : Var Input Fp → Circuit Fp (Var Channels.MemoryMsg Fp))
     (input : Input Fp) : Bool × List Fp :=
   let circuit := program (varFromOffset Input 0)
-  let env := (circuit.proverEnvironment (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
   let operations := (circuit.operations (size Input)).toFlat
   let valid := operations.all fun operation =>
     match operation with

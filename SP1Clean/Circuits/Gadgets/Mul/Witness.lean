@@ -8,7 +8,6 @@ public import SP1Clean.Circuits.Gadgets.Mul.Arithmetic
 public import SP1Clean.Math.MulCarryChain
 public import SP1Clean.Circuits.Gadgets.U16MSB
 public import SP1Clean.Circuits.Gadgets.U16toU8Safe
-import ToClean.Circuit.IteDecide
 import ToClean.Circuit.WitgenEval
 
 /-! # Multiplication witness construction

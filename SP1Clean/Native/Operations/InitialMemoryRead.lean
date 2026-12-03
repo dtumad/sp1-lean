@@ -113,7 +113,6 @@ instance elaborated (memory : ByteMemory) (tableName : String) :
 /-- Sound and complete word read with an explicit fixed-table identity. -/
 def circuitNamed (memory : ByteMemory) (tableName : String) : GeneralFormalCircuit (ZMod p) Word Word where
   main := main memory (tableName := tableName)
-  computableWitnesses := by computable_witnesses
   elaborated := elaborated memory tableName
   Spec input output _ := Spec memory input output
   ProverAssumptions input _ _ := ProverAssumptions input

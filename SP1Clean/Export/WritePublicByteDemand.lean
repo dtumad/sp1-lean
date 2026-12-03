@@ -30,7 +30,7 @@ theorem state_guarantees (data : ProverData F) (limbs : (data.getPublicInput SP1
     rw [CircuitType.eval_var_prover_to_verifier]
     change (eval data.publicEnvironment vars).LimbBounds
     rwa [← ProverData.getPublicInput_eq_eval]
-  have honest := (sp1StateVerifier.original_full_completeness 0 env vars uses input).2
+  have honest := (sp1StateVerifier.constraintsHold_of_usesLocalWitnesses 0 env vars uses input).2
   change ((sp1StateVerifierProgram (p := SP1Prime)).main vars).circuitOperations.FullGuarantees data.publicEnvironment
   rw [Operations.FullGuarantees,state_sites]
   exact honest

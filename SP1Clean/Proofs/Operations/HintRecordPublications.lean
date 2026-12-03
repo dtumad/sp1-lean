@@ -106,7 +106,7 @@ theorem valid_step (env : Environment F)
   let input := varFromOffset I (F := F) 0
   let g := Guarded.circuit (stepCircuit (p := SP1Prime)) stepSupported
   have facts : IsBool (eval env input).2 ∧ ((eval env input).2 = 1 → (eval env input).1.Valid) := by
-    apply (g.original_full_soundness (size I) env input (fun _ => trivial) ((Component.constraintsHold_iff _).mp checked) ?_).1
+    apply (g.spec_of_constraintsHold (size I) env input (fun _ => trivial) ((Component.constraintsHold_iff _).mp checked) ?_).1
     rw [Operations.guarantees_iff _ _ _ (g.in_channels_or_guarantees_full input _ env)]
     intro ch member
     have known : ch = Channels.byteChannel.toRaw ∨ ch = cursorChannel.toRaw ∨ ch = WriteEffects.recordChannel.toRaw := by

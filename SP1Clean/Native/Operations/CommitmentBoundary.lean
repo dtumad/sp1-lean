@@ -71,7 +71,7 @@ theorem spec_of_checks (statement : CommitmentStatement) {input : SP1PublicIO (Z
   have silent : (((checker statement).circuit.main (varFromOffset SP1PublicIO 0)).operations
       (size SP1PublicIO)).FullGuarantees (Environment.fromInput input data) := by
     simp [Operations.FullGuarantees, (checker statement).interactions]
-  have sound := ((checker statement).circuit.original_full_soundness (size SP1PublicIO)
+  have sound := ((checker statement).circuit.spec_of_constraintsHold (size SP1PublicIO)
     (Environment.fromInput input data) (varFromOffset SP1PublicIO 0) ((checker statement).assumptions _ _)
     checked silent).1
   rwa [ProvableType.eval_fromInput_varFromOffset_zero] at sound

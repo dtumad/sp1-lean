@@ -117,7 +117,6 @@ def circuit : GeneralFormalCircuit (ZMod p) Word field where
   name := "sp1.native.write_descriptor"
   main
   elaborated
-  computableWitnesses := by computable_witnesses
   Spec w route _ := w.isU64 ∧ route = ((WriteRoute.ofDescriptor w.toBitVec64).tag : ZMod p)
   ProverAssumptions w _ _ := w.isU64
   soundness := by

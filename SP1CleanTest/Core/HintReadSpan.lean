@@ -30,7 +30,7 @@ private def checked (input : SP1Clean.HintReadSpan.Inputs Fp) (corrupt : Option 
 private def divisionOutput (value : Word Fp) : Bool × AddressDiv8.Output Fp :=
   let input := AddressDiv8.populate value
   let program := AddressDiv8.main (varFromOffset AddressDiv8.Inputs 0)
-  let env := (program.proverEnvironment (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
   ((evaluateProgram (do let _ ← program; pure ()) (toElements input).toList).1,
     Eval.eval env (program.output (size AddressDiv8.Inputs)))
 

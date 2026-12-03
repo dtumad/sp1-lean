@@ -40,7 +40,6 @@ def requestCircuit : GeneralFormalCircuit (ZMod p) Request unit where
   name := "sp1.native.write_route"
   main := requestMain
   elaborated := requestElaborated
-  computableWitnesses := by computable_witnesses
   Spec r _ _ := r.Valid
   ProverAssumptions r _ _ := r.Valid
   channelsWithRequirements := [requestChannel.toRaw]
@@ -81,7 +80,6 @@ def wordCircuit : GeneralFormalCircuit (ZMod p) WordRow (fields 8) where
   name := "sp1.native.write_octets"
   main := wordMain
   elaborated := wordElaborated
-  computableWitnesses := by computable_witnesses
   Spec r bytes _ := r.read.value.isU64 ∧ bytes = WordOctets.decode r.read.value
   ProverAssumptions r _ _ := r.read.value.isU64
   channelsWithRequirements := [octetsChannel.toRaw]

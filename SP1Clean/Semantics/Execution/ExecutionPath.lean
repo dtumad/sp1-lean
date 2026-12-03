@@ -161,51 +161,6 @@ def ExecutionSegment (policy : HostPolicy) (program : GuestProgram)
     (source : ExecutionState) (steps : ℕ) (target : ExecutionState) : Prop :=
   ∃ events, events.length = steps ∧ ExecutionPath policy program source events target
 
-namespace ExecutionSegment
-
-variable {policy : HostPolicy} {program : GuestProgram}
-  {source middle target : ExecutionState} {m n : ℕ}
-
-@[simp] theorem zero_iff : ExecutionSegment policy program source 0 target ↔ target = source := by
-  simp [ExecutionSegment]
-
-theorem refl (source : ExecutionState) : ExecutionSegment policy program source 0 source :=
-  zero_iff.mpr rfl
-
-theorem append (left : ExecutionSegment policy program source m middle)
-    (right : ExecutionSegment policy program middle n target) :
-    ExecutionSegment policy program source (m + n) target := by
-  obtain ⟨first, firstLength, left⟩ := left
-  obtain ⟨second, secondLength, right⟩ := right
-  exact ⟨first ++ second, by simp [firstLength, secondLength], left.append right⟩
-
-theorem add_iff : ExecutionSegment policy program source (m + n) target ↔
-    ∃ middle, ExecutionSegment policy program source m middle ∧
-      ExecutionSegment policy program middle n target := by
-  constructor
-  · rintro ⟨events, length, path⟩
-    obtain ⟨middle, left, right⟩ := path.split m
-    refine ⟨middle, ⟨events.take m, ?_, left⟩, ⟨events.drop m, ?_, right⟩⟩
-    · simp [length]
-    · simp [length]
-  · rintro ⟨middle, left, right⟩
-    exact left.append right
-
-theorem of_halted (segment : ExecutionSegment policy program source n target)
-    (halted : source.host.exitCode ≠ none) : n = 0 ∧ target = source := by
-  obtain ⟨events, length, path⟩ := segment
-  obtain ⟨rfl, rfl⟩ := path.of_halted halted
-  exact ⟨length.symm, rfl⟩
-
-theorem deterministic {other : ExecutionState}
-    (left : ExecutionSegment policy program source n target)
-    (right : ExecutionSegment policy program source n other) : target = other := by
-  obtain ⟨first, firstLength, left⟩ := left
-  obtain ⟨second, secondLength, right⟩ := right
-  exact (left.deterministic right (firstLength.trans secondLength.symm)).2
-
-end ExecutionSegment
-
 /-- Dependent directions are precisely valid next steps of the concrete stateful core. -/
 structure ExecutionDirection (policy : HostPolicy) (program : GuestProgram)
     (source : ExecutionState) where
@@ -247,14 +202,6 @@ theorem executionPath_of_prefix {policy : HostPolicy} {program : GuestProgram}
   | nil => exact .nil _
   | step direction _ ih => exact .cons direction.valid ih
 
-theorem executionPrefix_events_length {policy : HostPolicy} {program : GuestProgram}
-    {source : ExecutionState} {steps : ℕ}
-    (orbit : DynSystem.Prefix (executionSystem policy program) source steps) :
-    (orbit.events (executionEventMap policy program)).length = steps := by
-  induction orbit with
-  | nil => rfl
-  | step _ _ ih => exact congrArg Nat.succ ih
-
 /-- Counted native execution is exactly finite PolyFun reachability. -/
 theorem ExecutionSegment.iff_reachableIn {policy : HostPolicy} {program : GuestProgram}
     {source target : ExecutionState} {steps : ℕ} :
@@ -265,6 +212,48 @@ theorem ExecutionSegment.iff_reachableIn {policy : HostPolicy} {program : GuestP
     obtain ⟨orbit, endpoint, _⟩ := path.exists_prefix
     exact ⟨orbit, endpoint⟩
   · rintro ⟨orbit, rfl⟩
-    exact ⟨_, executionPrefix_events_length orbit, executionPath_of_prefix orbit⟩
+    exact ⟨_, orbit.length_events (executionEventMap policy program), executionPath_of_prefix orbit⟩
+
+namespace ExecutionSegment
+
+variable {policy : HostPolicy} {program : GuestProgram}
+  {source middle target : ExecutionState} {m n : ℕ}
+
+@[simp] theorem zero_iff : ExecutionSegment policy program source 0 target ↔ target = source := by
+  simp [ExecutionSegment]
+
+theorem refl (source : ExecutionState) : ExecutionSegment policy program source 0 source :=
+  zero_iff.mpr rfl
+
+theorem append (left : ExecutionSegment policy program source m middle)
+    (right : ExecutionSegment policy program middle n target) :
+    ExecutionSegment policy program source (m + n) target :=
+  iff_reachableIn.mpr ((iff_reachableIn.mp left).add (iff_reachableIn.mp right))
+
+theorem add_iff : ExecutionSegment policy program source (m + n) target ↔
+    ∃ middle, ExecutionSegment policy program source m middle ∧
+      ExecutionSegment policy program middle n target := by
+  constructor
+  · intro segment
+    obtain ⟨middle, left, right⟩ := DynSystem.ReachableIn.split (m := m) (n := n)
+      (Nat.add_comm m n ▸ iff_reachableIn.mp segment)
+    exact ⟨middle, iff_reachableIn.mpr left, iff_reachableIn.mpr right⟩
+  · rintro ⟨middle, left, right⟩
+    exact left.append right
+
+theorem of_halted (segment : ExecutionSegment policy program source n target)
+    (halted : source.host.exitCode ≠ none) : n = 0 ∧ target = source := by
+  obtain ⟨events, length, path⟩ := segment
+  obtain ⟨rfl, rfl⟩ := path.of_halted halted
+  exact ⟨length.symm, rfl⟩
+
+theorem deterministic {other : ExecutionState}
+    (left : ExecutionSegment policy program source n target)
+    (right : ExecutionSegment policy program source n other) : target = other := by
+  obtain ⟨first, firstLength, left⟩ := left
+  obtain ⟨second, secondLength, right⟩ := right
+  exact (left.deterministic right (firstLength.trans secondLength.symm)).2
+
+end ExecutionSegment
 
 end SP1Clean.Semantics

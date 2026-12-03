@@ -34,7 +34,7 @@ private def evaluate {Input : TypeMap} [ProvableType Input]
     (program : Var Input Fp → Circuit Fp (Var Channels.MemoryMsg Fp))
     (input : Input Fp) : Bool × List Fp :=
   let circuit := program (varFromOffset Input 0)
-  let env := (circuit.proverEnvironment (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
   let operations := (circuit.operations (size Input)).toFlat
   let bytes := (FlatOperation.interactions operations).all fun interaction =>
     interaction.channel.name != "SP1Byte" || env interaction.mult == 0 ||
@@ -76,7 +76,7 @@ private def controlRow {Input Output : TypeMap} [ProvableType Input] [ProvableTy
     (channelName : String := initChannel) :
     Bool × List (List Fp × Fp) :=
   let circuit := program (varFromOffset Input 0)
-  let env := (circuit.proverEnvironment (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
   let operations := (circuit.operations (size Input)).toFlat
   let interactions := FlatOperation.interactions operations
   let bytes := interactions.all fun interaction =>
@@ -239,7 +239,7 @@ private def finalMemoryFlags (program : Var Channels.MemoryMsg Fp → Circuit Fp
     List (Fp × Bool) :=
   let input := finalRecord 0 0 0
   let circuit := program (varFromOffset Channels.MemoryMsg 0)
-  let env := (circuit.proverEnvironment (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
   ((FlatOperation.interactions (circuit.operations (size Channels.MemoryMsg)).toFlat).filter
     (fun interaction => interaction.channel.name == "SP1Memory")).map
       (fun interaction => (env interaction.mult, interaction.direction == .pull))

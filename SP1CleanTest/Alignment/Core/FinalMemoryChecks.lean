@@ -128,7 +128,7 @@ private def rows : List Row :=
 private def evaluate (_target : MemorySnapshot) (component : Component Fp) (inputs : List Fp) :
     Bool × Ledger :=
   let program := component.circuit.main component.rowInputVar
-  let env := (program.proverEnvironment (ProverHint.empty Fp) inputs).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) inputs).toEnvironment
   let operations := (program.operations component.rowOffset).toFlat
   let valid := inputs.length == component.rowOffset && operations.all fun operation =>
     match operation with

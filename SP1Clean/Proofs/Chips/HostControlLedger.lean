@@ -61,7 +61,7 @@ theorem row_spec_of_byte (env : Environment (ZMod p))
       byteChannel.toRaw env) :
     Spec (valueFromOffset Inputs 0 env) := by
   suffices guarantees : ((circuit.main (varFromOffset Inputs 0)).operations (size Inputs)).FullGuarantees env by
-    have result := (circuit.original_full_soundness (size Inputs) env (varFromOffset Inputs 0)
+    have result := (circuit.spec_of_constraintsHold (size Inputs) env (varFromOffset Inputs 0)
       (by trivial) constraints guarantees).1
     simpa only [circuit, eval_varFromOffset_valueFromOffset] using result
   rw [Operations.guarantees_iff _ _ _ (circuit.in_channels_or_guarantees_full
@@ -119,7 +119,7 @@ theorem row_spec_of_constraints (kind : Kind) (env : Environment (ZMod p))
     (constraints : (((circuit kind).main (varFromOffset Inputs 0)).operations (size Inputs)).ConstraintsHold env) :
     Spec kind (valueFromOffset Inputs 0 env) := by
   suffices guarantees : (((circuit kind).main (varFromOffset Inputs 0)).operations (size Inputs)).FullGuarantees env by
-    have result := ((circuit kind).original_full_soundness (size Inputs) env (varFromOffset Inputs 0)
+    have result := ((circuit kind).spec_of_constraintsHold (size Inputs) env (varFromOffset Inputs 0)
       (by trivial) constraints guarantees).1
     simpa only [circuit, eval_varFromOffset_valueFromOffset] using result
   rw [Operations.guarantees_iff _ _ _ ((circuit kind).in_channels_or_guarantees_full
@@ -144,7 +144,7 @@ theorem choice_spec_of_constraints (env : Environment (ZMod p))
     (constraints : ((choiceCircuit.main (varFromOffset Inputs 0)).operations (size Inputs)).ConstraintsHold env) :
     ChoiceSpec (valueFromOffset Inputs 0 env) := by
   suffices guarantees : ((choiceCircuit.main (varFromOffset Inputs 0)).operations (size Inputs)).FullGuarantees env by
-    have result := (choiceCircuit.original_full_soundness (size Inputs) env (varFromOffset Inputs 0)
+    have result := (choiceCircuit.spec_of_constraintsHold (size Inputs) env (varFromOffset Inputs 0)
       (by trivial) constraints guarantees).1
     simpa only [choiceCircuit, eval_varFromOffset_valueFromOffset] using result
   rw [Operations.guarantees_iff _ _ _ (choiceCircuit.in_channels_or_guarantees_full

@@ -115,7 +115,7 @@ theorem guarded_word_valid (r : Var (ProvablePair Row field) (ZMod p)) (n : Nat)
     (checked : (((Guarded.circuit wordCircuit inferInstance).main r).operations n).ConstraintsHold env) :
     IsBool (eval env r).2 ∧ ((eval env r).2 = 1 → (eval env r).1.Valid) := by
   let g := Guarded.circuit (wordCircuit (p := p)) inferInstance
-  apply (g.original_full_soundness n env r (fun _ => trivial) checked ?_).1
+  apply (g.spec_of_constraintsHold n env r (fun _ => trivial) checked ?_).1
   rw [Operations.guarantees_iff _ _ _ (g.in_channels_or_guarantees_full r n env)]
   intro ch member
   have known : ch = cursorChannel.toRaw ∨ ch = blockChannel.toRaw := by

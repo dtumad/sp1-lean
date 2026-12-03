@@ -13,7 +13,7 @@ duplicate implementations or compatibility wrappers after consumers migrate.
 
 | Addition | Purpose |
 |---|---|
-| WitnessGenerationData | Honest witness construction at arbitrary committed data; upstream reference/honesty theorems still specialize to empty data |
+| WitnessGeneration | Size and seed-prefix lemmas for Clean’s array-backed circuit witnesses |
 | ComputableWitnesses / Equality | Zero-cell assertions need no input or environment agreement; remove these transport laws when upstream supplies them |
 | TableBuild / EnsembleBuild | Typed row/table/ensemble construction with actual ledger and verifier proofs |
 | EnsembleCheck / FiniteLookup | Authenticated finite lookup inventory and executable raw-witness acceptance |
@@ -30,8 +30,8 @@ Clean #503 supplies canonical data/hint agreement, taking over #450. Clean #426 
 computability into formal circuits and assertions. Chip and table construction consume those
 bundles; standalone chip computability proofs and their composition bridge are retired. Prefer
 the upstream default tactic, with explicit metadata and focused evaluation lemmas for large
-structured outputs. The arbitrary-data honesty extension remains additive; bundled computability
-does not establish final-data agreement or complete ensemble witness generation.
+structured outputs. Clean #507 supplies statically optional columns. Clean #511 supplies arbitrary-data witness
+generation and its honesty theorem, which table construction uses directly.
 
 ## Built-in Rust export
 

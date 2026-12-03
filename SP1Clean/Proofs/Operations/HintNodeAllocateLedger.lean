@@ -28,7 +28,7 @@ theorem row_spec_of_byte (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Env
     (constraints : ((circuit.main input).operations offset).ConstraintsHold env)
     (bytes : ((circuit.main input).operations offset).ChannelGuarantees byteChannel.toRaw env) :
     circuit.Spec (eval env input) (eval env ((circuit.main input).output offset)) env.data := by
-  apply (circuit.original_full_soundness offset env input (by trivial) constraints ?_).1
+  apply (circuit.spec_of_constraintsHold offset env input (by trivial) constraints ?_).1
   rw [Operations.guarantees_iff _ _ _ (circuit.in_channels_or_guarantees_full input offset env)]
   intro selected member
   change selected ∈ [byteChannel.toRaw] at member

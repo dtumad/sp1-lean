@@ -24,7 +24,7 @@ private def evaluate (address : ℕ) (wrongOffset : Bool := false) : Bool × Bit
   let input : Word Fp := SP1Clean.Soundness.Target.bitVecToWord (BitVec.ofNat 64 address)
   let vars := varFromOffset Word 0
   let program := main memory vars
-  let honest := (program.proverEnvironment (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let honest := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
   -- Clone the first byte's address and complete witness into the second byte's slots.
   -- Its membership and containment remain valid, but the base+1 addition must fail.
   let byteWidth := size Word +

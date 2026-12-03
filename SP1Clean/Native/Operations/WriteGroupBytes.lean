@@ -70,7 +70,6 @@ private theorem eval_stream (env : Environment (ZMod p)) (plan : Var SlicePlan (
 def groupBytesCircuit : FormalAssertion (ZMod p) Group where
   main := groupBytesMain
   elaborated := groupBytesElaborated
-  computableWitnesses := by computable_witnesses
   Spec r := r.BytesMatch
   soundness := by
     circuit_proof_start [groupBytesMain,eval_guest,eval_stream]

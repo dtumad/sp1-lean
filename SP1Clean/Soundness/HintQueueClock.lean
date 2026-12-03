@@ -15,7 +15,7 @@ private abbrev F := ZMod SP1Prime
 private theorem clock_of_constraints (input : Var ClockOrder.Inputs F) (offset : Nat) (env : Environment F)
     (assertions : ∀ e ∈ ((ClockOrder.main input).operations offset).constraints, env e = 0) :
     ClockOrder.Spec (eval env input) := by
-  apply (ClockOrder.circuit.original_full_soundness offset env input trivial ⟨assertions,?_⟩ ?_).1
+  apply (ClockOrder.circuit.spec_of_constraintsHold offset env input trivial ⟨assertions,?_⟩ ?_).1
   · simp [ClockOrder.circuit,ClockOrder.main,Gadgets.IsZeroField.circuit,Gadgets.Equality.circuit,Gadgets.Equality.main,
       Gadgets.ToBits.rangeCheck,Gadgets.toBits,Gadgets.ToBits.main,Operations.lookups,circuit_norm]
   · rw [Operations.guarantees_iff _ _ _ (ClockOrder.circuit.in_channels_or_guarantees_full input offset env)]

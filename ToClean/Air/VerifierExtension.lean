@@ -135,7 +135,7 @@ def program (ens : Ensemble F PublicIO) : Verifier.Program F PublicIO where
     have checked : closed.operations.ConstraintsHold env := by
       refine ⟨checks, ?_⟩
       simp [operations, closed.lookups]
-    exact (closed.circuit.original_full_soundness 0 env () (closed.assumptions _)
+    exact (closed.circuit.spec_of_constraintsHold 0 env () (closed.assumptions _)
       checked original).1
 
 /-- Invoke the boundary once, preserving the physical inventory and input metadata. -/

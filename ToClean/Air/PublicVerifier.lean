@@ -73,7 +73,7 @@ theorem checks_of_proverAssumptions (input : PublicIO F) (data : ProverData F) (
     rw [ProverEnvironment.usesLocalWitnesses_iff_flat, ProverEnvironment.usesLocalWitnessesFlat_iff_extends]
     intro i
     exact (Nat.not_lt_zero i.val (lt_of_lt_of_eq i.isLt length)).elim
-  apply (check.circuit.original_full_completeness (size PublicIO) env vars uses ?_).1
+  apply (check.circuit.constraintsHold_of_usesLocalWitnesses (size PublicIO) env vars uses ?_).1
   rw [CircuitType.eval_var_prover_to_verifier]
   change check.circuit.ProverAssumptions (eval (Environment.fromInput input data) vars) data hint
   rwa [ProvableType.eval_fromInput_varFromOffset_zero]
@@ -98,7 +98,7 @@ def program (ens : Ensemble F PublicIO) : Verifier.Program F PublicIO where
     have silent :
         ((check.circuit.main (varFromOffset PublicIO 0)).operations (size PublicIO)).FullGuarantees env := by
       simp [Operations.FullGuarantees, check.interactions]
-    exact (check.circuit.original_full_soundness (size PublicIO) env
+    exact (check.circuit.spec_of_constraintsHold (size PublicIO) env
       (varFromOffset PublicIO 0) (check.assumptions _ _) constraints silent).1
 
 /-- Balance on the fresh channel enforces exactly the old raw assertions and the count bound. -/
