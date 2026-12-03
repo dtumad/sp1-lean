@@ -73,6 +73,16 @@ def group(modules):
     return dict(sorted(groups.items()))
 
 
+def capstone_inputs(snapshot):
+    """Derive test imports from the same reviewed declarations that supply the roots."""
+    roots = snapshot["roots"]
+    if not roots:
+        raise ValueError("capstone snapshot has no roots")
+    owners = {entry["name"]: entry["module"] for entry in snapshot["declarations"]}
+    test_modules = sorted({owners[name] for name in roots if owners[name].startswith("SP1CleanTest.")})
+    return roots, test_modules
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-build", action="store_true")
@@ -87,19 +97,28 @@ def main() -> int:
                         help="list this module's declarations outside the closure (repeatable)")
     parser.add_argument("--json", type=Path, help="also write the raw report here")
     args = parser.parse_args()
+    roots, test_modules = [], []
+    if args.view == "capstone" or args.root:
+        snapshot = json.loads((ROOT / "docs/snapshots/capstone-contract.json").read_text())
+        roots, test_modules = capstone_inputs(snapshot)
+    if args.root:
+        roots = args.root
     if not args.no_build:
-        subprocess.run(["lake", "build", "--wfail", "--iofail", "SP1Clean", "SP1CleanTest"], cwd=ROOT, check=True)
+        subprocess.run(["lake", "build", "--wfail", "--iofail", "SP1Clean", *test_modules],
+                       cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix="sp1-proof-closure-") as temporary:
         output = Path(temporary) / "closure.json"
         environment = {**os.environ, "PROOF_CLOSURE_OUT": str(output)}
         environment.pop("PROOF_CLOSURE_ROOTS", None)
-        if args.root:
-            environment["PROOF_CLOSURE_ROOTS"] = ",".join(args.root)
-        elif args.view == "capstone":
-            snapshot = json.loads((ROOT / "docs/snapshots/capstone-contract.json").read_text())
-            environment["PROOF_CLOSURE_ROOTS"] = ",".join(snapshot["roots"])
-        result = subprocess.run(["lake", "env", "lean", "scripts/proofClosure.lean"],
-                                cwd=ROOT, env=environment, capture_output=True, text=True)
+        if roots:
+            environment["PROOF_CLOSURE_ROOTS"] = ",".join(roots)
+        probe = ROOT / "scripts/proofClosure.lean"
+        if test_modules:
+            body = probe.read_text()
+            probe = Path(temporary) / "proofClosure.lean"
+            probe.write_text("".join(f"import {module}\n" for module in test_modules) + body)
+        result = subprocess.run(["lake", "env", "lean", str(probe)], cwd=ROOT,
+                                env=environment, capture_output=True, text=True)
         diagnostics = result.stdout + result.stderr
         if result.returncode or diagnostics.strip() or not output.is_file():
             print(diagnostics, end="")
@@ -117,7 +136,10 @@ def main() -> int:
         return 1
     if args.json:
         args.json.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
-    print(f"roots: {', '.join(data['roots'])}")
+    label = "custom" if args.root else args.view
+    print(f"{label} view: {len(data['roots'])} roots")
+    if args.root:
+        print(", ".join(data["roots"]))
     print(f"{summary['declarations']} reachable declarations; "
           f"{summary['inside']} of {summary['modules']} repository modules inside the closure")
     for prefix, members in group(summary["outside"]).items():

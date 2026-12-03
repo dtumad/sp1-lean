@@ -1,12 +1,5 @@
 import Lean
 import SP1Clean
-import SP1CleanTest.Alignment.Core.ReadBudget
-import SP1CleanTest.Alignment.Core.EventBudget
-import SP1CleanTest.Alignment.Core.ProgramEventBudget
-import SP1CleanTest.Alignment.Core.MixedStateBumpEdges
-import SP1CleanTest.Alignment.Core.FixedRamCapacity
-import SP1CleanTest.Alignment.Core.SparseWriteCapacity
-import SP1CleanTest.Alignment.Core.HintWriteBudget
 
 /-! # Proof closure of the headline results
 
