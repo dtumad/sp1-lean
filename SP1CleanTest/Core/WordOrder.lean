@@ -23,7 +23,7 @@ private abbrev F := ZMod SP1Prime
 private def accepts (strict : Bool) (lo hi : Word F) : Bool :=
   let inputs := ProvablePair Word Word
   let program := SP1Clean.WordOrder.main strict (varFromOffset inputs 0)
-  let env := (program.proverEnvironment (.empty _) (lo.toList ++ hi.toList)).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (.empty _) (lo.toList ++ hi.toList)).toEnvironment
   ((program.operations (size inputs)).toFlat).all fun op => match op with
     | .witness .. => true
     | .assert e => env e == 0

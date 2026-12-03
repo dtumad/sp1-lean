@@ -20,9 +20,10 @@ generated namespaces, memory result types and every symbolically reduced proof. 
 | Choice | Reason | Exit |
 |---|---|---|
 | Module-mode Sail pair | Runtime #13 and generator #1742 supply module support; supplementary namespace openings follow the generated declarations | Consume compatible upstream revisions after those changes merge |
-| Chunked Sail variants | Lean 4.35 rejects the instruction variant’s flat constructor layout | A pinned Lean/compiler pair that accepts the flat layout, with full model and pattern-match validation |
-| LeanRV64DRvfi library / legacy do | Avoids exponential discarded-action elaboration in generated RvfiDii | #6: pinned Lean/backend fix, regenerated/validated model and measured build |
+| Chunked Sail variants | Lean 4.35 and 4.36 both reject a flat variant with 245 payload constructors | A pinned Lean/compiler pair that accepts the flat layout, with full model and pattern-match validation |
+| LeanRV64DRvfi library / legacy do | The discarded-action regression from Lean #15682 still exhausts its heartbeat budget on 4.36.0 | #6: pinned Lean/backend fix, regenerated/validated model and measured build |
 | Non-module SP1 consumers | Handwritten visibility migration follows the prepared module-mode Sail pair | #33: complete consumer migration and public/private trust checks |
+| Per-architecture CMake config override | The current pipeline uses sail-riscv #1861 to keep the LeanRV64D identity. Direct Sail invocation with the same flags and explicit config reproduces all four stock/SP1 and legacy/module controls. | Switch when the generation pipeline can obtain the model’s backend flags reproducibly and still pass the four controls. |
 | Disabled Sdtrig retirement | Upstream checks an internal trigger-write marker even when the extension is absent; the model patch preserves arbitrary unrelated registers | Consume an upstream revision that makes disabled trigger retirement independent of trigger bookkeeping |
 | Current toolchain | The pinned Clean/PolyFun/Sail graph must be validated together | Deliberate coordinated compatibility review; never bare lake update |
 

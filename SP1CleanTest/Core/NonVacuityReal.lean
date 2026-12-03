@@ -103,7 +103,7 @@ def chipEnvironment (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [P
     (main : Var Input (ZMod SP1Prime) → Circuit (ZMod SP1Prime) (Var Output (ZMod SP1Prime)))
     (inputs : List (ZMod SP1Prime))
     (hint : ProverHint (ZMod SP1Prime) := ProverHint.empty _) : Environment (ZMod SP1Prime) :=
-  ((main (varFromOffset Input 0)).proverEnvironment hint inputs).toEnvironment
+  ((main (varFromOffset Input 0)).proverEnvironment (.empty _) hint inputs).toEnvironment
 
 /-- The evaluated output struct of the chip on the concrete row — the chip's own row layout,
 used by the companion Spec-level result checks. -/
@@ -112,7 +112,7 @@ def chipOutput (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [Provab
     (inputs : List (ZMod SP1Prime))
     (hint : ProverHint (ZMod SP1Prime) := ProverHint.empty _) : Output (ZMod SP1Prime) :=
   let circ := main (varFromOffset Input 0)
-  ProvableType.eval (circ.proverEnvironment hint inputs).toEnvironment (circ.output inputs.length)
+  ProvableType.eval (circ.proverEnvironment (.empty _) hint inputs).toEnvironment (circ.output inputs.length)
 
 /-- Executable whole-circuit constraint check: no static lookups, and every `assertZero`
 expression of the flattened operation list (subcircuits included) evaluates to zero. -/

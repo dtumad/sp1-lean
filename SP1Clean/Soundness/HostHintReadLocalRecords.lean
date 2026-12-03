@@ -220,7 +220,7 @@ private theorem word_step_of_channels (last : Bool) (input : Var HintReadWordChi
     exact (channelGuarantees_toSubcircuit_generalFormalCircuit channel env (HintReadStep.circuit last)
       stepOffset (input.step last)).mp
       (channelGuarantees_subcircuit_of_mem channel env _ _ retained parent)
-  have valid := ((HintReadStep.circuit last).original_full_soundness stepOffset env
+  have valid := ((HintReadStep.circuit last).spec_of_constraintsHold stepOffset env
     (input.step last) (by trivial) checked guarantees).1
   have evaluated : eval env (input.step last) = (eval env input).step last := by
     rcases input with ⟨ram, pointer, index, nextIndex, nextAddress⟩

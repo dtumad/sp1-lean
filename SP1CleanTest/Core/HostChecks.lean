@@ -35,7 +35,7 @@ and retain active interactions. An optional offset corrupts one generated witnes
 def evaluateProgram (program : Circuit Fp Unit) (inputs : List Fp)
     (corrupt : Option ℕ := none) (lookups : List (FiniteLookup Fp) := [])
     (programAddress : ℕ := 2 ^ 16) : Bool × Ledger :=
-  let honest := (program.proverEnvironment (ProverHint.empty Fp) inputs).toEnvironment
+  let honest := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) inputs).toEnvironment
   let env : Environment Fp := { honest with get := fun i =>
     if corrupt == (some (i - inputs.length)) && inputs.length ≤ i then honest.get i + 1 else honest.get i }
   let operations := (program.operations inputs.length).toFlat

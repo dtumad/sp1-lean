@@ -37,7 +37,7 @@ private def byteRange (i : Interaction F) : Bool :=
 
 private def evalRow (c : Component F) (input : c.Input F) : Bool × List (Interaction F) :=
   let program := c.circuit.main (varFromOffset c.Input 0)
-  let env := (program.proverEnvironment (.empty _) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (.empty _) (toElements input).toList).toEnvironment
   let ops := (program.operations (size c.Input)).toFlat
   let messages := (FlatOperation.interactions ops).map fun msg => msg.eval env
   let localChecks := ops.all fun op => match op with

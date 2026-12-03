@@ -45,7 +45,7 @@ private def check (image : ByteMemory) (limit address : ℕ)
   let vars : Var Word Fp := varFromOffset Word 0
   let program := main image limit vars
   let start := size Word
-  let honest := (program.proverEnvironment (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let honest := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
   let changes : List (ℕ × Fp) := match replacement with
     | none => []
     | some interval =>

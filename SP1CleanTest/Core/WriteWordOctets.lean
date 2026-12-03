@@ -28,7 +28,7 @@ theorem lowersToRust : (ComponentExport.exportRust (WriteEffects.WordOctets.circ
 
 private def evaluate (input : Word Fp) : Bool × Vector Fp 8 :=
   let program := WriteEffects.WordOctets.main (varFromOffset Word 0)
-  let env := (program.proverEnvironment (.empty _) input.toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (.empty _) input.toList).toEnvironment
   let ops := (program.operations 4).toFlat
   let valid := ops.all fun op => match op with
     | .witness .. => true

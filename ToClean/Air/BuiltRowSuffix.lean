@@ -66,7 +66,7 @@ theorem buildRow_push_valid (c : Component F) (input : c.Input F) (data : Prover
       (c.circuit.main iv).ComputableWitnesses (size c.Input) a b :=
     FormalCircuitBase.computableWitnesses'_onlyAccessedBelow (circuit := c.circuit.base)
       (ProvableType.onlyAccessedBelow_varFromOffset_zero c.Input a b)
-  have uses := Circuit.witgenWithData_usesLocalWitnesses (c.circuit.main iv) data hint (toElements input).toArray
+  have uses := Circuit.witgen_usesLocalWitnesses (c.circuit.main iv) data hint (toElements input).toArray
     (by simpa using comp)
   have honest : env.UsesLocalWitnesses (size c.Input) (c.rowOperations) := by
     simpa only [env,old,buildRow,iv,Component.rowOperations,Vector.size_toArray] using uses
@@ -87,7 +87,7 @@ theorem buildRow_push_valid (c : Component F) (input : c.Input F) (data : Prover
       intro i bound
       exact (agree.get_eq (by omega)).symm
     · exact c.rowInput_buildRow input data data hint
-  have checks := c.circuit.original_full_completeness (size c.Input) env' iv uses' (by rw [input']; exact valid)
+  have checks := c.circuit.constraintsHold_of_usesLocalWitnesses (size c.Input) env' iv uses' (by rw [input']; exact valid)
   exact ⟨(c.constraintsHold_iff _).mpr checks.1,(c.guarantees_iff _).mpr checks.2⟩
 
 end Air.Flat.Component

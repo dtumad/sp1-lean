@@ -18,7 +18,7 @@ theorem dispatch_valid_at (env : Environment F) (checked : (dispatchComponent (p
   let input := varFromOffset I (F := F) 0
   let g := Guarded.circuit (dispatchCircuit (p := SP1Prime)) dispatchGuardSupported
   have facts : IsBool (eval env input).2 ∧ ((eval env input).2 = 1 → (eval env input).1.Valid) := by
-    apply (g.original_full_soundness (size I) env input (fun _ => trivial) ((Component.constraintsHold_iff _).mp checked) ?_).1
+    apply (g.spec_of_constraintsHold (size I) env input (fun _ => trivial) ((Component.constraintsHold_iff _).mp checked) ?_).1
     rw [Operations.guarantees_iff _ _ _ (g.in_channels_or_guarantees_full input _ env)]
     intro ch member
     have known : ch = requestChannel.toRaw ∨ ch = cursorChannel.toRaw ∨ ch = Channels.byteChannel.toRaw ∨

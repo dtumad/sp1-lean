@@ -35,7 +35,7 @@ private def memoryValid (values : List Fp) : Bool :=
 
 private def evaluate (input : Inputs Fp) : Bool × List (String × List Fp × Fp) :=
   let program := HostRamAccessChip.main (varFromOffset Inputs 0)
-  let env := (program.proverEnvironment (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
   let operations := (program.operations (size Inputs)).toFlat
   let valid := operations.all fun operation =>
     match operation with

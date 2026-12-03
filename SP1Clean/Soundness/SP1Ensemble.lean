@@ -238,7 +238,7 @@ def sp1StateVerifierProgram : Verifier.Program (ZMod p) SP1PublicIO where
       simpa only [Operations.FullGuarantees, Verifier.ofInteractions_interactions] using guarantees
     have checked : ((sp1StateVerifierMain (varFromOffset SP1PublicIO 0)).operations 0).ConstraintsHold env := by
       simp [sp1StateVerifierMain, circuit_norm]
-    exact (sp1StateVerifier.original_full_soundness 0 env (varFromOffset SP1PublicIO 0)
+    exact (sp1StateVerifier.spec_of_constraintsHold 0 env (varFromOffset SP1PublicIO 0)
       trivial checked original).1
 
 /-! ## The SP1 machine as a plain Clean `Ensemble` -/

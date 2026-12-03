@@ -24,7 +24,7 @@ private def checked (input : SP1Clean.HintNodeAllocate.Inputs Fp)
 
 private def evaluatedOutput (input : SP1Clean.HintNodeAllocate.Inputs Fp) : HostHintQueue.State Fp :=
   let program := SP1Clean.HintNodeAllocate.main (varFromOffset SP1Clean.HintNodeAllocate.Inputs 0)
-  let env := (program.proverEnvironment (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
   Eval.eval env (program.output (size SP1Clean.HintNodeAllocate.Inputs))
 
 /-- Carries cross both limb boundaries, while the last available identity is still usable. -/

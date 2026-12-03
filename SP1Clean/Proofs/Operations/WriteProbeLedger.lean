@@ -61,7 +61,7 @@ every live row. The private version bus has a structural payload; the provider s
 theorem guarded_spec_of_constraints (input : Var RowInput (ZMod p)) (offset : ℕ) (env : Environment (ZMod p))
     (checked : ((guarded.main input).operations offset).ConstraintsHold env) :
     IsBool (eval env input).2 ∧ ((eval env input).2 = 1 → Spec (eval env input).1) := by
-  apply (guarded.original_full_soundness offset env input (fun _ => trivial) checked ?_).1
+  apply (guarded.spec_of_constraintsHold offset env input (fun _ => trivial) checked ?_).1
   rw [Operations.guarantees_iff _ _ _ (guarded.in_channels_or_guarantees_full input offset env)]
   intro selected member
   change selected ∈ [versionChannel.toRaw] at member

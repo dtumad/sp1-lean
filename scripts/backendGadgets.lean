@@ -168,7 +168,7 @@ def exportGadget (directory : System.FilePath) (gadget : Gadget) : IO Json := do
   for sample in gadget.samples do
     require (sample.inputs.length == inputs && sample.inputs.all (· < prime))
       s!"{gadget.name}/{sample.name}: noncanonical or mis-sized input"
-    let env := (gadget.program.proverEnvironment (ProverHint.empty F)
+    let env := (gadget.program.proverEnvironment (.empty _) (ProverHint.empty F)
       (sample.inputs.map (fun n => (n : F)))).toEnvironment
     let cells := (List.range count).map env.get
     require (assertionsHold flat cells == sample.accepted)

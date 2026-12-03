@@ -30,7 +30,7 @@ private def read (key clock : ℕ) (value : Word F) : Read F := ⟨Address.ofNat
 private def evaluate (input : RowInput F) (supplied : Version F) (requested : Read F) (expectedMultiplicity : F := 1) :
     Bool × Bool :=
   let program := guarded.main (varFromOffset RowInput 0)
-  let env := (program.proverEnvironment (.empty _) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (.empty _) (toElements input).toList).toEnvironment
   let operations := (program.operations (size RowInput)).toFlat
   let assertions := operations.all fun op => match op with
     | .assert eq => env eq == 0
@@ -105,7 +105,7 @@ independent source payloads and the repeated probe version. -/
 private def quietCheck (r : QuietRange.Inputs F) (count : F) : Bool × Bool :=
   let memory : Semantics.ByteMemory := ⟨[]⟩
   let program := QuietOpening.main memory (varFromOffset QuietOpening.Inputs 0)
-  let env := (program.proverEnvironment (.empty _) (toElements (M := QuietOpening.Inputs) (r,count)).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (.empty _) (toElements (M := QuietOpening.Inputs) (r,count)).toList).toEnvironment
   let flat := (program.operations (size QuietOpening.Inputs)).toFlat
   let valid := flat.all fun op => match op with
     | .assert eq => env eq == 0

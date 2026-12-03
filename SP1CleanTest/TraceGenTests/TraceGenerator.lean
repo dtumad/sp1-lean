@@ -24,7 +24,7 @@ def circuitTraceRow (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [P
     (main : Var Input F → Circuit F (Var Output F)) (inputs : List F)
     (hint : ProverHint F := ProverHint.empty F) : List F :=
   let circ := main (varFromOffset Input 0)
-  let env := circ.proverEnvironment hint inputs
+  let env := circ.proverEnvironment (.empty _) hint inputs
   let out : Output (Expression F) := circ.output inputs.length
   (toElements out).toList.map (Expression.eval env.toEnvironment)
 
@@ -37,7 +37,7 @@ def circuitTraceRowMapped (Input : TypeMap) [ProvableType Input]
     (reconfigure : Output F → RustOutput F) (inputs : List F)
     (hint : ProverHint F := ProverHint.empty F) : List F :=
   let circ := main (varFromOffset Input 0)
-  let env := circ.proverEnvironment hint inputs
+  let env := circ.proverEnvironment (.empty _) hint inputs
   let out : Output (Expression F) := circ.output inputs.length
   (toElements (reconfigure (ProvableType.eval env.toEnvironment out))).toList
 

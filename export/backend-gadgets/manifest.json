@@ -43,6 +43,6 @@
    "inputCells": 4,
    "cases": 12}],
  "field": "BN254 scalar field",
- "cleanRevision": "f8a4194c604488cb732024890aebd083968222ab",
+ "cleanRevision": "a985c76c845e1d69ab320831d535072fcadb7c76",
  "claim":
  "standalone backend conformance; not a verified backend or ensemble export"}

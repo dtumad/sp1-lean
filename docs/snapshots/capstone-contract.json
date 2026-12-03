@@ -344,7 +344,7 @@
       "typeFingerprint": "841397436"
     },
     {
-      "bodyFingerprint": "3749245301",
+      "bodyFingerprint": "3947192370",
       "local": true,
       "module": "ToClean.Air.TableBuild",
       "name": "Air.Flat.Component.buildRow",
@@ -3656,9 +3656,9 @@
     },
     {
       "bodyFingerprint": "2666321231",
-      "local": true,
-      "module": "ToClean.Circuit.WitnessGenerationData",
-      "name": "Circuit.witgenWithData",
+      "local": false,
+      "module": "Clean.Circuit.WitnessGeneration",
+      "name": "Circuit.witgen",
       "typeFingerprint": "2545655956"
     },
     {
@@ -4843,13 +4843,6 @@
       "module": "Clean.Circuit.Operations",
       "name": "FlatOperation.lookups",
       "typeFingerprint": "960177229"
-    },
-    {
-      "bodyFingerprint": "2784597531",
-      "local": false,
-      "module": "Clean.Circuit.WitnessGeneration",
-      "name": "FlatOperation.witgen",
-      "typeFingerprint": "1975877318"
     },
     {
       "bodyFingerprint": null,
@@ -21384,13 +21377,6 @@
       "module": "Clean.Circuit.Operations",
       "name": "Operations.lookups",
       "typeFingerprint": "2153267802"
-    },
-    {
-      "bodyFingerprint": "1223935794",
-      "local": false,
-      "module": "Clean.Circuit.Operations",
-      "name": "Operations.toFlat",
-      "typeFingerprint": "2534095603"
     },
     {
       "bodyFingerprint": null,

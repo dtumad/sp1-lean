@@ -25,7 +25,7 @@ theorem buildRow_usesLocalWitnesses (c : Component F) (input : c.Input F) (data 
   have computed (env env' : ProverEnvironment F) : (c.circuit.main iv).ComputableWitnesses (size c.Input) env env' :=
     FormalCircuitBase.computableWitnesses'_onlyAccessedBelow (circuit := c.circuit.base)
       (ProvableType.onlyAccessedBelow_varFromOffset_zero c.Input env env')
-  have h := Circuit.witgenWithData_usesLocalWitnesses (c.circuit.main iv) data hint (toElements input).toArray (by simpa using computed)
+  have h := Circuit.witgen_usesLocalWitnesses (c.circuit.main iv) data hint (toElements input).toArray (by simpa using computed)
   simpa only [buildRow,iv,rowOperations,Vector.size_toArray] using h
 
 /-- Reading a generated output at any evaluator recovers the child circuit's prover
@@ -67,9 +67,9 @@ theorem generated_child_spec (provider : GeneralFormalCircuit F I O) (supported 
     rw [ProverEnvironment.usesLocalWitnesses_iff_flat]
     apply (env.usesLocalWitnessesFlat_guard input.2 _ offset).mp
     exact honest.2
-  have valid := provider.original_full_completeness offset env input.1 child (by
+  have valid := provider.constraintsHold_of_usesLocalWitnesses offset env input.1 child (by
     rwa [CircuitType.eval_var_prover_to_verifier])
-  exact (provider.original_full_soundness offset env.toEnvironment input.1 assumed valid.1 valid.2).1
+  exact (provider.spec_of_constraintsHold offset env.toEnvironment input.1 assumed valid.1 valid.2).1
 
 end Circuit.Guarded
 

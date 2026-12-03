@@ -15,7 +15,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 private theorem validity (limits : ResourceLimits) (r : Var Step (ZMod p)) (n : ℕ) (env : Environment (ZMod p))
     (checked : ((stepMain limits r).operations n).ConstraintsHold env) (parent : (eval env r).parent.Bounded) :
     (eval env r).Valid limits := by
-  apply ((stepCircuit limits).original_full_soundness n env r trivial checked ?_).1
+  apply ((stepCircuit limits).spec_of_constraintsHold n env r trivial checked ?_).1
   change ∀ i ∈ ((stepMain limits r).operations n).interactions, i.Guarantees env
   rw [step_ledger]
   intro i member

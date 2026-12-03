@@ -54,7 +54,7 @@ private def evaluate {Input Output : TypeMap} [ProvableType Input] [ProvableType
     (snapshot : MemorySnapshot) (circuit : GeneralFormalCircuit Fp Input Output) (input : Input Fp) :
     Bool × List (String × List Fp × Fp) :=
   let program := circuit.main (varFromOffset Input 0)
-  let env := (program.proverEnvironment (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
   let operations := (program.operations (size Input)).toFlat
   let interactions := FlatOperation.interactions operations
   let bytes := interactions.all fun interaction =>

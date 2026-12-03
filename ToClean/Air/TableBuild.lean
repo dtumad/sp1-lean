@@ -1,6 +1,6 @@
 module
 
-public import ToClean.Circuit.WitnessGenerationData
+public import ToClean.Circuit.WitnessGeneration
 public import Clean.Air.FlatComponent
 public import Clean.Circuit.Foundations
 
@@ -141,18 +141,18 @@ This is the row layout `Component` already fixes — `rowInput` decodes the firs
 -/
 def buildRow (c : Component F) (input : c.Input F) (data : ProverData F) (hint : ProverHint F) :
     Array F :=
-  (c.circuit.main (varFromOffset c.Input 0)).witgenWithData data hint (toElements input).toArray
+  (c.circuit.main (varFromOffset c.Input 0)).witgen data hint (toElements input).toArray
 
 lemma buildRow_def (c : Component F) (input : c.Input F) (data : ProverData F)
     (hint : ProverHint F) :
     c.buildRow input data hint
-      = (c.circuit.main (varFromOffset c.Input 0)).witgenWithData data hint
+      = (c.circuit.main (varFromOffset c.Input 0)).witgen data hint
           (toElements input).toArray := rfl
 
 /-- A built row is a row of the component's table: it has exactly the component's width. -/
 theorem size_buildRow (c : Component F) (input : c.Input F) (data : ProverData F)
     (hint : ProverHint F) : (c.buildRow input data hint).size = c.width := by
-  rw [buildRow, Circuit.size_witgenWithData]
+  rw [buildRow, Circuit.size_witgen]
   simp only [Vector.size_toArray, width, GeneralFormalCircuit.size_eq]
   congr 1
   exact c.circuit.localLength_eq _ _
@@ -169,7 +169,7 @@ theorem rowInput_buildRow (c : Component F) (input : c.Input F) (data data' : Pr
     apply Vector.ext
     intro i hi
     simp only [Vector.getElem_mapRange, Nat.zero_add]
-    rw [buildRow, Circuit.getElem?_witgenWithData_of_lt _ _ _ (by simpa using hi)]
+    rw [buildRow, Circuit.getElem?_witgen_of_lt _ _ _ (by simpa using hi)]
     simp
   rw [rowInput, valueFromOffset, h, ProvableType.fromElements_toElements]
 
@@ -188,11 +188,11 @@ standard honest-prover side condition) and the semantic input satisfies the circ
 `ProverAssumptions` at the data and hint the row is built with, then the built row satisfies the
 component's full per-row assertion system: `ConstraintsHold` and `FullGuarantees`.
 
-This is `GeneralFormalCircuit.original_full_completeness` transported onto the AIR row layout. The
+This is `GeneralFormalCircuit.constraintsHold_of_usesLocalWitnesses` transported onto the AIR row layout. The
 chain is: `FormalCircuitBase.computableWitnesses'_onlyAccessedBelow` (with the row input variable reading only
 cells below `size Input`) gives `Circuit.ComputableWitnesses` at the row offset;
-`Circuit.witgenWithData_usesLocalWitnesses` turns that into an honest environment carrying the
-committed `data`; `original_full_completeness` fires; and `Component.constraintsHold_iff` /
+`Circuit.witgen_usesLocalWitnesses` turns that into an honest environment carrying the
+committed `data`; `constraintsHold_of_usesLocalWitnesses` fires; and `Component.constraintsHold_iff` /
 `guarantees_iff` land the result on `Component.operations`.
 -/
 theorem buildRow_constraintsHold (c : Component F) (input : c.Input F) (data : ProverData F)
@@ -213,14 +213,14 @@ theorem buildRow_constraintsHold (c : Component F) (input : c.Input F) (data : P
   -- witness generation against the committed data is therefore honest
   have h_uses : env.UsesLocalWitnesses (size c.Input)
       ((c.circuit.main inputVar).operations (size c.Input)) := by
-    have h := Circuit.witgenWithData_usesLocalWitnesses (c.circuit.main inputVar) data hint
+    have h := Circuit.witgen_usesLocalWitnesses (c.circuit.main inputVar) data hint
       (toElements input).toArray (by simpa using h_computable')
     simpa [h_env, buildRow, h_inputVar] using h
   -- the row decodes back to the semantic input
   have h_input : Eval.eval env inputVar = input := by
     rw [h_inputVar, ProvableType.eval_varFromOffset_prover]
     exact c.rowInput_buildRow input data data hint
-  have h := c.circuit.original_full_completeness (size c.Input) env inputVar h_uses
+  have h := c.circuit.constraintsHold_of_usesLocalWitnesses (size c.Input) env inputVar h_uses
     (by rw [h_input]; exact h_prover)
   exact ⟨(c.constraintsHold_iff _).mpr h.1, (c.guarantees_iff _).mpr h.2⟩
 
@@ -263,8 +263,8 @@ theorem interactionValuesWith_setData (c : Component F) {row : Array F}
     (env' := Environment.fromArray row data') rfl
 
 /-- **A circuit that generates no witness cells builds exactly the row it was seeded with.** The
-generated array has the seed's size (`size_witgenWithData` at `localLength = 0`) and agrees with it
-at every index (`getElem?_witgenWithData_of_lt`), so it *is* the seed. -/
+generated array has the seed's size (`size_witgen` at `localLength = 0`) and agrees with it
+at every index (`getElem?_witgen_of_lt`), so it *is* the seed. -/
 theorem buildRow_of_localLength_zero (c : Component F) (input : c.Input F) (data : ProverData F)
     (hint : ProverHint F) (hzero : c.circuit.localLength (varFromOffset c.Input 0) = 0) :
     c.buildRow input data hint = (toElements input).toArray := by
@@ -274,15 +274,15 @@ theorem buildRow_of_localLength_zero (c : Component F) (input : c.Input F) (data
       = (c.circuit.main (varFromOffset c.Input 0)).localLength (size c.Input) from rfl,
       c.circuit.localLength_eq, hzero]
   have hsize : (c.buildRow input data hint).size = (toElements input).toArray.size := by
-    rw [buildRow, Circuit.size_witgenWithData, Vector.size_toArray, hlen, Nat.add_zero]
+    rw [buildRow, Circuit.size_witgen, Vector.size_toArray, hlen, Nat.add_zero]
   refine Array.ext hsize ?_
   intro i hi hi'
-  have hbound : i < ((c.circuit.main (varFromOffset c.Input 0)).witgenWithData data hint
+  have hbound : i < ((c.circuit.main (varFromOffset c.Input 0)).witgen data hint
       (toElements input).toArray).size := hi
-  have := Circuit.getElem?_witgenWithData_of_lt (c.circuit.main (varFromOffset c.Input 0)) data
+  have := Circuit.getElem?_witgen_of_lt (c.circuit.main (varFromOffset c.Input 0)) data
     hint (init := (toElements input).toArray) hi'
   rw [Array.getElem?_eq_getElem hbound] at this
-  show ((c.circuit.main (varFromOffset c.Input 0)).witgenWithData data hint
+  show ((c.circuit.main (varFromOffset c.Input 0)).witgen data hint
     (toElements input).toArray)[i]'hbound = _
   simpa using this
 
