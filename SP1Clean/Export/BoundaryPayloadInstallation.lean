@@ -85,20 +85,13 @@ attribute [local irreducible] HintPeaks.assembly atPosition publisher
 
 /-- The original table order with the six fresh channel names and all thirteen publishers. -/
 def marked : Ensemble F SP1PublicIO :=
-  let old := prior ctx
+  let old := Machine.registerChannels (prior ctx) channels
+    (by change (names.map HintPeaks.NewName.text).Nodup; decide) (channels_fresh ctx)
   { old with
-    tables := old.tables.mapIdx (decorate ctx)
-    channels := channels ++ old.channels
+    tables := (prior ctx).tables.mapIdx (decorate ctx)
     unique_names := by
       rw [marked_names ctx]
       exact old.unique_names
-    unique_channel_names := by
-      rw [List.map_append,List.nodup_append]
-      refine ⟨by change (names.map HintPeaks.NewName.text).Nodup; decide,old.unique_channel_names,?_⟩
-      intro a inNew b inOld eq
-      subst b
-      exact (fresh ctx inNew).1 inOld
-    verifier_channels := fun _ used => List.mem_append_right _ (old.verifier_channels used)
     tables_channels := by
       intro t mem ch used
       obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp mem
@@ -107,11 +100,11 @@ def marked : Ensemble F SP1PublicIO :=
       cases found : atPosition i with
       | none =>
         rw [found] at used
-        exact List.mem_append_right _ (old.tables_channels _ (List.getElem_mem ..) used)
+        exact old.tables_channels _ (List.getElem_mem ..) used
       | some f =>
         rw [found] at used
         rcases publisher_roles ctx f used with prior | added
-        · exact List.mem_append_right _ (old.tables_channels _ (List.mem_of_getElem? (original_at ctx f)) prior)
+        · exact old.tables_channels _ (List.mem_of_getElem? (original_at ctx f)) prior
         · exact List.mem_append_left _ added }
 
 /-- All resource-specific dynamic and fixed tables for the complete payload. -/
@@ -139,25 +132,16 @@ theorem extra_registered {t : Component F} (member : t ∈ extra ctx) : t.circui
 
 /-- The physical ensemble checking signed boundary payload changes at semantic cuts. -/
 def assembly : Ensemble F SP1PublicIO :=
-  let old := marked ctx
-  { old with
-    tables := old.tables ++ extra ctx
-    unique_names := by
-      rw [List.map_append,List.nodup_append,extra_names]
-      refine ⟨old.unique_names,by decide,?_⟩
-      intro a oldMem b newMem equal
-      subst b
+  Machine.appendTables (marked ctx) (extra ctx) (by rw [extra_names]; decide) (by
+      intro a newMem oldMem
+      rw [extra_names] at newMem
       have known : a ∈ names.map HintPeaks.NewName.text := by
         simp only [names,List.map_cons,List.map_nil,List.mem_cons,List.not_mem_nil,or_false] at newMem ⊢
         tauto
       change a ∈ ((prior ctx).tables.mapIdx (decorate ctx)).map _ at oldMem
       rw [marked_names] at oldMem
-      exact (fresh ctx known).2 oldMem
-    tables_channels := by
-      intro t mem ch used
-      rcases List.mem_append.mp mem with existing | added
-      · exact old.tables_channels t existing used
-      · exact List.mem_append_left _ (extra_registered ctx added used) }
+      exact (fresh ctx known).2 oldMem) (fun _ added _ used =>
+    List.mem_append_left _ (extra_registered ctx added used))
 
 /-- The physical inventory is exactly the prior 125 arrays and five checked additions. -/
 theorem table_count : (assembly ctx).tables.length = 130 := by
