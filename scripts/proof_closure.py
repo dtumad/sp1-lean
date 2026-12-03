@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report which repository modules the headline results depend on, following theorem proofs.
+"""Report which repository modules the audited capstone or headline results depend on, following theorem proofs.
 
 Default builds the full library first; --no-build reuses an existing full build. A fresh output
 file and silent diagnostics are required even on exit zero, because the Lean frontend can return
@@ -76,7 +76,10 @@ def group(modules):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-build", action="store_true")
-    parser.add_argument("--root", action="append", default=[],
+    roots = parser.add_mutually_exclusive_group()
+    roots.add_argument("--view", choices=("capstone", "headline"), default="capstone",
+                       help="use the audited capstone roots (default) or the headline roots")
+    roots.add_argument("--root", action="append", default=[],
                         help="override the default roots (repeatable)")
     parser.add_argument("--name", action="append", default=[],
                         help="report whether this declaration is reachable (repeatable)")
@@ -85,12 +88,16 @@ def main() -> int:
     parser.add_argument("--json", type=Path, help="also write the raw report here")
     args = parser.parse_args()
     if not args.no_build:
-        subprocess.run(["lake", "build", "--wfail", "--iofail", "SP1Clean"], cwd=ROOT, check=True)
+        subprocess.run(["lake", "build", "--wfail", "--iofail", "SP1Clean", "SP1CleanTest"], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix="sp1-proof-closure-") as temporary:
         output = Path(temporary) / "closure.json"
         environment = {**os.environ, "PROOF_CLOSURE_OUT": str(output)}
+        environment.pop("PROOF_CLOSURE_ROOTS", None)
         if args.root:
             environment["PROOF_CLOSURE_ROOTS"] = ",".join(args.root)
+        elif args.view == "capstone":
+            snapshot = json.loads((ROOT / "docs/snapshots/capstone-contract.json").read_text())
+            environment["PROOF_CLOSURE_ROOTS"] = ",".join(snapshot["roots"])
         result = subprocess.run(["lake", "env", "lean", "scripts/proofClosure.lean"],
                                 cwd=ROOT, env=environment, capture_output=True, text=True)
         diagnostics = result.stdout + result.stderr

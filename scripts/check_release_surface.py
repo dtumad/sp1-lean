@@ -98,6 +98,14 @@ def coverage_errors(record: dict, inventories: dict, revision: str,
     if record["verifier"] not in groups:
         errors.append("missing public verifier coverage")
     if native is not None:
+        branch = json.dumps(native["branch"], sort_keys=True, separators=(",", ":")).encode()
+        if hashlib.sha256(branch).hexdigest() != record["branchFixtureDigest"]:
+            errors.append("branch fixture inventory differs")
+        if native["publicLayout"] != record["publicLayout"]:
+            errors.append("native public field order differs")
+        native = native["installed"]
+        if native["channels"] != record["channels"]:
+            errors.append("installed channel registry differs")
         actual = [{key: table[key] for key in ("name", "width", "inputWidth", "fixedColumns")} |
                   {"lookups": table["lookups"]} for table in native["tables"]]
         expected = [{key: value for key, value in table.items() if key != "group"}

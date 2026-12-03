@@ -51,6 +51,15 @@ fn check<P: Program<F> + GeneratedAirSpec>(reference: &serde_json::Value, suffix
         .iter()
         .map(|table| table.as_array().unwrap().iter().map(fields).collect())
         .collect();
+    let inventory: serde_json::Value =
+        serde_json::from_str(include_str!("../inventory/coverage.json")).unwrap();
+    let reviewed: Vec<_> = inventory["native"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|slot| slot["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(P::COMPONENT_NAMES, reviewed.as_slice());
     assert_eq!(P::COMPONENTS, 130);
     assert_eq!(P::PROVER_INPUTS, 0);
     assert!(P::HINT_TABLES.is_empty());
