@@ -56,6 +56,26 @@ theorem Transfers.post_eq {f g : AccessFrontier} {s t : LocationValues} {records
   | nil => exact funext fun loc => congrArg Prod.snd (show (f loc, s loc) = (g loc, t loc) from h loc)
   | cons a records ih => exact ih (transfers_tail h)
 
+/-- A local valuation whose change is determined by the posted word telescopes
+over the entire transfer tape, including repeated and value-preserving accesses. -/
+theorem Transfers.account {f g : AccessFrontier} {s t : LocationValues} {records : List MemoryHistoryAccess}
+    (valid : Transfers f g s t records) (total : LocationValues → ℕ) (cost : MemLoc → BitVec 64 → ℕ)
+    (update : ∀ (values : LocationValues) loc old new, values loc = some old →
+      total (Function.update values loc (some new)) + cost loc old = total values + cost loc new) :
+    total t + (records.map fun r => cost r.loc r.pulled).sum =
+      total s + (records.map fun r => cost r.loc r.pushed).sum := by
+  induction records generalizing f s with
+  | nil =>
+    have same : s = t := valid.post_eq
+    simp only [same, List.map_nil, List.sum_nil]
+  | cons a rest ih =>
+    have first := valid a.loc
+    simp only [memoryHistoryAt, List.filter_cons, decide_true, ↓reduceIte, List.map_cons, IsHandoffChain] at first
+    have here := update s a.loc a.pulled a.pushed (congrArg Prod.snd first.1).symm
+    have later := ih (transfers_tail valid)
+    simp only [List.map_cons, List.sum_cons]
+    omega
+
 /-- Distinct single-location postings compose from genuine endpoint records. A location outside
 the batch keeps its original clock and value. -/
 theorem transfers_disjoint {f g : AccessFrontier} {s t : LocationValues} {records : List MemoryHistoryAccess}

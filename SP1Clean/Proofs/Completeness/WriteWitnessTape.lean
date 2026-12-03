@@ -23,15 +23,50 @@ structure Entry where
   /-- All fresh queue rows, present exactly on the allocating routes. -/
   allocation : Option BatchRows
 
-/-- Assemble the three physical views of an observed syscall from its single guest read. -/
-def emitCounts (readers : Readers) (positions : StreamCounts) (dispatchClock queueClock : Nat) (current : ExecutionState)
-    (cursor : HintQueue.Store × Nat) : ExecutionEvent → Option WriteObservations.Packet → Option Entry
+/-- An observed WRITE with its dispatch and exact allocation batch, before filling immutable
+reader multiplicities. The opening is already determined by the two clocks and store. -/
+structure Prepared where
+  /-- Observed x12 and complete touched buffer. -/
+  packet : WriteObservations.Packet
+  /-- Dispatcher row at the corresponding mixed tape cut. -/
+  dispatch : Dispatch F
+  /-- Direct guest hint or hook reply, including an empty list of returned buffers. -/
+  allocation : Option Batch
+  /-- Predecessor clock on the mutable queue channel. -/
+  prior : Nat
+  /-- This call's clock. -/
+  clock : Nat
+  /-- Persistent store and live head before this call. -/
+  cursor : HintQueue.Store × Nat
+
+/-- Generate the allocation header without reading or materializing any immutable word rows. -/
+def Prepared.opening? (w : Prepared) : Option (Open F) :=
+  w.allocation.map fun b => b.openRow w.prior w.clock w.cursor.1 w.cursor.2
+
+/-- Fill the immutable node and word rows using their actual reader multiplicities. -/
+def Prepared.entry (w : Prepared) (readers : Readers) : Entry :=
+  ⟨w.packet, w.dispatch, w.allocation.map fun b => b.rows w.prior w.clock w.cursor readers⟩
+
+/-- Preparing a WRITE gives the same physical opening for every choice of immutable readers. -/
+theorem Prepared.opening?_eq (w : Prepared) (readers : Readers) :
+    w.opening? = ((w.entry readers).allocation.map BatchRows.opening) := by
+  cases w with
+  | mk _ _ a _ _ _ => cases a <;> rfl
+
+/-- Assemble the semantic batch and dispatch from a single WRITE packet. -/
+def prepare (positions : StreamCounts) (dispatchClock queueClock clock : Nat) (host : HostState)
+    (cursor : HintQueue.Store × Nat) : ExecutionEvent → Option WriteObservations.Packet → Option Prepared
   | .syscall call, some packet =>
     let bytes := WriteObservations.payload packet.2 call.arg2.toNat packet.1.toNat
-    let allocation := batchAt (WriteRoute.ofDescriptor call.arg1) positions.hooks current.host bytes
-    some ⟨packet, positions.dispatch call.arg1 call.arg2 packet.1 current.clock dispatchClock current.host cursor.1,
-      allocation.map (fun b => b.rows queueClock current.clock cursor readers)⟩
+    let allocation := batchAt (WriteRoute.ofDescriptor call.arg1) positions.hooks host bytes
+    some ⟨packet, positions.dispatch call.arg1 call.arg2 packet.1 clock dispatchClock host cursor.1,
+      allocation, queueClock, clock, cursor⟩
   | _, _ => none
+
+/-- Assemble the three physical views of an observed syscall from its single guest read. -/
+def emitCounts (readers : Readers) (positions : StreamCounts) (dispatchClock queueClock : Nat) (current : ExecutionState)
+    (cursor : HintQueue.Store × Nat) (event : ExecutionEvent) (packet : Option WriteObservations.Packet) : Option Entry :=
+  (prepare positions dispatchClock queueClock current.clock current.host cursor event packet).map (·.entry readers)
 
 /-- Positional specification of one observation in terms of its original host endpoints. -/
 def emit (readers : Readers) (origin : HostState) (d q : Nat) (current : ExecutionState) (cursor : HintQueue.Store × Nat) :=

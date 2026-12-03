@@ -70,6 +70,34 @@ theorem allocationObserver_ledger (w : EnsembleWitness (withAllocationLimit ctx)
   (sealSlot ctx).eraseStrengthening_ledger (after := allocationSeal ctx) rfl (seal_channels ctx)
     (host_lookupFree ctx) (erasure ctx) w ch
 
+/-- Projection clips only the strengthened outgoing seal. Every other physical component
+retains its full width and its original row arrays. -/
+theorem allocationObserver_rows (w : EnsembleWitness (withAllocationLimit ctx)) (i : Fin (assembly ctx).tables.length)
+    (other : (sealSlot ctx).index.val ≠ i.val) :
+    ((allocationObserver ctx w).tables.map Table.table)[i.val]? = (w.tables.map Table.table)[i.val]? := by
+  have original := (sealSlot ctx).eraseStrengthening_rows (after := allocationSeal ctx) rfl (seal_channels ctx)
+    (host_lookupFree ctx) (erasure ctx) w i
+  have oldBound : i.val < (allocationObserver ctx w).tables.length := (allocationObserver ctx w).same_length ▸ i.isLt
+  have bound : i.val < (withAllocationLimit ctx).tables.length := by
+    change _ < ((assembly ctx).tables.set _ _).length
+    rw [List.length_set]
+    exact i.isLt
+  have physical : i.val < w.tables.length := w.same_length ▸ bound
+  let t := w.tables[i.val]'physical
+  let oldSlot : TableSlot (assembly ctx).tables (assembly ctx).tables[i.val] := ⟨i,rfl⟩
+  let newSlot := oldSlot.setOther (sealSlot ctx).index.val (allocationSeal ctx) other
+  have role : t.component = (assembly ctx).tables[i.val] := newSlot.table_component w
+  have unchanged : t.table.map (·.extract 0 (assembly ctx).tables[i.val].width) = t.table := by
+    calc
+      _ = t.table.map id := by
+        apply List.map_congr_left
+        intro row used
+        rw [← role,← t.uniform_width row used,Array.extract_size]
+        rfl
+      _ = _ := List.map_id _
+  simp only [List.getElem?_map,List.getElem?_eq_getElem oldBound,List.getElem?_eq_getElem physical,Option.map_some]
+  exact congrArg some (original.trans unchanged)
+
 /-- The original decoder receives the unchanged ten-cell input from the strengthened row. -/
 theorem allocationObserver_seal (w : EnsembleWitness (withAllocationLimit ctx)) :
     ((sealSlot ctx).table (allocationObserver ctx w)).table =

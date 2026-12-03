@@ -18,6 +18,7 @@ inductive RetainedProtocol where
   | hintNode | hintWord | hintTransfer | permission | hostExit
   | queueTicket | slice | hintSnapshot | record | request | octets
   | block | allocationCursor | contents | wordCursor
+  | hintState
   | commit (deferred : Bool)
   deriving DecidableEq
 
@@ -25,6 +26,7 @@ inductive RetainedProtocol where
 def RetainedProtocol.channel : RetainedProtocol → RawChannel F
   | .hintNode => HostHintQueue.nodeChannel.toRaw
   | .hintWord => HostHintQueue.wordChannel.toRaw
+  | .hintState => HostHintQueue.stateChannel.toRaw
   | .hintTransfer => HintReadWordChip.stateChannel.toRaw
   | .permission => WritePermissionProvider.channel.toRaw
   | .hostExit => HostExitBoundary.channel.toRaw
@@ -43,7 +45,7 @@ def RetainedProtocol.channel : RetainedProtocol → RawChannel F
 /-- All transferred protocols in the order used by the release compiler. -/
 def RetainedProtocol.all : List RetainedProtocol :=
   [.hintNode,.hintWord,.hintTransfer,.permission,.hostExit,.queueTicket,.slice,.hintSnapshot,.record,.request,.octets,
-   .block,.allocationCursor,.contents,.wordCursor,.commit false,.commit true]
+   .block,.allocationCursor,.contents,.wordCursor,.commit false,.commit true,.hintState]
 
 /-- Zero-based channel position in the original public observer. -/
 def RetainedProtocol.observerIndex : RetainedProtocol → Nat
@@ -51,6 +53,7 @@ def RetainedProtocol.observerIndex : RetainedProtocol → Nat
   | .queueTicket => 12 | .slice => 13 | .hintSnapshot => 10 | .record => 8 | .request => 6 | .octets => 7
   | .block => 14 | .allocationCursor => 16 | .contents => 17 | .wordCursor => 18
   | .commit false => 39 | .commit true => 40
+  | .hintState => 37
 
 /-- Every retained handoff occupies its indicated physical registry position. -/
 theorem RetainedProtocol.observer_slot (ctx : InstalledAssembly.Context) (k : RetainedProtocol) :
@@ -67,13 +70,15 @@ theorem RetainedProtocol.cumulative_slot (ctx : InstalledAssembly.Context) (k : 
 theorem RetainedProtocol.not_byte (k : RetainedProtocol) : k.channel ≠ (Channels.byteChannel (p := SP1Prime)).toRaw :=
   ne_of_apply_ne RawChannel.name (by cases k <;> first | decide | rename_i d; cases d <;> decide)
 
-private def names := (Channels.syscallChannel (p := SP1Prime)).name ::
-  (Channels.publicValuesChannel (p := SP1Prime)).name :: (HostRamAccessChip.channel (p := SP1Prime)).name ::
+private def names := [(Channels.syscallChannel (p := SP1Prime)).name,
+  (Channels.publicValuesChannel (p := SP1Prime)).name,(HostRamAccessChip.channel (p := SP1Prime)).name,
+  (WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.positionChannel (p := SP1Prime)).name,
+  (InstructionReceipt.channel (p := SP1Prime)).name,(SP1Clean.OrdinaryObservation.stateChannel (p := SP1Prime)).name] ++
     RetainedProtocol.all.map (fun k => k.channel.name)
 
 private theorem named (k : RetainedProtocol) : k.channel.name ∈ names := by
   have listed : k ∈ RetainedProtocol.all := by cases k <;> first | decide | rename_i d; cases d <;> decide
-  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_map_of_mem listed)))
+  exact List.mem_append_right _ (List.mem_map_of_mem listed)
 
 private def separateFromProtocols (xs : List String) := names.all fun n => !(xs.contains n)
 
@@ -131,5 +136,17 @@ theorem ecall_retained (ctx : InstalledAssembly.Context) :
 theorem hostRam_retained (ctx : InstalledAssembly.Context) :
     RetainedLedger ctx (HostRamAccessChip.channel (p := SP1Prime)).toRaw :=
   scope_of_name ctx (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+
+/-- Spatial replacement leaves the two original chronological WRITE walks intact. -/
+theorem writePositions_retained (ctx : InstalledAssembly.Context) :
+    RetainedLedger ctx (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ∧
+    RetainedLedger ctx (WriteEffects.positionChannel (p := SP1Prime)).toRaw :=
+  ⟨scope_of_name ctx (by decide),scope_of_name ctx (by decide)⟩
+
+/-- Both ordinary instruction protocols survive the spatial replacement. -/
+theorem ordinary_retained (ctx : InstalledAssembly.Context) :
+    RetainedLedger ctx (InstructionReceipt.channel (p := SP1Prime)).toRaw ∧
+    RetainedLedger ctx (SP1Clean.OrdinaryObservation.stateChannel (p := SP1Prime)).toRaw :=
+  ⟨scope_of_name ctx (by decide),scope_of_name ctx (by decide)⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads

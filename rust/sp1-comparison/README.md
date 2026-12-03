@@ -168,6 +168,18 @@ complete balance. Fresh backend proofs test public mutations, missing terminals,
 receipts, changed provider counts and non-Boolean or activated padding. Fixed declaration columns
 are reconstructed independently from released shard public values; they are not mutable trace cells.
 
+The complete 130-component verifier also has a mixed WRITE and HINT_READ fixture and an empty
+fixture with carried host state. Clean lowers all 130 AIRs, their generation modes and the verifier.
+Lean constructs the witness from the event tape. Rust evaluates each generated constraint and
+fixed column against those rows and reproduces all signed physical interactions. With its FRI
+test parameters, the pinned Plonky3 backend proves and verifies both fixtures and rejects a
+fresh proof attempt on a modified terminal rank. The mixed fixture uses an explicit host transcript. The pinned SP1 minimal
+executor dispatches descriptor 15 to ecrecover, whose 65-byte length check rejects the fixture's
+two-byte request. A Rust test runs that released hook on the authenticated request bytes.
+Exporting the execution-to-row compiler and supplying the private-input schema for
+the Rust witness scheduler remain separate integration work.
+[Full payload fixtures](tests/assembly_payload_export.rs)
+
 The immutable commitment statement supplies a sixteen-row fixed provider and public assertions.
 The 58-cell header preserves the previous 48 positions and appends deferred words and flags.
 Every active declaration agrees with the statement; final mutable banks record only executed
@@ -195,8 +207,8 @@ The standalone VERIFY receiver shares the constrained ENTER circuit and uses the
 result for each call. Its comparison binds the full argument words and the single host-call pull.
 The 100-slot production capstone installs this shared 18-cell receiver at slot 65. Its released
 fixture runs ENTER, VERIFY and HALT on the same constrained replay, checks both observed x5
-results and rejects swapped selector results. WRITE installation and general whole-assembly
-generation completeness remain open.
+results and rejects swapped selector results. The separate 130-table verifier includes WRITE
+observation and the signed resource tables.
 
 The unmodified upstream Clean pin supplies typed demand triggers, indexed fixed providers and
 reusable ensemble keys. The provider fixtures exercise these APIs; general whole-assembly

@@ -1,5 +1,5 @@
 import SP1Clean.Export.WriteGeneratedHostSources
-import SP1Clean.Proofs.Completeness.GeneratedInstructionView
+import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
 import SP1Clean.Soundness.WriteRegisterPredecessors
 
 /-! # Original register receipts from compiled ordinary instructions
@@ -12,144 +12,28 @@ timestamp columns, including register aliases at different offsets of the same i
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
-open WriteProbe WriteProbe.AccessInventory Soundness.Target
+open WriteProbe WriteProbe.AccessInventory Soundness.Target TraceGen.OrdinaryMemory
 
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
-private def packedRegister (base offset : ℕ) (r : MemRecordEntry) : MemoryMsg F :=
-  ⟨((base / 2 ^ 24 : ℕ) : F), (prevLowOf r.clk (base + offset) : F), (r.addr : F), 0, 0, wordOfNat r.value⟩
-
-private def RegisterRows (view : Trace.RowView F) (base : ℕ) (entries : List MemRecordEntry) : Prop :=
-  ∀ r ∈ entries, r.addr < 32 → ∃ offset ≤ 4, packedRegister base offset r ∈ OrdinarySources.registerPriors view
-
-private theorem registerA (view : Trace.RowView F) :
-    rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory ∈ OrdinarySources.registerPriors view := by
-  simp [OrdinarySources.registerPriors]
-
-private theorem registerB (view : Trace.RowView F) (reg : view.adapter.imm_b = 0) :
-    rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory ∈ OrdinarySources.registerPriors view := by
-  simp [OrdinarySources.registerPriors, reg]
-
-private theorem registerC (view : Trace.RowView F) (reg : view.adapter.imm_c = 0) :
-    rtypePriorMessage view view.adapter.op_c[0] view.adapter.op_c_memory ∈ OrdinarySources.registerPriors view := by
-  simp [OrdinarySources.registerPriors, reg]
-
-private theorem rType_registerRows (e : RTypeEvent) (view : Trace.RowView F)
-    (state : view.state = cpuStateCols e.clk e.pc) (adapter : view.adapter = (rTypeReaderCols e).toAdapterView) :
-    RegisterRows view e.clk e.predecessors := by
-  intro r used small
-  simp only [RTypeEvent.predecessors, List.mem_cons, List.not_mem_nil, or_false] at used
-  rcases used with rfl | rfl | rfl
-  · refine ⟨2, by decide, ?_⟩
-    have prior := registerC view (adapter ▸ rfl)
-    simp only [rtypePriorMessage, state, adapter, packedRegister, cpuStateCols_clk_high, Nat.shiftRight_eq_div_pow] at prior ⊢
-    exact prior
-  · refine ⟨3, by decide, ?_⟩
-    have prior := registerB view (adapter ▸ rfl)
-    simp only [rtypePriorMessage, state, adapter, packedRegister, cpuStateCols_clk_high, Nat.shiftRight_eq_div_pow] at prior ⊢
-    exact prior
-  · refine ⟨4, by decide, ?_⟩
-    have prior := registerA view
-    simp only [rtypePriorMessage, state, adapter, packedRegister, cpuStateCols_clk_high, Nat.shiftRight_eq_div_pow] at prior ⊢
-    exact prior
-
-private theorem iType_registerRows (e : ITypeEvent) (view : Trace.RowView F)
-    (state : view.state = cpuStateCols e.clk e.pc) (adapter : view.adapter = (iTypeReaderCols e).toAdapterView) :
-    RegisterRows view e.clk e.predecessors := by
-  intro r used small
-  simp only [ITypeEvent.predecessors, List.mem_cons, List.not_mem_nil, or_false] at used
-  rcases used with rfl | rfl
-  · refine ⟨3, by decide, ?_⟩
-    have prior := registerB view (adapter ▸ rfl)
-    simp only [rtypePriorMessage, state, adapter, packedRegister, cpuStateCols_clk_high, Nat.shiftRight_eq_div_pow] at prior ⊢
-    exact prior
-  · refine ⟨4, by decide, ?_⟩
-    have prior := registerA view
-    simp only [rtypePriorMessage, state, adapter, packedRegister, cpuStateCols_clk_high, Nat.shiftRight_eq_div_pow] at prior ⊢
-    exact prior
-
-private theorem jType_registerRows (e : JTypeEvent) (view : Trace.RowView F)
-    (state : view.state = cpuStateCols e.clk e.pc) (adapter : view.adapter = (jTypeReaderCols e).toAdapterView) :
-    RegisterRows view e.clk e.predecessors := by
-  intro r used small
-  obtain rfl := List.mem_singleton.mp used
-  refine ⟨4, by decide, ?_⟩
-  have prior := registerA view
-  simp only [rtypePriorMessage, state, adapter, packedRegister, cpuStateCols_clk_high, Nat.shiftRight_eq_div_pow] at prior ⊢
-  exact prior
-
-private theorem alu_registerRows (e : ALUTypeEvent) (view : Trace.RowView F)
-    (state : view.state = cpuStateCols e.clk e.pc) (adapter : view.adapter = (aluTypeReaderCols e).toAdapterView) :
-    RegisterRows view e.clk e.predecessors := by
-  intro r used small
-  rw [ALUTypeEvent.predecessors, List.mem_append] at used
-  rcases used with h | h
-  · split at h
-    · rename_i reg
-      obtain rfl := List.mem_singleton.mp h
-      refine ⟨2, by decide, ?_⟩
-      have gate : view.adapter.imm_c = 0 := by rw [adapter]; change (e.immC : F) = 0; simp [reg]
-      have prior := registerC view gate
-      change e.opC < 32 at small
-      have idx : (wordOfNat (p := SP1Prime) e.opC)[0] = (e.opC : F) := by
-        change ((e.opC % 2 ^ 16 : ℕ) : F) = _
-        rw [Nat.mod_eq_of_lt (by omega)]
-      simp only [rtypePriorMessage, state, adapter, Circuits.Types.ALUTypeReader.toAdapterView,
-        aluTypeReaderCols_op_c, aluTypeReaderCols_op_c_memory, aluTypeOpCCols_of_reg reg, idx,
-        packedRegister, cpuStateCols_clk_high, Nat.shiftRight_eq_div_pow] at prior ⊢
-      exact prior
-    · contradiction
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl
-    · refine ⟨3, by decide, ?_⟩
-      have prior := registerB view (adapter ▸ rfl)
-      simp only [rtypePriorMessage, state, adapter, packedRegister, cpuStateCols_clk_high, Nat.shiftRight_eq_div_pow] at prior ⊢
-      exact prior
-    · refine ⟨4, by decide, ?_⟩
-      have prior := registerA view
-      simp only [rtypePriorMessage, state, adapter, packedRegister, cpuStateCols_clk_high, Nat.shiftRight_eq_div_pow] at prior ⊢
-      exact prior
-
-private theorem memory_registerRows (e : MemoryEvent) (view : Trace.RowView F)
-    (state : view.state = cpuStateCols e.clk e.pc) (adapter : view.adapter = (iTypeReaderCols e.toITypeEvent).toAdapterView)
-    (legal : 2 ^ 16 ≤ e.addr) : RegisterRows view e.clk e.predecessors := by
-  intro r used small
-  rcases List.mem_cons.mp used with rfl | rest
-  · change e.addr / 8 * 8 < 32 at small
+private theorem event_registerRows (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
+    (v : Trace.RowView F) (state : v.state = cpuStateCols (RoutedEvent.mk id e).clock (RoutedEvent.mk id e).pc)
+    (adapter : v.adapter = GeneratedInstructionView.eventAdapter id e) (r : MemRecordEntry)
+    (used : r ∈ (RoutedEvent.mk id e).predecessors) (small : r.addr < 32) :
+    ∃ offset ≤ 4, packedRegister (RoutedEvent.mk id e).clock offset r ∈ OrdinarySources.registerPriors v := by
+  apply registerPriors_mem id e valid v state adapter
+  rw [split_predecessors] at used
+  rcases List.mem_append.mp used with atRam | reg
+  · obtain ⟨ram, present, rfl⟩ := List.mem_map.mp atRam
+    have lower : 2 ^ 16 ≤ ram.addr := by
+      have found := Option.mem_toList.mp present
+      cases id <;> simp only [RoutedEvent.memoryEvent?, reduceCtorEq] at found
+      all_goals cases Option.some.inj found
+      all_goals first | exact valid.1.addr_ge | exact valid.addr_ge
+    change ram.addr / 8 * 8 < 32 at small
     omega
-  · exact iType_registerRows e.toITypeEvent view state adapter _ rest small
-
-private theorem event_registerRows (id : InstructionChipId) (event : id.Event) (valid : id.Valid event)
-    (view : Trace.RowView F) (state : view.state = cpuStateCols (RoutedEvent.mk id event).clock (RoutedEvent.mk id event).pc)
-    (adapter : view.adapter = GeneratedInstructionView.eventAdapter id event) :
-    RegisterRows view (RoutedEvent.mk id event).clock (RoutedEvent.mk id event).predecessors := by
-  cases id with
-  | add | sub | subw | mul | divRem => exact rType_registerRows _ _ state adapter
-  | addi | jalr | branch => exact iType_registerRows _ _ state adapter
-  | addw | bitwise | lt | shiftLeft | shiftRight | aluX0 => exact alu_registerRows _ _ state adapter
-  | jal | uType => exact jType_registerRows _ _ state adapter
-  | loadByte | loadHalf | loadWord | loadDouble | loadX0 | storeHalf | storeWord | storeDouble =>
-    exact memory_registerRows _ _ state adapter valid.1.addr_ge
-  | storeByte => exact memory_registerRows _ _ state adapter valid.addr_ge
-
-private theorem event_imm (id : InstructionChipId) (e : id.Event) (valid : id.Valid e) :
-    (GeneratedInstructionView.eventAdapter id e).imm_c = 0 ∨ (GeneratedInstructionView.eventAdapter id e).imm_c = 1 := by
-  cases id <;> try first | exact Or.inl rfl | exact Or.inr rfl
-  all_goals
-    change (e.immC : F) = 0 ∨ (e.immC : F) = 1
-    have bit : e.immC = 0 ∨ e.immC = 1 := by first | exact valid.immC_bool | exact valid.1.immC_bool
-    rcases bit with h | h <;> simp [h]
-
-private theorem packedRegister_canonical {base offset : ℕ} (r : MemRecordEntry)
-    (small : r.addr < 32) (window : r.clk / 2 ^ 24 = base / 2 ^ 24) (phase : activeClockPhase base) (delta : offset ≤ 4) :
-    packedRegister base offset r = r.toMemoryMsg := by
-  have inside := phase.window
-  change base % 2 ^ 24 + 4 < 2 ^ 24 at inside
-  have later : (base + offset) / 2 ^ 24 = base / 2 ^ 24 := by omega
-  simp only [packedRegister, MemRecordEntry.toMemoryMsg, prevLowOf, Nat.shiftRight_eq_div_pow, window, later, ↓reduceIte,
-    Nat.mod_eq_of_lt (show r.addr < 2 ^ 16 by omega), Nat.div_eq_of_lt (show r.addr < 2 ^ 16 by omega),
-    Nat.div_eq_of_lt (show r.addr < 2 ^ 32 by omega), Nat.zero_mod, Nat.cast_zero]
+  · exact reg
 
 private theorem generated_clock (view : Trace.RowView F) (base pc : ℕ) (state : view.state = cpuStateCols base pc) :
     let incoming := statePullOfView view
@@ -193,13 +77,7 @@ private theorem generated_register_entry (id : InstructionChipId) (events : List
     exact List.mem_append_left _ (List.mem_map_of_mem used)
   let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
   let view := (row.toChipRow evaluation).view
-  have checked : row.chip.table.operations.ConstraintsHold (row.environment evaluation) := by
-    have old := (c.buildRow_constraintsHold input original.data hint (InstalledInstructionTables.activeInput_valid id e valid _ _)).1
-    have atData : c.operations.ConstraintsHold (Environment.fromArray cells evaluation) :=
-      c.constraintsHold_setData (by rw [ProtectedOrdinaryReceipt.lookups, ProtectedOrdinaryReceipt.provider_lookups, supportedChipFor_lookups_empty]) old
-    change (supportedChipFor id).table.operations.ConstraintsHold (Environment.fromArray cells evaluation)
-    simpa only [c, Operations.ConstraintsHold, ProtectedOrdinaryReceipt.constraints, ProtectedOrdinaryReceipt.provider_constraints,
-      ProtectedOrdinaryReceipt.lookups, ProtectedOrdinaryReceipt.provider_lookups] using atData
+  have checked := active_constraints id e valid original.data evaluation hint
   obtain ⟨state, adapter⟩ := GeneratedInstructionView.of_cells id e evaluation cells (c.rowInput_buildRow input original.data evaluation hint)
   have sameState : view.state = cpuStateCols base (RoutedEvent.mk id e).pc := state
   have sameAdapter : view.adapter = GeneratedInstructionView.eventAdapter id e := adapter

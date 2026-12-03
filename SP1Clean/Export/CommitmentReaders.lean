@@ -69,7 +69,8 @@ private theorem bank_covered (d : Bool) (r : CommitmentDeclaration.Row F)
   exact covered run agreement d (slot, input) ((CommitBanks.lane_mem ..).mp active)
 
 include agreement in
-private theorem requests_covered (r : CommitmentDeclaration.Row F) (requested : r ∈ requests run) :
+/-- Every active physical bank request is covered by the committed declaration table. -/
+theorem requests_covered (r : CommitmentDeclaration.Row F) (requested : r ∈ requests run) :
     (CommitmentDeclaration.table statement).Spec r :=
   (List.mem_append.mp requested).elim (bank_covered run agreement false r) (bank_covered run agreement true r)
 

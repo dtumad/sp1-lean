@@ -116,7 +116,7 @@ theorem ordinaryEncodedAt.project {program : GuestProgram} {located : LocatedTra
   obtain ⟨id, route⟩ := Option.isSome_iff_exists.mp routed
   obtain ⟨key, keyEq⟩ := Option.isSome_iff_exists.mp (Option.isSome_of_isSome_bind routed)
   refine ⟨⟨pc, word, decoded, key, id, some plan⟩, plan, ?_, rfl, wellFormed, length⟩
-  simp [projectSP1Transition?, atPc, fetched, observed, image, keyEq, route, generated]
+  simp [projectSP1Transition?, SP1TransitionView.ofDecoded?, atPc, fetched, observed, image, keyEq, route, generated]
 
 /-- The aligned word of each decoded RAM operand lies in the full native guest memory window. -/
 theorem ordinaryEncodedAt.guest_ram {program : GuestProgram} {located : LocatedTransition} {view : SP1TransitionView}

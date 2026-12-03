@@ -25,7 +25,7 @@ RUST_TESTS = {
     "assembly_boundaries_export": 5, "assembly_stopped_export": 5,
     "assembly_hint_read_export": 3, "assembly_halt_export": 3,
     "assembly_commitments_export": 3, "assembly_ordinary_export": 3,
-    "assembly_hints_export": 4, "assembly_enter_export": 3, "write_allocation_export": 3,
+    "assembly_payload_export": 3, "assembly_hints_export": 4, "assembly_enter_export": 3, "write_allocation_export": 3,
 }
 
 
@@ -70,7 +70,8 @@ def artifact_names():
     files += [name + suffix
               for name in ["installed_ordinary", "installed_ordinary_prefix", "installed_ordinary_suffix",
                            "installed_ordinary_empty", "installed_hints_empty", "installed_hints_tail",
-                           "installed_hints_aligned", "installed_enter", "installed_enter_once"]
+                           "installed_hints_aligned", "installed_enter", "installed_enter_once",
+                           "installed_complete_payload", "installed_complete_payload_empty"]
               for suffix in [".rs", ".reference.json"]]
     return files + ["shared_assemblies.rs", "shared_assemblies.json"]
 

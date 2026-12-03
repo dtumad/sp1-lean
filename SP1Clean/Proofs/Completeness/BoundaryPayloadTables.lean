@@ -1,0 +1,87 @@
+import SP1Clean.Proofs.Completeness.BoundaryPayloadPadding
+import ToClean.Air.GuardedDemandTable
+
+/-! # Constructing the four dynamic payload tables at their exact demand heights
+
+Each physical table is built by the native component's own witness generator. Its
+local constraints hold on every generated and padding row through the formal
+circuit completeness theorem.
+-/
+
+namespace SP1Clean.BoundaryPayload
+open Circuit Air.Flat WitnessGeneration
+private abbrev F := ZMod SP1Prime
+
+private def demandTable (c : Component F) (free : ∀ rs, c.FixedRowsMatch rs) (rows : List (c.Input F))
+    (padding : c.Input F) (data : ProverData F) (fit : demandHeight rows.length ≤ UInt64.size) : Table F :=
+  Table.ofInputs c (padded rows padding) data ((padded_length ..).trans_le fit) free
+
+private theorem demandTable_checked (c : Component F) (free : ∀ rs, c.FixedRowsMatch rs) (rows : List (c.Input F))
+    (padding : c.Input F) (data : ProverData F) (fit) (P : c.Input F → Prop) (ok : ∀ x ∈ rows, P x) (pad : P padding)
+    (honest : ∀ own x, P x → c.circuit.ProverAssumptions x own (.empty _)) :
+    (demandTable c free rows padding data fit).Constraints := by
+  apply (Table.ofInputs_valid c (padded rows padding) data ((padded_length ..).trans_le fit) free _).1
+  exact fun x m => honest _ _ (padded_all rows padding P ok pad x m)
+
+/-- Physical RAM table receiving every active original transfer. -/
+def ramTable (rows : List (Ram F)) (data : ProverData F) (fit : demandHeight rows.length ≤ UInt64.size) :=
+  demandTable ramComponent (fun _ => trivial) rows Ram.padding data fit
+
+/-- Physical host table receiving every active original HINT_READ or WRITE header. -/
+def hostTable (rows : List (Host F)) (data : ProverData F) (fit : demandHeight rows.length ≤ UInt64.size) :=
+  demandTable hostComponent (fun _ => trivial) rows Host.padding data fit
+
+/-- Physical prefix table preserving every signed receipt occurrence. -/
+def partTable (rows : List (Part F)) (data : ProverData F) (fit : demandHeight rows.length ≤ UInt64.size) :=
+  demandTable partComponent (fun _ => trivial) rows Part.padding data fit
+
+/-- Physical retirement table with a single complete cutoff per contributing clock. -/
+def retirementTable (limit : ℕ) (rows : List (Retirement F)) (data : ProverData F) (fit : demandHeight rows.length ≤ UInt64.size) :=
+  demandTable (retirementComponent limit) (fun _ => trivial) rows Retirement.padding data fit
+
+private theorem demand_inputs (c : Component F) (free : ∀ rs, c.FixedRowsMatch rs) (rows : List (c.Input F))
+    (padding : c.Input F) (data evaluation : ProverData F) (fit) :
+    (demandTable c free rows padding data fit).table.map (fun a => c.rowInput (.fromArray a evaluation)) = padded rows padding :=
+  Table.build_inputs c _ _ _ ((padded_length ..).trans_le fit) (free _) (c.inputData_consistent _ data) evaluation
+
+theorem ramTable_inputs (rows : List (Ram F)) (data evaluation : ProverData F) (fit) :
+    (ramTable rows data fit).table.map (fun a => ramComponent.rowInput (.fromArray a evaluation)) = padded rows Ram.padding :=
+  demand_inputs ramComponent _ rows Ram.padding data evaluation fit
+
+theorem hostTable_inputs (rows : List (Host F)) (data evaluation : ProverData F) (fit) :
+    (hostTable rows data fit).table.map (fun a => hostComponent.rowInput (.fromArray a evaluation)) = padded rows Host.padding :=
+  demand_inputs hostComponent _ rows Host.padding data evaluation fit
+
+theorem partTable_inputs (rows : List (Part F)) (data evaluation : ProverData F) (fit) :
+    (partTable rows data fit).table.map (fun a => partComponent.rowInput (.fromArray a evaluation)) = padded rows Part.padding :=
+  demand_inputs partComponent _ rows Part.padding data evaluation fit
+
+theorem retirementTable_inputs (l : ℕ) (rows : List (Retirement F)) (data evaluation : ProverData F) (fit) :
+    (retirementTable l rows data fit).table.map (fun a => (retirementComponent l).rowInput (.fromArray a evaluation)) = padded rows Retirement.padding :=
+  demand_inputs (retirementComponent l) _ rows Retirement.padding data evaluation fit
+
+attribute [local irreducible] demandTable
+
+/-- Original bounded clocks and words pay every real and padding RAM row. -/
+theorem ramTable_checked (rows : List (Ram F)) (data : ProverData F) (fit)
+    (ok : ∀ r ∈ rows, IsBool r.active ∧ r.clock.Bounded ∧ r.prior.isU64 ∧ r.next.isU64) :
+    (ramTable rows data fit).Constraints := by
+  exact demandTable_checked ramComponent (fun _ => trivial) rows Ram.padding data fit
+    (fun r => IsBool r.active ∧ r.clock.Bounded ∧ r.prior.isU64 ∧ r.next.isU64) ok Ram.padding_valid (fun _ _ h => h)
+
+/-- All generated and disabled host rows satisfy the same signed amount equations. -/
+theorem hostTable_checked (rows : List (Host F)) (data : ProverData F) (fit) (ok : ∀ r ∈ rows, r.Valid) :
+    (hostTable rows data fit).Constraints := by
+  exact demandTable_checked hostComponent (fun _ => trivial) rows Host.padding data fit Host.Valid ok Host.padding_valid (fun _ _ h => h)
+
+/-- The independently padded prefix table is valid on its generated inputs. -/
+theorem partTable_checked (rows : List (Part F)) (data : ProverData F) (fit) (ok : ∀ r ∈ rows, r.Valid) :
+    (partTable rows data fit).Constraints := by
+  exact demandTable_checked partComponent (fun _ => trivial) rows Part.padding data fit Part.Valid ok Part.padding_valid (fun _ _ h => h)
+
+/-- The independently padded retirement table constrains each true semantic cut. -/
+theorem retirementTable_checked (limit : ℕ) (rows : List (Retirement F)) (data : ProverData F) (fit)
+    (ok : ∀ r ∈ rows, r.Valid limit) : (retirementTable limit rows data fit).Constraints := by
+  exact demandTable_checked (retirementComponent limit) (fun _ => trivial) rows Retirement.padding data fit (Retirement.Valid limit) ok (Retirement.padding_valid limit) (fun _ _ h => h)
+
+end SP1Clean.BoundaryPayload

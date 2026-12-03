@@ -20,6 +20,7 @@ import ToClean.Air.AppendedAuthentication
 import ToClean.Air.AppendedBuild
 public import ToClean.Air.ExpressionScope
 public import ToClean.Air.TableSlot
+public import ToClean.Air.TableSlotEvaluation
 public import ToClean.Air.FixedPrefix
 public import ToClean.Air.FixedRows
 public import ToClean.Air.HintIndex
@@ -27,10 +28,12 @@ public import ToClean.Air.HintIndexEvaluation
 public import ToClean.Air.MessageIndex
 public import ToClean.Air.StaticProvider
 public import ToClean.Air.ReaderCounts
+public import ToClean.Air.IndexedReaders
 public import ToClean.Air.StaticPayloadTable
 public import ToClean.Air.StaticMembershipTable
 public import ToClean.Air.StaticMembershipReaders
 public import ToClean.Air.StaticReadCounts
+public import ToClean.Air.ComputedReadCounts
 public import ToClean.Air.PayloadReadCounts
 public import ToClean.Circuit.WitnessCombinator
 public import Clean.Circuit.Theorems
@@ -48,6 +51,8 @@ public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry
 public import ToClean.Air.EnsembleBuild
+public import ToClean.Air.AssembleCells
+public import ToClean.Air.EnsembleCells
 public import ToClean.Air.VerifierExtension
 public import ToClean.Air.VerifierChannel
 public import ToClean.Air.PublicVerifier
@@ -64,6 +69,7 @@ public import ToClean.Air.FiniteLookup
 public import ToClean.Air.EnsembleCheck
 public import ToClean.Air.DemandHeightInterval
 public import ToClean.Air.DemandPadding
+public import ToClean.Air.GatedFunding
 public import ToClean.Air.GuardedDemandTable
 public import ToClean.Air.GuardedOutput
 public import ToClean.Air.GuardedLedger
@@ -73,6 +79,8 @@ public import ToClean.Air.BuiltRowSuffix
 public import ToClean.Air.LookupFree
 public import ToClean.Air.LookupFreeBuild
 public import ToClean.Air.TableEvaluation
+public import ToClean.Air.RelabelInverse
+public import ToClean.Air.TableReadback
 public import ToClean.Air.UnitBalance
 public import ToClean.Air.TransitionView
 public import ToClean.Air.ReceiverView

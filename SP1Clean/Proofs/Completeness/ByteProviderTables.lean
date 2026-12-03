@@ -53,17 +53,21 @@ private theorem input_height (id : Id) : ((entries requests count id).map (input
   rw [List.length_map]
   exact (height_bound requests count id valid).trans ((Nat.pow_le_pow_right (by decide : 0 < 2) (operandBits_le id)).trans (by decide))
 
+/-- Generate a demand bucket at its actual checked input height, retaining every zero padding row. -/
+def tableAtHeight (id : Id) (bounded : ((entries requests count id).map (input (p := p) id)).length ≤ UInt64.size) : Table (ZMod p) :=
+  Table.ofInputs (component id) ((entries requests count id).map (input id)) data bounded (fixed id)
+
 /-- Each demand bucket builds through the original physical component, with one counted row
 per selected key and the actual zero-input padding of its demand generator. -/
 def table (id : Id) : Table (ZMod p) :=
-  Table.ofInputs (component id) ((entries requests count id).map (input id)) data
-    (input_height requests count valid id) (fixed id)
+  tableAtHeight requests count data id (input_height requests count valid id)
 
 /-- All 23 physical tables are assembled in the verifier's registered order. -/
 def tables : List (Table (ZMod p)) := all.map (table requests count valid data)
 
 theorem table_valid (id : Id) :
     (table requests count valid data id).Constraints ∧ (table requests count valid data id).Guarantees := by
+  unfold table tableAtHeight
   apply Table.ofInputs_valid
   intro i used
   obtain ⟨e,inside,rfl⟩ := List.mem_map.mp used
@@ -71,8 +75,9 @@ theorem table_valid (id : Id) :
 
 /-- The physical row count is the rounded number of distinct messages requested of this provider. -/
 theorem table_height (id : Id) : (table requests count valid data id).length =
-    WitnessGeneration.demandHeight (keys requests id).length :=
-  (Table.ofInputs_length ..).trans ((List.length_map _).trans (height requests count id))
+    WitnessGeneration.demandHeight (keys requests id).length := by
+  unfold table tableAtHeight
+  exact (Table.ofInputs_length ..).trans ((List.length_map _).trans (height requests count id))
 
 /-- The positional components are the exact original six Byte and seventeen Range slots. -/
 theorem tables_components :

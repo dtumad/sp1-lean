@@ -5,8 +5,7 @@ import ToClean.Air.EnsembleCheck
 
 The same witness supplies the ordered table rows for Clean's raw constraint and signed-channel
 checker, and the ECALL observations for mixed-tape verification. The existential statement keeps
-the public header and every physical height fixed. Constructing these rows from an execution
-is the remaining converse.
+the public header and every physical height fixed.
 -/
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
@@ -17,14 +16,8 @@ variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
 
 /-- Finite lookup inventory of the allocation-bounded 123-table verifier. -/
-def description : EnsembleCheck (withAllocationLimit ctx) where
-  lookups := []
-  lookups_unique := .nil
-  lookups_complete table member _ used := by
-    have free : LookupFree (withAllocationLimit ctx).tables :=
-      (host_lookupFree ctx).set (HostHintSnapshot.Seal.Allocations.lookups ..) _
-    rw [free table member] at used
-    exact (List.not_mem_nil used).elim
+def description : EnsembleCheck (withAllocationLimit ctx) :=
+  .ofLookupFree ((host_lookupFree ctx).set (HostHintSnapshot.Seal.Allocations.lookups ..) _)
 
 /-- Check all native constraints, the complete occurrence bound, signed ledgers and the supplied tape. -/
 def checkExecution (w : EnsembleWitness (withAllocationLimit ctx)) (events : List ExecutionEvent) : Bool :=

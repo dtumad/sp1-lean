@@ -6,7 +6,7 @@ namespace SP1Clean.Soundness.Walk
 
 /-- A strictly ordered sparse walk carries an invariant through every cut of a dense
 execution. The caller advances it at the actual edge and preserves it across gaps.
-Both incoming edge states and the terminal state are obtained, including an empty walk. -/
+It recovers the state at every dense cut as well as the incoming and terminal edge states. -/
 theorem synchronize {Row State : Type*} (edge : Row → State × State) (stamp : Row → ℕ)
     (rows : List Row) {start finish : State} (walk : IsWalk edge start finish rows)
     (sorted : rows.Pairwise (fun a b => stamp a < stamp b)) (limit : ℕ) (invariant : ℕ → State → Prop)
@@ -14,7 +14,8 @@ theorem synchronize {Row State : Type*} (edge : Row → State × State) (stamp :
     (advance : ∀ r ∈ rows, stamp r < limit → invariant (stamp r) (edge r).1 → invariant (stamp r + 1) (edge r).2)
     (preserve : ∀ k < limit, (∀ r ∈ rows, stamp r ≠ k) → ∀ state, invariant k state → invariant (k+1) state) :
     (∀ r ∈ rows, stamp r ≤ limit → invariant (stamp r) (edge r).1) ∧
-      ((∀ r ∈ rows, stamp r < limit) → invariant limit finish) := by
+      ((∀ r ∈ rows, stamp r < limit) → invariant limit finish) ∧
+      ∀ n ≤ limit, ∃ state, invariant n state := by
   have atCut (n : ℕ) (within : n ≤ limit) : ∃ state rest, invariant n state ∧ IsWalk edge state finish rest ∧
       rest.Pairwise (fun a b => stamp a < stamp b) ∧ (∀ r, r ∈ rest ↔ r ∈ rows ∧ n ≤ stamp r) := by
     induction n with
@@ -54,7 +55,7 @@ theorem synchronize {Row State : Type*} (edge : Row → State × State) (stamp :
           intro a
           rw [members]
           exact and_congr_right fun m => ⟨fun le => Nat.lt_of_le_of_ne le (Ne.symm (noHit a m)),Nat.le_of_succ_le⟩
-  constructor
+  refine ⟨?_,?_,?_⟩
   · intro r m within
     obtain ⟨state,rest,atState,walkRest,order,members⟩ := atCut (stamp r) within
     have live := (members r).mpr ⟨m,le_rfl⟩
@@ -73,6 +74,10 @@ theorem synchronize {Row State : Type*} (edge : Row → State × State) (stamp :
     | cons a tail =>
       obtain ⟨m,late⟩ := (members a).mp List.mem_cons_self
       exact (Nat.not_lt_of_ge late (gone a m)).elim
+
+  · intro n below
+    obtain ⟨state,_,holds,_⟩ := atCut n below
+    exact ⟨state,holds⟩
 
 private def foldEdges {α σ : Type*} (update : σ → α → σ) (state : σ) : List α → List (α × σ × σ)
   | [] => []
@@ -102,7 +107,7 @@ theorem synchronize_fold {α σ : Type*} (update : σ → α → σ) (stamp : α
     rwa [← projection,List.pairwise_map] at sorted
   have present r (member : r ∈ foldEdges update start rows) : r.1 ∈ rows :=
     projection ▸ List.mem_map_of_mem (f := Prod.fst) member
-  apply (synchronize Prod.snd stamps _ trail order limit invariant initial ?_ ?_).2
+  apply (synchronize Prod.snd stamps _ trail order limit invariant initial ?_ ?_).2.1
     (fun r m => inside _ (present r m))
   · intro r m _ prior
     rw [steps r m]

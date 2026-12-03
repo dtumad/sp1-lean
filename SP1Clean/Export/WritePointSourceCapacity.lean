@@ -77,7 +77,7 @@ private theorem pointSites_le (id : Source) :
     omega
   | finalizer ram =>
     have bounds := terminal_native_heights run.1 routed needed data hint
-    simp only [sourcesForKeys,perRow,finalTable_length,Nat.mul_one]
+    simp only [sourcesForKeys,sourceTables,perRow,finalTable_length,Nat.mul_one]
     cases ram with
     | false => exact bounds.1
     | true => exact bounds.2

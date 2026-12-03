@@ -54,14 +54,19 @@ def Request.wordRow (request : Request) (index time : ℕ) (old : BitVec 64) : R
 def Request.cell (request : Request) (index : ℕ) : RamCell :=
   ramCellOfByteAddress (BitVec.ofNat 64 (request.destination index))
 
-/-- All rows in call order. The final zero-padded transfer is present even for an empty node. -/
-def Request.rows (request : Request) (frontier : AccessFrontier) (sail : SailState) : List (Bool × RowInput F) :=
+/-- Emit each real padded transfer at its actual RAM timestamp and displaced word. -/
+def Request.rowsFrom (request : Request) (frontier : AccessFrontier) (readWord : ℕ → BitVec 64) :
+    List (Bool × RowInput F) :=
   (List.range (wordCount request.bytes)).map fun index =>
-    let address := BitVec.ofNat 64 (request.destination index)
-    (request.last index, request.wordRow index (frontier (.ram (request.cell index))) ((ramWord64? sail address).getD 0))
+    (request.last index, request.wordRow index (frontier (.ram (request.cell index))) (readWord (request.destination index)))
+
+/-- Read the transfer words from the incoming Sail memory. The final padding word is
+present even for an empty node. -/
+def Request.rows (request : Request) (frontier : AccessFrontier) (sail : SailState) : List (Bool × RowInput F) :=
+  request.rowsFrom frontier fun address => (ramWord64? sail (BitVec.ofNat 64 address)).getD 0
 
 theorem Request.rows_length (request : Request) (frontier : AccessFrontier) (sail : SailState) :
-    (request.rows frontier sail).length = wordCount request.bytes := by simp [rows]
+    (request.rows frontier sail).length = wordCount request.bytes := by simp [rows, rowsFrom]
 
 /-- Decoding the actual installed row payloads gives the ordered semantic padded writes. -/
 theorem Request.writes (request : Request) (frontier : AccessFrontier) (sail : SailState)
@@ -69,7 +74,7 @@ theorem Request.writes (request : Request) (frontier : AccessFrontier) (sail : S
     ((request.rows frontier sail).map fun entry =>
       (Address.toNat entry.2.1.address, Word.toBitVec64 entry.2.1.ram.new_value)) =
       wordWrites request.address request.bytes := by
-  simp only [rows, List.map_map, wordWrites]
+  simp only [rows, rowsFrom, List.map_map, wordWrites]
   apply List.map_congr_left
   intro index member
   have pos := List.mem_range.mp member
@@ -85,7 +90,7 @@ theorem Request.writes (request : Request) (frontier : AccessFrontier) (sail : S
 theorem Request.markers (request : Request) (frontier : AccessFrontier) (sail : SailState) :
     (request.rows frontier sail).map Prod.fst =
       List.replicate (request.bytes.length / 8) false ++ [true] := by
-  simp only [rows, List.map_map, wordCount, List.range_succ, List.map_append, List.map_singleton]
+  simp only [rows, rowsFrom, List.map_map, wordCount, List.range_succ, List.map_append, List.map_singleton]
   congr 1
   · apply List.ext_getElem
     · simp
@@ -231,6 +236,25 @@ private theorem Request.window (request : Request) {index : ℕ}
   unfold destination wordCount at *
   omega
 
+/-- Computing the original HINT_READ cells from sparse memory gives the very same
+register-independent transfers as the Sail memory read at the incoming cut. -/
+theorem Request.rowsFrom_snapshot (request : Request) (frontier : AccessFrontier) (sail : SailSnapshot)
+    (span : HintReadSpan.Domain request.address request.bytes.length) :
+    request.rowsFrom frontier sail.memory.readWord = request.rows frontier sail.realize := by
+  unfold rows rowsFrom
+  apply List.map_congr_left
+  intro i member
+  let address := request.destination i
+  have window : address + 8 ≤ 2^48 := request.window span (List.mem_range.mp member)
+  have base : (BitVec.ofNat 64 address).toNat = address := (BitVec.toNat_ofNat ..).trans (Nat.mod_eq_of_lt (by omega))
+  have read := sail.memory.ramWord64?_of_bytes sail.realize (BitVec.ofNat 64 address) (fun j => by
+    change (sail.memory.toSailMemory (2^48)).get? _ = _
+    rw [ByteMemory.toSailMemory_get?, base, ite_eq_left (by have := j.isLt; omega)])
+  rw [base] at read
+  change (_, request.wordRow _ _ _) = (_, request.wordRow _ _ ((ramWord64? _ (BitVec.ofNat 64 address)).getD _))
+  rw [read]
+  rfl
+
 private theorem Request.cell_mem (request : Request) {index : ℕ}
     (span : HintReadSpan.Domain request.address request.bytes.length) (pos : index < wordCount request.bytes) :
     (request.cell index).toNat ∈ (MemorySpan.mk request.address (hintWriteBytes request.bytes).length).cells := by
@@ -297,7 +321,7 @@ private theorem Request.wordAt_of_read (request : Request) {index : ℕ} {fronti
   have earlier := bounded (.ram (request.cell index))
   refine ⟨?_, rfl, ?_, ?_, ?_, previous_time (by omega) _ _, clock_time fits phase, posted,
     request.wordRow_assumptions _ span pos pointer fits phase earlier⟩
-  · simp [rows, pos]
+  · simp [rows, rowsFrom, pos]
   · convert binding using 1
     change HintQueue.WordRecord.mk _ _ _ (if request.last index then _ else _) = _
     simp [last, WordRecord.encode]

@@ -323,7 +323,8 @@ private theorem fourRows {α : Type*} (rows : List α) (len : rows.length = 98)
   exact array.trans rfl
 
 attribute [local irreducible] observationSlot ensemble in
-private theorem observation_block (witness : EnsembleWitness (ensemble image source target final)) :
+/-- The four physical observation slots in the supervisor, in registry order. -/
+theorem observation_block (witness : EnsembleWitness (ensemble image source target final)) :
     (witness.tables.drop 90).take 4 =
       [observationTable witness 0, observationTable witness 1, observationTable witness 2, observationTable witness 3] := by
   apply fourRows witness.tables (length_witness witness) (observationTable witness)

@@ -209,7 +209,8 @@ theorem finalTable_memory (ram : Bool) (rows : List (Terminal (ZMod p))) (data :
   exact ledger.trans (List.map_eq_flatMap ..).symm
 
 omit [Fact (2 ^ 25 < p)] in
-private theorem final_payloads (ram : Bool) (previous : ℕ) (rows : List (Terminal (ZMod p))) :
+/-- The full terminal records appear at exactly the active register or RAM positions. -/
+theorem final_payloads (ram : Bool) (previous : ℕ) (rows : List (Terminal (ZMod p))) :
     (finalInputs ram previous rows).map (·.payload) = (rows.filter (fun r => r.ram == ram)).map Terminal.record := by
   induction rows generalizing previous with
   | nil => rfl

@@ -15,11 +15,10 @@ table and provider from data and prove success throughout the same semantic doma
 declarations remain executable but are outside the proof statement. Digest-word coverage is not
 assumed. An invalid image is rejected, because admissibility requires a valid source.
 
-The native observation verifier reconstructs all eight host calls, the ordinary Sail steps,
-the supplied complete endpoints and the commitment declarations. Its read-counted extension
-also binds public event and read-byte ceilings to the same tape. The full targets here still
-require all resource limits and a compiler that funds every channel of the same assembly.
-Released Rust comparisons exercise the independent implementation.
+The 130-table native implementation in `SP1Clean.Export.NativeShardRealization` inhabits
+both targets. Raw acceptance authenticates all resource bounds along the recovered tape.
+Within the installed shard preset its compiler constructs a witness at the canonical header
+and proves all signed ledgers balance and fit at those heights.
 -/
 
 namespace SP1Clean.Soundness.Shard

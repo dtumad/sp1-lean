@@ -1,3 +1,4 @@
+import SP1Clean.Export.InstalledMutableHintQueue
 import SP1Clean.Export.InstalledImmutableLedger
 import SP1Clean.Export.WriteObserverByteCapacity
 import SP1Clean.Export.WriteObservationReadBuild
@@ -120,6 +121,9 @@ noncomputable def ObservationInstallation {ctx : InstalledAssembly.Context} {eve
   CheckedLedger (full.interactionsWith WriteEffects.recordChannel.toRaw)
     ((WriteEffects.streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height +
       3 * WitnessGeneration.demandHeight (inputs entries).dispatches.length + WitnessGeneration.demandHeight (inputs entries).nodes.length) ∧
+  (final = HostHintQueueBoundary.initial ctx.target.host.io.hints →
+    CheckedLedger (full.interactionsWith (HostHintQueue.stateChannel (p := SP1Prime)).toRaw)
+      (mutableQueueSites (ctx := ctx) release.1 data entries)) ∧
   ∀ r : Fin 4, let ledger := full.interactionsWith (effectProtocols[r.val]'r.isLt)
     ledger.length = 2 * effectDemandHeight (entries := entries) r ∧ LogUpBalanced ledger ∧
       (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger
@@ -139,14 +143,15 @@ noncomputable def ObservationAllocation {ctx : InstalledAssembly.Context} {event
     ∃ (rows : List MixedCompiledRow)
       (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows),
       ∃ packets, WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets ∧
-      ∃ front : List (Table F), front.map Table.component = (tables ctx.source ctx.target).take 5 ∧
+      ∃ front : List (Table F), readFront? (WriteMixedSourceTables.compiledSource release routed data hint packets)
+        (WriteBuffer.packetRows events packets) data = some front ∧ front.map Table.component = (tables ctx.source ctx.target).take 5 ∧
       ∃ (entries : List Entry) (collected : native? ctx.image ctx.source events uses.readers = some entries),
       let metadata := Metadata.table release.1 uses.readers collected data
       metadata.Constraints ∧ metadata.Guarantees ∧
       metadata.length = (WriteEffects.streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height ∧
       ∃ s : SixTables entries ctx.source.host ctx.target.host, InstalledAssembly.MatchedWriteAllocation s data ∧ HintQueueReaders.AllocationReads s uses data ∧
         ∃ cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host), cap.Realized data ∧
-        ∃ plan : Table F, plan.component = WriteEffects.planComponent ∧ plan.Constraints ∧ plan.Guarantees ∧ plan.length = 512 ∧
+        ∃ plan : Table F, sliceTable? ctx.source.host ctx.target.host entries data = some plan ∧ plan.component = WriteEffects.planComponent ∧ plan.Constraints ∧ plan.Guarantees ∧ plan.length = 512 ∧
           (∀ t ∈ hints, t.Constraints ∧ t.Guarantees) ∧ close.Constraints ∧ close.Guarantees ∧
         let plans := [plan,close]
         let suffix := front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans
@@ -162,7 +167,7 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   intro final header
   unfold ObservationAllocation
   intro release uses hints close
-  obtain ⟨rows,routed,packets,observed,requests,_,hc,hq,hp,hs,hw,physical,frontGood,frontHeights,_,_,_,_,_,install⟩ := counted_packet_tables release data hint
+  obtain ⟨rows,routed,packets,observed,requests,_,hc,hq,hp,hs,hw,madeFront,physical,frontGood,frontHeights,_,_,_,_,_,install⟩ := counted_packet_tables release data hint
   let generated := WriteMixedSourceTables.compiledSource release routed data hint packets
   let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
   let sources := live (records generated)
@@ -176,14 +181,14 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   cases Option.some.inj (collected.symm.trans built)
   obtain rfl := Option.some.inj (observed.symm.trans seen)
   have funding := HintQueueReaders.freshDemand_funded release.1 data collected s
-  obtain ⟨plan,planReg,planGood,planGuar,planSize,planCount,planSigned,planFit,planMatched⟩ :=
+  obtain ⟨plan,madePlan,planReg,planGood,planGuar,planSize,planCount,planSigned,planFit,planMatched⟩ :=
     native_slice_table release.1 readers collected s data
   obtain ⟨hintGood,hintMatch⟩ := outgoingTables_checked run.1 preset data
   obtain ⟨closeGood,closeGuar⟩ := WriteEffects.closeTable_valid release.1 data
   let metadata := Metadata.table release.1 readers collected data
   have md := Metadata.checked release.1 readers collected s cap data
-  refine ⟨rows,routed,_,observed,front,physical,entries,collected,md.constraints,md.guarantees,md.height,s,paid,funding,cap,realized,
-    plan,planReg,planGood,planGuar,planSize,hintGood,closeGood,closeGuar,?_⟩
+  refine ⟨rows,routed,_,observed,front,madeFront,physical,entries,collected,md.constraints,md.guarantees,md.height,s,paid,funding,cap,realized,
+    plan,madePlan,planReg,planGood,planGuar,planSize,hintGood,closeGood,closeGuar,?_⟩
   intro plans suffix
   have hh : hints.map Table.component = ((tables ctx.source ctx.target).drop 10).take 2 := rfl
   have hplans : plans.map Table.component = ((tables ctx.source ctx.target).drop 13).take 2 := by
@@ -226,7 +231,7 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   refine ⟨installed_observer_rows w suffix reg suffixGood,banks,WriteMixedControlTables.installed_at release routed data hint _ header remaining suffix reg,
     MixedHaltPadding.receipt release.1.1.2,
     installed_control_ledgers release routed data hint _ header remaining suffix reg run.1 preset,
-    ?_,nodeLedger ▸ nodePaid,wordLedger ▸ wordPaid,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    ?_,nodeLedger ▸ nodePaid,wordLedger ▸ wordPaid,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   · intro d
     change CheckedLedger ((withPublicChecks pre).interactionsWith _) _
     rw [public_bank pre d _ (banks (.bank d none))]
@@ -256,6 +261,9 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
   · change CheckedLedger ((withPublicChecks (build w suffix reg)).interactionsWith _) _
     rw [installed_metadata_ledger w suffix reg metadata _ (s.nodes data) rfl rfl rfl]
     exact ⟨md.count,md.signed,md.fits,md.matched⟩
+  · intro atEnd
+    subst final
+    exact installed_mutable_queue (ctx := ctx) release routed data hint _ header remaining suffix reg readers collected s.openFit rfl rfl
   · obtain ⟨_,_,_,hspan,hword,hrequest,hoctets⟩ := realized
     exact installed_effect_joins w suffix reg _ _ _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl hspan hword hrequest hoctets
 

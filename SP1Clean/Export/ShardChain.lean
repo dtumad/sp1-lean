@@ -20,16 +20,20 @@ structure LocalStatement where
   /-- Physical height in the installed order for each table. -/
   heights : List ℕ
 
+/-- Join local claims on complete realized snapshots under one image and immutable commitment statement.
+The local predicate may describe a verifier statement or the tape that builds its witness. -/
+def LinkedShards {Piece : Type*} (context : Piece → Context) (check : Piece → Prop)
+    (image : ProgramImage) (commitments : CommitmentStatement) (source : ExecutionSnapshot) : List Piece → ExecutionSnapshot → Prop
+  | [], target => source.equivalent target = true
+  | piece :: rest, target =>
+    (context piece).image = image ∧ (context piece).commitments = commitments ∧
+      source.equivalent (context piece).source = true ∧ check piece ∧
+      LinkedShards context check image commitments (context piece).target rest target
+
 /-- Check each raw statement and join complete boundaries. Distinct finite representations
 of the same Sail memory can meet at a boundary. -/
-def AcceptedChain (image : ProgramImage) (commitments : CommitmentStatement)
-    (source : ExecutionSnapshot) : List LocalStatement → ExecutionSnapshot → Prop
-  | [], target => source.equivalent target = true
-  | shard :: rest, target =>
-    shard.context.image = image ∧ shard.context.commitments = commitments ∧
-      source.equivalent shard.context.source = true ∧
-      (assembly shard.context).Statement .logUp shard.header shard.heights ∧
-      AcceptedChain image commitments shard.context.target rest target
+def AcceptedChain :=
+  LinkedShards LocalStatement.context (fun shard => (assembly shard.context).Statement .logUp shard.header shard.heights)
 
 /-- Acceptance of any finite chain gives one execution over the same program and commitment
 statement. The concatenated trace can exceed an individual shard's capacity. -/

@@ -15,15 +15,15 @@ theorem withCumulativeResources_channelCount (ctx : InstalledAssembly.Context) :
     (withCumulativeResources ctx).channels.length = 62 := by
   rfl
 
-/-- The construction pays fifty-three named protocols on its single final witness. -/
-theorem fundedChannels_length (ctx : InstalledAssembly.Context) : (fundedChannels ctx).length = 53 := rfl
+/-- The construction pays every registered protocol on its single final witness. -/
+theorem fundedChannels_length (ctx : InstalledAssembly.Context) : (fundedChannels ctx).length = 62 := rfl
 
 /-- Physical registry positions in the same order as the compiler's public channel list. -/
 private def fundedSlots : List (Fin 62) :=
   59 :: 60 :: 61 :: ExecutionBoundaryCheck.source.index :: ExecutionBoundaryCheck.sail.index ::
     ClosedBoundaryCheck.host.index :: ClosedBoundaryCheck.memory.index :: RetainedProtocol.all.map (fun k => ⟨5 + k.observerIndex, by
     cases k <;> first | decide | rename_i deferred; cases deferred <;> decide⟩) ++
-    [20,46,28,29,30,31,50,51,34,33,52,36,25,37,38,32,27,9,10,7,8,6,5,3,24,4,2,1,0]
+    [53,54,14,16,20,46,35,28,29,30,31,50,51,47,48,49,34,33,52,36,25,37,38,32,27,9,10,7,8,6,5,3,24,4,2,1,0]
 
 private def channelAt (ctx : InstalledAssembly.Context) : Fin 62 → RawChannel (ZMod SP1Prime) :=
   (withCumulativeResources ctx).channels.get ∘ Fin.cast (withCumulativeResources_channelCount ctx).symm
@@ -64,14 +64,24 @@ theorem fundedChannels_unique_names (ctx : InstalledAssembly.Context) :
     (fundedChannels_registered ctx hx) (fundedChannels_registered ctx hy)
 
 open scoped Classical in
-/-- The registered protocols outside the constructive funding theorem form a set of size nine. -/
+/-- The registered protocols outside the constructive funding theorem form the empty set. -/
 theorem remainingChannels_card (ctx : InstalledAssembly.Context) :
-    ((withCumulativeResources ctx).channels.toFinset \ (fundedChannels ctx).toFinset).card = 9 := by
+    ((withCumulativeResources ctx).channels.toFinset \ (fundedChannels ctx).toFinset).card = 0 := by
   have inside : (fundedChannels ctx).toFinset ⊆ (withCumulativeResources ctx).channels.toFinset :=
     fun _ used => List.mem_toFinset.mpr (fundedChannels_registered ctx (List.mem_toFinset.mp used))
   rw [Finset.card_sdiff_of_subset inside,
     List.toFinset_card_of_nodup (List.Nodup.of_map RawChannel.name (withCumulativeResources ctx).unique_channel_names),
     List.toFinset_card_of_nodup (List.Nodup.of_map RawChannel.name (fundedChannels_unique_names ctx)),
     withCumulativeResources_channelCount,fundedChannels_length]
+
+/-- Every registered channel is paid on the single constructed witness. -/
+theorem registered_funded (ctx : InstalledAssembly.Context) : (withCumulativeResources ctx).channels ⊆ fundedChannels ctx := by
+  classical
+  have empty := Finset.card_eq_zero.mp (remainingChannels_card ctx)
+  intro ch used
+  by_contra missing
+  have bad := Finset.mem_sdiff.mpr ⟨List.mem_toFinset.mpr used,fun h => missing (List.mem_toFinset.mp h)⟩
+  rw [empty] at bad
+  exact Finset.notMem_empty _ bad
 
 end SP1Clean.Export.NativeShard.SpatialReads

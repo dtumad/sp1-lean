@@ -185,15 +185,15 @@ private theorem only_pair {α β : Type*} (rows : List α) (i j : Fin rows.lengt
       exact ih ⟨i,by simpa using hi⟩ ⟨j,by simpa using hj⟩ (Nat.lt_of_succ_lt_succ ordered) (fun k ni nj =>
         silent ⟨k.val+1,by simp⟩ (by simpa using ni) (by simpa using nj))
 
-/-- On a verifier-silent channel with two participating components, preserve both physical
-ledgers in registry order, including disabled interactions and repeated messages. -/
-theorem pair_ledger {first second : Component F} (left : TableSlot ens.tables first)
+/-- A two-table channel retains the complete verifier ledger before both physical
+ledgers, including disabled rows and repeated messages. -/
+theorem pair_ledger_with_verifier {first second : Component F} (left : TableSlot ens.tables first)
     (right : TableSlot ens.tables second) (ordered : left.index.val < right.index.val)
-    (w : EnsembleWitness ens) (ch : RawChannel F) (verifier : w.verifierInteractionsWith ch = [])
+    (w : EnsembleWitness ens) (ch : RawChannel F)
     (outside : ∀ j : Fin ens.tables.length, j.val ≠ left.index.val → j.val ≠ right.index.val → ch ∉ ens.tables[j].circuit.channels) :
-    w.interactionsWith ch = (left.table w).interactionsWith ch ++ (right.table w).interactionsWith ch := by
+    w.interactionsWith ch = w.verifierInteractionsWith ch ++ ((left.table w).interactionsWith ch ++ (right.table w).interactionsWith ch) := by
   change w.verifierInteractionsWith ch ++ w.tables.flatMap _ = _
-  rw [verifier,List.nil_append]
+  apply congrArg (w.verifierInteractionsWith ch ++ ·)
   apply only_pair w.tables ⟨left.index.val,w.same_length ▸ left.index.isLt⟩ ⟨right.index.val,w.same_length ▸ right.index.isLt⟩ ordered
   intro j nl nr
   apply Table.interactionsWith_nil_of_channel_not_mem
@@ -201,6 +201,15 @@ theorem pair_ledger {first second : Component F} (left : TableSlot ens.tables fi
   change ch ∉ (w.tables[j.val]'j.isLt).component.circuit.channels
   rw [← w.same_circuits j.val inside]
   exact outside ⟨j.val,inside⟩ nl nr
+
+/-- On a verifier-silent channel with two participating components, preserve both physical
+ledgers in registry order, including disabled interactions and repeated messages. -/
+theorem pair_ledger {first second : Component F} (left : TableSlot ens.tables first)
+    (right : TableSlot ens.tables second) (ordered : left.index.val < right.index.val)
+    (w : EnsembleWitness ens) (ch : RawChannel F) (verifier : w.verifierInteractionsWith ch = [])
+    (outside : ∀ j : Fin ens.tables.length, j.val ≠ left.index.val → j.val ≠ right.index.val → ch ∉ ens.tables[j].circuit.channels) :
+    w.interactionsWith ch = (left.table w).interactionsWith ch ++ (right.table w).interactionsWith ch := by
+  rw [pair_ledger_with_verifier left right ordered w ch outside,verifier,List.nil_append]
 
 end TableSlot
 end Air.Flat

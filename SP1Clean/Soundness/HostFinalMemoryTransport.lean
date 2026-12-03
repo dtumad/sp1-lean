@@ -127,20 +127,21 @@ theorem boundaryTables_interactions
         middle_silent witness interface channel privateChannel,
         List.nil_append, List.append_nil, boundaryTables_eq, List.flatMap_append]
 
-private theorem verifier_values
-    (witness : EnsembleWitness (ensemble image source target final bankFinal others resources channels names registration))
+/-- Evaluated verifier demand on each private target protocol, independent of table data. -/
+theorem private_verifier_values
+    (env : Environment (ZMod p))
     (channel : RawChannel (ZMod p)) (privateChannel : channel ∈ privateChannels (p := p) target) :
-    witness.verifierInteractionsWith channel =
+    (ensemble image source target final bankFinal others resources channels names registration).verifierOperations.interactionValuesWith channel env =
       if channel = FinalMemoryChange.channel.toRaw then
         (source.sail.memorySnapshot.changes target).map
           (fun loc => FinalMemoryChange.channel.pulledValue (FinalMemoryChange.encode loc)) else [] := by
   change ((withReceipts image source target final bankFinal others resources channels names registration).verifier.andThen
     ((FinalMemoryChangeBoundary.closed source.sail.memorySnapshot target).program
       (withReceipts image source target final bankFinal others resources channels names registration))).circuitOperations.interactionValuesWith
-        channel (Environment.fromInput witness.publicInput witness.data) = _
+        channel env = _
   rw [Verifier.Program.andThen_values]
   have quiet : (withReceipts image source target final bankFinal others resources channels names registration).verifier.circuitOperations.interactionValuesWith
-      channel (Environment.fromInput witness.publicInput witness.data) = [] :=
+      channel env = [] :=
     base_verifier_private (names := names) (registration := registration) channel privateChannel _
   rw [quiet, List.nil_append]
   have noAssertions : (FinalMemoryChangeBoundary.closed (p := p) source.sail.memorySnapshot target).operations.constraints = [] := by
@@ -160,8 +161,9 @@ theorem boundaryWitness_interactions
     (boundaryWitness witness).interactionsWith channel = witness.interactionsWith channel := by
   simp only [EnsembleWitness.interactionsWith, EnsembleWitness.toTables,
     Tables.interactionsWith, boundaryWitness_tables, withDerivedData_interactionsWith]
-  rw [boundaryTables_interactions witness interface channel privateChannel,
-    verifier_values witness channel privateChannel, FinalMemoryChecks.verifier_values]
+  have emitted : witness.verifierInteractionsWith channel = _ := private_verifier_values
+    (Environment.fromInput witness.publicInput witness.data) channel privateChannel
+  rw [boundaryTables_interactions witness interface channel privateChannel,emitted,FinalMemoryChecks.verifier_values]
   simp only [privateChannels, List.mem_cons, List.not_mem_nil, or_false] at privateChannel
   rcases privateChannel with rfl | rfl | rfl | rfl | rfl <;>
     simp [FinalMemoryValue.channel, FinalMemoryChange.channel, FinalRegisterValue.membership, StaticTable.channel, InitialMemoryLookup.membership, OrderedBoundary.channel,

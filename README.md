@@ -11,23 +11,28 @@ soundness and completeness proofs, and bridges to the generated RISC-V Sail mode
 contains the execution model, authenticated memory/host boundaries, and whole-machine proof
 infrastructure needed to assemble those chips.
 
-## The 123-table native shard
+## Native shard completeness
 
-**Constructive completeness.** A release-encodable local execution within the fixed-provider
-preset supplies a witness at its canonical public header for each of three verifiers. One
-bounds read bytes, the second also bounds padded guest writes, and the third adds a limit on
-newly allocated hints. On each verifier's own witness, all 123 tables satisfy their constraints.
-The same 53 of 62 registered channels balance at every message and their physical occurrence
-counts fit the field, including padding. Full completeness still requires both properties for
-the remaining nine channels on that witness. [Read-budget construction](SP1Clean/Export/SpatialReadCompleteness.lean) · [Read/write construction](SP1Clean/Export/SpatialHostResourceCompleteness.lean) · [Allocation-bounded construction](SP1Clean/Export/SpatialAllocationCompleteness.lean) · [Channel count](SP1Clean/Export/SpatialChannelCount.lean)
+For a fixed guest image, complete source and target snapshots, commitments and limits within
+the installed shard preset, **some witness checks at a given header on a given event tape
+if and only if the header is canonical and the tape is a release execution between those
+snapshots satisfying those commitments and limits**. The proof
+covers 25 ordinary instruction families and eight host calls. Ordinary instructions use the
+configured Sail semantics. An actual JAL or JALR link written to a nonzero register must fit
+the released 48-bit encoding.
+[Formal ensemble and exact-tape equivalence](SP1Clean/Export/NativeShardRealization.lean) · [Release domain](SP1Clean/FormalModel/ShardRelease.lean)
 
-**Soundness.** Raw acceptance of the allocation-bounded verifier recovers one execution
-between the supplied complete Sail, host and clock endpoints, covering all 25 ordinary
-instruction families and all eight host calls. The public header, commitments and bounds on
-ticks, retired events, bytes read, padded bytes written and new hint allocations all hold on
-that execution. Its full release statement holds exactly when peak live hint count, peak live
-hint bytes and peak total boundary payload fit their public limits. These three peak checks
-remain to be enforced by the verifier. [Execution and resource bounds](SP1Clean/Export/SpatialAllocationSoundness.lean) · [Remaining peak checks](SP1Clean/Export/SpatialAllocationPeaks.lean)
+The executable compiler takes the public context and event labels and builds all 130 tables.
+Lean proves that the resulting rows satisfy the constraints and that all 70 registered
+channels balance and fit the field at the generated heights. In the reverse direction,
+raw AIR acceptance at any header and heights recovers the execution, including the complete
+boundary-size limit at every retirement. This direction is independent of the compiler preset.
+[Constructive proof](SP1Clean/Export/BoundaryPayloadCompleteness.lean) · [Raw soundness](SP1Clean/Export/BoundaryPayloadSoundness.lean)
+
+Shards may be empty, continue an execution, or end in HALT. Independently compiled shards
+join when their complete realized states agree. For a chain starting at boot and ending
+with a stopped host, Lean recovers the final HALT and its exit operand on the concatenated tape.
+[Shard-chain equivalence and boot-to-HALT](SP1Clean/Export/BoundaryPayloadChainCompleteness.lean)
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot

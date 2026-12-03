@@ -48,20 +48,27 @@ def Row.read? : Row → Option (HostHintReadChip.Inputs F)
 def headerCursors (r : HostHintReadChip.Inputs F) : List (Interaction F) :=
   [HintReadWordChip.stateChannel.pushedValue r.first, HintReadWordChip.stateChannel.pulledValue r.final]
 
+/-- Select the physical hint header from the current host adapter, persistent store and clock.
+Other calls leave the queue handler tables untouched. -/
+def fromCall? (hostPolicy : HostPolicy) (host : HostState) (ctx : HostReadContext)
+    (cursor : Store × Nat) (prev : Nat) (call : CoreSyscallEvent) : Option Row :=
+  if call.rawCode = SyscallKind.hintRead.code then
+    (host.run hostPolicy ctx).map fun executed =>
+      .read (HostHintReadChip.populate cursor.1 cursor.2 prev call.clock executed)
+  else if call.rawCode = SyscallKind.hintLength.code then
+    (host.run hostPolicy ctx).map fun executed =>
+      .length (decide (cursor.2 = 0)) (HostHintLengthChip.populate cursor.1 cursor.2 prev call.clock executed)
+  else none
+
 /-- Route a successful call from its original mixed execution position. -/
 noncomputable def at? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
     (cut : Nat) : Option Row := do
   let .syscall call ← events[cut]? | none
   let hostPolicy := policy SP1Prime image
   let current ← executionTrajectory hostPolicy image.program source.realize events cut
-  let executed ← current.host.run hostPolicy (.ofSail current.sail)
   let cursor ← storeAfter? hostPolicy image.program source.realize (events.take cut) (ofList source.host.io.hints)
-  let prev := (events.take cut).foldl WriteAllocation.advanceQueueClock 0
-  if call.rawCode = SyscallKind.hintRead.code then
-    return .read (HostHintReadChip.populate cursor.1 cursor.2 prev call.clock executed)
-  else if call.rawCode = SyscallKind.hintLength.code then
-    return .length (decide (cursor.2 = 0)) (HostHintLengthChip.populate cursor.1 cursor.2 prev call.clock executed)
-  else none
+  fromCall? hostPolicy current.host (.ofSail current.sail) cursor
+    ((events.take cut).foldl WriteAllocation.advanceQueueClock 0) call
 
 /-- Chronological handler headers before splitting into their original physical slots. -/
 noncomputable def history (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : List Row :=
@@ -114,7 +121,7 @@ theorem at_complete {image : ProgramImage} {source target : ExecutionSnapshot} {
         dsimp only [prev]
         omega
       have small : call.clock < 2^48 := by omega
-      simp only [at?, HintQueueReaders.at?, present, trajectory, executed, stored, Option.bind_eq_bind,
+      simp only [at?, fromCall?, HintQueueReaders.at?, present, trajectory, executed, stored, Option.map_some, Option.bind_eq_bind,
         Option.bind_some, pure]
       by_cases read : call.rawCode = SyscallKind.hintRead.code
       · have kind : exec.kind = .hintRead := SyscallKind.code_injective (by simpa only [eventEq, HostExecution.toEvent] using read)

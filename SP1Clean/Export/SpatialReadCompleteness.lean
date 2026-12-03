@@ -9,7 +9,7 @@ import SP1Clean.Export.SpatialWholeByteCapacity
 For a release execution in the installed shard preset, the witness checks every physical
 table and funds the named instruction, lookup, host, permission, read and accounting channels.
 The regenerated provider bank serves the entire Byte demand within the field characteristic.
-The remaining registered channels still require a whole-shard balance and occurrence proof.
+The physical channel inventory identifies this funded list with the entire registered ensemble.
 -/
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
@@ -33,9 +33,10 @@ def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
   streamCheck ctx :: StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx ::
     ExecutionBoundaryCheck.source.channel ctx :: ExecutionBoundaryCheck.sail.channel ctx ::
     ClosedBoundaryCheck.host.channel ctx :: ClosedBoundaryCheck.memory.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
-    WriteEffects.closeChannel.toRaw :: HostRamAccessChip.channel.toRaw :: MemoryOrder.initial.channel :: MemoryOrder.final.channel ::
+    InstructionReceipt.channel.toRaw :: SP1Clean.OrdinaryObservation.stateChannel.toRaw :: WriteEffects.positionChannel.toRaw :: WriteEffects.cursorChannel.toRaw :: WriteEffects.closeChannel.toRaw :: HostRamAccessChip.channel.toRaw :: Channels.memoryChannel.toRaw :: MemoryOrder.initial.channel :: MemoryOrder.final.channel ::
     SnapshotMembership.channel ctx false false :: SnapshotMembership.channel ctx false true ::
     SnapshotMembership.channel ctx true false :: SnapshotMembership.channel ctx true true ::
+    (FinalMemoryLedgers.Kind.value false).channel :: (FinalMemoryLedgers.Kind.value true).channel :: FinalMemoryLedgers.Kind.changes.channel ::
     programBus :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: HostCallChip.channel.toRaw :: Channels.syscallChannel.toRaw :: Channels.publicValuesChannel.toRaw :: Channels.stateChannel.toRaw ::
     ctx.image.writePermissionTable.channel.toRaw :: BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
@@ -133,12 +134,33 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
       ByteFunding.other_ledger ctx w typed k.channel k.not_byte]
     exact rows.retained k
   rcases List.mem_cons.mp listed with rfl | listed
+  · dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
+    exact ⟨rows.ordinaryObservation.1.fits,rows.ordinaryObservation.1.signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
+  · dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
+    exact ⟨rows.ordinaryObservation.2.fits,rows.ordinaryObservation.2.signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
+  · dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
+    exact ⟨rows.writePositions.fits,rows.writePositions.signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
+  · dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
+    exact ⟨rows.writeCursor.fits,rows.writeCursor.signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
   · have paid := writeTerminal_funded ctx funded (ByteFunding.constraints ctx w typed rows.constraints)
     exact ⟨paid.fits,paid.signed⟩
   rcases List.mem_cons.mp listed with rfl | listed
   · dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
     exact ⟨rows.hostRam.fits,rows.hostRam.signed⟩
+  rcases List.mem_cons.mp listed with rfl | listed
+  · dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
+    have paid := CheckedLedger.of_size_lt rfl (rows.memory.1.trans_lt (by decide : 1_958_740_038 < SP1Prime)) rows.memory.2
+    exact transfer (eventReg (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (MemoryFunding.registered ctx)))) paid
   have ordered (k : MemoryOrder) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
       LogUpBalanced (funded.interactionsWith k.channel) := by
     dsimp only [funded]
@@ -169,6 +191,17 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   · exact membership true false
   rcases List.mem_cons.mp listed with rfl | listed
   · exact membership true true
+  have finalMemory (k : FinalMemoryLedgers.Kind) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
+      LogUpBalanced (funded.interactionsWith k.channel) := by
+    dsimp only [funded]
+    rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by rcases k with ⟨_|_⟩ | _ <;> decide))]
+    exact transfer (eventReg (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (FinalMemoryLedgers.registered ctx k)))) (rows.finalMemory k)
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact finalMemory (.value false)
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact finalMemory (.value true)
+  rcases List.mem_cons.mp listed with rfl | listed
+  · exact finalMemory .changes
   rcases List.mem_cons.mp listed with rfl | listed
   · refine ⟨?_,Eq.mpr (congrArg LogUpBalanced programLedger) rows.program.2⟩
     simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n] using
@@ -240,7 +273,7 @@ theorem compiled_witness {ctx : InstalledAssembly.Context} {events : List Execut
         LogUpBalanced (w.interactionsWith ch) := by
   let data := ProverData.empty F
   let hint := ProverHint.empty F
-  obtain ⟨mixed,route,packets,_,base,b,rows⟩ := compiled (ctx := ctx) execution preset data hint
+  obtain ⟨mixed,route,packets,_,base,b,_,rows⟩ := compiled (ctx := ctx) execution preset data hint
   have funding := rows.funding execution preset route
   exact ⟨_,funding.header,funding.constraints,funding.byteSites,funding.programSites,funding.channels⟩
 

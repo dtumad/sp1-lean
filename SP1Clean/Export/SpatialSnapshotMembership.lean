@@ -1,3 +1,4 @@
+import ToClean.Air.TableSlotEvaluation
 import SP1Clean.Export.SnapshotMembershipRegistry
 import SP1Clean.Export.SpatialRetainedLedgers
 import SP1Clean.Export.OrderedSnapshotSources
@@ -23,16 +24,6 @@ private theorem readerLocation (ctx : InstalledAssembly.Context) (closing ram : 
   cases closing
   · exact source_at ctx ram
   · exact after_boundary ctx .check ram
-
-private theorem rows {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens) {i : Nat} {c : Component F}
-    (placed : ens.tables[i]? = some c) (t : Table F) (same : t.component = c)
-    (actual : (w.tables.map Table.table)[i]? = some t.table) (ch : RawChannel F) :
-    ((TableSlot.ofGetElem? placed).table w).interactionsWith ch = t.interactionsWith ch := by
-  let slot := TableSlot.ofGetElem? placed
-  have inside : i < w.tables.length := w.same_length ▸ slot.index.isLt
-  rw [List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some] at actual
-  apply Table.interactionsWith_eq_of_rows (slot.table w) t ch (Option.some.inj actual)
-  exact congrArg (fun c : Component F => c.operations.interactionsWith ch) ((slot.table_component w).trans same.symm)
 
 variable (ctx : InstalledAssembly.Context) {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
@@ -68,27 +59,21 @@ private theorem physical (closing ram : Bool) :
         unfold ordered OrderedGaps.withSnapshots
         rw [OrderedGaps.install_arrays]
         cases ram <;> rfl
-      have keep := rows ordered (readerLocation ctx false ram) t (by cases ram <;> rfl) cells ch
+      have keep := TableSlot.interactionsWith_generated ordered (readerLocation ctx false ram) t (by cases ram <;> rfl) cells ch
       apply keep.trans
       apply fundedTable_preserves
       apply ne_of_apply_ne RawChannel.name
       change (channel ctx false ram).name ≠ _
       rw [channel_name]
       cases ram <;> decide
-    · exact rows ordered (readerLocation ctx true ram) (SnapshotClients.table ctx run routed data hint keys .check ram)
+    · exact TableSlot.interactionsWith_generated ordered (readerLocation ctx true ram) (SnapshotClients.table ctx run routed data hint keys .check ram)
         (by cases ram <;> rfl) (OrderedGaps.snapshot_client_cells ctx run routed data hint packets old .check ram) ch
-  · have generated := rows ordered (after_boundary ctx (bankRole closing) ram)
+  · have generated := TableSlot.interactionsWith_generated ordered (after_boundary ctx (bankRole closing) ram)
       (SnapshotClients.table ctx run routed data hint keys (bankRole closing) ram)
       (SnapshotClients.table_component ctx run routed data hint keys (bankRole closing) ram)
       (OrderedGaps.snapshot_client_cells ctx run routed data hint packets old (bankRole closing) ram) ch
     refine generated.trans ?_
     cases closing <;> rfl
-
-private theorem empty {cs : List (Component F)} {ts : List (Table F)} {ch : RawChannel F}
-    (same : ts.map Table.component = cs) (absent : ∀ c ∈ cs, ch ∉ c.circuit.channels) :
-    ts.flatMap (·.interactionsWith ch) = [] :=
-  List.flatMap_eq_nil_iff.mpr fun t used => t.interactionsWith_nil_of_channel_not_mem
-    (absent _ (same ▸ List.mem_map_of_mem used))
 
 /-- The compiled witness pays one of the four endpoint membership protocols at its exact size. -/
 theorem compiled {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -106,8 +91,6 @@ theorem compiled {ctx : InstalledAssembly.Context} {events : List ExecutionEvent
     CheckedLedger (event.interactionsWith (channel ctx closing ram)) (sites ctx closing ram events mixed packets data hint) := by
   intro native ordered spatial event
   let ch := channel ctx closing ram
-  have reg : ch ∈ (assembly ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (registered ctx closing ram))
-  have oldLedger := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events ch reg
   have absent {c : Component F} (off : (c.circuit.channels.map RawChannel.name).contains (name closing ram) = false) :
       ch ∉ c.circuit.channels := by
     intro used
@@ -123,10 +106,7 @@ theorem compiled {ctx : InstalledAssembly.Context} {events : List ExecutionEvent
     rcases used with rfl | rfl <;> apply absent
     all_goals change ((QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).name :: _).contains _ = false
     all_goals rw [QuietOpening.source,ByteMemory.wordTable]; cases closing <;> cases ram <;> rfl
-  have retained := retain_ledger ctx ordered block added roles extraRows ch
-    ((empty (original_packet_window ctx ordered) packetOff).trans (empty roles packetOff).symm)
-  rw [empty extraRows addedOff,List.append_nil] at retained
-  rw [show event.interactionsWith (channel ctx closing ram) = ordered.interactionsWith ch from oldLedger.trans retained,
+  rw [event_prior ctx ordered block added roles extraRows ch (registered ctx closing ram) packetOff addedOff,
     physical ctx native routed data hint packets old closing ram]
   exact generated run preset routed data hint packets closing ram
 

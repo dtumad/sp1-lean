@@ -20,34 +20,50 @@ def checkComponent (target : MemorySnapshot) (ram : Bool) : Component F :=
   if ram then (FinalMemoryChecks.checkTables target)[1]'(by change 1 < 4; decide)
   else (FinalMemoryChecks.checkTables target)[0]'(by change 0 < 4; decide)
 
-private abbrev payload (ram : Bool) : TypeMap := if ram then FinalRamCheck.Inputs else FinalRegisterCheck.Inputs
+/-- Input payload type of the selected original target checker. -/
+abbrev Payload (ram : Bool) : TypeMap := if ram then FinalRamCheck.Inputs else FinalRegisterCheck.Inputs
 
-private instance (ram : Bool) : ProvableType (payload ram) := by
-  cases ram <;> dsimp [payload] <;> infer_instance
+instance (ram : Bool) : ProvableType (Payload ram) := by
+  cases ram <;> dsimp [Payload] <;> infer_instance
 
 private instance : Hashable MemLoc := ⟨fun loc => hash loc.busAddress⟩
 
-private def input (ram : Bool) (changed : Std.HashSet MemLoc) (record : MemoryMsg F) : payload ram F :=
+private def input (ram : Bool) (changed : Std.HashSet MemLoc) (record : MemoryMsg F) : Payload ram F :=
   let selected : F := if changed.contains (MemoryMsg.locOf record) then 1 else 0
   match ram with
   | false => ⟨record,selected⟩
   | true => ⟨record,selected⟩
 
-private def inputs (source target : MemorySnapshot) (ram : Bool) (rows : List (Terminal F)) : List (payload ram F) :=
+/-- Unpadded target-check inputs in physical terminal order. -/
+def checkerInputs (source target : MemorySnapshot) (ram : Bool) (rows : List (Terminal F)) : List (Payload ram F) :=
   let changed := Std.HashSet.ofList (source.changes target)
   (rows.filter (fun r => r.ram == ram)).map (fun r => input ram changed r.record)
 
+/-- The full record and its change selector in either physical payload layout. -/
+def checkFields : (ram : Bool) → Payload ram F → FinalMemoryChange.Inputs F
+  | false, row => row
+  | true, row => ⟨row.record,row.selected⟩
+
+/-- The physical input uses the complete terminal record and selects it precisely when
+its tagged location occurs in the canonical difference of the two snapshots. -/
+theorem checkerInputs_fields (source target : MemorySnapshot) (ram : Bool) (rows : List (Terminal F)) :
+    ((checkerInputs source target ram rows).map (checkFields ram)) =
+      (rows.filter (fun r => r.ram == ram)).map (fun r =>
+        ⟨r.record,if MemoryMsg.locOf r.record ∈ source.changes target then 1 else 0⟩) := by
+  cases ram <;> simp only [checkerInputs,List.map_map,Function.comp_def,input,checkFields,
+    Std.HashSet.contains_ofList,List.contains_iff_mem]
+
 private theorem inputs_length (source target : MemorySnapshot) (ram : Bool) (rows : List (Terminal F)) :
-    (inputs source target ram rows).length = (rows.filter (fun r => r.ram == ram)).length := by
-  simp [inputs]
+    (checkerInputs source target ram rows).length = (rows.filter (fun r => r.ram == ram)).length := by
+  simp [checkerInputs]
 
 /-- Compile every terminal exactly once on the corresponding native target-check component. -/
 def checkTable (source target : MemorySnapshot) (ram : Bool) (rows : List (Terminal F)) (data : ProverData F)
     (fit : demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size) : Table F :=
   match ram with
-  | false => Table.ofInputs (checkComponent target false) (guardedRows (inputs source target false rows)) data
+  | false => Table.ofInputs (checkComponent target false) (guardedRows (checkerInputs source target false rows)) data
       ((guardedRows_length _).trans_le (by rw [inputs_length]; exact fit)) (fun _ => trivial)
-  | true => Table.ofInputs (checkComponent target true) (guardedRows (inputs source target true rows)) data
+  | true => Table.ofInputs (checkComponent target true) (guardedRows (checkerInputs source target true rows)) data
       ((guardedRows_length _).trans_le (by rw [inputs_length]; exact fit)) (fun _ => trivial)
 
 /-- Every target validator uses the same padded RAM or register key count as its finalizer. -/
@@ -55,9 +71,9 @@ theorem checkTable_length (source target : MemorySnapshot) (ram : Bool) (rows : 
     (checkTable source target ram rows data fit).length = demandHeight (rows.filter (fun r => r.ram == ram)).length := by
   cases ram
   · exact (Table.ofInputs_length (checkComponent target false) _ data _ (fun _ => trivial)).trans
-      ((guardedRows_length (F := F) (inputs source target false rows)).trans (congrArg demandHeight (inputs_length ..)))
+      ((guardedRows_length (F := F) (checkerInputs source target false rows)).trans (congrArg demandHeight (inputs_length ..)))
   · exact (Table.ofInputs_length (checkComponent target true) _ data _ (fun _ => trivial)).trans
-      ((guardedRows_length (F := F) (inputs source target true rows)).trans (congrArg demandHeight (inputs_length ..)))
+      ((guardedRows_length (F := F) (checkerInputs source target true rows)).trans (congrArg demandHeight (inputs_length ..)))
 
 private theorem reg_input (source target : MemorySnapshot) (r : Terminal F) (valid : FinalRegisterValue.Spec target r.record) (d : ProverData F) (h : ProverHint F) :
     (FinalRegisterCheck.circuit target).ProverAssumptions (input false (Std.HashSet.ofList (source.changes target)) r.record,1) d h := by
@@ -83,7 +99,7 @@ theorem checkTable_valid (source target : MemorySnapshot) (ram : Bool) (rows : L
   all_goals
     rcases List.mem_append.mp member with active | padding
     · obtain ⟨entry,inside,rfl⟩ := List.mem_map.mp active
-      unfold inputs at inside
+      unfold checkerInputs at inside
       obtain ⟨r,used,rfl⟩ := List.mem_map.mp inside
       obtain ⟨listed,tag⟩ := List.mem_filter.mp used
       have ready := checked r listed

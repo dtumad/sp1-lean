@@ -1,3 +1,4 @@
+import SP1Clean.Export.SparseSpatialByte
 import SP1Clean.Export.SpatialChannelCount
 import SP1Clean.Export.SpatialHostCompiledInputs
 
@@ -49,7 +50,8 @@ theorem fundedBase_cells (w : EnsembleWitness (base ctx))
     rw [CumulativeInstallation.compile_arrays,List.getElem?_append_left (by rw [List.length_map,← w.same_length]; exact i.isLt)]
   exact projected.trans ((ByteFunding.slot_arrays ctx counted typed i.val outside).trans original)
 
-private theorem funded_slot {c : Component F} (w : EnsembleWitness (base ctx))
+/-- The data viewed by a retained original table slot agrees before and after Byte funding. -/
+theorem funded_slot_cells {c : Component F} (w : EnsembleWitness (base ctx))
     (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w)))
     (slot : TableSlot (base ctx).tables c) (outside : slot.index.val < 32 ∨ 55 ≤ slot.index.val) :
     (slot.table w).table = (slot.table (fundedBase ctx w typed)).table := by
@@ -80,6 +82,24 @@ private theorem assemble_funding (old : EnsembleWitness (withCumulativeResources
     rw [prior ch original]
     exact paid.channels ch listed
 
+/-- Rebuild Byte counts from the posted spatial witness before constructing its shared
+WRITE and HINT_READ resource tables. -/
+def fundHost? (w : EnsembleWitness (base ctx)) : Option (EnsembleWitness (assembly ctx)) := do
+  let paid ← ByteFunding.replace? ctx (accountReads w)
+  compile? ctx (CumulativeInstallation.project (base ctx) (dispatchSlot ctx) paid)
+
+private theorem fundHost?_eq (w : EnsembleWitness (base ctx)) (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w)))
+    (inputs : CompilerInputs ctx (fundedBase ctx w typed)) :
+    fundHost? ctx w = some (compile ctx (fundedBase ctx w typed) inputs) := by
+  simp only [fundHost?,ByteFunding.replace?_of_readers ctx (accountReads w) typed,Bind.bind,Option.bind_some]
+  exact compile?_of_inputs ctx (fundedBase ctx w typed) inputs
+
+/-- Compile the two-resource ensemble from the same event-counted spatial data. -/
+def resourceWitness? {events : List ExecutionEvent}
+    (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) : Option (EnsembleWitness (assembly ctx)) :=
+  (countedWitness? execution preset).bind (fundHost? ctx)
+
 /-- Every release execution in the physical preset constructs a witness at its canonical
 header on the two-resource verifier. All 123 tables satisfy their constraints and
 every named channel, including both keyed resource ledgers, balances and fits. The
@@ -88,20 +108,21 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
-    ∃ w : EnsembleWitness (assembly ctx), CompilerFunding ctx w ∧
+    ∃ w : EnsembleWitness (assembly ctx), resourceWitness? ctx execution preset = some w ∧ CompilerFunding ctx w ∧
       ((w.tables.map Table.table)[109]?) = some (HostHintSnapshot.Seal.tableFor ctx.target.host.io.hints
-        (WriteObservationAssembly.outgoingState (ctx := ctx) run) (.empty F)).table := by
+        (WriteObservationAssembly.outgoingState (ctx := ctx) run) (.empty F)).table ∧
+      AllocatorOrigin run (.empty F) ((w.tables.map Table.table)[114]?) := by
   intro run
   let data := ProverData.empty F
   let hint := ProverHint.empty F
-  obtain ⟨mixed,route,packets,_,original,b,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset data hint
+  obtain ⟨mixed,route,packets,_,original,b,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset data hint
   let typed := rows.byteReaders
   let old := ByteFunding.replace ctx (accountReads original) typed
   let prior := fundedBase ctx original typed
   have originalInputs := compiled_inputs (ctx := ctx) execution preset rows
   have inputs : CompilerInputs ctx prior := originalInputs.of_rows
-    (funded_slot ctx original typed (dispatchSlot ctx) (Or.inr (by change 55 ≤ 106; decide)))
-    (funded_slot ctx original typed (hintSlot ctx) (Or.inr (by change 55 ≤ 63; decide)))
+    (funded_slot_cells ctx original typed (dispatchSlot ctx) (Or.inr (by change 55 ≤ 106; decide)))
+    (funded_slot_cells ctx original typed (hintSlot ctx) (Or.inr (by change 55 ≤ 63; decide)))
   let whole := compile ctx prior inputs
   have paid : CompilerFunding ctx old := rows.funding execution preset route
   have free : LookupFree (base ctx).tables :=
@@ -113,10 +134,18 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
     rw [show whole.tables.map Table.table = _ from compile_arrays ctx prior inputs,List.getElem?_append_left (by
       rw [List.length_map,← prior.same_length,withEventCounter_count]; decide)]
     exact (fundedBase_cells ctx original typed ⟨109,by rw [withEventCounter_count]; decide⟩ (Or.inr (by change 55 ≤ 109; decide))).trans rows.outgoingSeal
-  refine ⟨whole, assemble_funding ctx old whole paid
+  have nodeCells : AllocatorOrigin run data ((whole.tables.map Table.table)[114]?) := by
+    rw [show whole.tables.map Table.table = _ from compile_arrays ctx prior inputs,List.getElem?_append_left (by
+      rw [List.length_map,← prior.same_length,withEventCounter_count]; decide),
+      fundedBase_cells ctx original typed ⟨114,by rw [withEventCounter_count]; decide⟩ (Or.inr (by change 55 ≤ 114; decide))]
+    exact rows.allocatorOrigin
+  have compiled : resourceWitness? ctx execution preset = some whole := by
+    rw [resourceWitness?,computed rfl rfl,Option.bind_some]
+    exact fundHost?_eq ctx original typed inputs
+  refine ⟨whole,compiled,assemble_funding ctx old whole paid
     ((compile_header ctx prior inputs).trans (CumulativeInstallation.project_header (base ctx) (dispatchSlot ctx) old))
     checked (fun ch m => (compile_prior ctx prior inputs ch m).trans
-      (CumulativeInstallation.project_ledger (base ctx) (dispatchSlot ctx) old ch m)) ?_,sealCells⟩
+      (CumulativeInstallation.project_ledger (base ctx) (dispatchSlot ctx) old ch m)) ?_,sealCells,nodeCells⟩
   intro ch used
   rcases List.mem_cons.mp used with rfl | m
   · exact ⟨charges.fits,charges.signed⟩
@@ -130,7 +159,7 @@ theorem compiled_witness {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ w : EnsembleWitness (assembly ctx), CompilerFunding ctx w := by
-  obtain ⟨w,paid,_⟩ := compiled_sealed_witness ctx execution preset
+  obtain ⟨w,_,paid,_⟩ := compiled_sealed_witness ctx execution preset
   exact ⟨w,paid⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads.HostResources

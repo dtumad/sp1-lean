@@ -87,6 +87,24 @@ theorem SnapshotLedgerScope.ordered (scope : SnapshotLedgerScope ctx ch)
   unfold OrderedGaps.withSnapshots
   exact (scope.boundary ..).trans (SnapshotClients.install_other_ledger ctx run routed data hint _ w ch scope.clients)
 
+/-- Replacing the WRITE packet window, appending the quiet providers and installing the event
+counter retain each occurrence of a prior channel absent from both small windows. -/
+theorem event_prior (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness (OrderedGaps.assembly ctx))
+    (block added : List (Table F)) (roles : block.map Table.component = packetComponents)
+    (extraRows : added.map Table.component = extra ctx) (ch : RawChannel F)
+    (registered : ch ∈ (NativeShard.assembly ctx).channels)
+    (packets : ∀ c ∈ packetComponents, ch ∉ c.circuit.channels) (extraOff : ∀ c ∈ extra ctx, ch ∉ c.circuit.channels) :
+    let spatial := install ctx ordered block added roles extraRows
+    let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
+    event.interactionsWith ch = ordered.interactionsWith ch := by
+  intro spatial event
+  have present : ch ∈ (assembly ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ registered)
+  have retired := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events ch present
+  have same := retain_ledger ctx ordered block added roles extraRows ch
+    ((empty_of_components (original_packet_window ctx ordered) packets).trans (empty_of_components roles packets).symm)
+  rw [empty_of_components extraRows extraOff,List.append_nil] at same
+  exact retired.trans same
+
 /-- The spatial replacement and both counter installations retain every original occurrence,
 in order and with its original multiplicity, on any registered channel with these fixed scopes. -/
 theorem RetainedLedger.compiled (scope : RetainedLedger ctx ch) (registered : ch ∈ (NativeShard.assembly ctx).channels)
@@ -104,12 +122,7 @@ theorem RetainedLedger.compiled (scope : RetainedLedger ctx ch) (registered : ch
   intro ordered spatial event full
   have registry : ch ∈ (assembly ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ registered)
   have counted := CumulativeInstallation.compile_prior (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes ch (List.mem_cons_of_mem _ registry)
-  have retired := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events ch registry
-  have before := empty_of_components (original_packet_window ctx ordered) scope.packet
-  have after := empty_of_components roles scope.packet
-  have same := retain_ledger ctx ordered block added roles extraRows ch (before.trans after.symm)
-  rw [empty_of_components extraRows scope.added,List.append_nil] at same
-  refine (counted.trans (retired.trans same)).trans ?_
+  refine (counted.trans (event_prior ctx ordered block added roles extraRows ch registered scope.packet scope.added)).trans ?_
   exact scope.toSnapshotLedgerScope.ordered run routed data hint packets w
 
 end SP1Clean.Export.NativeShard.SpatialReads

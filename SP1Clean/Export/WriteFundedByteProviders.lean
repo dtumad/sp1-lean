@@ -24,7 +24,8 @@ private abbrev bank := ofReaders image initial final finish data reads serve
 private noncomputable abbrev supervisor := WriteGeneratedByteClients.supervisor run routed finish data hint header packets (bank finish data reads serve)
 private abbrev generated := ByteProviderDemand.table (requested reads) (readerCount reads) (requested_servable reads serve) data
 
-private theorem cells (pos : Fin 23) :
+/-- A funded window retains the exact physical cells of every installed provider. -/
+theorem cells (pos : Fin 23) :
     ((supervisor run routed finish data hint header packets reads serve).tables.map Table.table)[32 + pos.val]? = some (generated data reads serve (provider pos)).table := by
   let rest := bank (image := image) (initial := initial) (final := final) finish data reads serve
   let controls := WriteMixedControlTables.install run routed data rest
@@ -82,6 +83,33 @@ theorem payout :
   apply Table.interactionsWith_eq_of_rows _ _ _ (Option.some.inj rowsAt)
   have original : (generated data reads serve (provider pos)).component = ByteProviderDemand.component (provider pos) := rfl
   rw [Option.some.inj comp,original]
+
+/-- The original 98-table witness satisfies its full row constraint system after funding all 23 buckets. -/
+theorem original_constraints : (supervisor run routed finish data hint header packets reads serve).Constraints := by
+  unfold supervisor WriteGeneratedByteClients.supervisor
+  apply WriteMixedHostTables.supervisor_constraints data run routed header hint packets
+  apply WriteMixedFixedResources.install_valid
+  apply WriteMixedControlTables.install_valid
+  exact remaining_valid image initial final finish (requested reads) (readerCount reads) (requested_servable reads serve) data
+
+/-- The original 98-table Byte channel alone balances every message, with every disabled
+read and every padded provider included in its unweighted number of interactions. -/
+theorem original (limbs : header.LimbBounds) :
+    let input := WriteGeneratedByteClients.demand run routed finish data hint header packets []
+    let typed := WriteGeneratedByteClients.reads run routed finish data hint header packets limbs [] (fun _ h => by cases h)
+    let w := supervisor run routed finish data hint header packets input (fun i mem => (typed i mem).2)
+    LogUpBalanced (w.interactionsWith bus) ∧ (w.interactionsWith bus).length = input.length +
+      (all.map fun id => WitnessGeneration.demandHeight (keys (requested input) id).length).sum := by
+  intro input typed w
+  let serve := fun i (mem : i ∈ input) => (typed i mem).2
+  have actual : WriteByteLedger.demand w [] = input := WriteGeneratedByteClients.demand_eq run routed finish data hint header packets _ []
+  have same := WriteByteLedger.split_rows w []
+  rw [actual,payout run routed finish data hint header packets input serve] at same
+  simp only [List.flatMap_nil,List.append_nil] at same
+  have onByte := WriteByteLedger.on_byte w []
+  rw [actual] at onByte
+  have paid := funded_readers data input onByte (fun i mem => (typed i mem).1) serve
+  exact ⟨fun msg => (balanceOf_perm same).trans (paid.1 msg),same.length_eq.trans paid.2⟩
 
 /-- The actual installed Byte ledger balances at every message. Its exact unweighted count
 includes all 12 public sites, all 75 client tables, the observer suffix and each padded provider bucket. -/

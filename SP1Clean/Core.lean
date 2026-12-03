@@ -84,9 +84,23 @@ import SP1Clean.Native.Operations.CumulativeBudget
 import SP1Clean.Native.Operations.HintNodeOccupancy
 import SP1Clean.Native.Operations.HintOccupancySource
 import SP1Clean.Proofs.Operations.HintOccupancyPublication
+import SP1Clean.Native.Operations.BoundaryPayloadStep
+import SP1Clean.Native.Operations.BoundaryPayloadWord
+import SP1Clean.Native.Operations.BoundaryPayloadParts
+import SP1Clean.Native.Operations.BoundaryPayloadClock
+import SP1Clean.Native.Operations.BoundaryPayloadEndpoints
+import SP1Clean.Native.Operations.BoundaryPayloadRam
+import SP1Clean.Native.Operations.BoundaryPayloadHost
+import SP1Clean.Proofs.Operations.BoundaryPayloadLookups
+import SP1Clean.Proofs.Operations.BoundaryPayloadPhysical
+import SP1Clean.Proofs.Operations.BoundaryPayloadRowChecks
+import SP1Clean.Proofs.Operations.BoundaryPayloadCutValues
+import SP1Clean.Proofs.Operations.BoundaryPayloadSourceValues
 import SP1Clean.Native.Operations.HintOccupancyStep
 import SP1Clean.Proofs.Operations.HintOccupancyRows
 import SP1Clean.Proofs.Operations.HintOccupancyInduction
+import SP1Clean.Proofs.Operations.HintOccupancySoundness
+import SP1Clean.Proofs.Operations.HintOccupancyPhysical
 import SP1Clean.Proofs.Operations.CumulativeBudget
 import SP1Clean.Proofs.Operations.CumulativeLedgers
 import SP1Clean.Native.Operations.CumulativeTables
@@ -213,6 +227,11 @@ import SP1Clean.Semantics.Execution.Execution
 import SP1Clean.Semantics.Execution.ExecutionBoot
 import SP1Clean.Semantics.Execution.ExecutionEncoding
 import SP1Clean.Semantics.Execution.ReleaseLinks
+import SP1Clean.Semantics.Execution.ArithmeticSnapshot
+import SP1Clean.Semantics.Execution.ControlSnapshot
+import SP1Clean.Semantics.Execution.MemoryRetirement
+import SP1Clean.Semantics.Execution.SparseTape
+import SP1Clean.Semantics.Execution.RetireSnapshot
 import SP1Clean.Semantics.Execution.ExecutionMemory
 import SP1Clean.Semantics.Execution.ExecutionAccess
 import SP1Clean.Semantics.Execution.ExecutionFrame
@@ -221,6 +240,7 @@ import SP1Clean.Semantics.Execution.CheckEventTape
 import SP1Clean.Semantics.Execution.ClockDeterminacy
 import SP1Clean.Semantics.Execution.ParkedSyscall
 import SP1Clean.Semantics.Execution.ExecutionReplay
+import SP1Clean.Semantics.Resources.BoundaryPayloadPeak
 import SP1Clean.Semantics.Resources.BoundaryGrowth
 import SP1Clean.Semantics.Resources.ExecutionResources
 import SP1Clean.Semantics.Resources.HistoricalHintWords
@@ -229,6 +249,7 @@ import SP1Clean.Semantics.Resources.HintQueuePeaks
 import SP1Clean.Semantics.Resources.HintQueueOccupancy
 import SP1Clean.Semantics.Resources.HintReadDemand
 import SP1Clean.Semantics.Resources.HostReceiptResources
+import SP1Clean.Semantics.Resources.HostPayloadChange
 import SP1Clean.Semantics.Execution.ExecutionSnapshot
 import SP1Clean.Semantics.Host.HintQueue
 import SP1Clean.Semantics.Host.HintQueueSuffix
@@ -317,6 +338,7 @@ import SP1Clean.Circuits.Channels.SP1Constraint
 import SP1Clean.Math.SP1Field
 import SP1Clean.Semantics.Sail.SailDecode
 import SP1Clean.Semantics.Sail.SailMemory
+import SP1Clean.Semantics.Sail.SailMemoryExecute
 import SP1Clean.Semantics.Sail.SailPlatform
 import SP1Clean.Semantics.Sail.SailMemoryBytes
 import SP1Clean.Semantics.Sail.SailPure
@@ -330,6 +352,7 @@ import SP1Clean.Semantics.Transition.EventTime
 import SP1Clean.Semantics.Transition.GenericTruth
 import SP1Clean.Semantics.Sail.GuestProgram
 import SP1Clean.Semantics.Transition.InstructionPlan
+import SP1Clean.Semantics.Transition.OrdinaryAccessValues
 import SP1Clean.Semantics.Transition.MicroTime
 import SP1Clean.Semantics.Execution.ProgramCommitment
 import SP1Clean.Semantics.Sail.SailArithmeticExecute
@@ -351,6 +374,7 @@ import SP1Clean.Semantics.Sail.RetirementRegisters
 import SP1Clean.Semantics.Sail.SailStepReduction
 import SP1Clean.Semantics.Sail.SailStoreFrame
 import SP1Clean.Semantics.Transition.TransitionDecode
+import SP1Clean.Semantics.Transition.SnapshotView
 import SP1Clean.Semantics.Transition.TransitionView
 import SP1Clean.Semantics.Transition.Truth
 import SP1Clean.Native.Chips.AddChip.Defs

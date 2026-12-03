@@ -75,6 +75,8 @@ theorem actual_access_plan (target : SailState) :
     instructionAccessPlan? view.decoded source target = some plan := by
   change Option.map _ ((source.get_reg? 2#5).bind _) = some plan
   simp only [source_registers, Option.bind_some]
+  change Option.map _ ((source.get_reg? 1#5).bind _) = some plan
+  rw [source_registers]
   rfl
 
 /-- The real decoder and access extractor produce this view for the actual source and any target. -/

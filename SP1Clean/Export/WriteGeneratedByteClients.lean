@@ -95,27 +95,42 @@ private noncomputable def control (id : WriteMixedControlTables.Index) :
     (WriteMixedControlTables.registered_at image initial final finish id).trans (congrArg some (WriteMixedControlTables.table_component run routed data id).symm),
     WriteMixedControlTables.table_valid run routed data id,fun _ => WriteMixedControlTables.original_arrays run routed data hint packets header _ id⟩
 
-/-- Select the real compiler table of any original reader. No provider counts or preexisting
-completed witness are inputs to the selection. -/
-noncomputable def atIndex (k : Fin 98) (outside : k.val < 32 ∨ 55 ≤ k.val) :
-    grid run routed finish data hint header packets k.val := by
+/-- Source of one of the 75 nonprovider tables in the original supervisor. -/
+inductive Origin where
+  | boundary (i : Fin 6)
+  | memory (id : Source)
+  | host (id : WriteMixedHostTables.Index)
+  | fixed (id : WriteMixedFixedResources.Index)
+  | control (id : WriteMixedControlTables.Index)
+
+/-- Original registry position of one generated source. -/
+def Origin.index : Origin → Nat
+  | .boundary i => i.val
+  | .memory id => WriteSourceRegistry.position id
+  | .host id => WriteMixedHostTables.position id
+  | .fixed id => WriteMixedFixedResources.position id
+  | .control id => WriteMixedControlTables.position id
+
+/-- Select the registered constructor once for both executable and semantic assembly. -/
+def origin (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State F)
+    (k : Fin 98) (outside : k.val < 32 ∨ 55 ≤ k.val) : { o : Origin // o.index = k.val } := by
   by_cases head : k.val < 6
-  · exact boundary run routed finish data hint header packets ⟨k.val,head⟩
+  · exact ⟨.boundary ⟨k.val,head⟩,rfl⟩
   cases src : sourceAt k.val with
-  | some id => exact position_of_sourceAt src ▸ memory run routed finish data hint header packets id
+  | some id => exact ⟨.memory id,position_of_sourceAt src⟩
   | none =>
     cases h : WriteMixedHostTables.indexAt k.val with
-    | some id => exact WriteMixedHostTables.position_of_indexAt h ▸ host run routed finish data hint header packets id
+    | some id => exact ⟨.host id,WriteMixedHostTables.position_of_indexAt h⟩
     | none =>
       cases f : WriteMixedFixedResources.indexAt k.val with
       | some id =>
         have pos := eq_of_beq (List.find?_some (p := fun id => WriteMixedFixedResources.position id == k.val) f)
-        exact pos ▸ fixed run routed finish data hint header packets id
+        exact ⟨.fixed id,pos⟩
       | none =>
         cases c : WriteMixedControlTables.indexAt k.val with
         | some id =>
           have pos := eq_of_beq (List.find?_some (p := fun id => WriteMixedControlTables.position id == k.val) c)
-          exact pos ▸ control run routed finish data hint header packets id
+          exact ⟨.control id,pos⟩
         | none =>
           have member : k.val ∈ (List.range' 6 ((base image initial final finish).tables.drop 6).length).filter
               (fun j => (sourceAt j).isNone && (WriteMixedHostTables.indexAt j).isNone &&
@@ -127,11 +142,57 @@ noncomputable def atIndex (k : Fin 98) (outside : k.val < 32 ∨ 55 ≤ k.val) :
           rw [WriteMixedControlTables.remaining_positions,List.mem_range'_1] at member
           omega
 
+/-- Collect a single original slot from the five generating families. -/
+def fromFamilies (head : Fin 6 → Table F) (memory : Source → Table F)
+    (host : WriteMixedHostTables.Index → Table F) (fixed : WriteMixedFixedResources.Index → Table F)
+    (control : WriteMixedControlTables.Index → Table F) : Origin → Table F
+  | .boundary i => head i
+  | .memory id => memory id
+  | .host id => host id
+  | .fixed id => fixed id
+  | .control id => control id
+
+/-- Reference tables including the original ordered register and RAM boundary rows. -/
+noncomputable def reference : Origin → Table F :=
+  fromFamilies (fun i => (WriteBoundaryBuild.boundaryTables initial.sail.memorySnapshot
+    (MixedMemoryHistory.stream image initial events rows) (WriteBoundaryBuild.demandKeys events packets)
+    (MixedMemoryHistory.canonical run.1 routed) data hint)[i.val]'i.isLt)
+    (WriteMixedSourceTables.compiledSource run routed data hint packets) (WriteMixedHostTables.table run.1 data)
+    (WriteMixedFixedResources.table run routed data hint packets) (WriteMixedControlTables.table run routed data)
+
+/-- The semantic receipt supplied by the generating family at its registered position. -/
+private noncomputable def generated : (o : Origin) → grid run routed finish data hint header packets o.index
+  | .boundary i => boundary run routed finish data hint header packets i
+  | .memory id => memory run routed finish data hint header packets id
+  | .host id => host run routed finish data hint header packets id
+  | .fixed id => fixed run routed finish data hint header packets id
+  | .control id => control run routed finish data hint header packets id
+
+/-- Every nonprovider slot comes directly from its registered generator. -/
+noncomputable def atIndex (k : Fin 98) (outside : k.val < 32 ∨ 55 ≤ k.val) :
+    grid run routed finish data hint header packets k.val :=
+  let o := origin image initial final finish k outside
+  o.property ▸ generated run routed finish data hint header packets o.val
+
+private theorem transported {a b : Nat} (eqn : a = b) (t : grid run routed finish data hint header packets a) :
+    (eqn ▸ t : grid run routed finish data hint header packets b).table = t.table := by
+  subst b
+  rfl
+
+/-- The registered receipt and executable source selection select exactly the same generated table. -/
+theorem atIndex_table (k : Fin 98) (b : k.val < 32 ∨ 55 ≤ k.val) :
+    (atIndex run routed finish data hint header packets k b).table =
+      reference run routed data hint packets (origin image initial final finish k b).val := by
+  unfold atIndex
+  refine (transported run routed finish data hint header packets _ _).trans ?_
+  cases (origin image initial final finish k b).val <;> rfl
+
 /-- Consecutive ordinal of a reader in the registry with the 23 provider positions removed. -/
 def position (i : Fin 75) : Fin 98 :=
   ⟨if i.val < 32 then i.val else i.val + 23,by split <;> omega⟩
 
-private theorem outside (i : Fin 75) : (position i).val < 32 ∨ 55 ≤ (position i).val := by
+/-- Reader ordinals skip all physical provider positions. -/
+theorem outside (i : Fin 75) : (position i).val < 32 ∨ 55 ≤ (position i).val := by
   simp only [position]
   split <;> omega
 
@@ -139,12 +200,25 @@ private theorem outside (i : Fin 75) : (position i).val < 32 ∨ 55 ≤ (positio
 noncomputable def tables : List (Table F) :=
   List.ofFn fun i : Fin 75 => (atIndex run routed finish data hint header packets (position i) (outside i)).table
 
+/-- Order the 75 generated tables as the original verifier reads them. -/
+def ordered (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State F)
+    (family : Origin → Table F) : List (Table F) :=
+  List.ofFn fun i : Fin 75 => family (origin image initial final finish (position i) (outside i)).val
+
+/-- Ordering the five original generators recovers every registered nonprovider table. -/
+theorem tables_eq_ordered : tables run routed finish data hint header packets =
+    ordered image initial final finish (reference run routed data hint packets) := by
+  apply congrArg List.ofFn
+  funext i
+  exact atIndex_table run routed finish data hint header packets _ _
+
 private theorem supervisor_header (rest : Rest image initial final finish) :
     (supervisor run routed finish data hint header packets rest).publicInput = header := rfl
 
 attribute [local irreducible] base supervisor atIndex
 
-private theorem clientAt {α : Type*} (ts : List α) (n : ts.length = 98) (i : Fin 75) :
+/-- A reader ordinal in the two complementary slices names its original physical position. -/
+theorem clientAt {α : Type*} (ts : List α) (n : ts.length = 98) (i : Fin 75) :
     (ts.take 32 ++ ts.drop 55)[i.val]? = ts[(position i).val]? := by
   have first : (ts.take 32).length = 32 := by simp [n]
   change _ = ts[if i.val < 32 then i.val else i.val + 23]?
@@ -153,6 +227,25 @@ private theorem clientAt {α : Type*} (ts : List α) (n : ts.length = 98) (i : F
   · rw [List.getElem?_append_right (by omega),first,List.getElem?_drop,ite_eq_right lo]
     congr 1
     omega
+
+/-- Canonical data replacement preserves all 75 client arrays literally, in their original order. -/
+theorem client_arrays (rest : Rest image initial final finish) :
+    let w := supervisor run routed finish data hint header packets rest
+    (WriteByteLedger.clients w).map Table.table = (tables run routed finish data hint header packets).map Table.table := by
+  intro w
+  have size : w.tables.length = 98 := w.same_length.symm.trans (base_length ..)
+  have n : (WriteByteLedger.clients w).length = 75 := by simp [WriteByteLedger.clients,size]
+  apply List.ext_getElem
+  · simp [tables,n]
+  intro j inside _
+  let i : Fin 75 := ⟨j,by simpa only [List.length_map,n] using inside⟩
+  let client := atIndex run routed finish data hint header packets (position i) (outside i)
+  have found := clientAt w.tables size i
+  have rows := client.cells rest
+  change (WriteByteLedger.clients w)[j]? = w.tables[(position i).val]? at found
+  rw [List.getElem?_map,← found,List.getElem?_eq_getElem (by simpa only [List.length_map] using inside),Option.map_some] at rows
+  simp only [List.getElem_map,tables,List.getElem_ofFn]
+  exact Option.some.inj rows
 
 private theorem same_ledger (rest : Rest image initial final finish) :
     let w := supervisor run routed finish data hint header packets rest
@@ -185,7 +278,8 @@ private theorem same_ledger (rest : Rest image initial final finish) :
   apply Table.interactionsWith_eq_of_rows _ _ _ (Option.some.inj cells)
   rw [Option.some.inj (comp.trans generated.component)]
 
-private def headerData (data : ProverData F) (header : SP1PublicIO F) : ProverData F :=
+/-- The native verifier environment of an explicitly supplied public header. -/
+def headerData (data : ProverData F) (header : SP1PublicIO F) : ProverData F :=
   { data with publicInput := (toElements header).toArray }
 
 /-- The native tally's full input, obtained before constructing any Byte provider.

@@ -98,7 +98,8 @@ private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (insi
     (fun id _ _ => all_silent (ordinary id)) (fun id _ _ => all_silent (host id))
     (fixed ctx closing ram) (fun id _ _ => all_silent (control id)) (fun i _ _ => all_silent (byte _)) nc nb
 
-private theorem later (ctx : InstalledAssembly.Context) {n : ℕ} (h : 6 ≤ n) :
+/-- Ordered gap replacement leaves all physical component positions after its six-table boundary intact. -/
+theorem after_source_prefix (ctx : InstalledAssembly.Context) {n : ℕ} (h : 6 ≤ n) :
     (OrderedGaps.assembly ctx).tables[n]? = (NativeShard.assembly ctx).tables[n]? := by
   rw [OrderedGaps.boundary_layout,List.getElem?_append_right (by change 3 ≤ n; omega)]
   change (OrderedGaps.finalComponents ++ (NativeShard.assembly ctx).tables.drop 6)[n-3]? = _
@@ -129,7 +130,7 @@ theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (closing ram : Bool)
     channel ctx closing ram ∉ c.circuit.channels := by
   by_cases inside : n < 6
   · exact early ctx closing ram ⟨n,inside⟩ nc c located
-  rw [later ctx (by omega),original_components] at located
+  rw [after_source_prefix ctx (by omega),original_components] at located
   let src := withSources ctx.image ctx.source ctx.target (finish ctx)
   let orig := base ctx.image ctx.source ctx.target (finish ctx)
   have size : orig.tables.length = 98 := base_length ..
@@ -206,7 +207,7 @@ theorem verifier (ctx : InstalledAssembly.Context) (closing ram : Bool) (env : E
 theorem after_boundary (ctx : InstalledAssembly.Context) (role : SnapshotClients.Role) (ram : Bool) :
     (OrderedGaps.assembly ctx).tables[WriteMixedFixedResources.position (role.resource ram)]? =
       some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram)) := by
-  rw [later ctx (by cases role <;> cases ram <;> decide)]
+  rw [after_source_prefix ctx (by cases role <;> cases ram <;> decide)]
   exact SnapshotClients.registered ctx role ram
 
 /-- Widened source reader at its original zero-based register or RAM index. -/

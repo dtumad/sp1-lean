@@ -19,7 +19,9 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : Ho
 
 attribute [local irreducible] base withSources ofExecution
 
-private theorem host_slot_ledger (w : EnsembleWitness (base image source target finish))
+/-- The projected original host slot preserves a compiled table's whole channel ledger at
+final data whenever its component and physical row array agree. -/
+theorem built_hint_host_ledger (w : EnsembleWitness (base image source target finish))
     (i : Fin 35) (t : Table F) (comp : (hintHostComponents source target)[i.val] = t.component)
     (atSlot : (w.tables.map Table.table)[(63 : Nat) + i.val]? = some t.table) (ch : RawChannel F) :
     (hintHostTable (build w suffix reg) i).interactionsWith ch = t.interactionsWith ch := by
@@ -67,17 +69,17 @@ theorem installed_immutable_ledgers {entries : List Entry} (s : SixTables entrie
       full.interactionsWith ch = pre.interactionsWith ch := by
     apply withPublicChecks_ledger _ _ (immutable_registered ch which)
     rcases which with rfl | rfl <;> decide
-  have head := host_slot_ledger suffix reg w 0 (HintHandlers.readTable run.1 data) rfl
+  have head := built_hint_host_ledger suffix reg w 0 (HintHandlers.readTable run.1 data) rfl
     (WriteMixedControlTables.original_arrays run routed data hint packets header remaining .hintRead)
-  have len := host_slot_ledger suffix reg w 19 (HintHandlers.lengthTable run.1 false data) rfl
+  have len := built_hint_host_ledger suffix reg w 19 (HintHandlers.lengthTable run.1 false data) rfl
     (WriteMixedControlTables.original_arrays run routed data hint packets header remaining (.hintLength false))
-  have fixedN := host_slot_ledger suffix reg w 23 (HintQueueReaders.fixedNodes run.1 data) rfl
+  have fixedN := built_hint_host_ledger suffix reg w 23 (HintQueueReaders.fixedNodes run.1 data) rfl
     (WriteMixedFixedResources.original_arrays run routed data hint packets header fixed (.hint false))
-  have fixedW := host_slot_ledger suffix reg w 24 (HintQueueReaders.fixedWords run.1 data) rfl
+  have fixedW := built_hint_host_ledger suffix reg w 24 (HintQueueReaders.fixedWords run.1 data) rfl
     (WriteMixedFixedResources.original_arrays run routed data hint packets header fixed (.hint true))
-  have cont := host_slot_ledger suffix reg w 21 (HintHandlers.transferTable run.1 false data) rfl
+  have cont := built_hint_host_ledger suffix reg w 21 (HintHandlers.transferTable run.1 false data) rfl
     (word_rows run routed data hint packets header remaining false)
-  have last := host_slot_ledger suffix reg w 22 (HintHandlers.transferTable run.1 true data) rfl
+  have last := built_hint_host_ledger suffix reg w 22 (HintHandlers.transferTable run.1 true data) rfl
     (word_rows run routed data hint packets header remaining true)
   have snap := build_slot_ledger w suffix reg 10 _ snapshotAt
   have freshN := build_slot_ledger w suffix reg 16 _ nodeAt

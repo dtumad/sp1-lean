@@ -145,14 +145,31 @@ theorem fixedRow_evalRow (table : StaticTable F Row) (bounded : table.height < U
   simpa [fixedRow] using
     Witgen.literalRow_evalRow (Vector.ofFn fun i : Fin table.height => table.fixedEntry i.val) bounded index
 
+/-- Preallocate a fixed inventory and share its symbolic row program across every fixed-cell
+check. The channel and message-to-row map distinguish tagged membership from payload-only demand. -/
+def preallocated (table : StaticTable F Row) {Message : TypeMap} [ProvableType Message]
+    (target : Channel F Message) (bounded : table.height < UInt64.size)
+    (locate : Var Message F → Witgen.U64Expr F) : PreallocatedMode F (ProvablePair (Entry Row) field) :=
+  let indexed := Thunk.mk fun _ => ((table.fixedRow .idx) #[]).1
+  { channel := target
+    trigger := .pull
+    height := UInt64.ofNatLT table.height bounded
+    input := fun index => match index with
+      | .idx => fixedWithMultiplicity (pure indexed.get)
+      | other => fixedWithMultiplicity (table.fixedRow other)
+    rowOf := locate }
+
+/-- Sharing the symbolic index preserves the witness IR at every index expression. -/
+theorem preallocated_input (table : StaticTable F Row) {Message : TypeMap} [ProvableType Message]
+    (target : Channel F Message) (bounded : table.height < UInt64.size)
+    (locate : Var Message F → Witgen.U64Expr F) (index : Witgen.U64Expr F) :
+    (table.preallocated target bounded locate).input index = fixedWithMultiplicity (table.fixedRow index) := by
+  cases index <;> rfl
+
 /-- Fixed payload and eligibility cells, followed by the count updated by upstream generation. -/
 def generation (table : StaticTable F Row) (bounded : table.height < UInt64.size) :
-    PreallocatedMode F (ProvablePair (Entry Row) field) where
-  channel := table.channel
-  trigger := .pull
-  height := UInt64.ofNatLT table.height bounded
-  input index := fixedWithMultiplicity (table.fixedRow index)
-  rowOf _ := .messageIndex
+    PreallocatedMode F (ProvablePair (Entry Row) field) :=
+  table.preallocated table.channel bounded fun _ => .messageIndex
     (List.ofFn fun i : Fin table.height => toElements (table.fixedEntry i.val)) 0
     (UInt64.ofNatLT table.height bounded)
 
@@ -200,7 +217,7 @@ def component (table : StaticTable F Row) (bounded : table.height < UInt64.size)
   circuit_assumptions_of_assumptions := by
     intro index input data fixed _ _
     have bound : index.toNat < table.height := fixed.1
-    have decoded := fixed.2.input_prefix (by rfl)
+    have decoded := fixed.2.input_prefix (row := table.fixedRow .idx) (by rfl)
     have rowEq := table.fixedRow_evalRow bounded ⟨index.toNat, bound⟩
     simp only [UInt64.ofNat_toNat] at rowEq
     rw [rowEq] at decoded
@@ -275,12 +292,9 @@ def payloadProvider (table : StaticTable F Row) (target : Channel F Row)
 /-- Payload-only routing searches original rows and sends a miss past the padded table.
 The first occurrence is the only eligible one; padding cannot answer a missing zero payload. -/
 def payloadGeneration (table : StaticTable F Row) (target : Channel F Row)
-    (bounded : table.height < UInt64.size) : PreallocatedMode F (ProvablePair (Entry Row) field) where
-  channel := target
-  trigger := .pull
-  height := UInt64.ofNatLT table.height bounded
-  input index := fixedWithMultiplicity (table.fixedRow index)
-  rowOf _ := .messageIndex (List.ofFn fun i : Fin table.length => toElements (table.row i)) 0
+    (bounded : table.height < UInt64.size) : PreallocatedMode F (ProvablePair (Entry Row) field) :=
+  table.preallocated target bounded fun _ => .messageIndex
+    (List.ofFn fun i : Fin table.length => toElements (table.row i)) 0
     (UInt64.ofNatLT table.height bounded)
 
 /-- Publish fixed payloads at prover-owned counts. Physical preprocessing discharges all
@@ -293,7 +307,7 @@ def payloadComponent (table : StaticTable F Row) (target : Channel F Row)
   circuit_assumptions_of_assumptions := by
     intro index input data fixed _ _
     have bound : index.toNat < table.height := fixed.1
-    have decoded := fixed.2.input_prefix (by rfl)
+    have decoded := fixed.2.input_prefix (row := table.fixedRow .idx) (by rfl)
     have rowEq := table.fixedRow_evalRow bounded ⟨index.toNat, bound⟩
     simp only [UInt64.ofNat_toNat] at rowEq
     rw [rowEq] at decoded
