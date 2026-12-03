@@ -264,7 +264,7 @@ low-pc-limb bound, the LB/LBU one-hot, the address bounds, and the **memory byte
 non-standard precondition, phrased in the ITypeReader columns `op_b_memory.prev_value`/`op_c_imm`).
 These are *premises here*, not assumptions of the final theorem: their discharge from the chip
 `Spec` plus the grounded RAM cell (incl. the 8-case lane-selection closure
-`loadByte_selectedMemoryByte`) is in `Soundness/ChipContracts.lean` / `Grounding/MemoryChips.lean`. -/
+`loadByte_selectedMemoryByte`) is in `Alignment/Chips/LoadByteChip/Grounding.lean`. -/
 def AdvanceReady (inp : Inputs (ZMod p)) (_cols : LoadByteChip.Columns (ZMod p))
     (_prog : GuestProgram) (s : SailState) : Prop :=
   inp.adapter.op_a ≠ 0 ∧

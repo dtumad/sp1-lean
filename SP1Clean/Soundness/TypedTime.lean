@@ -202,7 +202,7 @@ grounding-time memory pull currency.  Two pulls: a 16-bit `Range` on `diff_low_l
 the scaled high part `(clk_target - prev_low - 1 - diff) * 65536⁻¹`.
 
 **Refactor status (rowAligned-upfront, LANDED).**  This leaf was step 1 of making
-`Soundness/ChipContracts.lean`'s `rowAligned` field derivable from `byteG` + `decodedInROM` instead of the
+`Machine/Grounding/Contracts.lean`'s `rowAligned` field derivable from `byteG` + `decodedInROM` instead of the
 grounding-time chip `Spec` (so the walk's per-row `RowOK` is available before grounding).  The
 navigation it anticipated landed as the `rowAligned_*_of_shape` family
 (`Soundness/GroundingAdapter.lean`): a direct extraction from the recursively-flattened interaction
