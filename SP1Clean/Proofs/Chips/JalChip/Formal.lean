@@ -1,3 +1,4 @@
+import SP1Clean.Native.Readers.CPUState.ChannelProjection
 import SP1Clean.Native.Witgen.StateDemand
 import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
@@ -408,14 +409,13 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
           Soundness.jTypeReader_memoryInteractions_subcircuit,
           Soundness.registerWrite_memoryInteractions_subcircuit,
           InteractionRecovery.interactionsWith_assertionSubcircuit_eq_nil,
-          InteractionRecovery.interactionsWith_generalSubcircuit_eq_nil,
           AddOperation.circuit, AddOperation.channelsWithGuarantees_eq,
-          Readers.CPUState.circuit, Readers.CPUState.channelsWithGuarantees_eq,
+          Readers.CPUState.interactionsWith_memory_subcircuit,
           Gadgets.Equality.channelsWithGuarantees_eq,
           Gadgets.Equality.channelsWithRequirements_eq,
           FormalCircuitBase.channelsWithGuarantees_def, List.mem_cons, List.not_mem_nil, or_false,
           Channels.memoryChannel_eq_byteChannel_false,
-          Channels.memoryChannel_eq_stateChannel_false, not_false_eq_true,
+           not_false_eq_true,
           Operations.interactionsWith_assert, Operations.interactionsWith_interact,
           Operations.interactionsWith_nil, Soundness.jTypeMemoryInteractions,
           Soundness.registerWriteMemoryInteractions, List.cons_append, List.nil_append]
@@ -430,14 +430,12 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
           HasAssertEq.assert_eq, Expression.assertEquals, Channel.pullIf, Operations.localLength]
         simp only [Operations.interactionsWith_append, Operations.interactionsWith_witness,
           InteractionRecovery.interactionsWith_assertionSubcircuit_eq_nil,
-          InteractionRecovery.interactionsWith_generalSubcircuit_eq_nil,
           Soundness.jTypeReader_programInteractions_subcircuit,
-          Readers.CPUState.circuit, Readers.CPUState.channelsWithGuarantees_eq,
+          Readers.CPUState.interactionsWith_program_subcircuit,
           AddOperation.circuit, AddOperation.channelsWithGuarantees_eq,
           Readers.RegisterWrite.circuit, Readers.RegisterWrite.channelsWithGuarantees_eq,
           FormalCircuitBase.channelsWithGuarantees_def, List.mem_cons, List.not_mem_nil, or_false,
           Channels.programChannel_eq_byteChannel_false,
-          Channels.programChannel_eq_stateChannel_false,
           Channels.programChannel_eq_memoryChannel_false,
           not_false_eq_true, Operations.interactionsWith_assert,
           Operations.interactionsWith_interact, Operations.interactionsWith_nil,

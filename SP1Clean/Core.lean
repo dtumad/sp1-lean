@@ -511,6 +511,7 @@ import SP1Clean.Native.Operations.WritePermission
 import SP1Clean.Native.Readers.ALUTypeReader
 import SP1Clean.Native.Readers.ALUTypeReaderImmutable
 import SP1Clean.Native.Readers.CPUState
+import SP1Clean.Native.Readers.CPUState.ChannelProjection
 import SP1Clean.Native.Readers.ITypeReader
 import SP1Clean.Native.Readers.ITypeReaderImmutable
 import SP1Clean.Native.Readers.JTypeReader
