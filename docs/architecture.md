@@ -16,6 +16,12 @@ and a chip should be understandable with its local correctness proofs.
 | Upstream additions | `ToClean/`, `ToMathlib/` | Reusable missing APIs in upstream namespaces, independent of SP1 |
 | Tests | `SP1CleanTest/` | Executable examples, non-vacuity, adversarial witnesses and native computation |
 
+Each instruction family's `Complete` module supplies its checked active and padding inputs through
+`TraceGen.InstructionCompiler`. Its machine grounding lives beside its Sail bridge in
+`Alignment/Chips/<family>/Grounding`. The final two native stages use
+`Machine.StageProjection` to recover prior rows and signed ledgers. The production backend
+entry point is `Export.lowerNativeAir`.
+
 The current import rules are encoded in [layering.txt](../scripts/layering.txt);
 [the layering guide](layering.md) describes their mechanical enforcement.
 The core index is [SP1Clean/Core.lean](../SP1Clean/Core.lean); the full index is

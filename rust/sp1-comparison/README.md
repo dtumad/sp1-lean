@@ -25,7 +25,7 @@ the latter do not claim agreement with a released layout sharing that group.
 
 `scripts/check_release_surface.py` checks this record against both Rust inventory snapshots and
 the target revision in provenance. After the full test build, its `--native` option also reads the
-actual installed 100-component assembly. The full audit runs this check. The Cargo inventory tests
+installed 130-table assembly, its ordered channels and named public cells. A separate digest covers the smaller 100-table branch fixture. The full audit runs this check. The Cargo inventory tests
 independently authenticate the snapshots against released Rust source. No generated Lean registry
 serves as the Rust reference.
 
