@@ -199,6 +199,7 @@ import SP1Clean.FormalModel.TraceGen.ClockBridge
 import SP1Clean.FormalModel.TraceGen.Events
 import SP1Clean.FormalModel.TraceGen.GenState
 import SP1Clean.FormalModel.TraceGen.Inputs
+import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 import SP1Clean.FormalModel.TraceGen.Memory
 import SP1Clean.FormalModel.TraceGen.MemoryRecord
@@ -518,6 +519,7 @@ import SP1Clean.Native.Readers.RTypeReader
 import SP1Clean.Native.Readers.RegisterAccessCols
 import SP1Clean.Native.Readers.RegisterAccessTimestamp
 import SP1Clean.Native.Readers.RegisterWrite
+import SP1Clean.Proofs.Chips.MemoryPadding
 import SP1Clean.Proofs.Chips.AddChip.Complete
 import SP1Clean.Proofs.Chips.AddChip.Formal
 import SP1Clean.Proofs.Chips.AddiChip.Complete

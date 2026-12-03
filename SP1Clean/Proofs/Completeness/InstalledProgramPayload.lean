@@ -191,7 +191,7 @@ private theorem divRem_opcode (e : InstructionChipId.divRem.Event)
   intro cells env
   let input := activeInput .divRem e
   have spec : (installed .divRem).Spec env := ((installed .divRem).buildRow_spec_requirements input data hint
-    (activeInput_valid .divRem e valid data hint)
+    ((compiler .divRem).active_valid e valid data hint)
     (divRem_assumptions e data)).1
   have real : ((installed .divRem).rowInput env).is_real = 1 := by
     rw [show (installed .divRem).rowInput env = input from (installed .divRem).rowInput_buildRow ..]

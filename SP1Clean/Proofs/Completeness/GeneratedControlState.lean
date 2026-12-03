@@ -21,7 +21,7 @@ private theorem active_post (id : InstructionChipId) (e : id.Event) (valid : id.
     let c := installed id
     let i := InstalledInstructionTables.activeInput id e
     c.circuit.ProverSpec i (c.rowOutput (.fromArray (c.buildRow i data hint) evaluation)) hint :=
-  (installed id).buildRow_proverSpec _ _ _ _ (InstalledInstructionTables.activeInput_valid id e valid data hint)
+  (installed id).buildRow_proverSpec _ _ _ _ ((InstalledInstructionTables.compiler id).active_valid e valid data hint)
 
 private theorem jal_next (e : JTypeEvent) (valid : InstructionChipId.jal.Valid e)
     (data evaluation : ProverData F) (hint : ProverHint F) :
