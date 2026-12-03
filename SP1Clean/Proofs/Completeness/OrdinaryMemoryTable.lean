@@ -53,7 +53,7 @@ private theorem padding (id : InstructionChipId) (post : Bool) (data : ProverDat
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     side post (r.interactionsWith data ch) = [] := by
   intro c inp cells r
-  have old := (c.buildRow_constraintsHold inp data hint (InstalledInstructionTables.paddingInput_valid id _ _)).1
+  have old := (c.buildRow_constraintsHold inp data hint ((InstalledInstructionTables.compiler id).padding_valid _ _)).1
   have checked : r.chip.table.operations.ConstraintsHold (r.environment data) := by
     change (supportedChipFor id).table.operations.ConstraintsHold (Environment.fromArray cells data)
     simpa only [c, cells, Operations.ConstraintsHold, ProtectedOrdinaryReceipt.constraints, ProtectedOrdinaryReceipt.provider_constraints,

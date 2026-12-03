@@ -52,7 +52,8 @@ def closure (env : Environment) (roots : List Name) : Except String NameSet := d
     if seen.contains name then continue
     seen := seen.insert name
     let some info := env.find? name | throw s!"missing declaration: {name}"
-    if localModule (moduleOf env name) then
+    let owner := moduleOf env name
+    if localModule owner || owner.toString.startsWith "SP1CleanTest." then
       pending := info.type.getUsedConstants.toList ++ pending
       if let some value := info.value? (allowOpaque := true) then
         pending := value.getUsedConstants.toList ++ pending

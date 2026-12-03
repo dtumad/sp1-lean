@@ -1,3 +1,5 @@
+import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+import SP1Clean.Proofs.Chips.MemoryPadding
 import SP1Clean.FormalModel.TraceGen.Memory
 import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
 import SP1Clean.Native.Operations.AddressOperation
@@ -229,5 +231,20 @@ theorem traceTable_interactionsWith (events : List MemoryEvent) (data : ProverDa
         (component (p := p)).operations.interactionValuesWith channel
           (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
   Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
+
+end SP1Clean.LoadHalfChip
+
+namespace SP1Clean.LoadHalfChip
+open TraceGen
+
+/-- The installed compiler consumes this family's checked active and padding inputs. -/
+@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadHalf) (ProverAssumptions (p := SP1Prime)) where
+  active := MemoryEvent.toLoadHalfInputs
+  padding := (0 : LoadHalfChip.Inputs (ZMod SP1Prime))
+  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  padding_valid := by
+    intro data hint
+    unfold ProverAssumptions
+    memory_padding
 
 end SP1Clean.LoadHalfChip

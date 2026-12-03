@@ -1,3 +1,5 @@
+import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 import SP1Clean.FormalModel.TraceGen.Readers
 import SP1Clean.Proofs.Chips.AddwChip.Formal
 import Clean.Circuit.Theorems
@@ -159,5 +161,17 @@ theorem traceTable_interactionsWith (events : List ALUTypeEvent) (padding : ℕ)
         (component (p := p)).operations.interactionValuesWith channel
           (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
   Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
+
+end SP1Clean.AddwChip
+
+namespace SP1Clean.AddwChip
+open TraceGen
+
+/-- The installed compiler consumes this family's checked active and padding inputs. -/
+@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .addw) (ProverAssumptions (p := SP1Prime)) where
+  active := ALUTypeEvent.toAddwInputs
+  padding := addwPaddingInputs
+  active_valid := fun _ valid data hint => proverAssumptions_of_event valid data hint
+  padding_valid := proverAssumptions_padding
 
 end SP1Clean.AddwChip

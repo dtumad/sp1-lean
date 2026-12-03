@@ -280,10 +280,8 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
       have h_byte := Channels.byteChannel_toRaw_ne_stateChannel (p := p)
       have h_program := Channels.programChannel_toRaw_ne_stateChannel (p := p)
       have h_memory := Channels.memoryChannel_toRaw_ne_stateChannel (p := p)
-      unfold Operations.ExposedChannelsLawful
-      intro exposed exposedMem
-      simp only [expose, List.mem_append, List.mem_singleton] at exposedMem
-      rcases exposedMem with (rfl | rfl) | rfl
+      simp only [Operations.exposedChannelsLawful_append, Operations.exposedChannelsLawful_expose, and_assoc]
+      refine ⟨?_, ?_, ?_⟩
       all_goals
         simp only [main, Readers.CPUState.circuit, Readers.CPUState.main,
           AddressOperation.circuit, AddressOperation.main,

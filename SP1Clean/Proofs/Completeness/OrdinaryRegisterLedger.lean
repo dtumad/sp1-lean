@@ -50,7 +50,7 @@ theorem active_constraints (id : InstructionChipId) (e : id.Event) (valid : id.V
     let cells := c.buildRow input data hint
     (supportedChipFor id).table.operations.ConstraintsHold (Environment.fromArray cells evaluation) := by
   intro c input cells
-  have old := (c.buildRow_constraintsHold input data hint (InstalledInstructionTables.activeInput_valid id e valid _ _)).1
+  have old := (c.buildRow_constraintsHold input data hint ((InstalledInstructionTables.compiler id).active_valid e valid _ _)).1
   have atData : c.operations.ConstraintsHold (Environment.fromArray cells evaluation) :=
     c.constraintsHold_setData (by rw [ProtectedOrdinaryReceipt.lookups, ProtectedOrdinaryReceipt.provider_lookups, supportedChipFor_lookups_empty]) old
   simpa only [c, Operations.ConstraintsHold, ProtectedOrdinaryReceipt.constraints, ProtectedOrdinaryReceipt.provider_constraints,

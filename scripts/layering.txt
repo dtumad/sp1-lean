@@ -50,6 +50,7 @@
 # the Sail advance layer, and `Contracts.lean` needs Soundness.TypedMemory (whose own closure reaches
 # all 25 chips). The host-call `Bridge.lean` files and `BranchChip/Contracts.lean` that remain under
 # Proofs/Chips/ need neither and stay at the chip stratum.
+8   Soundness     SP1Clean/Machine/Grounding/
 8   Soundness     SP1Clean/Soundness/
 8   Soundness     SP1Clean/Proofs/Sail/
 8   Soundness     SP1Clean/Alignment/
@@ -57,3 +58,4 @@
 # 9 — assembly: a trace record becomes built tables and an EnsembleWitness.
 9   Soundness     SP1Clean/Proofs/Completeness/
 9   Export        SP1Clean/Export/
+9   Machine       SP1Clean/Machine/Assembly/

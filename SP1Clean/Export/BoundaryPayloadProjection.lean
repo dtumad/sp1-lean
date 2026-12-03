@@ -42,32 +42,33 @@ theorem preserved : Ensemble.SameRows (fun ch => ch ≠ ramChannel.toRaw ∧ ch 
 /-- The new witness extends the marked prefix in the same physical order. -/
 theorem appended : Ensemble.AppendedTables (marked ctx) (assembly ctx) (extra ctx) := ⟨rfl,rfl⟩
 
+private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
+    (fun ch => ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) (extra ctx) where
+  preserved := preserved ctx
+  appended := appended ctx
+  registered := fun _ h => List.mem_append_right _ h
+  retained := by
+    intro ch old
+    have fresh := old_separate ctx ch old
+    exact ⟨fun eq => fresh (eq ▸ List.mem_cons_self), fun eq => fresh (eq ▸ List.mem_cons_of_mem _ List.mem_cons_self)⟩
+  silent := fun ch old _ added used => old_separate ctx ch old (extra_registered ctx added used)
+
 /-- Delete exactly the new rows and the new publication occurrences. -/
 def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
-  (preserved ctx).transport ((appended ctx).project w)
+  (stage ctx).project w
 
 theorem project_header (w : EnsembleWitness (assembly ctx)) : (project ctx w).publicInput = w.publicInput :=
-  ((preserved ctx).publicInput _).trans ((appended ctx).publicInput w)
+  (stage ctx).header w
 
 /-- Projection preserves the actual raw ledger, including all zero-gated positions. -/
 theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F) (old : ch ∈ (prior ctx).channels) :
-    (project ctx w).interactionsWith ch = w.interactionsWith ch := by
-  have fresh := old_separate ctx ch old
-  have absent : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw := by
-    exact ⟨fun eq => fresh (eq ▸ List.mem_cons_self),fun eq => fresh (eq ▸ List.mem_cons_of_mem _ List.mem_cons_self)⟩
-  rw [project,(preserved ctx).ledger _ ch absent]
-  exact ((appended ctx).ledger_of_silent w ch (fun t m used => fresh (extra_registered ctx m used))).symm
+    (project ctx w).interactionsWith ch = w.interactionsWith ch :=
+  (stage ctx).ledger w ch old
 
 /-- The complete raw 125-table witness underlies every accepting 130-table witness. -/
 theorem project_valid (w : EnsembleWitness (assembly ctx)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
-    (project ctx w).Constraints ∧ (project ctx w).InteractionsFit .logUp ∧ (project ctx w).Balanced .logUp := by
-  refine ⟨(preserved ctx).constraints _ ((appended ctx).constraints w ((preserved ctx).lookupFree (HintPeaks.lookupFree ctx)) checked),?_,?_⟩
-  · intro ch old
-    rw [project_ledger ctx w ch old]
-    exact fit ch (List.mem_append_right _ old)
-  · intro ch old
-    rw [project_ledger ctx w ch old]
-    exact raw ch (List.mem_append_right _ old)
+    (project ctx w).Constraints ∧ (project ctx w).InteractionsFit .logUp ∧ (project ctx w).Balanced .logUp :=
+  (stage ctx).valid w (HintPeaks.lookupFree ctx) checked fit raw
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

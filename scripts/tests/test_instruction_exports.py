@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import copy
+import hashlib
 import json
 import re
 import sys
@@ -58,12 +59,31 @@ class ReleaseCoverageTests(unittest.TestCase):
         self.inventories = {mode: json.loads((directory / (mode + ".json")).read_text())
                             for mode in ("supervisor", "mprotect")}
         self.revision = json.loads((ROOT / "scripts/provenance.json").read_text())["sp1"]["revision"]
-        self.native = {"publicWidth": self.record["publicWidth"], "tables": [
+        self.native = {"channels": self.record["channels"][:], "publicWidth": self.record["publicWidth"], "tables": [
             {key: value for key, value in table.items() if key != "group"} | {"slot": index}
             for index, table in enumerate(self.record["native"])]}
 
+        self.report = {"branch": {"tables": []}, "installed": self.native,
+                       "publicLayout": self.record["publicLayout"][:]}
+        # The smaller branch fixture has its own frozen physical profile.
+        self.record["branchFixtureDigest"] = hashlib.sha256(b'{"tables":[]}').hexdigest()
+
     def check(self):
-        return coverage_errors(self.record, self.inventories, self.revision, self.native)
+        return coverage_errors(self.record, self.inventories, self.revision, self.report)
+
+    def test_branch_fixture_drift_fails(self):
+        self.report["branch"]["tables"].append({})
+        self.assertIn("branch fixture inventory differs", self.check())
+
+    def test_missing_final_slot_fails(self):
+        self.native["tables"].pop()
+        self.assertTrue(self.check())
+
+    def test_channels_and_field_order_are_checked(self):
+        self.native["channels"].reverse()
+        self.report["publicLayout"].reverse()
+        self.assertIn("installed channel registry differs", self.check())
+        self.assertIn("native public field order differs", self.check())
 
     def test_review_is_complete(self):
         self.assertEqual(self.check(), [])

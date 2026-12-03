@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from proof_closure import group, summarize, unreachable_in, validate
+from proof_closure import capstone_inputs, group, summarize, unreachable_in, validate
 
 
 def report(reachable, modules, unreachable=()):
@@ -14,6 +14,18 @@ def report(reachable, modules, unreachable=()):
 
 
 class ProofClosureTests(unittest.TestCase):
+    def test_only_test_owners_of_roots_are_imported(self):
+        snapshot = {"roots": ["T.a", "P.b", "T.c"], "declarations": [
+            {"name": "T.a", "module": "SP1CleanTest.One"},
+            {"name": "T.c", "module": "SP1CleanTest.One"},
+            {"name": "T.unrelated", "module": "SP1CleanTest.Other"},
+            {"name": "P.b", "module": "SP1Clean.Production"}]}
+        self.assertEqual(capstone_inputs(snapshot), (snapshot["roots"], ["SP1CleanTest.One"]))
+
+    def test_empty_capstone_cannot_fall_back_to_headlines(self):
+        with self.assertRaises(ValueError):
+            capstone_inputs({"roots": [], "declarations": []})
+
     def test_modules_without_reachable_declarations_are_outside(self):
         data = report([("A.x", "SP1Clean.A"), ("A.y", "SP1Clean.A"), ("B.z", "SP1Clean.B")],
                       ["SP1Clean.A", "SP1Clean.B", "SP1Clean.C"])

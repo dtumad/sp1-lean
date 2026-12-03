@@ -1,3 +1,4 @@
+import SP1Clean.Native.Readers.CPUState.ChannelProjection
 import SP1Clean.Native.Witgen.StateDemand
 import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
@@ -200,15 +201,13 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns where
         Circuit.pure_def, witnessVectorIR, subcircuitWithAssertion, assertion, assertZero,
         HasAssertEq.assert_eq, Expression.assertEquals, Operations.localLength]
       simp only [Operations.interactionsWith_append, Operations.interactionsWith_witness,
-        InteractionRecovery.interactionsWith_generalSubcircuit_eq_nil,
         InteractionRecovery.interactionsWith_assertionSubcircuit_eq_nil,
         Soundness.rTypeReader_programInteractions_subcircuit,
-        Readers.CPUState.circuit, Readers.CPUState.channelsWithGuarantees_eq,
+        Readers.CPUState.interactionsWith_program_subcircuit,
         Readers.RegisterWrite.circuit, Readers.RegisterWrite.channelsWithGuarantees_eq,
         SP1Clean.AddOperation.circuit, AddOperation.channelsWithGuarantees_eq,
         FormalCircuitBase.channelsWithGuarantees_def, List.mem_cons, List.not_mem_nil, or_false,
         Channels.programChannel_eq_byteChannel_false,
-        Channels.programChannel_eq_stateChannel_false,
         Channels.programChannel_eq_memoryChannel_false,
         not_false_eq_true, Operations.interactionsWith_assert,
         Operations.interactionsWith_nil, List.map_cons, List.map_nil, List.nil_append,

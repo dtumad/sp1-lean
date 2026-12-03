@@ -88,7 +88,9 @@ mkdir -p "$OUTDIR"
 mkdir -p "$OUTDIR/c"
 # macOS `time -l` adds instructions retired and peak RSS to the `-p` lines.
 TIME_FLAGS=(-p)
-[ "$(uname)" = Darwin ] && TIME_FLAGS=(-l -p)
+if [ "$(uname)" = Darwin ] && /usr/bin/time -l true >/dev/null 2>&1; then
+  TIME_FLAGS=(-l -p)
+fi
 
 # 1. Warm the olean cache. Abort the sweep if the build is broken — profiling a non-building
 #    tree measures error-recovery, not steady-state elaboration. The default Lake target is

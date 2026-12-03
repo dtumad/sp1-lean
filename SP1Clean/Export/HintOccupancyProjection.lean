@@ -62,28 +62,29 @@ theorem extra_silent (ch : RawChannel F) (mem : ch ∈ (prior ctx).channels) : �
     change ch ∉ [nodeTicket.toRaw,channel.toRaw] ++ [nodeTicket.toRaw,channel.toRaw]
     simp [ticket,occ]
 
+private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
+    (fun ch => ch ≠ nodeTicket.toRaw) (extra ctx) where
+  preserved := preserved ctx
+  appended := appended ctx
+  registered := fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)
+  retained := fun ch old => (old_distinct ctx ch old).1
+  silent := extra_silent ctx
+
 /-- Erase the two appended tables and the mandatory ticket without rewriting the original cells. -/
 def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
-  (preserved ctx).transport ((appended ctx).project w)
+  (stage ctx).project w
 
 theorem project_header (w : EnsembleWitness (assembly ctx)) : (project ctx w).publicInput = w.publicInput :=
-  ((preserved ctx).publicInput _).trans ((appended ctx).publicInput w)
+  (stage ctx).header w
 
 theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F) (old : ch ∈ (prior ctx).channels) :
-    (project ctx w).interactionsWith ch = w.interactionsWith ch := by
-  rw [project,(preserved ctx).ledger _ ch (old_distinct ctx ch old).1]
-  exact ((appended ctx).ledger_of_silent w ch (extra_silent ctx ch old)).symm
+    (project ctx w).interactionsWith ch = w.interactionsWith ch :=
+  (stage ctx).ledger w ch old
 
 theorem project_valid (w : EnsembleWitness (assembly ctx)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
-    (project ctx w).Constraints ∧ (project ctx w).InteractionsFit .logUp ∧ (project ctx w).Balanced .logUp := by
-  refine ⟨(preserved ctx).constraints _ ((appended ctx).constraints w ((preserved ctx).lookupFree (prior_free ctx)) checked),?_,?_⟩
-  · intro ch old
-    rw [project_ledger ctx w ch old]
-    exact fit ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old))
-  · intro ch old
-    rw [project_ledger ctx w ch old]
-    exact raw ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old))
+    (project ctx w).Constraints ∧ (project ctx w).InteractionsFit .logUp ∧ (project ctx w).Balanced .logUp :=
+  (stage ctx).valid w (prior_free ctx) checked fit raw
 
 /-- The same 114th indexed physical role after registration and decoration. -/
 def markedAllocator : TableSlot (marked ctx).tables AllocationSource.component :=

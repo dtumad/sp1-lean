@@ -1,3 +1,4 @@
+import SP1Clean.Export.NativeAir
 import SP1Clean.Export.BoundaryPayloadSchedule
 import SP1CleanTest.Alignment.Core.SparseObservedRows
 import SP1CleanTest.Alignment.Support.SharedAssemblyExport
@@ -23,7 +24,7 @@ def write (state : IO.Ref SharedAssemblyExport.State) (out : System.FilePath) : 
     let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩
     let some witness := SparseTape.compileBoundary? ctx labels
       | throw (IO.userError s!"{name}: native witness construction failed")
-    let program ← IO.ofExcept ((Backends.lower (Payload.assembly ctx) 4096).mapError toString)
+    let program ← IO.ofExcept ((lowerNativeAir ctx 4096).mapError toString)
     SharedAssemblyExport.write state out name program
     let reference := Json.mkObj [("publicInput",toJson ((toElements ctx.header).toArray.map (·.val))),
       ("witness",SP1CleanTest.Core.ComponentExport.physicalReference witness)]

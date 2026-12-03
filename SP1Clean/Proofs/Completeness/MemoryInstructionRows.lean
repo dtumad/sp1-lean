@@ -47,7 +47,7 @@ theorem active_memory_spec (id : InstructionChipId) (e : id.Event) (valid : id.V
     (installed id).circuit.Spec input ((supportedChipFor id).table.rowOutput
       (Environment.fromArray cells evaluation)) data := by
   intro input cells
-  have spec := ((installed id).buildRow_spec_requirements input data hint (activeInput_valid id e valid data hint)
+  have spec := ((installed id).buildRow_spec_requirements input data hint ((compiler id).active_valid e valid data hint)
     (ram_soundness_inputs id e family data)).1
   change (installed id).circuit.Spec ((installed id).rowInput (Environment.fromArray cells data))
     ((installed id).rowOutput (Environment.fromArray cells data)) data at spec

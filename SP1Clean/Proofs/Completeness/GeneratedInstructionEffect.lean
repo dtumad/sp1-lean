@@ -30,7 +30,7 @@ theorem generated_inputs (id : InstructionChipId) (e : id.Event) (valid : id.Val
       r.chip.table.operations.ChannelGuarantees memoryChannel.toRaw (r.environment data) := by
   intro cells r
   have full := ((installed id).buildRow_constraintsHold (InstalledInstructionTables.activeInput id e) data hint
-    (InstalledInstructionTables.activeInput_valid id e valid data hint)).2
+    ((InstalledInstructionTables.compiler id).active_valid e valid data hint)).2
   have kept (ch : RawChannel F) (permission : ch ≠ WritePermissionProvider.channel.toRaw)
       (receipt : ch ≠ InstructionReceipt.channel.toRaw) :
       r.chip.table.operations.ChannelGuarantees ch (r.environment data) := by

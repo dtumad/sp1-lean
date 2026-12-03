@@ -1,4 +1,5 @@
 import SP1Clean.Export.HintOccupancyRegistry
+import SP1Clean.Machine.Assembly.Extension
 import ToClean.Air.AppendedBuild
 
 /-! # The native shard verifier with both live hint peaks
@@ -16,15 +17,12 @@ variable (ctx : InstalledAssembly.Context)
 
 /-- Register the ticket and parent lookup while retaining every existing physical role. -/
 def registered : Ensemble F SP1PublicIO :=
-  { prior ctx with
-    channels := nodeTicket.toRaw :: channel.toRaw :: (prior ctx).channels
-    unique_channel_names := List.nodup_cons.mpr ⟨(by
-      change (nodeTicket (p := SP1Prime)).name ∉ (channel (p := SP1Prime)).name :: (prior ctx).channels.map (·.name)
-      rw [List.mem_cons,not_or]
-      exact ⟨by decide,(channel_names_fresh ctx).1⟩),
-      List.nodup_cons.mpr ⟨(channel_names_fresh ctx).2,(prior ctx).unique_channel_names⟩⟩
-    verifier_channels := fun _ m => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ((prior ctx).verifier_channels m))
-    tables_channels := fun t m _ used => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ ((prior ctx).tables_channels t m used)) }
+  Machine.registerChannels (prior ctx) [nodeTicket.toRaw, channel.toRaw] (by decide) (by
+    intro name member
+    rcases List.mem_cons.mp member with rfl | last
+    · exact (channel_names_fresh ctx).1
+    · obtain rfl := List.mem_singleton.mp last
+      exact (channel_names_fresh ctx).2)
 
 /-- Keep the original allocator's witness columns while issuing each new ticket in its own row. -/
 def marked : Ensemble F SP1PublicIO :=
@@ -53,26 +51,17 @@ def extra : List (Component F) := [source ctx.source.host.io.hints,stepComponent
 
 /-- The installed 125-table verifier. -/
 def assembly : Ensemble F SP1PublicIO :=
-  let old := marked ctx
-  { old with
-    tables := old.tables ++ extra ctx
-    unique_names := by
-      rw [List.map_append,List.nodup_append]
-      refine ⟨old.unique_names,?_,?_⟩
-      · change ["sp1.native.hint_suffix_occupancy.source","sp1.native.hint_suffix_step"].Nodup
-        decide
-      intro a present b added equal
-      subst b
+  Machine.appendTables (marked ctx) (extra ctx) (by
+    change ["sp1.native.hint_suffix_occupancy.source","sp1.native.hint_suffix_step"].Nodup
+    decide) (by
+      intro a added present
       change a ∈ (marked ctx).tables.map _ at present
       rw [marked_names] at present
       rcases List.mem_cons.mp added with rfl | last
       · exact (table_names_fresh ctx).1 present
       · obtain rfl := List.mem_singleton.mp last
-        exact (table_names_fresh ctx).2 present
-    tables_channels := by
-      intro t mem
-      rcases List.mem_append.mp mem with existing | added
-      · exact old.tables_channels t existing
+        exact (table_names_fresh ctx).2 present) (by
+      intro t added
       rcases List.mem_cons.mp added with rfl | last
       · intro ch used
         change ch ∈ [(channel (p := SP1Prime)).toRaw] at used
@@ -83,7 +72,7 @@ def assembly : Ensemble F SP1PublicIO :=
         change ch ∈ [nodeTicket.toRaw,channel.toRaw] ++ [nodeTicket.toRaw,channel.toRaw] at used
         change ch ∈ nodeTicket.toRaw :: channel.toRaw :: (prior ctx).channels
         simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at used ⊢
-        tauto }
+        tauto)
 
 attribute [local irreducible] registered marked HintNodeOccupancy.source HintNodeOccupancy.stepComponent
 

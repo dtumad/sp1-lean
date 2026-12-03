@@ -6,7 +6,7 @@ import SP1Clean.Alignment.Chips.DivRemChip.Contracts
 
 Chip-specific structural facts for register-register chips sharing the six-message `RTypeReader`
 Memory shape.  The family constructor (`RTypeChipGroundingData.toContracts`) lives in
-`Soundness/ChipContracts.lean`, and the Add anchor material in `Soundness/GroundingAdapter.lean`;
+`Machine/Grounding/Contracts.lean`, and the Add anchor material in `Soundness/GroundingAdapter.lean`;
 this module extends the family without making those central modules normalize
 every concrete chip circuit.
 -/
