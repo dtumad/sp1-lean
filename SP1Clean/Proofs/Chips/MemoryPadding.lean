@@ -9,7 +9,8 @@ import SP1Clean.Native.Readers.CPUState
 
 namespace SP1Clean
 
-macro "memory_padding" : tactic => `(tactic| (
+/-- Discharge the register, address and range contracts of the all-zero inactive memory row. -/
+scoped macro (name := memoryPadding) "memory_padding" : tactic => `(tactic| (
   unfold SP1Clean.Word.isU64 SP1Clean.Readers.CPUState.Spec SP1Clean.Readers.MemoryAccess.Spec
   first | unfold SP1Clean.Readers.ITypeReader.Spec | unfold SP1Clean.Readers.ITypeReaderImmutable.Spec
   unfold SP1Clean.Readers.RegisterAccessCols.Spec SP1Clean.Readers.RegisterAccessTimestamp.Spec
