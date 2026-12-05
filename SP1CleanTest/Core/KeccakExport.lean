@@ -1,4 +1,5 @@
 import SP1Clean.Proofs.Completeness.KeccakRows
+import SP1Clean.Native.Chips.Keccak.Permission
 import SP1CleanTest.Core.ComponentExport
 
 /-! # Clean Rust export of the physical SP1 permutation row -/
@@ -16,6 +17,9 @@ def rust : Except String String := do
 local instance : Fact (2 ^ 17 < SP1Clean.SP1Prime) := ⟨by decide⟩
 
 def controllerRust : Except String String := exportRust Controller.circuit
+
+/-- Export the protected controller through the same Clean lowering as the stock component. -/
+def protectedControllerRust : Except String String := exportRust Permission.circuit
 
 private def entry : BitVec 64 := 0x78000000
 

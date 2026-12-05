@@ -418,6 +418,7 @@ private def exportEnsembleFixture : IO Unit := do
       SP1CleanTest.Core.ProgramExport.rustExports ++
       SP1CleanTest.Core.WritePermissionExport.rustExports ++
       [("keccak_controller.rs", SP1CleanTest.Core.KeccakExport.controllerRust),
+       ("keccak_protected_controller.rs", SP1CleanTest.Core.KeccakExport.protectedControllerRust),
        ("keccak_permute.rs", SP1CleanTest.Core.KeccakExport.rust),
        ("hint_target_suffix.rs", SP1CleanTest.Core.HintSnapshotGeneration.rustExport)] ++
       SP1CleanTest.Core.HintSourceExport.rustExports ++

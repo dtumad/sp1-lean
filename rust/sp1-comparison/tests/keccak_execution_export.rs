@@ -14,6 +14,15 @@ mod generated {
     ));
 }
 
+#[allow(dead_code, unused_imports, unused_variables, unused_parens)]
+mod protected {
+    include!(concat!(
+        env!("CLEAN_ENSEMBLE_EXPORT_DIR"),
+        "/keccak_protected_controller.rs"
+    ));
+}
+
+use clean_backend::witness_generation::{Direction, Interaction};
 use export_support::{Ledger, Sp1Evaluation};
 use p3_field::{PrimeCharacteristicRing, PrimeField64};
 use p3_koala_bear::KoalaBear as F;
@@ -35,6 +44,59 @@ mod execution;
 use sp1_core_executor::{events::PrecompileEvent, Instruction, Opcode, Program, SyscallCode};
 use sp1_primitives::consts::STACK_TOP;
 
+fn ledger(messages: Vec<Interaction<F>>) -> Ledger {
+    messages
+        .into_iter()
+        .map(|m| {
+            (
+                m.channel.to_owned(),
+                m.signed_multiplicity().as_canonical_u64(),
+                m.message
+                    .iter()
+                    .map(PrimeField64::as_canonical_u64)
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+fn check_write_permissions(stock: &[S], address: Option<u64>) {
+    let row: Vec<_> = stock
+        .iter()
+        .map(|x| F::from_u64(x.as_canonical_u64()))
+        .collect();
+    assert_eq!(
+        protected::component_0::constraints(&row),
+        generated::component_0::constraints(&row)
+    );
+    let (queries, others): (Vec<_>, Vec<_>) = protected::component_0::interactions(&row)
+        .into_iter()
+        .partition(|msg| msg.channel == "SP1WritePermission");
+    assert_eq!(
+        ledger(others),
+        ledger(generated::component_0::interactions(&row))
+    );
+    assert_eq!(queries.len(), 200);
+    for (i, query) in queries.iter().enumerate() {
+        assert!(matches!(query.direction, Direction::Pull));
+        assert_eq!(
+            query.multiplicity,
+            if address.is_some() { F::ONE } else { F::ZERO }
+        );
+        if let Some(ptr) = address {
+            let byte = ptr + i as u64;
+            assert_eq!(
+                query.message,
+                [
+                    F::from_u64(byte & 65535),
+                    F::from_u64((byte >> 16) & 65535),
+                    F::from_u64(byte >> 32)
+                ]
+            );
+        }
+    }
+}
+
 fn compare_row(stock: &[S]) -> bool {
     let chip = KeccakPermuteControlChip::<SupervisorMode>::new();
     let mut eval = Sp1Evaluation {
@@ -50,19 +112,7 @@ fn compare_row(stock: &[S]) -> bool {
         .iter()
         .map(|x| F::from_u64(x.as_canonical_u64()))
         .collect::<Vec<_>>();
-    let mut messages: Ledger = generated::component_0::interactions(&row)
-        .into_iter()
-        .map(|m| {
-            (
-                m.channel.to_owned(),
-                m.signed_multiplicity().as_canonical_u64(),
-                m.message
-                    .iter()
-                    .map(PrimeField64::as_canonical_u64)
-                    .collect(),
-            )
-        })
-        .collect();
+    let mut messages = ledger(generated::component_0::interactions(&row));
     messages.sort();
     eval.ledger.sort();
     assert_eq!(messages, eval.ledger);
@@ -148,7 +198,8 @@ fn consecutive_calls_match_each_lane_and_memory_record() {
         assert_eq!(trace.width(), generated::component_0::WIDTH);
         for (i, row) in trace.values.chunks(trace.width()).enumerate() {
             assert!(compare_row(row));
-            if i < shard.get_precompile_events(code).len() {
+            check_write_permissions(row, (i < count).then_some(address));
+            if i < count {
                 assert_eq!(
                     row.iter()
                         .map(StockField::as_canonical_u64)
