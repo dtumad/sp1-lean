@@ -357,11 +357,19 @@ call. Each lane read uses the preceding timestamp for that word. Its write becom
 predecessor seen by subsequent calls and ordinary loads. Compilation succeeds at a given full
 endpoint exactly when the supervisor machine has that execution. It emits one instruction row
 per event. For bounded tapes from the initial access frontier, every Keccak occurrence satisfies the
-CPU and controller prover contracts and balances all 24 rounds. The compiler derives the
-strict predecessor timestamps from the preceding events. The original eight-call
+CPU and controller prover contracts and has permission to write every byte. Its 24 rounds
+balance the two controller messages, and an accepted 32-row physical permutation table
+exists at those same endpoints. The compiler derives all predecessor timestamps from
+the preceding events. The original eight-call
 interpreter and the supervisor interpreter agree on every tape without a Keccak label.
 [Chronological compiler](../SP1Clean/Proofs/Completeness/KeccakRows.lean) · [Per-occurrence contracts](../SP1Clean/Proofs/Completeness/KeccakCertified.lean) · [Replay agreement](../SP1Clean/Semantics/Execution/KeccakReplay.lean)
 
+The protected controller appends exactly 200 gated requests to the stock interactions. Its
+requests correspond byte for byte to the guest buffer, including interior ROM bytes.
+[Physical write permissions](../SP1Clean/Native/Chips/Keccak/Permission.lean)
+
 The installed 130-table execution theorem covers the eight inline calls.
 Extending that theorem requires installing the supervisor code guard and both precompile
-tables, grounding the additional RAM records, and accounting for them in the shard compiler.
+tables, authenticating the 25 read/write pairs against the same RAM history as ordinary loads,
+and funding their permission and memory interactions at the installed table heights. The
+ECALL replacement must preserve the three register readbacks used by the WRITE observer.

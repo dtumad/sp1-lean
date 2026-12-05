@@ -88,4 +88,9 @@ example : Keccak.allowed policy.memory 70001 = false := by native_decide
 example : Keccak.allowed policy.memory 65536 = false := by native_decide
 example : Keccak.allowed policy.memory 65528 = false := by native_decide
 
+-- Both endpoints are writable. The instruction bytes in the middle still exclude the buffer.
+private def interior : ProgramImage := { image with rom := [(70096, 0x73)], entry := 70096 }
+example : (interior.readOnly 70000, interior.readOnly 70199,
+    Keccak.allowed (FormalModel.Shard.policy SP1Prime interior).memory 70000) = (false, false, false) := by native_decide
+
 end SP1CleanTest.Core.Keccak

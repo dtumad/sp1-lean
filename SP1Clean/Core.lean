@@ -133,6 +133,7 @@ import SP1Clean.Native.Chips.Keccak.Flags
 import SP1Clean.Native.Chips.Keccak.Iota
 import SP1Clean.Native.Chips.Keccak.Lanes
 import SP1Clean.Native.Chips.Keccak.Permute
+import SP1Clean.Native.Chips.Keccak.Permission
 import SP1Clean.Native.Chips.Keccak.PhysicalRounds
 import SP1Clean.Native.Chips.Keccak.PermutationTable
 import SP1Clean.Native.Chips.Keccak.Populate
