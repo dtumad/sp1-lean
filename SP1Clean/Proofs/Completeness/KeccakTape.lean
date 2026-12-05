@@ -1,5 +1,6 @@
 import SP1Clean.Proofs.Completeness.SparseTape
 import SP1Clean.Semantics.Execution.SupervisorMachine
+import SP1Clean.Semantics.Execution.KeccakReplay
 
 /-! # Exact finite replay of encoded supervisor traces with Keccak -/
 
@@ -8,21 +9,22 @@ open Semantics Machine Soundness.Target LeanRV64D Advance FormalModel.Shard Exec
 
 private theorem call_iff {policy : HostPolicy} {program : GuestProgram} {source final : ExecutionSnapshot}
     {call : CoreSyscallEvent} (raw : call.rawCode = Keccak.code) :
-    nativeStep? policy program source (.syscall call) .withKeccak = some final ↔
+    supervisorStep? policy program source (.syscall call) = some final ↔
       source.clock % 8 = 1 ∧ Keccak.step? source policy program = some (final, call) := by
   by_cases phase : source.clock % 8 = 1
   · cases ran : Keccak.step? source policy program with
-    | none => simp [nativeStep?, phase, raw, ran]
+    | none => simp [supervisorStep?, phase, raw, ran]
     | some pair =>
       obtain ⟨next, label⟩ := pair
-      by_cases same : label = call <;> simp [nativeStep?, phase, raw, ran, same]
-  · simp [nativeStep?, phase]
+      by_cases same : label = call <;> simp [supervisorStep?, phase, raw, ran, same]
+  · simp [supervisorStep?, raw, phase]
 
-private theorem supervisor_one_iff {image : ProgramImage} (valid : image.Valid) (decodable : image.Decodable)
+/-- The finite supervisor retires precisely the encoded single-step transitions. -/
+theorem supervisor_one_iff {image : ProgramImage} (valid : image.Valid) (decodable : image.Decodable)
     {host : HostPolicy} (upper : host.memory.upper = 2 ^ 48) {s : ExecutionSnapshot} {t : ExecutionState}
     (cfg : SailConfigured s.realize.sail) (loaded : RomLoaded (image.toGuestProgram valid) s.realize.sail)
     (label : ExecutionEvent) :
-    (∃ out, nativeStep? host (image.toGuestProgram valid) s label .withKeccak = some out ∧ out.realize = t) ↔
+    (∃ out, supervisorStep? host (image.toGuestProgram valid) s label = some out ∧ out.realize = t) ↔
       Keccak.supervisorStep host (image.toGuestProgram valid) s.realize label t ∧
       eventEncodedAt (image.toGuestProgram valid) s.realize label := by
   let program := image.toGuestProgram valid
@@ -46,11 +48,12 @@ private theorem supervisor_one_iff {image : ProgramImage} (valid : image.Valid) 
         exact ⟨⟨out, ran, same⟩, phase, nofun⟩
       · rintro ⟨⟨out, ran, same⟩, encoded⟩
         exact ⟨out, (call_iff raw).mpr ⟨encoded.1, ran⟩, same⟩
-    · simpa only [Keccak.supervisorStep, nativeStep?, raw, ↓reduceIte] using old (.syscall call)
+    · simpa only [Keccak.supervisorStep, supervisorStep?, raw, ↓reduceIte] using old (.syscall call)
 
 attribute [local irreducible] Keccak.permute Keccak.bytes
 
-private theorem supervisor_frame {host : HostPolicy} {program : GuestProgram} {label : ExecutionEvent}
+/-- Every supervisor step preserves the Sail configuration and read-only bytes. -/
+theorem supervisor_frame {host : HostPolicy} {program : GuestProgram} {label : ExecutionEvent}
     {s t : ExecutionState} (step : Keccak.supervisorStep host program s label t)
     (cfg : SailConfigured s.sail) (loaded : RomLoaded program s.sail) :
     SailConfigured t.sail ∧ ∀ addr, host.memory.readOnly addr = true → t.sail.mem.get? addr = s.sail.mem.get? addr := by
@@ -81,14 +84,14 @@ private theorem replay_iff_supervisor (p : ℕ) (image : ProgramImage) (valid : 
     (decodable : image.Decodable) (source : ExecutionSnapshot) (target : ExecutionState)
     (events : List ExecutionEvent) (cfg : SailConfigured source.realize.sail)
     (loaded : RomLoaded (image.toGuestProgram valid) source.realize.sail) :
-    (∃ final, replayNative? (policy p image) (image.toGuestProgram valid) source events .withKeccak = some final ∧
+    (∃ final, replaySupervisor? (policy p image) (image.toGuestProgram valid) source events = some final ∧
       final.realize = target) ↔ (Keccak.machine (policy p image) (image.toGuestProgram valid)).Trace source.realize events target := by
   let host := policy p image
   let program := image.toGuestProgram valid
   induction events generalizing source with
   | nil =>
     refine Iff.trans ?_ (Keccak.trace_nil_iff host program source.realize target).symm
-    simp [replayNative?]
+    simp [replaySupervisor?]
   | cons label rest ih =>
     refine Iff.trans ?_ (Keccak.trace_cons_iff host program source.realize target label rest).symm
     have atNext {mid : ExecutionSnapshot} (step : Keccak.supervisorStep host program source.realize label mid.realize) :=
@@ -107,7 +110,7 @@ private theorem replay_iff_supervisor (p : ℕ) (image : ProgramImage) (valid : 
 /-- Complete mixed supervisor replay realizes the PolyFun trace at the exact Sail, host and clock endpoint. -/
 theorem replay_withKeccak_iff (p : ℕ) (image : ProgramImage) (source : ExecutionSnapshot)
     (target : ExecutionState) (events : List ExecutionEvent) (initial : ExecutionSourceValid image source) :
-    (∃ final, replayNative? (policy p image) image.program source events .withKeccak = some final ∧
+    (∃ final, replaySupervisor? (policy p image) image.program source events = some final ∧
       final.realize = target) ↔ (Keccak.machine (policy p image) image.program).Trace source.realize events target := by
   rw [image.program_eq initial.1.1]
   exact replay_iff_supervisor p image initial.1.1 initial.1.2.1 source target events initial.configured initial.romLoaded

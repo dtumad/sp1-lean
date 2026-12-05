@@ -1,4 +1,5 @@
-import SP1Clean.Semantics.Execution.SparseTape
+import SP1Clean.Semantics.Execution.KeccakReplay
+import SP1Clean.Proofs.Completeness.KeccakRows
 import SP1Clean.FormalModel.Shard
 import SP1Clean.Math.SP1Field
 
@@ -51,21 +52,35 @@ def guestWords : Except String (List (List ℕ)) := do
   let mut state := source
   let mut outputs := []
   for label in [first, second] do
-    let some next := state.replayNative? policy image.program [label] .withKeccak
+    let some next := state.replaySupervisor? policy image.program [label]
       | throw "Keccak fixture did not retire"
     outputs := outputs ++ [(List.range 25).map fun i => (next.sail.memory.readWord (ptr.toNat + 8 * i)).toNat]
     state := next
   return outputs
 
-example : ((source.replayNative? policy image.program [first] .withKeccak).any
+example : ((source.replaySupervisor? policy image.program [first]).any
     (fun s => matchesLanes s once && s.clock == 1265)) = true := by native_decide
 
-example : ((source.replayNative? policy image.program [first, second, .ordinary] .withKeccak).any
+example : ((source.replaySupervisor? policy image.program [first, second, .ordinary]).any
     (fun s => matchesLanes s twice && s.sail.skeleton.get_reg? 2 == some twice[0] &&
       s.host == source.host && s.clock == 1537)) = true := by native_decide
 
 example : (source.replayNative? policy image.program [first]).isNone := by native_decide
-example : (source.replayNative? policy image.program [second] .withKeccak).isNone := by native_decide
+example : (source.replaySupervisor? policy image.program [second]).isNone := by native_decide
+
+private def chronologicalAccesses : Bool := Id.run do
+  let some tape := TraceGen.SparseTape.Supervisor.compile? policy image.program source (fun _ => 0)
+      [first, second, .ordinary] | return false
+  let [.keccak _ _ _, .keccak _ controller _, .core (.ordinary _)] := tape.rows | return false
+  return (List.finRange 25).all (fun i =>
+      controller.reads[i].access_timestamp.prev_low.val == 1002 &&
+      controller.writes[i].access_timestamp.prev_low.val == 1265) &&
+    tape.frontier (.ram (TraceGen.SparseTape.Supervisor.laneCell ptr.toNat 0)) == 1530 &&
+    tape.frontier (.ram (TraceGen.SparseTape.Supervisor.laneCell ptr.toNat 1)) == 1266 &&
+    tape.frontier (.ram (BitVec.ofNat 61 (ptr.toNat / 8 + 25))) == 0 &&
+    matchesLanes tape.final twice
+
+example : chronologicalAccesses = true := by native_decide
 
 example : Keccak.allowed policy.memory (2 ^ 48 - 208) = true := by native_decide
 example : Keccak.allowed policy.memory (2 ^ 48 - 200) = false := by native_decide

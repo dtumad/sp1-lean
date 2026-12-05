@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Semantics.Execution.ArithmeticSnapshot
 public import SP1Clean.Semantics.Execution.MemoryRetirement
-public import SP1Clean.Semantics.Host.Keccak
+public import SP1Clean.Semantics.Host.HostSnapshot
 public import SP1Clean.Semantics.ISA.InstructionDecode
 
 /-! # Finite replay of a complete native instruction and host tape
@@ -40,46 +40,20 @@ def ordinaryStep? (policy : HostPolicy) (program : GuestProgram) (source : Execu
       let next ← source.sail.retire? pc i
       some ⟨next, source.host, source.clock + ordinarySchedule.duration⟩
 
-/-- ECALLs admitted by the installed eight-call assembly and by supervisor precompile replay. -/
-inductive SyscallProfile where
-  | inlineCalls | withKeccak
-deriving DecidableEq
-
 /-- Produce the complete successor of the supplied event, including host status, clock, and RAM. -/
-def nativeStep? (policy : HostPolicy) (program : GuestProgram) (source : ExecutionSnapshot) (event : ExecutionEvent)
-    (profile : SyscallProfile := .inlineCalls) : Option ExecutionSnapshot :=
+def nativeStep? (policy : HostPolicy) (program : GuestProgram) (source : ExecutionSnapshot) (event : ExecutionEvent) :
+    Option ExecutionSnapshot :=
   if source.clock % 8 = 1 then
     match event with
     | .ordinary => ordinaryStep? policy program source
     | .syscall call => do
-      let (next, actual) ← match profile with
-        | .inlineCalls => source.hostStep? policy program
-        | .withKeccak =>
-          if call.rawCode = Keccak.code then Keccak.step? source policy program
-          else source.hostStep? policy program
+      let (next, actual) ← source.hostStep? policy program
       if actual = call then some next else none
   else none
 
 /-- Replay a finite mixed tape in order, threading each computed sparse boundary into the next event. -/
 def replayNative? (policy : HostPolicy) (program : GuestProgram) (source : ExecutionSnapshot)
-    (events : List ExecutionEvent) (profile : SyscallProfile := .inlineCalls) : Option ExecutionSnapshot :=
-  events.foldlM (fun current event => nativeStep? policy program current event profile) source
-
-/-- Enabling Keccak preserves the result on every tape without a Keccak label. -/
-theorem replayNative?_withKeccak (policy : HostPolicy) (program : GuestProgram)
-    (source : ExecutionSnapshot) (events : List ExecutionEvent)
-    (inlineOnly : ∀ call, .syscall call ∈ events → call.rawCode ≠ Keccak.code) :
-    replayNative? policy program source events .withKeccak = replayNative? policy program source events := by
-  induction events generalizing source with
-  | nil => rfl
-  | cons e rest ih =>
-    have same : nativeStep? policy program source e .withKeccak = nativeStep? policy program source e := by
-      cases e with
-      | ordinary => rfl
-      | syscall call => simp [nativeStep?, inlineOnly call (by simp)]
-    simp only [replayNative?, List.foldlM_cons, same]
-    cases nativeStep? policy program source e with
-    | none => rfl
-    | some next => exact ih next (fun call member => inlineOnly call (List.mem_cons_of_mem _ member))
+    (events : List ExecutionEvent) : Option ExecutionSnapshot :=
+  events.foldlM (nativeStep? policy program) source
 
 end SP1Clean.Semantics.ExecutionSnapshot

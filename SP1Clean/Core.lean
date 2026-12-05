@@ -252,6 +252,7 @@ import SP1Clean.Semantics.Execution.ArithmeticSnapshot
 import SP1Clean.Semantics.Execution.ControlSnapshot
 import SP1Clean.Semantics.Execution.MemoryRetirement
 import SP1Clean.Semantics.Execution.SparseTape
+import SP1Clean.Semantics.Execution.KeccakReplay
 import SP1Clean.Semantics.Execution.SupervisorMachine
 import SP1Clean.Semantics.Execution.RetireSnapshot
 import SP1Clean.Semantics.Execution.ExecutionMemory

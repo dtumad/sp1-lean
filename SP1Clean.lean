@@ -731,6 +731,8 @@ import SP1Clean.Proofs.Completeness.MutableHintTables
 import SP1Clean.Proofs.Completeness.SparseQueueInputs
 import SP1Clean.Proofs.Completeness.SparseQueueRows
 import SP1Clean.Proofs.Completeness.SparseRows
+import SP1Clean.Proofs.Completeness.KeccakRows
+import SP1Clean.Proofs.Completeness.KeccakCertified
 import SP1Clean.Proofs.Completeness.SparseRetirements
 import SP1Clean.Export.SparseMemoryBlock
 import SP1Clean.Export.SparseHostBlock

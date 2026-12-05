@@ -210,7 +210,8 @@ private theorem zero_table (f : AccessFrontier) (c : CoreSyscallEvent) (short : 
   rw [row_a, wordOfNat_zero, row_id, show c.syscallId = c.rawCode.toNat from Nat.mod_eq_of_lt short,
     Nat.mod_eq_of_lt (show c.rawCode.toNat < 2 ^ 16 by omega), sub_self, zero_mul]
 
-private theorem register_arms (f : AccessFrontier) (c : CoreSyscallEvent) (short : c.rawCode.toNat < 256)
+private theorem register_arms (f : AccessFrontier) (c : CoreSyscallEvent)
+    (dispatch : DispatchArm.Assumptions (toDispatchArm (row f c)) ∧ DispatchArm.Spec (toDispatchArm (row f c)))
     (result : c.ResultLaw) :
     let r := row f c
     GatesBoolean r ∧
@@ -228,17 +229,16 @@ private theorem register_arms (f : AccessFrontier) (c : CoreSyscallEvent) (short
   have primary : r.is_commit.result = (if c.syscallId = commitCode then 1 else 0) := selector_nat c _ (by decide)
   have deferred : r.is_commit_deferred.result = (if c.syscallId = commitDeferredCode then 1 else 0) :=
     selector_nat c _ (by decide)
-  have noTable := zero_table f c short
   have enterBool : r.is_enter_unconstrained.result = 0 ∨ r.is_enter_unconstrained.result = 1 := by
     rw [enter]; exact flag_bool _
   have sumBool : r.is_enter_unconstrained.result + r.is_hint_len.result = 0 ∨
       r.is_enter_unconstrained.result + r.is_hint_len.result = 1 := by rw [sum]; exact flag_bool _
   change (if c.syscallId = enterUnconstrainedCode then c.result = 0
     else if c.syscallId = hintLenCode then True else c.result = c.rawCode) at result
-  refine ⟨⟨Or.inr rfl, primary ▸ flag_bool _, deferred ▸ flag_bool _, flag_bool _, Or.inl noTable⟩,
+  refine ⟨⟨Or.inr rfl, primary ▸ flag_bool _, deferred ▸ flag_bool _, flag_bool _, dispatch.1⟩,
     ⟨Or.inr rfl, Or.inl rfl, fun _ => enterBool, fun _ => sumBool⟩,
     ⟨fun _ => rfl, fun impossible => (zero_ne_one impossible).elim, ?_, ?_⟩,
-    Or.inl noTable, fun impossible => (zero_ne_one (noTable.symm.trans impossible)).elim⟩
+    dispatch.1, dispatch.2⟩
   · intro _ selected i
     change r.is_enter_unconstrained.result = 1 at selected
     rw [enter] at selected
@@ -280,6 +280,40 @@ private theorem host_limits {host : HostState} {context : HostReadContext} {exec
     split_ifs at performed
     all_goals simp_all [policy]
 
+/-- The CPU arm witnesses depend on the actual dispatch byte, the register result and
+the operand bounds of the selected low-byte handler. -/
+theorem syscallInstruction_arms (frontier : AccessFrontier) (c : CoreSyscallEvent)
+    (dispatch : DispatchArm.Assumptions (toDispatchArm (syscallInstruction frontier c : Inputs (ZMod SP1Prime))) ∧
+      DispatchArm.Spec (toDispatchArm (syscallInstruction frontier c : Inputs (ZMod SP1Prime))))
+    (result : c.ResultLaw)
+    (halt : c.syscallId = haltCode → c.arg1.toNat < SP1Prime)
+    (index : c.syscallId = commitCode ∨ c.syscallId = commitDeferredCode → c.arg1.toNat < 8)
+    (primary : c.syscallId = commitCode → c.arg2.toNat < 2 ^ 32)
+    (deferred : c.syscallId = commitDeferredCode → c.arg2.toNat < SP1Prime) :
+    let r := syscallInstruction (p := SP1Prime) frontier c
+    GatesBoolean r ∧ SelectorsValid r ∧
+      WriteArm.Assumptions (toWriteArm r) ∧ WriteArm.Spec (toWriteArm r) ∧
+      DispatchArm.Assumptions (toDispatchArm r) ∧ DispatchArm.Spec (toDispatchArm r) ∧
+      FieldBoundArm.Assumptions (toFieldBoundB r) ∧ FieldBoundArm.Spec (toFieldBoundB r) ∧
+      FieldBoundArm.Assumptions (toFieldBoundC r) ∧ FieldBoundArm.Spec (toFieldBoundC r) ∧
+      CommitArm.Assumptions (toCommitArm r) ∧ CommitArm.Spec (toCommitArm r) ∧
+      (r.is_commit.result = 1 → ∀ i : Fin 4, r.digest_word[i].val < 256) := by
+  obtain ⟨gates, writeA, writeS, dispatchA, dispatchS⟩ := register_arms frontier c dispatch result
+  obtain ⟨commitA, commitS, bytes⟩ := commit_arm frontier c index primary
+  have h := field_arm c.arg1.toNat (c.syscallId = haltCode) halt
+  have d := field_arm c.arg2.toNat (c.syscallId = commitDeferredCode) deferred
+  have dflag : (row frontier c).is_commit_deferred.result = (if c.syscallId = commitDeferredCode then 1 else 0) :=
+    selector_nat c _ (by decide)
+  refine ⟨gates, syscallInstruction_selectors .., writeA, writeS, dispatchA, dispatchS, h.1, h.2, ?_, ?_, commitA, commitS, bytes⟩
+  · change FieldBoundArm.Assumptions (toFieldBoundC (row frontier c))
+    unfold toFieldBoundC
+    rw [dflag]
+    exact d.1
+  · change FieldBoundArm.Spec (toFieldBoundC (row frontier c))
+    unfold toFieldBoundC
+    rw [dflag]
+    exact d.2
+
 /-- A successful host execution supplies every selector and host-dependent arm obligation of
 its CPU instruction row, including both checked public field words. -/
 theorem syscallInstruction_arms_of_run {host : HostState} {context : HostReadContext} {execution : HostExecution}
@@ -296,20 +330,8 @@ theorem syscallInstruction_arms_of_run {host : HostState} {context : HostReadCon
   let c := execution.toEvent clock pc
   obtain ⟨short, halt, index, primary, deferred⟩ := host_limits ran clock pc
   have result := (execution.rowLaw ((host.run_eq_some_iff ..).mp ran).2.2.2.2.1 clock pc).2.1
-  obtain ⟨gates, writeA, writeS, dispatchA, dispatchS⟩ := register_arms frontier c short result
-  obtain ⟨commitA, commitS, bytes⟩ := commit_arm frontier c index primary
-  have h := field_arm c.arg1.toNat (c.syscallId = haltCode) halt
-  have d := field_arm c.arg2.toNat (c.syscallId = commitDeferredCode) deferred
-  have dflag : (row frontier c).is_commit_deferred.result = (if c.syscallId = commitDeferredCode then 1 else 0) :=
-    selector_nat c _ (by decide)
-  refine ⟨gates, syscallInstruction_selectors .., writeA, writeS, dispatchA, dispatchS, h.1, h.2, ?_, ?_, commitA, commitS, bytes⟩
-  · change FieldBoundArm.Assumptions (toFieldBoundC (row frontier c))
-    unfold toFieldBoundC
-    rw [dflag]
-    exact d.1
-  · change FieldBoundArm.Spec (toFieldBoundC (row frontier c))
-    unfold toFieldBoundC
-    rw [dflag]
-    exact d.2
+  have off := zero_table frontier c short
+  exact syscallInstruction_arms frontier c ⟨Or.inl off, fun active => (zero_ne_one (off.symm.trans active)).elim⟩
+    result halt index primary deferred
 
 end SP1Clean.TraceGen

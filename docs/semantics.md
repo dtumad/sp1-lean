@@ -352,6 +352,16 @@ witness has 24 live rounds and eight padding rows in a 32-row physical table. It
 endpoint messages of the controller built from guest memory.
 [Raw table equivalence](../SP1Clean/Native/Chips/Keccak/PhysicalRounds.lean) · [Controller witness](../SP1Clean/Native/Chips/Keccak/ControllerWitness.lean)
 
+The chronological compiler emits the CPU row, controller and 24 rounds for each Keccak
+call. Each lane read uses the preceding timestamp for that word. Its write becomes the
+predecessor seen by subsequent calls and ordinary loads. Compilation succeeds at a given full
+endpoint exactly when the supervisor machine has that execution. It emits one instruction row
+per event. For bounded tapes from the initial access frontier, every Keccak occurrence satisfies the
+CPU and controller prover contracts and balances all 24 rounds. The compiler derives the
+strict predecessor timestamps from the preceding events. The original eight-call
+interpreter and the supervisor interpreter agree on every tape without a Keccak label.
+[Chronological compiler](../SP1Clean/Proofs/Completeness/KeccakRows.lean) · [Per-occurrence contracts](../SP1Clean/Proofs/Completeness/KeccakCertified.lean) · [Replay agreement](../SP1Clean/Semantics/Execution/KeccakReplay.lean)
+
 The installed 130-table execution theorem covers the eight inline calls.
 Extending that theorem requires installing the supervisor code guard and both precompile
 tables, grounding the additional RAM records, and accounting for them in the shard compiler.

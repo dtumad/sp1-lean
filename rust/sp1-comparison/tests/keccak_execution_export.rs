@@ -22,6 +22,7 @@ use slop_algebra::{AbstractField, PrimeField64 as StockField};
 use slop_matrix::Matrix;
 use sp1_core_executor::ExecutionRecord;
 use sp1_core_machine::{
+    syscall::instructions::SyscallInstrsChip,
     syscall::precompiles::keccak256::{KeccakPermuteChip, KeccakPermuteControlChip},
     SupervisorMode,
 };
@@ -94,6 +95,12 @@ fn consecutive_calls_match_each_lane_and_memory_record() {
     )))
     .unwrap();
     let chip = KeccakPermuteControlChip::<SupervisorMode>::new();
+    let cpu_rows: Vec<Vec<u64>> = serde_json::from_str(include_str!(concat!(
+        env!("CLEAN_ENSEMBLE_EXPORT_DIR"),
+        "/keccak_cpu.reference.json"
+    )))
+    .unwrap();
+    let mut cpu = cpu_rows.iter();
     let round_rows: Vec<Vec<u64>> = serde_json::from_str(include_str!(concat!(
         env!("CLEAN_ENSEMBLE_EXPORT_DIR"),
         "/keccak_rounds.reference.json"
@@ -102,6 +109,25 @@ fn consecutive_calls_match_each_lane_and_memory_record() {
     let mut rounds = round_rows.iter();
     let mut live = 0;
     for shard in &shards {
+        if shard
+            .syscall_events
+            .iter()
+            .any(|(e, _)| e.syscall_code == code)
+        {
+            let trace: slop_matrix::dense::RowMajorMatrix<S> =
+                SyscallInstrsChip::<SupervisorMode>::default()
+                    .generate_trace(shard, &mut ExecutionRecord::default());
+            for (i, (event, _)) in shard.syscall_events.iter().enumerate() {
+                if event.syscall_code == code {
+                    let cells = trace
+                        .row_slice(i)
+                        .iter()
+                        .map(StockField::as_canonical_u64)
+                        .collect::<Vec<_>>();
+                    assert_eq!(cells, *cpu.next().expect("missing compiled CPU row"));
+                }
+            }
+        }
         let count = shard.get_precompile_events(code).len();
         let permutation: slop_matrix::dense::RowMajorMatrix<S> =
             KeccakPermuteChip.generate_trace(shard, &mut ExecutionRecord::default());
@@ -139,6 +165,8 @@ fn consecutive_calls_match_each_lane_and_memory_record() {
             }
         }
     }
+    assert_eq!(cpu_rows.len(), 2);
+    assert!(cpu.next().is_none());
     assert_eq!(live, 2);
     assert_eq!(round_rows.len(), 48);
     assert!(rounds.next().is_none());

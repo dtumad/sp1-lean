@@ -397,10 +397,12 @@ private def exportEnsembleFixture : IO Unit := do
     | .ok value => pure value
     | .error message => throw (IO.userError message)
   IO.FS.writeFile (out / "fixed_membership.rs") exported
+  let keccakRows ← IO.ofExcept SP1CleanTest.Core.KeccakExport.physicalRows
+  IO.FS.writeFile (out / "keccak_cpu.reference.json") ((toJson keccakRows.cpu).compress ++ "\n")
   IO.FS.writeFile (out / "keccak_controller.reference.json")
-    ((toJson SP1CleanTest.Core.KeccakExport.controllerRows).compress ++ "\n")
+    ((toJson keccakRows.controllers).compress ++ "\n")
   IO.FS.writeFile (out / "keccak_rounds.reference.json")
-    ((toJson SP1CleanTest.Core.KeccakExport.roundRows).compress ++ "\n")
+    ((toJson keccakRows.rounds).compress ++ "\n")
   let keccakWords ← IO.ofExcept SP1CleanTest.Core.Keccak.guestWords
   IO.FS.writeFile (out / "keccak.reference.json") ((toJson keccakWords).compress ++ "\n")
   IO.FS.writeFile (out / "syscall_code_guard.reference.json")

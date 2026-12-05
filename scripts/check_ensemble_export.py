@@ -30,7 +30,7 @@ RUST_TESTS = {
 
 
 def artifact_names():
-    files = ["keccak_rounds.reference.json", "keccak_controller.reference.json", "keccak_controller.rs",
+    files = ["keccak_cpu.reference.json", "keccak_rounds.reference.json", "keccak_controller.reference.json", "keccak_controller.rs",
              "keccak.reference.json", "keccak_permute.rs",
              "program_fixed.rs", "program_unused.rs", "program_empty.rs", "program_sparse.rs", "program_fixed.reference.json",
              "write_permission.rs", "write_permission_empty.rs", "write_permission.reference.json",
