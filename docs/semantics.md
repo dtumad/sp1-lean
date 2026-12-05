@@ -332,3 +332,44 @@ A future SP1 verifier program has three layers: executable Core verifier agreeme
 knowledge soundness yielding an AIR witness with an error bound, and AIR-to-Sail refinement.
 Core, Compressed, Plonk and Groth16 are distinct targets. An unconditional deterministic
 `verifyCore = true → execution` theorem is not the intended cryptographic claim.
+
+## Supervisor Keccak
+
+The extended sparse replay profile accepts the full `0x00010109` encoding in x5 and
+zero in x11. It permutes the 25 little-endian words at x10 in place, preserves the host
+state and retires in 264 clocks. The 200-byte buffer must be writable, eight-byte aligned,
+at or above 65536, and end strictly below the 48-bit address limit.
+
+For a checked image and starting state, sparse replay succeeds at a given full endpoint
+exactly when the encoded supervisor machine has a PolyFun trace with those labels and that
+endpoint. The trace may mix ordinary instructions, inline calls and Keccak calls.
+[Mixed replay theorem](../SP1Clean/Proofs/Completeness/KeccakTape.lean)
+
+The native supervisor controller reads all 25 words at the call clock and writes each at
+the next clock. Round rows exchange a state keyed by both clock limbs, the pointer and
+the round index. LogUp balance on a single call forces the Keccak-f result. The canonical
+witness has 24 live rounds and eight padding rows in a 32-row physical table. It pays both
+endpoint messages of the controller built from guest memory.
+[Raw table equivalence](../SP1Clean/Native/Chips/Keccak/PhysicalRounds.lean) · [Controller witness](../SP1Clean/Native/Chips/Keccak/ControllerWitness.lean)
+
+The chronological compiler emits the CPU row, controller and 24 rounds for each Keccak
+call. Each lane read uses the preceding timestamp for that word. Its write becomes the
+predecessor seen by subsequent calls and ordinary loads. Compilation succeeds at a given full
+endpoint exactly when the supervisor machine has that execution. It emits one instruction row
+per event. For bounded tapes from the initial access frontier, every Keccak occurrence satisfies the
+CPU and controller prover contracts and has permission to write every byte. Its 24 rounds
+balance the two controller messages, and an accepted 32-row physical permutation table
+exists at those same endpoints. The compiler derives all predecessor timestamps from
+the preceding events. The original eight-call
+interpreter and the supervisor interpreter agree on every tape without a Keccak label.
+[Chronological compiler](../SP1Clean/Proofs/Completeness/KeccakRows.lean) · [Per-occurrence contracts](../SP1Clean/Proofs/Completeness/KeccakCertified.lean) · [Replay agreement](../SP1Clean/Semantics/Execution/KeccakReplay.lean)
+
+The protected controller appends exactly 200 gated requests to the stock interactions. Its
+requests correspond byte for byte to the guest buffer, including interior ROM bytes.
+[Physical write permissions](../SP1Clean/Native/Chips/Keccak/Permission.lean)
+
+The installed 130-table execution theorem covers the eight inline calls.
+Extending that theorem requires installing the supervisor code guard and both precompile
+tables, authenticating the 25 read/write pairs against the same RAM history as ordinary loads,
+and funding their permission and memory interactions at the installed table heights. The
+ECALL replacement must preserve the three register readbacks used by the WRITE observer.

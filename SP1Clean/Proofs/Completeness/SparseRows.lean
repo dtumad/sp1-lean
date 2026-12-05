@@ -42,7 +42,8 @@ def compileRows? (host : HostPolicy) (program : GuestProgram) (source : Executio
     let rest ← compileRows? host program next outgoing tail
     pure { rest with rows := row :: rest.rows }
 
-private theorem project_eq {image : ProgramImage} {valid : image.Valid} (decodable : image.Decodable)
+/-- Sparse and realized Sail snapshots compute the same canonical instruction projection. -/
+theorem projectInstruction?_eq {image : ProgramImage} {valid : image.Valid} (decodable : image.Decodable)
     (source target : SailSnapshot) (cfg : SailConfigured source.realize) :
     source.projectInstruction? (image.toGuestProgram valid) target =
       projectSP1Transition? (image.toGuestProgram valid) ⟨source.realize, ⟨.ordinary, target.realize⟩⟩ := by
@@ -103,7 +104,7 @@ private theorem compile_of_route {image : ProgramImage} {valid : image.Valid} (d
         simp only [Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at routed
         obtain ⟨view, seen, row, generated, remaining, restRoute, rfl⟩ := routed
         obtain ⟨out, last, made, finalEq, folded⟩ := tail row.nextFrontier remaining restRoute
-        have found := (project_eq decodable source.sail next.sail cfg).trans seen
+        have found := (projectInstruction?_eq decodable source.sail next.sail cfg).trans seen
         have generatedAt : compileInstructionEvent? view frontier source.clock = some row := generated
         exact ⟨out, last, by simp [compileRows?, first, compileRow?, found, generatedAt, made], finalEq,
           by simpa only [List.foldlM_cons, mixedAccessStep, emitMixedAccessStep?, step.replay, seen, generated,
@@ -158,7 +159,7 @@ theorem compileRow?_at {limits : ResourceLimits} {p : ℕ} {image : ProgramImage
     obtain ⟨view,row,projected,compiled,located⟩ := entry
     have valid := run.1.1
     have projected' : before.sail.projectInstruction? image.program next.sail = some view := by
-      have same := project_eq (valid := valid.1.1) valid.1.2.1 before.sail next.sail (run.1.frame_prefix earlier).1
+      have same := projectInstruction?_eq (valid := valid.1.1) valid.1.2.1 before.sail next.sail (run.1.frame_prefix earlier).1
       rw [← image.program_eq valid.1.1] at same
       exact same.trans projected
     have made : compileInstructionEvent? view frontier before.clock = some row := compiled

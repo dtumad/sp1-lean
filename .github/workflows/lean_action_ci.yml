@@ -417,6 +417,7 @@ jobs:
         configuration: [default, mprotect]
         group:
           - components
+          - keccak_export
           - assembly_boundaries_export
           - assembly_stopped_export
           - assembly_hint_read_export

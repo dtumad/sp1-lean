@@ -5,6 +5,9 @@ extern crate alloc;
 
 #[path = "support/export.rs"]
 mod export_support;
+#[path = "support/syscall.rs"]
+mod syscall_support;
+use syscall_support::normalize_supervisor_syscalls;
 
 #[path = "support/execution.rs"]
 mod execution;
@@ -331,24 +334,6 @@ fn bindings_hold(entries: &Ledger, public: &Public) -> bool {
             _ => panic!("not a public binding: {channel}"),
         }
     })
-}
-
-fn normalize_supervisor_syscalls(entries: &mut Ledger) {
-    for (channel, _, message) in entries {
-        if channel == "SP1Syscall" {
-            assert_eq!(
-                message.len(),
-                if cfg!(feature = "mprotect") { 10 } else { 9 }
-            );
-            if cfg!(feature = "mprotect") {
-                assert_eq!(
-                    message.remove(3),
-                    0,
-                    "supervisor trap code must be zero, even on padding"
-                );
-            }
-        }
-    }
 }
 
 fn compare(sp1: &[S], public: &Public, label: &str) -> bool {
