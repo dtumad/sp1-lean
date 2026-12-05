@@ -332,3 +332,26 @@ A future SP1 verifier program has three layers: executable Core verifier agreeme
 knowledge soundness yielding an AIR witness with an error bound, and AIR-to-Sail refinement.
 Core, Compressed, Plonk and Groth16 are distinct targets. An unconditional deterministic
 `verifyCore = true → execution` theorem is not the intended cryptographic claim.
+
+## Supervisor Keccak
+
+The extended sparse replay profile accepts the full `0x00010109` encoding in x5 and
+zero in x11. It permutes the 25 little-endian words at x10 in place, preserves the host
+state and retires in 264 clocks. The 200-byte buffer must be writable, eight-byte aligned,
+at or above 65536, and end strictly below the 48-bit address limit.
+
+For a checked image and starting state, sparse replay succeeds at a given full endpoint
+exactly when the encoded supervisor machine has a PolyFun trace with those labels and that
+endpoint. The trace may mix ordinary instructions, inline calls and Keccak calls.
+[Mixed replay theorem](../SP1Clean/Proofs/Completeness/KeccakTape.lean)
+
+The native supervisor controller reads all 25 words at the call clock and writes each at
+the next clock. Round rows exchange a state keyed by both clock limbs, the pointer and
+the round index. LogUp balance on a single call forces the Keccak-f result. The canonical
+witness has 24 live rounds and eight padding rows in a 32-row physical table. It pays both
+endpoint messages of the controller built from guest memory.
+[Raw table equivalence](../SP1Clean/Native/Chips/Keccak/PhysicalRounds.lean) · [Controller witness](../SP1Clean/Native/Chips/Keccak/ControllerWitness.lean)
+
+The installed 130-table execution theorem covers the eight inline calls.
+Extending that theorem requires installing the supervisor code guard and both precompile
+tables, grounding the additional RAM records, and accounting for them in the shard compiler.

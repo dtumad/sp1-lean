@@ -19,7 +19,7 @@ from check_release_surface import CHIPS
 ROOT = Path(__file__).resolve().parents[1]
 RUST_TESTS = {
     "clean_export": 17, "instruction_export": 26, "symbolic_arithmetic_export": 2, "system_export": 4,
-    "syscall_export": 7, "host_control_export": 12, "byte_provider_export": 6,
+    "keccak_execution_export": 1, "keccak_export": 1, "syscall_export": 7, "host_control_export": 12, "byte_provider_export": 6,
     "ram_export": 5, "syscall_code_export": 3,
     "program_export": 5, "write_permission_export": 3, "hint_source_export": 6,
     "assembly_boundaries_export": 5, "assembly_stopped_export": 5,
@@ -30,7 +30,9 @@ RUST_TESTS = {
 
 
 def artifact_names():
-    files = ["program_fixed.rs", "program_unused.rs", "program_empty.rs", "program_sparse.rs", "program_fixed.reference.json",
+    files = ["keccak_rounds.reference.json", "keccak_controller.reference.json", "keccak_controller.rs",
+             "keccak.reference.json", "keccak_permute.rs",
+             "program_fixed.rs", "program_unused.rs", "program_empty.rs", "program_sparse.rs", "program_fixed.reference.json",
              "write_permission.rs", "write_permission_empty.rs", "write_permission.reference.json",
              "syscall_code_guard.rs", "syscall_code_guard.reference.json", "fixed_membership.rs", "fixed_membership.reference.json", "snapshot_registers.rs",
              "snapshot_registers_empty.rs", "snapshot_registers.reference.json", "target_registers.rs",
@@ -311,9 +313,9 @@ def validate_inputs(source):
 
 
 def rust_groups():
-    components = {name: count for name, count in RUST_TESTS.items() if not name.startswith("assembly_")}
-    return {"components": components, **{
-        name: {name: count} for name, count in RUST_TESTS.items() if name.startswith("assembly_")}}
+    standalone = {name for name in RUST_TESTS if name.startswith("assembly_")} | {"keccak_export"}
+    components = {name: count for name, count in RUST_TESTS.items() if name not in standalone}
+    return {"components": components, **{name: {name: RUST_TESTS[name]} for name in sorted(standalone)}}
 
 
 def check_target_coverage(package):
@@ -340,7 +342,7 @@ def check_target_coverage(package):
     for configuration in ([], ["mprotect"]):
         for group, tests in rust_groups().items():
             active = enabled(["instruction-export", *configuration] +
-                             ([] if group == "components" else ["assembly-export"]))
+                             (["assembly-export"] if group.startswith("assembly_") else []))
             for target in targets:
                 if target["name"] in tests and not set(target.get("required-features", [])) <= active:
                     raise ValueError(f"Cargo target is disabled in {group}: {target['name']}")
@@ -371,7 +373,7 @@ def compare_rust(out, env, group="all", configuration="all"):
     for name, features in configurations.items():
         logs = []
         for group_name, expected in groups.items():
-            group_features = features if group_name == "components" else features + ",assembly-export"
+            group_features = features + ",assembly-export" if group_name.startswith("assembly_") else features
             options = [] if group_name == "components" else [
                 "--config", "profile.release.package.sp1-clean-comparison.opt-level=0",
                 "--config", "profile.release.package.sp1-clean-comparison.debug-assertions=false",

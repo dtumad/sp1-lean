@@ -66,6 +66,14 @@ name = "instruction_export"
 required-features = ["instruction-export"]
 
 [[test]]
+name = "keccak_execution_export"
+required-features = ["instruction-export"]
+
+[[test]]
+name = "keccak_export"
+required-features = ["instruction-export"]
+
+[[test]]
 name = "symbolic_arithmetic_export"
 required-features = ["instruction-export"]
 

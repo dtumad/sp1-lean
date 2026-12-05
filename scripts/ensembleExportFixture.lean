@@ -1,3 +1,5 @@
+import SP1CleanTest.Core.Keccak
+import SP1CleanTest.Core.KeccakExport
 import SP1CleanTest.Core.EnsembleExport
 import SP1CleanTest.Core.SyscallCodeExport
 import SP1CleanTest.Core.InstructionExport
@@ -395,6 +397,12 @@ private def exportEnsembleFixture : IO Unit := do
     | .ok value => pure value
     | .error message => throw (IO.userError message)
   IO.FS.writeFile (out / "fixed_membership.rs") exported
+  IO.FS.writeFile (out / "keccak_controller.reference.json")
+    ((toJson SP1CleanTest.Core.KeccakExport.controllerRows).compress ++ "\n")
+  IO.FS.writeFile (out / "keccak_rounds.reference.json")
+    ((toJson SP1CleanTest.Core.KeccakExport.roundRows).compress ++ "\n")
+  let keccakWords ← IO.ofExcept SP1CleanTest.Core.Keccak.guestWords
+  IO.FS.writeFile (out / "keccak.reference.json") ((toJson keccakWords).compress ++ "\n")
   IO.FS.writeFile (out / "syscall_code_guard.reference.json")
     ((Json.mkObj [("cases", SP1CleanTest.Core.SyscallCodeExport.reference),
       ("metrics", componentMetrics SP1CleanTest.Core.SyscallCodeExport.component)]).compress ++ "\n")
@@ -407,7 +415,9 @@ private def exportEnsembleFixture : IO Unit := do
       SP1CleanTest.Core.SyscallCodeExport.rustExports ++
       SP1CleanTest.Core.ProgramExport.rustExports ++
       SP1CleanTest.Core.WritePermissionExport.rustExports ++
-      [("hint_target_suffix.rs", SP1CleanTest.Core.HintSnapshotGeneration.rustExport)] ++
+      [("keccak_controller.rs", SP1CleanTest.Core.KeccakExport.controllerRust),
+       ("keccak_permute.rs", SP1CleanTest.Core.KeccakExport.rust),
+       ("hint_target_suffix.rs", SP1CleanTest.Core.HintSnapshotGeneration.rustExport)] ++
       SP1CleanTest.Core.HintSourceExport.rustExports ++
       SP1CleanTest.Core.SnapshotRegisterExport.rustExports ++
       SP1CleanTest.Core.SnapshotRegisterExport.Target.rustExports ++

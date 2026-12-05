@@ -748,6 +748,7 @@ import SP1Clean.Export.SparseObservedWitness
 import SP1Clean.Export.SparseNativeCells
 import SP1Clean.Export.SparseOrderedSnapshots
 import SP1Clean.Proofs.Completeness.SparseTape
+import SP1Clean.Proofs.Completeness.KeccakTape
 import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.Proofs.Completeness.UntouchedMemory
 import SP1Clean.Proofs.Completeness.MixedCompiledRows
@@ -1065,6 +1066,7 @@ import SP1Clean.Soundness.SupportedMachine
 import SP1Clean.Soundness.SyscallGrounding
 import SP1Clean.Soundness.SyscallInputs
 import SP1Clean.Soundness.SyscallRowSemantics
+import SP1Clean.Soundness.KeccakDispatch
 import SP1Clean.Soundness.SyscallWiring
 import SP1Clean.Soundness.SystemMemoryRows
 import SP1Clean.Soundness.SystemStateRows
