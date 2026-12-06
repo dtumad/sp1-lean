@@ -40,17 +40,18 @@ def assignment {ens : Ensemble F P} (w : EnsembleWitness ens) : Array F :=
 def heights {ens : Ensemble F P} (w : EnsembleWitness ens) : Vector Nat ens.tables.length :=
   ⟨w.heights.toArray, by simp [EnsembleWitness.heights, w.same_length]⟩
 
-private def Reads (env : Environment F) (off : Nat) (values : List F) : Prop :=
+/-- Consecutive physical cells starting at an offset in a shared assignment. -/
+def Reads (env : Environment F) (off : Nat) (values : List F) : Prop :=
   ∀ i (bound : i < values.length), env.get (off + i) = values[i]
 
 omit [FiniteField F] in
-private theorem readLeft {env : Environment F} {off : Nat} {xs ys : List F}
+theorem readLeft {env : Environment F} {off : Nat} {xs ys : List F}
     (h : Reads env off (xs ++ ys)) : Reads env off xs := by
   intro i hi
   exact (h i (by simp; omega)).trans (List.getElem_append_left hi)
 
 omit [FiniteField F] in
-private theorem readRight {env : Environment F} {off : Nat} {xs ys : List F}
+theorem readRight {env : Environment F} {off : Nat} {xs ys : List F}
     (h : Reads env off (xs ++ ys)) : Reads env (off + xs.length) ys := by
   intro i hi
   rw [Nat.add_assoc]
@@ -58,14 +59,20 @@ private theorem readRight {env : Environment F} {off : Nat} {xs ys : List F}
   rw [List.getElem_append_right (Nat.le_add_right ..)]
   simp
 
+/-- Reading a whole provable input block recovers its original typed value. -/
+theorem eval_input {Q : TypeMap} [ProvableType Q] {env : Environment F} {off : Nat} (input : Q F)
+    (read : Reads env off (toElements input).toList) :
+    eval env (varFromOffset Q off : Var Q F) = input := by
+  rw [ProvableType.eval_varFromOffset, ← ProvableType.fromElements_toElements input]
+  apply congrArg fromElements
+  ext i hi
+  rw [Vector.getElem_mapRange]
+  exact (read i (by simpa using hi)).trans (Vector.getElem_toList _)
+
 private theorem eval_vars {env : Environment F} {off width : Nat} (cells : Vector F width)
     (read : Reads env off cells.toList) :
-    eval env (varFromOffset (fields width) off : Var (fields width) F) = cells := by
-  rw [ProvableType.eval_varFromOffset]
-  ext j hj
-  change (Vector.mapRange width fun i => env.get (off + i))[j] = cells[j]
-  rw [Vector.getElem_mapRange]
-  exact read j (by simpa using hj)
+    eval env (varFromOffset (fields width) off : Var (fields width) F) = cells :=
+  eval_input (Q := fields width) cells read
 
 private theorem eval_table (ops : Operations F) (width : Nat) (env : Environment F) (data : ProverData F)
     (rows : List (Array F)) (off : Nat) (shape : ∀ r ∈ rows, r.size = width)

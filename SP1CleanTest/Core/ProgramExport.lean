@@ -1,6 +1,6 @@
 import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
 import SP1CleanTest.Core.ComponentExport
-import ToClean.Air.PhysicalAssignment
+import ToClean.Air.SlotCircuit
 import ToClean.Air.MessageIndex
 import ToClean.Circuit.VerifierInteractions
 
@@ -112,6 +112,35 @@ private def fixedColumnChecks : Bool := Id.run do
     (assemble first.pop).isNone && (assemble wrongCount).any (fun candidate => !(description image 3).checkWitness candidate)
 
 example : fixedColumnChecks = true := by native_decide
+
+/-- Run the aggregate arithmetic circuit with a production ROM and repeated public
+fetches. The padding cells may vary, while a hole, a changed PC and a forged count
+each fail on their own. Setup rejects an unrepresentable public capacity. -/
+private def slotCircuitChecks : Bool := Id.run do
+  let ens := ensemble image 3
+  let capacity := 33
+  let caps : Vector Nat ens.tables.length := #v[capacity]
+  let some c := SlotEnsemble.circuit? ens caps | return false
+  let .ok w := generate image requests | return false
+  let [t] := w.tables | return false
+  let honest := SlotEnsemble.assignment w caps
+  let start := size (Requests 3)
+  let first := start + capacity
+  let counter := first + size t.component.Input - 1
+  let vacant := first + t.table.length * t.component.width
+  let some pc := honest[first]? | return false
+  let some mult := honest[counter]? | return false
+  let program := c.main (varFromOffset (fields (SlotEnsemble.width ens caps)) 0)
+  let ops := program.operations honest.size
+  let checks (a : Array Fp) :=
+    let env := Environment.fromArray (program.witgen (.empty _) (.empty _) a) (.empty _)
+    ops.constraints.all fun e => e.eval env == 0
+  return t.table.length ≥ 3 && vacant < honest.size && ops.lookups.isEmpty && ops.interactions.isEmpty &&
+    checks honest && checks (honest.setIfInBounds vacant 77) && !checks (honest.setIfInBounds (start + 1) 0) &&
+    !checks (honest.setIfInBounds first (pc + 1)) && !checks (honest.setIfInBounds counter (mult + 1)) &&
+    (SlotEnsemble.circuit? ens #v[UInt64.size + 1]).isNone
+
+example : slotCircuitChecks = true := by native_decide
 
 /-- Active, unused and empty providers all use the built-in Rust emitter. -/
 def rustExports : List (String × Except String String) :=

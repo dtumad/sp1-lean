@@ -1,5 +1,6 @@
 module
 
+public import ToClean.Circuit.AssertionList
 public import ToClean.Circuit.ExpressionSum
 public import ToClean.Circuit.StructEvalLemmas
 public import ToClean.Circuit.SubcircuitProjection
@@ -51,6 +52,7 @@ public import ToClean.Gadgets.LookupProjection
 public import ToClean.Gadgets.BitwiseByte
 public import ToClean.Gadgets.UInt16Octets
 public import ToClean.Gadgets.OneHot
+public import ToClean.Gadgets.PrefixMask
 public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry
@@ -80,6 +82,11 @@ public import ToClean.Air.GuardedDemandTable
 public import ToClean.Air.GuardedOutput
 public import ToClean.Air.GuardedLedger
 public import ToClean.Circuit.StaticTable
+public import ToClean.Air.SlotAssignment
+public import ToClean.Air.SlotCircuit
+public import ToClean.Air.SlotStructure
+public import ToClean.Air.SlotEnsemble
+public import ToClean.Air.TableSlots
 public import ToClean.Air.TableBuild
 public import ToClean.Air.BuiltRowSuffix
 public import ToClean.Air.LookupFree
