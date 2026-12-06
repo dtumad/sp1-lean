@@ -170,6 +170,24 @@ Rust comparisons use released SP1 code directly. The former reverse extractor, c
 wire format, interpreter and committed dumps are retired. Native semantic proofs and reusable
 mathematics remain; historical exact-AIR evidence is available in Git history.
 
+## ArkLib R1CS
+
+The optional Lean 4.35 package imports Clean's sparse `Backends.Circom.Constraint` and
+ArkLib's `R1CS.relation`. Its adapter reserves column zero for one and takes the public
+prefix and private suffix sizes explicitly. Lean proves that ArkLib acceptance is equivalent
+to the original rank-one equations with every index in range. The theorem starts at the
+in-memory triples emitted by arithmetic lowering. The JSON and WASM interoperability test
+uses the committed three-slot channel fixture and checks its full assignments in ArkLib.
+[Adapter](../backends/arklib/CleanArkLib.lean) · [Interoperability test](../backends/arklib/check_fixture.py)
+
+With the pinned Node checker installed, run:
+
+```sh
+cd backends/arklib
+lake build --wfail --iofail CleanArkLib CleanArkLibTest
+python3 check_fixture.py
+```
+
 ## Rust migration
 
 [#28](https://github.com/dtumad/sp1-lean/issues/28) owns the export boundary and executable

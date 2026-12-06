@@ -1,0 +1,22 @@
+name = "clean-arklib"
+version = "0.1.0"
+defaultTargets = ["CleanArkLib"]
+testDriver = "CleanArkLibTest"
+
+[[require]]
+name = "Clean"
+git = "https://github.com/Verified-zkEVM/clean"
+rev = "a985c76c845e1d69ab320831d535072fcadb7c76"
+
+[[require]]
+name = "Arklib"
+git = "https://github.com/Verified-zkEVM/ArkLib"
+rev = "51a35e417c2ebbace76e4fff746d3f521bf1f812"
+
+[[lean_lib]]
+name = "CleanArkLib"
+requiresModuleSystem = true
+
+[[lean_lib]]
+name = "CleanArkLibTest"
+requiresModuleSystem = true
