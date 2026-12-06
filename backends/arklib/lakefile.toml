@@ -22,10 +22,50 @@ requiresModuleSystem = true
 name = "CleanArkLibTest"
 requiresModuleSystem = true
 
-# Share the physical verifier and its transitive Clean modules at this checkout.
+# VCVio and ArkLib also own ToMathlib modules. Limit this source library to
+# the Clean verifier's local imports so building it does not claim their namespaces.
 [[lean_lib]]
 name = "CleanVerifierSources"
 srcDir = "../.."
-# ArkLib also owns modules under ToMathlib. Include only the two used here.
-roots = ["ToClean", "ToMathlib.ListFirstIndex", "ToMathlib.ListMapMOption"]
 requiresModuleSystem = true
+roots = [
+  "ToClean.Air.AssembleCells",
+  "ToClean.Air.BalancePolynomial",
+  "ToClean.Air.BalanceScan",
+  "ToClean.Air.ChannelScan",
+  "ToClean.Air.ChannelWiring",
+  "ToClean.Air.EnsembleBuild",
+  "ToClean.Air.EnsembleCells",
+  "ToClean.Air.EnsembleCheck",
+  "ToClean.Air.EnsembleWiring",
+  "ToClean.Air.FiniteLookup",
+  "ToClean.Air.FiniteMembership",
+  "ToClean.Air.FixedCellConstraints",
+  "ToClean.Air.Footprint",
+  "ToClean.Air.LogUpCircuit",
+  "ToClean.Air.LookupFree",
+  "ToClean.Air.MessageFilter",
+  "ToClean.Air.PhysicalAssignment",
+  "ToClean.Air.PublicVerifier",
+  "ToClean.Air.RowConstraints",
+  "ToClean.Air.SlotAssignment",
+  "ToClean.Air.SlotChannelScan",
+  "ToClean.Air.SlotCircuit",
+  "ToClean.Air.SlotEnsemble",
+  "ToClean.Air.SlotStructure",
+  "ToClean.Air.TableBuild",
+  "ToClean.Air.TableSlots",
+  "ToClean.Air.TransitionView",
+  "ToClean.Air.UnitBalance",
+  "ToClean.Air.VerifierChannel",
+  "ToClean.Air.VerifierExtension",
+  "ToClean.Circuit.AssertionList",
+  "ToClean.Circuit.ExpressionSum",
+  "ToClean.Circuit.Guarded",
+  "ToClean.Circuit.InteractionRecovery",
+  "ToClean.Circuit.SubcircuitProjection",
+  "ToClean.Circuit.VerifierAssertions",
+  "ToClean.Circuit.VerifierInteractions",
+  "ToClean.Circuit.WitnessGeneration",
+  "ToClean.Gadgets.PrefixMask",
+]
