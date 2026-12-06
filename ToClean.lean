@@ -46,6 +46,7 @@ public import ToClean.Air.StaticPayloadCells
 public import ToClean.Air.WeightedPayloadTable
 public import ToClean.Air.StaticMembershipTable
 public import ToClean.Air.MembershipPorts
+public import ToClean.Air.MembershipReplacement
 public import ToClean.Air.StaticMembershipReaders
 public import ToClean.Air.StaticReadCounts
 public import ToClean.Air.ComputedReadCounts

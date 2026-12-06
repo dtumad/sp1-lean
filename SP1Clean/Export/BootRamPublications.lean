@@ -1,7 +1,6 @@
 import SP1Clean.Export.PrivateRamPublications
 import SP1Clean.Export.BootHintSource
-import ToClean.Air.MembershipPorts
-import ToClean.Air.WeightedPayloadTable
+import ToClean.Air.MembershipReplacement
 
 /-! # Bind the target RAM checker to the physical boot ledger
 
@@ -204,11 +203,10 @@ def realize (s : MemorySnapshot) {n k m : Nat} (x : Input s n k m Fp) (ok : (cir
   let target := s.applyPatch (x.1.1.1.toList.filterMap FinalMemoryChange.decodeSlot)
   let t := TraceGen.MixedTargetMemory.targetMembers target true
   let es := (ports x.2).toList
-  let counts := t.membershipCounts es (fun e mem paid => by
+  t.realizeMembership (TraceGen.MixedTargetMemory.targetMembers_fit _ true) es (fun e mem paid => by
     have valid := PrivateRamPublications.sound s (x := (x.1,ports x.2)) ok.2 e mem
     simp only [PrivateFinalMemory.checkRamPort,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq,PrivateFinalMemory.checkRamRow_iff] at valid
-    exact valid.resolve_left paid)
-  t.buildMembership (TraceGen.MixedTargetMemory.targetMembers_fit _ true) (fun i => counts[i]) data
+    exact valid.resolve_left paid) data
 
 /-- Every accepted block reconstructs a checked native table with the exact installed component,
 original padded height, and the same signed balance at every complete tagged message. -/

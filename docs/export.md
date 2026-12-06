@@ -274,7 +274,7 @@ arithmetic block constructs a checked native provider for the decoded RAM snapsh
 original height, preserving the signed balance of every tagged message. The circuit for
 this block depends only on the public image and capacities. The full boot verifier still
 uses the private installation to assemble other provider and channel checks.
-[Shared interval checker](../SP1Clean/Export/PrivateRamBatch.lean) · [Exact capacity theorem](../SP1Clean/Export/PrivateRamPublications.lean) · [Physical boot binding and reconstruction](../SP1Clean/Export/BootRamPublications.lean) · [Generic tagged provider interface](../ToClean/Air/MembershipPorts.lean)
+[Shared interval checker](../SP1Clean/Export/PrivateRamBatch.lean) · [Exact capacity theorem](../SP1Clean/Export/PrivateRamPublications.lean) · [Physical boot binding and reconstruction](../SP1Clean/Export/BootRamPublications.lean) · [Sparse native RAM decoder](../SP1Clean/Export/BootRamLedger.lean) · [Generic tagged provider interface](../ToClean/Air/MembershipPorts.lean)
 
 The sparse final-memory encoder reserves separate capacities for changed words and
 physical producer rows. A private slot names a register or aligned RAM word and its
@@ -364,8 +364,11 @@ Its bytes and exact lengths must appear in FIFO order at the private head. Overs
 inputs produce an inconsistent equation. A final address comparison charges one unit per
 occupied node plus one per byte against the 48-bit source inventory limit. Its byte total
 comes from the same scan as the suffix publications. The native decoder reconstructs the
-three provider tables directly from a passing circuit assignment. The boot opening supplies
-the count columns for the outgoing register and RAM membership providers, the 125 remaining
+three provider tables directly from a passing circuit assignment. The boot opening carries the outgoing
+register count column and the funded RAM messages with their signed counts. The native decoder
+checks each funded interval against the sparse endpoint, then reconstructs the original RAM
+provider at its installed height. Splitting a signed count across genuine messages preserves
+acceptance. Cancelling two false funded messages fails. The other inputs are the 125 remaining
 physical tables, final Sail registers, runtime counters and private host streams.
 It encodes outgoing RAM as distinct changed eight-byte words over the public boot image.
 The public claim supplies the exit status, public output and both commitment banks. Lean
@@ -481,7 +484,8 @@ python3 backends/arklib/check_fixture.py --fixture .lake/guest-ram-ports --lean-
 For the complete provider, both boot paths compile to a single matrix with 505,506
 constraints and 6,400 private inputs. The allocation allows eight changed words, two
 distinct funded intervals and 129 physical slots. Each execution installs 128 rows.
-One interval is funded on the zero-hint path and two on the nonzero path. The eight
+The boot opening sends one tagged interval and weight on the zero-hint path and two
+on the nonzero path. The recovered native table has all 128 rows in each case. The eight
 assignments check the native table on each path, a forged funded interval, and a
 forged message before and after activating the spare slot.
 

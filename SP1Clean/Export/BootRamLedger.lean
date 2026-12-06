@@ -1,0 +1,98 @@
+import SP1Clean.Export.BootRamPublications
+import ToClean.Air.MembershipReplacement
+
+/-! # Sparse outgoing RAM publications in a native boot opening
+
+The endpoint supplies changed words over the public image. Reconstruct the installed
+RAM table from its signed publications after checking each funded interval against that
+opening. The bounded Clean assertion recognizes the same ledgers at its public capacities.
+-/
+
+namespace SP1Clean.Export.BootRamLedger
+open Circuit Air.Flat Semantics FormalModel
+private abbrev Fp := ZMod SP1Prime
+/-- Tagged interval and signed field multiplicity as stored in the boot opening. -/
+abbrev Port := PrivateRamPort.Port Fp
+
+attribute [local irreducible] MemorySnapshot.applyPatch NativeShard.SpatialReads.Payload.assembly
+
+/-- Reject any funded message with an ineligible tag, malformed fields, or a false interval. -/
+def check (s : MemorySnapshot) (edits : List (MemLoc × BitVec 64)) (ps : List Port) : Bool :=
+  ps.all fun (e,w) => PrivateFinalMemory.checkRamPort s edits e w
+
+theorem check_iff (s : MemorySnapshot) (edits : List (MemLoc × BitVec 64)) (ps : List Port) :
+    check s edits ps = true ↔ ∀ e ∈ ps, e.2 ≠ 0 → e.1.eligible = 1 ∧
+      (TraceGen.MixedTargetMemory.targetMembers (s.applyPatch edits) true).Spec e.1.payload := by
+  simp only [check,List.all_eq_true,PrivateFinalMemory.checkRamPort,Bool.or_eq_true,Bool.and_eq_true,
+    beq_iff_eq,PrivateFinalMemory.checkRamRow_iff]
+  apply forall_congr'
+  rintro ⟨e,w⟩
+  apply forall_congr'
+  intro _
+  exact or_iff_not_imp_left
+
+private theorem memory (c : BootClaim) (o : BootClaim.TargetOpening) :
+    (o.snapshot c).sail.memorySnapshot.memory = (c.image.memorySnapshot.applyPatch o.entries).memory := by
+  simp only [BootClaim.TargetOpening.snapshot,SailSnapshot.memorySnapshot]
+
+private theorem endpoint_check (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) :
+    check c.image.memorySnapshot o.entries ps = true ↔ ∀ e ∈ ps, e.2 ≠ 0 → e.1.eligible = 1 ∧
+      (TraceGen.MixedTargetMemory.targetMembers (o.snapshot c).sail.memorySnapshot true).Spec e.1.payload := by
+  simp only [check_iff,TraceGen.MixedTargetMemory.targetMembers,memory]
+
+/-- Restore the complete native provider at the installed height and in its fixed row order. -/
+def restore? (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) (data : ProverData Fp) : Option (Table Fp) :=
+  if ok : check c.image.memorySnapshot o.entries ps = true then
+    let target := (o.snapshot c).sail.memorySnapshot
+    some ((TraceGen.MixedTargetMemory.targetMembers target true).realizeMembership
+      (TraceGen.MixedTargetMemory.targetMembers_fit target true) ps ((endpoint_check c o ps).mp ok) data)
+  else none
+
+theorem restore?_isSome (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) (data : ProverData Fp) :
+    (restore? c o ps data).isSome = check c.image.memorySnapshot o.entries ps := by
+  unfold restore?
+  split <;> simp_all
+
+/-- Compiling a boot opening retains each nonzero slot-97 occurrence with its original signed count. -/
+def ofWitness {c : BootClaim} (w : BootExecution.OpenedWitness c) : List Port :=
+  StaticTable.fundedMembershipPorts MemoryIntervalRow (BootRamPublications.table w.native)
+
+/-- On every accepted native witness the sparse decoder replaces the actual slot-97 table,
+including all physical height and all-channel balance obligations for the enclosing ensemble. -/
+theorem ofWitness_checked {c : BootClaim} (w : BootExecution.OpenedWitness c) (checked : w.native.check = true)
+    (data : ProverData Fp) : ∃ t, restore? c w.endpoint (ofWitness w) data = some t ∧
+      (BootRamPublications.table w.native).Replacement t := by
+  let ctx := BootExecution.context c w.hints w.native.target
+  let slot := BootExecution.targetMemorySlot ctx true
+  let physical := BootRamPublications.table w.native
+  let t := TraceGen.MixedTargetMemory.targetMembers w.native.target.sail.memorySnapshot true
+  have bound := TraceGen.MixedTargetMemory.targetMembers_fit w.native.target.sail.memorySnapshot true
+  have same : physical.component = t.component bound := slot.table_component w.rows
+  have native := (NativeShard.SpatialReads.Payload.checkExecution_iff ctx w.rows w.events).mp
+    (Bool.and_eq_true_iff.mp checked).2
+  have valid := t.membershipPorts_checked bound physical same (slot.table_constraints w.rows native.2.1)
+  have funded : ∀ e ∈ ofWitness w, e.2 ≠ 0 → e.1.eligible = 1 ∧ t.Spec e.1.payload := by
+    intro e he
+    exact valid e (List.mem_of_mem_filter he)
+  have ok := (endpoint_check c w.endpoint (ofWitness w)).mpr funded
+  refine ⟨t.realizeMembership bound _ funded data,?_,?_⟩
+  · unfold restore?
+    exact dite_eq_left ok
+  exact t.realizeMembership_replacement bound physical same _ funded
+    (t.fundedMembershipPorts_balance bound physical same) data
+
+/-- At a canonical opening the public arithmetic assertion admits precisely the ledgers
+that restore the native RAM provider and fit the distinct-interval allocation. -/
+theorem circuit_iff (c : BootClaim) (o : BootClaim.TargetOpening) {n k m : Nat} {slots}
+    (opened : c.image.memorySnapshot.openPatch? (o.snapshot c).sail.memorySnapshot n = some slots)
+    (ps : ProvableVector PrivateRamPort.Port m Fp) (data : ProverData Fp) :
+    (∃ bank : PrivateRamBatch.Input c.image.memorySnapshot n k Fp,
+      bank.1.1 = slots.map FinalMemoryChange.encodeSlot ∧
+      (PrivateRamPublications.circuit c.image.memorySnapshot n k m).Spec (bank,ps)) ↔
+      (PrivateRamPublications.requests ps).length ≤ k ∧ (restore? c o ps.toList data).isSome = true := by
+  rw [PrivateRamPublications.language_iff _ _ opened,restore?_isSome,endpoint_check]
+  apply and_congr_right
+  intro _
+  rfl
+
+end SP1Clean.Export.BootRamLedger

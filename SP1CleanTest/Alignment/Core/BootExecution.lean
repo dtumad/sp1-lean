@@ -251,7 +251,9 @@ private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim)
   let w := opened.native
   let h := opened.toHintOpening 2 8 4
   let reg :: regs := h.registerCounts | return false
-  let _ :: ram := h.ramCounts | return false
+  let (interval,weight) :: ram := h.ramPorts | return false
+  let ineligible := {interval with eligible := 0}
+  let withRam ps := ({h with ramPorts := ps}).check claim
   let x := h.source
   let other := if w.hints == [[0]] then [[1]] else [[0]]
   let forged := {h with source.fifo := (HostHintQueue.PrivateSource.pack 2 8 other,x.fifo.2)}
@@ -273,7 +275,9 @@ private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim)
     claim.observesCalls w.target.host (calls.reverse ++ calls) &&
     reordered.check claim && !h.check noCommit && !h.check extraDeferred &&
     !({h with registerCounts := (reg + 1) :: regs}).check claim &&
-    !({h with ramCounts := ram}).check claim &&
+    h.ramPorts.length == (if w.hints == [[0]] then 1 else 2) && !withRam ram &&
+    withRam ((interval,weight + 1) :: (interval,-1) :: ram) && withRam ((ineligible,0) :: h.ramPorts) &&
+    !withRam ((ineligible,1) :: (ineligible,-1) :: h.ramPorts) &&
     redistributed.check claim &&
     !(changeTotal 0).check claim && !(changeTotal 1).check claim &&
     !({h with source.nodes := x.nodes.set 0 (initial.1,initial.2+1)}).check claim &&
