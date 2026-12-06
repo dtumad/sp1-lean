@@ -24,7 +24,7 @@ sp1-hypercube = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96
 sp1-primitives = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33", optional = true }
 
 # The backend and emitter use the same published Clean revision as lake-manifest.json.
-clean_backend = { git = "https://github.com/Verified-zkEVM/clean", rev = "a985c76c845e1d69ab320831d535072fcadb7c76", optional = true }
+clean_backend = { git = "https://github.com/Verified-zkEVM/clean", rev = "6a2e7bb92df0a4407e398318150677375acb6d08", optional = true }
 p3-air = { git = "https://github.com/Plonky3/Plonky3", rev = "0571a85", optional = true }
 p3-field = { git = "https://github.com/Plonky3/Plonky3", rev = "0571a85", optional = true }
 p3-matrix = { git = "https://github.com/Plonky3/Plonky3", rev = "0571a85", optional = true }

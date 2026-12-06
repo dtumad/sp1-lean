@@ -88,7 +88,7 @@ rev = "v4.35.0"
 [[require]]
 name = "Clean"
 git = "https://github.com/Verified-zkEVM/clean"
-rev = "a985c76c845e1d69ab320831d535072fcadb7c76"
+rev = "6a2e7bb92df0a4407e398318150677375acb6d08"
 
 # Module-mode Sail runtime: upstream tag `v6` (`c816ea7a`, which adds the sequential ArchSem
 # interpreter after `v5`) plus the module-system migration of rems-project/lean-sail#13. That
