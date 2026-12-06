@@ -85,8 +85,6 @@ private theorem tableFits {c : BootClaim} (w : Witness c) {n b k : Nat}
 structure HintOpening (nodes bytes count : Nat) where
   /-- The shared FIFO and all three fixed-capacity publication batches. -/
   source : Providers.Opening (hintCapacity nodes bytes count) Fp
-  /-- Submitted retirement labels, including the terminal HALT. -/
-  events : List ExecutionEvent
   /-- The complete outgoing execution snapshot. -/
   target : ExecutionSnapshot
   /-- The native arrays other than the three incoming hint providers, in registry order. -/
@@ -102,35 +100,32 @@ def suffix (h : HintOpening n b k) (c : BootClaim) :=
 private def arrays (h : HintOpening n b k) (t : Providers.Tables) : List (List (Array Fp)) :=
   List.ofFn fun i : Fin 130 => (part i).choose t.nodes.table t.words.table t.suffixes.table (fun j => h.remaining[j.val])
 
-/-- Reconstruct the original providers and assemble their cells alongside the submitted arrays. -/
-def decode? (h : HintOpening n b k) (c : BootClaim) : Option (Witness c) :=
+/-- Restore the native providers and read the boot observations directly from the physical rows. -/
+def check (h : HintOpening n b k) (c : BootClaim) : Bool :=
   if ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source then
     let range := ((Providers.bootCircuit_spec h.source _).mp ok).2.2
     let t := h.source.realize ok.1 range (.empty Fp)
     let ctx := context c (h.suffix c) h.target
-    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t)).map fun rows =>
-      ⟨h.suffix c,h.events,h.target,rows⟩
-  else none
+    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t)).any
+      (checkRows c (h.suffix c) h.target)
+  else false
 
-/-- Check all reconstructed physical rows and the complete execution. -/
-def check (h : HintOpening n b k) (c : BootClaim) : Bool := (h.decode? c).any Witness.check
-
-/-- Acceptance implies execution with exactly the private suffix from these provider fields. -/
+/-- Acceptance implies a boot execution with exactly the private suffix from these provider fields. -/
 theorem sound (h : HintOpening n b k) (c : BootClaim) (ok : h.check c = true) : c.Executes (h.suffix c) := by
-  rw [check,Option.any_eq_true] at ok
-  obtain ⟨w,found,valid⟩ := ok
-  unfold decode? at found
-  dsimp only at found
-  split at found <;> try contradiction
-  obtain ⟨_,_,rfl⟩ := Option.map_eq_some_iff.mp found
-  exact Witness.sound _ valid
+  unfold check at ok
+  split at ok
+  next =>
+    rw [Option.any_eq_true] at ok
+    obtain ⟨rows,_,checked⟩ := ok
+    exact checkRows_sound checked
+  next => contradiction
 
 end HintOpening
 
 /-- Extract every native occurrence of the three providers into fixed public allocations. -/
 def Witness.toHintOpening {c : BootClaim} (w : Witness c) (n b k : Nat) : HintOpening n b k :=
   ⟨Providers.ofTables (hintCapacity n b k) (c.publicInputs.hints ++ w.hints) w.hintTables,
-    w.events,w.target,collect fun i => (w.tableAt i).table⟩
+    w.target,collect fun i => (w.tableAt i).table⟩
 
 private theorem replaceProvider {R : TypeMap} [ProvableType R] (p : StaticTable.PayloadProvider Fp R)
     {a b : Table Fp} (old : a.component = p.component) (new : b.component = p.component) (ok : b.Constraints)
@@ -196,22 +191,20 @@ theorem Witness.toHintOpening_checked {c : BootClaim} (w : Witness c) (checked :
   have suffix : h.suffix c = w.hints := by rw [HintOpening.suffix,decoded,List.drop_left]
   have accepted : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source :=
     (Providers.bootCircuit_spec _ _).mpr ⟨ok, List.prefix_iff_exists_eq_append.mpr ⟨w.hints,decoded⟩,inside⟩
-  have result : h.decode? c = some (⟨w.hints,w.events,w.target,rows⟩ : Witness c) := by
-    simp only [HintOpening.decode?,dite_eq_left accepted]
-    rw [suffix]
-    change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays ts)).map _ = _
-    rw [build]
-    rfl
   change h.check c = true
-  rw [HintOpening.check,result]
-  change (⟨w.hints,w.events,w.target,rows⟩ : Witness c).check = true
+  simp only [HintOpening.check,dite_eq_left accepted]
+  rw [suffix]
+  change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays ts)).any _ = true
+  rw [build]
+  apply (checkRows_iff c w.hints w.target rows).mpr
+  refine ⟨w.events,?_⟩
   simp only [Witness.check,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff]
   refine ⟨⟨observed,(w.rows.refillTables_header tables cert).trans header⟩,
     (checkExecution_iff ctx rows w.events).mpr ⟨(w.rows.refillTables_heights tables cert) ▸ heights,
       w.rows.refillTables_constraints tables cert (lookupFree ctx),?_,path⟩⟩
   exact fun ch member key => (w.rows.refillTables_balance tables cert ch key).trans (balanced ch member key)
 
-/-- Compile the native event tape and bounded hint opening for the supplied private suffix. -/
+/-- Compile a bounded physical boot opening for the supplied private suffix. -/
 def compileHintOpening? (c : BootClaim) (n b k : Nat) (hs : List Bytes) : Option (HintOpening n b k) :=
   match compile? c hs with
   | none => none

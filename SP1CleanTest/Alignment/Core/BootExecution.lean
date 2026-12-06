@@ -214,7 +214,12 @@ private def checkHintOpening (w : Export.BootExecution.Witness claim) : Bool := 
   let x := h.source
   let other := if w.hints == [[0]] then [[1]] else [[0]]
   let forged := {h with source.fifo := (HostHintQueue.PrivateSource.pack 2 8 other,x.fifo.2)}
+  let cells := h.remaining[58]
+  let calls := Export.NativeShard.SpatialReads.callsOfRows cells
   let missing := {h with remaining := h.remaining.set 58 []}
+  let reordered := {h with remaining := h.remaining.set 58 cells.reverse}
+  let noCommit := {claim with commitments.commit := false}
+  let extraDeferred := {claim with commitments.commitDeferred := true}
   let changeTotal (i : Fin 2) :=
     let total := x.fifo.2[i.val]
     {h with source.fifo := (x.fifo.1,x.fifo.2.set i.val (total.set 0 (total[0] + 1)))}
@@ -224,6 +229,8 @@ private def checkHintOpening (w : Export.BootExecution.Witness claim) : Bool := 
   let suffixes := (x.suffixes.set 2 (root,1)).set 3 (root,-1)
   let redistributed := {h with source.nodes := nodes, source.suffixes := suffixes}
   return checkNodeLength w && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
+    claim.observesCalls w.target.host (calls.reverse ++ calls) &&
+    reordered.check claim && !h.check noCommit && !h.check extraDeferred &&
     redistributed.check claim &&
     !(changeTotal 0).check claim && !(changeTotal 1).check claim &&
     !({h with source.nodes := x.nodes.set 0 (initial.1,initial.2+1)}).check claim &&

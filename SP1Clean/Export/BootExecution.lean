@@ -101,6 +101,53 @@ theorem Witness.sound {c : BootClaim} (w : Witness c) (checked : w.check = true)
   have same := (facts.executes.2.deterministic_of_final_clock path rfl).1
   exact ⟨w.target, w.events, same ▸ run, obs⟩
 
+/-- Check the public boot observations on the original ECALL rows. Their physical order
+does not affect declaration presence. The native ensemble binds the complete execution. -/
+def checkRows (c : BootClaim) (hints : List Bytes) (target : ExecutionSnapshot)
+    (rows : EnsembleWitness (assembly (context c hints target))) : Bool :=
+  let ctx := context c hints target
+  let ecall := rows.tables[58]'(by rw [← rows.same_length,table_count]; decide)
+  c.observesCalls target.host (NativeShard.SpatialReads.callsOfRows ecall.table) &&
+    decide (ProvableType.toElements rows.publicInput = ProvableType.toElements ctx.header) &&
+    (description ctx).checkWitness rows
+
+/-- The physical boot checker accepts exactly when these same rows pass the labeled checker
+for some retirement tape. Both sides refer to the same private hints and complete target. -/
+theorem checkRows_iff (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot)
+    (rows : EnsembleWitness (assembly (context c hs t))) :
+    checkRows c hs t rows = true ↔ ∃ es, (Witness.mk hs es t rows).check = true := by
+  let ctx := context c hs t
+  let ecall := rows.tables[58]'(by rw [← rows.same_length,table_count]; decide)
+  let calls := NativeShard.SpatialReads.callsOfRows ecall.table
+  have observe {es} (ok : EventTape.check ctx.source.clock ctx.target.clock calls es = true) :=
+    c.observesCalls_perm t.host (EventTape.calls_perm ok)
+  simp only [checkRows,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff]
+  change (c.observesCalls t.host calls = true ∧ rows.publicInput = ctx.header) ∧
+    (description ctx).checkWitness rows = true ↔ _
+  constructor
+  · rintro ⟨⟨obs,header⟩,raw⟩
+    obtain ⟨fit,valid,balanced⟩ := (EnsembleCheck.checkWitness_iff ..).mp raw
+    obtain ⟨es,facts,_⟩ := soundness ctx (heights := rows.heights) ⟨fit,rows,header,rfl,valid,balanced⟩
+    have exactTape := (checkExecution_iff ctx rows es).mpr ⟨fit,valid,balanced,facts.executes.2⟩
+    have projected : EventTape.check ctx.source.clock ctx.target.clock calls es = true := (Bool.and_eq_true_iff.mp exactTape).2
+    refine ⟨es,?_⟩
+    simp only [Witness.check,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff]
+    exact ⟨⟨(observe projected) ▸ obs,header⟩,exactTape⟩
+  · rintro ⟨es,ok⟩
+    simp only [Witness.check,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff] at ok
+    obtain ⟨raw,tape⟩ := Bool.and_eq_true_iff.mp ok.2
+    exact ⟨⟨(observe tape).symm ▸ ok.1.1,ok.1.2⟩,raw⟩
+
+/-- An accepted labeled witness passes the physical checker on its existing rows. -/
+theorem Witness.checkRows_of_check {c : BootClaim} (w : Witness c) (ok : w.check = true) :
+    checkRows c w.hints w.target w.rows = true := (checkRows_iff ..).mpr ⟨w.events,ok⟩
+
+/-- The raw physical checker implies the public boot claim with these private hints. -/
+theorem checkRows_sound {c : BootClaim} {hs : List Bytes} {t : ExecutionSnapshot}
+    {rows : EnsembleWitness (assembly (context c hs t))} (ok : checkRows c hs t rows = true) : c.Executes hs := by
+  obtain ⟨es,valid⟩ := (checkRows_iff ..).mp ok
+  exact Witness.sound (Witness.mk hs es t rows) valid
+
 /-- Every compiled witness is accepted by the same checker available for arbitrary rows. -/
 theorem compile?_accepted {c : BootClaim} {hints : List Bytes} {w : Witness c}
     (built : compile? c hints = some w) : w.check = true := by
@@ -155,8 +202,6 @@ The native installation still depends on the private hints and the final snapsho
 structure PhysicalWitness (c : BootClaim) where
   /-- Private queue suffix at canonical boot. -/
   hints : List Bytes
-  /-- Retired instructions and calls in execution order. -/
-  events : List ExecutionEvent
   /-- Submitted final Sail, host and clock snapshot. -/
   target : ExecutionSnapshot
   /-- Physical height of each component in registry order. -/
@@ -165,13 +210,12 @@ structure PhysicalWitness (c : BootClaim) where
   tables : List (List (Array (ZMod SP1Prime)))
 
 /-- Fixed-cell, lookup, row and signed-channel assertions start from these raw arrays.
-The event check reads its syscall table from the same submission. -/
+The verifier reads the declaration flags from these same ECALL cells. -/
 def PhysicalWitness.Accepted {c : BootClaim} (raw : PhysicalWitness c) : Prop :=
   let ctx := context c raw.hints raw.target
-  c.observes raw.target.host raw.events = true ∧
-    EnsembleWiring.AcceptsArrays (description ctx) raw.heights ctx.header raw.tables ∧
+  EnsembleWiring.AcceptsArrays (description ctx) raw.heights ctx.header raw.tables ∧
     ∃ calls, raw.tables[58]? = some calls ∧
-      EventTape.check ctx.source.clock ctx.target.clock (NativeShard.SpatialReads.callsOfRows calls) raw.events = true
+      c.observesCalls raw.target.host (NativeShard.SpatialReads.callsOfRows calls) = true
 
 /-- Raw arithmetic acceptance reconstructs exactly the submitted cells as a native
 witness that passes the original checker. -/
@@ -179,7 +223,7 @@ theorem PhysicalWitness.accepted_iff {c : BootClaim} (raw : PhysicalWitness c) :
     raw.Accepted ↔ ∃ rows : EnsembleWitness (assembly (context c raw.hints raw.target)),
       rows.publicInput = (context c raw.hints raw.target).header ∧
       rows.tables.map Table.table = raw.tables ∧ EnsembleWiring.heights rows = raw.heights ∧
-      (Witness.mk raw.hints raw.events raw.target rows).check = true := by
+      checkRows c raw.hints raw.target rows = true := by
   let ctx := context c raw.hints raw.target
   have slot (rows : EnsembleWitness (assembly ctx)) : 58 < rows.tables.length := by
     rw [← rows.same_length, table_count]
@@ -188,17 +232,17 @@ theorem PhysicalWitness.accepted_iff {c : BootClaim} (raw : PhysicalWitness c) :
       raw.tables[58]? = some (rows.tables[58]'(slot rows)).table := by
     rw [← same, List.getElem?_map, List.getElem?_eq_getElem (slot rows)]
     rfl
-  simp only [PhysicalWitness.Accepted, EnsembleWiring.acceptsArrays_iff, Witness.check, checkExecution,
+  simp only [PhysicalWitness.Accepted, EnsembleWiring.acceptsArrays_iff, checkRows,
     Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
   constructor
-  · rintro ⟨obs, ⟨rows, built, shape, checked⟩, calls, same, tape⟩
+  · rintro ⟨⟨rows, built, shape, checked⟩, calls, same, obs⟩
     obtain ⟨header, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
     rw [callRows rows cells] at same
     cases Option.some.inj same
-    exact ⟨rows, header, cells, shape, ⟨obs, header⟩, checked, tape⟩
-  · rintro ⟨rows, header, cells, shape, ⟨obs, _⟩, checked, tape⟩
-    exact ⟨obs, ⟨rows, (WitnessGeneration.assembleCells?_eq_some_iff ..).mpr ⟨header, cells⟩, shape, checked⟩,
-      _, callRows rows cells, tape⟩
+    exact ⟨rows, header, cells, shape, ⟨obs, header⟩, checked⟩
+  · rintro ⟨rows, header, cells, shape, ⟨obs, _⟩, checked⟩
+    exact ⟨⟨rows, (WitnessGeneration.assembleCells?_eq_some_iff ..).mpr ⟨header, cells⟩, shape, checked⟩,
+      _, callRows rows cells, obs⟩
 
 /-- A bounded boot claim has its Sail/PolyFun execution exactly when some untyped
 physical submission satisfies the arithmetic predicates and public observations. -/
@@ -207,13 +251,14 @@ theorem language_iff_physical (c : BootClaim) (budget : c.limits.LE InstalledAss
   rw [language_iff c budget]
   constructor
   · rintro ⟨w, ok⟩
-    let raw : PhysicalWitness c := ⟨w.hints, w.events, w.target, EnsembleWiring.heights w.rows, w.rows.tables.map Table.table⟩
+    let raw : PhysicalWitness c := ⟨w.hints, w.target, EnsembleWiring.heights w.rows, w.rows.tables.map Table.table⟩
     have header : w.rows.publicInput = (context c w.hints w.target).header := by
       simp only [Witness.check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff] at ok
       exact ok.1.2
-    exact ⟨raw, raw.accepted_iff.mpr ⟨w.rows, header, rfl, rfl, ok⟩⟩
+    exact ⟨raw, raw.accepted_iff.mpr ⟨w.rows, header, rfl, rfl, w.checkRows_of_check ok⟩⟩
   · rintro ⟨raw, accepted⟩
     obtain ⟨rows, _, _, _, checked⟩ := raw.accepted_iff.mp accepted
-    exact ⟨⟨raw.hints, raw.events, raw.target, rows⟩, checked⟩
+    obtain ⟨es,valid⟩ := (checkRows_iff ..).mp checked
+    exact ⟨⟨raw.hints,es,raw.target,rows⟩,valid⟩
 
 end SP1Clean.Export.BootExecution

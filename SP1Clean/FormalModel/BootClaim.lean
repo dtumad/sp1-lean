@@ -1,3 +1,4 @@
+import SP1Clean.Semantics.Execution.CheckEventTape
 import SP1Clean.FormalModel.ShardRelease
 import SP1Clean.Math.SP1Field
 import SP1Clean.Semantics.Execution.RunToHalt
@@ -35,21 +36,27 @@ namespace BootClaim
 def boot (c : BootClaim) (hints : List Bytes) : ExecutionSnapshot :=
   c.image.sparseBoot { c.publicInputs with hints := c.publicInputs.hints ++ hints }
 
-private def called (kind : SyscallKind) (events : List ExecutionEvent) : Bool :=
-  events.any fun
-    | .ordinary => false
-    | .syscall e => e.rawCode == kind.code
-
-/-- Compare bytes, actual commit banks and the presence of each kind of declaration. -/
-def observes (c : BootClaim) (host : HostState) (events : List ExecutionEvent) : Bool :=
+/-- Compare the guest's exit, output bytes and two word banks. The public declaration flags
+record the presence of each code in the authenticated calls. -/
+def observesCalls (c : BootClaim) (host : HostState) (calls : List CoreSyscallEvent) : Bool :=
   host.exitCode == some c.exitCode && host.io.publicOutput == c.output &&
     host.committed == c.commitments.committed && host.deferred == c.commitments.deferred &&
-    called .commit events == c.commitments.commit &&
-    called .commitDeferred events == c.commitments.commitDeferred
+    calls.any (·.rawCode == SyscallKind.commit.code) == c.commitments.commit &&
+    calls.any (·.rawCode == SyscallKind.commitDeferred.code) == c.commitments.commitDeferred
+
+/-- Compare the public observations of the supplied semantic execution. -/
+def observes (c : BootClaim) (host : HostState) (events : List ExecutionEvent) : Bool :=
+  c.observesCalls host (events.filterMap ExecutionEvent.syscall?)
+
+/-- Any ordering of the complete physical call inventory gives the same public observations. -/
+theorem observesCalls_perm (c : BootClaim) (host : HostState) {calls : List CoreSyscallEvent}
+    {events : List ExecutionEvent} (same : calls.Perm (events.filterMap ExecutionEvent.syscall?)) :
+    c.observesCalls host calls = c.observes host events := by
+  simp only [observes,observesCalls,same.any_eq]
 
 theorem observes_halted {c : BootClaim} {host : HostState} {events : List ExecutionEvent}
     (obs : c.observes host events = true) : host.exitCode.isSome := by
-  simp only [observes, Bool.and_eq_true, beq_iff_eq] at obs
+  simp only [observes, observesCalls, Bool.and_eq_true, beq_iff_eq] at obs
   rw [obs.1.1.1.1.1]
   rfl
 
