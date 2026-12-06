@@ -1,11 +1,13 @@
 import SP1Clean.Export.BootHintSource
 import ToClean.Air.TableRefill
+import ToClean.Air.StaticPayloadCells
+import Mathlib.Data.List.InsertIdx
 
-/-! # Replacing the fixed hint-word table in a complete boot proof
+/-! # Reconstructing the three incoming hint providers in a complete boot proof
 
-The submission contains the private queue and weighted publications, the other
-129 native row arrays, the event tape and the outgoing snapshot. Reconstructing
-the one native provider preserves the complete verifier and all channel budgets.
+The private queue supplies the node fields, source words and suffix occupancies.
+The node and suffix providers need only their count columns. Word publications
+can be submitted in any order. The other 127 native arrays retain their order.
 -/
 
 namespace SP1Clean.Export.BootExecution
@@ -52,7 +54,7 @@ theorem Witness.refillHintSource_checked {c : BootClaim} (w : Witness c) (checke
   · exact word ▸ funded key
   · rw [source_silent t same ch word,source_silent _ idOld ch word]
 
-/-- Raw private submission omitting the native fixed word table. The claimed FIFO
+/-- Raw private submission for all three initial hint providers. The external FIFO
 suffix is decoded from `source` after checking the public prefix. -/
 structure HintOpening (nodes bytes count : Nat) where
   /-- The private queue and its weighted immutable word publications. -/
@@ -61,9 +63,13 @@ structure HintOpening (nodes bytes count : Nat) where
   events : List ExecutionEvent
   /-- The complete outgoing execution snapshot. -/
   target : ExecutionSnapshot
-  /-- Raw native arrays preceding the source-word provider. -/
+  /-- Counts in original pointer order, including physical padding. -/
+  nodeCounts : List Fp
+  /-- Suffix occupancy counts in original pointer order, including the empty root. -/
+  suffixCounts : List Fp
+  /-- The 86 native arrays preceding the node provider. -/
   beforeSource : List (List (Array Fp))
-  /-- Raw native arrays following the source-word provider. -/
+  /-- The 41 arrays following the word provider, omitting the suffix provider. -/
   afterSource : List (List (Array Fp))
 
 namespace HintOpening
@@ -75,18 +81,21 @@ def suffix (h : HintOpening nodes bytes count) (c : BootClaim) :=
 
 private def arrays (h : HintOpening nodes bytes count) (ok : (sourceCircuit nodes bytes count).Spec h.source)
     (range : InRange (hints h.source.1)) :=
-  h.beforeSource ++ (rebuild h.source ok range (.empty Fp)).table :: h.afterSource
+  let xs := hints h.source.1
+  let nodes := (sourceTable (p := SP1Prime) xs).payloadCells h.nodeCounts
+  let suffixes := (HintNodeOccupancy.sourceTable (p := SP1Prime) xs).payloadCells h.suffixCounts
+  h.beforeSource ++ nodes :: (rebuild h.source ok range (.empty Fp)).table :: h.afterSource.insertIdx 35 suffixes
 
 private def assemble? (c : BootClaim) (hs : List Bytes) (events : List ExecutionEvent) (target : ExecutionSnapshot)
     (cells : List (List (Array Fp))) : Option (Witness c) :=
   let ctx := context c hs target
   (WitnessGeneration.assembleCells? (assembly ctx) ctx.header cells).map fun rows => ⟨hs,events,target,rows⟩
 
-/-- Check the source assertion and its precise physical position, then let Clean
+/-- Check the private word assertion and the positions of the incoming providers, then let Clean
 assemble the other native tables from their untrusted arrays. -/
 def decode? (h : HintOpening nodes bytes count) (c : BootClaim) : Option (Witness c) :=
   let xs := hints h.source.1
-  if h.beforeSource.length = 87 ∧ c.publicInputs.hints ++ h.suffix c = xs then
+  if h.beforeSource.length = 86 ∧ c.publicInputs.hints ++ h.suffix c = xs then
     if ok : (sourceCircuit nodes bytes count).Spec h.source then
       if range : xs.length + (xs.map List.length).sum < 2^48 then
         assemble? c (h.suffix c) h.events h.target (h.arrays ok range)
@@ -94,7 +103,7 @@ def decode? (h : HintOpening nodes bytes count) (c : BootClaim) : Option (Witnes
     else none
   else none
 
-/-- The whole native boot check with private source ports and the remaining 129 tables. -/
+/-- The whole native boot check with private source ports and the remaining 127 tables. -/
 def check (h : HintOpening nodes bytes count) (c : BootClaim) : Bool :=
   (h.decode? c).any Witness.check
 
@@ -117,7 +126,11 @@ end HintOpening
 private def Witness.withOpening {c : BootClaim} (w : Witness c) {nodes bytes count : Nat}
     (x : SourcePorts nodes bytes count Fp) : HintOpening nodes bytes count :=
   let arrays := w.rows.tables.map Table.table
-  ⟨x,w.events,w.target,arrays.take 87,arrays.drop 88⟩
+  let ctx := context c w.hints w.target
+  ⟨x,w.events,w.target,
+    StaticTable.payloadCounts NodeRecord ((hintNodeSlot ctx).table w.rows).table,
+    StaticTable.payloadCounts HintNodeOccupancy.Receipt ((hintSuffixSlot ctx).table w.rows).table,
+    arrays.take 86,(arrays.drop 88).eraseIdx 35⟩
 
 /-- Project the native witness to a raw array submission at the given capacities. -/
 def Witness.toHintOpening {c : BootClaim} (w : Witness c) (nodes bytes count : Nat) : HintOpening nodes bytes count :=
@@ -142,8 +155,8 @@ theorem Witness.toHintOpening_checked {c : BootClaim} (w : Witness c) (checked :
   let rows := slot.refill w.rows t same
   have accepted := w.refillHintSource_checked checked t same valid (fun key => (balance key).trans (paid key))
   have size : (w.rows.tables.map Table.table).length = 130 := by rw [List.length_map,← w.rows.same_length,table_count]
-  have splitAt : h.beforeSource.length = 87 := by
-    change ((w.rows.tables.map Table.table).take 87).length = 87
+  have splitAt : h.beforeSource.length = 86 := by
+    change ((w.rows.tables.map Table.table).take 86).length = 86
     simp [size]
   have suffix : h.suffix c = w.hints := by rw [HintOpening.suffix,xs,List.drop_left]
   have header : w.rows.publicInput = ctx.header := by
@@ -154,9 +167,30 @@ theorem Witness.toHintOpening_checked {c : BootClaim} (w : Witness c) (checked :
     refine ⟨(slot.refill_header ..).trans header,?_⟩
     rw [show rows.tables.map Table.table = _ from slot.refill_arrays ..]
     change (w.rows.tables.map Table.table).set 87 t.table = _
-    exact List.set_eq_take_cons_drop t.table (by rw [size]; decide)
+    let cells := w.rows.tables.map Table.table
+    have nodeCells := (sourceTable (p := SP1Prime) (c.publicInputs.hints ++ w.hints)).payloadCells_counts nodeChannel
+      (fun r h _ => (sourceTable_sound _ r h).1) (source_height_lt_uint64 _) ((hintNodeSlot ctx).table w.rows)
+      ((hintNodeSlot ctx).table_component w.rows)
+    have suffixCells := (HintNodeOccupancy.sourceTable (p := SP1Prime) (c.publicInputs.hints ++ w.hints)).payloadCells_counts
+      HintNodeOccupancy.channel (fun r h _ => (HintNodeOccupancy.source_sound _ r h).1) (HintNodeOccupancy.source_height_bound _).2
+      ((hintSuffixSlot ctx).table w.rows) ((hintSuffixSlot ctx).table_component w.rows)
+    have len : cells.length = 130 := size
+    have left : 86 < cells.length := by omega
+    have right : 35 < (cells.drop 88).length := by rw [List.length_drop,len]; decide
+    have nodeAt : ((hintNodeSlot ctx).table w.rows).table = cells[86] := (List.getElem_map ..).symm
+    have suffixAt : ((hintSuffixSlot ctx).table w.rows).table = (cells.drop 88)[35] := by
+      rw [List.getElem_drop]
+      exact (List.getElem_map ..).symm
+    change cells.set 87 t.table = cells.take 86 ++
+      (sourceTable (PrivateSource.hints h.source.1)).payloadCells h.nodeCounts :: t.table ::
+      ((cells.drop 88).eraseIdx 35).insertIdx 35
+        ((HintNodeOccupancy.sourceTable (PrivateSource.hints h.source.1)).payloadCells h.suffixCounts)
+    rw [xs,show (sourceTable (p := SP1Prime) _).payloadCells h.nodeCounts = _ from nodeCells.trans nodeAt,
+      show (HintNodeOccupancy.sourceTable (p := SP1Prime) _).payloadCells h.suffixCounts = _ from suffixCells.trans suffixAt,
+      List.insertIdx_eraseIdx_getElem right,List.set_eq_take_cons_drop t.table (by omega : 87 < cells.length),
+      List.take_succ_eq_append_getElem left,List.append_assoc,List.singleton_append]
   have decode : h.decode? c = some (⟨w.hints,w.events,w.target,rows⟩ : Witness c) := by
-    have atSlot : h.beforeSource.length = 87 ∧ c.publicInputs.hints ++ h.suffix c = PrivateSource.hints h.source.1 :=
+    have atSlot : h.beforeSource.length = 86 ∧ c.publicInputs.hints ++ h.suffix c = PrivateSource.hints h.source.1 :=
       ⟨splitAt, suffix ▸ xs.symm⟩
     unfold InRange at fits
     simp only [HintOpening.decode?,ite_eq_left atSlot,dite_eq_left good,dite_eq_left fits]

@@ -1,5 +1,6 @@
 import SP1Clean.Export.BootExecution
 import SP1Clean.Export.PrivateHintSource
+import SP1Clean.Native.Operations.PrivateHintNodes
 
 /-! # Private hint-word ports from the installed boot witness
 
@@ -16,34 +17,60 @@ private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] NativeShard.SpatialReads.assembly WriteSourceRegistry.base
   WriteSourceRegistry.withSources Payload.assembly sourceWord
 
-private theorem source_at (ctx : InstalledAssembly.Context) :
-    (Payload.assembly ctx).tables[87]? = some (sourceWord ctx.source.host.io.hints) := by
+private theorem source_at (ctx : InstalledAssembly.Context) (word : Bool) :
+    (Payload.assembly ctx).tables[WriteMixedFixedResources.position (.hint word)]? =
+      some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target (.hint word)) := by
+  let i := WriteMixedFixedResources.position (.hint word)
+  let provider := WriteMixedFixedResources.component ctx.image ctx.source ctx.target (.hint word)
   let finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  have base := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target finish (.hint true)
-  change (WriteSourceRegistry.base ctx.image ctx.source ctx.target finish).tables[87]? = some (sourceWord _) at base
-  have spatial := spatial_component_at ctx ⟨87,by decide⟩ (by decide)
-  change (NativeShard.SpatialReads.assembly ctx).tables[87]? = _ at spatial
+  have base := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target finish (.hint word)
+  change (WriteSourceRegistry.base ctx.image ctx.source ctx.target finish).tables[i]? = some provider at base
+  have lower : 3 ≤ i := by cases word <;> decide
+  have spatial := spatial_component_at ctx ⟨i,by cases word <;> decide⟩ lower
+  change (NativeShard.SpatialReads.assembly ctx).tables[i]? = _ at spatial
   rw [WriteSourceRegistry.tables_eq, List.getElem?_mapIdx, base, Option.map_some] at spatial
-  change (NativeShard.SpatialReads.assembly ctx).tables[87]? = some (sourceWord _) at spatial
+  have intact : (NativeShard.SpatialReads.assembly ctx).tables[i]? = some provider := by
+    refine spatial.trans ?_
+    cases word <;> rfl
   rw [(Payload.appended ctx).tables]
-  change (((Payload.prior ctx).tables.mapIdx (Payload.decorate ctx) ++ Payload.extra ctx)[87]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_mapIdx,HintPeaks.table_count]; decide),
+  change (((Payload.prior ctx).tables.mapIdx (Payload.decorate ctx) ++ Payload.extra ctx)[i]?) = _
+  rw [List.getElem?_append_left (by rw [List.length_mapIdx,HintPeaks.table_count]; cases word <;> decide),
     List.getElem?_mapIdx]
-  have old : (Payload.prior ctx).tables[87]? = some (sourceWord ctx.source.host.io.hints) := by
-    rw [Payload.retains ctx (by decide)]
-    change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[87]?) = _
-    rw [List.getElem?_set_ne (by decide),List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; decide),
-      List.getElem?_set_ne (by decide)]
-    change ((((NativeShard.SpatialReads.assembly ctx).tables.set 6 _ ++ _)[87]?)) = _
-    rw [List.getElem?_append_left (by rw [List.length_set,NativeShard.SpatialReads.table_count]; decide),
-      List.getElem?_set_ne (by decide),spatial]
+  have old : (Payload.prior ctx).tables[i]? = some provider := by
+    rw [Payload.retains ctx (by cases word <;> decide)]
+    change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[i]?) = _
+    rw [List.getElem?_set_ne (by cases word <;> decide),
+      List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; cases word <;> decide),
+      List.getElem?_set_ne (by cases word <;> decide)]
+    change ((((NativeShard.SpatialReads.assembly ctx).tables.set 6 _ ++ _)[i]?)) = _
+    rw [List.getElem?_append_left (by rw [List.length_set,NativeShard.SpatialReads.table_count]; cases word <;> decide),
+      List.getElem?_set_ne (by cases word <;> decide),intact]
   rw [old,Option.map_some]
-  rfl
+  cases word <;> rfl
 
 /-- The actual private-input word publisher in the complete production verifier. -/
 def hintSourceSlot (ctx : InstalledAssembly.Context) :
     TableSlot (Payload.assembly ctx).tables (sourceWord ctx.source.host.io.hints) :=
-  TableSlot.ofGetElem? (source_at ctx)
+  TableSlot.ofGetElem? (source_at ctx true)
+
+/-- The actual initial node publisher used by the HINT_LEN and HINT_READ handlers. -/
+def hintNodeSlot (ctx : InstalledAssembly.Context) :
+    TableSlot (Payload.assembly ctx).tables (HostHintQueue.source ctx.source.host.io.hints) :=
+  TableSlot.ofGetElem? (source_at ctx false)
+
+/-- The initial suffix-count and byte-total publisher, including the zero pointer. -/
+def hintSuffixSlot (ctx : InstalledAssembly.Context) :
+    TableSlot (Payload.assembly ctx).tables (HintNodeOccupancy.source ctx.source.host.io.hints) := by
+  apply TableSlot.ofGetElem? (i := 123)
+  rw [(Payload.appended ctx).tables]
+  change (((Payload.prior ctx).tables.mapIdx (Payload.decorate ctx) ++ Payload.extra ctx)[123]?) = _
+  rw [List.getElem?_append_left (by rw [List.length_mapIdx,HintPeaks.table_count]; decide),List.getElem?_mapIdx]
+  have size : (HintPeaks.marked ctx).tables.length = 123 := by
+    change ((HintPeaks.prior ctx).tables.set _ _).length = _
+    rw [List.length_set,HostResources.allocation_table_count]
+  change (((HintPeaks.assembly ctx).tables[123]?).map _) = _
+  rw [(HintPeaks.appended ctx).tables,List.getElem?_append_right (by omega),size]
+  rfl
 
 variable {c : BootClaim}
 
@@ -70,6 +97,26 @@ theorem Witness.hintSource_checked (w : Witness c) (checked : w.check = true) {n
   have result := ofNative_checked (c.publicInputs.hints ++ w.hints) room t
     (slot.table_component w.rows) (slot.table_constraints w.rows native.2.1) space
   exact ⟨result.1,hints_pack room,result.2⟩
+
+/-- Each funded node on the installed port passes the private lookup on the very
+same queue as the boot witness's word publications. This covers every signed
+weight and includes nodes whose buffer has zero length. -/
+theorem Witness.hintNodes_checked (w : Witness c) (checked : w.check = true) {nodes bytes : Nat}
+    (room : Fits nodes bytes (c.publicInputs.hints ++ w.hints)) (wordCount : Nat) :
+    let slot := hintNodeSlot (context c w.hints w.target)
+    let q := (w.hintSource nodes bytes wordCount).1
+    ∀ e ∈ StaticTable.payloadPorts NodeRecord (slot.table w.rows), e.2 ≠ 0 → (nodeLookup nodes bytes).Spec (q,e.1) := by
+  intro slot q
+  let ctx := context c w.hints w.target
+  let xs := c.publicInputs.hints ++ w.hints
+  have physical := (Payload.checkExecution_iff ctx w.rows w.events).mp (Bool.and_eq_true_iff.mp checked).2
+  have ports := (sourceTable xs).payloadPorts_checked nodeChannel (fun r h _ => (sourceTable_sound xs r h).1)
+    (source_height_lt_uint64 xs) (slot.table w.rows) (slot.table_component w.rows) (slot.table_constraints w.rows physical.2.1)
+  have same : PrivateSource.hints q = xs := hints_pack room
+  intro e mem paid
+  have member := ports.1 e mem paid
+  have small := ((sourceTable_spec xs e.1).mp member).1
+  exact (nodeLookup_spec q e.1 (same ▸ small)).mpr ⟨valid_pack room, same ▸ member⟩
 
 /-- Extract the actual publications only when the entire FIFO and physical ledger
 fit. Insufficient space for an unread node or a zero-weight row also fails. -/

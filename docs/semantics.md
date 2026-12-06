@@ -56,10 +56,11 @@ arithmetic checks for the boot observations and event tape.
 [Capacity-indexed boot witness](../SP1Clean/Export/BootSlots.lean) · [Packing and readback](../ToClean/Air/SlotAssignment.lean)
 
 The boot compiler also accepts public capacities for a private FIFO opening and its word
-publications. The raw submission carries the 87 table arrays before the original word
-provider and the 42 after it. The checker obtains the private hint suffix by verifying and
-removing the claim's public prefix. It reconstructs table 87 from the opened bytes and
-field multiplicities. Repeated words, cancellation and unused rows preserve the original
+publications. The raw submission carries 127 native arrays. The checker obtains the private hint suffix by
+verifying and removing the claim's public prefix. At slots 86 and 123 it reconstructs the
+node metadata and suffix totals from that same queue, restoring each physical row from its
+single submitted count. Slot 87 derives the word provider from the opened bytes and weighted
+publications. Repeated words, cancellation and unused rows preserve the original
 signed balance at every key and the native number of channel occurrences. At the existing
 release limits, this format represents the same boot language. Smaller capacities give an
 exact fit check for the honest projection. The remaining providers, outgoing snapshot and

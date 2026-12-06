@@ -18,18 +18,8 @@ variable {nodes bytes count : Nat}
 decoded prefix and buffers. The search over words uses only public finite slots. -/
 instance sourceDecidable (x : SourcePorts nodes bytes count Fp) :
     Decidable ((sourceCircuit nodes bytes count).Spec x) := by
-  let q := x.1
-  let xs := hints q
-  let mask := xs.length ≤ nodes ∧ ∀ i : Fin nodes, q.1[i] = if i.val < xs.length then 1 else 0
-  let canonical := ∀ i : Fin nodes, (Gadgets.ByteBuffer.opened q.2[i]).length ≤ bytes ∧
-    q.2[i] = Gadgets.ByteBuffer.pack bytes (Gadgets.ByteBuffer.opened q.2[i])
-  have decode : Valid q ↔ mask ∧ canonical :=
-    ⟨fun h => ⟨flags h,h.buffer⟩, fun ⟨m,b⟩ => ⟨⟨xs.length,m.1,m.2⟩,fun i => ⟨_,(b i).1,(b i).2⟩⟩⟩
-  letI (r : WordRecord Fp) : Decidable (Contains q r) := by unfold Contains; infer_instance
-  letI : Decidable mask := by dsimp only [mask]; infer_instance
-  letI : Decidable canonical := by dsimp only [canonical]; infer_instance
-  exact decidable_of_iff ((mask ∧ canonical) ∧ ∀ e ∈ x.2.toList, e.2 ≠ 0 → Contains q e.1)
-    ((sourceCircuit_spec x).trans (and_congr_left fun _ => decode)).symm
+  letI (r : WordRecord Fp) : Decidable (Contains x.1 r) := by unfold Contains; infer_instance
+  exact decidable_of_iff (Valid x.1 ∧ ∀ e ∈ x.2.toList, e.2 ≠ 0 → Contains x.1 e.1) (sourceCircuit_spec x).symm
 
 private theorem source_valid (xs : List Bytes) :
     ∀ r, (sourceWordInventory (p := SP1Prime) xs).Spec r → ∀ data, wordChannel.Guarantees r data :=

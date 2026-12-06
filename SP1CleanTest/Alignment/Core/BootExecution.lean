@@ -140,14 +140,33 @@ private def opensAtBudget (w : Export.BootExecution.Witness claim) (addiHeight :
       toElements (Air.Flat.SlotEnsemble.header SP1PublicIO env) == toElements w.rows.publicInput
   return false
 
-/-- The complete raw submission drops exactly the word provider. Changing the
+/-- An empty occupied buffer and a single zero byte publish the same padded word.
+The installed metadata lookup still distinguishes the two lengths and the tail. -/
+private def checkNodeLength (w : Export.BootExecution.Witness claim) : Bool := Id.run do
+  let ctx := Export.BootExecution.context claim w.hints w.target
+  let t := (Export.BootExecution.hintNodeSlot ctx).table w.rows
+  let nodes := StaticTable.payloadPorts HintQueue.NodeRecord t
+  let some (r,_) := nodes.find? (fun e => e.2 != 0) | return false
+  let test := fun (q : HostHintQueue.PrivateSource.Input 2 8 (ZMod SP1Prime)) (r : HintQueue.NodeRecord (ZMod SP1Prime)) =>
+    decide ((HostHintQueue.PrivateSource.nodeLookup 2 8).Spec (q,r))
+  let q := (w.hintSource 2 8 4).1
+  let empty := HostHintQueue.PrivateSource.pack 2 8 [[]]
+  let absent := HostHintQueue.PrivateSource.pack 2 8 []
+  let emptyNode := {r with length := 0}
+  return test q r && !test empty r && test empty emptyNode && !test absent emptyNode &&
+    !test q {r with tail := r.pointer}
+
+/-- The complete raw submission reconstructs all three incoming providers. Changing the
 source word breaks funding at HINT_READ. Removing another table breaks the layout. -/
 private def checkHintOpening (w : Export.BootExecution.Witness claim) : Bool := Id.run do
   let h := w.toHintOpening 2 8 4
   let other := if w.hints == [[0]] then [[1]] else [[0]]
   let forged := {h with source := (HostHintQueue.PrivateSource.pack 2 8 other,h.source.2)}
   let missing := {h with afterSource := h.afterSource.drop 1}
-  return h.beforeSource.length == 87 && h.afterSource.length == 42 && h.check claim &&
+  return checkNodeLength w && h.beforeSource.length == 86 && h.afterSource.length == 41 && h.check claim &&
+    !({h with nodeCounts := []}).check claim && !({h with suffixCounts := []}).check claim &&
+    !({h with nodeCounts := h.nodeCounts.map (· + 1)}).check claim &&
+    !({h with suffixCounts := h.suffixCounts.map (· + 1)}).check claim &&
     !forged.check claim && !missing.check claim && !h.check {claim with publicInputs.hints := other} &&
     (w.hintSource? 0 8 4).isNone &&
     (w.hintSource? 2 0 4).isNone && (w.hintSource? 2 8 0).isNone

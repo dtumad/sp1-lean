@@ -53,12 +53,6 @@ private theorem record_pack {bs : Bytes} (room : bs.length ≤ bytes) (pointer j
   · simp [last]
   · simp [last, show j+1 < wordCount bs by omega]
 
-theorem Valid.buffer {q : Input nodes bytes Fp} (valid : Valid q) (i : Fin nodes) :
-    (ByteBuffer.opened q.2[i]).length ≤ bytes ∧ q.2[i] = ByteBuffer.pack bytes (ByteBuffer.opened q.2[i]) := by
-  obtain ⟨xs, room, eqn⟩ := valid.2 i
-  rw [eqn, ByteBuffer.opened_pack (by decide) room]
-  exact ⟨room,rfl⟩
-
 /-- Only an occupied node and live encodable word can answer a query. -/
 def eligible {R : Type} [Zero R] [One R] [Mul R] (q : Input nodes bytes R) (i : Fin nodes) (j : Nat) : R :=
   if j < 2^48 then q.1[i] * wordActive q.2[i].1 j else 0

@@ -97,6 +97,24 @@ theorem flags {q : Input nodes bytes Fp} (valid : Valid q) :
   simpa only [hints, List.length_reverse, List.length_take, List.length_map, Vector.length_toList,
     PrefixMask.count_eq _ bounded mask, Nat.min_eq_left bounded] using And.intro bounded mask
 
+theorem Valid.buffer {q : Input nodes bytes Fp} (valid : Valid q) (i : Fin nodes) :
+    (ByteBuffer.opened q.2[i]).length ≤ bytes ∧ q.2[i] = ByteBuffer.pack bytes (ByteBuffer.opened q.2[i]) := by
+  obtain ⟨xs, room, eqn⟩ := valid.2 i
+  rw [eqn, ByteBuffer.opened_pack (by decide) room]
+  exact ⟨room,rfl⟩
+
+/-- The decoded lengths uniquely determine the Boolean masks, so validity of raw
+field inputs can be decided without searching over byte lists. -/
+instance validDecidable (q : Input nodes bytes Fp) : Decidable (Valid q) := by
+  let xs := hints q
+  let mask := xs.length ≤ nodes ∧ ∀ i : Fin nodes, q.1[i] = if i.val < xs.length then 1 else 0
+  let canonical := ∀ i : Fin nodes, (ByteBuffer.opened q.2[i]).length ≤ bytes ∧
+    q.2[i] = ByteBuffer.pack bytes (ByteBuffer.opened q.2[i])
+  letI : Decidable mask := by dsimp only [mask]; infer_instance
+  letI : Decidable canonical := by dsimp only [canonical]; infer_instance
+  exact decidable_of_iff (mask ∧ canonical)
+    ⟨fun ⟨m,b⟩ => ⟨⟨xs.length,m.1,m.2⟩,fun i => ⟨_,(b i).1,(b i).2⟩⟩, fun h => ⟨flags h,h.buffer⟩⟩
+
 /-- Every occupied pointer exposes exactly the bytes of the corresponding semantic node. -/
 theorem node_bytes {q : Input nodes bytes Fp} (i : Fin nodes) (live : i.val < (hints q).length) :
     let store := (ofList (hints q)).1
