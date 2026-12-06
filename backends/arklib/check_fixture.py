@@ -1,6 +1,7 @@
 """Check the pinned arithmetic fixtures through snarkjs witness generation and ArkLib."""
 
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -9,6 +10,40 @@ PACKAGE = Path(__file__).resolve().parent
 ROOT = PACKAGE.parents[1]
 GADGETS = ROOT / "export/backend-gadgets"
 CLI = ROOT / "tools/backend-gadgets/node_modules/snarkjs/build/cli.cjs"
+
+
+def check_modules():
+    # The pinned Spartan dependency emits informational diagnostics of its own.
+    # Require completely silent elaboration for every local adapter and test module.
+    for root in ("CleanArkLib", "CleanArkLibTest"):
+        sources = [PACKAGE / (root + ".lean"), *sorted((PACKAGE / root).glob("*.lean"))]
+        for source in sources:
+            result = subprocess.run(
+                ["lake", "env", "lean", "--json", source], cwd=PACKAGE, capture_output=True, text=True,
+            )
+            if result.returncode or result.stdout or result.stderr:
+                raise RuntimeError(f"{source.name}: {result.stdout}{result.stderr}")
+
+    # Classic import exposes transitive proof bodies to the axiom inventory.
+    audited = {
+        "CleanArkLib.Flatten": ["flattenExpr_sound"],
+        "CleanArkLib.Spartan": ["relation_repartition", "spartanStatement_iff",
+                                "spartan_perfectCompleteness", "spartan_falseStatement"],
+    }
+    for module, names in audited.items():
+        names = ["CleanArkLib." + name for name in names]
+        probe = "import " + module + "\n" + "".join("#print axioms " + name + "\n" for name in names)
+        result = subprocess.run(
+            ["lake", "env", "lean", "--stdin"], input=probe, cwd=PACKAGE, capture_output=True, text=True,
+        )
+        reports = result.stdout.splitlines()
+        if result.returncode or result.stderr or len(reports) != len(names):
+            raise RuntimeError(result.stdout + result.stderr)
+        for name, line in zip(names, reports):
+            match = re.fullmatch(r"'" + re.escape(name) + r"' depends on axioms: \[(.*)\]", line)
+            if not match or set(match[1].split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
+                raise RuntimeError(f"unexpected axiom report: {line}")
+    print("PASS local adapter modules and transitive proof axioms")
 
 
 def check(fixture, public, witness, expected):
@@ -50,6 +85,7 @@ def check_fixture(fixture, mutation_case):
 
 
 if __name__ == "__main__":
+    check_modules()
     check_fixture(GADGETS / "channel-balance", "cancel-padded")
     check_fixture(GADGETS / "finite-lookup", "duplicate-hit")
     check_fixture(ROOT / "export/boot-branch-r1cs", "taken")

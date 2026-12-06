@@ -34,7 +34,7 @@ jobs:
         with:
           lake-package-directory: backends/arklib
           build: true
-          build-args: "--wfail --iofail CleanArkLib CleanArkLibTest"
+          build-args: "--wfail CleanArkLib CleanArkLibTest"
           test: false
           lint: false
           use-github-cache: false

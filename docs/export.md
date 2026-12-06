@@ -194,8 +194,10 @@ mathematics remain; historical exact-AIR evidence is available in Git history.
 The optional Lean 4.35 package imports Clean's sparse `Backends.Circom.Constraint` and
 ArkLib's `R1CS.relation`. Its adapter reserves column zero for one and takes the public
 prefix and private suffix sizes explicitly. Lean proves that ArkLib acceptance is equivalent
-to the original rank-one equations with every index in range. The theorem starts at the
-in-memory triples emitted by arithmetic lowering. The JSON and WASM interoperability test
+to the original rank-one equations with every index in range. For the upstream expression flattener, Lean also proves that every satisfying assignment
+evaluates the flattened linear form to the original Clean expression, including shared
+variables, cancellation, and constant multiplication. Whole-program lowering and WASM
+witness generation remain separate proof obligations. The JSON and WASM interoperability test
 checks the full assignments of the committed channel and finite-lookup fixtures in ArkLib.
 The KoalaBear branch fixture compiles an active BEQ from the boot guest. Its 510 constraints
 use 512 signals. The ten public inputs encode the interpreter's source and target clocks
@@ -210,6 +212,22 @@ assignment preserves ArkLib's matrix relation. The checker reads the prefix leng
 verifier's circuit header and compares its contents with an independent public vector.
 [Private input export](../ToClean/Backends/Circom/PrivateInputs.lean) · [Adapter](../backends/arklib/CleanArkLib.lean) · [Interoperability test](../backends/arklib/check_fixture.py)
 
+ArkLib's Spartan polynomial IOP consumes those same coefficient lists. Its honest
+prover succeeds with probability one on a checked assignment. If **every** private
+completion of the verifier's public input fails the sparse equations, the probability of
+success of an arbitrary prover is bounded by Spartan's error. For the BEQ fixture, 510
+rows and the 10-public/501-private signal split give padded row and column logarithms
+9 and 10. The bound is 57 / 2,130,706,433. This is an interactive oracle-model result.
+Spartan's attachment sends the padded witness table. A zero-knowledge compiler and
+cryptographic oracle commitments remain open for this backend.
+[Protocol and probability theorems](../backends/arklib/CleanArkLib/Spartan.lean) · [Expression lowering](../backends/arklib/CleanArkLib/Flatten.lean)
+
+Clean and Batteries both declare `Vector.get_eq_getElem` on the pinned toolchain.
+The protocol imports a shared sparse-row module. A circuit client can export rows
+through its module interface and keep its Clean imports private. The combined test
+passes Clean's actual compiler output to Spartan through that interface.
+[Compiled test input](../backends/arklib/CleanArkLibTest/Lowered.lean) · [Spartan client](../backends/arklib/CleanArkLibTest.lean)
+
 After building the full root library, reproduce the branch fixture with
 `lake env lean --run scripts/exportBootBranch.lean .lake/boot-branch-r1cs` and
 `diff -qr export/boot-branch-r1cs .lake/boot-branch-r1cs`.
@@ -219,7 +237,7 @@ With the pinned Node checker installed, run:
 
 ```sh
 cd backends/arklib
-lake build --wfail --iofail CleanArkLib CleanArkLibTest
+lake build --wfail CleanArkLib CleanArkLibTest
 python3 check_fixture.py
 ```
 
