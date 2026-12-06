@@ -1,5 +1,6 @@
 import SP1Clean.Export.PrivateHintSource
 import SP1Clean.Native.Operations.PrivateHintSuffix
+import SP1Clean.Native.Operations.PrivateHintPrefix
 
 /-! # Three hint-provider channels on one private FIFO
 
@@ -85,6 +86,25 @@ theorem circuit_spec (x : Opening c Fp) (range : InRange (hints x.fifo.1)) :
 /-- All input validity obligations are checked by the combined circuit. -/
 theorem circuit_assumptions (x : Opening c Fp) : (circuit c).Assumptions x :=
   ⟨Suffix.publications_assumptions ..,(nodeRows _ _).publications_assumptions _,wordPublications_assumptions _⟩
+
+/-- Bind the public claim's input buffers to the same private FIFO as all three channels. -/
+def bootCircuit (c : Capacity) (ps : List Bytes) : FormalAssertion Fp (Opening c) :=
+  (circuit c).conjunction ((PublicPrefix.circuit c.nodes c.bytes ps).contramap
+    (fun x : Var (Opening c) Fp => x.fifo.1) (fun x : Opening c Fp => x.fifo.1)
+    (fun _ x => by cases x; simp only [circuit_norm]))
+
+/-- The joint assertion accepts exactly the provider openings whose decoded FIFO extends the claim. -/
+theorem bootCircuit_spec (x : Opening c Fp) (ps : List Bytes) : (bootCircuit c ps).Spec x ↔
+    (circuit c).Spec x ∧ ps <+: hints x.fifo.1 :=
+  and_congr_right fun checked => PublicPrefix.circuit_spec x.fifo.1 checked.1.1.1 ps
+
+/-- Evaluate the arithmetic prefix and provider checks on a boot submission. -/
+instance bootCircuitDecidable (x : Opening c Fp) (ps : List Bytes) : Decidable ((bootCircuit c ps).Spec x) :=
+  inferInstanceAs (Decidable ((circuit c).Spec x ∧ (PublicPrefix.circuit c.nodes c.bytes ps).Spec x.fifo.1))
+
+/-- All prefix, byte, pointer and funding conditions are checked in the circuit. -/
+theorem bootCircuit_assumptions (x : Opening c Fp) (ps : List Bytes) : (bootCircuit c ps).Assumptions x :=
+  ⟨circuit_assumptions x,PublicPrefix.circuit_assumptions x.fifo.1 ps⟩
 
 /-- The three installed tables, in their typed channel roles. -/
 structure Tables where

@@ -308,7 +308,9 @@ determines each active node, its padded words, and the inclusive byte totals fro
 root. All three batches check complete messages at their signed multiplicities. Raw tables
 can be reconstructed at their original heights and balances even when a submission splits a
 weight across repeated publications. Every fitting set of native tables has an honest opening
-in the same layout. The public prefix, the source inventory range guard and the rest of the
+in the same layout. The prefix supplied by the public claim is wired into this assertion.
+Its bytes and exact lengths must appear in FIFO order at the private head. Oversized public
+inputs produce an inconsistent equation. The source inventory range guard and the remaining
 boot computation still enter the native decoder.
 [Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Shared provider assertion](../SP1Clean/Export/PrivateHintProviders.lean) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
 
@@ -370,11 +372,15 @@ python3 backends/arklib/check_fixture.py --fixture .lake/boot-final-memory --lea
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication
 slots on each channel. It includes the physical publications of both complete branching guests.
 Cases exercise empty and occupied buffers, repeated pointers, cancelling weights, altered
-suffix totals, and words from the other branch at the same public allocation.
+suffix totals, and words from the other branch at the same public allocation. A second setup
+fixes two public buffers and checks exact input, unread suffixes, wrong order, altered values
+and an extra zero byte. An oversized public buffer is checked in a third setup.
 
 ```sh
 lake env lean --run scripts/exportHintProviders.lean .lake/boot-providers-r1cs
 python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs/public-prefix
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs/oversized-prefix
 ```
 
 ## Rust migration

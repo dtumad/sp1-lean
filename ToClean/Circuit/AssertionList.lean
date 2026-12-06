@@ -154,4 +154,11 @@ theorem registry_ofFn_spec (value : (i : α) → (J i).type F) (is : List α) (x
 
 end Registry
 
+/-- A verifier-known impossible statement represented by a single inconsistent equation. -/
+def reject : FormalAssertion F I where
+  main _ := assertZero 1
+  Spec _ := False
+  soundness := by circuit_proof_start
+  completeness := by circuit_proof_start
+
 end FormalAssertion

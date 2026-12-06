@@ -22,7 +22,7 @@ private def boot (hs : List Bytes) : Option (Input Fp) :=
   let claim := SP1CleanTest.Core.BootExecution.claim
   match Export.BootExecution.compile? claim hs with
   | none => none
-  | some w => if w.check then some (w.toHintOpening nodes bytes 4).source else none
+  | some w => some (w.toHintOpening nodes bytes 4).source
 
 private def cases (zero one : Input Fp) : List (String × Input Fp × Bool) := Id.run do
   let root := entry 0 0 0 1
@@ -56,12 +56,18 @@ private def cases (zero one : Input Fp) : List (String × Input Fp × Bool) := I
 
 private def writeJson (path : System.FilePath) (v : Json) : IO Unit := IO.FS.writeFile path (v.pretty ++ "\n")
 
-def main (args : List String) : IO UInt32 := do
-  let [out] := args | IO.eprintln "usage: exportHintProviders OUTPUT_DIRECTORY"; return 2
-  let dir := System.FilePath.mk out
+private def prefixCases : List (String × Input Fp × Bool) := Id.run do
+  let checked (xs : List Bytes) := sample xs (Vector.replicate _ (entry 0 0 0 1))
+  return [("exact",checked [[0],[7,8]],true), ("unread",checked [[0],[7,8],[9]],true),
+    ("unread-empty",checked [[0],[7,8],[]],true), ("missing-buffer",checked [[0]],false),
+    ("wrong-order",checked [[7,8],[0]],false), ("changed-byte",checked [[0],[7,9]],false),
+    ("length-before-padding",checked [[0],[7,8,0]],false), ("empty-for-zero",checked [[],[7,8]],false),
+    ("public-after-private",checked [[9],[0],[7,8]],false)]
+
+private def exportCases (dir : System.FilePath) (ps : List Bytes) (examples : List (String × Input Fp × Bool)) : IO Unit := do
   let w := size Input
   let names := (List.range w).map fun i => s!"field{i}"
-  let assertion := Providers.circuit capacity
+  let assertion := Providers.bootCircuit capacity ps
   let ops := (assertion.main (varFromOffset Input 0)).operations w
   let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime 0 w names [] ops 1)
   let wasm ← IO.ofExcept (compileModule SP1Prime w names [] ops 1)
@@ -69,13 +75,19 @@ def main (args : List String) : IO UInt32 := do
   IO.FS.writeFile (dir / "circuit.r1cs.json") (r1cs ++ "\n")
   IO.FS.writeBinFile (dir / "circuit.wasm") wasm
   writeJson (dir / "layout.json") (Json.mkObj [("inputNames",toJson names),("publicInputNames",Json.arr #[])])
-  let some zero := boot [[0]] | throw (IO.userError "missing zero-hint boot")
-  let some one := boot [[1]] | throw (IO.userError "missing nonzero-hint boot")
-  let cases := cases zero one
-  for (label,x,accepted) in cases do
+  for (label,x,accepted) in examples do
     unless decide (assertion.Spec x) == accepted do throw (IO.userError s!"unexpected native verdict for {label}")
     let fields := (toElements (M := Input) x).toList.map fun f => toJson (toString f.val)
     writeJson (dir / "inputs" / s!"{label}.json") (Json.mkObj (names.zip fields))
-  writeJson (dir / "cases.json") (toJson (cases.map fun (label,_,ok) => Json.mkObj [("id",toJson label),("accepted",toJson ok)]))
-  IO.println s!"Exported {cases.length} three-provider assignments on one {w}-input circuit."
+  writeJson (dir / "cases.json") (toJson (examples.map fun (label,_,ok) => Json.mkObj [("id",toJson label),("accepted",toJson ok)]))
+  IO.println s!"Exported {examples.length} assignments for {ps.length} public buffers on one {w}-input circuit."
+
+def main (args : List String) : IO UInt32 := do
+  let [out] := args | IO.eprintln "usage: exportHintProviders OUTPUT_DIRECTORY"; return 2
+  let dir := System.FilePath.mk out
+  let some zero := boot [[0]] | throw (IO.userError "missing zero-hint boot")
+  let some one := boot [[1]] | throw (IO.userError "missing nonzero-hint boot")
+  exportCases dir [] (cases zero one)
+  exportCases (dir / "public-prefix") [[0],[7,8]] prefixCases
+  exportCases (dir / "oversized-prefix") [List.replicate (bytes+1) 0] [("overflow",zero,false)]
   return 0

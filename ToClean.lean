@@ -83,6 +83,7 @@ public import ToClean.Air.ComponentReplacement
 public import ToClean.Air.StrengthenedSlot
 public import ToClean.Air.FiniteMembership
 public import ToClean.Air.TaggedLookup
+public import ToClean.Air.PrefixEndLookup
 public import ToClean.Air.FiniteLookup
 public import ToClean.Air.EnsembleCheck
 public import ToClean.Air.DemandHeightInterval

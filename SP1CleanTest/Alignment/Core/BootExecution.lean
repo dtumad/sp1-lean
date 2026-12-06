@@ -223,7 +223,8 @@ private def checkHintOpening (w : Export.BootExecution.Witness claim) : Bool := 
   let root := x.suffixes[0].1
   let suffixes := (x.suffixes.set 2 (root,1)).set 3 (root,-1)
   let redistributed := {h with source.nodes := nodes, source.suffixes := suffixes}
-  return checkNodeLength w && h.check claim && redistributed.check claim &&
+  return checkNodeLength w && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
+    redistributed.check claim &&
     !(changeTotal 0).check claim && !(changeTotal 1).check claim &&
     !({h with source.nodes := x.nodes.set 0 (initial.1,initial.2+1)}).check claim &&
     !({h with source.suffixes := x.suffixes.set 2 (root,1)}).check claim &&
