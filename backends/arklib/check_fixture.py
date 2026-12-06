@@ -26,6 +26,8 @@ def check_modules():
 
     # Classic import exposes transitive proof bodies to the axiom inventory.
     audited = {
+        "CleanArkLib.ChannelBalance": ["channel_perfectCompleteness", "channel_falseAcceptance",
+                                      "channel_repeatedFalseAcceptance", "channel_sampledLedger"],
         "CleanArkLib.Flatten": ["flattenExpr_sound", "constraints_of_check", "assertion_of_check"],
         "CleanArkLib.Spartan": ["relation_repartition", "spartanStatement_iff",
                                 "spartan_perfectCompleteness", "spartan_falseStatement"],
@@ -87,6 +89,7 @@ def check_fixture(fixture, mutation_case):
 if __name__ == "__main__":
     check_modules()
     check_fixture(GADGETS / "channel-balance", "cancel-padded")
+    check_fixture(GADGETS / "channel-scan", "cancel-padded")
     check_fixture(GADGETS / "finite-lookup", "duplicate-hit")
     check_fixture(ROOT / "export/boot-branch-r1cs", "taken")
     check_fixture(ROOT / "export/boot-join-r1cs", "taken")

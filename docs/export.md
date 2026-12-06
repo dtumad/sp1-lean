@@ -197,6 +197,24 @@ The explicit equality-based channel check compares pairs of potential occurrence
 choice of capacity affects compilation cost.
 [Single assertion and equivalence](../ToClean/Air/SlotCircuit.lean) · [ROM regression](../SP1CleanTest/Core/ProgramExport.lean)
 
+A verifier that binds the physical assignment before sending challenges can check each
+channel in one pass. Two field elements per prefix record a numerator and denominator.
+The circuit fixes every prefix by recurrence and tests the last numerator. Balanced
+ledgers pass even when a denominator vanishes. ArkLib and VCVio bound acceptance of
+an unbalanced fixed ledger with `n` slots by `((n − 1) / |F|)^t` over `t` independent
+uniform challenges. For the branching guest's largest channel, 25,004 KoalaBear slots,
+eight challenges give a bound below 2⁻¹³¹ for this check. This estimate covers only
+the channel test. The boot verifier still uses exact balance. Installing the scan in a
+cryptographic verifier requires binding the same physical cells before sampling.
+
+At the branching guest's public capacities, the 70 channels have 48,416 slots. The
+exact check enumerates 669,771,412 message pairs. Compiling one standalone scan per
+channel yields 968,504 R1CS constraints in one round, including 325,055 for SP1Byte.
+These measurements cover the channel equations over input ledgers. Source-chip wiring,
+the commitment protocol and other verifier constraints incur separate costs. Reproduce
+the counts with `lake env lean --run scripts/profileChannelScans.lean`.
+[Physical slot theorem](../ToClean/Air/SlotChannelScan.lean) · [VCVio experiment](../backends/arklib/CleanArkLib/ChannelBalance.lean)
+
 Rust comparisons use released SP1 code directly. The former reverse extractor, custom JSON
 wire format, interpreter and committed dumps are retired. Native semantic proofs and reusable
 mathematics remain; historical exact-AIR evidence is available in Git history.

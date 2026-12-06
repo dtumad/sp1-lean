@@ -15,8 +15,16 @@ rev = "51a35e417c2ebbace76e4fff746d3f521bf1f812"
 
 [[lean_lib]]
 name = "CleanArkLib"
+globs = ["CleanArkLib", "CleanArkLib.+"]
 requiresModuleSystem = true
 
 [[lean_lib]]
 name = "CleanArkLibTest"
+requiresModuleSystem = true
+
+# Share the four Clean channel modules at this checkout, with the same pinned Clean.
+[[lean_lib]]
+name = "ChannelFingerprint"
+srcDir = "../.."
+roots = ["ToClean.Circuit.ExpressionSum", "ToClean.Air.LogUpCircuit", "ToClean.Air.BalancePolynomial", "ToClean.Air.BalanceScan"]
 requiresModuleSystem = true

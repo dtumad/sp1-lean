@@ -35,7 +35,13 @@ the committed tree only when intentionally changing the fixture or pinned backen
 | `IsZeroWordOperation.circuit` | 4 | 11 | 17 | 33 | 32 |
 | `WordRangeCheck.circuit` | 4 | 64 | 68 | 132 | 133 |
 | `LogUpCircuit.circuit 2 3` | 9 | 36 | 39 | 93 | 100 |
+| `LogUpCircuit.Fingerprint.circuit 2 3` | 20 | 0 | 9 | 30 | 42 |
 | `FiniteLookup.installed` (three pairs) | 2 | 12 | 13 | 30 | 32 |
+
+The channel scan's 20 fixture inputs include three challenges, nine ledger cells and
+eight prefix cells. A pair of distinct messages agrees at one of the fixture challenges.
+A second challenge distinguishes them. This exercises both sides of the single-challenge
+error bound.
 
 These are measured costs of the unchanged circuits and the pinned lowering, including
 the constant signal at index zero and all backend auxiliary signals. They are not optimized R1CS

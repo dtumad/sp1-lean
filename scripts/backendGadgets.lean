@@ -1,6 +1,6 @@
 import ToClean.Air.FiniteMembership
 import ToClean.Circuit.StaticTable
-import ToClean.Air.LogUpCircuit
+import ToClean.Air.BalanceScan
 import SP1Clean.Circuits.Gadgets.IsZero
 import SP1Clean.Circuits.Gadgets.IsZeroWord
 import SP1Clean.Native.Operations.WordRangeCheck
@@ -96,6 +96,33 @@ private def logUpLedger : Gadget where
   mutations := fun sample => if sample.name == "cancel-padded" then
     [⟨"activate-padding", 8, 1, false⟩, ⟨"forge-equality-bit", 10, 0, false⟩] else []
 
+private def scanSample (name : String) (r : Vector F 3) (x : Air.Flat.LogUpCircuit.Input 2 3 F)
+    (accepted : Bool) : Sample :=
+  let t := Air.Flat.LogUpCircuit.Fingerprint.prefixes x (fun i => r[i])
+  let values := toElements (M := Air.Flat.LogUpCircuit.Fingerprint.ScanInput 2 3) (r, x, t)
+  ⟨name, values.toList.map ZMod.val, accepted⟩
+
+private def channelScan : Gadget :=
+  let names := ["pole", "coeff0", "coeff1"] ++ logUpInputs ++
+    (List.range 4).flatMap fun i => [s!"prefix{i}.numerator", s!"prefix{i}.denominator"]
+  let balanced : Air.Flat.LogUpCircuit.Input 2 3 F := (#v[#v[7, 8], #v[7, 8], #v[99, 71]], #v[4, -4, 0])
+  let different : Air.Flat.LogUpCircuit.Input 2 3 F := (balanced.1.set 1 #v[7, 9], balanced.2)
+  { name := "channel-scan"
+    program := assertion (Air.Flat.LogUpCircuit.Fingerprint.circuit 2 3)
+      (varFromOffset (Air.Flat.LogUpCircuit.Fingerprint.ScanInput 2 3) 0)
+    inputNames := names
+    cellNames := names
+    outputs := []
+    samples := [scanSample "cancel-padded" #v[1, 0, 1] balanced true,
+      scanSample "balanced-at-pole" #v[7, 1, 0] balanced true,
+      scanSample "changed-coordinate" #v[1, 0, 1] different false,
+      scanSample "challenge-collision" #v[0, 1, 0] different true,
+      scanSample "wrong-weight" #v[1, 0, 1] (balanced.1, #v[4, -3, 0]) false]
+    mutations := fun s => if s.name == "cancel-padded" then
+      [⟨"forged-initial-denominator", 13, 0, false⟩, ⟨"forged-prefix-numerator", 14, 0, false⟩,
+       ⟨"forged-prefix-denominator", 15, 0, false⟩, ⟨"forged-final-numerator", 18, 1, false⟩]
+      else [] }
+
 private def fixedTable : StaticTable F (fields 2) :=
   StaticTable.ofRows "pair-membership" [#v[7, 8], #v[7, 8], #v[9, 11]]
 
@@ -144,7 +171,7 @@ def gadgets : List Gadget := [
         (List.range 4).flatMap fun i =>
           [⟨s!"nonboolean-limb-{i}-bit", 4 + 16 * i, 2, false⟩,
            ⟨s!"wrong-limb-{i}-bit", 4 + 16 * i, 1, false⟩]
-      else [] }, logUpLedger, finiteLookup]
+      else [] }, logUpLedger, channelScan, finiteLookup]
 
 /-- Eligibility is checked on every flattened operation, before either artifact is written. -/
 def eligible (numInputs : Nat) (ops : List (Operation F)) : Except String Unit := do

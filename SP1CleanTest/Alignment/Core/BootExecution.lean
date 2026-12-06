@@ -1,6 +1,7 @@
 import SP1Clean.Export.BootSlots
 import SP1Clean.Export.BootHintOpening
 import ToClean.Air.EnsembleWiring
+import ToClean.Air.BalanceScan
 
 /-! # A guest that branches on a private hint and publishes a fixed byte
 
@@ -171,13 +172,35 @@ private def checkHintOpening (w : Export.BootExecution.Witness claim) : Bool := 
     (w.hintSource? 0 8 4).isNone &&
     (w.hintSource? 2 0 4).isNone && (w.hintSource? 2 8 0).isNone
 
+private def checkLedger (ch : RawChannel (ZMod SP1Prime)) (cap : Nat)
+    (rows : List (Interaction (ZMod SP1Prime))) : Bool := Id.run do
+  let some input := Air.Flat.LogUpCircuit.pack? ch cap rows | return false
+  let challenge (i : Fin (ch.arity + 1)) : ZMod SP1Prime := if i = 0 then 1031 else i.val + 3
+  if Air.Flat.LogUpCircuit.Fingerprint.check input challenge != 0 then return false
+  if ch.name != "SP1Byte" then return true
+  if h : 0 < cap then
+    let t := Air.Flat.LogUpCircuit.Fingerprint.prefixes input challenge
+    let changed := (input.1, input.2.set 0 (input.2[0] + 1))
+    let unitFactor (i : Fin (ch.arity + 1)) : ZMod SP1Prime := if i = 0 then 1 else 0
+    return cap == 25004 && t[cap].1 == 0 && Air.Flat.LogUpCircuit.Fingerprint.check changed unitFactor == 1
+  return false
+
+/-- Scan every registered channel at its public capacity using the complete physical
+interactions. Both branches exercise the large byte ledger and its prefix opening. -/
+private def checkChannelScans (w : Export.BootExecution.Witness claim) : Bool :=
+  let ctx := Export.BootExecution.context claim w.hints w.target
+  let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
+  let rows := w.rows.interactions
+  ens.channels.all fun ch =>
+    checkLedger ch (ens.interactionCount ch.name slotBudget.toList) (rows.filter (·.channel.name == ch.name))
+
 /-- Both paths must fit the same 256-slot State ledger, with at least one real
 transition. Changing a single signed weight must disrupt its message class. -/
 private def checkState (addiHeight : Nat) (w : Export.BootExecution.Witness claim) : Bool := Id.run do
   let channel := (Channels.stateChannel (p := SP1Prime)).toRaw
   let some input := Air.Flat.LogUpCircuit.ofWitness? w.rows channel 256 | return false
   let tampered := (input.1, input.2.set 0 (input.2[0] + 1))
-  return w.check && checkHintOpening w && opensAtBudget w addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
+  return w.check && checkHintOpening w && checkChannelScans w && opensAtBudget w addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
     !decide (Air.Flat.LogUpCircuit.Balanced tampered)
 
 /-- Compile each trace, check its physical rows and inspect its public-capacity State ledger. -/

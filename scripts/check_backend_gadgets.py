@@ -68,7 +68,7 @@ def main():
     args = parser.parse_args()
     manifest = load(args.artifacts / "manifest.json")
     require([gadget["name"] for gadget in manifest["gadgets"]] ==
-            ["is-zero", "is-zero-word", "word-range-check", "channel-balance", "finite-lookup"], "wrong gadget inventory")
+            ["is-zero", "is-zero-word", "word-range-check", "channel-balance", "channel-scan", "finite-lookup"], "wrong gadget inventory")
     prime = int(manifest["prime"])
     args.scratch.mkdir(parents=True, exist_ok=True)
     cases_checked = mutations_checked = 0
