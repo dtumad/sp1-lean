@@ -18,6 +18,25 @@ can choose its own heights. Equality of complete realized snapshots at adjacent 
 one path with the concatenated labels.
 [Formal ensemble](../SP1Clean/Export/NativeShardRealization.lean) · [Release statement](../SP1Clean/FormalModel/ShardRelease.lean) · [Chain proof](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean)
 
+## Boot-to-halt execution with private hints
+
+A public claim fixes the complete program image, public hint prefix, external hook replies,
+resource limits, expected exit code, public-values bytes and both commitment banks. A private
+hint suffix completes the initial queue. The runner boots at the image entry, fetches each
+instruction and obtains syscall labels from the host. Fuel counts actual events and includes
+HALT. The final observations compare the exact bytes written to descriptor 13, both final
+banks, and whether each kind of commitment declaration occurred. This language models the
+native host observations. The SDK's byte-to-digest hash check has its own contract.
+[Boot claim](../SP1Clean/FormalModel/BootClaim.lean) · [Bounded runner](../SP1Clean/Semantics/Execution/RunToHalt.lean) · [SDK output contract](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
+
+Within the installed shard preset, the public claim has an execution exactly when some native
+witness passes the row checker. The honest compiler takes the claim and private hints alone.
+The witness contains the event tape, full final snapshot and physical rows. The assembly still
+uses hints, final memory and final registers in fixed providers, and its table heights can reveal
+the guest's branch. Keeping those data private in a cryptographic proof requires a circuit whose
+public layout depends only on the claim and its budget.
+[Compiler and exactness theorem](../SP1Clean/Export/BootExecution.lean) · [Branching guest](../SP1CleanTest/Alignment/Core/BootExecution.lean)
+
 ## State and execution
 
 [Core execution](../SP1Clean/Semantics/Execution/Execution.lean) relates complete Sail state, concrete

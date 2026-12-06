@@ -1,6 +1,7 @@
 import SP1Clean.Core
 import SP1Clean.Machine.Assembly.Extension
 import SP1Clean.Export.CompiledOrdinaryPreset
+import SP1Clean.Export.BootExecution
 import SP1Clean.Export.BoundaryPayloadSources
 import SP1Clean.Export.BoundaryPayloadSourceRecords
 import SP1Clean.Export.BoundaryPayloadSourceCells

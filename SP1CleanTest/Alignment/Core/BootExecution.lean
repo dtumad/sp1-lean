@@ -1,0 +1,59 @@
+import SP1Clean.Export.BootExecution
+
+/-! # A guest that branches on a private hint and publishes a fixed byte
+
+The zero branch skips one ADDI. Both paths write byte 42 to the public-values
+descriptor, declare commitment word zero as 42, and halt successfully.
+-/
+
+namespace SP1CleanTest.Core.BootExecution
+
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel SP1Clean.Export
+
+private def words : List (BitVec 32) := [
+  0x00020537, -- lui a0, 0x20 (hint destination)
+  0x00100593, -- addi a1, zero, 1
+  0x0f100293, -- addi t0, zero, HINT_READ
+  0x00000073, -- ecall
+  0x00054303, -- lbu t1, 0(a0)
+  0x00030463, -- beq t1, zero, +8
+  0x04d00393, -- addi t2, zero, 77
+  0x000305b7, -- lui a1, 0x30 (output source)
+  0x00d00513, -- addi a0, zero, 13
+  0x00100613, -- addi a2, zero, 1
+  0x00200293, -- addi t0, zero, WRITE
+  0x00000073, -- ecall
+  0x00000513, -- addi a0, zero, 0
+  0x02a00593, -- addi a1, zero, 42
+  0x01000293, -- addi t0, zero, COMMIT
+  0x00000073, -- ecall
+  0x00000293, -- addi t0, zero, HALT
+  0x00000073] -- ecall
+
+private def claim : BootClaim where
+  image := ⟨words.zipIdx.map (fun (word, i) => (BitVec.ofNat 64 (65536 + i * 4), word)), 65536, [(196608, 42)]⟩
+  publicInputs := {}
+  limits := {InstalledAssembly.fixedProviderPreset with events := words.length}
+  exitCode := 0
+  output := [42]
+  commitments := ⟨(Vector.replicate 8 0).set 0 42, Vector.replicate 8 0, true, false⟩
+
+private def observedLength (c : BootClaim) (inputs : List Bytes) : Option Nat := do
+  let (events, target) ← c.run? inputs
+  if c.observes target.host events then some events.length else none
+
+example : observedLength claim [[0]] = some 17 := by native_decide
+example : observedLength claim [[1]] = some 18 := by native_decide
+example : (claim.run? []).isNone := by native_decide
+example : observedLength {claim with limits.events := 17} [[0]] = some 17 := by native_decide
+example : (({claim with limits.events := 17} : BootClaim).run? [[1]]).isNone := by native_decide
+example : (observedLength {claim with output := [41]} [[0]]).isNone := by native_decide
+example : (observedLength {claim with exitCode := 1} [[1]]).isNone := by native_decide
+example : (observedLength {claim with commitments.commit := false} [[1]]).isNone := by native_decide
+
+/-- Run the full native witness compiler and independently check returned rows. -/
+def checks : List (String × (Unit → Bool)) :=
+  [("zero-hint", fun _ => (Export.BootExecution.compile? claim [[0]]).any (·.check)),
+   ("nonzero-hint", fun _ => (Export.BootExecution.compile? claim [[1]]).any (·.check))]
+
+end SP1CleanTest.Core.BootExecution

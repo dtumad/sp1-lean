@@ -41,6 +41,7 @@ import SP1Clean.Circuits.Types.RegisterAccess
 import SP1Clean.Circuits.Types.U16CompareOperation
 import SP1Clean.Circuits.Types.U16MSBOperation
 import SP1Clean.Circuits.Types.U16toU8Operation
+import SP1Clean.FormalModel.BootClaim
 import SP1Clean.FormalModel.Contracts.AddressDiv8
 import SP1Clean.FormalModel.Contracts.AddressOrder
 import SP1Clean.FormalModel.Contracts.AddressSuccessor
@@ -231,6 +232,7 @@ import SP1Clean.Semantics.Execution.ReleaseLinks
 import SP1Clean.Semantics.Execution.ArithmeticSnapshot
 import SP1Clean.Semantics.Execution.ControlSnapshot
 import SP1Clean.Semantics.Execution.MemoryRetirement
+import SP1Clean.Semantics.Execution.RunToHalt
 import SP1Clean.Semantics.Execution.SparseTape
 import SP1Clean.Semantics.Execution.RetireSnapshot
 import SP1Clean.Semantics.Execution.ExecutionMemory
