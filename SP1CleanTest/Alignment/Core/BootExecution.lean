@@ -214,7 +214,11 @@ private def checkHintOpening (w : Export.BootExecution.Witness claim) : Bool := 
   let other := if w.hints == [[0]] then [[1]] else [[0]]
   let forged := {h with source := (HostHintQueue.PrivateSource.pack 2 8 other,h.source.2)}
   let missing := {h with afterSource := h.afterSource.drop 1}
+  let changeTotal (i : Fin 2) :=
+    let total := h.suffixBytes[i.val]
+    {h with suffixBytes := h.suffixBytes.set i.val (total.set 0 (total[0] + 1))}
   return checkNodeLength w && h.beforeSource.length == 86 && h.afterSource.length == 41 && h.check claim &&
+    !(changeTotal 0).check claim && !(changeTotal 1).check claim &&
     !({h with nodeCounts := []}).check claim && !({h with suffixCounts := []}).check claim &&
     !({h with nodeCounts := h.nodeCounts.map (· + 1)}).check claim &&
     !({h with suffixCounts := h.suffixCounts.map (· + 1)}).check claim &&

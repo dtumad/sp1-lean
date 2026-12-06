@@ -57,9 +57,9 @@ arithmetic checks for the boot observations and event tape.
 
 The boot compiler also accepts public capacities for a private FIFO opening and its word
 publications. The raw submission carries 127 native arrays. The checker obtains the private hint suffix by
-verifying and removing the claim's public prefix. At slots 86 and 123 it reconstructs the
-node metadata and suffix totals from that same queue, restoring each physical row from its
-single submitted count. Slot 87 derives the word provider from the opened bytes and weighted
+verifying and removing the claim's public prefix. At slot 86 it derives node metadata from the queue. At slot 123 a bounded
+Clean assertion checks the submitted byte total after each buffer against the same queue.
+The checker uses the resulting payloads and submitted counts to restore both physical tables. Slot 87 derives the word provider from the opened bytes and weighted
 publications. Repeated words, cancellation and unused rows preserve the original
 signed balance at every key and the native number of channel occurrences. At the existing
 release limits, this format represents the same boot language. Smaller capacities give an
