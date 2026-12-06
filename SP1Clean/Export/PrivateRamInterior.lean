@@ -24,7 +24,7 @@ provable_struct_eval_lemmas Exclusion
 /-- The already bound interval row and memory opening are shared by every candidate. -/
 abbrev InteriorInput (n : Nat) := ProvablePair (EndsInput n) Exclusion
 
-private def choose {R : Type} [Zero R] [One R] [Mul R] [Sub R] [Add R]
+private def choose {R : Type} [One R] [Mul R] [Sub R] [Add R]
     (on side : R) (l r : fields 3 R) : fields 3 R :=
   Vector.ofFn fun i => on * (side*l[i] + (1-side)*r[i])
 
@@ -61,7 +61,7 @@ private theorem cut_facts (s : MemorySnapshot) {n : Nat} {slots : Opening n (ZMo
 
 private def Checks (e : Endpoints (ZMod p)) := Word.isU64 e.row.lower ∧ Word.toNat e.row.lower < 2^48 ∧ Address.Bounded e.last
 
-private def arguments {R : Type} [Zero R] [One R] [Mul R] [Sub R] [Add R]
+private def arguments {R : Type} [One R] [Mul R] [Sub R] [Add R]
     (e : Endpoints R) (v : Exclusion R) : AddressOrder.Inputs R :=
   ⟨choose v.cut.bit v.left (addressDigits v.cut.edge.after.address) e.last,
    choose v.cut.bit v.left (addressDigits e.row.lower) (addressDigits v.cut.edge.before.address)⟩
