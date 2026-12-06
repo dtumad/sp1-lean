@@ -100,4 +100,58 @@ theorem forEachWith_assumptions (a : FormalAssertion F (ProvablePair I J)) (n : 
     (forEachWith a n).Assumptions x ↔ ∀ i : Fin n, a.Assumptions (x.1,x.2[i.val]) := by
   simp only [forEachWith, all_assumptions, List.forall_mem_ofFn_iff, contramap]
 
+section Registry
+open ProvableStruct
+variable {α : Type} (J : α → WithProvableType)
+
+/-- Heterogeneous private inputs, in registry order. A verifier-owned registry
+determines their shape. The shared input occurs once, outside this product. -/
+def registryInputs : List α → WithProvableType
+  | [] => ⟨fields 0, inferInstance⟩
+  | i :: is => ⟨ProvablePair (J i).type (registryInputs is).type, inferInstance⟩
+
+variable (check : (i : α) → FormalAssertion F (ProvablePair I (J i).type))
+
+/-- Pair two private inputs while sharing the public or previously bound value. -/
+def pairWith {A B : TypeMap} [ProvableType A] [ProvableType B]
+    (a : FormalAssertion F (ProvablePair I A)) (b : FormalAssertion F (ProvablePair I B)) :
+    FormalAssertion F (ProvablePair I (ProvablePair A B)) :=
+  conjunction
+    (a.contramap (fun v => (v.1, v.2.1)) (fun x => (x.1, x.2.1)) (fun _ _ => by simp only [circuit_norm]))
+    (b.contramap (fun v => (v.1, v.2.2)) (fun x => (x.1, x.2.2)) (fun _ _ => by simp only [circuit_norm]))
+
+/-- Install assertions with one shared input and one private input per entry. -/
+def registry : (is : List α) → FormalAssertion F (ProvablePair I (registryInputs J is).type)
+  | [] => all []
+  | i :: rest => pairWith (check i) (registry rest)
+
+/-- The packed registry admits an opening exactly when each installed assertion
+admits its own opening at the same shared value. -/
+theorem registry_exists_iff (is : List α) (x : I F) :
+    (∃ t, (registry J check is).Spec (x, t)) ↔ ∀ i ∈ is, ∃ t, (check i).Spec (x, t) := by
+  induction is with
+  | nil => exact ⟨fun _ _ => nofun, fun _ => ⟨#v[], trivial⟩⟩
+  | cons i rest ih =>
+    rw [List.forall_mem_cons, ← ih]
+    constructor
+    · rintro ⟨⟨t, ts⟩, ht, hs⟩
+      exact ⟨⟨t, ht⟩, ⟨ts, hs⟩⟩
+    · rintro ⟨⟨t, ht⟩, ⟨ts, hs⟩⟩
+      exact ⟨(t, ts), ht, hs⟩
+
+/-- Pack a family of generated private inputs in the same order as the circuit. -/
+def registryInputs.ofFn (value : (i : α) → (J i).type F) : (is : List α) → (registryInputs J is).type F
+  | [] => #v[]
+  | i :: rest => (value i, registryInputs.ofFn value rest)
+
+theorem registry_ofFn_spec (value : (i : α) → (J i).type F) (is : List α) (x : I F) :
+    (registry J check is).Spec (x, registryInputs.ofFn J value is) ↔ ∀ i ∈ is, (check i).Spec (x, value i) := by
+  induction is with
+  | nil => simp [registry, all, registryInputs.ofFn]
+  | cons i rest ih =>
+    rw [List.forall_mem_cons]
+    exact and_congr Iff.rfl ih
+
+end Registry
+
 end FormalAssertion

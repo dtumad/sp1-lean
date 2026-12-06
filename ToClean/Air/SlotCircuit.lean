@@ -44,13 +44,23 @@ private theorem installedChannel_eq (ens : Ensemble F P) (caps : Vector Nat ens.
     (ch : {c // c ∈ ens.channels}) : channel? ens caps ch.val = some (installedChannel ens caps ch) := by
   simp only [channel?, ChannelWiring.forChannel?, dite_eq_left (channel_shape ens caps _ ch.property), installedChannel]
 
-/-- Fixed, occupied-row and channel assertions in their common physical layout. -/
-def assertions (ens : Ensemble F P) (caps : Vector Nat ens.tables.length) :=
+/-- Fixed columns and occupied rows checked independently of channel balance. -/
+def rowAssertions (ens : Ensemble F P) (caps : Vector Nat ens.tables.length) :=
   let bs := blocks ens caps
   let W := width ens caps
   RowConstraints.assertions W (bs.flatMap Block.fixed) ::
-    ((bs.map fun b => onFields W (TableSlots.block b.component.width b.capacity b.component.operations.constraints) b.input)
-       ++ ens.channels.attach.map (installedChannel ens caps))
+    bs.map fun b => onFields W (TableSlots.block b.component.width b.capacity b.component.operations.constraints) b.input
+
+theorem rowAssertions_spec (ens : Ensemble F P) (caps : Vector Nat ens.tables.length) (cells : Vector F (width ens caps)) :
+    (FormalAssertion.all (rowAssertions ens caps)).Spec cells ↔
+      let env := Environment.fromArray cells.toArray (.empty F)
+      (∀ b ∈ blocks ens caps, b.Checked env) ∧ (∀ b ∈ blocks ens caps, ∀ e ∈ b.fixed, e.eval env = 0) := by
+  simp only [FormalAssertion.all_spec, rowAssertions, List.forall_mem_cons, List.forall_mem_map,
+    RowConstraints.assertions, List.forall_mem_flatMap, onFields, FormalAssertion.contramap, Block.Checked, and_comm]
+
+/-- Fixed, occupied-row and channel assertions in their common physical layout. -/
+def assertions (ens : Ensemble F P) (caps : Vector Nat ens.tables.length) :=
+  rowAssertions ens caps ++ ens.channels.attach.map (installedChannel ens caps)
 
 /-- The setup rejects unsupported lookups and public budgets exceeding the native
 index or channel bound. All accepted setups contain only arithmetic subcircuits. -/
@@ -65,7 +75,7 @@ private theorem assertions_spec (ens : Ensemble F P) (caps : Vector Nat ens.tabl
       (∀ b ∈ blocks ens caps, b.Checked env) ∧ (∀ b ∈ blocks ens caps, ∀ e ∈ b.fixed, e.eval env = 0) ∧
       ∀ ch ∈ ens.channels, ∃ c, channel? ens caps ch = some c ∧ c.Spec cells := by
   rw [FormalAssertion.all_spec]
-  simp only [assertions, List.forall_mem_cons, List.forall_mem_append, List.forall_mem_map, List.mem_attach,
+  simp only [assertions, rowAssertions, List.cons_append, List.forall_mem_cons, List.forall_mem_append, List.forall_mem_map, List.mem_attach,
     true_implies, RowConstraints.assertions, List.forall_mem_flatMap, onFields, FormalAssertion.contramap, Block.Checked]
   constructor
   · rintro ⟨fixed, checked, channels⟩
@@ -84,7 +94,7 @@ theorem circuit?_assumptions [ComputableRingChar F] {ens : Ensemble F P} {caps :
   unfold circuit? at built
   split at built
   · cases built
-    simp only [FormalAssertion.all_assumptions, assertions, List.forall_mem_cons, List.forall_mem_append,
+    simp only [FormalAssertion.all_assumptions, assertions, rowAssertions, List.cons_append, List.forall_mem_cons, List.forall_mem_append,
       List.forall_mem_map, List.mem_attach, true_implies]
     exact ⟨trivial, fun _ _ => trivial, fun _ => trivial⟩
   · contradiction
