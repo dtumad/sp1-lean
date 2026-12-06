@@ -1,4 +1,4 @@
-import SP1Clean.Export.PrivateRamInterval
+import SP1Clean.Export.PrivateRamPort
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 import ToClean.Backends.Circom.ProductWitness
@@ -88,11 +88,14 @@ private def endSamples (hint : BitVec 8) : Option (List (String × Bool × EndsI
 empty or sets the highest byte of an aligned word, making its ninth candidate essential. -/
 private def intervalSource : MemorySnapshot := {FinalMemoryChange.zeroSnapshot with memory := ⟨[(32,42)]⟩}
 
+private def intervalTarget (hint : BitVec 8) : MemorySnapshot :=
+  intervalSource.setWord (.ram (BitVec.ofNat 61 (0x2000/8))) ((hint.zeroExtend 64) <<< 56)
+
 private def intervalSamples (hint : BitVec 8) :
     Option (List (String × Bool × Export.PrivateRamInterval.Input intervalSource 1 Fp)) := do
   let addr := 0x2000
   let limit := 2^48
-  let t := intervalSource.setWord (.ram (BitVec.ofNat 61 (addr/8))) ((hint.zeroExtend 64) <<< 56)
+  let t := intervalTarget hint
   let slots ← intervalSource.openPatch? t 1
   let queries : List (String × Nat) := [("start",0),("public-byte",32),("after-public",33),
     ("private-last-lane",addr+7),("following-word",addr+8),("last",limit-1)]
@@ -123,6 +126,35 @@ private def intervalSamples (hint : BitVec 8) :
       else populateExclusion t extended 0)),
     ("reroute-exclusive-word-edge",false,(good.1,good.2.setIfInBounds (good.2.size-1) redirect))]
   return cases.map fun (name,ok,x) => (s!"word-{hint.toNat}-{name}",ok,x)
+
+
+private def portSamples (hint : BitVec 8) :
+    Option (List (String × Bool × Export.PrivateRamPort.Input intervalSource 1 Fp)) := do
+  let addr := 0x2000
+  let limit := 2^48
+  let t := intervalTarget hint
+  let slots ← intervalSource.openPatch? t 1
+  let row ← t.memory.intervalAt? limit (addr+7)
+  let cert := Export.PrivateRamInterval.populate (p := SP1Prime) intervalSource t slots row
+  let physical : StaticTable.Entry MemoryIntervalRow Fp := ⟨row.encode,1⟩
+  let forged : StaticTable.Entry MemoryIntervalRow Fp := ⟨(⟨0,limit,0⟩ : MemoryInterval).encode,7⟩
+  let cases : List (String × Bool × Export.PrivateRamPort.Port Fp) := [
+    ("positive",true,(physical,1)),("negative",true,(physical,-3)),
+    ("disabled-arbitrary",true,(forged,0)),("ineligible",false,({physical with eligible := 0},-1)),
+    ("funded-merged",false,({forged with eligible := 1},2)),
+    ("wrong-byte",false,({physical with payload := {physical.payload with value := 256}},1))]
+  let checked : List (String × Bool × Export.PrivateRamPort.Input intervalSource 1 Fp) ← cases.mapM fun (name,expected,e,w) => do
+    guard (Export.PrivateFinalMemory.checkRamPort intervalSource (intervalSource.patch t) e w == expected)
+    let selected := Export.PrivateRamPort.certificate? intervalSource t slots (e,w)
+    guard (selected.isSome == expected)
+    return (name,expected,(selected.getD cert,(e,w)))
+  let other ← t.memory.intervalAt? limit 32
+  guard (other != row)
+  let wrong := Export.PrivateRamInterval.populate (p := SP1Prime) intervalSource t slots other
+  let all : List (String × Bool × Export.PrivateRamPort.Input intervalSource 1 Fp) :=
+    checked ++ [("substituted-certificate",false,(wrong,(physical,-3)))]
+  return all.map fun (name,ok,x) =>
+    (s!"word-{hint.toNat}-{name}",ok,x)
 
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
@@ -159,4 +191,6 @@ def main (args : List String) : IO UInt32 := do
   exportCases (dir / "endpoints") (EndsInput 8) (endsCircuit s 8) endSamples
   exportCases (dir / "intervals") (Export.PrivateRamInterval.Input intervalSource 1)
     (Export.PrivateRamInterval.circuit intervalSource 1) intervalSamples
+  exportCases (dir / "ports") (Export.PrivateRamPort.Input intervalSource 1)
+    (Export.PrivateRamPort.circuit intervalSource 1) portSamples
   return 0
