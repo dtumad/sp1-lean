@@ -1,4 +1,4 @@
-import SP1Clean.Export.BootRamPublications
+import SP1Clean.Export.BootProviders
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 import ToClean.Backends.Circom.ProductWitness
@@ -237,6 +237,29 @@ private def guestTableSamples (hint : BitVec 8) : Option (List (String × Bool �
     (label++"-forged-in-vacant-slot",true,mutate 128 (forged,7)),
     (label++"-activate-vacant-forgery",false,(x.1,(b.1.set 128 1,b.2.set 128 (forged,7))))]
 
+private def ramCapacity : Export.BootProviders.RamCapacity := ⟨8,2,2⟩
+private abbrev GuestProviders := Export.BootProviders.Input claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity
+
+private def guestProviderSamples (hint : BitVec 8) : Option (List (String × Bool × GuestProviders Fp)) := do
+  let some submission := Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]] | none
+  let h := submission.opening
+  let bank := submission.bank
+  let x := Export.BootProviders.input claim ramCapacity h bank
+  guard ((Export.BootProviders.populate? claim {ramCapacity with ports := 0} h).isNone)
+  guard ((Export.BootProviders.populate? claim {ramCapacity with intervals := 0} h).isNone)
+  guard ((Export.BootProviders.populate? claim {ramCapacity with words := 0} h).isNone)
+  let ps := x.2.2
+  let (entry,weight) := ps[0]
+  guard (weight != 0)
+  let falseRow := {entry with payload := (⟨0,2^48,0⟩ : MemoryInterval).encode}
+  guard (!(Export.PrivateFinalMemory.checkRamPort claim.image.memorySnapshot h.endpoint.entries falseRow weight))
+  let altered := ps.set 0 (entry,weight + 1)
+  let sum := x.1.fifo.2[0]
+  let badHint := {x.1 with fifo := (x.1.fifo.1,x.1.fifo.2.set 0 (sum.set 0 (sum[0]+1)))}
+  let label := s!"hint-{hint.toNat}"
+  return [(label++"-native",true,x),(label++"-false-ram-interval",false,(x.1,(bank,ps.set 0 (falseRow,weight)))),
+    (label++"-false-hint-total",false,(badHint,x.2)),(label++"-genuine-interval-unbalanced-weight",true,(x.1,(bank,altered)))]
+
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
 private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType idx] (a : FormalAssertion Fp idx)
@@ -266,13 +289,17 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
   IO.println s!"Exported {cases.size} assignments on one {n}-input circuit in {dir}."
 
 def main (args : List String) : IO UInt32 := do
+  if let ["--guest-providers",output] := args then
+    exportCases output GuestProviders (Export.BootProviders.circuit claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity)
+      guestProviderSamples false
+    return 0
   if let ["--guest-table",output] := args then
     exportCases output GuestTable (Export.BootRamPublications.circuit claim.image.memorySnapshot 8 2 129) guestTableSamples false
     return 0
   if let ["--guest-ports",output] := args then
     exportCases output GuestPort (Export.PrivateRamPort.circuit claim.image.memorySnapshot 8) guestPortSamples false
     return 0
-  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table] OUTPUT_DIRECTORY"; return 2
+  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers] OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk output
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples

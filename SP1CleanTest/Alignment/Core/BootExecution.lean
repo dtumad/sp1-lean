@@ -275,7 +275,7 @@ private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim)
     claim.observesCalls w.target.host (calls.reverse ++ calls) &&
     reordered.check claim && !h.check noCommit && !h.check extraDeferred &&
     !({h with registerCounts := (reg + 1) :: regs}).check claim &&
-    h.ramPorts.length == (if w.hints == [[0]] then 1 else 2) && !withRam ram &&
+    h.ramPorts.length == (if w.hints == [[0]] then 1 else 2) && !withRam ram && !withRam ((interval,weight+1) :: ram) &&
     withRam ((interval,weight + 1) :: (interval,-1) :: ram) && withRam ((ineligible,0) :: h.ramPorts) &&
     !withRam ((ineligible,1) :: (ineligible,-1) :: h.ramPorts) &&
     redistributed.check claim &&

@@ -379,6 +379,25 @@ the active ECALL codes in those rows. Boot acceptance no longer requires a separ
 retirement events. The labeled interface still checks exact user-specified tapes.
 [Boot endpoint](../SP1Clean/FormalModel/BootTarget.lean) · [Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Shared provider assertion](../SP1Clean/Export/PrivateHintProviders.lean) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
 
+The public boot-provider assertion checks the three incoming hint channels and the outgoing
+RAM channel in one assignment. For a given native opening, the arithmetic certificate and
+the remaining native row checks pass exactly when the original boot check passes and the
+three RAM allocations fit. The remaining check installs the realized providers at their
+native indices, preserving the full channel-balance obligation. For instance, changing
+the weight on a genuine RAM interval can satisfy the provider assertion and still fail
+the whole-boot check.
+
+For the release profile, let `B` be the public boundary-byte limit minus 125, with subtraction
+truncated at zero. The public RAM word capacity is 32 plus the number of live bytes in the
+initial image plus `B`. A target with at most `B` live bytes has at most `2B + 1` maximal
+intervals. Rounding that number up to a power of two covers the native physical height
+and every funded occurrence. Lean proves every admitted boot execution compiles at these
+capacities and every accepted submission gives a bounded Sail execution. Guest-specific
+allocations can use the exact number of changed words, signed ports and distinct funded
+payloads. The residual row checks still use native installation at the privately opened
+endpoint and hint queue.
+[Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Release-language equivalence](../SP1Clean/Export/BootProviderCapacity.lean)
+
 The JSON exporter assigns the standard public and private input counts while preserving
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete
 assignment preserves ArkLib's matrix relation. The checker reads the prefix length from the
@@ -492,6 +511,17 @@ forged message before and after activating the spare slot.
 ```sh
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-table .lake/guest-ram-table
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-ram-table --lean-witnesses
+```
+
+The joint boot fixture reserves two sparse RAM ports and two distinct interval certificates
+alongside the three hint channels. One matrix has 493,814 constraints and 5,024 private
+inputs. Both branches use the same public image and setup. The fixture exercises a forged
+RAM interval, an altered FIFO total and a genuine RAM interval with an unbalanced count.
+The compiled whole-boot tests check that the residual ledger rejects the unbalanced count.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-providers .lake/guest-boot-providers
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-boot-providers --lean-witnesses
 ```
 
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication

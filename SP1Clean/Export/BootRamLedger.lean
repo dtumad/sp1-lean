@@ -40,13 +40,16 @@ private theorem endpoint_check (c : BootClaim) (o : BootClaim.TargetOpening) (ps
       (TraceGen.MixedTargetMemory.targetMembers (o.snapshot c).sail.memorySnapshot true).Spec e.1.payload := by
   simp only [check_iff,TraceGen.MixedTargetMemory.targetMembers,memory]
 
-/-- Restore the complete native provider at the installed height and in its fixed row order. -/
+/-- Materialize the native provider when its sparse RAM publications have already been authenticated. -/
+def restore (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port)
+    (ok : check c.image.memorySnapshot o.entries ps = true) (data : ProverData Fp) : Table Fp :=
+  let target := (o.snapshot c).sail.memorySnapshot
+  (TraceGen.MixedTargetMemory.targetMembers target true).realizeMembership
+    (TraceGen.MixedTargetMemory.targetMembers_fit target true) ps ((endpoint_check c o ps).mp ok) data
+
+/-- Check a raw ledger and restore the provider at its installed height and in its fixed row order. -/
 def restore? (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) (data : ProverData Fp) : Option (Table Fp) :=
-  if ok : check c.image.memorySnapshot o.entries ps = true then
-    let target := (o.snapshot c).sail.memorySnapshot
-    some ((TraceGen.MixedTargetMemory.targetMembers target true).realizeMembership
-      (TraceGen.MixedTargetMemory.targetMembers_fit target true) ps ((endpoint_check c o ps).mp ok) data)
-  else none
+  if ok : check c.image.memorySnapshot o.entries ps = true then some (restore c o ps ok data) else none
 
 theorem restore?_isSome (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) (data : ProverData Fp) :
     (restore? c o ps data).isSome = check c.image.memorySnapshot o.entries ps := by
@@ -93,6 +96,30 @@ theorem circuit_iff (c : BootClaim) (o : BootClaim.TargetOpening) {n k m : Nat} 
   rw [PrivateRamPublications.language_iff _ _ opened,restore?_isSome,endpoint_check]
   apply and_congr_right
   intro _
+  rfl
+
+/-- Open a sparse ledger at a fixed port capacity. The caller's capacity check rules out truncation. -/
+def pack (m : Nat) (ps : List Port) : ProvableVector PrivateRamPort.Port m Fp :=
+  Vector.ofFn fun i => ps[i.val]?.getD (0,0)
+
+theorem pack_list {m : Nat} (ps : List Port) (fits : ps.length ≤ m) :
+    (pack m ps).toList = ps ++ List.replicate (m - ps.length) (0,0) := by
+  apply List.ext_getElem
+  · simp only [Vector.length_toList,List.length_append,List.length_replicate]; omega
+  · intro i _ _
+    by_cases used : i < ps.length <;> simp [pack,List.getElem_append,used]
+
+/-- Filling spare slots with zero-weight messages preserves the exact native check. -/
+theorem check_pack (s : MemorySnapshot) (edits : List (MemLoc × BitVec 64)) {m : Nat} (ps : List Port) (fits : ps.length ≤ m) :
+    check s edits (pack m ps).toList = check s edits ps := by
+  rw [pack_list ps fits]
+  simp [check,PrivateFinalMemory.checkRamPort]
+
+/-- The boot decoder and the public-capacity RAM assertion check eligibility of the same signed messages. -/
+theorem check_funded_iff (c : BootClaim) (o : BootClaim.TargetOpening) {m : Nat} (ps : List Port) (fits : ps.length ≤ m) :
+    check c.image.memorySnapshot o.entries ps = true ↔
+      PrivateRamPublications.Funded (o.snapshot c).sail.memorySnapshot (pack m ps) := by
+  rw [← check_pack _ _ ps fits,endpoint_check]
   rfl
 
 end SP1Clean.Export.BootRamLedger

@@ -115,32 +115,36 @@ private def arrays (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables
   let regs := (TraceGen.MixedTargetMemory.targetMembers target false).payloadCells h.registerCounts
   List.ofFn fun i : Fin 130 => (part i).choose t.nodes.table t.words.table regs ram.table t.suffixes.table (fun j => h.remaining[j.val])
 
-/-- Restore the native providers and read the boot observations directly from the physical rows. -/
-private def checkTables (h : HintOpening n b k) (c : BootClaim) : Bool :=
+/-- Check the residual boot rows with the authenticated providers installed at their original positions. -/
+def checkRestored (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (ram : Table Fp) : Bool :=
   let target := h.endpoint.snapshot c
-  if ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source then
-    let range := ((Providers.bootCircuit_spec h.source _).mp ok).2.2
-    let t := h.source.realize ok.1 range (.empty Fp)
-    let ctx := context c (h.suffix c) target
-    let rows := (BootRamLedger.restore? c h.endpoint h.ramPorts (.empty Fp)).bind fun ram =>
-      WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays c t ram)
-    rows.any
+  let ctx := context c (h.suffix c) target
+  c.image.memorySnapshot.minimalPatch h.endpoint.entries &&
+    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays c t ram)).any
       (checkRows c (h.suffix c) target)
-  else false
 
-/-- Check the minimal RAM opening, the shared hint source and all native physical rows. -/
+/-- Materialize the three shared hint providers after their boot assertion passes. -/
+def hintTables (h : HintOpening n b k) (c : BootClaim)
+    (ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source) : Providers.Tables :=
+  let range := ((Providers.bootCircuit_spec h.source _).mp ok).2.2
+  h.source.realize ok.1 range (.empty Fp)
+
+/-- Check the opened providers, minimal endpoint and complete native physical rows. -/
 def check (h : HintOpening n b k) (c : BootClaim) : Bool :=
-  c.image.memorySnapshot.minimalPatch h.endpoint.entries && h.checkTables c
+  if ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source then
+    (BootRamLedger.restore? c h.endpoint h.ramPorts (.empty Fp)).any (h.checkRestored c (h.hintTables c ok))
+  else false
 
 /-- Acceptance implies a boot execution with exactly the private suffix from these provider fields. -/
 theorem sound (h : HintOpening n b k) (c : BootClaim) (ok : h.check c = true) : c.Executes (h.suffix c) := by
-  have ok := (Bool.and_eq_true_iff.mp ok).2
-  unfold checkTables at ok
-  dsimp only at ok
+  unfold check at ok
   split at ok
   next =>
     rw [Option.any_eq_true] at ok
-    obtain ⟨rows,_,checked⟩ := ok
+    obtain ⟨_,_,restored⟩ := ok
+    have checked := (Bool.and_eq_true_iff.mp restored).2
+    rw [Option.any_eq_true] at checked
+    obtain ⟨_,_,checked⟩ := checked
     exact checkRows_sound checked
   next => contradiction
 
@@ -230,9 +234,8 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
   have accepted : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source :=
     (Providers.bootCircuit_spec _ _).mpr ⟨ok, List.prefix_iff_exists_eq_append.mpr ⟨w.hints,decoded⟩,inside⟩
   change h.check c = true
-  apply Bool.and_eq_true_iff.mpr
+  simp only [HintOpening.check,dite_eq_left accepted,decodedRam,Option.any_some,HintOpening.checkRestored,Bool.and_eq_true]
   refine ⟨minimal,?_⟩
-  simp only [HintOpening.checkTables,dite_eq_left accepted,decodedRam,Option.bind_some]
   rw [suffix]
   change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays c ts ram)).any _ = true
   rw [build]

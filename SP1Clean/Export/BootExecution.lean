@@ -119,8 +119,10 @@ theorem compile?_isSome_iff (c : BootClaim) (budget : c.limits.LE InstalledAssem
     (hints : List Bytes) : (compile? c hints).isSome = true ↔ c.Executes hints := by
   simpa only [compile?, Option.isSome_map] using compileOpened?_isSome_iff c budget hints
 
-/-- Acceptance of arbitrary physical rows implies the claim for the supplied hints. -/
-theorem Witness.sound {c : BootClaim} (w : Witness c) (checked : w.check = true) : c.Executes w.hints := by
+/-- Acceptance recovers the release execution at the submitted endpoint and on the exact event tape. -/
+theorem Witness.execution_of_check {c : BootClaim} (w : Witness c) (checked : w.check = true) :
+    ReleaseStatementExecution c.limits SP1Prime c.commitments c.image (c.boot w.hints) w.target w.events ∧
+      c.observes w.target.host w.events = true := by
   simp only [Witness.check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff] at checked
   obtain ⟨⟨obs, head⟩, checks⟩ := checked
   let ctx := context c w.hints w.target
@@ -128,7 +130,11 @@ theorem Witness.sound {c : BootClaim} (w : Witness c) (checked : w.check = true)
   obtain ⟨_, facts, run⟩ := soundness ctx (heights := w.rows.heights)
     ⟨fit, w.rows, head, rfl, constraints, balanced⟩
   have same := (facts.executes.2.deterministic_of_final_clock path rfl).1
-  exact ⟨w.target, w.events, same ▸ run, obs⟩
+  exact ⟨same ▸ run, obs⟩
+
+/-- Acceptance of arbitrary physical rows implies the claim for the supplied hints. -/
+theorem Witness.sound {c : BootClaim} (w : Witness c) (checked : w.check = true) : c.Executes w.hints :=
+  ⟨w.target, w.events, w.execution_of_check checked⟩
 
 /-- Check the public boot observations on the original ECALL rows. Their physical order
 does not affect declaration presence. The native ensemble binds the complete execution. -/

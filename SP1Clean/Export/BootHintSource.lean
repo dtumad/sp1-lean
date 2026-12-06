@@ -157,8 +157,7 @@ theorem Witness.hintSource_capacity (w : Witness c) (checked : w.check = true)
       (w.hintSource? c.limits.liveHints c.limits.liveHintBytes
         (2 ^ Nat.clog 2 ((c.limits.boundaryBytes - 125) / 8))).isSome = true := by
   let xs := c.publicInputs.hints ++ w.hints
-  obtain ⟨target,events,run,_⟩ := w.sound checked
-  have exec := run.1.1
+  have exec := (w.execution_of_check checked).1.1.1
   have fit := exec.boundaryBounds.1
   have hn : xs.length ≤ c.limits.liveHints := fit .liveHints
   have hb : (xs.map List.length).sum ≤ c.limits.liveHintBytes := fit .liveHintBytes
