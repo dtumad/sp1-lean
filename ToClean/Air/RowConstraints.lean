@@ -11,8 +11,8 @@ Clean checks row expressions and raw lookups in a physical table environment.
 Rebinding those expressions to a vector of circuit inputs makes the row portable
 to a larger arithmetic circuit. The same cells determine every query. Combined with
 the complete occurrence ledger, these assertions characterize the native ensemble
-checker. The typed witness continues to supply its fixed columns, table shapes and
-data consistency. A standalone compiler must also constrain their construction.
+checker. This layer consumes typed rows. FixedCellConstraints and PhysicalAssignment establish
+the corresponding facts for untyped submissions.
 -/
 
 @[expose] public section
@@ -30,7 +30,8 @@ def onRow {width : Nat} (row : Vector (Expression F) width) : Expression F → E
   | .add a b => .add (onRow row a) (onRow row b)
 
 omit [DecidableEq F] in
-private theorem eval_onRow {width : Nat} (row : Var (fields width) F) (env : Environment F)
+/-- Evaluation after substitution reads exactly the original physical assignment. -/
+theorem eval_onRow {width : Nat} (row : Var (fields width) F) (env : Environment F)
     (e : Expression F) :
     (onRow row e).eval env = e.eval (.fromArray (eval env row).toArray (.empty F)) := by
   induction e with

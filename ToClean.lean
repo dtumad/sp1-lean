@@ -10,7 +10,11 @@ public import ToClean.Circuit.CountedReceipt
 public import ToClean.Circuit.ReceiptList
 public import ToClean.Circuit.EmptyChannelInterface
 public import ToClean.Circuit.Guarded
+public import ToClean.Backends.Circom.PrivateInputs
 public import ToClean.Air.LogUpCircuit
+public import ToClean.Air.FixedCellConstraints
+public import ToClean.Air.ChannelWiring
+public import ToClean.Air.EnsembleWiring
 public import ToClean.Air.RowConstraints
 public import ToClean.Air.RowProjection
 public import ToClean.Air.EnsembleProjection
@@ -51,6 +55,7 @@ public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry
 public import ToClean.Air.EnsembleBuild
+public import ToClean.Air.PhysicalAssignment
 public import ToClean.Air.AssembleCells
 public import ToClean.Air.EnsembleCells
 public import ToClean.Air.VerifierExtension

@@ -1,6 +1,6 @@
 import SP1Clean.Export.NativeShardRealization
 import SP1Clean.FormalModel.BootClaim
-import ToClean.Air.RowConstraints
+import ToClean.Air.PhysicalAssignment
 
 /-! # Compiling a boot-to-halt claim from private hints
 
@@ -130,25 +130,85 @@ theorem language_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fix
   · rintro ⟨w, ok⟩
     exact ⟨w.hints, w.sound ok⟩
 
-/-- The arithmetic assertions consume the submitted physical rows and their complete
-ledgers. They share one field-based channel capacity across all boots. The native
-typed witness still authenticates fixed columns, table installation and source data. -/
+/-- The arithmetic assertions read the submitted physical cells. Every message and signed
+weight is wired to its source expression at the declared table height. The typed witness
+authenticates fixed columns and installation. -/
 def Witness.arithmetic {c : BootClaim} (w : Witness c) : Prop :=
   let ctx := context c w.hints w.target
   let calls := w.rows.tables[58]'(by rw [← w.rows.same_length, table_count]; decide)
   c.observes w.target.host w.events = true ∧ w.rows.publicInput = ctx.header ∧
-    RowConstraints.AtCapacity (description ctx) w.rows (fun _ => SP1Prime - 1) ∧
+    EnsembleWiring.Holds (description ctx) w.rows ∧
     EventTape.check ctx.source.clock ctx.target.clock (NativeShard.SpatialReads.callsOfRows calls.table) w.events = true
 
 /-- On these same cells, row and channel assertions recover native acceptance in both directions. -/
 theorem Witness.check_iff_arithmetic {c : BootClaim} (w : Witness c) : w.check = true ↔ w.arithmetic := by
   simp only [Witness.check, Witness.arithmetic, checkExecution, Bool.and_eq_true,
-    decide_eq_true_eq, ProvableType.toElements_inj_iff, RowConstraints.checkWitness_fieldCapacity_iff,
-    ZMod.ringChar_zmod_n, and_assoc]
+    decide_eq_true_eq, ProvableType.toElements_inj_iff, EnsembleWiring.checkWitness_iff, and_assoc]
 
 /-- Bounded semantic execution is equivalent to arithmetic obligations on some native witness. -/
 theorem language_iff_arithmetic (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) :
     c.Language ↔ ∃ w : Witness c, w.arithmetic :=
   (language_iff c budget).trans (exists_congr fun w => w.check_iff_arithmetic)
+
+/-- An untyped submission. The public claim determines the boot image and observations.
+The native installation still depends on the private hints and the final snapshot. -/
+structure PhysicalWitness (c : BootClaim) where
+  hints : List Bytes
+  events : List ExecutionEvent
+  target : ExecutionSnapshot
+  heights : Vector Nat (assembly (context c hints target)).tables.length
+  tables : List (List (Array (ZMod SP1Prime)))
+
+/-- Fixed-cell, lookup, row and signed-channel assertions start from these raw arrays.
+The event check reads its syscall table from the same submission. -/
+def PhysicalWitness.Accepted {c : BootClaim} (raw : PhysicalWitness c) : Prop :=
+  let ctx := context c raw.hints raw.target
+  c.observes raw.target.host raw.events = true ∧
+    EnsembleWiring.AcceptsArrays (description ctx) raw.heights ctx.header raw.tables ∧
+    ∃ calls, raw.tables[58]? = some calls ∧
+      EventTape.check ctx.source.clock ctx.target.clock (NativeShard.SpatialReads.callsOfRows calls) raw.events = true
+
+/-- Raw arithmetic acceptance reconstructs exactly the submitted cells as a native
+witness that passes the original checker. -/
+theorem PhysicalWitness.accepted_iff {c : BootClaim} (raw : PhysicalWitness c) :
+    raw.Accepted ↔ ∃ rows : EnsembleWitness (assembly (context c raw.hints raw.target)),
+      rows.publicInput = (context c raw.hints raw.target).header ∧
+      rows.tables.map Table.table = raw.tables ∧ EnsembleWiring.heights rows = raw.heights ∧
+      (Witness.mk raw.hints raw.events raw.target rows).check = true := by
+  let ctx := context c raw.hints raw.target
+  have slot (rows : EnsembleWitness (assembly ctx)) : 58 < rows.tables.length := by
+    rw [← rows.same_length, table_count]
+    decide
+  have callRows (rows : EnsembleWitness (assembly ctx)) (same : rows.tables.map Table.table = raw.tables) :
+      raw.tables[58]? = some (rows.tables[58]'(slot rows)).table := by
+    rw [← same, List.getElem?_map, List.getElem?_eq_getElem (slot rows)]
+    rfl
+  simp only [PhysicalWitness.Accepted, EnsembleWiring.acceptsArrays_iff, Witness.check, checkExecution,
+    Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
+  constructor
+  · rintro ⟨obs, ⟨rows, built, shape, checked⟩, calls, same, tape⟩
+    obtain ⟨header, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
+    rw [callRows rows cells] at same
+    cases Option.some.inj same
+    exact ⟨rows, header, cells, shape, ⟨obs, header⟩, checked, tape⟩
+  · rintro ⟨rows, header, cells, shape, ⟨obs, _⟩, checked, tape⟩
+    exact ⟨obs, ⟨rows, (WitnessGeneration.assembleCells?_eq_some_iff ..).mpr ⟨header, cells⟩, shape, checked⟩,
+      _, callRows rows cells, tape⟩
+
+/-- A bounded boot claim has its Sail/PolyFun execution exactly when some untyped
+physical submission satisfies the arithmetic predicates and public observations. -/
+theorem language_iff_physical (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) :
+    c.Language ↔ ∃ raw : PhysicalWitness c, raw.Accepted := by
+  rw [language_iff c budget]
+  constructor
+  · rintro ⟨w, ok⟩
+    let raw : PhysicalWitness c := ⟨w.hints, w.events, w.target, EnsembleWiring.heights w.rows, w.rows.tables.map Table.table⟩
+    have header : w.rows.publicInput = (context c w.hints w.target).header := by
+      simp only [Witness.check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff] at ok
+      exact ok.1.2
+    exact ⟨raw, raw.accepted_iff.mpr ⟨w.rows, header, rfl, rfl, ok⟩⟩
+  · rintro ⟨raw, accepted⟩
+    obtain ⟨rows, _, _, _, checked⟩ := raw.accepted_iff.mp accepted
+    exact ⟨⟨raw.hints, raw.events, raw.target, rows⟩, checked⟩
 
 end SP1Clean.Export.BootExecution

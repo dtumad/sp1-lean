@@ -1,6 +1,6 @@
 import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
 import SP1CleanTest.Core.ComponentExport
-import ToClean.Air.EnsembleCheck
+import ToClean.Air.PhysicalAssignment
 import ToClean.Air.MessageIndex
 import ToClean.Circuit.VerifierInteractions
 
@@ -89,6 +89,29 @@ def sparseRequests : Requests 4 Fp :=
   let second := FixedProgramProvider.Preprocessed.message (p := SP1Prime) sparseImage 1
   let third := FixedProgramProvider.Preprocessed.message (p := SP1Prime) sparseImage 2
   #v[third, first, third, second]
+
+/-- The production ROM's arithmetic fixed-cell checks run on the submitted row values.
+Changing a fixed PC limb fails structural assembly. Changing its counter preserves the
+fixed cells and fails the routed Program balance. A partial physical row is rejected. -/
+private def fixedColumnChecks : Bool := Id.run do
+  let .ok w := generate image requests | return false
+  let [t] := w.tables | return false
+  let first :: rest := t.table | return false
+  let .preallocated mode := t.component.generation | return false
+  let counter := size t.component.Input - 1
+  let some count := first[counter]? | return false
+  let some fixed := first[0]? | return false
+  let wrongPC := first.setIfInBounds 0 (fixed + 1)
+  let wrongCount := first.setIfInBounds counter (count + 1)
+  let fixedOps := ((FixedCellConstraints.circuit mode 0 t.component.width).main
+    (varFromOffset (fields t.component.width) 0)).operations t.component.width
+  let agrees (r : Array Fp) := fixedOps.constraints.all fun e => e.eval (.fromArray r (.empty _)) == 0
+  let assemble (r : Array Fp) := WitnessGeneration.assembleCells? (ensemble image 3) requests [r :: rest]
+  return agrees first && !agrees wrongPC && agrees wrongCount &&
+    (assemble first).any (description image 3).checkWitness && (assemble wrongPC).isNone &&
+    (assemble first.pop).isNone && (assemble wrongCount).any (fun candidate => !(description image 3).checkWitness candidate)
+
+example : fixedColumnChecks = true := by native_decide
 
 /-- Active, unused and empty providers all use the built-in Rust emitter. -/
 def rustExports : List (String × Except String String) :=
