@@ -135,9 +135,10 @@ ledgers. They share one field-based channel capacity across all boots. The nativ
 typed witness still authenticates fixed columns, table installation and source data. -/
 def Witness.arithmetic {c : BootClaim} (w : Witness c) : Prop :=
   let ctx := context c w.hints w.target
+  let calls := w.rows.tables[58]'(by rw [← w.rows.same_length, table_count]; decide)
   c.observes w.target.host w.events = true ∧ w.rows.publicInput = ctx.header ∧
     RowConstraints.AtCapacity (description ctx) w.rows (fun _ => SP1Prime - 1) ∧
-    NativeShard.SpatialReads.Payload.checkTape ctx w.rows w.events = true
+    EventTape.check ctx.source.clock ctx.target.clock (NativeShard.SpatialReads.callsOfRows calls.table) w.events = true
 
 /-- On these same cells, row and channel assertions recover native acceptance in both directions. -/
 theorem Witness.check_iff_arithmetic {c : BootClaim} (w : Witness c) : w.check = true ↔ w.arithmetic := by

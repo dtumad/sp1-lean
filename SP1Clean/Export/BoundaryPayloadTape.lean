@@ -33,14 +33,10 @@ private theorem ecall_cells {old marked full : Ensemble F SP1PublicIO} {keep : R
 
 attribute [local irreducible] assembly HintPeaks.assembly HostResources.assembly SpatialReads.assembly NativeShard.assembly
 
-/-- Check the submitted tape against the actual ECALL rows at the two boundary clocks. -/
-def checkTape (w : EnsembleWitness (assembly ctx)) (candidate : List ExecutionEvent) : Bool :=
-  let cells := (w.tables[58]'(by rw [← w.same_length,table_count]; decide)).table
-  EventTape.check ctx.source.clock ctx.target.clock (callsOfRows cells) candidate
-
 /-- Test the exact submitted tape and every raw AIR obligation on one native witness. -/
 def checkExecution (w : EnsembleWitness (assembly ctx)) (candidate : List ExecutionEvent) : Bool :=
-  (description ctx).checkWitness w && checkTape ctx w candidate
+  let cells := (w.tables[58]'(by rw [← w.same_length,table_count]; decide)).table
+  (description ctx).checkWitness w && EventTape.check ctx.source.clock ctx.target.clock (callsOfRows cells) candidate
 
 /-- At the supplied physical heights, Boolean acceptance checks the full raw constraints
 and signed channels and the complete path with exactly the proposed labels. -/
@@ -53,7 +49,7 @@ theorem checkExecution_iff (w : EnsembleWitness (assembly ctx)) (candidate : Lis
   have first := ecall_cells (preserved ctx) (appended ctx) w (by change 58 < (HintPeaks.assembly ctx).tables.length; rw [HintPeaks.table_count]; decide)
   have second := ecall_cells (HintPeaks.preserved ctx) (HintPeaks.appended ctx) peaks (by rw [HostResources.allocation_table_count]; decide)
   have eq := second.trans first
-  rw [checkExecution,checkTape,Bool.and_eq_true,EnsembleCheck.checkWitness_iff,← eq]
+  rw [checkExecution,Bool.and_eq_true,EnsembleCheck.checkWitness_iff,← eq]
   change (_ ∧ HostResources.checkTape ctx base candidate = true) ↔ _
   have labels (ok : w.Constraints) (fit : (assembly ctx).interactionsFit .logUp w.heights) (raw : w.Balanced .logUp) := by
     obtain ⟨pOK,pFit,pPaid⟩ := project_valid ctx w ok (w.interactionsFit_of_heights fit) raw
