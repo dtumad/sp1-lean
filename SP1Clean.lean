@@ -7,6 +7,9 @@ import SP1Clean.Export.PrivateRamByte
 import SP1Clean.Export.PrivateRamCut
 import SP1Clean.Export.PrivateRamEdge
 import SP1Clean.Export.PrivateRamEndpoints
+import SP1Clean.Export.PrivateRamInterior
+import SP1Clean.Export.PrivateRamInterval
+import SP1Clean.Export.PrivateRamWindow
 import SP1Clean.Export.PrivateHintProviders
 import SP1Clean.Export.BootHintOpening
 import SP1Clean.Export.BootHintSource

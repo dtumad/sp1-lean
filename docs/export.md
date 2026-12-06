@@ -249,10 +249,12 @@ four-limb addresses are consecutive, and returns the native change bit. At zero 
 exclusive endpoint the circuit returns zero. An enclosing assertion reads the value and both boundaries directly from the nine-field
 provider payload. It checks that the interval is nonempty using the last included byte and
 its exact successor, including carries into the exclusive endpoint. For any passing
-assignment, Lean proves that membership in the native table is equivalent to the absence of
-an interior change. Every genuine row supplies these endpoint witnesses. The complete
-arithmetic verifier still needs to check all scheduled interior candidates on that same row.
-[Byte query](../SP1Clean/Export/PrivateRamByte.lean) · [Adjacent-byte assertion](../SP1Clean/Export/PrivateRamEdge.lean) · [Endpoint classification](../SP1Clean/Export/PrivateRamCut.lean) · [Native row boundary theorem](../SP1Clean/Export/PrivateRamEndpoints.lean) · [Sparse interval check](../SP1Clean/Semantics/Memory/PatchIntervals.lean) · [Physical publication equivalence](../SP1Clean/Export/PrivateFinalMemory.lean)
+assignment, the complete assertion checks every original public boundary and nine consecutive
+addresses per private word slot. It binds each address to the source or the physical slot,
+so an opening cannot hide an interior change by moving a probe. Lean proves that a physical
+row has a satisfying certificate exactly when it belongs to the original target RAM table
+for any honest sparse opening that fits the chosen capacity.
+[Byte query](../SP1Clean/Export/PrivateRamByte.lean) · [Adjacent-byte assertion](../SP1Clean/Export/PrivateRamEdge.lean) · [Endpoint classification](../SP1Clean/Export/PrivateRamCut.lean) · [Native row boundary theorem](../SP1Clean/Export/PrivateRamEndpoints.lean) · [Complete interval assertion and equivalence](../SP1Clean/Export/PrivateRamInterval.lean) · [Sparse interval check](../SP1Clean/Semantics/Memory/PatchIntervals.lean) · [Physical publication equivalence](../SP1Clean/Export/PrivateFinalMemory.lean)
 
 The sparse final-memory encoder reserves separate capacities for changed words and
 physical producer rows. A private slot names a register or aligned RAM word and its
@@ -428,12 +430,15 @@ bytes, change flags and openings. The checker compares Clean's Lean and WASM wit
 lake env lean --run scripts/exportRamEdges.lean .lake/ram-edges
 python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges
 python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges/endpoints
+python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges/intervals
 ```
 
 The endpoint fixture uses 8,276 constraints and 154 private inputs. It includes genuine
 maximal intervals, malformed bounds and a deliberate whole-window row with a genuine change
 inside. That row passes the endpoint assertion on both guest paths and fails native interval
-membership. It exercises the interior condition of the equivalence theorem.
+membership. The complete interval fixture has 15,912 constraints and 447 private inputs
+for one public nonzero byte and one private word slot. It compares an empty opening with an edit to the last byte of a word, tests the
+following word boundary and rejects merged intervals and relocated public or private probes.
 
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication
 slots on each channel. It includes the physical publications of both complete branching guests.

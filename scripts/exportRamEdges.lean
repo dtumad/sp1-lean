@@ -1,11 +1,11 @@
-import SP1Clean.Export.PrivateRamEndpoints
+import SP1Clean.Export.PrivateRamInterval
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 import ToClean.Backends.Circom.ProductWitness
 
 /-! Export the same adjacent-byte verifier for both branches of the private-hint boot guest.
-Expected change bits come from original Sail endpoint bytes. Negative cases change the
-physical address, witness decomposition, change flag, or shared memory opening. -/
+Expected change bits come from original Sail endpoint bytes. A compact native RAM image
+exercises complete interval membership with empty and occupied private word slots. -/
 
 open Lean Backends.Circom SP1Clean Semantics Export.PrivateRamByte SP1CleanTest.Core.BootExecution
 
@@ -83,6 +83,47 @@ private def endSamples (hint : BitVec 8) : Option (List (String × Bool × EndsI
     ("reversed",false,populateEnds t ⟨0x30000,0x10000,t.memory.read 0x30000⟩)]
   return cases.map fun (name,ok,e) => (s!"hint-{hint.toNat}-{name}",ok,(fields,e))
 
+
+/-- One public nonzero byte gives two source boundaries. The private slot either stays
+empty or sets the highest byte of an aligned word, making its ninth candidate essential. -/
+private def intervalSource : MemorySnapshot := {FinalMemoryChange.zeroSnapshot with memory := ⟨[(32,42)]⟩}
+
+private def intervalSamples (hint : BitVec 8) :
+    Option (List (String × Bool × Export.PrivateRamInterval.Input intervalSource 1 Fp)) := do
+  let addr := 0x2000
+  let limit := 2^48
+  let t := intervalSource.setWord (.ram (BitVec.ofNat 61 (addr/8))) ((hint.zeroExtend 64) <<< 56)
+  let slots ← intervalSource.openPatch? t 1
+  let queries : List (String × Nat) := [("start",0),("public-byte",32),("after-public",33),
+    ("private-last-lane",addr+7),("following-word",addr+8),("last",limit-1)]
+  let atRow := Export.PrivateRamInterval.populate (p := SP1Prime) intervalSource t slots
+  let native := t.memory.intervals limit
+  let positives ← queries.mapM fun (name,a) => do
+    let r ← t.memory.intervalAt? limit a
+    guard (native.contains r)
+    return (name,true,atRow r)
+  let forged : MemoryInterval := ⟨0,limit,0⟩
+  guard (!(native.contains forged))
+  let merged := atRow forged
+  let hidden := populateExclusion (p := SP1Prime) t forged 0
+  let genuine ← t.memory.intervalAt? limit 32
+  let good := atRow genuine
+  let redirect := populateExclusion (p := SP1Prime) t genuine 0
+  let cases := positives ++ [
+    ("merge-across-changes",false,merged),
+    ("hide-all-changes",false,(merged.1,Vector.replicate _ hidden)),
+    ("reroute-public-query",false,(good.1,good.2.setIfInBounds 0 redirect))]
+  let extended : MemoryInterval := ⟨33,limit,0⟩
+  guard (native.contains extended == (hint == 0))
+  let extra := atRow extended
+  let cases := cases ++ [("merge-across-private-edit",hint == 0,extra)]
+  let cases := if hint == 0 then cases else cases ++ [
+    ("hide-private-candidates",false,(extra.1,Vector.ofFn fun i =>
+      if i.val < (Export.PrivateRamInterval.sourcePoints intervalSource).length then extra.2[i.val]
+      else populateExclusion t extended 0)),
+    ("reroute-exclusive-word-edge",false,(good.1,good.2.setIfInBounds (good.2.size-1) redirect))]
+  return cases.map fun (name,ok,x) => (s!"word-{hint.toNat}-{name}",ok,x)
+
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
 private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType idx] (a : FormalAssertion Fp idx)
@@ -99,7 +140,7 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
   writeJson (dir / "layout.json") (Json.mkObj [("inputNames",toJson names),("publicInputNames",Json.arr #[])])
   let mut cases := #[]
   for hint in ([0,1] : List (BitVec 8)) do
-    let some rows := samples hint | throw (IO.userError s!"failed to open guest RAM for hint {hint.toNat}")
+    let some rows := samples hint | throw (IO.userError s!"could not construct RAM samples for input {hint.toNat}")
     for (name,accepted,input) in rows do
       let data := (toElements (M := idx) input).toArray
       let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops.toFlat data
@@ -116,4 +157,6 @@ def main (args : List String) : IO UInt32 := do
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples
   exportCases (dir / "endpoints") (EndsInput 8) (endsCircuit s 8) endSamples
+  exportCases (dir / "intervals") (Export.PrivateRamInterval.Input intervalSource 1)
+    (Export.PrivateRamInterval.circuit intervalSource 1) intervalSamples
   return 0
