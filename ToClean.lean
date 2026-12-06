@@ -10,6 +10,7 @@ public import ToClean.Circuit.CountedReceipt
 public import ToClean.Circuit.ReceiptList
 public import ToClean.Circuit.EmptyChannelInterface
 public import ToClean.Circuit.Guarded
+public import ToClean.Air.LogUpCircuit
 public import ToClean.Air.RowProjection
 public import ToClean.Air.EnsembleProjection
 import ToClean.Air.EnsembleRelabel

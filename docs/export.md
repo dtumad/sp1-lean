@@ -156,7 +156,14 @@ python3 scripts/check_ensemble_export.py
 scripts/check_backend_gadgets.sh
 ```
 
-The R1CS path rejects lookups/interactions. A fixed lookup alone does not make a circuit R1CS
+For a single channel of fixed arity and capacity, the arithmetic balance assertion checks all
+pairs of complete messages. The executable adapter gathers every physical and verifier occurrence
+for a registered channel, rejects overflow and pads to the public slot count. Lean proves the
+assertion accepts this encoding exactly for Clean's `LogUpBalanced` predicate within that capacity. The field occurrence bound remains a separate condition on the
+physical ledger. The standalone fixture exercises this assertion through WASM and R1CS.
+[Channel balance circuit](../ToClean/Air/LogUpCircuit.lean)
+
+The R1CS path rejects raw lookups/interactions. A fixed lookup alone does not make a circuit R1CS
 exportable. See [examples](examples.md) for the verified LoadByte replacement's narrower claim.
 
 Rust comparisons use released SP1 code directly. The former reverse extractor, custom JSON

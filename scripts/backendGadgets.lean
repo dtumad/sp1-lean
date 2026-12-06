@@ -1,3 +1,4 @@
+import ToClean.Air.LogUpCircuit
 import SP1Clean.Circuits.Gadgets.IsZero
 import SP1Clean.Circuits.Gadgets.IsZeroWord
 import SP1Clean.Native.Operations.WordRangeCheck
@@ -75,6 +76,24 @@ def rangeSamples : List Sample :=
     [⟨s!"limb-{i}-overflow", (List.replicate 4 0).set i 65536, false⟩,
      ⟨s!"limb-{i}-field-max", (List.replicate 4 0).set i (prime - 1), false⟩]
 
+private def logUpInputs : List String :=
+  ["msg0a", "msg0b", "msg1a", "msg1b", "msg2a", "msg2b", "weight0", "weight1", "weight2"]
+
+private def logUpLedger : Gadget where
+  name := "channel-balance"
+  program := assertion (Air.Flat.LogUpCircuit.circuit 2 3) (varFromOffset (Air.Flat.LogUpCircuit.Input 2 3) 0)
+  inputNames := logUpInputs
+  cellNames := logUpInputs ++ (List.range 3).flatMap fun i => (List.range 3).flatMap fun j =>
+    (List.range 2).flatMap fun k => [s!"eq{i}.{j}.{k}.inverse", s!"eq{i}.{j}.{k}.zero"]
+  outputs := []
+  samples := [⟨"cancel-padded", [7, 8, 7, 8, 99, 71, 4, prime - 4, 0], true⟩,
+    ⟨"three-equal", [7, 8, 7, 8, 7, 8, 4, 5, prime - 9], true⟩,
+    ⟨"all-inactive", [1, 2, 3, 4, 5, 6, 0, 0, 0], true⟩,
+    ⟨"wrong-weight", [7, 8, 7, 8, 99, 71, 4, prime - 3, 0], false⟩,
+    ⟨"different-message", [7, 8, 7, 9, 99, 71, 4, prime - 4, 0], false⟩]
+  mutations := fun sample => if sample.name == "cancel-padded" then
+    [⟨"activate-padding", 8, 1, false⟩, ⟨"forge-equality-bit", 10, 0, false⟩] else []
+
 def gadgets : List Gadget := [
   { name := "is-zero", program := zeroProgram, inputNames := ["a"],
     cellNames := ["a", "inverse", "result"], outputs := [2], samples := scalarSamples,
@@ -107,7 +126,7 @@ def gadgets : List Gadget := [
         (List.range 4).flatMap fun i =>
           [⟨s!"nonboolean-limb-{i}-bit", 4 + 16 * i, 2, false⟩,
            ⟨s!"wrong-limb-{i}-bit", 4 + 16 * i, 1, false⟩]
-      else [] }]
+      else [] }, logUpLedger]
 
 /-- Eligibility is checked on every flattened operation, before either artifact is written. -/
 def eligible (numInputs : Nat) (ops : List (Operation F)) : Except String Unit := do

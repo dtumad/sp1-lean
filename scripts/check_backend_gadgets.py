@@ -68,7 +68,7 @@ def main():
     args = parser.parse_args()
     manifest = load(args.artifacts / "manifest.json")
     require([gadget["name"] for gadget in manifest["gadgets"]] ==
-            ["is-zero", "is-zero-word", "word-range-check"], "wrong gadget inventory")
+            ["is-zero", "is-zero-word", "word-range-check", "channel-balance"], "wrong gadget inventory")
     prime = int(manifest["prime"])
     args.scratch.mkdir(parents=True, exist_ok=True)
     cases_checked = mutations_checked = 0
@@ -119,7 +119,7 @@ def main():
                            f"{label}/{mutation['id']}")
                 mutations_checked += 1
             # Confirm that full backend auxiliaries are constrained, not just mapped Lean cells.
-            if case["accepted"] and case["id"] == "zero" and len(values) > len(mapping) + 1:
+            if case["accepted"] and case["id"] in {"zero", "cancel-padded"} and len(values) > len(mapping) + 1:
                 signal = layout["auxiliarySignalsStart"]
                 changed = bytearray(data)
                 start = offset + width * signal
