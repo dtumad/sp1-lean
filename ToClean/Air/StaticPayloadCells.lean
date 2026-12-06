@@ -1,0 +1,66 @@
+module
+
+public import ToClean.Air.StaticProvider
+
+/-! # Opening just the count column of a fixed payload provider
+
+The input contains the entire physical row. Its payload and eligibility are
+preprocessed, so one field element per physical row suffices to reconstruct
+the exact original array, including duplicate and padding entries.
+-/
+
+@[expose] public section
+
+namespace StaticTable
+open Circuit Air.Flat
+
+variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
+
+/-- Extract the prover-owned cell from every row in its original order. -/
+def payloadCounts (Row : TypeMap) [ProvableType Row] (cells : List (Array F)) : List F :=
+  cells.map fun row => row[size (Entry Row)]?.getD 0
+
+/-- Restore the typed fixed columns and their submitted counts. -/
+def payloadCells (t : StaticTable F Row) (counts : List F) : List (Array F) :=
+  counts.mapIdx fun i c => (toElements (M := ProvablePair (Entry Row) field) (t.fixedEntry i,c)).toArray
+
+/-- Any installed payload provider round trips cell for cell, including its
+zero-multiplicity rows. Fixed-column agreement and exact physical widths suffice. -/
+theorem payloadCells_counts (t : StaticTable F Row) (ch : Channel F Row)
+    (valid : ∀ r, t.Spec r → ∀ data, ch.Guarantees r data) (bound : t.height < UInt64.size)
+    (physical : Table F) (same : physical.component = t.payloadComponent ch valid bound) :
+    t.payloadCells (payloadCounts Row physical.table) = physical.table := by
+  have fixed := physical.fixed_rows_match
+  rw [same] at fixed
+  have height : physical.table.length = t.height := fixed.1
+  apply List.ext_getElem
+  · simp [payloadCells,payloadCounts]
+  · intro i _ hi
+    let cells := physical.table[i]
+    let Input := ProvablePair (Entry Row) field
+    let input : Input F := fromElements (rowPrefix (size Input) cells)
+    have within : i < t.height := hi.trans_eq height
+    have atRow := (fixed.2 i hi).input_prefix (row := t.fixedRow .idx) (by rfl)
+    have first : input.1 = t.fixedEntry i := atRow.trans (t.fixedRow_evalRow bound ⟨i,within⟩)
+    have width := physical.uniform_width cells (List.getElem_mem hi)
+    rw [same] at width
+    change cells.size = size Input at width
+    have restored : (toElements (M := Input) input).toArray = cells := by
+      simp only [input,ProvableType.toElements_fromElements]
+      apply Array.ext
+      · simpa only [Vector.size_toArray] using width.symm
+      · intro j _ hj
+        change (List.ofFn (fun k : Fin (size Input) => cells[k.val]?.getD 0))[j] = _
+        have value := List.getElem_ofFn (f := fun k : Fin (size Input) => cells[k.val]?.getD 0)
+          (i := j) (by rw [List.length_ofFn, ← width]; exact hj)
+        exact value.trans (by simp [hj])
+    have counts : input.2 = cells[size (Entry Row)]?.getD 0 := by
+      rw [← restored]
+      simp [Input,toElements]
+      have sizeEq : (ProvableStruct.structToElements input.1).toArray.size = size (Entry Row) := Vector.size_toArray _
+      rw [← sizeEq, Array.getElem?_push_size, Option.getD_some]
+    simp only [payloadCells,payloadCounts,List.getElem_mapIdx,List.getElem_map]
+    change (toElements (M := Input) (t.fixedEntry i,cells[size (Entry Row)]?.getD 0)).toArray = cells
+    rwa [← first,← counts]
+
+end StaticTable

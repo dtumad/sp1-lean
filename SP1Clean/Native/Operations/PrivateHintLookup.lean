@@ -1,6 +1,5 @@
 import SP1Clean.Native.Operations.PrivateHintWords
-import ToClean.Air.FiniteMembership
-import ToClean.Circuit.AssertionList
+import ToClean.Air.TaggedLookup
 
 /-! # Arithmetic lookup into privately opened source words
 
@@ -30,12 +29,6 @@ private theorem mem_positions (i : Fin nodes) (j : Fin (bytes / 8 + 1)) : (i,j) 
 private def candidate {R : Type} [Zero R] [One R] [OfNat R 256] [Sub R] [Add R] [Mul R]
     (embed : Fp → R) (q : Input nodes bytes R) (s : Fin nodes × Fin (bytes / 8 + 1)) : WeightedWord R :=
   (record embed (s.1.val+1) s.2.val q.2[s.1], eligible q s.1 s.2.val)
-
-private def lookupInput {R : Type} [Zero R] [One R] [OfNat R 256] [Sub R] [Add R] [Mul R]
-    (embed : Fp → R) (x : Query nodes bytes R) :
-    FiniteLookup.Input (size WeightedWord) (positions nodes bytes).length R :=
-  (toElements (M := WeightedWord) (x.2,1), Vector.ofFn fun i =>
-    toElements (M := WeightedWord) (candidate embed x.1 (positions nodes bytes)[i.val]))
 
 private theorem eval_wordActive (env : Environment Fp) (mask : fields bytes (Expression Fp)) (j : Nat) :
     env (wordActive mask j) = wordActive (eval env mask) j := by
@@ -74,35 +67,28 @@ private theorem eval_candidate (env : Environment Fp) (q : Input nodes bytes (Ex
       simpa only [circuit_norm] using congrArg (fun flags => (eval env q.1)[i.val] * wordActive flags j.val) head
     · rfl
 
-private theorem eval_lookupInput (env : Environment Fp) (x : Query nodes bytes (Expression Fp)) :
-    eval env (lookupInput .const x) = lookupInput id (eval env x) := by
-  have serialized (v : WeightedWord (Expression Fp)) :
-      eval env (toElements (M := WeightedWord) v) = toElements (M := WeightedWord) (eval env v) :=
-    (ProvableType.eval_fields ..).trans (ProvableType.map_eval_toElements env v)
-  simp only [circuit_norm]
-  apply Prod.ext
-  · simp only [lookupInput, serialized, circuit_norm]
-  · apply Vector.ext
-    intro i hi
-    rw [← getElem_eval_vector (α := fields (size WeightedWord))]
-    simp only [lookupInput, Vector.getElem_ofFn, serialized, eval_candidate, circuit_norm]
+private def wordRows (nodes bytes : Nat) :
+    FiniteLookup.TaggedRows Fp (Input nodes bytes) WordRecord (positions nodes bytes).length where
+  wires q i := candidate .const q (positions nodes bytes)[i.val]
+  values q i := candidate id q (positions nodes bytes)[i.val]
+  eval_wires env q i := eval_candidate env q _
 
-private theorem lookupInput_spec (x : Query nodes bytes Fp) :
-    (FiniteLookup.circuit (size WeightedWord) (positions nodes bytes).length).Spec (lookupInput id x) ↔ Contains x.1 x.2 := by
-  change toElements (M := WeightedWord) (x.2,1) ∈ (Vector.ofFn _).toList ↔ _
-  simp only [Vector.toList_ofFn, List.mem_ofFn, ProvableType.toElements_inj_iff]
+private theorem wordRows_contains (q : Input nodes bytes Fp) (r : WordRecord Fp) :
+    (wordRows nodes bytes).Contains q r ↔ Contains q r := by
   constructor
   · rintro ⟨t, eqn⟩
-    exact ⟨_,_, (congrArg Prod.snd eqn), (congrArg Prod.fst eqn)⟩
+    exact ⟨_,_,congrArg Prod.snd eqn,congrArg Prod.fst eqn⟩
   · rintro ⟨i,j,live,same⟩
     obtain ⟨k,hk,eqn⟩ := List.mem_iff_getElem.mp (mem_positions i j)
-    exact ⟨⟨k,hk⟩, by rw [eqn]; exact Prod.ext same live⟩
+    refine ⟨⟨k,hk⟩,?_⟩
+    change candidate id q (positions nodes bytes)[k] = _
+    rw [eqn]
+    exact Prod.ext same live
 
 /-- Check a source port and its private queue in a single arithmetic assertion. -/
 def lookupCircuit (nodes bytes : Nat) : FormalAssertion Fp (Query nodes bytes) :=
   ((circuit nodes bytes).contramap (J := Query nodes bytes) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
-    ((FiniteLookup.circuit (size WeightedWord) (positions nodes bytes).length).contramap (J := Query nodes bytes)
-      (lookupInput .const) (lookupInput id) eval_lookupInput)
+    (wordRows nodes bytes).lookup
 
 /-- Source lookup has no caller-supplied semantic assumptions. -/
 theorem lookupCircuit_assumptions (x : Query nodes bytes Fp) : (lookupCircuit nodes bytes).Assumptions x :=
@@ -112,43 +98,26 @@ theorem lookupCircuit_assumptions (x : Query nodes bytes Fp) : (lookupCircuit no
 pointer, index, four value limbs and final marker. -/
 theorem lookupCircuit_spec (x : Query nodes bytes Fp) :
     (lookupCircuit nodes bytes).Spec x ↔ Valid x.1 ∧ Contains x.1 x.2 :=
-  and_congr_right fun _ => lookupInput_spec x
+  and_congr_right fun _ => ((wordRows nodes bytes).lookup_spec x).trans (wordRows_contains ..)
 
 /-- The submitted source port supplies its message and exact field weight. -/
 abbrev SourcePorts (nodes bytes count : Nat) := ProvablePair (Input nodes bytes) (ProvableVector WeightedWord count)
-
-private def weightedPort (nodes bytes : Nat) : FormalAssertion Fp (ProvablePair (Input nodes bytes) WeightedWord) :=
-  (FiniteLookup.weighted (size WeightedWord) (positions nodes bytes).length).contramap
-    (J := ProvablePair (Input nodes bytes) WeightedWord)
-    (fun x => (lookupInput .const (x.1,x.2.1),x.2.2))
-    (fun x => (lookupInput id (x.1,x.2.1),x.2.2)) (fun env x => by
-      have agrees := eval_lookupInput env (nodes := nodes) (bytes := bytes) (x.1,x.2.1)
-      simpa only [circuit_norm] using congrArg (fun a => (a, eval env x.2.2)) agrees)
 
 /-- Check the queue once. Bind each nonzero physical publication to its complete
 private source word, preserving arbitrary weights and all zero-weight slots. -/
 def sourceCircuit (nodes bytes count : Nat) : FormalAssertion Fp (SourcePorts nodes bytes count) :=
   ((circuit nodes bytes).contramap (J := SourcePorts nodes bytes count) Prod.fst Prod.fst
-    (fun _ _ => by simp only [circuit_norm])).conjunction ((weightedPort nodes bytes).forEachWith count)
+    (fun _ _ => by simp only [circuit_norm])).conjunction ((wordRows nodes bytes).publications count)
 
 theorem sourceCircuit_spec {count : Nat} (x : SourcePorts nodes bytes count Fp) :
     (sourceCircuit nodes bytes count).Spec x ↔
       Valid x.1 ∧ ∀ e ∈ x.2.toList, e.2 ≠ 0 → Contains x.1 e.1 := by
-  change (Valid x.1 ∧ _) ↔ _
-  rw [FormalAssertion.forEachWith_spec]
   apply and_congr_right
   intro _
-  simp only [List.forall_mem_iff_getElem,Vector.length_toList,Vector.getElem_toList]
-  constructor
-  · intro checked j hj paid
-    exact (lookupInput_spec (x.1,x.2[j].1)).mp ((checked ⟨j,hj⟩).resolve_left paid)
-  · intro checked i
-    by_cases paid : x.2[i.val].2 = 0
-    · exact Or.inl paid
-    · exact Or.inr ((lookupInput_spec _).mpr (checked i.val i.isLt paid))
+  exact ((wordRows nodes bytes).publications_spec x).trans (by simp only [wordRows_contains])
 
 theorem sourceCircuit_assumptions {count : Nat} (x : SourcePorts nodes bytes count Fp) :
     (sourceCircuit nodes bytes count).Assumptions x :=
-  ⟨trivial, (FormalAssertion.forEachWith_assumptions ..).mpr (fun _ => trivial)⟩
+  ⟨trivial, (wordRows nodes bytes).publications_assumptions x⟩
 
 end SP1Clean.HostHintQueue.PrivateSource
