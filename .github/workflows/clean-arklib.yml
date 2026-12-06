@@ -8,6 +8,7 @@ on:
       - "export/backend-gadgets/channel-balance/**"
       - "export/backend-gadgets/finite-lookup/**"
       - "export/boot-branch-r1cs/**"
+      - "export/boot-join-r1cs/**"
       - "lake-manifest.json"
       - ".github/workflows/clean-arklib.yml"
 

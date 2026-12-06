@@ -181,9 +181,21 @@ row index. The fixed ROM regression changes a PC limb and a multiplicity separat
 For arbitrary submitted arrays, the row, finite-lookup, fixed-column and channel assertions
 together with the shape and occurrence bounds are equivalent to reconstructing those exact
 arrays with Clean's assembler and passing its native checker. This characterizes the family of
-arithmetic assertions for a fixed installation. A whole-boot circuit still needs a public
-layout across executions and private openings for the providers that depend on hints or final state.
+arithmetic assertions for a fixed installation.
 [Raw-array equivalence](../ToClean/Air/PhysicalAssignment.lean)
+
+A lookup-free ensemble can compile to one `FormalAssertion` at verifier-chosen table
+capacities. Each block has private prefix flags and physical row cells. Every occupied row
+uses its original constraints and channel expressions. Vacant slots contribute zero to every
+balance. Fixed providers enforce their precise height and their original fixed expressions
+at each occupied index. Setup checks the public UInt64 and field occurrence bounds.
+For arbitrary assignments, the assertion holds exactly when the occupied prefix of every
+table and the leading header rebuild a witness that passes the native checker. Clean's
+witness generator exercises the combined assertion on the production program ROM with
+repeated fetches, unused slots, and independent fixed-cell and multiplicity mutations.
+The explicit equality-based channel check compares pairs of potential occurrences, so the
+choice of capacity affects compilation cost.
+[Single assertion and equivalence](../ToClean/Air/SlotCircuit.lean) · [ROM regression](../SP1CleanTest/Core/ProgramExport.lean)
 
 Rust comparisons use released SP1 code directly. The former reverse extractor, custom JSON
 wire format, interpreter and committed dumps are retired. Native semantic proofs and reusable
@@ -212,6 +224,15 @@ under the same public fall-through transition, while hint 0 takes the branch. Al
 produce byte-identical R1CS and WASM. ArkLib rejects altered selectors, source clocks and
 target PCs, including an unchanged taken row paired with the actual fall-through endpoint.
 
+The join fixture compiles an active BEQ and an optional ADDI before executing the guest.
+It exposes the source clock and PC plus the join PC, eight fields in total. The join clock,
+ADDI occupancy and both physical rows are private. One 1,064-constraint circuit admits the
+one- and two-instruction paths at identical public inputs. Inserting or dropping the ADDI,
+changing the join clock or PC, and changing the supplied public inputs all fail. The
+fixture checks these instruction equations and their State channel. The complete 130-table
+installation still specializes fixed-provider contents to private execution data.
+[Join generator](../scripts/exportBootJoin.lean) · [ArkLib cases](../export/boot-join-r1cs/cases.json)
+
 The JSON exporter assigns the standard public and private input counts while preserving
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete
 assignment preserves ArkLib's matrix relation. The checker reads the prefix length from the
@@ -239,7 +260,9 @@ both `x = 0` and `x + 1 = 0`, and applies the false-statement bound to every pro
 After building the full root library, reproduce the branch fixture with
 `lake env lean --run scripts/exportBootBranch.lean .lake/boot-branch-r1cs` and
 `diff -qr export/boot-branch-r1cs .lake/boot-branch-r1cs`.
-[BEQ fixture generator](../scripts/exportBootBranch.lean)
+For the join fixture run `lake env lean --run scripts/exportBootJoin.lean .lake/boot-join-r1cs` and
+`diff -qr export/boot-join-r1cs .lake/boot-join-r1cs`.
+[BEQ fixture generator](../scripts/exportBootBranch.lean) · [Join fixture generator](../scripts/exportBootJoin.lean)
 
 With the pinned Node checker installed, run:
 

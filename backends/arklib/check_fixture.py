@@ -89,3 +89,4 @@ if __name__ == "__main__":
     check_fixture(GADGETS / "channel-balance", "cancel-padded")
     check_fixture(GADGETS / "finite-lookup", "duplicate-hit")
     check_fixture(ROOT / "export/boot-branch-r1cs", "taken")
+    check_fixture(ROOT / "export/boot-join-r1cs", "taken")
