@@ -156,19 +156,44 @@ private def portSamples (hint : BitVec 8) :
   return all.map fun (name,ok,x) =>
     (s!"word-{hint.toNat}-{name}",ok,x)
 
+
+private abbrev GuestPort := Export.PrivateRamPort.Input claim.image.memorySnapshot 8
+
+private def guestPortSamples (hint : BitVec 8) : Option (List (String × Bool × GuestPort Fp)) := do
+  let (_,target) ← claim.run? [[hint]]
+  let s := claim.image.memorySnapshot
+  let t := target.sail.memorySnapshot
+  let slots ← s.openPatch? t 8
+  let limit := 2^48
+  let addr := 0x20000
+  let row ← t.memory.intervalAt? limit addr
+  guard (row.value == hint)
+  let live : StaticTable.Entry MemoryIntervalRow Fp := ⟨row.encode,1⟩
+  let weight : Fp := if hint == 0 then 1 else -2
+  let cert ← Export.PrivateRamPort.certificate? s t slots (live,weight)
+  let whole : MemoryInterval := ⟨0,limit,t.memory.read 0⟩
+  let forged : StaticTable.Entry MemoryIntervalRow Fp := ⟨whole.encode,1⟩
+  guard (!(Export.PrivateFinalMemory.checkRamPort s (s.patch t) forged weight))
+  let bad := Export.PrivateRamInterval.populate (p := SP1Prime) s t slots whole
+  let unused ← Export.PrivateRamPort.certificate? s t slots (forged,0)
+  return [(s!"hint-{hint.toNat}-destination",true,(cert,(live,weight))),
+    (s!"hint-{hint.toNat}-merged",false,(bad,(forged,weight))),
+    (s!"hint-{hint.toNat}-unfunded",true,(unused,(forged,0)))]
+
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
 private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType idx] (a : FormalAssertion Fp idx)
-    (samples : BitVec 8 → Option (List (String × Bool × idx Fp))) : IO Unit := do
+    (samples : BitVec 8 → Option (List (String × Bool × idx Fp))) (emitWasm := true) : IO Unit := do
   let n := size idx
   let ops := (a.main (varFromOffset idx 0)).operations n
   let names := (List.range n).map fun i => s!"v{i}"
   let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime 0 n names [] ops 1)
-  let wasm ← IO.ofExcept (compileModule SP1Prime n names [] ops 1)
   IO.FS.createDirAll (dir / "inputs")
   IO.FS.createDirAll (dir / "witnesses")
   IO.FS.writeFile (dir / "circuit.r1cs.json") (r1cs ++ "\n")
-  IO.FS.writeBinFile (dir / "circuit.wasm") wasm
+  if emitWasm then
+    let wasm ← IO.ofExcept (compileModule SP1Prime n names [] ops 1)
+    IO.FS.writeBinFile (dir / "circuit.wasm") wasm
   writeJson (dir / "layout.json") (Json.mkObj [("inputNames",toJson names),("publicInputNames",Json.arr #[])])
   let mut cases := #[]
   for hint in ([0,1] : List (BitVec 8)) do
@@ -184,7 +209,10 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
   IO.println s!"Exported {cases.size} assignments on one {n}-input circuit in {dir}."
 
 def main (args : List String) : IO UInt32 := do
-  let [output] := args | IO.eprintln "usage: exportRamEdges OUTPUT_DIRECTORY"; return 2
+  if let ["--guest-ports",output] := args then
+    exportCases output GuestPort (Export.PrivateRamPort.circuit claim.image.memorySnapshot 8) guestPortSamples false
+    return 0
+  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports] OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk output
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples

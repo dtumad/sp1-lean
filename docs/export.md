@@ -446,6 +446,18 @@ following word boundary and rejects merged intervals and relocated public or pri
 The 15,963-constraint signed fixture checks positive and negative weights, arbitrary inactive messages,
 incorrect eligibility tags and substitution of a different genuine interval.
 
+The full boot-guest RAM fixture uses the original image and eight private word slots on
+both hint paths. Its 64 public boundaries and 72 word candidates give one matrix with
+470,215 constraints and 4,653 private inputs. Each branch checks a funded interval at the
+hint destination, an unfunded whole-address-space message, and the same false interval
+with a nonzero weight. The checker uses Clean's complete Lean witness here because this
+input width exceeds Node's WASM function-parameter limit.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-ports .lake/guest-ram-ports
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-ram-ports --lean-witnesses
+```
+
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication
 slots on each channel. It includes the physical publications of both complete branching guests.
 Cases exercise empty and occupied buffers, repeated pointers, cancelling weights, altered
