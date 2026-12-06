@@ -242,7 +242,15 @@ the absence of an interior change. Lean proves that this finite check accepts ex
 eligible native payloads, including zero-filled gaps. The signed publication check permits
 arbitrary payloads at zero weight. The whole-boot installation still constructs its target
 provider from the reconstructed snapshot.
-[Sparse interval check](../SP1Clean/Semantics/Memory/PatchIntervals.lean) · [Physical publication equivalence](../SP1Clean/Export/PrivateFinalMemory.lean)
+
+A fixed Clean assertion classifies any candidate from zero through the exclusive upper endpoint.
+It reads both bytes from the same sparse opening over the public source, checks their
+four-limb addresses are consecutive, and returns the native change bit. At zero and the
+exclusive endpoint the circuit returns zero. A second theorem
+constructs passing auxiliary bytes for every honest opening and adjacent pair. The full
+interval check still needs to bind the two endpoints and every scheduled candidate to
+the nine-field provider payload.
+[Byte query](../SP1Clean/Export/PrivateRamByte.lean) · [Adjacent-byte assertion](../SP1Clean/Export/PrivateRamEdge.lean) · [Endpoint classification](../SP1Clean/Export/PrivateRamCut.lean) · [Sparse interval check](../SP1Clean/Semantics/Memory/PatchIntervals.lean) · [Physical publication equivalence](../SP1Clean/Export/PrivateFinalMemory.lean)
 
 The sparse final-memory encoder reserves separate capacities for changed words and
 physical producer rows. A private slot names a register or aligned RAM word and its
@@ -406,6 +414,17 @@ ArkLib R1CS checker. Generate and check it from the repository root.
 ```sh
 lake env lean --run scripts/exportBootFinalMemory.lean .lake/boot-final-memory
 python3 backends/arklib/check_fixture.py --fixture .lake/boot-final-memory --lean-witnesses
+```
+
+The adjacent-byte fixture runs both branches against one 3,235-constraint matrix with
+112 private inputs. It checks both sentinels, the first and last in-window pairs, changes at the hint
+destination and public output, carries between address limbs, and forged addresses,
+bytes, change flags and openings. The checker compares Clean's Lean and WASM witness vectors before ArkLib checks each assignment.
+[Adjacent-byte fixture generator](../scripts/exportRamEdges.lean)
+
+```sh
+lake env lean --run scripts/exportRamEdges.lean .lake/ram-edges
+python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges
 ```
 
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication

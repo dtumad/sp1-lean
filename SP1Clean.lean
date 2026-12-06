@@ -3,6 +3,9 @@ import SP1Clean.Machine.Assembly.Extension
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BootSlots
 import SP1Clean.Export.PrivateFinalMemory
+import SP1Clean.Export.PrivateRamByte
+import SP1Clean.Export.PrivateRamCut
+import SP1Clean.Export.PrivateRamEdge
 import SP1Clean.Export.PrivateHintProviders
 import SP1Clean.Export.BootHintOpening
 import SP1Clean.Export.BootHintSource
