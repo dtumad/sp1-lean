@@ -19,15 +19,19 @@ variable {F : Type} [FiniteField F] {C Row : TypeMap} [ProvableType C] [Provable
 
 /-- Typed candidate expressions and their meanings on a shared private input. -/
 structure TaggedRows (F : Type) [FiniteField F] (C Row : TypeMap) [ProvableType C] [ProvableType Row] (n : Nat) where
+  /-- Expressions for the full payload and its eligibility field at each slot. -/
   wires : Var C F → Fin n → Var (ProvablePair Row field) F
+  /-- Field values denoted by an evaluated candidate. -/
   values : C F → Fin n → ProvablePair Row field F
   eval_wires (env : Environment F) (v : Var C F) (i : Fin n) :
     eval env (wires v i) = values (eval env v) i
 
 namespace TaggedRows
 variable (rows : TaggedRows F C Row n)
+/-- A typed payload followed by its eligibility or multiplicity cell. -/
 abbrev Tagged (Row : TypeMap) := ProvablePair Row field
 
+/-- Serialize the query with tag one and every candidate with its own tag. -/
 def input {R : Type} [One R] (row : C R → Fin n → Tagged Row R)
     (x : ProvablePair C Row R) : Input (size (Tagged Row)) n R :=
   (toElements (M := Tagged Row) (x.2,1), Vector.ofFn fun i => toElements (M := Tagged Row) (row x.1 i))
@@ -60,6 +64,7 @@ def lookup : FormalAssertion F (ProvablePair C Row) :=
 theorem lookup_spec (x : ProvablePair C Row F) : rows.lookup.Spec x ↔ rows.Contains x.1 x.2 :=
   rows.input_spec x
 
+/-- One publication may use an arbitrary field weight. Zero weight requires no matching row. -/
 def weightedPort : FormalAssertion F (ProvablePair C (Tagged Row)) :=
   (weighted (size (Tagged Row)) n).contramap (J := ProvablePair C (Tagged Row))
     (fun x => (input rows.wires (x.1,x.2.1),x.2.2))

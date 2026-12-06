@@ -233,13 +233,20 @@ fixture checks these instruction equations and their State channel. The complete
 installation still specializes fixed-provider contents to private execution data.
 [Join generator](../scripts/exportBootJoin.lean) · [ArkLib cases](../export/boot-join-r1cs/cases.json)
 
-The HINT_READ fixture exposes the three limbs of a RAM destination. The private assignment
-contains the bounded FIFO and the physical final-word row. The source assertion reads the
-pointer, index, new RAM word and final marker from that row. At two node slots and eight
-bytes per buffer, one 1,504-constraint circuit covers different writes to the same address,
-a public prefix with an unread suffix, an empty buffer and the final zero word after eight
-bytes. The native checker for the complete guest also accepts a submission with table 87
-removed and reconstructed from weighted private publications.
+The HINT_READ fixture exposes the three limbs of the final RAM destination. The private
+assignment contains the bounded FIFO, the syscall header and the physical final-word row.
+Both rows must be active. They agree on the final cursor and word, and the source lookups
+read the original node and word ports from those rows. One 2,698-constraint circuit with
+two node slots and eight bytes per buffer covers different writes to the same address, a public prefix with
+an unread suffix, an empty buffer and the final zero word after eight bytes. Swapping an
+empty buffer with a single zero byte preserves the padded RAM word and fails the node
+length check.
+
+The native checker for the complete guest reconstructs all three incoming hint providers.
+Every funded node at slot 86 passes the private arithmetic lookup that derives the exact
+HINT_LEN word from the byte flags. Slot 87 takes the weighted private words. Slot 123
+regenerates ordered suffix totals in the native verifier. Those totals still need arithmetic
+authentication in a portable whole-machine circuit.
 [Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
 
 The JSON exporter assigns the standard public and private input counts while preserving

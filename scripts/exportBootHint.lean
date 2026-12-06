@@ -3,7 +3,7 @@ import SP1Clean.Export.PrivateHintRead
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 
-/-! Run the private HINT_READ assertion on final-word rows from complete boot witnesses.
+/-! Run the private HINT_READ assertion on paired syscall headers and final-word rows from complete boot witnesses.
 Setup sees only the bounds, the row variant and the public address layout. -/
 
 open Lean Backends.Circom Air.Flat SP1Clean Semantics FormalModel HostHintQueue
@@ -12,40 +12,45 @@ private abbrev Fp := ZMod SP1Prime
 private abbrev nodes := 2
 private abbrev bytes := 8
 private def chip := Soundness.HintReadCoverage.component (p := SP1Prime) true
+private def headerChip := HostHintReadChip.component (p := SP1Prime)
 private def publicNames := ["addr0", "addr1", "addr2"]
 private def names := publicNames ++ (List.range nodes).map (fun i => s!"node{i}") ++
   (List.range nodes).flatMap (fun i => (List.range bytes).map (fun j => s!"n{i}_live{j}") ++
-    (List.range bytes).map (fun j => s!"n{i}_byte{j}")) ++ (List.range chip.width).map (fun i => s!"row{i}")
+    (List.range bytes).map (fun j => s!"n{i}_byte{j}")) ++ (List.range chip.width).map (fun i => s!"row{i}") ++
+    (List.range headerChip.width).map (fun i => s!"header{i}")
 
 private structure Sample where
   address : Array Fp
   opening : PrivateSource.Input nodes bytes Fp
   row : Array Fp
+  header : Array Fp
 
 private def Sample.fields (s : Sample) : Array Fp :=
-  s.address ++ (toElements (M := PrivateSource.Input nodes bytes) s.opening).toArray ++ s.row
+  s.address ++ (toElements (M := PrivateSource.Input nodes bytes) s.opening).toArray ++ s.row ++ s.header
 
 /-- Change the guest's immediate HINT_READ length for the empty and aligned cases. -/
 private def guest (length : Nat) (publicHints : List Bytes) : BootClaim :=
   let arg := BitVec.ofNat 32 (length * 2^20 + 0x593)
   {claim with image.rom := claim.image.rom.set 1 (claim.image.entry + 4, arg), publicInputs.hints := publicHints}
 
-private def transfer? (tables : List (Table Fp)) : Option (Array Fp) :=
-  match tables.find? (·.component.circuit.name == chip.circuit.name) with
+private def activeRow? (Payload : TypeMap) [ProvableType Payload] (name : String)
+    (tables : List (Table Fp)) : Option (Array Fp) :=
+  match tables.find? (·.component.circuit.name == name) with
   | none => none
-  | some t => t.table.find? fun a => (valueFromOffset HintReadWordChip.RowInput 0 (.fromArray a t.data)).2 == 1
+  | some t => t.table.find? fun a => (valueFromOffset (ProvablePair Payload field) 0 (.fromArray a t.data)).2 == 1
 
 /-- Match the real selected row and its publication at the installed word-source slot. -/
 private def fromWitness? (length : Nat) {c : BootClaim} (w : Export.BootExecution.Witness c) : Option Sample := do
   let x ← w.hintSource? nodes bytes 4
   guard (PrivateSource.hints x.1 == c.publicInputs.hints ++ w.hints)
-  let cells ← transfer? w.rows.tables
+  let cells ← activeRow? HintReadWordChip.Inputs chip.circuit.name w.rows.tables
+  let header ← activeRow? HostHintReadChip.Inputs headerChip.circuit.name w.rows.tables
   let row := (valueFromOffset HintReadWordChip.RowInput 0 (.fromArray cells (.empty Fp))).1
   let wanted := toElements (row.step true).word
   guard (x.2.any fun e => e.2 != 0 && toElements e.1 == wanted)
   let loc := Address.ofNat (p := SP1Prime) (0x20000 + length / 8 * 8)
   guard (row.address == loc)
-  return ⟨loc.toArray, x.1, cells⟩
+  return ⟨loc.toArray, x.1, cells, header⟩
 
 private def sample? (length : Nat) (publicHints suffix : List Bytes) : Option Sample :=
   match Export.BootExecution.compile? (guest length publicHints) suffix with
@@ -57,9 +62,9 @@ private def writeJson (path : System.FilePath) (v : Json) : IO Unit := IO.FS.wri
 def main (args : List String) : IO UInt32 := do
   let [out] := args | IO.eprintln "usage: exportBootHint OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk out
-  let W := Export.PrivateHintRead.width nodes bytes true
-  unless W == names.length && chip.operations.lookups.isEmpty do throw (IO.userError "wrong physical layout")
-  let a := Export.PrivateHintRead.circuit nodes bytes true
+  let W := Export.PrivateHintRead.finalWidth nodes bytes
+  unless W == names.length && chip.operations.lookups.isEmpty && headerChip.operations.lookups.isEmpty do throw (IO.userError "wrong physical layout")
+  let a := Export.PrivateHintRead.finalCall nodes bytes
   let ops := (a.main (varFromOffset (fields W) 0)).operations W
   let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime publicNames.length
     (W - publicNames.length) names [] ops 1)
@@ -77,6 +82,9 @@ def main (args : List String) : IO UInt32 := do
   let first := one.opening.2[0]
   let cases := [("zero",zero.fields,true), ("one",one.fields,true), ("unread",unread.fields,true),
     ("empty",empty.fields,true), ("aligned-final",aligned.fields,true),
+    ("empty-for-zero",(withQueue zero empty).fields,false), ("zero-for-empty",(withQueue empty zero).fields,false),
+    ("wrong-header-value",({zero with header := one.header}).fields,false),
+    ("inactive-header",({one with header := one.header.set! (size HostHintReadChip.Inputs) 0}).fields,false),
     ("wrong-byte",(withQueue one zero).fields,false), ("wrong-pointer",(withQueue unread one).fields,false),
     ("wrong-final",(withQueue one aligned).fields,false), ("wrong-index",(withQueue aligned empty).fields,false),
     ("missing-node",({empty with opening := PrivateSource.pack nodes bytes []}).fields,false),
@@ -93,5 +101,5 @@ def main (args : List String) : IO UInt32 := do
     unless cells.size == W do throw (IO.userError s!"wrong physical row width in {label}")
     writeJson (dir / "inputs" / s!"{label}.json") (Json.mkObj (names.zip (cells.toList.map fun f => toJson (toString f.val))))
   writeJson (dir / "cases.json") (toJson (cases.map fun (label, _, ok) => Json.mkObj [("id",toJson label),("accepted",toJson ok)]))
-  IO.println "Exported private HINT_READ rows at two node slots and eight byte slots per buffer"
+  IO.println "Exported paired private HINT_READ headers and final transfers at two node slots and eight byte slots per buffer"
   return 0
