@@ -52,20 +52,35 @@ example : (observedLength {claim with output := [41]} [[0]]).isNone := by native
 example : (observedLength {claim with exitCode := 1} [[1]]).isNone := by native_decide
 example : (observedLength {claim with commitments.commit := false} [[1]]).isNone := by native_decide
 
-/-- Run the arithmetic row assertion on the real BEQ row. Locate its selector from
-the chip's typed layout and corrupt that one cell while preserving the other columns. -/
-private def checkBranch (w : Export.BootExecution.Witness claim) : Bool := Id.run do
-  let some table := w.rows.tables.find? (·.component.circuit.name == "sp1.native.branch") | return false
+/-- One active BEQ row selected from the actual native assembly. -/
+structure BranchRow where
+  component : Air.Flat.Component (ZMod SP1Prime)
+  cells : Array (ZMod SP1Prime)
+  selector : Nat
+
+private def branchRow? (w : Export.BootExecution.Witness claim) : Option BranchRow := do
+  let table ← w.rows.tables.find? (·.component.circuit.name == "sp1.native.branch")
   let input : Var BranchChip.Inputs (ZMod SP1Prime) := varFromOffset BranchChip.Inputs 0
-  let .var selector := input.isBeq | return false
-  let some row := table.table.find? (fun cells => cells[selector.index]? == some 1) | return false
-  let chip := table.component
-  let program := (Air.Flat.RowConstraints.assertions chip.width chip.operations.constraints).main
-    (varFromOffset (fields chip.width) 0)
-  let ops := program.operations chip.width
+  let .var selector := input.isBeq | none
+  let some cells := table.table.find? (fun row => row[selector.index]? == some 1) | none
+  return ⟨table.component, cells, selector.index⟩
+
+/-- Compile the branching guest and recover its active BEQ for backend comparisons. -/
+def compiledBranch? (hint : BitVec 8) : Option BranchRow := do
+  branchRow? (← Export.BootExecution.compile? claim [[hint]])
+
+def BranchRow.program (r : BranchRow) : Circuit (ZMod SP1Prime) Unit :=
+  (Air.Flat.RowConstraints.assertions r.component.width r.component.operations.constraints).main
+    (varFromOffset (fields r.component.width) 0)
+
+def BranchRow.forged (r : BranchRow) : Array (ZMod SP1Prime) := r.cells.setIfInBounds r.selector 2
+
+private def checkBranch (w : Export.BootExecution.Witness claim) : Bool := Id.run do
+  let some r := branchRow? w | return false
+  let ops := r.program.operations r.component.width
   let holds (cells : Array (ZMod SP1Prime)) :=
     ops.constraints.all fun e => e.eval (.fromArray cells (.empty _)) == 0
-  return ops.lookups.isEmpty && ops.interactions.isEmpty && holds row && !holds (row.setIfInBounds selector.index 2)
+  return ops.lookups.isEmpty && ops.interactions.isEmpty && holds r.cells && !holds r.forged
 
 /-- Both paths must fit the same 256-slot State ledger, with at least one real
 transition. Changing a single signed weight must disrupt its message class. -/

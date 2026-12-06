@@ -7,7 +7,7 @@ from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent
 ROOT = PACKAGE.parents[1]
-FIXTURES = ROOT / "export/backend-gadgets"
+GADGETS = ROOT / "export/backend-gadgets"
 CLI = ROOT / "tools/backend-gadgets/node_modules/snarkjs/build/cli.cjs"
 
 
@@ -21,8 +21,7 @@ def check(fixture, public, witness, expected):
         raise RuntimeError(f"expected {verdict}, got {result.returncode}: {result.stdout}{result.stderr}")
 
 
-def check_fixture(name, mutation_case):
-    fixture = FIXTURES / name
+def check_fixture(fixture, mutation_case):
     names = json.loads((fixture / "layout.json").read_text())["inputNames"]
     cases = json.loads((fixture / "cases.json").read_text())
     with tempfile.TemporaryDirectory() as directory:
@@ -37,12 +36,13 @@ def check_fixture(name, mutation_case):
             check(fixture, public, witness, case["accepted"])
             if case["id"] == mutation_case:
                 signals = json.loads(public.read_text())
-                signals[0] = "0"
+                signals[0] = "1" if signals[0] == "0" else "0"
                 public.write_text(json.dumps(signals))
                 check(fixture, public, witness, False)
-    print(f"PASS ArkLib checked {len(cases)} {name} witnesses and rejected a changed public input")
+    print(f"PASS ArkLib checked {len(cases)} {fixture.name} witnesses and rejected a changed public input")
 
 
 if __name__ == "__main__":
-    check_fixture("channel-balance", "cancel-padded")
-    check_fixture("finite-lookup", "duplicate-hit")
+    check_fixture(GADGETS / "channel-balance", "cancel-padded")
+    check_fixture(GADGETS / "finite-lookup", "duplicate-hit")
+    check_fixture(ROOT / "export/boot-branch-r1cs", "taken")

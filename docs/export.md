@@ -190,7 +190,17 @@ prefix and private suffix sizes explicitly. Lean proves that ArkLib acceptance i
 to the original rank-one equations with every index in range. The theorem starts at the
 in-memory triples emitted by arithmetic lowering. The JSON and WASM interoperability test
 checks the full assignments of the committed channel and finite-lookup fixtures in ArkLib.
+A second field test builds a 117-constraint KoalaBear R1CS from the actual BEQ row of the
+boot guest. Taken and untaken branches produce identical constraint and WASM files with
+different assignments. ArkLib accepts both honest rows and rejects both forged BEQ selectors.
+The 45 physical row cells are public for this conformance test. The 114 signals include
+the constant wire and all backend auxiliaries.
 [Adapter](../backends/arklib/CleanArkLib.lean) · [Interoperability test](../backends/arklib/check_fixture.py)
+
+After building the full root library, reproduce the branch fixture with
+`lake env lean --run scripts/exportBootBranch.lean .lake/boot-branch-r1cs` and
+`diff -qr export/boot-branch-r1cs .lake/boot-branch-r1cs`.
+[BEQ fixture generator](../scripts/exportBootBranch.lean)
 
 With the pinned Node checker installed, run:
 
