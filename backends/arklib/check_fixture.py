@@ -26,7 +26,7 @@ def check_modules():
 
     # Classic import exposes transitive proof bodies to the axiom inventory.
     audited = {
-        "CleanArkLib.Flatten": ["flattenExpr_sound"],
+        "CleanArkLib.Flatten": ["flattenExpr_sound", "constraints_of_check", "assertion_of_check"],
         "CleanArkLib.Spartan": ["relation_repartition", "spartanStatement_iff",
                                 "spartan_perfectCompleteness", "spartan_falseStatement"],
     }

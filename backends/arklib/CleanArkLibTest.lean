@@ -40,4 +40,30 @@ example :
     let pp := Spartan.PublicParams.forSize (size 510 10 501)
     pp.ℓ_m = 9 ∧ pp.ℓ_n = 10 ∧ 4 * pp.ℓ_m + 2 * pp.ℓ_n + 1 = 57 := by decide
 
+section
+open OracleComp OracleSpec ProtocolSpec
+
+private instance : Fact (Nat.Prime 101) := ⟨by decide⟩
+private instance : SampleableType (ZMod 101) := inferInstanceAs (SampleableType (Fin 101))
+
+variable (rows : List (SparseRow (ZMod 101)))
+local notation "sz" => size rows.length 0 1
+local notation "params" => Spartan.PublicParams.forSize sz
+local instance : ∀ i, OracleInterface (R1CS.OracleStatement (ZMod 101) sz i) :=
+  Spartan.WitnessAttachment.sourceOracleInterface sz
+
+/-- Even a dishonest prover with arbitrary auxiliary input faces Spartan's bound
+for the two incompatible conditions on a single private wire. -/
+example (built : conflictingRows? = some rows) {ι σ : Type} (oSpec : OracleSpec.{0,0} ι)
+    (init : ProbComp σ) (impl : QueryImpl oSpec (StateT σ ProbComp)) {Aux : Type} (aux : Aux)
+    (prover : Prover oSpec _ Aux _ Unit (Spartan.pSpec (R := ZMod 101) sz)) :
+    runProbability oSpec init impl
+      (Reduction.mk prover (Spartan.oracleReduction (R := ZMod 101) sz oSpec).verifier.toVerifier)
+      (spartanStatement rows (fun _ : Fin 0 => 0) 1) aux
+      (fun _ out verified => (verified, out) ∈ Spartan.Terminal.relOut params) ≤
+      Spartan.totalError (params).ℓ_m (params).ℓ_n (Fintype.card (ZMod 101)) := by
+  obtain ⟨bound, impossible⟩ := conflicting_reject rows built
+  exact spartan_falseStatement rows _ oSpec init impl bound impossible aux prover
+
+end
 end CleanArkLibTest

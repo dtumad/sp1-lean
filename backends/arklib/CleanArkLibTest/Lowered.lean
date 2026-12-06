@@ -46,4 +46,54 @@ private def duplicates : List (Constraint F) := [([(1, 1), (1, 2)], [(0, 1)], [(
 /-- A real Clean compilation at the small test field, with its public/private split. -/
 public def doubledRows? : Option (List (CleanArkLib.SparseRow (ZMod 7))) := doubled.toOption.map Prod.fst
 
+private abbrev K := ZMod 101
+private instance : Fact (Nat.Prime 101) := ⟨by decide⟩
+
+-- Both assertions read the same private cell.
+private def contradictoryOps : Operations K :=
+  [.assert (.var ⟨0⟩), .assert (.add (.var ⟨0⟩) (.const 1))]
+
+private def compiledConflict :=
+  processOps (VarMap.init 1 1 101) contradictoryOps.toFlat {nextSignal := 2}
+
+/-- A verifier with no public wires compiles the contradictory arithmetic assertions
+and checks the sparse column bounds before constructing its Spartan input. -/
+public def conflictingRows? : Option (List (SparseRow (ZMod 101))) :=
+  match compiledConflict with
+  | .error _ => none
+  | .ok (reversed, _) =>
+    let rows := reversed.reverse
+    if inRange (size rows.length 0 1).n rows then some rows else none
+
+#guard conflictingRows?.any fun rows => rows.length == 2
+
+/-- The source contradiction rules out every private completion of the emitted rows. -/
+public theorem conflicting_reject (rows : List (SparseRow (ZMod 101))) (built : conflictingRows? = some rows) :
+    inRange (size rows.length 0 1).n rows = true ∧
+    ∀ witness : Fin 1 → ZMod 101, check rows (fun _ : Fin 0 => 0) witness = false := by
+  cases found : compiledConflict with
+  | error e => simp [conflictingRows?, found] at built
+  | ok pair =>
+    obtain ⟨reversed, next⟩ := pair
+    simp only [conflictingRows?, found] at built
+    split at built
+    next bound =>
+      cases built
+      refine ⟨bound, ?_⟩
+      intro witness
+      apply Bool.eq_false_iff.mpr
+      intro checked
+      have made : processOps (VarMap.init 1 1 101) contradictoryOps.toFlat {nextSignal := 2} =
+          .ok (reversed.reverse.reverse, next) := by simpa [compiledConflict] using found
+      have holds := constraints_of_check _ contradictoryOps _ _ _ made (fun _ : Fin 0 => 0) witness (by
+        rw [Subsingleton.elim (fun a b : K => FiniteField.instDecidableEq a b) (ZMod.decidableEq 101)]
+        exact checked)
+      have flat := Circuit.constraintsHold_toFlat_iff.mpr holds
+      let env := sourceEnvironment (VarMap.init 1 1 101) reversed.reverse.length (fun _ : Fin 0 => (0 : K)) witness
+      change (env.get 0 = 0 ∧ (env.get 0 + 1 = 0 ∧ True)) at flat
+      obtain ⟨zero, impossible, _⟩ := flat
+      rw [zero, zero_add] at impossible
+      exact one_ne_zero impossible
+    next => contradiction
+
 end CleanArkLibTest

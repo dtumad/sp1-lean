@@ -194,11 +194,17 @@ mathematics remain; historical exact-AIR evidence is available in Git history.
 The optional Lean 4.35 package imports Clean's sparse `Backends.Circom.Constraint` and
 ArkLib's `R1CS.relation`. Its adapter reserves column zero for one and takes the public
 prefix and private suffix sizes explicitly. Lean proves that ArkLib acceptance is equivalent
-to the original rank-one equations with every index in range. For the upstream expression flattener, Lean also proves that every satisfying assignment
-evaluates the flattened linear form to the original Clean expression, including shared
-variables, cancellation, and constant multiplication. Whole-program lowering and WASM
-witness generation remain separate proof obligations. The JSON and WASM interoperability test
-checks the full assignments of the committed channel and finite-lookup fixtures in ArkLib.
+to the original rank-one equations with every index in range. For every successful arithmetic
+lowering, a checked assignment satisfies the original Clean operations in the environment given by
+the compiler's signal map.
+This covers the optimized rank-one forms and nested subcircuits. For a Clean
+`FormalAssertion` it yields the assertion's semantic specification under its declared
+assumptions. Constructing the auxiliary R1CS wires for every satisfying Clean witness
+and verifying serialization and WASM witness generation remain open.
+[Arithmetic lowering soundness](../backends/arklib/CleanArkLib/Flatten.lean)
+
+The JSON and WASM interoperability test checks the full assignments of the committed
+channel and finite-lookup fixtures in ArkLib.
 The KoalaBear branch fixture compiles an active BEQ from the boot guest. Its 510 constraints
 use 512 signals. The ten public inputs encode the interpreter's source and target clocks
 and PCs. The 45 physical BEQ inputs are private. Hints 1 and 2 give different private rows
@@ -220,12 +226,14 @@ rows and the 10-public/501-private signal split give padded row and column logar
 9 and 10. The bound is 57 / 2,130,706,433. This is an interactive oracle-model result.
 Spartan's attachment sends the padded witness table. A zero-knowledge compiler and
 cryptographic oracle commitments remain open for this backend.
-[Protocol and probability theorems](../backends/arklib/CleanArkLib/Spartan.lean) · [Expression lowering](../backends/arklib/CleanArkLib/Flatten.lean)
+[Protocol and probability theorems](../backends/arklib/CleanArkLib/Spartan.lean)
 
 Clean and Batteries both declare `Vector.get_eq_getElem` on the pinned toolchain.
 The protocol imports a shared sparse-row module. A circuit client can export rows
 through its module interface and keep its Clean imports private. The combined test
-passes Clean's actual compiler output to Spartan through that interface.
+passes Clean's actual compiler output to Spartan through that interface. A second test
+compiles two assertions on one private wire, proves their source constraints require
+both `x = 0` and `x + 1 = 0`, and applies the false-statement bound to every prover.
 [Compiled test input](../backends/arklib/CleanArkLibTest/Lowered.lean) · [Spartan client](../backends/arklib/CleanArkLibTest.lean)
 
 After building the full root library, reproduce the branch fixture with
