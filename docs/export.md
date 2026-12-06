@@ -233,6 +233,15 @@ fixture checks these instruction equations and their State channel. The complete
 installation still specializes fixed-provider contents to private execution data.
 [Join generator](../scripts/exportBootJoin.lean) · [ArkLib cases](../export/boot-join-r1cs/cases.json)
 
+The HINT_READ fixture exposes the three limbs of a RAM destination. The private assignment
+contains the bounded FIFO and the physical final-word row. The source assertion reads the
+pointer, index, new RAM word and final marker from that row. At two node slots and eight
+bytes per buffer, one 1,504-constraint circuit covers different writes to the same address,
+a public prefix with an unread suffix, an empty buffer and the final zero word after eight
+bytes. The native checker for the complete guest also accepts a submission with table 87
+removed and reconstructed from weighted private publications.
+[Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
+
 The JSON exporter assigns the standard public and private input counts while preserving
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete
 assignment preserves ArkLib's matrix relation. The checker reads the prefix length from the
@@ -262,7 +271,9 @@ After building the full root library, reproduce the branch fixture with
 `diff -qr export/boot-branch-r1cs .lake/boot-branch-r1cs`.
 For the join fixture run `lake env lean --run scripts/exportBootJoin.lean .lake/boot-join-r1cs` and
 `diff -qr export/boot-join-r1cs .lake/boot-join-r1cs`.
-[BEQ fixture generator](../scripts/exportBootBranch.lean) · [Join fixture generator](../scripts/exportBootJoin.lean)
+The HINT_READ fixture uses `lake env lean --run scripts/exportBootHint.lean .lake/boot-hint-r1cs`
+and `diff -qr export/boot-hint-r1cs .lake/boot-hint-r1cs`.
+[BEQ fixture generator](../scripts/exportBootBranch.lean) · [Join fixture generator](../scripts/exportBootJoin.lean) · [HINT_READ generator](../scripts/exportBootHint.lean)
 
 With the pinned Node checker installed, run:
 
