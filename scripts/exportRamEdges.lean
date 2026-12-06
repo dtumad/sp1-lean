@@ -1,4 +1,4 @@
-import SP1Clean.Export.PrivateRamCut
+import SP1Clean.Export.PrivateRamEndpoints
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 import ToClean.Backends.Circom.ProductWitness
@@ -57,14 +57,38 @@ private def samples (hint : BitVec 8) : Option (List Case) := do
     ("unbound-candidate",false,(fields,⟨pointWord (destination+2),boundary.changed,boundary⟩))]
   return (ordinary ++ ends).map fun (name,ok,x) => (s!"hint-{hint.toNat}-{name}",ok,x)
 
+private def endSamples (hint : BitVec 8) : Option (List (String × Bool × EndsInput 8 Fp)) := do
+  let (_,target) ← claim.run? [[hint]]
+  let t := target.sail.memorySnapshot
+  let slots ← claim.image.memorySnapshot.openPatch? t 8
+  let fields := slots.map FinalMemoryChange.encodeSlot
+  let limit := 2^48
+  let queries : List (String × Nat) := [("first",0),("last",limit-1),("code",0x10000),
+    ("hint",0x20000),("after-hint",0x20001),("output",0x30000)]
+  let valid ← queries.mapM fun (name,a) => do
+    let row ← t.memory.intervalAt? limit a
+    return (name,true,populateEnds (p := SP1Prime) t row)
+  let firstRow ← t.memory.intervalAt? limit 0
+  let first := populateEnds (p := SP1Prime) t firstRow
+  let whole : MemoryInterval := ⟨0,limit,t.memory.read 0⟩
+  guard (!(t.memory.intervals limit).contains whole)
+  let cases := valid ++ [
+    ("crosses-interior-cuts",true,populateEnds t whole),
+    ("wrong-last",false,{first with last := Address.ofNat firstRow.upper}),
+    ("wrong-value",false,{first with row := {first.row with value := first.row.value+1}}),
+    ("noncanonical-upper",false,{populateEnds t whole with row := {whole.encode with upper := #v[0,0,65536,0]}}),
+    ("wrong-start",false,populateEnds t ⟨1,firstRow.upper,t.memory.read 1⟩),
+    ("wrong-stop",false,populateEnds t ⟨0,2,t.memory.read 0⟩),
+    ("empty",false,populateEnds t ⟨0,0,t.memory.read 0⟩),
+    ("reversed",false,populateEnds t ⟨0x30000,0x10000,t.memory.read 0x30000⟩)]
+  return cases.map fun (name,ok,e) => (s!"hint-{hint.toNat}-{name}",ok,(fields,e))
+
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
-def main (args : List String) : IO UInt32 := do
-  let [output] := args | IO.eprintln "usage: exportRamEdges OUTPUT_DIRECTORY"; return 2
-  let dir := System.FilePath.mk output
-  let idx := CutInput 8
+private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType idx] (a : FormalAssertion Fp idx)
+    (samples : BitVec 8 → Option (List (String × Bool × idx Fp))) : IO Unit := do
   let n := size idx
-  let ops := ((cutCircuit (p := SP1Prime) claim.image.memorySnapshot 8).main (varFromOffset idx 0)).operations n
+  let ops := (a.main (varFromOffset idx 0)).operations n
   let names := (List.range n).map fun i => s!"v{i}"
   let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime 0 n names [] ops 1)
   let wasm ← IO.ofExcept (compileModule SP1Prime n names [] ops 1)
@@ -84,5 +108,12 @@ def main (args : List String) : IO UInt32 := do
       writeJson (dir / "witnesses" / s!"{name}.json") (toJson (z.map fun f => toString f.val))
       cases := cases.push (Json.mkObj [("id",toJson name),("accepted",toJson accepted)])
   writeJson (dir / "cases.json") (.arr cases)
-  IO.println s!"Exported {cases.size} RAM change-point assignments on one {n}-input circuit."
+  IO.println s!"Exported {cases.size} assignments on one {n}-input circuit in {dir}."
+
+def main (args : List String) : IO UInt32 := do
+  let [output] := args | IO.eprintln "usage: exportRamEdges OUTPUT_DIRECTORY"; return 2
+  let dir := System.FilePath.mk output
+  let s := claim.image.memorySnapshot
+  exportCases dir (CutInput 8) (cutCircuit s 8) samples
+  exportCases (dir / "endpoints") (EndsInput 8) (endsCircuit s 8) endSamples
   return 0

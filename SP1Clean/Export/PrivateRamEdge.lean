@@ -28,14 +28,17 @@ provable_struct_eval_lemmas Edge
 /-- The same sparse opening authenticates both sides of the candidate. -/
 abbrev EdgeInput (n : Nat) := ProvablePair (Opening n) Edge
 
-private def digits {R : Type} (a : Word R) : fields 3 R := #v[a[0],a[1],a[2]]
+/-- The low three limbs used by the native address gadgets. -/
+def addressDigits {R : Type} (a : Word R) : fields 3 R := #v[a[0],a[1],a[2]]
 
 omit [Fact (2^17 < p)] in
-private theorem eval_digits (env : Environment (ZMod p)) (a : Var Word (ZMod p)) :
-    eval env (digits a) = digits (eval env a) := by simp [digits,circuit_norm]
+/-- Evaluating the selected limbs commutes with the projection. -/
+theorem eval_addressDigits (env : Environment (ZMod p)) (a : Var Word (ZMod p)) :
+    eval env (addressDigits a) = addressDigits (eval env a) := by simp [addressDigits,circuit_norm]
 
 omit [Fact (2^17 < p)] in
-private theorem bounded_digits {a : Word (ZMod p)} (ok : Word.isU64 a) : Address.Bounded (digits a) := by
+/-- A canonical physical word supplies canonical address limbs. -/
+theorem addressDigits_bounded {a : Word (ZMod p)} (ok : Word.isU64 a) : Address.Bounded (addressDigits a) := by
   intro i
   fin_cases i
   · exact ok 0
@@ -43,9 +46,10 @@ private theorem bounded_digits {a : Word (ZMod p)} (ok : Word.isU64 a) : Address
   · exact ok 2
 
 omit [Fact (2^17 < p)] in
-private theorem digits_value {a : Word (ZMod p)} (h : Word.toNat a < 2^48) :
-    Address.toNat (digits a) = Word.toNat a := by
-  simp only [digits,Address.toNat,Word.toNat_def,circuit_norm] at *
+/-- The three limbs retain the entire value in the RAM byte window. -/
+theorem addressDigits_toNat {a : Word (ZMod p)} (h : Word.toNat a < 2^48) :
+    Address.toNat (addressDigits a) = Word.toNat a := by
+  simp only [addressDigits,Address.toNat,Word.toNat_def,circuit_norm] at *
   omega
 
 /-- A change label for two adjacent authentic byte queries. -/
@@ -59,36 +63,36 @@ def edgeCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (EdgeI
   main x := do
     assertion (circuit s n) (x.1,x.2.before)
     assertion (circuit s n) (x.1,x.2.after)
-    let next ← AddressSuccessor.circuit (digits x.2.before.address)
-    assertion (Gadgets.Equality.circuit (fields 3)) (next,digits x.2.after.address)
+    let next ← AddressSuccessor.circuit (addressDigits x.2.before.address)
+    assertion (Gadgets.Equality.circuit (fields 3)) (next,addressDigits x.2.after.address)
     let eq ← Gadgets.IsZeroField.circuit (x.2.before.value - x.2.after.value)
     x.2.changed === 1 - eq
-  computableWitnesses := by computable_witnesses [digits, AddressSuccessor.circuit, AddressSuccessor.advance]
+  computableWitnesses := by computable_witnesses [addressDigits, AddressSuccessor.circuit, AddressSuccessor.advance]
   Spec := EdgeValid s
   soundness := by
-    circuit_proof_start [AddressSuccessor.circuit,Gadgets.IsZeroField.circuit,eval_digits]
+    circuit_proof_start [AddressSuccessor.circuit,Gadgets.IsZeroField.circuit,eval_addressDigits]
     subst input
     obtain ⟨left,right,step,atNext,eq,flag⟩ := h_holds
     have l := left trivial
     have r := right trivial
-    have inc := (step (bounded_digits l.1)).value
-    rw [atNext,digits_value l.2.1,digits_value r.2.1] at inc
+    have inc := (step (addressDigits_bounded l.1)).value
+    rw [atNext,addressDigits_toNat l.2.1,addressDigits_toNat r.2.1] at inc
     refine ⟨⟨l,r,inc,?_⟩,Or.inr trivial,Or.inr trivial⟩
     rw [flag,eq]
     simp only [sub_eq_zero]
     split <;> simp
   completeness := by
-    circuit_proof_start [AddressSuccessor.circuit,Gadgets.IsZeroField.circuit,eval_digits]
+    circuit_proof_start [AddressSuccessor.circuit,Gadgets.IsZeroField.circuit,eval_addressDigits]
     subst input
     obtain ⟨l,r,inc,flag⟩ := h_spec
     obtain ⟨step,eq⟩ := h_env
-    have ready := bounded_digits l.1
+    have ready := addressDigits_bounded l.1
     have succ := step ready
-    have nextVal := succ.value.trans (congrArg (· + 1) (digits_value l.2.1))
-    have bounded := succ.bounded.mpr (by rw [digits_value l.2.1,← inc]; exact r.2.1)
+    have nextVal := succ.value.trans (congrArg (· + 1) (addressDigits_toNat l.2.1))
+    have bounded := succ.bounded.mpr (by rw [addressDigits_toNat l.2.1,← inc]; exact r.2.1)
     refine ⟨⟨trivial,l⟩,⟨trivial,r⟩,ready,?_,?_⟩
-    · rw [← Address.ofNat_toNat bounded,← Address.ofNat_toNat (bounded_digits r.1),
-        nextVal,digits_value r.2.1,inc]
+    · rw [← Address.ofNat_toNat bounded,← Address.ofNat_toNat (addressDigits_bounded r.1),
+        nextVal,addressDigits_toNat r.2.1,inc]
     · rw [eq,flag]
       simp only [sub_eq_zero]
       split <;> simp

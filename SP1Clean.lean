@@ -6,6 +6,7 @@ import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.PrivateRamByte
 import SP1Clean.Export.PrivateRamCut
 import SP1Clean.Export.PrivateRamEdge
+import SP1Clean.Export.PrivateRamEndpoints
 import SP1Clean.Export.PrivateHintProviders
 import SP1Clean.Export.BootHintOpening
 import SP1Clean.Export.BootHintSource
