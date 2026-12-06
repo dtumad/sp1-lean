@@ -451,6 +451,9 @@ import SP1Clean.Native.Operations.HintQueueBoundary
 import SP1Clean.Native.Operations.HostHintQueueTerminal
 import SP1Clean.Native.Operations.HintQueueSource
 import SP1Clean.Native.Operations.HintQueueWordSource
+import SP1Clean.Native.Operations.PrivateHintLookup
+import SP1Clean.Native.Operations.PrivateHintQueue
+import SP1Clean.Native.Operations.PrivateHintWords
 import SP1Clean.Native.Operations.HostHintTarget
 import SP1Clean.Native.Operations.HintReadSpan
 import SP1Clean.Native.Operations.HintReadStep

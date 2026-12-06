@@ -2,6 +2,10 @@ import SP1Clean.Core
 import SP1Clean.Machine.Assembly.Extension
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BootSlots
+import SP1Clean.Export.BootHintOpening
+import SP1Clean.Export.BootHintSource
+import SP1Clean.Export.PrivateHintRead
+import SP1Clean.Export.PrivateHintSource
 import SP1Clean.Export.BootExecution
 import SP1Clean.Export.BoundaryPayloadSources
 import SP1Clean.Export.BoundaryPayloadSourceRecords

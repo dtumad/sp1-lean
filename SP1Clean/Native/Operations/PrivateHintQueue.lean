@@ -1,0 +1,108 @@
+import SP1Clean.Native.Operations.HintQueueWordSource
+import SP1Clean.Math.SP1Field
+import ToClean.Gadgets.ByteBuffer
+
+/-! # A private opening of the immutable source hint queue
+
+The public bounds reserve node and byte slots. The occupied nodes are stored in
+ascending immutable-pointer order, the reverse of the host's FIFO order. All
+active nodes, including empty buffers, are recoverable from the checked fields.
+-/
+
+namespace SP1Clean.HostHintQueue.PrivateSource
+open Circuit Gadgets Semantics Semantics.HintQueue
+
+private abbrev Fp := ZMod SP1Prime
+
+/-- Node occupancy followed by a bounded private buffer for each possible pointer. -/
+abbrev Input (nodes bytes : Nat) := ProvablePair (fields nodes) (ProvableVector (ByteBuffer.Input bytes) nodes)
+
+variable {nodes bytes : Nat}
+
+/-- Private host hints in FIFO order, including any unread suffix. -/
+def hints (q : Input nodes bytes Fp) : List Bytes :=
+  ((q.2.toList.map ByteBuffer.opened).take (PrefixMask.length q.1)).reverse
+
+/-- Public capacities required by the honest encoder. -/
+def Fits (nodes bytes : Nat) (xs : List Bytes) : Prop :=
+  xs.length ≤ nodes ∧ ∀ b ∈ xs, b.length ≤ bytes
+
+/-- Encode a host queue with its immutable nodes in physical pointer order. -/
+def pack (nodes bytes : Nat) (xs : List Bytes) : Input nodes bytes Fp :=
+  (Vector.ofFn (fun i => if i.val < xs.length then 1 else 0),
+   Vector.ofFn fun i => ByteBuffer.pack bytes (xs.reverse[i.val]?.getD []))
+
+private theorem fits_at {xs : List Bytes} (fits : Fits nodes bytes xs) (i : Nat) :
+    (xs.reverse[i]?.getD []).length ≤ bytes := by
+  by_cases h : i < xs.reverse.length
+  · rw [List.getElem?_eq_getElem h, Option.getD_some]
+    exact fits.2 _ (List.mem_reverse.mp (List.getElem_mem h))
+  · simp [List.getElem?_eq_none (by omega : xs.reverse.length ≤ i)]
+
+theorem hints_pack {xs : List Bytes} (fits : Fits nodes bytes xs) :
+    hints (pack nodes bytes xs) = xs := by
+  have count := PrefixMask.count_eq (pack nodes bytes xs).1 fits.1 (fun i => by simp [pack])
+  suffices eqn : ((pack nodes bytes xs).2.toList.map ByteBuffer.opened).take xs.length = xs.reverse by
+    simp only [hints, count, eqn, List.reverse_reverse]
+  apply List.ext_getElem
+  · simp [fits.1]
+  · intro i _ hi
+    simp only [List.getElem_take, List.getElem_map, Vector.getElem_toList, pack, Vector.getElem_ofFn,
+      List.getElem?_eq_getElem hi, Option.getD_some]
+    exact ByteBuffer.opened_pack (by decide) (fits.2 _ (List.mem_reverse.mp (List.getElem_mem hi)))
+
+/-- The mask and every bounded buffer are checked before any of their words are used. -/
+def Valid (q : Input nodes bytes Fp) : Prop :=
+  (PrefixMask.circuit nodes).Spec q.1 ∧ ∀ i : Fin nodes, (ByteBuffer.circuit bytes (by decide)).Spec q.2[i]
+
+private theorem buffer_eval (env : Environment Fp) (qs : ProvableVector (ByteBuffer.Input bytes) nodes (Expression Fp))
+    (i : Nat) (bound : i < nodes) :
+    (eval env qs : ProvableVector (ByteBuffer.Input bytes) nodes Fp)[i] = (eval env qs[i].1, eval env qs[i].2) := by
+  simpa only [circuit_norm] using (getElem_eval_vector (α := ByteBuffer.Input bytes) env qs i bound).symm
+
+/-- A public setup for any source queue fitting its node and byte capacities. -/
+def circuit (nodes bytes : Nat) : FormalAssertion Fp (Input nodes bytes) where
+  main q := do
+    assertion (PrefixMask.circuit nodes) q.1
+    Circuit.forEach q.2 fun b => assertion (ByteBuffer.circuit bytes (by decide)) b
+  computableWitnesses := by
+    intro n input env env'
+    simp only [circuit_norm]
+    refine ⟨⟨?_, ?_⟩, fun _ _ => rfl⟩
+    · intro same
+      exact FormalAssertion.toSubcircuit_computableWitnesses _ rfl (fun _ => congrArg Prod.fst same)
+    · intro i same
+      apply FormalAssertion.toSubcircuit_computableWitnesses _ rfl
+      intro _
+      rw [getElem_eval_vector (α := ByteBuffer.Input bytes), getElem_eval_vector (α := ByteBuffer.Input bytes)]
+      exact congrArg (fun v : ProvableVector (ByteBuffer.Input bytes) nodes Fp => v[i.val]) (congrArg Prod.snd same)
+  Spec := Valid
+  soundness := by
+    circuit_proof_start [PrefixMask.circuit, ByteBuffer.circuit]
+    subst input
+    simpa only [Valid, PrefixMask.circuit, ByteBuffer.circuit, circuit_norm, buffer_eval] using h_holds
+  completeness := by
+    circuit_proof_start [PrefixMask.circuit, ByteBuffer.circuit]
+    subst input
+    simpa only [Valid, PrefixMask.circuit, ByteBuffer.circuit, circuit_norm, buffer_eval] using h_spec
+
+theorem valid_pack {xs : List Bytes} (fits : Fits nodes bytes xs) : Valid (pack nodes bytes xs) := by
+  refine ⟨⟨xs.length, fits.1, fun i => by simp [pack]⟩, ?_⟩
+  intro i
+  exact ⟨_, fits_at fits i, by simp [pack]⟩
+
+theorem flags {q : Input nodes bytes Fp} (valid : Valid q) :
+    (hints q).length ≤ nodes ∧ ∀ i : Fin nodes, q.1[i] = if i.val < (hints q).length then 1 else 0 := by
+  obtain ⟨k, bounded, mask⟩ := valid.1
+  simpa only [hints, List.length_reverse, List.length_take, List.length_map, Vector.length_toList,
+    PrefixMask.count_eq _ bounded mask, Nat.min_eq_left bounded] using And.intro bounded mask
+
+/-- Every occupied pointer exposes exactly the bytes of the corresponding semantic node. -/
+theorem node_bytes {q : Input nodes bytes Fp} (i : Fin nodes) (live : i.val < (hints q).length) :
+    let store := (ofList (hints q)).1
+    (store[i.val]'(by rwa [ofList_size])).bytes = ByteBuffer.opened q.2[i] := by
+  have bound : i.val < ((ofList (hints q)).1.toList.map Node.bytes).length := by simpa [ofList_size] using live
+  have byteEq := List.getElem_of_eq (ofList_bytes (hints q)) (i := i.val) bound
+  simpa [hints] using byteEq
+
+end SP1Clean.HostHintQueue.PrivateSource

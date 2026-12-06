@@ -1,4 +1,5 @@
 import SP1Clean.Export.BootSlots
+import SP1Clean.Export.BootHintOpening
 import ToClean.Air.EnsembleWiring
 
 /-! # A guest that branches on a private hint and publishes a fixed byte
@@ -139,13 +140,25 @@ private def opensAtBudget (w : Export.BootExecution.Witness claim) (addiHeight :
       toElements (Air.Flat.SlotEnsemble.header SP1PublicIO env) == toElements w.rows.publicInput
   return false
 
+/-- The complete raw submission drops exactly the word provider. Changing the
+source word breaks funding at HINT_READ. Removing another table breaks the layout. -/
+private def checkHintOpening (w : Export.BootExecution.Witness claim) : Bool := Id.run do
+  let h := w.toHintOpening 2 8 4
+  let other := if w.hints == [[0]] then [[1]] else [[0]]
+  let forged := {h with source := (HostHintQueue.PrivateSource.pack 2 8 other,h.source.2)}
+  let missing := {h with afterSource := h.afterSource.drop 1}
+  return h.beforeSource.length == 87 && h.afterSource.length == 42 && h.check claim &&
+    !forged.check claim && !missing.check claim && !h.check {claim with publicInputs.hints := other} &&
+    (w.hintSource? 0 8 4).isNone &&
+    (w.hintSource? 2 0 4).isNone && (w.hintSource? 2 8 0).isNone
+
 /-- Both paths must fit the same 256-slot State ledger, with at least one real
 transition. Changing a single signed weight must disrupt its message class. -/
 private def checkState (addiHeight : Nat) (w : Export.BootExecution.Witness claim) : Bool := Id.run do
   let channel := (Channels.stateChannel (p := SP1Prime)).toRaw
   let some input := Air.Flat.LogUpCircuit.ofWitness? w.rows channel 256 | return false
   let tampered := (input.1, input.2.set 0 (input.2[0] + 1))
-  return w.check && opensAtBudget w addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
+  return w.check && checkHintOpening w && opensAtBudget w addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
     !decide (Air.Flat.LogUpCircuit.Balanced tampered)
 
 /-- Compile each trace, check its physical rows and inspect its public-capacity State ledger. -/
