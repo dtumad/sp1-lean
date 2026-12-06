@@ -240,9 +240,17 @@ final value. Lean proves that applying the canonical opening to the public boot 
 recovers every outgoing register and supported RAM byte. At eight change slots and
 64 producer slots, the same Clean balance assertion checks both branch ledgers.
 The encoder checks address bounds, duplicate keys and changes from the source in Lean.
-The whole-boot arithmetic verifier still needs to bind these words to its committed
-cells and target-value providers.
-[Sparse reconstruction](../SP1Clean/Semantics/Memory/MemoryPatch.lean) · [Fixed ledger](../SP1Clean/Circuits/Channels/FinalMemoryOpening.lean)
+A second assertion reads each active register or RAM finalizer's tagged address and
+four word limbs from the original physical cells. Every finalizer must agree with
+the opening, and every occupied opening slot must have a matching finalizer. Lean
+proves that an accepted assignment passes the native final-memory check, including
+preservation of every other supported address. Every bounded native inventory that
+passes that check has an honest opening when its changes fit. The first five table
+blocks, including these two finalizers, have the same physical layout for all private
+hints and targets. The overall boot verifier still specializes other providers to
+private state. Each finalizer currently scans the sparse public source ROM as well
+as the change slots.
+[Sparse reconstruction](../SP1Clean/Semantics/Memory/MemoryPatch.lean) · [Fixed ledger](../SP1Clean/Circuits/Channels/FinalMemoryOpening.lean) · [Boundary proof](../SP1Clean/Circuits/Channels/FinalMemoryBoundary.lean) · [Physical wiring](../SP1Clean/Export/PrivateFinalMemory.lean)
 
 The counts cover the standalone equations over input ledgers. Source-chip wiring,
 the commitment protocol and other verifier constraints incur separate costs. Run
@@ -341,6 +349,17 @@ With the pinned Node checker installed, run:
 cd backends/arklib
 lake build --wfail CleanArkLib CleanArkLibTest
 python3 check_fixture.py
+```
+
+The final-memory fixture reserves eight change slots, eight native register rows and
+two native RAM rows for both paths. It packs the physical tables with the whole-boot
+slot encoder, placing the first finalizer at offset zero. Generate and check it from
+the repository root with the pinned Node checker installed.
+[Final-memory fixture generator](../scripts/exportBootFinalMemory.lean)
+
+```sh
+lake env lean --run scripts/exportBootFinalMemory.lean .lake/boot-final-memory
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-final-memory
 ```
 
 ## Rust migration

@@ -1,4 +1,4 @@
-import SP1Clean.Export.BootSlots
+import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.BootHintOpening
 import ToClean.Air.EnsembleWiring
 import ToClean.Air.BalanceScan
@@ -122,6 +122,56 @@ def slotBudget : Vector Nat 130 := Vector.ofFn fun i =>
   if i.val = 111 then 512 else if i.val = 60 || i.val = 97 then 128
   else if i.val = 54 || i.val = 98 then 64 else 32
 
+/-- Mutations of the sparse opening and of the original native cells, used by
+both the executable regression and the independent ArkLib arithmetic fixture. -/
+structure MemoryCase where
+  name : String
+  opening : FinalMemoryChange.Opening 8 (ZMod SP1Prime)
+  cells : Array (ZMod SP1Prime)
+  accepted : Bool
+
+def memoryCases? (regs ram : Air.Flat.SlotEnsemble.Block (ZMod SP1Prime))
+    (opening : FinalMemoryChange.Opening 8 (ZMod SP1Prime)) (cells : Array (ZMod SP1Prime)) :
+    Option (List MemoryCase) := do
+  let bumpWord (e : FinalMemoryChange.Entry (ZMod SP1Prime)) :=
+    (e.1, e.2.set 0 (e.2[0] + 1))
+  let first := opening[0]
+  guard (first.1.1 == 1 && opening[7].1.1 == 0)
+  let mutate (b : Air.Flat.SlotEnsemble.Block (ZMod SP1Prime)) (isRam occupied : Bool) := do
+    let port ← PrivateFinalMemory.port? b.component isRam
+    let .var limb := port.2[0] | none
+    let rows := eval (Environment.fromArray cells (.empty _)) (PrivateFinalMemory.receipts b port)
+    let i ← if occupied then rows.toList.findIdx? (fun r => r.1.1 == 1)
+      else (List.range b.capacity).find? (fun j => cells[b.offset + j]? == some 0)
+    let idx := b.offset + b.capacity + i * b.component.width + limb.index
+    let old ← cells[idx]?
+    return cells.set! idx (old + 1)
+  let regCells ← mutate regs false true
+  let ramCells ← mutate ram true true
+  let vacant ← mutate ram true false
+  let extra := FinalMemoryChange.live (p := SP1Prime) (.ram 0x80000,37)
+  return [⟨"honest",opening,cells,true⟩, ⟨"unused-ram-cell",opening,vacant,true⟩,
+    ⟨"changed-opening-word",opening.set 0 (bumpWord first),cells,false⟩,
+    ⟨"omitted-change",opening.set 0 (FinalMemoryChange.encodeSlot none),cells,false⟩,
+    ⟨"unfinalized-address",opening.set 7 extra,cells,false⟩,
+    ⟨"changed-register-cell",opening,regCells,false⟩,
+    ⟨"changed-ram-cell",opening,ramCells,false⟩]
+
+private def checkPhysicalMemory (w : Export.BootExecution.Witness claim) (cells : Array (ZMod SP1Prime)) : Bool := Id.run do
+  let s := claim.image.memorySnapshot
+  let some slots := s.openPatch? w.target.sail.memorySnapshot 8 | return false
+  let bs := PrivateFinalMemory.bootLayout s slotBudget
+  let some regs := bs[3]? | return false
+  let some ram := bs[4]? | return false
+  let some wires := PrivateFinalMemory.wires? regs ram | return false
+  let some cases := memoryCases? regs ram (slots.map FinalMemoryChange.encodeSlot) cells | return false
+  if (PrivateFinalMemory.bootCircuit? claim slotBudget 8 cells.size).isNone ||
+      (PrivateFinalMemory.bootCircuit? claim slotBudget 8 (PrivateFinalMemory.blockEnd ram - 1)).isSome then return false
+  let observed (xs : Array (ZMod SP1Prime)) :=
+    (eval (Environment.fromArray xs (.empty _)) wires).toList
+  return s.checkFinal w.target.sail.memorySnapshot (FinalMemoryChange.nativeRecords (observed cells)) &&
+    cases.all (fun c => FinalMemoryChange.checkAgreement s c.opening.toList (observed c.cells) == c.accepted)
+
 private def opensAtBudget (w : Export.BootExecution.Witness claim) (addiHeight : Nat) : Bool := Id.run do
   let ctx := Export.BootExecution.context claim w.hints w.target
   let cap := Export.BootExecution.capacities ctx slotBudget
@@ -137,7 +187,7 @@ private def opensAtBudget (w : Export.BootExecution.Witness claim) (addiHeight :
     let submitted := w.toSlots slotBudget h
     let env := Environment.fromArray submitted.cells.toArray (.empty _)
     let decoded := Air.Flat.SlotEnsemble.rows ens cap env
-    return addis.table.length == addiHeight && decoded == w.rows.tables.map Air.Flat.Table.table &&
+    return checkPhysicalMemory w submitted.cells.toArray && addis.table.length == addiHeight && decoded == w.rows.tables.map Air.Flat.Table.table &&
       toElements (Air.Flat.SlotEnsemble.header SP1PublicIO env) == toElements w.rows.publicInput
   return false
 

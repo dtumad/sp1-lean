@@ -1,5 +1,6 @@
 """Check the pinned arithmetic fixtures through snarkjs witness generation and ArkLib."""
 
+import argparse
 import json
 import re
 import subprocess
@@ -64,7 +65,7 @@ def check(fixture, public, witness, expected):
         raise RuntimeError(f"expected {verdict}, got {result.returncode}: {result.stdout}{result.stderr}")
 
 
-def check_fixture(fixture, mutation_case):
+def check_fixture(fixture, mutation_case=None):
     layout = json.loads((fixture / "layout.json").read_text())
     names = layout["inputNames"]
     public_names = layout.get("publicInputNames", names)
@@ -89,10 +90,17 @@ def check_fixture(fixture, mutation_case):
                 signals[0] = "1" if signals[0] == "0" else "0"
                 public.write_text(json.dumps(signals))
                 check(fixture, public, witness, False)
-    print(f"PASS ArkLib checked {len(cases)} {fixture.name} witnesses and rejected a changed public input")
+    extra = " and rejected a changed public input" if mutation_case is not None else ""
+    print(f"PASS ArkLib checked {len(cases)} {fixture.name} witnesses{extra}")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fixture", type=Path, help="check all cases in one generated fixture directory")
+    args = parser.parse_args()
+    if args.fixture:
+        check_fixture(args.fixture.resolve())
+        raise SystemExit(0)
     check_modules()
     check_fixture(GADGETS / "channel-balance", "cancel-padded")
     check_fixture(GADGETS / "channel-scan", "cancel-padded")
