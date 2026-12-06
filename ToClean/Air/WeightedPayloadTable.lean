@@ -110,27 +110,28 @@ private theorem balance_rows {n : Nat} (ch : Channel F Row) (payload : Fin n →
     Channel.emittedValue, Interaction.signedMult]
   rfl
 
-private theorem balance_counts (t : StaticTable F Row) (ch : Channel F Row) (xs : List (Row F × F))
+private theorem balance_counts {Message : TypeMap} [ProvableType Message] (t : StaticTable F Row) (ch : Channel F Message)
+    (emitFixed : Entry Row F → Message F) (emit : Row F → Message F) (agrees : ∀ r, emitFixed ⟨r,1⟩ = emit r) (xs : List (Row F × F))
     (covered : ∀ e ∈ xs, e.2 ≠ 0 → t.Spec e.1) (key : Array F) :
-    (∑ i : Fin t.height, if (toElements (t.fixedEntry i.val).payload).toArray = key
+    (∑ i : Fin t.height, if (toElements (emitFixed (t.fixedEntry i.val))).toArray = key
       then (t.weightedCounts xs covered)[i] else 0) =
-      balanceOf (xs.map fun e => ch.emittedValue e.2 e.1) key := by
+      balanceOf (xs.map fun e => ch.emittedValue e.2 (emit e.1)) key := by
   induction xs with
   | nil => simp [weightedCounts, balanceOf]
   | cons x xs ih =>
     rw [List.map_cons,balanceOf_cons,← ih (fun e he => covered e (List.mem_cons_of_mem _ he))]
     let dest := t.deposit x (covered x List.mem_cons_self)
     have distribute (i : Fin t.height) :
-        (if (toElements (t.fixedEntry i.val).payload).toArray = key then (t.weightedCounts (x::xs) covered)[i] else 0) =
-          (if i = dest then (if (toElements x.1).toArray = key then x.2 else 0) else 0) +
-          (if (toElements (t.fixedEntry i.val).payload).toArray = key
+        (if (toElements (emitFixed (t.fixedEntry i.val))).toArray = key then (t.weightedCounts (x::xs) covered)[i] else 0) =
+          (if i = dest then (if (toElements (emit x.1)).toArray = key then x.2 else 0) else 0) +
+          (if (toElements (emitFixed (t.fixedEntry i.val))).toArray = key
             then (t.weightedCounts xs (fun e he => covered e (List.mem_cons_of_mem _ he)))[i] else 0) := by
       rw [weights_cons]
       by_cases zero : x.2 = 0
       · simp [zero]
       · by_cases same : i = dest
         · subst i
-          simp only [dest, t.deposit_fixed x _ zero]
+          simp only [dest, t.deposit_fixed x _ zero,agrees]
           split <;> simp
         · simp [dest] at same
           simp [dest, same]
@@ -154,7 +155,47 @@ theorem weightedPayload_checked (t : StaticTable F Row) (ch : Channel F Row)
   change table.Constraints ∧ table.Guarantees ∧ (table.interactionsWith ch.toRaw).length = t.height ∧ _
   refine ⟨checked,guarantees,emitted ▸ List.length_ofFn,fun key => ?_⟩
   rw [emitted, balance_rows]
-  exact t.balance_counts ch xs covered key
+  exact t.balance_counts ch Entry.payload id (fun _ => rfl) xs covered key
+
+/-- Accumulate the counts of tagged, signed membership publications at the original indices. -/
+def membershipCounts (t : StaticTable F Row) (xs : List (Entry Row F × F))
+    (funded : ∀ e ∈ xs, e.2 ≠ 0 → e.1.eligible = 1 ∧ t.Spec e.1.payload) : Vector F t.height :=
+  t.weightedCounts (xs.map fun e => (e.1.payload,e.2)) (by
+    intro x member paid
+    obtain ⟨e,he,rfl⟩ := List.mem_map.mp member
+    exact (funded e he paid).2)
+
+/-- Materialize the original tagged AIR from signed, possibly repeated publications.
+Every funded eligibility tag is retained in the message balance, including at negative weights. -/
+theorem weightedMembership_checked (t : StaticTable F Row) (bound : t.height < UInt64.size)
+    (xs : List (Entry Row F × F)) (funded : ∀ e ∈ xs, e.2 ≠ 0 → e.1.eligible = 1 ∧ t.Spec e.1.payload)
+    (data : ProverData F) :
+    let counts := t.membershipCounts xs funded
+    let physical := t.buildMembership bound (fun i => counts[i]) data
+    physical.Constraints ∧ physical.Guarantees ∧ (physical.interactionsWith t.channel.toRaw).length = t.height ∧
+      ∀ key, balanceOf (physical.interactionsWith t.channel.toRaw) key =
+        balanceOf (xs.map fun e => t.channel.emittedValue e.2 e.1) key := by
+  intro counts physical
+  obtain ⟨valid,guarantees⟩ := t.buildMembership_valid bound (fun i => counts[i]) data (t.eligible_counts _ _)
+  have ledger := t.buildMembership_interactions bound (fun i => counts[i]) data
+  refine ⟨valid,guarantees,ledger ▸ List.length_ofFn,fun key => ?_⟩
+  rw [ledger,balance_rows]
+  change (∑ i : Fin t.height, if (toElements (id (t.fixedEntry i.val))).toArray = key
+    then (t.weightedCounts _ _)[i] else 0) = _
+  rw [t.balance_counts t.channel id (fun r => ⟨r,1⟩) (fun _ => rfl)]
+  simp only [List.map_map,Function.comp_def]
+  clear ledger valid guarantees physical counts
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [List.map_cons,List.map_cons,balanceOf_cons,balanceOf_cons,ih (fun e he => funded e (List.mem_cons_of_mem _ he))]
+    by_cases zero : x.2 = 0
+    · simp [zero,Channel.emittedValue,Interaction.signedMult]
+    · obtain ⟨⟨r,on⟩,w⟩ := x
+      have tag := (funded _ List.mem_cons_self zero).1
+      change on = 1 at tag
+      subst on
+      rfl
 
 /-- All signed publications from one table at verifier-chosen capacity. -/
 abbrev Ports (Row : TypeMap) (capacity : Nat) := ProvableVector (ProvablePair Row field) capacity

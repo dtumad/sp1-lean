@@ -91,6 +91,43 @@ private theorem registry {ens : Ensemble F P} (w : EnsembleWitness ens) (caps : 
     _ = (w.tables.map Table.component).zip caps.toList := by simp [entries, List.zip_map_left, Prod.map]
     _ = _ := congrArg (fun ts => ts.zip caps.toList) w.tables_map_component
 
+private theorem reads_block (xs : List (Table F × Nat)) (off i : Nat) (env : Environment F)
+    (read : Reads env off (values xs)) {b : Block F} {t : Table F} {cap : Nat}
+    (atBlock : (layout off (entries xs))[i]? = some b) (atTable : xs[i]? = some (t,cap)) :
+    Reads env b.offset (toElements (encoded t cap)).toList := by
+  induction xs generalizing i off with
+  | nil => simp at atTable
+  | cons x tail ih =>
+    obtain ⟨head,n⟩ := x
+    change Reads env off ((toElements (encoded head n)).toList ++ values tail) at read
+    cases i with
+    | zero =>
+      simp only [List.getElem?_cons_zero,Option.some.injEq,Prod.mk.injEq] at atTable
+      obtain ⟨rfl,rfl⟩ := atTable
+      change some (⟨head.component,n,off⟩ : Block F) = some b at atBlock
+      cases Option.some.inj atBlock
+      exact readLeft read
+    | succ i =>
+      have next := readRight read
+      rw [Vector.length_toList,size_input] at next
+      exact ih _ _ next atBlock atTable
+
+/-- Reopen a particular verifier block from the complete packed assignment at its actual
+registry offset. The local encoding includes the original capacity, flags and every row cell. -/
+theorem reads_assignment_block {ens : Ensemble F P} (w : EnsembleWitness ens) (caps : Vector Nat ens.tables.length)
+    {i : Nat} {b : Block F} {t : Table F} {cap : Nat} (atBlock : (blocks ens caps)[i]? = some b)
+    (atTable : (w.tables.zip caps.toList)[i]? = some (t,cap)) :
+    Reads (Environment.fromArray (assignment w caps) (.empty F)) b.offset (toElements (encoded t cap)).toList := by
+  let env := Environment.fromArray (assignment w caps) (.empty F)
+  have read : Reads env 0 ((toElements w.publicInput).toList ++ values (w.tables.zip caps.toList)) := by
+    intro j hj
+    simp [env,assignment,List.getElem?_eq_getElem hj]
+  have tail := readRight read
+  rw [Vector.length_toList,Nat.zero_add] at tail
+  change (layout (size P) (ens.tables.zip caps.toList))[i]? = _ at atBlock
+  rw [← registry w caps] at atBlock
+  exact reads_block _ _ _ env tail atBlock atTable
+
 private theorem values_length (xs : List (Table F × Nat)) (off : Nat) :
     (values xs).length = ((layout off (entries xs)).map fun b => b.capacity * (1 + b.component.width)).sum := by
   induction xs generalizing off with

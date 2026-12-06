@@ -1,4 +1,4 @@
-import SP1Clean.Export.PrivateRamPort
+import SP1Clean.Export.BootRamPublications
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 import ToClean.Backends.Circom.ProductWitness
@@ -157,6 +157,37 @@ private def portSamples (hint : BitVec 8) :
     (s!"word-{hint.toNat}-{name}",ok,x)
 
 
+private abbrev SmallBatch := Export.BootRamPublications.Input intervalSource 0 1 4
+
+private def batchSamples (hint : BitVec 8) : Option (List (String × Bool × SmallBatch Fp)) := do
+  let t := intervalSource
+  let slots ← t.openPatch? t 0
+  let row ← t.memory.intervalAt? (2^48) (if hint == 0 then 32 else 33)
+  let other ← t.memory.intervalAt? (2^48) 0
+  guard (row != other)
+  let r : StaticTable.Entry MemoryIntervalRow Fp := ⟨row.encode,1⟩
+  let s : StaticTable.Entry MemoryIntervalRow Fp := ⟨other.encode,1⟩
+  let inactive := {r with eligible := 0}
+  let forged : StaticTable.Entry MemoryIntervalRow Fp := ⟨(⟨0,2^48,0⟩ : MemoryInterval).encode,1⟩
+  let allOn := Vector.replicate 4 (1 : Fp)
+  let cases : List (String × Bool × Export.BootRamPublications.Block 4 Fp) := [
+    ("cancelling",true,(allOn,#v[(r,3),(r,-3),(inactive,0),(forged,0)])),
+    ("repeated-signed",true,(allOn,#v[(r,3),(r,-1),(r,2),(r,-5)])),
+    ("no-funded-rows",true,(allOn,#v[(inactive,0),(s,0),(r,0),(forged,0)])),
+    ("too-many-distinct",false,(allOn,#v[(r,1),(r,-1),(s,2),(forged,0)])),
+    ("cancelling-forgeries",false,(allOn,#v[(forged,1),(forged,-1),(r,0),(s,0)])),
+    ("funded-ineligible",false,(allOn,#v[(inactive,-1),(r,0),(s,0),(forged,0)])),
+    ("vacant",true,(#v[1,1,0,0],#v[(r,1),(r,-1),(forged,7),(inactive,-3)])),
+    ("mask-hole",false,(#v[1,0,1,0],#v[(r,1),(r,1),(r,1),(r,1)]))]
+  cases.mapM fun (name,accepted,b) => do
+    let ps := Export.BootRamPublications.ports b
+    let valid := ps.toList.all fun (e,w) => Export.PrivateFinalMemory.checkRamPort t [] e w
+    let used := (b.1.toList.takeWhile (· == 1)).length
+    let mask := b.1.toList == List.replicate used 1 ++ List.replicate (4 - used) 0
+    guard ((mask && valid && (Export.PrivateRamPublications.requests ps).length ≤ 1) == accepted)
+    let bank := (Export.PrivateRamPublications.populate t t slots ps 1).1
+    return (s!"row-{hint.toNat}-{name}",accepted,(bank,b))
+
 private abbrev GuestPort := Export.PrivateRamPort.Input claim.image.memorySnapshot 8
 
 private def guestPortSamples (hint : BitVec 8) : Option (List (String × Bool × GuestPort Fp)) := do
@@ -179,6 +210,32 @@ private def guestPortSamples (hint : BitVec 8) : Option (List (String × Bool ×
   return [(s!"hint-{hint.toNat}-destination",true,(cert,(live,weight))),
     (s!"hint-{hint.toNat}-merged",false,(bad,(forged,weight))),
     (s!"hint-{hint.toNat}-unfunded",true,(unused,(forged,0)))]
+
+private abbrev GuestTable := Export.BootRamPublications.Input claim.image.memorySnapshot 8 2 129
+
+private def guestTableSamples (hint : BitVec 8) : Option (List (String × Bool × GuestTable Fp)) := do
+  let some w := Export.BootExecution.compile? claim [[hint]] | none
+  let t := w.target.sail.memorySnapshot
+  let slots ← claim.image.memorySnapshot.openPatch? t 8
+  let physical := Export.BootRamPublications.table w
+  guard (physical.length == 128)
+  let x := Export.BootRamPublications.populate w slots 2 129
+  let b := x.2
+  let ps := Export.BootRamPublications.ports b
+  guard ((Export.PrivateRamPublications.requests ps).length == if hint == 0 then 1 else 2)
+  let raw := Air.Flat.SlotEnsemble.encoded physical 129
+  guard ((toElements (M := Export.BootRamPublications.Block 129) b).toList ==
+    (toElements (M := Air.Flat.TableSlots.Input physical.component.width 129) raw).toList)
+  let i ← ps.toList.findIdx? fun e => e.2 != 0
+  let current ← b.2[i]?
+  let forged := {current.1 with payload := (⟨0,2^48,t.memory.read 0⟩ : MemoryInterval).encode}
+  guard (!(Export.PrivateFinalMemory.checkRamPort claim.image.memorySnapshot (claim.image.memorySnapshot.patch t) forged current.2))
+  let mutate (index : Nat) (p : Export.PrivateRamPort.Port Fp) : GuestTable Fp :=
+    (x.1,(b.1,b.2.setIfInBounds index p))
+  let label := s!"hint-{hint.toNat}"
+  return [(label++"-native",true,x),(label++"-forged-funded-row",false,mutate i (forged,current.2)),
+    (label++"-forged-in-vacant-slot",true,mutate 128 (forged,7)),
+    (label++"-activate-vacant-forgery",false,(x.1,(b.1.set 128 1,b.2.set 128 (forged,7))))]
 
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
@@ -209,10 +266,13 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
   IO.println s!"Exported {cases.size} assignments on one {n}-input circuit in {dir}."
 
 def main (args : List String) : IO UInt32 := do
+  if let ["--guest-table",output] := args then
+    exportCases output GuestTable (Export.BootRamPublications.circuit claim.image.memorySnapshot 8 2 129) guestTableSamples false
+    return 0
   if let ["--guest-ports",output] := args then
     exportCases output GuestPort (Export.PrivateRamPort.circuit claim.image.memorySnapshot 8) guestPortSamples false
     return 0
-  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports] OUTPUT_DIRECTORY"; return 2
+  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table] OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk output
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples
@@ -221,4 +281,5 @@ def main (args : List String) : IO UInt32 := do
     (Export.PrivateRamInterval.circuit intervalSource 1) intervalSamples
   exportCases (dir / "ports") (Export.PrivateRamPort.Input intervalSource 1)
     (Export.PrivateRamPort.circuit intervalSource 1) portSamples
+  exportCases (dir / "batch") SmallBatch (Export.BootRamPublications.circuit intervalSource 0 1 4) batchSamples
   return 0

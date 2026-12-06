@@ -95,27 +95,49 @@ private def orderFor (n : Nat) : FormalAssertion (ZMod p) (InteriorInput n) :=
   AddressOrder.circuit.contramap (fun x => arguments x.1.2 x.2) (fun x => arguments x.1.2 x.2)
     (fun env x => by simp only [arguments,circuit_norm,eval_choose,eval_addressDigits])
 
-/-- One order check covers disabled, left and right candidates at the same public capacity. -/
-def interiorCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (InteriorInput n) where
+/-- Compare a classified cut with the endpoints of one row. The cut classification
+can be shared by all rows in a publication batch. -/
+def routeCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (InteriorInput n) where
   main x := do
-    assertion (cutCircuit s n) (x.1.1,x.2.cut)
     assertion assertBool x.2.left
     assertion (orderFor n) x
-  Assumptions x := Checks x.1.2
-  Spec x := (cutCircuit s n).Spec (x.1.1,x.2.cut) ∧ IsBool x.2.left ∧ RoutedOrder x.1.2 x.2
+  Assumptions x := Checks x.1.2 ∧ (cutCircuit s n).Spec (x.1.1,x.2.cut)
+  Spec x := IsBool x.2.left ∧ RoutedOrder x.1.2 x.2
   soundness := by
     circuit_proof_start
     subst input
-    obtain ⟨cut,side,order⟩ := h_holds
-    have c := cut trivial
-    have ready := order_facts s _ _ h_assumptions c side
-    exact ⟨⟨c,side,ready.2.mp (order ready.1)⟩,Or.inr trivial,Or.inr ready.1⟩
+    obtain ⟨side,order⟩ := h_holds
+    have ready := order_facts s _ _ h_assumptions.1 h_assumptions.2 side
+    exact ⟨⟨side,ready.2.mp (order ready.1)⟩,Or.inr ready.1⟩
   completeness := by
     circuit_proof_start
     subst input
-    obtain ⟨c,side,routed⟩ := h_spec
-    have ready := order_facts s _ _ h_assumptions c side
-    exact ⟨⟨trivial,c⟩,side,ready.1,ready.2.mpr routed⟩
+    obtain ⟨side,routed⟩ := h_spec
+    have ready := order_facts s _ _ h_assumptions.1 h_assumptions.2 side
+    exact ⟨side,ready.1,ready.2.mpr routed⟩
+
+theorem route_assumptions (s : MemorySnapshot) {n : Nat} {x : InteriorInput n (ZMod p)}
+    (ends : (endsCircuit s n).Spec x.1) (cut : (cutCircuit s n).Spec (x.1.1,x.2.cut)) :
+    (routeCircuit s n).Assumptions x :=
+  let h := (endsCircuit_spec s x.1).mp ends
+  ⟨⟨h.1.1,h.1.2.1,h.2.2.2.1⟩,cut⟩
+
+/-- Classify one candidate and check its position relative to this row. -/
+def interiorCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (InteriorInput n) where
+  main x := do
+    assertion (cutCircuit s n) (x.1.1,x.2.cut)
+    assertion (routeCircuit s n) x
+  Assumptions x := Checks x.1.2
+  Spec x := (cutCircuit s n).Spec (x.1.1,x.2.cut) ∧ (routeCircuit s n).Spec x
+  soundness := by
+    circuit_proof_start
+    subst input
+    have cut := h_holds.1 trivial
+    exact ⟨⟨cut,h_holds.2 ⟨h_assumptions,cut⟩⟩,Or.inr trivial,Or.inr ⟨h_assumptions,cut⟩⟩
+  completeness := by
+    circuit_proof_start
+    subst input
+    exact ⟨⟨trivial,h_spec.1⟩,⟨h_assumptions,h_spec.1⟩,h_spec.2⟩
 
 /-- Witness for ruling an arbitrary scheduled point out of the open interval. -/
 def populateExclusion (t : MemorySnapshot) (r : MemoryInterval) (a : Nat) : Exclusion (ZMod p) :=

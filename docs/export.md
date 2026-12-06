@@ -240,7 +240,7 @@ its eight bytes and at the following byte. Testing the public image's original b
 and these nine candidates per word suffices to check both endpoints, the byte value and
 the absence of an interior change. Lean proves that this finite check accepts exactly the
 eligible native payloads, including zero-filled gaps. The signed publication check permits
-arbitrary payloads at zero weight. The whole-boot installation still constructs its target
+arbitrary payloads at zero weight. The native whole-boot decoder constructs its target
 provider from the reconstructed snapshot.
 
 A fixed Clean assertion classifies any candidate from zero through the exclusive upper endpoint.
@@ -258,6 +258,23 @@ checks the physical eligibility tag and payload against the authenticated row at
 signed weight. Its executable compiler finds a certificate exactly for the publications
 permitted by the native target. At zero weight it pairs any message with the first genuine interval.
 [Byte query](../SP1Clean/Export/PrivateRamByte.lean) · [Adjacent-byte assertion](../SP1Clean/Export/PrivateRamEdge.lean) · [Endpoint classification](../SP1Clean/Export/PrivateRamCut.lean) · [Native row boundary theorem](../SP1Clean/Export/PrivateRamEndpoints.lean) · [Complete interval assertion and equivalence](../SP1Clean/Export/PrivateRamInterval.lean) · [Signed publication assertion](../SP1Clean/Export/PrivateRamPort.lean) · [Sparse interval check](../SP1Clean/Semantics/Memory/PatchIntervals.lean) · [Physical publication equivalence](../SP1Clean/Export/PrivateFinalMemory.lean)
+
+The complete slot-97 assertion uses three public capacities. They bound changed words,
+distinct funded intervals and physical provider slots. It classifies each possible byte
+change once. Repeated copies of an interval use the same certificate, even if their signed
+counts cancel. Every nonzero occurrence must identify an eligible native interval. At a
+canonical opening the exact minimum number of interval certificates is the number of
+distinct payloads with nonzero masked counts. One certificate per physical slot always
+suffices.
+
+The boot compiler reads the occupancy flags, nine interval fields, eligibility tag and
+count at the installed offset in the full 130-table assignment. Lean proves that these
+are exactly the cells used by the native provider. In the reverse direction an accepted
+arithmetic block constructs a checked native provider for the decoded RAM snapshot at its
+original height, preserving the signed balance of every tagged message. The circuit for
+this block depends only on the public image and capacities. The full boot verifier still
+uses the private installation to assemble other provider and channel checks.
+[Shared interval checker](../SP1Clean/Export/PrivateRamBatch.lean) · [Exact capacity theorem](../SP1Clean/Export/PrivateRamPublications.lean) · [Physical boot binding and reconstruction](../SP1Clean/Export/BootRamPublications.lean) · [Generic tagged provider interface](../ToClean/Air/MembershipPorts.lean)
 
 The sparse final-memory encoder reserves separate capacities for changed words and
 physical producer rows. A private slot names a register or aligned RAM word and its
@@ -435,6 +452,7 @@ python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges
 python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges/endpoints
 python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges/intervals
 python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges/ports
+python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges/batch
 ```
 
 The endpoint fixture uses 8,276 constraints and 154 private inputs. It includes genuine
@@ -444,7 +462,9 @@ membership. The complete interval fixture has 15,912 constraints and 447 private
 for one public nonzero byte and one private word slot. It compares an empty opening with an edit to the last byte of a word, tests the
 following word boundary and rejects merged intervals and relocated public or private probes.
 The 15,963-constraint signed fixture checks positive and negative weights, arbitrary inactive messages,
-incorrect eligibility tags and substitution of a different genuine interval.
+incorrect eligibility tags and substitution of a different genuine interval. The compact batch fixture
+checks shared certificates, cancelling weights, a second distinct interval exceeding capacity,
+invalid publications with zero net balance, and non-prefix occupancy.
 
 The full boot-guest RAM fixture uses the original image and eight private word slots on
 both hint paths. Its 64 public boundaries and 72 word candidates give one matrix with
@@ -456,6 +476,18 @@ input width exceeds Node's WASM function-parameter limit.
 ```sh
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-ports .lake/guest-ram-ports
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-ram-ports --lean-witnesses
+```
+
+For the complete provider, both boot paths compile to a single matrix with 505,506
+constraints and 6,400 private inputs. The allocation allows eight changed words, two
+distinct funded intervals and 129 physical slots. Each execution installs 128 rows.
+One interval is funded on the zero-hint path and two on the nonzero path. The eight
+assignments check the native table on each path, a forged funded interval, and a
+forged message before and after activating the spare slot.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-table .lake/guest-ram-table
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-ram-table --lean-witnesses
 ```
 
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication
