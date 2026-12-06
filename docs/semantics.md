@@ -68,8 +68,11 @@ original table height. The boot language is unchanged at the release limits. The
 boot opening omits the retirement tape. It reads declaration presence from active ECALL
 rows at table 58. An execution with those physical rows exists exactly when the checker
 for the full labeled witness accepts some tape on the same rows. Clock determinacy fixes
-the labels between those endpoints. The outgoing snapshot and remaining providers still
-enter the native checker.
+the labels between those endpoints. The raw and padded submissions reconstruct final RAM
+from the public boot image and distinct changed words. They recover the exit status, public
+output and commitment banks from the claim. The two guest branches have 81 final byte-history
+entries each and require zero and one changed RAM word respectively. The reconstructed
+endpoint still determines the native providers used to check the other physical rows.
 [Boot opening and language equivalence](../SP1Clean/Export/BootHintOpening.lean) · [Resource bounds and installed slot](../SP1Clean/Export/BootHintSource.lean)
 
 ## State and execution

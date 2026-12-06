@@ -21,7 +21,7 @@ private def sample (xs : List Bytes) (ports : Ports Fp) : Input Fp :=
 
 private def boot (hs : List Bytes) : Option (Input Fp) :=
   let claim := SP1CleanTest.Core.BootExecution.claim
-  match Export.BootExecution.compile? claim hs with
+  match Export.BootExecution.compileOpened? claim hs with
   | none => none
   | some w => some (w.toHintOpening nodes bytes 4).source
 

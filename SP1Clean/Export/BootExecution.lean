@@ -1,5 +1,5 @@
 import SP1Clean.Export.NativeShardRealization
-import SP1Clean.FormalModel.BootClaim
+import SP1Clean.FormalModel.BootTarget
 import ToClean.Air.PhysicalAssignment
 
 /-! # Compiling a boot-to-halt claim from private hints
@@ -37,15 +37,32 @@ def Witness.check {c : BootClaim} (w : Witness c) : Bool :=
     decide (ProvableType.toElements w.rows.publicInput = ProvableType.toElements ctx.header) &&
     checkExecution ctx w.rows w.events
 
-/-- Execute the guest and construct all native rows from its external inputs. -/
-def compile? (c : BootClaim) (hints : List Bytes) : Option (Witness c) :=
+/-- A generated witness for the installation reconstructed from a sparse endpoint opening. -/
+structure OpenedWitness (c : BootClaim) : Type 1 where
+  hints : List Bytes
+  events : List ExecutionEvent
+  endpoint : BootClaim.TargetOpening
+  rows : EnsembleWitness (assembly (context c hints (endpoint.snapshot c)))
+
+/-- The native rows retain their original typed endpoint and event labels. -/
+def OpenedWitness.native {c : BootClaim} (w : OpenedWitness c) : Witness c :=
+  ⟨w.hints, w.events, w.endpoint.snapshot c, w.rows⟩
+
+/-- Execute once, then generate the physical rows against the same reconstructed endpoint
+that the raw verifier will use. Equal Sail memories can have different native sparse histories. -/
+def compileOpened? (c : BootClaim) (hints : List Bytes) : Option (OpenedWitness c) :=
   match c.run? hints with
   | none => none
   | some (events, target) =>
     if c.observes target.host events then
-      let ctx := context c hints target
-      (checkedCompiler ctx ctx.header events).map fun rows => ⟨hints, events, target, rows⟩
+      let endpoint := BootClaim.TargetOpening.ofSnapshot c target
+      let ctx := context c hints (endpoint.snapshot c)
+      (checkedCompiler ctx ctx.header events).map fun rows => ⟨hints, events, endpoint, rows⟩
     else none
+
+/-- Compile the native AIR witness and its retirement labels from external inputs. -/
+def compile? (c : BootClaim) (hints : List Bytes) : Option (Witness c) :=
+  (compileOpened? c hints).map OpenedWitness.native
 
 private theorem compiled_iff (ctx : InstalledAssembly.Context) (events : List ExecutionEvent)
     (budget : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
@@ -68,27 +85,35 @@ private theorem retarget {c : BootClaim} {hints : List Bytes} {t u : ExecutionSn
 
 /-- Completeness quantifies over arbitrary semantic endpoints, including all representations
 of sparse RAM. The caller provides the public preset bound only. -/
-theorem compile?_isSome_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset)
-    (hints : List Bytes) : (compile? c hints).isSome = true ↔ c.Executes hints := by
-  have result : (compile? c hints).isSome = true ↔
+theorem compileOpened?_isSome_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (hints : List Bytes) : (compileOpened? c hints).isSome = true ↔ c.Executes hints := by
+  let opened := fun t => (BootClaim.TargetOpening.ofSnapshot c t).snapshot c
+  have result : (compileOpened? c hints).isSome = true ↔
       ∃ events target, c.run? hints = some (events, target) ∧ c.observes target.host events = true ∧
-        (checkedCompiler (context c hints target) (context c hints target).header events).isSome = true := by
+        (checkedCompiler (context c hints (opened target)) (context c hints (opened target)).header events).isSome = true := by
     cases found : c.run? hints with
-    | none => simp [compile?, found]
+    | none => simp [compileOpened?, found]
     | some pair =>
       obtain ⟨events, target⟩ := pair
-      cases obs : c.observes target.host events <;> simp [compile?, found, obs]
+      cases obs : c.observes target.host events <;> simp [compileOpened?, opened, found, obs]
   rw [result]
   constructor
   · rintro ⟨events, target, _, obs, compiled⟩
-    exact ⟨target, events, (compiled_iff _ events budget).mp compiled, obs⟩
+    have same := BootClaim.TargetOpening.snapshot_realize c target obs
+    exact ⟨target, events, retarget same ((compiled_iff _ events budget).mp compiled), obs⟩
   · rintro ⟨target, events, run, obs⟩
     obtain ⟨last, replay, same⟩ := TraceGen.SparseTape.of_admissible run.1.1
     have host : last.host = target.host := congrArg ExecutionState.host same
-    have halted := BootClaim.observes_halted obs
     have found : c.run? hints = some (events, last) :=
-      (ExecutionSnapshot.runToHalt?_eq_some_iff ..).mpr ⟨run.1.1.work.1, host ▸ halted, replay⟩
-    exact ⟨events, last, found, host ▸ obs, (compiled_iff _ events budget).mpr (retarget same.symm run)⟩
+      (ExecutionSnapshot.runToHalt?_eq_some_iff ..).mpr ⟨run.1.1.work.1, host ▸ BootClaim.observes_halted obs, replay⟩
+    have observed : c.observes last.host events = true := host ▸ obs
+    have restored := BootClaim.TargetOpening.snapshot_realize c last observed
+    exact ⟨events, last, found, observed, (compiled_iff _ events budget).mpr (retarget (restored.trans same).symm run)⟩
+
+/-- The typed native witness compiler has the complete bounded boot domain. -/
+theorem compile?_isSome_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (hints : List Bytes) : (compile? c hints).isSome = true ↔ c.Executes hints := by
+  simpa only [compile?, Option.isSome_map] using compileOpened?_isSome_iff c budget hints
 
 /-- Acceptance of arbitrary physical rows implies the claim for the supplied hints. -/
 theorem Witness.sound {c : BootClaim} (w : Witness c) (checked : w.check = true) : c.Executes w.hints := by
@@ -148,24 +173,37 @@ theorem checkRows_sound {c : BootClaim} {hs : List Bytes} {t : ExecutionSnapshot
   obtain ⟨es,valid⟩ := (checkRows_iff ..).mp ok
   exact Witness.sound (Witness.mk hs es t rows) valid
 
-/-- Every compiled witness is accepted by the same checker available for arbitrary rows. -/
-theorem compile?_accepted {c : BootClaim} {hints : List Bytes} {w : Witness c}
-    (built : compile? c hints = some w) : w.check = true := by
-  unfold compile? at built
+/-- Honest compilation gives a minimal RAM opening and checks the native witness
+against the reconstructed endpoint and the public boot observations. -/
+theorem compileOpened?_accepted {c : BootClaim} {hints : List Bytes} {w : OpenedWitness c}
+    (built : compileOpened? c hints = some w) :
+    c.image.memorySnapshot.minimalPatch w.endpoint.entries = true ∧ w.native.check = true := by
+  unfold compileOpened? at built
   split at built
   next => contradiction
   next events target _ =>
     split at built
     next obs =>
       obtain ⟨rows, made, rfl⟩ := Option.map_eq_some_iff.mp built
+      have same := BootClaim.TargetOpening.snapshot_realize c target obs
+      have host : ((BootClaim.TargetOpening.ofSnapshot c target).snapshot c).host = target.host :=
+        congrArg ExecutionState.host same
       unfold checkedCompiler at made
       obtain ⟨_, _, test⟩ := Option.bind_eq_some_iff.mp made
       split at test
       next ok =>
         cases Option.some.inj test
-        simp [Witness.check, obs, ok]
+        refine ⟨BootClaim.TargetOpening.minimal c target, ?_⟩
+        simp only [Witness.check, OpenedWitness.native, Bool.and_eq_true]
+        exact ⟨⟨(congrArg (fun h => c.observes h events) host).trans obs, decide_eq_true ok.1⟩, ok.2⟩
       next => contradiction
     next => contradiction
+
+/-- Every compiled native witness passes the arbitrary-row checker. -/
+theorem compile?_accepted {c : BootClaim} {hints : List Bytes} {w : Witness c}
+    (built : compile? c hints = some w) : w.check = true := by
+  obtain ⟨_, made, rfl⟩ := Option.map_eq_some_iff.mp built
+  exact (compileOpened?_accepted made).2
 
 /-- Existentially hiding all trace and row data gives exactly the public language. -/
 theorem language_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) :
@@ -202,25 +240,29 @@ The native installation still depends on the private hints and the final snapsho
 structure PhysicalWitness (c : BootClaim) where
   /-- Private queue suffix at canonical boot. -/
   hints : List Bytes
-  /-- Submitted final Sail, host and clock snapshot. -/
-  target : ExecutionSnapshot
+  /-- Outgoing registers and private streams, with changed RAM words over the public image. -/
+  endpoint : BootClaim.TargetOpening
   /-- Physical height of each component in registry order. -/
-  heights : Vector Nat (assembly (context c hints target)).tables.length
+  heights : Vector Nat (assembly (context c hints (endpoint.snapshot c))).tables.length
   /-- Unchecked physical cells grouped by table and row. -/
   tables : List (List (Array (ZMod SP1Prime)))
+
+/-- Reconstruct the target from the public claim and the private opening. -/
+def PhysicalWitness.target {c : BootClaim} (raw : PhysicalWitness c) := raw.endpoint.snapshot c
 
 /-- Fixed-cell, lookup, row and signed-channel assertions start from these raw arrays.
 The verifier reads the declaration flags from these same ECALL cells. -/
 def PhysicalWitness.Accepted {c : BootClaim} (raw : PhysicalWitness c) : Prop :=
   let ctx := context c raw.hints raw.target
-  EnsembleWiring.AcceptsArrays (description ctx) raw.heights ctx.header raw.tables ∧
+  c.image.memorySnapshot.minimalPatch raw.endpoint.entries = true ∧
+    EnsembleWiring.AcceptsArrays (description ctx) raw.heights ctx.header raw.tables ∧
     ∃ calls, raw.tables[58]? = some calls ∧
       c.observesCalls raw.target.host (NativeShard.SpatialReads.callsOfRows calls) = true
 
 /-- Raw arithmetic acceptance reconstructs exactly the submitted cells as a native
 witness that passes the original checker. -/
 theorem PhysicalWitness.accepted_iff {c : BootClaim} (raw : PhysicalWitness c) :
-    raw.Accepted ↔ ∃ rows : EnsembleWitness (assembly (context c raw.hints raw.target)),
+    raw.Accepted ↔ c.image.memorySnapshot.minimalPatch raw.endpoint.entries = true ∧ ∃ rows : EnsembleWitness (assembly (context c raw.hints raw.target)),
       rows.publicInput = (context c raw.hints raw.target).header ∧
       rows.tables.map Table.table = raw.tables ∧ EnsembleWiring.heights rows = raw.heights ∧
       checkRows c raw.hints raw.target rows = true := by
@@ -232,8 +274,11 @@ theorem PhysicalWitness.accepted_iff {c : BootClaim} (raw : PhysicalWitness c) :
       raw.tables[58]? = some (rows.tables[58]'(slot rows)).table := by
     rw [← same, List.getElem?_map, List.getElem?_eq_getElem (slot rows)]
     rfl
-  simp only [PhysicalWitness.Accepted, EnsembleWiring.acceptsArrays_iff, checkRows,
+  simp only [PhysicalWitness.Accepted, checkRows,
     Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
+  apply and_congr_right
+  intro _
+  rw [EnsembleWiring.acceptsArrays_iff (description ctx) raw.heights ctx.header raw.tables]
   constructor
   · rintro ⟨⟨rows, built, shape, checked⟩, calls, same, obs⟩
     obtain ⟨header, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
@@ -244,21 +289,28 @@ theorem PhysicalWitness.accepted_iff {c : BootClaim} (raw : PhysicalWitness c) :
     exact ⟨⟨rows, (WitnessGeneration.assembleCells?_eq_some_iff ..).mpr ⟨header, cells⟩, shape, checked⟩,
       _, callRows rows cells, obs⟩
 
+/-- Submit the raw arrays from an honest compilation, omitting the complete RAM and event tape. -/
+def OpenedWitness.physical {c : BootClaim} (w : OpenedWitness c) : PhysicalWitness c :=
+  ⟨w.hints, w.endpoint, EnsembleWiring.heights w.rows, w.rows.tables.map Table.table⟩
+
+/-- Successful compilation yields an accepted raw submission at this sparse endpoint. -/
+theorem physical_accepted {c : BootClaim} {hints} {w : OpenedWitness c} (made : compileOpened? c hints = some w) :
+    w.physical.Accepted := by
+  obtain ⟨minimal, checked⟩ := compileOpened?_accepted made
+  have valid := w.native.checkRows_of_check checked
+  simp only [Witness.check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff] at checked
+  exact w.physical.accepted_iff.mpr ⟨minimal, w.rows, checked.1.2, rfl, rfl, valid⟩
+
 /-- A bounded boot claim has its Sail/PolyFun execution exactly when some untyped
 physical submission satisfies the arithmetic predicates and public observations. -/
 theorem language_iff_physical (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) :
     c.Language ↔ ∃ raw : PhysicalWitness c, raw.Accepted := by
-  rw [language_iff c budget]
   constructor
-  · rintro ⟨w, ok⟩
-    let raw : PhysicalWitness c := ⟨w.hints, w.target, EnsembleWiring.heights w.rows, w.rows.tables.map Table.table⟩
-    have header : w.rows.publicInput = (context c w.hints w.target).header := by
-      simp only [Witness.check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff] at ok
-      exact ok.1.2
-    exact ⟨raw, raw.accepted_iff.mpr ⟨w.rows, header, rfl, rfl, w.checkRows_of_check ok⟩⟩
+  · rintro ⟨hints, run⟩
+    obtain ⟨w, built⟩ := Option.isSome_iff_exists.mp ((compileOpened?_isSome_iff c budget hints).mpr run)
+    exact ⟨w.physical, physical_accepted built⟩
   · rintro ⟨raw, accepted⟩
-    obtain ⟨rows, _, _, _, checked⟩ := raw.accepted_iff.mp accepted
-    obtain ⟨es,valid⟩ := (checkRows_iff ..).mp checked
-    exact ⟨⟨raw.hints,es,raw.target,rows⟩,valid⟩
+    obtain ⟨_, rows, _, _, _, checked⟩ := raw.accepted_iff.mp accepted
+    exact ⟨raw.hints, checkRows_sound checked⟩
 
 end SP1Clean.Export.BootExecution

@@ -323,10 +323,15 @@ inputs produce an inconsistent equation. A final address comparison charges one 
 occupied node plus one per byte against the 48-bit source inventory limit. Its byte total
 comes from the same scan as the suffix publications. The native decoder reconstructs the
 three provider tables directly from a passing circuit assignment. The boot opening supplies
-the outgoing snapshot and the other physical rows. The public commitment flags are read from
+the remaining physical rows, final Sail registers, runtime counters and private host streams.
+It encodes outgoing RAM as distinct changed eight-byte words over the public boot image.
+The public claim supplies the exit status, public output and both commitment banks. Lean
+proves that the opening restores the complete realized endpoint. The compiler generates
+rows against this reconstructed endpoint so the sparse byte history used by its providers
+agrees with the decoder's. These providers still specialize verifier setup to private data. The public commitment flags are read from
 the active ECALL codes in those rows. Boot acceptance no longer requires a separate list of
 retirement events. The labeled interface still checks exact user-specified tapes.
-[Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Shared provider assertion](../SP1Clean/Export/PrivateHintProviders.lean) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
+[Boot endpoint](../SP1Clean/FormalModel/BootTarget.lean) · [Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Shared provider assertion](../SP1Clean/Export/PrivateHintProviders.lean) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
 
 The JSON exporter assigns the standard public and private input counts while preserving
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete

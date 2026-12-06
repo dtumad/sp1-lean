@@ -172,7 +172,8 @@ private def checkPhysicalMemory (w : Export.BootExecution.Witness claim) (cells 
   return s.checkFinal w.target.sail.memorySnapshot (FinalMemoryChange.nativeRecords (observed cells)) &&
     cases.all (fun c => FinalMemoryChange.checkAgreement s c.opening.toList (observed c.cells) == c.accepted)
 
-private def opensAtBudget (w : Export.BootExecution.Witness claim) (addiHeight : Nat) : Bool := Id.run do
+private def opensAtBudget (opened : Export.BootExecution.OpenedWitness claim) (addiHeight : Nat) : Bool := Id.run do
+  let w := opened.native
   let ctx := Export.BootExecution.context claim w.hints w.target
   let cap := Export.BootExecution.capacities ctx slotBudget
   let some addis := w.rows.tables.find? (·.component.circuit.name == "sp1.native.addi") | return false
@@ -184,7 +185,7 @@ private def opensAtBudget (w : Export.BootExecution.Witness claim) (addiHeight :
     if decide (Air.Flat.SlotEnsemble.Fits w.rows smaller) != (addiHeight ≤ 8) then return false
   else return false
   if h : Air.Flat.SlotEnsemble.Fits w.rows cap then
-    let submitted := w.toSlots slotBudget h
+    let submitted := opened.toSlots slotBudget h
     let env := Environment.fromArray submitted.cells.toArray (.empty _)
     let decoded := Air.Flat.SlotEnsemble.rows ens cap env
     return checkPhysicalMemory w submitted.cells.toArray && addis.table.length == addiHeight && decoded == w.rows.tables.map Air.Flat.Table.table &&
@@ -207,10 +208,26 @@ private def checkNodeLength (w : Export.BootExecution.Witness claim) : Bool := I
   return test q r && !test empty r && test empty emptyNode && !test absent emptyNode &&
     !test q {r with tail := r.pointer}
 
+/-- The raw checker reconstructs RAM from the image on both paths. A sparse but false write
+to an untouched word, deletion of a required word and a redundant source value all fail. -/
+private def checkRamOpening (h : Export.BootExecution.HintOpening 2 8 4) : Bool := Id.run do
+  let words := h.endpoint.ram
+  let original := claim.image.memorySnapshot.read (.ram 0)
+  let replace := fun edits => { h with endpoint.ram := edits }
+  let some (_,target) := claim.run? (h.suffix claim) | return false
+  let changed := match words with
+    | [] => [(0,original + 1)]
+    | _ :: rest => rest
+  return (h.endpoint.snapshot claim).equivalent target &&
+    !(replace ((0,original) :: words)).check claim && !(replace changed).check claim &&
+    !h.check {claim with exitCode := claim.exitCode + 1} &&
+    !h.check {claim with output := claim.output ++ [1]}
+
 /-- The complete boot opening preserves signed redistribution on authentic payloads. Changing
 the FIFO, a funded channel or an intermediate sum, or removing the ECALL table, fails. -/
-private def checkHintOpening (w : Export.BootExecution.Witness claim) : Bool := Id.run do
-  let h := w.toHintOpening 2 8 4
+private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim) : Bool := Id.run do
+  let w := opened.native
+  let h := opened.toHintOpening 2 8 4
   let x := h.source
   let other := if w.hints == [[0]] then [[1]] else [[0]]
   let forged := {h with source.fifo := (HostHintQueue.PrivateSource.pack 2 8 other,x.fifo.2)}
@@ -228,7 +245,7 @@ private def checkHintOpening (w : Export.BootExecution.Witness claim) : Bool := 
   let root := x.suffixes[0].1
   let suffixes := (x.suffixes.set 2 (root,1)).set 3 (root,-1)
   let redistributed := {h with source.nodes := nodes, source.suffixes := suffixes}
-  return checkNodeLength w && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
+  return checkNodeLength w && checkRamOpening h && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
     claim.observesCalls w.target.host (calls.reverse ++ calls) &&
     reordered.check claim && !h.check noCommit && !h.check extraDeferred &&
     redistributed.check claim &&
@@ -281,17 +298,19 @@ private def checkFinalMemory (w : Export.BootExecution.Witness claim) (count : N
 
 /-- Both paths must fit the same 256-slot State ledger, with at least one real
 transition. Changing a single signed weight must disrupt its message class. -/
-private def checkState (addiHeight : Nat) (w : Export.BootExecution.Witness claim) : Bool := Id.run do
+private def checkState (addiHeight : Nat) (opened : Export.BootExecution.OpenedWitness claim) : Bool := Id.run do
+  let w := opened.native
   let channel := (Channels.stateChannel (p := SP1Prime)).toRaw
   let some input := Air.Flat.LogUpCircuit.ofWitness? w.rows channel 256 | return false
   let tampered := (input.1, input.2.set 0 (input.2[0] + 1))
-  return w.check && checkHintOpening w && checkFinalMemory w (if addiHeight = 8 then 2 else 5) &&
-    checkChannelScans w && opensAtBudget w addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
+  return opened.endpoint.ram.length == (if addiHeight = 8 then 0 else 1) &&
+    w.check && checkHintOpening opened && checkFinalMemory w (if addiHeight = 8 then 2 else 5) &&
+    checkChannelScans w && opensAtBudget opened addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
     !decide (Air.Flat.LogUpCircuit.Balanced tampered)
 
 /-- Compile each trace, check its physical rows and inspect its public-capacity State ledger. -/
 def checks : List (String × (Unit → Bool)) :=
-  [("zero-hint", fun _ => (Export.BootExecution.compile? claim [[0]]).any (checkState 8)),
-   ("nonzero-hint", fun _ => (Export.BootExecution.compile? claim [[1]]).any (checkState 16))]
+  [("zero-hint", fun _ => (Export.BootExecution.compileOpened? claim [[0]]).any (checkState 8)),
+   ("nonzero-hint", fun _ => (Export.BootExecution.compileOpened? claim [[1]]).any (checkState 16))]
 
 end SP1CleanTest.Core.BootExecution

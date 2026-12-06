@@ -85,8 +85,8 @@ private theorem tableFits {c : BootClaim} (w : Witness c) {n b k : Nat}
 structure HintOpening (nodes bytes count : Nat) where
   /-- The shared FIFO and all three fixed-capacity publication batches. -/
   source : Providers.Opening (hintCapacity nodes bytes count) Fp
-  /-- The complete outgoing execution snapshot. -/
-  target : ExecutionSnapshot
+  /-- Outgoing private fields and changed RAM words over the public image. -/
+  endpoint : BootClaim.TargetOpening
   /-- The native arrays other than the three incoming hint providers, in registry order. -/
   remaining : Vector (List (Array Fp)) 127
 
@@ -101,18 +101,25 @@ private def arrays (h : HintOpening n b k) (t : Providers.Tables) : List (List (
   List.ofFn fun i : Fin 130 => (part i).choose t.nodes.table t.words.table t.suffixes.table (fun j => h.remaining[j.val])
 
 /-- Restore the native providers and read the boot observations directly from the physical rows. -/
-def check (h : HintOpening n b k) (c : BootClaim) : Bool :=
+private def checkTables (h : HintOpening n b k) (c : BootClaim) : Bool :=
+  let target := h.endpoint.snapshot c
   if ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source then
     let range := ((Providers.bootCircuit_spec h.source _).mp ok).2.2
     let t := h.source.realize ok.1 range (.empty Fp)
-    let ctx := context c (h.suffix c) h.target
+    let ctx := context c (h.suffix c) target
     (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t)).any
-      (checkRows c (h.suffix c) h.target)
+      (checkRows c (h.suffix c) target)
   else false
+
+/-- Check the minimal RAM opening, the shared hint source and all native physical rows. -/
+def check (h : HintOpening n b k) (c : BootClaim) : Bool :=
+  c.image.memorySnapshot.minimalPatch h.endpoint.entries && h.checkTables c
 
 /-- Acceptance implies a boot execution with exactly the private suffix from these provider fields. -/
 theorem sound (h : HintOpening n b k) (c : BootClaim) (ok : h.check c = true) : c.Executes (h.suffix c) := by
-  unfold check at ok
+  have ok := (Bool.and_eq_true_iff.mp ok).2
+  unfold checkTables at ok
+  dsimp only at ok
   split at ok
   next =>
     rw [Option.any_eq_true] at ok
@@ -123,9 +130,10 @@ theorem sound (h : HintOpening n b k) (c : BootClaim) (ok : h.check c = true) : 
 end HintOpening
 
 /-- Extract every native occurrence of the three providers into fixed public allocations. -/
-def Witness.toHintOpening {c : BootClaim} (w : Witness c) (n b k : Nat) : HintOpening n b k :=
+def OpenedWitness.toHintOpening {c : BootClaim} (opened : OpenedWitness c) (n b k : Nat) : HintOpening n b k :=
+  let w := opened.native
   ⟨Providers.ofTables (hintCapacity n b k) (c.publicInputs.hints ++ w.hints) w.hintTables,
-    w.target,collect fun i => (w.tableAt i).table⟩
+    opened.endpoint,collect fun i => (w.tableAt i).table⟩
 
 private theorem replaceProvider {R : TypeMap} [ProvableType R] (p : StaticTable.PayloadProvider Fp R)
     {a b : Table Fp} (old : a.component = p.component) (new : b.component = p.component) (ok : b.Constraints)
@@ -139,13 +147,16 @@ private theorem replaceProvider {R : TypeMap} [ProvableType R] (p : StaticTable.
 
 /-- Honest extraction and reconstruction preserve the entire boot claim and event tape within
 the allocation. Every non-source table keeps its original cells and physical height. -/
-theorem Witness.toHintOpening_checked {c : BootClaim} (w : Witness c) (checked : w.check = true)
-    {n b k : Nat} (room : Fits n b (c.publicInputs.hints ++ w.hints))
-    (space : ((hintSourceSlot (context c w.hints w.target)).table w.rows).length ≤ k)
-    (range : InRange (c.publicInputs.hints ++ w.hints)) : (w.toHintOpening n b k).check c = true := by
+theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitness c)
+    (minimal : c.image.memorySnapshot.minimalPatch opened.endpoint.entries = true) (checked : opened.native.check = true)
+    {n b k : Nat} (room : Fits n b (c.publicInputs.hints ++ opened.hints))
+    (space : ((hintSourceSlot (context c opened.hints (opened.endpoint.snapshot c))).table opened.rows).length ≤ k)
+    (range : InRange (c.publicInputs.hints ++ opened.hints)) : (opened.toHintOpening n b k).check c = true := by
+  let w := opened.native
+  change w.check = true at checked
   let xs := c.publicInputs.hints ++ w.hints
   let ctx := context c w.hints w.target
-  let h := w.toHintOpening n b k
+  let h := opened.toHintOpening n b k
   simp only [Witness.check,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff] at checked
   obtain ⟨⟨observed,header⟩,execution⟩ := checked
   obtain ⟨heights,valid,balanced,path⟩ := (checkExecution_iff ctx w.rows w.events).mp execution
@@ -185,14 +196,16 @@ theorem Witness.toHintOpening_checked {c : BootClaim} (w : Witness c) (checked :
       change (List.ofFn fun m => (tables m).table)[i] = (h.arrays ts)[i]
       simp only [HintOpening.arrays,List.getElem_ofFn,tables]
       change (select (part j)).table = (part j).choose _ _ _ _
-      cases part j <;> simp [select,Part.choose,h,Witness.toHintOpening,collect]
+      cases part j <;> simp [select,Part.choose,h,OpenedWitness.toHintOpening,collect,w]
   have build := (WitnessGeneration.assembleCells?_eq_some_iff (assembly ctx) ctx.header (h.arrays ts) rows).mpr
     ⟨(w.rows.refillTables_header tables cert).trans header,raw⟩
   have suffix : h.suffix c = w.hints := by rw [HintOpening.suffix,decoded,List.drop_left]
   have accepted : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source :=
     (Providers.bootCircuit_spec _ _).mpr ⟨ok, List.prefix_iff_exists_eq_append.mpr ⟨w.hints,decoded⟩,inside⟩
   change h.check c = true
-  simp only [HintOpening.check,dite_eq_left accepted]
+  apply Bool.and_eq_true_iff.mpr
+  refine ⟨minimal,?_⟩
+  simp only [HintOpening.checkTables,dite_eq_left accepted]
   rw [suffix]
   change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays ts)).any _ = true
   rw [build]
@@ -206,9 +219,9 @@ theorem Witness.toHintOpening_checked {c : BootClaim} (w : Witness c) (checked :
 
 /-- Compile a bounded physical boot opening for the supplied private suffix. -/
 def compileHintOpening? (c : BootClaim) (n b k : Nat) (hs : List Bytes) : Option (HintOpening n b k) :=
-  match compile? c hs with
+  match compileOpened? c hs with
   | none => none
-  | some w => if w.hasHintCapacity n b k then some (w.toHintOpening n b k) else none
+  | some w => if w.native.hasHintCapacity n b k then some (w.toHintOpening n b k) else none
 
 /-- Every successfully compiled opening passes the complete release check. -/
 theorem compileHintOpening?_checked {c : BootClaim} {n b k : Nat} {hs : List Bytes} {h : HintOpening n b k}
@@ -221,9 +234,9 @@ theorem compileHintOpening?_checked {c : BootClaim} {n b k : Nat} {hs : List Byt
     split at built
     next fits =>
       cases Option.some.inj built
-      obtain ⟨room,space⟩ := w.hasHintCapacity_iff.mp fits
-      have checked := compile?_accepted made
-      exact w.toHintOpening_checked checked room space (w.hintSource_capacity checked preset).1
+      obtain ⟨room,space⟩ := w.native.hasHintCapacity_iff.mp fits
+      obtain ⟨minimal,checked⟩ := compileOpened?_accepted made
+      exact w.toHintOpening_checked minimal checked room space (w.native.hintSource_capacity checked preset).1
     next => contradiction
 
 /-- At the public release budgets the raw format represents the exact boot language. -/
@@ -231,12 +244,13 @@ theorem language_iff_hintOpening (c : BootClaim) (preset : c.limits.LE Installed
     c.Language ↔ ∃ h : HintOpening c.limits.liveHints c.limits.liveHintBytes
       (2 ^ Nat.clog 2 ((c.limits.boundaryBytes - 125) / 8)), h.check c = true := by
   constructor
-  · intro executes
-    obtain ⟨w,ok⟩ := (language_iff c preset).mp executes
-    obtain ⟨range,space⟩ := w.hintSource_capacity ok preset
+  · rintro ⟨hs,run⟩
+    obtain ⟨w,made⟩ := Option.isSome_iff_exists.mp ((compileOpened?_isSome_iff c preset hs).mpr run)
+    obtain ⟨minimal,ok⟩ := compileOpened?_accepted made
+    obtain ⟨range,space⟩ := w.native.hintSource_capacity ok preset
     obtain ⟨x,got⟩ := Option.isSome_iff_exists.mp space
-    obtain ⟨room,height,_⟩ := (w.hintSource?_eq_some_iff x).mp got
-    exact ⟨_,w.toHintOpening_checked ok room height range⟩
+    obtain ⟨room,height,_⟩ := (w.native.hintSource?_eq_some_iff x).mp got
+    exact ⟨_,w.toHintOpening_checked minimal ok room height range⟩
   · rintro ⟨h,ok⟩
     exact ⟨h.suffix c,h.sound c ok⟩
 
