@@ -1,4 +1,4 @@
-import SP1Clean.Export.BootExecution
+import SP1Clean.Export.BootSlots
 import ToClean.Air.EnsembleWiring
 
 /-! # A guest that branches on a private hint and publishes a fixed byte
@@ -28,10 +28,11 @@ private def words : List (BitVec 32) := [
   0x02a00593, -- addi a1, zero, 42
   0x01000293, -- addi t0, zero, COMMIT
   0x00000073, -- ecall
-  0x00000293, -- addi t0, zero, HALT
+  0x000002b7, -- lui t0, 0 (HALT); the optional ADDI crosses the eight-row boundary
   0x00000073] -- ecall
 
-private def claim : BootClaim where
+/-- Public claim shared by each path through the branching guest. -/
+def claim : BootClaim where
   image := ⟨words.zipIdx.map (fun (word, i) => (BitVec.ofNat 64 (65536 + i * 4), word)), 65536, [(196608, 42)]⟩
   publicInputs := {}
   limits := {InstalledAssembly.fixedProviderPreset with events := words.length}
@@ -113,18 +114,43 @@ private def checkBranch (w : Export.BootExecution.Witness claim) : Bool := Id.ru
     ops.constraints.all fun e => e.eval (.fromArray cells (.empty _)) == 0
   return ops.lookups.isEmpty && ops.interactions.isEmpty && holds r.cells && !holds r.forged
 
+/-- Public slot budget for this guest's 130 tables. The sparse byte, memory-boundary
+and cumulative-resource tables need more than the 32 slots reserved for other tables. -/
+def slotBudget : Vector Nat 130 := Vector.ofFn fun i =>
+  if i.val = 111 then 512 else if i.val = 60 || i.val = 97 then 128
+  else if i.val = 54 || i.val = 98 then 64 else 32
+
+private def opensAtBudget (w : Export.BootExecution.Witness claim) (addiHeight : Nat) : Bool := Id.run do
+  let ctx := Export.BootExecution.context claim w.hints w.target
+  let cap := Export.BootExecution.capacities ctx slotBudget
+  let some addis := w.rows.tables.find? (·.component.circuit.name == "sp1.native.addi") | return false
+  let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
+  if !(ens.interactionsFit .logUp cap.toList) then return false
+  let some index := w.rows.tables.findIdx? (·.component.circuit.name == "sp1.native.addi") | return false
+  if hi : index < 130 then
+    let smaller := Export.BootExecution.capacities ctx (slotBudget.set index 8)
+    if decide (Air.Flat.SlotEnsemble.Fits w.rows smaller) != (addiHeight ≤ 8) then return false
+  else return false
+  if h : Air.Flat.SlotEnsemble.Fits w.rows cap then
+    let submitted := w.toSlots slotBudget h
+    let env := Environment.fromArray submitted.cells.toArray (.empty _)
+    let decoded := Air.Flat.SlotEnsemble.rows ens cap env
+    return addis.table.length == addiHeight && decoded == w.rows.tables.map Air.Flat.Table.table &&
+      toElements (Air.Flat.SlotEnsemble.header SP1PublicIO env) == toElements w.rows.publicInput
+  return false
+
 /-- Both paths must fit the same 256-slot State ledger, with at least one real
 transition. Changing a single signed weight must disrupt its message class. -/
-private def checkState (w : Export.BootExecution.Witness claim) : Bool := Id.run do
+private def checkState (addiHeight : Nat) (w : Export.BootExecution.Witness claim) : Bool := Id.run do
   let channel := (Channels.stateChannel (p := SP1Prime)).toRaw
   let some input := Air.Flat.LogUpCircuit.ofWitness? w.rows channel 256 | return false
   let tampered := (input.1, input.2.set 0 (input.2[0] + 1))
-  return w.check && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
+  return w.check && opensAtBudget w addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
     !decide (Air.Flat.LogUpCircuit.Balanced tampered)
 
 /-- Compile each trace, check its physical rows and inspect its public-capacity State ledger. -/
 def checks : List (String × (Unit → Bool)) :=
-  [("zero-hint", fun _ => (Export.BootExecution.compile? claim [[0]]).any checkState),
-   ("nonzero-hint", fun _ => (Export.BootExecution.compile? claim [[1]]).any checkState)]
+  [("zero-hint", fun _ => (Export.BootExecution.compile? claim [[0]]).any (checkState 8)),
+   ("nonzero-hint", fun _ => (Export.BootExecution.compile? claim [[1]]).any (checkState 16))]
 
 end SP1CleanTest.Core.BootExecution

@@ -33,9 +33,7 @@ Within the installed shard preset, the public claim has an execution exactly whe
 witness passes the row checker. Every accepted raw witness implies the claimed execution even
 outside the constructor's preset. The honest compiler takes the claim and private hints alone.
 The witness contains the event tape, full final snapshot and physical rows. The assembly still
-uses hints, final memory and final registers in fixed providers, and its table heights can reveal
-the guest's branch. Keeping those data private in a cryptographic proof requires a circuit whose
-public layout depends only on the claim and its budget. The branching guest checks both
+uses hints, final memory and final registers in fixed providers, and the unpadded physical heights vary by execution. The branching guest checks both
 State ledgers at the same 256-slot capacity. The regression changes a signed weight and the
 BEQ selector in a physical instruction row. Both arithmetic checks detect the corresponding forgery.
 The raw boot theorem quantifies over ordinary arrays of field elements. It reconstructs
@@ -44,6 +42,18 @@ channels. The exact event check reads the syscall table from those same arrays. 
 active BEQ, the exported circuit exposes the two State endpoints and keeps the instruction
 row private. Two distinct nonzero hints open the same public transition.
 [Compiler and exactness theorem](../SP1Clean/Export/BootExecution.lean) · [Branching guest](../SP1CleanTest/Alignment/Core/BootExecution.lean)
+
+A public capacity vector now reserves space for all 130 tables. Private prefix flags
+select the original rows in order. The syscall tape reads table 58 from that same assignment.
+Lean proves soundness for every capacity vector and exact agreement with the native checker
+when an honest witness fits. A uniform ceiling of `UInt64.size` gives a language equivalence
+under the original shard preset. That ceiling expresses the row-index domain and is
+impractical for circuit generation. The branching regression uses a smaller shared budget.
+Its 17- and 18-event runs generate 8 and 16 physical ADDI rows respectively, publish the
+same byte 42 and reopen to their complete native tables. Making hints and outgoing boundary
+values private in a whole-boot proof still requires provider wiring determined solely by the public claim and budget and
+arithmetic checks for the boot observations and event tape.
+[Capacity-indexed boot witness](../SP1Clean/Export/BootSlots.lean) · [Packing and readback](../ToClean/Air/SlotAssignment.lean)
 
 ## State and execution
 
