@@ -28,6 +28,12 @@ def check_modules():
     audited = {
         "CleanArkLib.ChannelBalance": ["channel_perfectCompleteness", "channel_falseAcceptance",
                                       "channel_repeatedFalseAcceptance", "channel_sampledLedger"],
+        "CleanArkLib.CommittedCheck": ["CommittedCheck.honest_perfectCompleteness",
+                                       "CommittedCheck.falseAcceptance_sq_le", "CommittedCheck.falseAcceptance_le",
+                                       "CommittedCheck.hash_falseAcceptance_sq_le"],
+        "CleanArkLib.CommittedSlots": ["CommittedSlots.valid_iff_native", "CommittedSlots.passes_of_valid", "CommittedSlots.fixed_falseAcceptance",
+                                       "CommittedSlots.falseAcceptance_sq_le", "CommittedSlots.falseAcceptance_le",
+                                       "CommittedSlots.perfectCompleteness"],
         "CleanArkLib.Flatten": ["flattenExpr_sound", "constraints_of_check", "assertion_of_check"],
         "CleanArkLib.Spartan": ["relation_repartition", "spartanStatement_iff",
                                 "spartan_perfectCompleteness", "spartan_falseStatement"],

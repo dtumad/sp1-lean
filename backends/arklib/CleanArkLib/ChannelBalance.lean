@@ -38,22 +38,27 @@ theorem channel_falseAcceptance {x : Input width slots F} (bad : ¬ Balanced x) 
   simpa [Fingerprint.circuit, check_eq_eval] using
     prob_eval_zero_univ_le_div (polynomial x) (mt (polynomial_eq_zero_iff x).mp bad) (degree_polynomial x)
 
+/-- Independent uniform vectors test the same nonzero polynomial in every round. -/
+theorem repeatedPolynomialBound {d degree : Nat} {p : MvPolynomial (Fin d) F}
+    (nonzero : p ≠ 0) (bounded : p.totalDegree ≤ degree) (rounds : Nat) :
+    Pr{let rs ← $ᵗ (Fin rounds → Fin d → F)}[∀ i, MvPolynomial.eval (rs i) p = 0] ≤
+      ((degree : ℝ≥0∞) / Fintype.card F) ^ rounds := by
+  classical
+  let roots := Finset.univ.filter (fun r : Fin d → F => MvPolynomial.eval r p = 0)
+  have count := prob_eval_zero_univ_le_div p nonzero bounded
+  rw [SampleableType.prEvent_uniformSample] at count
+  have amplified := Probability.prob_uniform_pi_mem_finset_eq roots rounds
+  simp only [roots, Finset.mem_filter, Finset.mem_univ, true_and] at amplified
+  exact amplified.le.trans (pow_le_pow_left' count rounds)
+
 /-- Independent uniform challenges amplify the bound for the same fixed ledger.
 The private scan opening for each round may depend on every challenge. -/
 theorem channel_repeatedFalseAcceptance {x : Input width slots F} (bad : ¬ Balanced x) (rounds : Nat) :
     Pr{let rs ← $ᵗ (Fin rounds → Fin (width + 1) → F)}[
       ∀ i, ∃ t, (Fingerprint.circuit (F := F) width slots).Spec (Vector.ofFn (rs i), x, t)] ≤
       ((slots - 1 : ℕ) / (Fintype.card F : ℝ≥0∞)) ^ rounds := by
-  classical
-  let accepts (r : Fin (width + 1) → F) : Prop :=
-    ∃ t, (Fingerprint.circuit (F := F) width slots).Spec (Vector.ofFn r, x, t)
-  let roots := Finset.univ.filter accepts
-  have count := channel_falseAcceptance bad
-  change Pr{let r ← $ᵗ (Fin (width + 1) → F)}[accepts r] ≤ _ at count
-  rw [SampleableType.prEvent_uniformSample] at count
-  have amplified := Probability.prob_uniform_pi_mem_finset_eq roots rounds
-  simp only [roots, Finset.mem_filter, Finset.mem_univ, true_and] at amplified
-  exact amplified.le.trans (pow_le_pow_left' count rounds)
+  simpa [Fingerprint.circuit, check_eq_eval] using
+    repeatedPolynomialBound (mt (polynomial_eq_zero_iff x).mp bad) (degree_polynomial x) rounds
 
 /-- An arbitrary randomized prover chooses a ledger before the verifier samples.
 Winning means that the ledger is unbalanced and every round admits a scan opening. -/

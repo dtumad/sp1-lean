@@ -197,15 +197,32 @@ The explicit equality-based channel check compares pairs of potential occurrence
 choice of capacity affects compilation cost.
 [Single assertion and equivalence](../ToClean/Air/SlotCircuit.lean) · [ROM regression](../SP1CleanTest/Core/ProgramExport.lean)
 
-A verifier that binds the physical assignment before sending challenges can check each
-channel in one pass. Two field elements per prefix record a numerator and denominator.
-The circuit fixes every prefix by recurrence and tests the last numerator. Balanced
-ledgers pass even when a denominator vanishes. ArkLib and VCVio bound acceptance of
-an unbalanced fixed ledger with `n` slots by `((n − 1) / |F|)^t` over `t` independent
-uniform challenges. For the branching guest's largest channel, 25,004 KoalaBear slots,
-eight challenges give a bound below 2⁻¹³¹ for this check. This estimate covers only
-the channel test. The boot verifier still uses exact balance. Installing the scan in a
-cryptographic verifier requires binding the same physical cells before sampling.
+The committed-opening verifier fixes the ensemble, capacities and public header before
+the prover sends a commitment to the header cells, occupancy flags and physical rows.
+It then draws fresh, uniform field coefficients. Each round runs one Clean assertion
+over all registered channels. Channels read prefixes of the same coefficient vector
+and the same physical cells. The only channel-specific auxiliary cells are two running
+field values per prefix. The circuit fixes them by recurrence, including when a
+denominator vanishes. The verifier checks the opened header, local rows and fixed
+columns once. Perfectly correct commitments accept every native valid assignment
+with probability one.
+
+For a fixed invalid assignment, acceptance over `t` independent rounds is bounded
+by `ε = (d / |F|)^t`, where `d` is the maximum of (slots minus one) over installed
+channels. A broken row or header fails deterministically. Otherwise one unbalanced
+channel already has a nonzero polynomial of degree at most `d`. No independence
+between channels is needed. For the branching guest's 25,004-slot maximum in
+KoalaBear, eight rounds give `ε < 2⁻¹³¹`.
+
+The prover may choose its opening after seeing all challenges. Replaying its
+continuation twice at the same commitment gives Lean's bound
+`p² ≤ b + p ε`, hence `p ≤ ε + √b`. Here `p` is the probability of accepting an
+invalid opened assignment and `b` is the binding advantage of the explicit replay
+adversary. For VCVio's salted hash commitment, two distinct valid openings give a
+keyed hash collision. The experiment reveals the physical rows. The boot verifier
+still uses exact balance, and its provider installation still depends on the private
+hints and outgoing snapshot.
+[Clean registry](../ToClean/Air/SlotChannelScan.lean) · [Native acceptance and protocol](../backends/arklib/CleanArkLib/CommittedSlots.lean) · [Binding reduction](../backends/arklib/CleanArkLib/CommittedCheck.lean)
 
 At the branching guest's public capacities, the 70 channels have 48,416 slots. The
 exact check enumerates 669,771,412 message pairs. Compiling one standalone scan per
@@ -213,7 +230,7 @@ channel yields 968,504 R1CS constraints in one round, including 325,055 for SP1B
 These measurements cover the channel equations over input ledgers. Source-chip wiring,
 the commitment protocol and other verifier constraints incur separate costs. Reproduce
 the counts with `lake env lean --run scripts/profileChannelScans.lean`.
-[Physical slot theorem](../ToClean/Air/SlotChannelScan.lean) · [VCVio experiment](../backends/arklib/CleanArkLib/ChannelBalance.lean)
+[Per-channel challenge bound](../backends/arklib/CleanArkLib/ChannelBalance.lean)
 
 Rust comparisons use released SP1 code directly. The former reverse extractor, custom JSON
 wire format, interpreter and committed dumps are retired. Native semantic proofs and reusable

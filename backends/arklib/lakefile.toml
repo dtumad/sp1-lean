@@ -22,9 +22,10 @@ requiresModuleSystem = true
 name = "CleanArkLibTest"
 requiresModuleSystem = true
 
-# Share the four Clean channel modules at this checkout, with the same pinned Clean.
+# Share the physical verifier and its transitive Clean modules at this checkout.
 [[lean_lib]]
-name = "ChannelFingerprint"
+name = "CleanVerifierSources"
 srcDir = "../.."
-roots = ["ToClean.Circuit.ExpressionSum", "ToClean.Air.LogUpCircuit", "ToClean.Air.BalancePolynomial", "ToClean.Air.BalanceScan"]
+# ArkLib also owns modules under ToMathlib. Include only the two used here.
+roots = ["ToClean", "ToMathlib.ListFirstIndex", "ToMathlib.ListMapMOption"]
 requiresModuleSystem = true

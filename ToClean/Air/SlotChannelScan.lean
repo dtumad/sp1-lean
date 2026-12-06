@@ -70,6 +70,7 @@ theorem le_channelMaximum (ens : Ensemble F P) (f : RawChannel F → Nat) (ch : 
 /-- One public challenge vector supplies a prefix of coefficients to each channel. -/
 abbrev challengeWidth (ens : Ensemble F P) := channelMaximum ens (fun c => c.arity + 1)
 
+/-- Include a channel coefficient in the verifier’s common challenge vector. -/
 def challengeIndex (ens : Ensemble F P) (ch : {c // c ∈ ens.channels}) :
     Fin (ch.val.arity + 1) → Fin (challengeWidth ens) :=
   Fin.castLE (le_channelMaximum ens (fun c => c.arity + 1) ch)
