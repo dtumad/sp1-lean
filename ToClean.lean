@@ -13,8 +13,12 @@ public import ToClean.Circuit.EmptyChannelInterface
 public import ToClean.Circuit.Guarded
 public import ToClean.Backends.Circom.PrivateInputs
 public import ToClean.Air.LogUpCircuit
+public import ToClean.Air.BalancePolynomial
+public import ToClean.Air.BalanceScan
 public import ToClean.Air.FixedCellConstraints
 public import ToClean.Air.ChannelWiring
+public import ToClean.Air.ChannelScan
+public import ToClean.Air.SlotChannelScan
 public import ToClean.Air.EnsembleWiring
 public import ToClean.Air.RowConstraints
 public import ToClean.Air.RowProjection

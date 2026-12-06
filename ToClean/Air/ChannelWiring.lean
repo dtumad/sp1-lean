@@ -59,38 +59,44 @@ There are no independent message or weight cells. -/
 def inputWires {width arity : Nat} (xs : List (AbstractInteraction F))
     (shape : ∀ i ∈ xs, i.channel.arity = arity) (cells : Var (fields width) F) :
     Var (LogUpCircuit.Input arity xs.length) F :=
-  (Vector.ofFn (fun j => ((xs[j.val].msg.map (onRow cells)).cast (shape _ (List.getElem_mem j.isLt)))),
-    Vector.ofFn fun j => onRow cells (signed xs[j.val]))
+  let rows := xs.toArray
+  (Vector.ofFn (fun j => ((rows[j.val].msg.map (onRow cells)).cast (shape _ (by simp [rows])))),
+    Vector.ofFn fun j => onRow cells (signed rows[j.val]))
 
-private theorem eval_input {width arity : Nat} (xs : List (AbstractInteraction F))
+/-- Read the complete messages and signed weights from a fixed array of source cells. -/
+def inputValues {width arity : Nat} (xs : List (AbstractInteraction F))
+    (shape : ∀ i ∈ xs, i.channel.arity = arity) (cells : Vector F width) :
+    LogUpCircuit.Input arity xs.length F :=
+  let rows := xs.toArray
+  let env := Environment.fromArray cells.toArray (.empty F)
+  (Vector.ofFn (fun j => (rows[j.val].msg.map (Expression.eval env)).cast (shape _ (by simp [rows]))),
+    Vector.ofFn fun j => (rows[j.val].eval env).signedMult)
+
+/-- Evaluating the wiring recovers exactly the ledger at the given physical cells. -/
+theorem eval_input {width arity : Nat} (xs : List (AbstractInteraction F))
     (shape : ∀ i ∈ xs, i.channel.arity = arity) (cells : Var (fields width) F) (env : Environment F) :
-    eval env (inputWires xs shape cells) =
-      (Vector.ofFn (fun j : Fin xs.length => ((xs[j.val].msg.map
-        (Expression.eval (.fromArray (eval env cells).toArray (.empty F)))).cast (shape _ (List.getElem_mem j.isLt)))),
-      Vector.ofFn fun j : Fin xs.length => (xs[j.val].eval (.fromArray (eval env cells).toArray (.empty F))).signedMult) := by
+    eval env (inputWires xs shape cells) = inputValues xs shape (eval env cells) := by
   apply Prod.ext
   · ext k hk i hi
-    simp [inputWires, circuit_norm, eval_onRow]
+    simp [inputWires, inputValues, circuit_norm, eval_onRow]
     exact ProvableType.getElem_eval_fields ..
   · ext k hk
-    simp [inputWires, circuit_norm, eval_onRow, eval_signed]
+    simp [inputWires, inputValues, circuit_norm, eval_onRow, eval_signed]
 
-private theorem spec_iff {width arity : Nat} (xs : List (AbstractInteraction F))
-    (shape : ∀ i ∈ xs, i.channel.arity = arity) (cells : Var (fields width) F) (env : Environment F) :
-    LogUpCircuit.Balanced (eval env (inputWires xs shape cells)) ↔
-      LogUpBalanced (xs.map (AbstractInteraction.eval (.fromArray (eval env cells).toArray (.empty F)))) := by
-  let rowEnv := Environment.fromArray (eval env cells).toArray (.empty F)
+/-- The fixed-width ledger at the source cells has exactly their native signed balance. -/
+theorem balanced_inputValues {width arity : Nat} (xs : List (AbstractInteraction F))
+    (shape : ∀ i ∈ xs, i.channel.arity = arity) (cells : Vector F width) :
+    LogUpCircuit.Balanced (inputValues xs shape cells) ↔
+      LogUpBalanced (xs.map (AbstractInteraction.eval (.fromArray cells.toArray (.empty F)))) := by
+  let rowEnv := Environment.fromArray cells.toArray (.empty F)
   let events (j : Fin xs.length) := xs[j.val].eval rowEnv
-  have eq := LogUpCircuit.balanced_iff_logUp (eval env (inputWires xs shape cells)) events
-  rw [eval_input] at eq
-  have rows : List.ofFn events = xs.map (AbstractInteraction.eval rowEnv) := by
-    simp [events]
-  rw [← rows, eval_input]
-  apply eq
+  have rows : List.ofFn events = xs.map (AbstractInteraction.eval rowEnv) := by simp [events]
+  rw [← rows]
+  apply LogUpCircuit.balanced_iff_logUp
   · intro j
-    simp [events, rowEnv, AbstractInteraction.eval]
+    simp [inputValues, events, rowEnv, AbstractInteraction.eval]
   · intro j
-    simp [events, rowEnv]
+    simp [inputValues, events, rowEnv]
 
 /-- An arithmetic assertion over the source cells for a channel's fixed list of occurrences. -/
 def circuit (width arity : Nat) (xs : List (AbstractInteraction F))
@@ -109,12 +115,15 @@ def circuit (width arity : Nat) (xs : List (AbstractInteraction F))
   soundness := by
     circuit_proof_start [LogUpCircuit.circuit]
     subst input
-    apply (spec_iff xs shape input_var env).mp
+    apply (balanced_inputValues xs shape _).mp
+    rw [← eval_input xs shape input_var env]
     simpa only [circuit_norm] using h_holds
   completeness := by
     circuit_proof_start [LogUpCircuit.circuit]
     subst input
-    simpa only [circuit_norm] using (spec_iff xs shape input_var env.toEnvironment).mpr h_spec
+    have balanced := (balanced_inputValues xs shape _).mpr h_spec
+    rw [← eval_input xs shape input_var env.toEnvironment] at balanced
+    simpa only [circuit_norm] using balanced
 
 /-- Select a channel by registry name and reject a same-name occurrence of the wrong width. -/
 def forChannel? (width : Nat) (ch : RawChannel F) (ledger : List (AbstractInteraction F)) :
