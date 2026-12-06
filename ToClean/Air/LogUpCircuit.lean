@@ -26,6 +26,10 @@ abbrev Input (width slots : Nat) := ProvablePair (ProvableVector (fields width) 
 def Balanced {width slots : Nat} (input : Input width slots F) : Prop :=
   ∀ i : Fin slots, (∑ j : Fin slots, if input.1[j] = input.1[i] then input.2[j] else 0) = 0
 
+instance {width slots : Nat} (input : Input width slots F) : Decidable (Balanced input) := by
+  unfold Balanced
+  infer_instance
+
 private theorem balanceOf_eq_sum (rows : List (Interaction F)) (message : Array F) :
     balanceOf rows message = (rows.map fun row => if row.msg = message then row.signedMult else 0).sum := by
   induction rows with
@@ -148,6 +152,19 @@ theorem ofWitness?_iff {PublicIO : TypeMap} [ProvableType PublicIO] {ens : Ensem
       r.same_size.trans (congrArg RawChannel.arity (EnsembleWitness.channel_eq_of_mem_interactionsWith mem))
     obtain ⟨input, packed⟩ := Option.isSome_iff_exists.mp (pack?_isSome ch slots _ room shape)
     exact ⟨input, packed, (pack?_balanced packed).mpr balanced⟩
+
+/-- Checking each registered ledger at its capacity recovers all signed balances
+and bounds the number of physical occurrences on every channel. -/
+theorem allChannels_iff [ComputableRingChar F] {PublicIO : TypeMap} [ProvableType PublicIO]
+    {ens : Ensemble F PublicIO} (w : EnsembleWitness ens) (capacity : RawChannel F → Nat) :
+    (∀ ch ∈ ens.channels, ∃ input, ofWitness? w ch (capacity ch) = some input ∧ Balanced input) ↔
+      (∀ ch ∈ ens.channels, (w.interactionsWith ch).length ≤ capacity ch) ∧ w.Balanced .logUp := by
+  constructor
+  · intro checks
+    exact ⟨fun ch mem => ((ofWitness?_iff w ch mem _).mp (checks ch mem)).1,
+      fun ch mem => ((ofWitness?_iff w ch mem _).mp (checks ch mem)).2⟩
+  · rintro ⟨room, balance⟩ ch mem
+    exact (ofWitness?_iff w ch mem _).mpr ⟨room ch mem, balance ch mem⟩
 
 /-- Compare complete messages at every pair of slots and assert each class sum. -/
 def main (width slots : Nat) (input : Var (Input width slots) F) : Circuit F Unit := do

@@ -1,4 +1,5 @@
 import SP1Clean.Export.BootExecution
+import ToClean.Air.LogUpCircuit
 
 /-! # A guest that branches on a private hint and publishes a fixed byte
 
@@ -51,9 +52,18 @@ example : (observedLength {claim with output := [41]} [[0]]).isNone := by native
 example : (observedLength {claim with exitCode := 1} [[1]]).isNone := by native_decide
 example : (observedLength {claim with commitments.commit := false} [[1]]).isNone := by native_decide
 
-/-- Run the full native witness compiler and independently check returned rows. -/
+/-- Both paths must fit the same 256-slot State ledger, with at least one real
+transition. Changing a single signed weight must disrupt its message class. -/
+private def checkState (w : Export.BootExecution.Witness claim) : Bool := Id.run do
+  let channel := (Channels.stateChannel (p := SP1Prime)).toRaw
+  let some input := Air.Flat.LogUpCircuit.ofWitness? w.rows channel 256 | return false
+  let tampered := (input.1, input.2.set 0 (input.2[0] + 1))
+  return w.check && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
+    !decide (Air.Flat.LogUpCircuit.Balanced tampered)
+
+/-- Compile each trace, check its physical rows and inspect its public-capacity State ledger. -/
 def checks : List (String × (Unit → Bool)) :=
-  [("zero-hint", fun _ => (Export.BootExecution.compile? claim [[0]]).any (·.check)),
-   ("nonzero-hint", fun _ => (Export.BootExecution.compile? claim [[1]]).any (·.check))]
+  [("zero-hint", fun _ => (Export.BootExecution.compile? claim [[0]]).any checkState),
+   ("nonzero-hint", fun _ => (Export.BootExecution.compile? claim [[1]]).any checkState)]
 
 end SP1CleanTest.Core.BootExecution

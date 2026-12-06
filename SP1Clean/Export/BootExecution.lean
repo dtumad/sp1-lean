@@ -90,13 +90,15 @@ theorem compile?_isSome_iff (c : BootClaim) (budget : c.limits.LE InstalledAssem
     exact ⟨events, last, found, host ▸ obs, (compiled_iff _ events budget).mpr (retarget same.symm run)⟩
 
 /-- Acceptance of arbitrary physical rows implies the claim for the supplied hints. -/
-theorem Witness.sound {c : BootClaim} (w : Witness c) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset)
-    (checked : w.check = true) : c.Executes w.hints := by
+theorem Witness.sound {c : BootClaim} (w : Witness c) (checked : w.check = true) : c.Executes w.hints := by
   simp only [Witness.check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff] at checked
   obtain ⟨⟨obs, head⟩, checks⟩ := checked
-  have run := ((exact_execution (context c w.hints w.target) budget _ w.events).mp
-    ⟨w.rows, head, checks⟩).2
-  exact ⟨w.target, w.events, run, obs⟩
+  let ctx := context c w.hints w.target
+  obtain ⟨fit, constraints, balanced, path⟩ := (checkExecution_iff ctx w.rows w.events).mp checks
+  obtain ⟨_, facts, run⟩ := soundness ctx (heights := w.rows.heights)
+    ⟨fit, w.rows, head, rfl, constraints, balanced⟩
+  have same := (facts.executes.2.deterministic_of_final_clock path rfl).1
+  exact ⟨w.target, w.events, same ▸ run, obs⟩
 
 /-- Every compiled witness is accepted by the same checker available for arbitrary rows. -/
 theorem compile?_accepted {c : BootClaim} {hints : List Bytes} {w : Witness c}
@@ -125,6 +127,6 @@ theorem language_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fix
     obtain ⟨w, built⟩ := Option.isSome_iff_exists.mp ((compile?_isSome_iff c budget hints).mpr run)
     exact ⟨w, compile?_accepted built⟩
   · rintro ⟨w, ok⟩
-    exact ⟨w.hints, w.sound budget ok⟩
+    exact ⟨w.hints, w.sound ok⟩
 
 end SP1Clean.Export.BootExecution

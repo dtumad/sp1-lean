@@ -30,11 +30,13 @@ native host observations. The SDK's byte-to-digest hash check has its own contra
 [Boot claim](../SP1Clean/FormalModel/BootClaim.lean) · [Bounded runner](../SP1Clean/Semantics/Execution/RunToHalt.lean) · [SDK output contract](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
 
 Within the installed shard preset, the public claim has an execution exactly when some native
-witness passes the row checker. The honest compiler takes the claim and private hints alone.
+witness passes the row checker. Every accepted raw witness implies the claimed execution even
+outside the constructor's preset. The honest compiler takes the claim and private hints alone.
 The witness contains the event tape, full final snapshot and physical rows. The assembly still
 uses hints, final memory and final registers in fixed providers, and its table heights can reveal
 the guest's branch. Keeping those data private in a cryptographic proof requires a circuit whose
-public layout depends only on the claim and its budget.
+public layout depends only on the claim and its budget. The branching guest checks both
+State ledgers at the same 256-slot capacity and rejects a changed signed weight.
 [Compiler and exactness theorem](../SP1Clean/Export/BootExecution.lean) · [Branching guest](../SP1CleanTest/Alignment/Core/BootExecution.lean)
 
 ## State and execution

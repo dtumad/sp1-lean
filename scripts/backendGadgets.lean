@@ -9,9 +9,9 @@ import Lean.Data.Json
 
 /-! # Native standalone backend conformance exporter
 
-The two zero adapters witness the existing populate IR and invoke the public assertion with
-gate one. Range checking invokes its public circuit unchanged. These are export harnesses,
-not new operation faithfulness anchors or a proof of the backend. All constraints are retained.
+The zero adapters witness the existing populate IR and invoke the public assertion with
+gate one. Range checking and the fixed-size channel ledger invoke their public circuits
+directly. The harness exports all constraints for independent witness comparison.
 -/
 
 namespace BackendGadgets
@@ -272,6 +272,6 @@ def main (args : List String) : IO UInt32 := do
       ("snarkjs", Lean.toJson "0.7.6"), ("numWords", Lean.toJson (4 : Nat)),
       ("claim", Lean.toJson "standalone backend conformance; not a verified backend or ensemble export"),
       ("gadgets", Lean.toJson costs), ("rejected", rejected)])
-    IO.println s!"Exported {costs.length} unchanged gadget constraint systems to {output}"
+    IO.println s!"Exported {costs.length} gadget constraint systems to {output}"
     return 0
   | _ => IO.eprintln "usage: backendGadgets OUTPUT_DIRECTORY"; return 2
