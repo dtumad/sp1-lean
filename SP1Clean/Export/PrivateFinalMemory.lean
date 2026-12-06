@@ -43,11 +43,13 @@ theorem receipts_at (b : SlotEnsemble.Block Fp) (port : Var Entry Fp) (env : Env
   simp only [circuit_norm, Prod.mk.injEq] at h
   exact Prod.ext (Prod.ext (congrArg (env b.input.1[i.val] * ·) h.1.1) h.1.2) h.2
 
+/-- Locate the native final-value port on both blocks and concatenate their rows. -/
 def wires? (regs ram : SlotEnsemble.Block Fp) : Option (Var (Opening (regs.capacity + ram.capacity)) Fp) := do
   let rp ← port? regs.component false
   let mp ← port? ram.component true
   return (receipts regs rp).append (receipts ram mp)
 
+/-- A private memory opening paired with the physical slot assignment. -/
 abbrev Input (changes width : Nat) := ProvablePair (Opening changes) (fields width)
 
 /-- Install these ports on a shared physical assignment of a given public width. -/

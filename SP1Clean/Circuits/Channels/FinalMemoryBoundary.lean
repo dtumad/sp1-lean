@@ -17,20 +17,25 @@ namespace SP1Clean.FinalMemoryChange
 open Circuit Semantics Air.Flat
 variable {p : Nat} [Fact p.Prime] {n m : Nat}
 
+/-- The claimed memory changes and the finalizer receipts that authenticate them. -/
 abbrev Boundary (changes receipts : Nat) := ProvablePair (Opening changes) (Opening receipts)
 
+/-- Read the word named by a finalizer whenever its physical weight is nonzero. -/
 def asQuery {R : Type} (x : Opening n R × Entry R) : Query n R :=
   (x.1,(x.2.1.2,(x.2.2,x.2.1.1)))
 
+/-- Wire a single finalizer to the shared memory opening. -/
 def readReceipt (s : MemorySnapshot) (n : Nat) :
     FormalAssertion (ZMod p) (ProvablePair (Opening n) Entry) :=
   (readCircuit s n).contramap asQuery asQuery (fun _ _ => by simp only [asQuery, circuit_norm])
 
+/-- A tagged architectural location and its complete word. -/
 abbrev Payload := ProvablePair Key Word
 
 /-- The payload contains the actual word as well as its tagged address. -/
 def paid {R : Type} (e : Entry R) : ProvablePair Payload field R := ((e.1.2,e.2),e.1.1)
 
+/-- Expose the physical finalizers as a weighted lookup table. -/
 def finalRows (m : Nat) : FiniteLookup.TaggedRows (ZMod p) (Opening m) Payload m where
   wires x i := paid x[i.val]
   values x i := paid x[i.val]
@@ -38,6 +43,7 @@ def finalRows (m : Nat) : FiniteLookup.TaggedRows (ZMod p) (Opening m) Payload m
     rw [← getElem_eval_vector (α := Entry)]
     simp only [paid, circuit_norm]
 
+/-- Request one matching finalizer for every occupied change slot. -/
 def publications {R : Type} (x : Boundary n m R) :
     ProvablePair (Opening m) (ProvableVector (ProvablePair Payload field) n) R :=
   (x.2,Vector.ofFn fun i => paid x.1[i.val])

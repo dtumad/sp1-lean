@@ -353,13 +353,16 @@ python3 check_fixture.py
 
 The final-memory fixture reserves eight change slots, eight native register rows and
 two native RAM rows for both paths. It packs the physical tables with the whole-boot
-slot encoder, placing the first finalizer at offset zero. Generate and check it from
-the repository root with the pinned Node checker installed.
+slot encoder, placing the first finalizer at offset zero. Clean exports 16,648
+constraints over 1,806 private inputs. The pinned WASM compiler passes every input
+as a function parameter, exceeding Node's limit of 1,000. The fixture supplies
+Clean's Lean-generated witnesses and its flattener's product signals to the same
+ArkLib R1CS checker. Generate and check it from the repository root.
 [Final-memory fixture generator](../scripts/exportBootFinalMemory.lean)
 
 ```sh
 lake env lean --run scripts/exportBootFinalMemory.lean .lake/boot-final-memory
-python3 backends/arklib/check_fixture.py --fixture .lake/boot-final-memory
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-final-memory --lean-witnesses
 ```
 
 ## Rust migration

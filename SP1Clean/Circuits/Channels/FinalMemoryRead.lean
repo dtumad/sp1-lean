@@ -16,8 +16,11 @@ The verifier's setup therefore uses only the source snapshot and the slot budget
 namespace SP1Clean.FinalMemoryChange
 open Circuit Semantics Soundness.Target
 
+/-- An occupancy flag and a register-or-RAM key. -/
 abbrev ReadKey := ProvablePair field Key
+/-- A lookup key together with four field limbs for its word. -/
 abbrev Entry := ProvablePair ReadKey Word
+/-- A public number of private memory slots in first-match order. -/
 abbrev Opening (n : Nat) := ProvableVector Entry n
 
 variable {p : Nat} [Fact p.Prime]
@@ -25,6 +28,7 @@ variable {p : Nat} [Fact p.Prime]
 /-- Store a native change with its complete key and value in the private opening. -/
 def live (e : MemLoc × BitVec 64) : Entry (ZMod p) := ((1,encode e.1),bitVecToWord e.2)
 
+/-- Encode a native change or an unoccupied slot. -/
 def encodeSlot : Option (MemLoc × BitVec 64) → Entry (ZMod p)
   | some e => live e
   | none => ((0,encode (.reg 0)),bitVecToWord 0)
@@ -46,6 +50,7 @@ def read (s : MemorySnapshot) (es : List (Entry (ZMod p))) (key : Key (ZMod p)) 
 /-- Private slots, query, expected complete word, and physical activity. -/
 abbrev Query (n : Nat) := ProvablePair (Opening n) (ProvablePair Key (ProvablePair Word field))
 
+/-- Append the public source ROM and wire the query with a zero fallback. -/
 def args {m n : Nat} {R : Type} [One R] (rom : Vector (Entry R) m) (zero : Word R) (x : Query n R) :
     ProvablePair (Gadgets.AssocRead.Input ReadKey 4 (n+m)) (ProvablePair Word field) R :=
   ((x.1 ++ rom, ((1,x.2.1),zero)), x.2.2)

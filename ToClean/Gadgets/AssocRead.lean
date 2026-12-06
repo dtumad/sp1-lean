@@ -25,6 +25,7 @@ abbrev Input (width count : Nat) :=
 def select (rows : List (Expression F × Expression F)) (fallback : Expression F) : Expression F :=
   rows.foldr (fun (hit, value) rest => hit * value + (1 - hit) * rest) fallback
 
+/-- Compare keys once per row, sharing the resulting flags between all output limbs. -/
 def main (width count : Nat) (x : Var (Input K width count) F) : Circuit F (Var (fields width) F) := do
   let hits ← Circuit.map x.1 fun row => IsEqual.circuit (α := K) (x.2.1,row.1)
   return Vector.ofFn fun j : Fin width =>

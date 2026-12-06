@@ -1,4 +1,4 @@
-"""Check the pinned arithmetic fixtures through snarkjs witness generation and ArkLib."""
+"""Check generated arithmetic assignments from snarkjs or Clean against ArkLib R1CS."""
 
 import argparse
 import json
@@ -65,7 +65,7 @@ def check(fixture, public, witness, expected):
         raise RuntimeError(f"expected {verdict}, got {result.returncode}: {result.stdout}{result.stderr}")
 
 
-def check_fixture(fixture, mutation_case=None):
+def check_fixture(fixture, mutation_case=None, *, lean_witnesses=False):
     layout = json.loads((fixture / "layout.json").read_text())
     names = layout["inputNames"]
     public_names = layout.get("publicInputNames", names)
@@ -75,6 +75,9 @@ def check_fixture(fixture, mutation_case=None):
             or system["nPrvInputs"] != len(names) - len(public_names)):
         raise ValueError(f"{fixture.name}: input names disagree with the verifier layout")
     cases = json.loads((fixture / "cases.json").read_text())
+    ids = [case["id"] for case in cases]
+    if not ids or len(ids) != len(set(ids)) or (mutation_case is not None and mutation_case not in ids):
+        raise ValueError(f"{fixture.name}: missing or duplicate witness cases")
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory)
         public, binary, witness = (scratch / name for name in ("public.json", "trace.wtns", "trace.json"))
@@ -82,8 +85,13 @@ def check_fixture(fixture, mutation_case=None):
             inputs = fixture / "inputs" / (case["id"] + ".json")
             values = json.loads(inputs.read_text())
             public.write_text(json.dumps([values[name] for name in public_names]))
-            subprocess.run(["node", CLI, "wtns", "calculate", fixture / "circuit.wasm", inputs, binary], check=True)
-            subprocess.run(["node", CLI, "wtns", "export", "json", binary, witness], check=True)
+            if lean_witnesses:
+                witness = fixture / "witnesses" / (case["id"] + ".json")
+            else:
+                subprocess.run(["node", CLI, "wtns", "calculate", fixture / "circuit.wasm", inputs, binary], check=True)
+                subprocess.run(["node", CLI, "wtns", "export", "json", binary, witness], check=True)
+            if json.loads(witness.read_text())[1:1 + len(names)] != [values[name] for name in names]:
+                raise ValueError(f"{fixture.name}/{case['id']}: witness inputs disagree with supplied fields")
             check(fixture, public, witness, case["accepted"])
             if case["id"] == mutation_case:
                 signals = json.loads(public.read_text())
@@ -97,9 +105,12 @@ def check_fixture(fixture, mutation_case=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixture", type=Path, help="check all cases in one generated fixture directory")
+    parser.add_argument("--lean-witnesses", action="store_true", help="read complete Lean-generated signal vectors")
     args = parser.parse_args()
+    if args.lean_witnesses and not args.fixture:
+        parser.error("--lean-witnesses requires --fixture")
     if args.fixture:
-        check_fixture(args.fixture.resolve())
+        check_fixture(args.fixture.resolve(), lean_witnesses=args.lean_witnesses)
         raise SystemExit(0)
     check_modules()
     check_fixture(GADGETS / "channel-balance", "cancel-padded")
