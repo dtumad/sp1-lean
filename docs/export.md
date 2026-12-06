@@ -234,6 +234,16 @@ contributes two verifier occurrences on the zero path and five on the nonzero pa
 A verifier fixed solely by the public boot claim must authenticate these final
 memory changes without selecting its channel wiring from the outgoing snapshot.
 
+The sparse final-memory encoder reserves separate capacities for changed words and
+physical producer rows. A private slot names a register or aligned RAM word and its
+final value. Lean proves that applying the canonical opening to the public boot memory
+recovers every outgoing register and supported RAM byte. At eight change slots and
+64 producer slots, the same Clean balance assertion checks both branch ledgers.
+The encoder checks address bounds, duplicate keys and changes from the source in Lean.
+The whole-boot arithmetic verifier still needs to bind these words to its committed
+cells and target-value providers.
+[Sparse reconstruction](../SP1Clean/Semantics/Memory/MemoryPatch.lean) · [Fixed ledger](../SP1Clean/Circuits/Channels/FinalMemoryOpening.lean)
+
 The counts cover the standalone equations over input ledgers. Source-chip wiring,
 the commitment protocol and other verifier constraints incur separate costs. Run
 `lake env lean --run scripts/profileChannelScans.lean 0` and repeat with `1` to

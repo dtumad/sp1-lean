@@ -291,6 +291,7 @@ import SP1Clean.Semantics.Memory.InstructionWrite
 import SP1Clean.Semantics.Memory.Memory
 import SP1Clean.Semantics.Memory.MemoryEquality
 import SP1Clean.Semantics.Memory.MemoryFinalCheck
+import SP1Clean.Semantics.Memory.MemoryPatch
 import SP1Clean.Semantics.Execution.SailFinalCheck
 import SP1Clean.Semantics.Memory.ConstantIntervals
 import SP1Clean.Semantics.Memory.MemoryIntervals
@@ -319,6 +320,7 @@ import SP1Clean.Semantics.ISA.SyscallEncoding
 import SP1Clean.Semantics.Memory.WritePermission
 import SP1Clean.Circuits.Channels.FinalMemoryValue
 import SP1Clean.Circuits.Channels.FinalMemoryChange
+import SP1Clean.Circuits.Channels.FinalMemoryOpening
 import SP1Clean.Circuits.Channels.HostExit
 import SP1Clean.Semantics.ISA.InstructionChipId
 import SP1Clean.Semantics.ISA.InstructionRouting

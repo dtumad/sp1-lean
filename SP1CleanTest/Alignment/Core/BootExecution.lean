@@ -194,13 +194,33 @@ private def checkChannelScans (w : Export.BootExecution.Witness claim) : Bool :=
   ens.channels.all fun ch =>
     checkLedger ch (ens.interactionCount ch.name slotBudget.toList) (rows.filter (·.channel.name == ch.name))
 
+/-- A common eight-slot opening reconstructs both native endpoints. The physical
+producer block starts at slot eight even when fewer keys change. -/
+private def checkFinalMemory (w : Export.BootExecution.Witness claim) (count : Nat) : Bool := Id.run do
+  let s := claim.image.memorySnapshot
+  let t := w.target.sail.memorySnapshot
+  let some slots := s.openPatch? t 8 | return false
+  let some first := slots[0] | return false
+  let some input := w.finalMemoryInput? 8 64 | return false
+  let producers := w.finalMemoryProducers
+  let encode := fun (entries : Vector (Option (MemLoc × BitVec 64)) 8) =>
+    FinalMemoryChange.input? s entries 64 producers
+  let omitted := encode (slots.set 0 none)
+  let key := first.1
+  return (s.patch t).length == count && (s.applyPatch (slots.toList.filterMap id)).equivalent t &&
+    (s.openPatch? t (count - 1)).isNone && (w.finalMemoryInput? 8 (producers.length - 1)).isNone &&
+    (input.2.toList.take 8) == List.replicate count (-1) ++ List.replicate (8 - count) 0 &&
+    decide (Air.Flat.LogUpCircuit.Balanced input) && omitted.any (fun i => !decide (Air.Flat.LogUpCircuit.Balanced i)) &&
+    (encode (slots.set 7 (some first))).isNone && (encode (slots.set 0 (some (key,s.read key)))).isNone
+
 /-- Both paths must fit the same 256-slot State ledger, with at least one real
 transition. Changing a single signed weight must disrupt its message class. -/
 private def checkState (addiHeight : Nat) (w : Export.BootExecution.Witness claim) : Bool := Id.run do
   let channel := (Channels.stateChannel (p := SP1Prime)).toRaw
   let some input := Air.Flat.LogUpCircuit.ofWitness? w.rows channel 256 | return false
   let tampered := (input.1, input.2.set 0 (input.2[0] + 1))
-  return w.check && checkHintOpening w && checkChannelScans w && opensAtBudget w addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
+  return w.check && checkHintOpening w && checkFinalMemory w (if addiHeight = 8 then 2 else 5) &&
+    checkChannelScans w && opensAtBudget w addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
     !decide (Air.Flat.LogUpCircuit.Balanced tampered)
 
 /-- Compile each trace, check its physical rows and inspect its public-capacity State ledger. -/

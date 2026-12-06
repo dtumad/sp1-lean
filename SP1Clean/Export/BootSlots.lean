@@ -1,4 +1,5 @@
 import SP1Clean.Export.BootExecution
+import SP1Clean.Circuits.Channels.FinalMemoryOpening
 import ToClean.Air.SlotCircuit
 
 /-! # A boot witness with verifier-chosen table capacities
@@ -134,5 +135,18 @@ theorem language_iff_slots (c : BootClaim) (budget : c.limits.LE InstalledAssemb
     exact ⟨w.toSlots caps fit, (w.toSlots_iff caps fit).mpr valid⟩
   · rintro ⟨w, valid⟩
     exact ⟨w.hints, w.sound valid⟩
+
+/-- Extract the native final-memory producers at their original weights. The verifier
+demand is constructed separately from the sparse opening over the public boot image. -/
+def Witness.finalMemoryProducers {c : BootClaim} (w : Witness c) : List (Interaction (ZMod SP1Prime)) :=
+  let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
+  w.rows.tables.flatMap fun t => t.interactions.filter (·.channel.name == ch.name)
+
+/-- The same two public capacities select the same Clean balance circuit for every
+branch. The native encoder checks the sparse opening before populating that circuit. -/
+def Witness.finalMemoryInput? {c : BootClaim} (w : Witness c) (changes producers : Nat) := do
+  let source := c.image.memorySnapshot
+  let slots ← source.openPatch? w.target.sail.memorySnapshot changes
+  FinalMemoryChange.input? source slots producers w.finalMemoryProducers
 
 end SP1Clean.Export.BootExecution
