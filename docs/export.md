@@ -224,12 +224,20 @@ still uses exact balance, and its provider installation still depends on the pri
 hints and outgoing snapshot.
 [Clean registry](../ToClean/Air/SlotChannelScan.lean) · [Native acceptance and protocol](../backends/arklib/CleanArkLib/CommittedSlots.lean) · [Binding reduction](../backends/arklib/CleanArkLib/CommittedCheck.lean)
 
-At the branching guest's public capacities, the 70 channels have 48,416 slots. The
-exact check enumerates 669,771,412 message pairs. Compiling one standalone scan per
-channel yields 968,504 R1CS constraints in one round, including 325,055 for SP1Byte.
-These measurements cover the channel equations over input ledgers. Source-chip wiring,
-the commitment protocol and other verifier constraints incur separate costs. Reproduce
-the counts with `lake env lean --run scripts/profileChannelScans.lean`.
+The branching guest commits 619,898 physical fields and uses 35 coefficients per
+round on both paths. With private hint 0, its 70 channels have 48,416 slots and the
+exact check enumerates 669,771,412 message pairs. Compiling the standalone scans
+gives 968,504 R1CS constraints in one round, including 325,055 for SP1Byte. With
+hint 1, the same public claim and capacities give 48,419 slots and 968,549 scan
+constraints. The difference is confined to `SP1FinalMemoryChange`. The installation
+contributes two verifier occurrences on the zero path and five on the nonzero path.
+A verifier fixed solely by the public boot claim must authenticate these final
+memory changes without selecting its channel wiring from the outgoing snapshot.
+
+The counts cover the standalone equations over input ledgers. Source-chip wiring,
+the commitment protocol and other verifier constraints incur separate costs. Run
+`lake env lean --run scripts/profileChannelScans.lean 0` and repeat with `1` to
+reproduce both installations.
 [Per-channel challenge bound](../backends/arklib/CleanArkLib/ChannelBalance.lean)
 
 Rust comparisons use released SP1 code directly. The former reverse extractor, custom JSON

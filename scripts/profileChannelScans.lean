@@ -1,8 +1,10 @@
 import SP1CleanTest.Alignment.Core.BootExecution
+import ToClean.Air.SlotChannelScan
 import Clean.Backends.Circom.R1CS
 
 /-! Compile one standalone challenge scan for every channel capacity of the branching guest.
-This measures the channel equations before wiring the source chip expressions into them. -/
+Pass 0 or 1 to select the private hint (default 0). This measures the channel
+equations before wiring the source chip expressions into them. -/
 
 open Air.Flat Backends.Circom SP1Clean SP1CleanTest.Core.BootExecution
 
@@ -14,9 +16,18 @@ private def compileSize (arity slots : Nat) : Except String (Nat × Nat) := do
   let (rows, signals) ← processOps (VarMap.init n 1 SP1Prime) ops.toFlat {nextSignal := n + 1}
   return (rows.length, signals)
 
-def main : IO Unit := do
-  let some (_, target) := claim.run? [[0]] | throw (IO.userError "branching guest did not halt")
-  let ens := Export.NativeShard.SpatialReads.Payload.assembly (Export.BootExecution.context claim [[0]] target)
+def main (args : List String) : IO Unit := do
+  let hint : BitVec 8 ← match args with
+    | [] | ["0"] => pure 0
+    | ["1"] => pure 1
+    | _ => throw (IO.userError "usage: profileChannelScans.lean [0|1]")
+  let hints := [[hint]]
+  let some (_, target) := claim.run? hints | throw (IO.userError "branching guest did not halt")
+  let ctx := Export.BootExecution.context claim hints target
+  let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
+  let caps := Export.BootExecution.capacities ctx slotBudget
+  let verifierSlots := ens.verifierOperations.interactions
+  IO.println s!"hint={hint.toNat} committedFields={SlotEnsemble.width ens caps} coefficientsPerRound={SlotEnsemble.challengeWidth ens}"
   let mut slots := 0
   let mut pairs := 0
   let mut constraints := 0
@@ -26,5 +37,6 @@ def main : IO Unit := do
     slots := slots + n
     pairs := pairs + n * n
     constraints := constraints + rows
-    IO.println s!"{ch.name} width={ch.arity} slots={n} constraints={rows} signals={signals}"
+    let verifierCount := verifierSlots.countP (·.channel.name == ch.name)
+    IO.println s!"{ch.name} width={ch.arity} slots={n} verifierSlots={verifierCount} constraints={rows} signals={signals}"
   IO.println s!"{ens.channels.length} channels, {slots} slots, {pairs} exact message pairs, {constraints} one-round scan constraints"
