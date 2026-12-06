@@ -1,3 +1,5 @@
+import ToClean.Air.FiniteMembership
+import ToClean.Circuit.StaticTable
 import ToClean.Air.LogUpCircuit
 import SP1Clean.Circuits.Gadgets.IsZero
 import SP1Clean.Circuits.Gadgets.IsZeroWord
@@ -10,8 +12,8 @@ import Lean.Data.Json
 /-! # Native standalone backend conformance exporter
 
 The zero adapters witness the existing populate IR and invoke the public assertion with
-gate one. Range checking and the fixed-size channel ledger invoke their public circuits
-directly. The harness exports all constraints for independent witness comparison.
+gate one. Range checking, the fixed-size channel ledger and the finite lookup invoke their
+public circuits directly. The harness exports all constraints for independent witness comparison.
 -/
 
 namespace BackendGadgets
@@ -94,6 +96,22 @@ private def logUpLedger : Gadget where
   mutations := fun sample => if sample.name == "cancel-padded" then
     [⟨"activate-padding", 8, 1, false⟩, ⟨"forge-equality-bit", 10, 0, false⟩] else []
 
+private def fixedTable : StaticTable F (fields 2) :=
+  StaticTable.ofRows "pair-membership" [#v[7, 8], #v[7, 8], #v[9, 11]]
+
+private def finiteLookup : Gadget where
+  name := "finite-lookup"
+  program := assertion (Air.Flat.FiniteLookup.installed (.ofStatic fixedTable))
+    (varFromOffset (fields 2) 0)
+  inputNames := ["first", "second"]
+  cellNames := ["first", "second"] ++ (List.range 3).flatMap fun i =>
+    (List.range 2).flatMap fun j => [s!"eq{i}.{j}.inverse", s!"eq{i}.{j}.zero"]
+  outputs := []
+  samples := [⟨"duplicate-hit", [7, 8], true⟩, ⟨"last-hit", [9, 11], true⟩,
+    ⟨"mixed-coordinates", [7, 11], false⟩, ⟨"absent", [1, 2], false⟩]
+  mutations := fun sample => if sample.name == "duplicate-hit" then
+    [⟨"forge-match-bit", 3, 0, false⟩] else []
+
 def gadgets : List Gadget := [
   { name := "is-zero", program := zeroProgram, inputNames := ["a"],
     cellNames := ["a", "inverse", "result"], outputs := [2], samples := scalarSamples,
@@ -126,7 +144,7 @@ def gadgets : List Gadget := [
         (List.range 4).flatMap fun i =>
           [⟨s!"nonboolean-limb-{i}-bit", 4 + 16 * i, 2, false⟩,
            ⟨s!"wrong-limb-{i}-bit", 4 + 16 * i, 1, false⟩]
-      else [] }, logUpLedger]
+      else [] }, logUpLedger, finiteLookup]
 
 /-- Eligibility is checked on every flattened operation, before either artifact is written. -/
 def eligible (numInputs : Nat) (ops : List (Operation F)) : Except String Unit := do

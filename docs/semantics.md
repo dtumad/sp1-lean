@@ -36,7 +36,10 @@ The witness contains the event tape, full final snapshot and physical rows. The 
 uses hints, final memory and final registers in fixed providers, and its table heights can reveal
 the guest's branch. Keeping those data private in a cryptographic proof requires a circuit whose
 public layout depends only on the claim and its budget. The branching guest checks both
-State ledgers at the same 256-slot capacity and rejects a changed signed weight.
+State ledgers at the same 256-slot capacity. The regression changes a signed weight and the
+BEQ selector in a physical instruction row. Both arithmetic checks detect the corresponding forgery.
+The boot theorem also characterizes the entire native row and channel relation at a common
+field-based capacity for every channel. It still uses the typed installation described above.
 [Compiler and exactness theorem](../SP1Clean/Export/BootExecution.lean) · [Branching guest](../SP1CleanTest/Alignment/Core/BootExecution.lean)
 
 ## State and execution

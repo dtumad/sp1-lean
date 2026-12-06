@@ -146,7 +146,8 @@ interpreter or scheduler.
   have one inactive row; other heights round up to a power of two. Capacity proofs must account
   for this expansion. Clean's scheduler, lowering and emitter handle the resulting tables.
 - The [independent backend fixtures](../tools/backend-gadgets/README.md) compile IsZero,
-  IsZeroWord and WordRangeCheck through Clean's Circom/WASM/R1CS backend. Their positive,
+  IsZeroWord, WordRangeCheck, channel balance and fixed-table membership through Clean's Circom/WASM/R1CS
+  backend. Their positive,
   alternate-valid and rejecting cases test a separate backend boundary.
 
 Reproduce current export checks after the full build:
@@ -163,8 +164,19 @@ assertion accepts this encoding exactly for Clean's `LogUpBalanced` predicate wi
 physical ledger. The standalone fixture exercises this assertion through WASM and R1CS.
 [Channel balance circuit](../ToClean/Air/LogUpCircuit.lean)
 
-The R1CS path rejects raw lookups/interactions. A fixed lookup alone does not make a circuit R1CS
-exportable. See [examples](examples.md) for the verified LoadByte replacement's narrower claim.
+A finite table with a proof that its rows realize the raw lookup predicate can be installed
+as constants in an arithmetic assertion. Only the query is an input. Lean proves equivalence
+for every prover-data environment, including empty tables and repeated rows. The pair fixture
+checks that matching individual coordinates in different rows fails. Each lookup query can be rebound to the component's physical cells alongside its polynomial assertions.
+[Finite lookup circuit](../ToClean/Air/FiniteMembership.lean)
+
+For an entire typed ensemble witness, Lean proves that checking every component-width row
+and every registered channel at its stated capacity recovers native acceptance and the slot
+bounds. Choosing one fewer slot than the field characteristic covers every accepted witness.
+That large theoretical bound establishes existence. The boot regression uses 256 State slots.
+A single exported constraint system still needs to bind fixed providers, padded table heights,
+and ledger extraction to the same private cells.
+[Row assertions and ensemble equivalence](../ToClean/Air/RowConstraints.lean)
 
 Rust comparisons use released SP1 code directly. The former reverse extractor, custom JSON
 wire format, interpreter and committed dumps are retired. Native semantic proofs and reusable
@@ -177,7 +189,7 @@ ArkLib's `R1CS.relation`. Its adapter reserves column zero for one and takes the
 prefix and private suffix sizes explicitly. Lean proves that ArkLib acceptance is equivalent
 to the original rank-one equations with every index in range. The theorem starts at the
 in-memory triples emitted by arithmetic lowering. The JSON and WASM interoperability test
-uses the committed three-slot channel fixture and checks its full assignments in ArkLib.
+checks the full assignments of the committed channel and finite-lookup fixtures in ArkLib.
 [Adapter](../backends/arklib/CleanArkLib.lean) · [Interoperability test](../backends/arklib/check_fixture.py)
 
 With the pinned Node checker installed, run:

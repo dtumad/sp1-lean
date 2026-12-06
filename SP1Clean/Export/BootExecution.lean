@@ -1,5 +1,6 @@
 import SP1Clean.Export.NativeShardRealization
 import SP1Clean.FormalModel.BootClaim
+import ToClean.Air.RowConstraints
 
 /-! # Compiling a boot-to-halt claim from private hints
 
@@ -128,5 +129,25 @@ theorem language_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fix
     exact ⟨w, compile?_accepted built⟩
   · rintro ⟨w, ok⟩
     exact ⟨w.hints, w.sound ok⟩
+
+/-- The arithmetic assertions consume the submitted physical rows and their complete
+ledgers. They share one field-based channel capacity across all boots. The native
+typed witness still authenticates fixed columns, table installation and source data. -/
+def Witness.arithmetic {c : BootClaim} (w : Witness c) : Prop :=
+  let ctx := context c w.hints w.target
+  c.observes w.target.host w.events = true ∧ w.rows.publicInput = ctx.header ∧
+    RowConstraints.AtCapacity (description ctx) w.rows (fun _ => SP1Prime - 1) ∧
+    NativeShard.SpatialReads.Payload.checkTape ctx w.rows w.events = true
+
+/-- On these same cells, row and channel assertions recover native acceptance in both directions. -/
+theorem Witness.check_iff_arithmetic {c : BootClaim} (w : Witness c) : w.check = true ↔ w.arithmetic := by
+  simp only [Witness.check, Witness.arithmetic, checkExecution, Bool.and_eq_true,
+    decide_eq_true_eq, ProvableType.toElements_inj_iff, RowConstraints.checkWitness_fieldCapacity_iff,
+    ZMod.ringChar_zmod_n, and_assoc]
+
+/-- Bounded semantic execution is equivalent to arithmetic obligations on some native witness. -/
+theorem language_iff_arithmetic (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) :
+    c.Language ↔ ∃ w : Witness c, w.arithmetic :=
+  (language_iff c budget).trans (exists_congr fun w => w.check_iff_arithmetic)
 
 end SP1Clean.Export.BootExecution

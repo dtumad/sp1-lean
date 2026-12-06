@@ -11,6 +11,7 @@ public import ToClean.Circuit.ReceiptList
 public import ToClean.Circuit.EmptyChannelInterface
 public import ToClean.Circuit.Guarded
 public import ToClean.Air.LogUpCircuit
+public import ToClean.Air.RowConstraints
 public import ToClean.Air.RowProjection
 public import ToClean.Air.EnsembleProjection
 import ToClean.Air.EnsembleRelabel
@@ -64,6 +65,7 @@ public import ToClean.Air.CompleteEnsemble
 public import ToClean.Air.ComponentOutput
 public import ToClean.Air.ComponentReplacement
 public import ToClean.Air.StrengthenedSlot
+public import ToClean.Air.FiniteMembership
 public import ToClean.Air.FiniteLookup
 public import ToClean.Air.EnsembleCheck
 public import ToClean.Air.DemandHeightInterval

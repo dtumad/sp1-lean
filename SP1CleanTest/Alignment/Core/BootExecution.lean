@@ -52,13 +52,28 @@ example : (observedLength {claim with output := [41]} [[0]]).isNone := by native
 example : (observedLength {claim with exitCode := 1} [[1]]).isNone := by native_decide
 example : (observedLength {claim with commitments.commit := false} [[1]]).isNone := by native_decide
 
+/-- Run the arithmetic row assertion on the real BEQ row. Locate its selector from
+the chip's typed layout and corrupt that one cell while preserving the other columns. -/
+private def checkBranch (w : Export.BootExecution.Witness claim) : Bool := Id.run do
+  let some table := w.rows.tables.find? (·.component.circuit.name == "sp1.native.branch") | return false
+  let input : Var BranchChip.Inputs (ZMod SP1Prime) := varFromOffset BranchChip.Inputs 0
+  let .var selector := input.isBeq | return false
+  let some row := table.table.find? (fun cells => cells[selector.index]? == some 1) | return false
+  let chip := table.component
+  let program := (Air.Flat.RowConstraints.assertions chip.width chip.operations.constraints).main
+    (varFromOffset (fields chip.width) 0)
+  let ops := program.operations chip.width
+  let holds (cells : Array (ZMod SP1Prime)) :=
+    ops.constraints.all fun e => e.eval (.fromArray cells (.empty _)) == 0
+  return ops.lookups.isEmpty && ops.interactions.isEmpty && holds row && !holds (row.setIfInBounds selector.index 2)
+
 /-- Both paths must fit the same 256-slot State ledger, with at least one real
 transition. Changing a single signed weight must disrupt its message class. -/
 private def checkState (w : Export.BootExecution.Witness claim) : Bool := Id.run do
   let channel := (Channels.stateChannel (p := SP1Prime)).toRaw
   let some input := Air.Flat.LogUpCircuit.ofWitness? w.rows channel 256 | return false
   let tampered := (input.1, input.2.set 0 (input.2[0] + 1))
-  return w.check && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
+  return w.check && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
     !decide (Air.Flat.LogUpCircuit.Balanced tampered)
 
 /-- Compile each trace, check its physical rows and inspect its public-capacity State ledger. -/

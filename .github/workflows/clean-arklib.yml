@@ -6,6 +6,7 @@ on:
     paths:
       - "backends/arklib/**"
       - "export/backend-gadgets/channel-balance/**"
+      - "export/backend-gadgets/finite-lookup/**"
       - "lake-manifest.json"
       - ".github/workflows/clean-arklib.yml"
 
