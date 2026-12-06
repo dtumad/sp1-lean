@@ -15,14 +15,23 @@ open Semantics Machine
 
 /-- Private endpoint data for a boot claim. RAM cell indices address aligned eight-byte words. -/
 structure TargetOpening where
+  /-- The complete final Sail register file, including non-GPR registers. -/
   registers : SailRegisterFile.Map
+  /-- Distinct aligned RAM cells whose final values differ from the boot image. -/
   ram : List (RamCell × BitVec 64)
+  /-- Final Sail cycle count. -/
   cycleCount : Nat
+  /-- Diagnostic output accumulated by Sail. -/
   sailOutput : Array String
+  /-- Final native execution clock. -/
   clock : Nat
+  /-- Unconsumed hint buffers and external hook replies. -/
   remaining : HostInputs
+  /-- Requests recorded by the host. -/
   requests : List HookRequest
+  /-- Bytes written to standard output. -/
   stdout : Bytes
+  /-- Bytes written to standard error. -/
   stderr : Bytes
 
 namespace TargetOpening

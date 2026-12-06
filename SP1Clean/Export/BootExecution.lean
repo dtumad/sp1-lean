@@ -39,9 +39,13 @@ def Witness.check {c : BootClaim} (w : Witness c) : Bool :=
 
 /-- A generated witness for the installation reconstructed from a sparse endpoint opening. -/
 structure OpenedWitness (c : BootClaim) : Type 1 where
+  /-- Private suffix of the initial hint queue. -/
   hints : List Bytes
+  /-- Retirement labels recovered by the boot interpreter. -/
   events : List ExecutionEvent
+  /-- Sparse opening of the outgoing state. -/
   endpoint : BootClaim.TargetOpening
+  /-- Native AIR rows generated for the reconstructed endpoint. -/
   rows : EnsembleWitness (assembly (context c hints (endpoint.snapshot c)))
 
 /-- The native rows retain their original typed endpoint and event labels. -/
