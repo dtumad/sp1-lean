@@ -22,7 +22,14 @@ def check(fixture, public, witness, expected):
 
 
 def check_fixture(fixture, mutation_case):
-    names = json.loads((fixture / "layout.json").read_text())["inputNames"]
+    layout = json.loads((fixture / "layout.json").read_text())
+    names = layout["inputNames"]
+    public_names = layout.get("publicInputNames", names)
+    system = json.loads((fixture / "circuit.r1cs.json").read_text())
+    if (public_names != names[:len(public_names)] or system["nOutputs"] != 0
+            or system["nPubInputs"] != len(public_names)
+            or system["nPrvInputs"] != len(names) - len(public_names)):
+        raise ValueError(f"{fixture.name}: input names disagree with the verifier layout")
     cases = json.loads((fixture / "cases.json").read_text())
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory)
@@ -30,7 +37,7 @@ def check_fixture(fixture, mutation_case):
         for case in cases:
             inputs = fixture / "inputs" / (case["id"] + ".json")
             values = json.loads(inputs.read_text())
-            public.write_text(json.dumps([values[name] for name in names]))
+            public.write_text(json.dumps([values[name] for name in public_names]))
             subprocess.run(["node", CLI, "wtns", "calculate", fixture / "circuit.wasm", inputs, binary], check=True)
             subprocess.run(["node", CLI, "wtns", "export", "json", binary, witness], check=True)
             check(fixture, public, witness, case["accepted"])

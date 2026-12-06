@@ -266,7 +266,7 @@ jobs:
         # Checks too large for Lean's interpreter (`SP1CleanTest/Alignment/Core/LocalCore.lean`).
         if: env.FULL_BUILD == 'true'
         run: timeout 30m lake exe sp1Checks
-      - name: Regenerate the KoalaBear BEQ fixture from both boot traces
+      - name: Regenerate the private-row KoalaBear BEQ fixture from three boot traces
         if: env.FULL_BUILD == 'true'
         run: |
           lake env lean --run scripts/exportBootBranch.lean .lake/boot-branch-r1cs

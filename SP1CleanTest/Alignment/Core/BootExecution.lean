@@ -1,5 +1,5 @@
 import SP1Clean.Export.BootExecution
-import ToClean.Air.LogUpCircuit
+import ToClean.Air.EnsembleWiring
 
 /-! # A guest that branches on a private hint and publishes a fixed byte
 
@@ -68,6 +68,37 @@ private def branchRow? (w : Export.BootExecution.Witness claim) : Option BranchR
 /-- Compile the branching guest and recover its active BEQ for backend comparisons. -/
 def compiledBranch? (hint : BitVec 8) : Option BranchRow := do
   branchRow? (← Export.BootExecution.compile? claim [[hint]])
+
+/-- Read the two public State messages from the guest interpreter around its sixth
+instruction. The native branch table and its generated cells are independent inputs. -/
+def branchEndpoints? (hint : BitVec 8) : Option (Array (ZMod SP1Prime)) := do
+  let step := ExecutionSnapshot.nextEvent? (Shard.policy SP1Prime claim.image) claim.image.program
+  let mut source := claim.boot [[hint]]
+  for _ in [:5] do
+    source := (← step source).2
+  guard (source.pc == claim.image.entry + 20)
+  let (.ordinary, target) ← step source | none
+  let endpoint (s : ExecutionSnapshot) :=
+    ProvableType.toElements ((SP1Clean.TraceGen.StateRecord.canonical s.clock s.pc.toNat).toMessage (p := SP1Prime))
+  return (endpoint source).toArray ++ (endpoint target).toArray
+
+/-- Both public State endpoints and every private BEQ cell feed the same arithmetic
+program. The active selector rules out a padding row at an identity boundary. -/
+def BranchRow.transition? (r : BranchRow) : Option (Circuit (ZMod SP1Prime) Unit) := do
+  guard r.component.operations.lookups.isEmpty
+  let ch := Channels.stateChannel (p := SP1Prime)
+  let stateWidth := size Channels.StateMsg
+  let cells := varFromOffset (fields r.component.width) (2 * stateWidth)
+  let fullWidth := 2 * stateWidth + r.component.width
+  let ledger := [((ch.pushed (varFromOffset Channels.StateMsg 0)).toRaw),
+    ((ch.pulled (varFromOffset Channels.StateMsg stateWidth)).toRaw)] ++
+    Air.Flat.ChannelWiring.row r.component.operations cells
+  let balance ← Air.Flat.ChannelWiring.forChannel? fullWidth ch.toRaw ledger
+  let selector ← cells.toArray[r.selector]?
+  return do
+    Circuit.assertZero (selector - 1)
+    assertion (Air.Flat.RowConstraints.assertions r.component.width r.component.operations.constraints) cells
+    assertion balance (varFromOffset (fields fullWidth) 0)
 
 def BranchRow.program (r : BranchRow) : Circuit (ZMod SP1Prime) Unit :=
   (Air.Flat.RowConstraints.assertions r.component.width r.component.operations.constraints).main

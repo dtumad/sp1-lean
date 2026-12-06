@@ -92,12 +92,13 @@ theorem relation_iff {x w : Nat} (rows : List (Constraint F)) (publicInput : Fin
     · exact fun h i => h _ (List.getElem_mem ..)
   · simp [ofConstraints?, bound]
 
-/-- Evaluate the three compiled matrices against independently supplied public and private signals. -/
+/-- Check the sparse equations against the public prefix and the private suffix.
+Iterating the stored terms avoids materializing a dense matrix for each equation. -/
 def check [DecidableEq F] {x w : Nat} (rows : List (Constraint F)) (publicInput : Fin x → F)
     (privateInput : Fin w → F) : Bool :=
-  (ofConstraints? x w rows).any fun M =>
-    let z := R1CS.𝕫 (sz := size rows.length x w) (statement publicInput) privateInput
-    decide (∀ i, (M .A *ᵥ z) i * (M .B *ᵥ z) i = (M .C *ᵥ z) i)
+  let z := R1CS.𝕫 (sz := size rows.length x w) (statement publicInput) privateInput
+  inRange (size rows.length x w).n rows && rows.all fun row =>
+    decide (evalLinear z row.1 * evalLinear z row.2.1 = evalLinear z row.2.2)
 
 /-- The executable decision reads exactly the same matrices and public statement as ArkLib. -/
 theorem check_iff [DecidableEq F] {x w : Nat} (rows : List (Constraint F)) (publicInput : Fin x → F)
@@ -105,6 +106,77 @@ theorem check_iff [DecidableEq F] {x w : Nat} (rows : List (Constraint F)) (publ
     check rows publicInput privateInput = true ↔
       ∃ M, ofConstraints? x w rows = some M ∧
         R1CS.relation F (size rows.length x w) (statement publicInput) M privateInput := by
-  simp only [check, Option.any_eq_true, decide_eq_true_eq, R1CS.relation, funext_iff, Pi.mul_apply]
+  rw [relation_iff]
+  simp only [check, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
+
+/-- Reading a single complete assignment at an arbitrary public/private cut preserves
+each signal coordinate. Index zero is the implicit constant in both layouts. -/
+theorem assignment_at {m x w : Nat} (values : Nat → F) (i : Fin (size m x w).n) :
+    R1CS.𝕫 (sz := size m x w) (statement (fun j : Fin x => values j.val))
+      (fun j : Fin w => values (x + j.val)) i = if i.val = 0 then 1 else values (i.val - 1) := by
+  unfold R1CS.𝕫
+  simp only [Function.comp_apply]
+  by_cases left : i.val < x + 1
+  · let k : Fin (size m x w).n_x := ⟨i.val, by simpa [size, R1CS.Size.n_x] using left⟩
+    change Fin.append _ _ (Fin.castAdd w k) = _
+    rw [Fin.append_left]
+    unfold statement
+    cases h : i.val with
+    | zero =>
+      have zero : Fin.cast (by simp [size, R1CS.Size.n_x]) k = (0 : Fin (x + 1)) := Fin.ext h
+      simp [zero]
+    | succ j =>
+      let j' : Fin x := ⟨j, by omega⟩
+      have succ : Fin.cast (by simp [size, R1CS.Size.n_x]) k = j'.succ := Fin.ext h
+      rw [succ, Fin.cons_succ]
+      simp [j']
+  · let j : Fin w := ⟨i.val - (x + 1), by have := i.isLt; simp [size] at this; omega⟩
+    have idx : Fin.cast (size m x w).n_eq_n_x_add_n_w i = Fin.natAdd (size m x w).n_x j := by
+      apply Fin.ext
+      change i.val = (size m x w).n_x + (i.val - (x + 1))
+      simp only [R1CS.Size.n_x, size, Nat.add_sub_cancel]
+      omega
+    rw [idx]
+    erw [Fin.append_right]
+    have pos : i.val ≠ 0 := by omega
+    simp only [pos, ↓reduceIte, j]
+    congr 1
+    omega
+
+/-- The matrix relation on a complete assignment is invariant under moving the
+public/private boundary. The verifier still chooses and checks its public prefix. -/
+theorem relation_repartition {x w x' w' : Nat} (rows : List (Constraint F)) (values : Nat → F)
+    (same : x + w = x' + w') :
+    (∃ M, ofConstraints? x w rows = some M ∧ R1CS.relation F (size rows.length x w)
+      (statement (fun i => values i.val)) M (fun i => values (x + i.val))) ↔
+    ∃ M, ofConstraints? x' w' rows = some M ∧ R1CS.relation F (size rows.length x' w')
+      (statement (fun i => values i.val)) M (fun i => values (x' + i.val)) := by
+  refine (relation_iff rows (fun i : Fin x => values i.val) (fun i : Fin w => values (x + i.val))).trans
+    (Iff.trans ?_ (relation_iff rows (fun i : Fin x' => values i.val) (fun i : Fin w' => values (x' + i.val))).symm)
+  have dim : (size rows.length x w).n = (size rows.length x' w').n := by
+    simp only [size]
+    omega
+  have eq (terms : LinComb F) :
+      evalLinear (R1CS.𝕫 (sz := size rows.length x w) (statement (fun i => values i.val))
+        (fun i => values (x + i.val))) terms =
+      evalLinear (R1CS.𝕫 (sz := size rows.length x' w') (statement (fun i => values i.val))
+        (fun i => values (x' + i.val))) terms := by
+    induction terms with
+    | nil => rfl
+    | cons term rest ih =>
+      obtain ⟨j, a⟩ := term
+      simp only [evalLinear, ih]
+      congr 1
+      by_cases h : j < (size rows.length x w).n
+      · have h' := dim ▸ h
+        simp only [dite_eq_left h, dite_eq_left (show j < (size rows.length x' w').n from h')]
+        exact congrArg (a * ·) ((assignment_at (m := rows.length) (x := x) (w := w) values ⟨j, h⟩).trans
+          (assignment_at (m := rows.length) (x := x') (w := w') values ⟨j, h'⟩).symm)
+      · have h' : ¬ j < (size rows.length x' w').n := dim ▸ h
+        simp [h, h']
+  apply and_congr (by rw [dim])
+  apply forall₂_congr
+  intro row _
+  exact iff_of_eq (congrArg₂ Eq (congrArg₂ (· * ·) (eq row.1) (eq row.2.1)) (eq row.2.2))
 
 end CleanArkLib

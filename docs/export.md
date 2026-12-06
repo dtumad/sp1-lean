@@ -170,13 +170,20 @@ for every prover-data environment, including empty tables and repeated rows. The
 checks that matching individual coordinates in different rows fails. Each lookup query can be rebound to the component's physical cells alongside its polynomial assertions.
 [Finite lookup circuit](../ToClean/Air/FiniteMembership.lean)
 
-For an entire typed ensemble witness, Lean proves that checking every component-width row
-and every registered channel at its stated capacity recovers native acceptance and the slot
-bounds. Choosing one fewer slot than the field characteristic covers every accepted witness.
-That large theoretical bound establishes existence. The boot regression uses 256 State slots.
-A single exported constraint system still needs to bind fixed providers, padded table heights,
-and ledger extraction to the same private cells.
-[Row assertions and ensemble equivalence](../ToClean/Air/RowConstraints.lean)
+For an installed ensemble and declared table heights, the verifier wires each message and
+signed weight directly to its source cells. The public header comes first, followed by each
+table in registry order and each row in physical order. Lean proves equality with the
+complete native ledger, including duplicates and zero-weight occurrences. Every preallocated
+fixed cell supplies a linear equation computed from Clean's own generation program at that
+row index. The fixed ROM regression changes a PC limb and a multiplicity separately.
+[Channel wiring](../ToClean/Air/EnsembleWiring.lean) · [Fixed cells](../ToClean/Air/FixedCellConstraints.lean)
+
+For arbitrary submitted arrays, the row, finite-lookup, fixed-column and channel assertions
+together with the shape and occurrence bounds are equivalent to reconstructing those exact
+arrays with Clean's assembler and passing its native checker. This characterizes the family of
+arithmetic assertions for a fixed installation. A whole-boot circuit still needs a public
+layout across executions and private openings for the providers that depend on hints or final state.
+[Raw-array equivalence](../ToClean/Air/PhysicalAssignment.lean)
 
 Rust comparisons use released SP1 code directly. The former reverse extractor, custom JSON
 wire format, interpreter and committed dumps are retired. Native semantic proofs and reusable
@@ -190,12 +197,18 @@ prefix and private suffix sizes explicitly. Lean proves that ArkLib acceptance i
 to the original rank-one equations with every index in range. The theorem starts at the
 in-memory triples emitted by arithmetic lowering. The JSON and WASM interoperability test
 checks the full assignments of the committed channel and finite-lookup fixtures in ArkLib.
-A second field test builds a 117-constraint KoalaBear R1CS from the actual BEQ row of the
-boot guest. Taken and untaken branches produce identical constraint and WASM files with
-different assignments. ArkLib accepts both honest rows and rejects both forged BEQ selectors.
-The 45 physical row cells are public for this conformance test. The 114 signals include
-the constant wire and all backend auxiliaries.
-[Adapter](../backends/arklib/CleanArkLib.lean) · [Interoperability test](../backends/arklib/check_fixture.py)
+The KoalaBear branch fixture compiles an active BEQ from the boot guest. Its 510 constraints
+use 512 signals. The ten public inputs encode the interpreter's source and target clocks
+and PCs. The 45 physical BEQ inputs are private. Hints 1 and 2 give different private rows
+under the same public fall-through transition, while hint 0 takes the branch. All three
+produce byte-identical R1CS and WASM. ArkLib rejects altered selectors, source clocks and
+target PCs, including an unchanged taken row paired with the actual fall-through endpoint.
+
+The JSON exporter assigns the standard public and private input counts while preserving
+Clean's signal numbering. Lean proves that moving the public/private cut on a complete
+assignment preserves ArkLib's matrix relation. The checker reads the prefix length from the
+verifier's circuit header and compares its contents with an independent public vector.
+[Private input export](../ToClean/Backends/Circom/PrivateInputs.lean) · [Adapter](../backends/arklib/CleanArkLib.lean) · [Interoperability test](../backends/arklib/check_fixture.py)
 
 After building the full root library, reproduce the branch fixture with
 `lake env lean --run scripts/exportBootBranch.lean .lake/boot-branch-r1cs` and

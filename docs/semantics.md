@@ -38,8 +38,11 @@ the guest's branch. Keeping those data private in a cryptographic proof requires
 public layout depends only on the claim and its budget. The branching guest checks both
 State ledgers at the same 256-slot capacity. The regression changes a signed weight and the
 BEQ selector in a physical instruction row. Both arithmetic checks detect the corresponding forgery.
-The boot theorem also characterizes the entire native row and channel relation at a common
-field-based capacity for every channel. It still uses the typed installation described above.
+The raw boot theorem quantifies over ordinary arrays of field elements. It reconstructs
+the matching native witness from their widths, fixed columns, component lookups and signed
+channels. The exact event check reads the syscall table from those same arrays. For a single
+active BEQ, the exported circuit exposes the two State endpoints and keeps the instruction
+row private. Two distinct nonzero hints open the same public transition.
 [Compiler and exactness theorem](../SP1Clean/Export/BootExecution.lean) · [Branching guest](../SP1CleanTest/Alignment/Core/BootExecution.lean)
 
 ## State and execution
