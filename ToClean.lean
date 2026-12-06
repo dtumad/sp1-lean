@@ -36,6 +36,7 @@ public import ToClean.Air.StaticProvider
 public import ToClean.Air.ReaderCounts
 public import ToClean.Air.IndexedReaders
 public import ToClean.Air.StaticPayloadTable
+public import ToClean.Air.WeightedPayloadTable
 public import ToClean.Air.StaticMembershipTable
 public import ToClean.Air.StaticMembershipReaders
 public import ToClean.Air.StaticReadCounts
@@ -53,6 +54,7 @@ public import ToClean.Gadgets.BitwiseByte
 public import ToClean.Gadgets.UInt16Octets
 public import ToClean.Gadgets.OneHot
 public import ToClean.Gadgets.PrefixMask
+public import ToClean.Gadgets.ByteBuffer
 public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry
@@ -86,6 +88,7 @@ public import ToClean.Air.SlotAssignment
 public import ToClean.Air.SlotCircuit
 public import ToClean.Air.SlotStructure
 public import ToClean.Air.SlotEnsemble
+public import ToClean.Air.TableRefill
 public import ToClean.Air.TableSlots
 public import ToClean.Air.TableBuild
 public import ToClean.Air.BuiltRowSuffix

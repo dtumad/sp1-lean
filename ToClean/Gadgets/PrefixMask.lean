@@ -43,6 +43,23 @@ theorem of_constraints {n : ℕ} (mask : Fin n → F)
       · simpa using hone
       · simpa using hmask j
 
+/-- Natural length of the occupied prefix of a valid mask. -/
+def length {n : Nat} (mask : Vector F n) : Nat := mask.toList.countP (· == 1)
+
+/-- Count the occupied entries as a natural number, independently of the field characteristic. -/
+theorem count_eq {capacity k : Nat} (mask : Vector F capacity) (hk : k ≤ capacity)
+    (entries : ∀ i : Fin capacity, mask[i] = if i.val < k then 1 else 0) :
+    length mask = k := by
+  have pattern : mask.toList = List.replicate k 1 ++ List.replicate (capacity - k) 0 := by
+    apply List.ext_getElem
+    · simp [hk]
+    · intro i left right
+      have inside : i < capacity := by simpa using left
+      have mi : mask[i] = if i < k then 1 else 0 := entries ⟨i, inside⟩
+      rw [Vector.getElem_toList, mi, List.getElem_append]
+      by_cases h : i < k <;> simp [h]
+  simp [length, pattern, List.countP_replicate]
+
 /-- A private length bounded by the public number of slots. -/
 def circuit (n : Nat) : FormalAssertion F (fields n) where
   main mask := do

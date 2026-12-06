@@ -21,7 +21,7 @@ variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
 def rebind {I : TypeMap} [ProvableType I] {W : Nat} (wires : Var I F) (input : Var (fields W) F) : Var I F :=
   fromElements (M := I) ((toElements (M := I) wires).map (RowConstraints.onRow input))
 
-private theorem eval_rebind {I : TypeMap} [ProvableType I] {W : Nat} (env : Environment F)
+theorem eval_rebind {I : TypeMap} [ProvableType I] {W : Nat} (env : Environment F)
     (wires : Var I F) (input : Var (fields W) F) :
     eval env (rebind wires input) = eval (Environment.fromArray (eval env input).toArray (.empty F)) wires := by
   apply ProvableType.toElements_inj_iff.mp
@@ -30,30 +30,9 @@ private theorem eval_rebind {I : TypeMap} [ProvableType I] {W : Nat} (env : Envi
 
 /-- Wire a structured assertion to the expressions of a flat physical layout. -/
 def onFields {I : TypeMap} [ProvableType I] (W : Nat) (a : FormalAssertion F I) (wires : Var I F) :
-    FormalAssertion F (fields W) where
-  main input := assertion a (rebind wires input)
-  channelsWithRequirements := a.channelsWithRequirements
-  computableWitnesses := by
-    simp only [circuit_norm]
-    intro n input env env'
-    constructor
-    · intro same
-      apply FormalAssertion.toSubcircuit_computableWitnesses _ rfl
-      intro _
-      rw [eval_rebind, eval_rebind, same]
-    · exact fun _ _ => rfl
-  Assumptions input := a.Assumptions (eval (Environment.fromArray input.toArray (.empty F)) wires)
-  Spec input := a.Spec (eval (Environment.fromArray input.toArray (.empty F)) wires)
-  soundness := by
-    circuit_proof_start
-    subst input
-    rw [eval_rebind (I := I) env wires input_var] at h_holds ⊢
-    exact ⟨h_holds h_assumptions, Or.inr h_assumptions⟩
-  completeness := by
-    circuit_proof_start
-    subst input
-    rw [eval_rebind (I := I) env.toEnvironment wires input_var]
-    exact ⟨h_assumptions, h_spec⟩
+    FormalAssertion F (fields W) :=
+  a.contramap (rebind wires) (fun input => eval (Environment.fromArray input.toArray (.empty F)) wires)
+    (fun env input => eval_rebind env wires input)
 
 /-- Compile a registered channel directly from the installed operations. -/
 def installedChannel (ens : Ensemble F P) (caps : Vector Nat ens.tables.length)
@@ -87,7 +66,7 @@ private theorem assertions_spec (ens : Ensemble F P) (caps : Vector Nat ens.tabl
       ∀ ch ∈ ens.channels, ∃ c, channel? ens caps ch = some c ∧ c.Spec cells := by
   rw [FormalAssertion.all_spec]
   simp only [assertions, List.forall_mem_cons, List.forall_mem_append, List.forall_mem_map, List.mem_attach,
-    true_implies, RowConstraints.assertions, List.forall_mem_flatMap, onFields, Block.Checked]
+    true_implies, RowConstraints.assertions, List.forall_mem_flatMap, onFields, FormalAssertion.contramap, Block.Checked]
   constructor
   · rintro ⟨fixed, checked, channels⟩
     exact ⟨checked, fixed, fun ch h => ⟨_, installedChannel_eq ens caps ⟨ch, h⟩, channels ⟨ch, h⟩⟩⟩

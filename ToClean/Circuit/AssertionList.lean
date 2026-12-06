@@ -17,6 +17,35 @@ open Circuit
 
 variable {F : Type} [FiniteField F] {I : TypeMap} [ProvableType I]
 
+/-- Pull an assertion back along a wiring function. Evaluation must give the stated
+map of values, so all assumptions, guarantees and witness computations use the same input. -/
+def contramap {J : TypeMap} [ProvableType J] (a : FormalAssertion F I)
+    (wires : Var J F → Var I F) (values : J F → I F)
+    (agrees : ∀ (env : Environment F) (v : Var J F), eval env (wires v) = values (eval env v)) :
+    FormalAssertion F J where
+  main v := assertion a (wires v)
+  channelsWithRequirements := a.channelsWithRequirements
+  computableWitnesses := by
+    simp only [circuit_norm]
+    intro n v env env'
+    refine ⟨?_, fun _ _ => rfl⟩
+    intro same
+    apply FormalAssertion.toSubcircuit_computableWitnesses _ rfl
+    intro _
+    rw [agrees, agrees, same]
+  Assumptions v := a.Assumptions (values v)
+  Spec v := a.Spec (values v)
+  soundness := by
+    circuit_proof_start
+    subst input
+    rw [agrees] at h_holds ⊢
+    exact ⟨h_holds h_assumptions, Or.inr h_assumptions⟩
+  completeness := by
+    circuit_proof_start
+    subst input
+    rw [agrees]
+    exact ⟨h_assumptions,h_spec⟩
+
 /-- Check both assertions on the same input. -/
 def conjunction (a b : FormalAssertion F I) : FormalAssertion F I where
   main input := do
@@ -50,5 +79,25 @@ theorem all_spec (as : List (FormalAssertion F I)) (input : I F) :
 theorem all_assumptions (as : List (FormalAssertion F I)) (input : I F) :
     (all as).Assumptions input ↔ ∀ a ∈ as, a.Assumptions input := by
   induction as <;> simp [all, conjunction, *]
+
+variable {J : TypeMap} [ProvableType J]
+
+/-- Check every vector entry against the same shared input, including an empty vector. -/
+def forEachWith (a : FormalAssertion F (ProvablePair I J)) (n : Nat) :
+    FormalAssertion F (ProvablePair I (ProvableVector J n)) :=
+  all (List.ofFn fun i : Fin n =>
+    a.contramap (J := ProvablePair I (ProvableVector J n))
+      (fun x => (x.1,x.2[i.val])) (fun x => (x.1,x.2[i.val])) (fun env x => by
+        simp only [circuit_norm, getElem_eval_vector (α := J)]))
+
+theorem forEachWith_spec (a : FormalAssertion F (ProvablePair I J)) (n : Nat)
+    (x : ProvablePair I (ProvableVector J n) F) :
+    (forEachWith a n).Spec x ↔ ∀ i : Fin n, a.Spec (x.1,x.2[i.val]) := by
+  simp only [forEachWith, all_spec, List.forall_mem_ofFn_iff, contramap]
+
+theorem forEachWith_assumptions (a : FormalAssertion F (ProvablePair I J)) (n : Nat)
+    (x : ProvablePair I (ProvableVector J n) F) :
+    (forEachWith a n).Assumptions x ↔ ∀ i : Fin n, a.Assumptions (x.1,x.2[i.val]) := by
+  simp only [forEachWith, all_assumptions, List.forall_mem_ofFn_iff, contramap]
 
 end FormalAssertion

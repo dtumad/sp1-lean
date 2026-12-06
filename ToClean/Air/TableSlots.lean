@@ -116,15 +116,7 @@ def opened {capacity : Nat} (input : Input width capacity F) : List (Vector F wi
 theorem height_eq {capacity k : Nat} (input : Input width capacity F) (hk : k ≤ capacity)
     (mask : ∀ i : Fin capacity, input.1[i] = if i.val < k then 1 else 0) :
     height input = k := by
-  have pattern : input.1.toList = List.replicate k 1 ++ List.replicate (capacity - k) 0 := by
-    apply List.ext_getElem
-    · simp [hk]
-    · intro i left right
-      have inside : i < capacity := by simpa using left
-      have mi : input.1[i] = if i < k then 1 else 0 := mask ⟨i, inside⟩
-      rw [Vector.getElem_toList, mi, List.getElem_append]
-      by_cases h : i < k <;> simp [h]
-  simp [height, pattern, List.countP_replicate]
+  exact Gadgets.PrefixMask.count_eq input.1 hk mask
 
 private theorem filter_indices (n k : Nat) :
     (List.finRange n).filter (fun i => decide (i.val < k)) = (List.finRange n).take k := by
