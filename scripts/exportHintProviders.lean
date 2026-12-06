@@ -1,5 +1,6 @@
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
+import ToClean.Backends.Circom.ProductWitness
 
 /-! Export all three private hint providers on one circuit, including the original physical
 publications from both complete executions of the branching guest. -/
@@ -84,13 +85,17 @@ private def exportCases (dir : System.FilePath) (ps : List Bytes) (examples : Li
   let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime 0 w names [] ops 1)
   let wasm ← IO.ofExcept (compileModule SP1Prime w names [] ops 1)
   IO.FS.createDirAll (dir / "inputs")
+  IO.FS.createDirAll (dir / "witnesses")
   IO.FS.writeFile (dir / "circuit.r1cs.json") (r1cs ++ "\n")
   IO.FS.writeBinFile (dir / "circuit.wasm") wasm
   writeJson (dir / "layout.json") (Json.mkObj [("inputNames",toJson names),("publicInputNames",Json.arr #[])])
   for (label,x,accepted) in examples do
     unless decide (assertion.Spec x) == accepted do throw (IO.userError s!"unexpected native verdict for {label}")
-    let fields := (toElements (M := Input) x).toList.map fun f => toJson (toString f.val)
-    writeJson (dir / "inputs" / s!"{label}.json") (Json.mkObj (names.zip fields))
+    let fields := (toElements (M := Input) x).toArray
+    writeJson (dir / "inputs" / s!"{label}.json") (Json.mkObj (names.zip (fields.toList.map fun f => toJson (toString f.val))))
+    let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops.toFlat fields
+      | throw (IO.userError s!"invalid intermediate in {label}")
+    writeJson (dir / "witnesses" / s!"{label}.json") (toJson (z.map fun f => toString f.val))
   writeJson (dir / "cases.json") (toJson (examples.map fun (label,_,ok) => Json.mkObj [("id",toJson label),("accepted",toJson ok)]))
   IO.println s!"Exported {examples.length} assignments for {ps.length} public buffers on one {w}-input circuit."
 

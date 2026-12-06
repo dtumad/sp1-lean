@@ -35,7 +35,8 @@ def check_modules():
         "CleanArkLib.CommittedSlots": ["CommittedSlots.valid_iff_native", "CommittedSlots.passes_of_valid", "CommittedSlots.fixed_falseAcceptance",
                                        "CommittedSlots.falseAcceptance_sq_le", "CommittedSlots.falseAcceptance_le",
                                        "CommittedSlots.perfectCompleteness"],
-        "CleanArkLib.Flatten": ["flattenExpr_sound", "constraints_of_check", "assertion_of_check"],
+        "CleanArkLib.Flatten": ["flattenExpr_sound", "constraints_of_check", "assertion_of_check",
+                                "processOps_complete", "extend_satisfies", "check_of_constraints"],
         "CleanArkLib.Spartan": ["relation_repartition", "spartanStatement_iff",
                                 "spartan_perfectCompleteness", "spartan_falseStatement"],
     }
@@ -85,12 +86,16 @@ def check_fixture(fixture, mutation_case=None, *, lean_witnesses=False):
             inputs = fixture / "inputs" / (case["id"] + ".json")
             values = json.loads(inputs.read_text())
             public.write_text(json.dumps([values[name] for name in public_names]))
+            lean_witness = fixture / "witnesses" / (case["id"] + ".json")
             if lean_witnesses:
-                witness = fixture / "witnesses" / (case["id"] + ".json")
+                witness = lean_witness
             else:
                 subprocess.run(["node", CLI, "wtns", "calculate", fixture / "circuit.wasm", inputs, binary], check=True)
                 subprocess.run(["node", CLI, "wtns", "export", "json", binary, witness], check=True)
-            if json.loads(witness.read_text())[1:1 + len(names)] != [values[name] for name in names]:
+            assignment = json.loads(witness.read_text())
+            if not lean_witnesses and lean_witness.parent.is_dir() and assignment != json.loads(lean_witness.read_text()):
+                raise ValueError(f"{fixture.name}/{case['id']}: Lean and WASM signal vectors disagree")
+            if assignment[1:1 + len(names)] != [values[name] for name in names]:
                 raise ValueError(f"{fixture.name}/{case['id']}: witness inputs disagree with supplied fields")
             check(fixture, public, witness, case["accepted"])
             if case["id"] == mutation_case:

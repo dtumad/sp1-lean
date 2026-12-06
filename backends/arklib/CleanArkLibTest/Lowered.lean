@@ -5,6 +5,7 @@ public import Mathlib.Data.ZMod.Basic
 import CleanArkLib.Flatten
 import Clean.Backends.Circom.R1CS
 meta import CleanArkLib
+meta import ToClean.Backends.Circom.ProductWitness
 meta import Clean.Backends.Circom.R1CS
 meta import Clean.Utils.Field
 
@@ -32,6 +33,17 @@ private def accepts (publicValue privateValue : F) : Bool :=
 #guard accepts 2 4
 #guard !accepts 2 5
 #guard !accepts 3 4
+
+-- The signed-product optimizer visits the scaled operand first in the second assertion.
+-- At (2,3,4,1,3), b*c = 5, a*(b*c) = 3, and d*e = 3 in the field of seven elements.
+private def nestedProducts : List (FlatOperation F) :=
+  let v (i : Nat) : Expression F := .var ⟨i⟩
+  let left := (v 0).mul ((v 1).mul (v 2))
+  let right := (Expression.const (-1)).mul ((v 3).mul (v 4))
+  [.assert (left.add right), .assert (right.add left)]
+
+#guard ProductWitness.assertionAssignment? 7 1 nestedProducts #[2, 3, 4, 1, 3] ==
+  some #[1, 2, 3, 4, 1, 3, 5, 3, 3, 3, 5, 3]
 
 -- Repeated coefficients at one signal contribute independently. Signal zero is one.
 private def duplicates : List (Constraint F) := [([(1, 1), (1, 2)], [(0, 1)], [(2, 1)])]

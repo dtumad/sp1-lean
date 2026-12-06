@@ -272,9 +272,18 @@ lowering, a checked assignment satisfies the original Clean operations in the en
 the compiler's signal map.
 This covers the optimized rank-one forms and nested subcircuits. For a Clean
 `FormalAssertion` it yields the assertion's semantic specification under its declared
-assumptions. Constructing the auxiliary R1CS wires for every satisfying Clean witness
-and verifying serialization and WASM witness generation remain open.
-[Arithmetic lowering soundness](../backends/arklib/CleanArkLib/Flatten.lean)
+assumptions.
+
+In the other direction, start with the constant one and a satisfying assignment to the
+source signals. For any successful arithmetic compilation whose source variables lie in
+that base array, Clean's expression flattener gives the intermediate products in dependency
+order. Lean constructs every product, preserves each original signal, and proves that the
+result has exactly the compiler's signal count. All three sides of every emitted rank-one
+equation have valid indices. At any public cut inside the base, ArkLib's executable check
+accepts this extension with the original public values. Together with Spartan's honest-prover
+theorem, this supplies the witness for the interactive arithmetic protocol. JSON serialization
+and WASM execution are tested independently and remain outside the lowering proof.
+[Arithmetic lowering proofs](../backends/arklib/CleanArkLib/Flatten.lean) · [Product witness](../ToClean/Backends/Circom/ProductWitness.lean) · [Signal layout](../ToClean/Backends/Circom/ProductLayout.lean)
 
 The JSON and WASM interoperability test checks the full assignments of the committed
 channel and finite-lookup fixtures in ArkLib.
@@ -382,6 +391,8 @@ fixes two public buffers and checks exact input, unread suffixes, wrong order, a
 and an extra zero byte. An oversized public buffer is checked in a third setup. A two-unit
 budget exercises the exact combined boundary using one byte in one node or two empty nodes.
 The same fixed allocation rejects a third empty node and ignores bytes in vacant slots.
+For every case the checker compares the entire Lean assignment with the independently
+executed WASM assignment before checking the equations in ArkLib.
 
 ```sh
 lake env lean --run scripts/exportHintProviders.lean .lake/boot-providers-r1cs

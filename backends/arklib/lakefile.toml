@@ -59,6 +59,8 @@ roots = [
   "ToClean.Air.UnitBalance",
   "ToClean.Air.VerifierChannel",
   "ToClean.Air.VerifierExtension",
+  "ToClean.Backends.Circom.ProductLayout",
+  "ToClean.Backends.Circom.ProductWitness",
   "ToClean.Circuit.AssertionList",
   "ToClean.Circuit.ExpressionSum",
   "ToClean.Circuit.Guarded",

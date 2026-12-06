@@ -1,16 +1,19 @@
 module
 
 public import CleanArkLib
+public import ToClean.Backends.Circom.ProductLayout
 import all Clean.Backends.Circom.Compile
 public import Clean.Backends.Circom.R1CS
 public import Clean.Circuit.Subcircuit
 import all Clean.Backends.Circom.R1CS
 
-/-! # Soundness of Clean's arithmetic lowering to ArkLib R1CS
+/-! # Correctness of Clean's arithmetic lowering to ArkLib R1CS
 
 An assignment satisfying the emitted rank-one equations satisfies each original Clean
 operation in the environment induced by the backend's outputs-first signal map. For a
 bundled formal assertion this gives its semantic specification under its source assumptions.
+Conversely, a satisfying base assignment extends to an ArkLib witness at any public cut
+within the base signals. Both directions use the actual operation compiler.
 -/
 
 @[expose] public section
@@ -256,5 +259,252 @@ theorem assertion_of_check {x w : Nat} {Input : TypeMap} [ProvableType Input]
     rw [← FlatOperation.guarantees_toFlat, FlatOperation.guarantees_iff_forall_mem, empty]
     simp
   exact (c.soundness offset env input _ rfl assumptions (Circuit.can_replace_soundness sound guarantees)).1
+
+open ProductWitness
+
+private theorem discover_split (vm : VarMap) (s : FlattenState F) (ops : List (FlatOperation F)) :
+    equationsHold z (discover vm s ops).constraints ↔
+    equationsHold z (discover vm { nextSignal := s.nextSignal } ops).constraints ∧ equationsHold z s.constraints := by
+  have state : s = withPrior { nextSignal := s.nextSignal} s.constraints := by cases s; rfl
+  conv_lhs => rw [state, discover_withPrior]
+  simp [withPrior, equationsHold]
+  grind
+
+private theorem discover_add_assert {vm : VarMap} {s : FlattenState F} {ops : List (FlatOperation F)}
+    {row : Constraint F} (ready : equationsHold z (discover vm s ops).constraints)
+    (holds : evalLinear z row.1 * evalLinear z row.2.1 = evalLinear z row.2.2) :
+    equationsHold z (discover vm { s with constraints := row :: s.constraints} ops).constraints := by
+  obtain ⟨tail, past⟩ := (discover_split z vm s ops).mp ready
+  exact (discover_split z ..).mpr ⟨tail, (equations_cons_iff z ..).mpr ⟨holds, past⟩⟩
+
+omit [FiniteField F] in
+private theorem const_term (c : F) : isConstant [(0, c)] = true := rfl
+
+private theorem assertZero_row (lc : List (Nat × F)) (zero : evalLinear z lc = 0) :
+    evalLinear z lc * evalLinear z [(0, 1)] = evalLinear z [] := by simp [zero, eval_nil]
+
+/-- Satisfaction of the source constraints and the generated intermediate products
+implies satisfaction of all rows emitted by Clean's arithmetic operation compiler. -/
+theorem processOps_complete (vm : VarMap) (env : Environment F)
+    (same : ∀ i, readSignal z (signalOfVar vm i) = env.get i) (one : readSignal z 0 = 1)
+    (ops : List (FlatOperation F)) (s : FlattenState F) :
+    ∀ output, processOps vm ops s = .ok output → FlatOperation.ConstraintsHoldFlat env ops →
+      equationsHold z (discover vm s ops).constraints → equationsHold z output.1 := by
+  fun_induction processOps vm ops s
+  case case1 => intro output built _ valid; cases built; exact valid
+  case case2 => assumption
+  case case10 => intro _ built; contradiction
+  case case11 => intro _ built; contradiction
+  all_goals
+    rename_i ih
+    intro output built holds valid
+    obtain ⟨head, tail⟩ := holds
+    apply ih output built tail
+  case case5 | case8 | case9 =>
+    rename_i lc st compiled
+    simp only [discover, compiled] at valid
+    have previous := ((discover_split z _ _ _).mp valid).2
+    exact discover_add_assert z valid (assertZero_row z lc ((flattened z same one compiled previous).1.trans head))
+  case case3 =>
+    rename_i c e rest sign la sa ea lb sb eb scalar lc sc ec signed
+    have ready : equationsHold z (discover vm sc rest).constraints := by
+      by_cases h : isConstant la
+      · simpa [discover, flattenExpr, ea, eb, ec, const_term, h] using valid
+      · simpa [discover, flattenExpr, ea, eb, ec, const_term, h, scalar.resolve_left h] using valid
+    have past := ((discover_split z _ _ _).mp ready).2
+    obtain ⟨vc, hc⟩ := flattened z same one ec past
+    obtain ⟨vb, hb⟩ := flattened z same one eb hc
+    obtain ⟨va, _⟩ := flattened z same one ea hb
+    apply discover_add_assert z ready
+    change evalLinear z la * evalLinear z lb = evalLinear z signed
+    rw [(signed_linear z c sign lc).2, va, vb, vc]
+    exact add_eq_zero_iff_eq_neg.mp head
+  case case6 =>
+    rename_i c e a b rest overlap sign lc sc ec la sa ea lb sb eb scalar signed
+    have ready : equationsHold z (discover vm sb rest).constraints := by
+      by_cases h : isConstant la
+      · simpa [discover, flattenExpr, ea, eb, ec, const_term, h] using valid
+      · simpa [discover, flattenExpr, ea, eb, ec, const_term, h, scalar.resolve_left h] using valid
+    have past := ((discover_split z _ _ _).mp ready).2
+    obtain ⟨vb, hb⟩ := flattened z same one eb past
+    obtain ⟨va, ha⟩ := flattened z same one ea hb
+    obtain ⟨vc, _⟩ := flattened z same one ec ha
+    apply discover_add_assert z ready
+    change evalLinear z la * evalLinear z lb = evalLinear z signed
+    rw [(signed_linear z c sign lc).2, va, vb, vc]
+    exact add_eq_zero_iff_eq_neg.mp ((add_comm ..).trans head)
+  case case4 =>
+    rename_i c e rest sign la sa ea lb sb eb scalar k product lc sc ec signed sum
+    have ready : equationsHold z (discover vm sc rest).constraints := by
+      dsimp only [product, k] at ec
+      simpa [discover, flattenExpr, ea, eb, ec, const_term, (not_or.mp scalar).1,
+        (not_or.mp scalar).2] using valid
+    have past := ((discover_split z _ _ _).mp ready).2
+    obtain ⟨vc, hc⟩ := flattened z same one ec past
+    obtain ⟨mulEq, prev⟩ := (equations_cons_iff z (la, lb,[(k, 1)]) sb.constraints).mp hc
+    obtain ⟨vb, hb⟩ := flattened z same one eb prev
+    obtain ⟨va, _⟩ := flattened z same one ea hb
+    change evalLinear z la * evalLinear z lb = evalLinear z [(k, 1)] at mulEq
+    refine discover_add_assert z ready (assertZero_row z sum ?_)
+    rw [show sum = addLinCombs [(k, 1)] signed from rfl, eval_add, ← mulEq, (signed_linear z c sign lc).1, va, vb, vc]
+    exact head
+  case case7 =>
+    rename_i c e a b rest overlap sign lc sc ec la sa ea lb sb eb scalar k product signed sum
+    have ready : equationsHold z (discover vm product rest).constraints := by
+      simpa [discover, flattenExpr, ea, eb, ec, const_term, not_or.mp scalar |>.1,
+        not_or.mp scalar |>.2, product, k] using valid
+    have past := ((discover_split z _ _ _).mp ready).2
+    obtain ⟨mulEq, prev⟩ := (equations_cons_iff z (la, lb,[(k, 1)]) sb.constraints).mp past
+    obtain ⟨vb, hb⟩ := flattened z same one eb prev
+    obtain ⟨va, ha⟩ := flattened z same one ea hb
+    obtain ⟨vc, _⟩ := flattened z same one ec ha
+    change evalLinear z la * evalLinear z lb = evalLinear z [(k, 1)] at mulEq
+    refine discover_add_assert z ready (assertZero_row z sum ?_)
+    rw [show sum = addLinCombs [(k, 1)] signed from rfl, eval_add, ← mulEq, (signed_linear z c sign lc).1, va, vb, vc]
+    exact (add_comm ..).trans head
+
+/-- Interpret the source variables in Clean's outputs-first base assignment. -/
+def arrayEnvironment (vm : VarMap) (values : Array F) : Environment F :=
+  ⟨fun i => values[signalOfVar vm i]?.getD 0, .empty F⟩
+
+private theorem eval_extends {base out : Array F} (vm : VarMap) (preserves : Extends base out)
+    (e : Expression F) (bounded : InputsBefore vm base.size e) :
+    e.eval (arrayEnvironment vm out) = e.eval (arrayEnvironment vm base) := by
+  induction e with
+  | var i =>
+    change out[signalOfVar vm i.index]?.getD 0 = base[signalOfVar vm i.index]?.getD 0
+    rw [preserves _ bounded, Array.getElem?_eq_getElem bounded]
+  | const _ => rfl
+  | add _ _ a b => exact congrArg₂ (· + ·) (a bounded.1) (b bounded.2)
+  | mul _ _ a b => exact congrArg₂ (· * ·) (a bounded.1) (b bounded.2)
+
+private theorem noLookups (vm : VarMap) (ops : List (FlatOperation F)) (s : FlattenState F) :
+    ∀ output, processOps vm ops s = .ok output → FlatOperation.lookups ops = [] := by
+  fun_induction processOps vm ops s <;> simp_all [FlatOperation.lookups] <;> assumption
+
+omit [FiniteField F] in
+private theorem mem_assert_iff (e : Expression F) (ops : List (FlatOperation F)) :
+    .assert e ∈ ops ↔ e ∈ FlatOperation.constraints ops := by
+  induction ops with
+  | nil => simp [FlatOperation.constraints]
+  | cons op rest ih => cases op <;> simp [FlatOperation.constraints, ih]
+
+private theorem eval_of_linear? {out : Array F} {terms : List (Nat × F)} {v : F}
+    (ok : linear? out terms = some v) :
+    evalLinear (fun i : Fin out.size => out[i]) terms = v := by
+  induction terms generalizing v with
+  | nil => simpa [evalLinear, linear?] using ok
+  | cons term terms ih =>
+    obtain ⟨i, k⟩ := term
+    simp only [linear?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at ok
+    obtain ⟨x, atI, y, tail, rfl⟩ := ok
+    obtain ⟨bound, rfl⟩ := Array.getElem?_eq_some_iff.mp atI
+    rw [eval_cons, ih tail]
+    simp [readSignal, bound]
+
+private theorem array_read (a : Array F) (i : Nat) :
+    readSignal (fun j : Fin a.size => a[j]) i = a[i]?.getD 0 := by
+  by_cases h : i < a.size <;> simp [readSignal, h]
+
+/-- A satisfying assignment to the ordinary Clean signals extends constructively to
+a solution of the compiler's full row system. The caller supplies only base signals. -/
+theorem extend_satisfies (vm : VarMap) (ops : Operations F) (base : Array F) (one : base[0]? = some 1)
+    (inputs : ∀ e, .assert e ∈ ops.toFlat → InputsBefore vm base.size e)
+    (holds : ops.ConstraintsHold (arrayEnvironment vm base)) (rows : List (Constraint F)) (next : Nat)
+    (built : processOps vm ops.toFlat { nextSignal := base.size} = .ok (rows.reverse, next)) :
+    ∃ out, extend? vm ops.toFlat base = some out ∧ Extends base out ∧
+      out.size = (discover vm { nextSignal := base.size} ops.toFlat).nextSignal ∧
+      equationsHold (fun i : Fin out.size => out[i]) rows := by
+  obtain ⟨pos, first⟩ := Array.getElem?_eq_some_iff.mp one
+  obtain ⟨out, filled, preserves, length, products⟩ := extend?_complete vm ops.toFlat base pos inputs
+  let z := fun i : Fin out.size => out[i]
+  have unit : readSignal z 0 = 1 := by
+    rw [array_read, preserves 0 pos, first, Option.getD_some]
+  have aux : equationsHold z (discover vm { nextSignal := base.size} ops.toFlat).constraints := by
+    intro row mem
+    obtain ⟨l, r, left, right, result⟩ := products row mem
+    exact (congrArg₂ (· * ·) (eval_of_linear? left) (eval_of_linear? right)).trans (eval_of_linear? result).symm
+  have source := (FlatOperation.constraintsHoldFlat_iff_forall_mem.mp (Circuit.constraintsHold_toFlat_iff.mpr holds)).1
+  have flat : FlatOperation.ConstraintsHoldFlat (arrayEnvironment vm out) ops.toFlat := by
+    apply FlatOperation.constraintsHoldFlat_iff_forall_mem.mpr
+    refine ⟨fun e mem => (eval_extends vm preserves e (inputs e ((mem_assert_iff e _).mpr mem))).trans (source e mem), ?_⟩
+    simp [noLookups vm _ _ _ built]
+  have complete := processOps_complete z vm (arrayEnvironment vm out) (fun i => array_read out _) unit _ _ _ built flat aux
+  exact ⟨out, filled, preserves, length, fun row mem => complete row (List.mem_reverse.mpr mem)⟩
+
+omit [FiniteField F] in
+private theorem size_le_of_extends {base out : Array F} (preserves : Extends base out) : base.size ≤ out.size := by
+  by_contra! smaller
+  have bound := (Array.getElem?_eq_some_iff.mp (preserves out.size smaller)).1
+  exact Nat.lt_irrefl _ bound
+
+private theorem compiled_layout (vm : VarMap) (ops : List (FlatOperation F)) (n : Nat)
+    (one : 0 < n) (inputs : ∀ e, .assert e ∈ ops → InputsBefore vm n e) (rows : List (Constraint F)) (next : Nat)
+    (built : processOps vm ops { nextSignal := n } = .ok (rows.reverse, next)) :
+    inRange next rows = true ∧ next = (discover vm { nextSignal := n } ops).nextSignal := by
+  obtain ⟨bounds, count⟩ := processOps_layout vm ops { nextSignal := n } _ built (by intro _ h; cases h) one inputs
+  refine ⟨List.all_eq_true.mpr ?_, count⟩
+  intro row mem
+  obtain ⟨l, r, o⟩ := row
+  obtain ⟨left, right, result⟩ := bounds _ (List.mem_reverse.mpr mem)
+  apply List.all_eq_true.mpr
+  intro term member
+  rw [List.mem_append, List.mem_append] at member
+  rcases member with (hl | hr) | ho
+  · exact decide_eq_true (left _ hl)
+  · exact decide_eq_true (right _ hr)
+  · exact decide_eq_true (result _ ho)
+
+/-- The constructive extension passes ArkLib's executable sparse check at any public
+prefix within the base assignment. Lean proves the matrix's index check from the source layout.
+Public inputs are read from the original base before any auxiliary signals are chosen. -/
+theorem check_of_constraints (vm : VarMap) (ops : Operations F) (base : Array F) (one : base[0]? = some 1)
+    (inputs : ∀ e, .assert e ∈ ops.toFlat → InputsBefore vm base.size e)
+    (holds : ops.ConstraintsHold (arrayEnvironment vm base)) (rows : List (Constraint F)) (next x : Nat)
+    (built : processOps vm ops.toFlat { nextSignal := base.size} = .ok (rows.reverse, next)) (within : x < base.size) :
+    ∃ out, extend? vm ops.toFlat base = some out ∧ Extends base out ∧ out.size = next ∧
+      check rows (fun i : Fin x => base[i.val + 1]?.getD 0)
+        (fun i : Fin (out.size - (x + 1)) => out[x + i.val + 1]?.getD 0) = true := by
+  obtain ⟨out, filled, preserves, length, equations⟩ := extend_satisfies vm ops base one inputs holds rows next built
+  obtain ⟨setup, count⟩ := compiled_layout vm ops.toFlat base.size (Array.getElem?_eq_some_iff.mp one).1 inputs rows next built
+  have sizeEq := length.trans count.symm
+  refine ⟨out, filled, preserves, sizeEq, ?_⟩
+  let w := out.size - (x + 1)
+  let values (i : Nat) := out[i + 1]?.getD 0
+  have grows := size_le_of_extends preserves
+  have dim : (size rows.length x w).n = out.size := by simp only [size, w]; omega
+  have pub : (fun i : Fin x => base[i.val + 1]?.getD 0) = (fun i : Fin x => values i.val) := by
+    funext i
+    have bound : i.val + 1 < base.size := by omega
+    simp [values, preserves _ bound, Array.getElem?_eq_getElem bound]
+  rw [pub]
+  let pubSignals := fun i : Fin x => values i.val
+  let privSignals := fun i : Fin w => values (x + i.val)
+  apply (check_iff rows pubSignals privSignals).mpr
+  apply (relation_iff rows pubSignals privSignals).mpr
+  refine ⟨(congrArg (fun n => inRange n rows) (dim.trans sizeEq)).trans setup, ?_⟩
+  let z := R1CS.𝕫 (sz := size rows.length x w) (statement (fun i : Fin x => values i.val))
+    (fun i : Fin w => values (x + i.val))
+  have eq (terms : List (Nat × F)) : evalLinear z terms = evalLinear (fun i : Fin out.size => out[i]) terms := by
+    induction terms with
+    | nil => rfl
+    | cons term terms ih =>
+      obtain ⟨i, c⟩ := term
+      rw [eval_cons, eval_cons, ih]
+      congr 2
+      by_cases h : i < out.size
+      · have h' : i < (size rows.length x w).n := dim ▸ h
+        rw [readSignal, dite_eq_left h', readSignal, dite_eq_left h]
+        apply (assignment_at (m := rows.length) (x := x) (w := w) values ⟨i, h'⟩).trans
+        change (if i = 0 then 1 else values (i - 1)) = out[i]
+        obtain rfl | pos := Nat.eq_zero_or_pos i
+        · simp only [ite_true]
+          have first := (Array.getElem?_eq_some_iff.mp one)
+          exact (Array.getElem?_eq_some_iff.mp (preserves 0 first.1)).2.trans first.2 |>.symm
+        · simp [Nat.ne_of_gt pos, values, Nat.sub_add_cancel pos, Array.getElem?_eq_getElem h]
+      · simp [readSignal, dim, h]
+  intro row mem
+  change evalLinear z row.1 * evalLinear z row.2.1 = evalLinear z row.2.2
+  simpa only [eq] using equations row mem
 
 end CleanArkLib

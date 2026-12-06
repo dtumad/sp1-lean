@@ -11,6 +11,8 @@ public import ToClean.Circuit.CountedReceipt
 public import ToClean.Circuit.ReceiptList
 public import ToClean.Circuit.EmptyChannelInterface
 public import ToClean.Circuit.Guarded
+public import ToClean.Backends.Circom.ProductLayout
+public import ToClean.Backends.Circom.ProductWitness
 public import ToClean.Backends.Circom.PrivateInputs
 public import ToClean.Air.LogUpCircuit
 public import ToClean.Air.BalancePolynomial
