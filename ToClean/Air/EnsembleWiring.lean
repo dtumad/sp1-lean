@@ -22,6 +22,7 @@ def table (ops : Operations F) (width : Nat) : Nat → Nat → List (AbstractInt
   | height + 1, offset => ChannelWiring.row ops (varFromOffset (fields width) offset) ++
     table ops width height (offset + width)
 
+/-- Append tables at offsets determined by their declared heights and physical widths. -/
 def tables (offset : Nat) : List (Component F × Nat) → List (AbstractInteraction F)
   | [] => []
   | (c, h) :: rest => table c.operations c.width h offset ++ tables (offset + h * c.width) rest
@@ -35,6 +36,7 @@ def ledger (ens : Ensemble F P) (heights : Vector Nat ens.tables.length) : List 
 def assignment {ens : Ensemble F P} (w : EnsembleWitness ens) : Array F :=
   ((toElements w.publicInput).toList ++ w.tables.flatMap (fun t => t.table.flatMap Array.toList)).toArray
 
+/-- Heights of the physical witness in verifier registry order. -/
 def heights {ens : Ensemble F P} (w : EnsembleWitness ens) : Vector Nat ens.tables.length :=
   ⟨w.heights.toArray, by simp [EnsembleWitness.heights, w.same_length]⟩
 

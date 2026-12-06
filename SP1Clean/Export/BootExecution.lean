@@ -153,10 +153,15 @@ theorem language_iff_arithmetic (c : BootClaim) (budget : c.limits.LE InstalledA
 /-- An untyped submission. The public claim determines the boot image and observations.
 The native installation still depends on the private hints and the final snapshot. -/
 structure PhysicalWitness (c : BootClaim) where
+  /-- Private queue suffix at canonical boot. -/
   hints : List Bytes
+  /-- Retired instructions and calls in execution order. -/
   events : List ExecutionEvent
+  /-- Submitted final Sail, host and clock snapshot. -/
   target : ExecutionSnapshot
+  /-- Physical height of each component in registry order. -/
   heights : Vector Nat (assembly (context c hints target)).tables.length
+  /-- Unchecked physical cells grouped by table and row. -/
   tables : List (List (Array (ZMod SP1Prime)))
 
 /-- Fixed-cell, lookup, row and signed-channel assertions start from these raw arrays.

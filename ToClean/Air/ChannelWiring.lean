@@ -43,6 +43,7 @@ theorem eval_row {width : Nat} (ops : Operations F) (cells : Var (fields width) 
       ops.interactionValues (.fromArray (eval env cells).toArray data) := by
   simp only [row, Operations.interactionValues, List.map_map, Function.comp_def, eval_onCells _ _ data]
 
+/-- Keep the source multiplicity and apply its push or pull sign. -/
 def signed (i : AbstractInteraction F) : Expression F :=
   match i.direction with
   | .push => i.mult
