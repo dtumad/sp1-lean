@@ -156,4 +156,97 @@ theorem weightedPayload_checked (t : StaticTable F Row) (ch : Channel F Row)
   rw [emitted, balance_rows]
   exact t.balance_counts ch xs covered key
 
+/-- All signed publications from one table at verifier-chosen capacity. -/
+abbrev Ports (Row : TypeMap) (capacity : Nat) := ProvableVector (ProvablePair Row field) capacity
+
+/-- Preserve physical order, filling unused publication slots with a zero weight. -/
+def packPorts (Row : TypeMap) [ProvableType Row] (capacity : Nat) (physical : Table F) : Ports Row capacity F :=
+  let ports := payloadPorts Row physical
+  Vector.ofFn fun i => ports[i.val]?.getD (0,0)
+
+/-- Packing a fitting native table changes its signed ledger only by zero-weight padding. -/
+theorem packPorts_list (capacity : Nat) (physical : Table F) (fits : physical.length ≤ capacity) :
+    (packPorts Row capacity physical).toList =
+      payloadPorts Row physical ++ List.replicate (capacity - physical.length) (0,0) := by
+  have len : (payloadPorts Row physical).length = physical.length := by simp [payloadPorts,Table.length]
+  apply List.ext_getElem
+  · simp only [Vector.length_toList,List.length_append,List.length_replicate,len]; omega
+  · intro i _ hi
+    by_cases h : i < (payloadPorts Row physical).length <;> simp [packPorts,List.getElem_append,h]
+
+/-- Every funded publication must be a member of the semantic table. -/
+def Funded (t : StaticTable F Row) {capacity : Nat} (ports : Ports Row capacity F) : Prop :=
+  ∀ e ∈ ports.toList, e.2 ≠ 0 → t.Spec e.1
+
+/-- Two provider representations fund the same amount for every complete message. -/
+def Funds (ch : Channel F Row) {capacity : Nat} (ports : Ports Row capacity F) (physical : Table F) : Prop :=
+  ∀ key, balanceOf ((ports.toList).map fun e => ch.emittedValue e.2 e.1) key =
+    balanceOf (physical.interactionsWith ch.toRaw) key
+
+/-- Honest extraction authenticates each publication and preserves the native balance for every key. -/
+theorem packPorts_checked (t : StaticTable F Row) (ch : Channel F Row)
+    (valid : ∀ r, t.Spec r → ∀ data, ch.Guarantees r data) (bound : t.height < UInt64.size)
+    (physical : Table F) (same : physical.component = t.payloadComponent ch valid bound)
+    (ok : physical.Constraints) {capacity : Nat} (fits : physical.length ≤ capacity) :
+    t.Funded (packPorts Row capacity physical) ∧ Funds ch (packPorts Row capacity physical) physical := by
+  obtain ⟨members,ledger⟩ := t.payloadPorts_checked ch valid bound physical same ok
+  constructor
+  · intro e mem paid
+    rw [packPorts_list capacity physical fits] at mem
+    rcases List.mem_append.mp mem with on | pad
+    · exact members e on paid
+    · exact (paid (congrArg Prod.snd (List.eq_of_mem_replicate pad))).elim
+  · intro key
+    rw [packPorts_list capacity physical fits,List.map_append,balanceOf_append,ledger,List.map_replicate]
+    have zero (n : Nat) : balanceOf (List.replicate n (ch.emittedValue (0 : F) (0 : Row F))) key = 0 := by
+      induction n with
+      | zero => rfl
+      | succ n ih =>
+        rw [List.replicate_succ,balanceOf_cons,ih]
+        split <;> simp [Channel.emittedValue,Interaction.signedMult]
+    simp only [zero,add_zero]
+
+/-- A static payload table with the channel and fixed height needed to realize it in an AIR. -/
+structure PayloadProvider (F : Type) [FiniteField F] (Row : TypeMap) [ProvableType Row] where
+  /-- The native inventory, including its original ordering of repeated entries. -/
+  table : StaticTable F Row
+  /-- The typed payload channel. -/
+  channel : Channel F Row
+  valid : ∀ r, table.Spec r → ∀ data, channel.Guarantees r data
+  bound : table.height < UInt64.size
+
+namespace PayloadProvider
+variable (p : PayloadProvider F Row)
+
+/-- Install the original preallocated native source. -/
+def component := p.table.payloadComponent p.channel p.valid p.bound
+
+/-- Materialize the native provider from arbitrary authenticated signed publications. -/
+def realize {cap : Nat} (ports : Ports Row cap F) (ok : p.table.Funded ports) (data : ProverData F) : Table F :=
+  p.table.buildPayload p.channel p.valid p.bound (fun i => (p.table.weightedCounts ports.toList ok)[i]) data
+
+/-- Materialization preserves the channel balance at the original physical height. -/
+theorem realize_checked {cap : Nat} (ports : Ports Row cap F) (ok : p.table.Funded ports) (data : ProverData F) :
+    let t := p.realize ports ok data
+    t.component = p.component ∧ t.Constraints ∧ t.Guarantees ∧ t.length = p.table.height ∧ Funds p.channel ports t := by
+  intro t
+  obtain ⟨valid,guarantees,_,balances⟩ := p.table.weightedPayload_checked p.channel p.valid p.bound ports.toList ok data
+  exact ⟨rfl,valid,guarantees,p.table.buildPayload_length ..,fun key => (balances key).symm⟩
+
+/-- Every native realization of this provider has its original physical height. -/
+theorem height {t : Table F} (same : t.component = p.component) : t.length = p.table.height := by
+  have fixed := t.fixed_rows_match
+  rw [same] at fixed
+  exact fixed.1
+
+/-- Its registered payload channel is the only channel on which the provider can publish. -/
+theorem silent {t : Table F} (same : t.component = p.component) {ch : RawChannel F} (other : ch ≠ p.channel.toRaw) :
+    t.interactionsWith ch = [] := by
+  apply t.interactionsWith_nil_of_channel_not_mem
+  rw [same]
+  change ch ∉ [p.channel.toRaw]
+  simpa only [List.mem_singleton] using other
+
+end PayloadProvider
+
 end StaticTable

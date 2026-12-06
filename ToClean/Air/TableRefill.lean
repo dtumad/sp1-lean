@@ -1,73 +1,90 @@
 module
 
-public import ToClean.Air.TableSlot
 public import ToClean.Air.LookupFreeBuild
 public import ToClean.Air.TableLedgerSlices
 public import ToClean.Air.MessageFilter
 
-/-! # Reconstructing one checked provider in an ensemble
+/-! # Reconstructing checked providers in an ensemble
 
-Replacing the private counts of a preallocated provider may change the order
-or distribution of its weighted messages. Equal signed balances at the same
-physical height suffice for LogUp. All remaining row arrays and the public
-input are preserved when Clean derives the canonical prover data again.
+An ensemble can replace any collection of physical tables while preserving their heights,
+component identities and signed balances. The replacement proof accounts for every index
+and the original public header when Clean derives the canonical prover data again.
 -/
 
 @[expose] public section
 
-namespace Air.Flat.TableSlot
-variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P] {ens : Ensemble F P} {c : Component F}
+namespace Air.Flat
 
-variable (slot : TableSlot ens.tables c) (w : EnsembleWitness ens) (t : Table F) (component : t.component = c)
+open Circuit
 
-/-- Rebind the ensemble to its original header and every original array except the selected one. -/
-def refill (same : t.component = c) : EnsembleWitness ens :=
-  EnsembleWitness.ofTables ens (w.tables.set slot.index.val t) w.publicInput (by
-    rw [List.map_set,w.tables_map_component]
-    exact (congrArg (ens.tables.set slot.index.val) (same.trans slot.component_eq.symm)).trans (List.set_getElem_self ..))
+variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P] {ens : Ensemble F P}
 
-theorem refill_arrays : (slot.refill w t component).tables.map Table.table =
-    (w.tables.map Table.table).set slot.index.val t.table := by
-  simp only [refill,EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.map_set]
+/-- A checked replacement at the same height that preserves every signed message balance. -/
+structure Table.Replacement (old table : Table F) : Prop where
+  component : table.component = old.component
+  height : table.length = old.length
+  checked : table.Constraints
+  balance : ∀ ch key, balanceOf (table.interactionsWith ch) key = balanceOf (old.interactionsWith ch) key
 
-theorem refill_header : (slot.refill w t component).publicInput = w.publicInput :=
-  EnsembleWitness.ofTables_publicInput ..
+/-- Retain a checked table at its original physical position. -/
+theorem Table.Replacement.keep (t : Table F) (ok : t.Constraints) : t.Replacement t :=
+  ⟨rfl,rfl,ok,fun _ _ => rfl⟩
 
-private theorem set_map_eq {V : Type*} (f : Table F → V) {v : V} (same : v = f (slot.table w)) :
-    (w.tables.map f).set slot.index.val v = w.tables.map f := by
-  have inside : slot.index.val < w.tables.length := w.same_length ▸ slot.index.isLt
-  change v = f (w.tables[slot.index.val]'inside) at same
-  rw [same,← List.getElem_map (f := f) (l := w.tables),List.set_getElem_self]
-  simpa only [List.length_map] using inside
+namespace EnsembleWitness
+variable (w : EnsembleWitness ens) (tables : Fin w.tables.length → Table F)
+  (rs : ∀ i : Fin w.tables.length, (w.tables[i.val]).Replacement (tables i))
 
-theorem refill_heights (height : t.length = (slot.table w).length) :
-    (slot.refill w t component).heights = w.heights := by
-  have arrays := congrArg (List.map List.length) (slot.refill_arrays w t component)
-  rw [List.map_set,List.map_map,List.map_map] at arrays
-  apply arrays.trans
-  exact set_map_eq slot w _ height
+private theorem replacement_map {A : Type*} (f : Table F → A)
+    (same : ∀ i, f (tables i) = f w.tables[i.val]) :
+    (List.ofFn tables).map f = w.tables.map f := by
+  calc
+    _ = List.ofFn (fun i : Fin w.tables.length => f w.tables[i.val]) := by
+      rw [List.map_ofFn]
+      exact congrArg List.ofFn (funext same)
+    _ = _ := (List.ofFn_getElem_eq_map w.tables f)
 
-theorem refill_constraints (free : LookupFree ens.tables) (prior : w.Constraints) (ok : t.Constraints) :
-    (slot.refill w t component).Constraints := by
-  apply EnsembleWitness.ofTables_constraints free
-  exact fun other h => (List.mem_or_eq_of_mem_set h).elim (prior other) fun eq => eq ▸ ok
+/-- Reassemble a whole registry after changing any number of certified providers. -/
+def refillTables : EnsembleWitness ens := EnsembleWitness.ofTables ens (List.ofFn tables) w.publicInput
+  (by exact (replacement_map w tables _ (fun i => (rs i).component)).trans w.tables_map_component)
 
-private theorem balance_tables (ts : List (Table F)) (ch : RawChannel F) (key : Array F) :
+/-- The resulting witness carries precisely the replacement cells in registry order. -/
+theorem refillTables_arrays : (refillTables w tables rs).tables.map Table.table = List.ofFn fun i => (tables i).table := by
+  rw [refillTables,ofTables_tables,withDerivedData_map_table,List.map_ofFn]
+  rfl
+
+/-- The public input is identical after the native ensemble rederives its prover data. -/
+theorem refillTables_header : (refillTables w tables rs).publicInput = w.publicInput := ofTables_publicInput ..
+
+/-- Original occurrence bounds apply verbatim to the replacement assembly. -/
+theorem refillTables_heights : (refillTables w tables rs).heights = w.heights := by
+  have eqn := congrArg (List.map List.length) (refillTables_arrays w tables rs)
+  unfold EnsembleWitness.heights
+  simpa only [List.map_map,Function.comp_def,List.map_ofFn,funext (fun i => (rs i).height),
+    List.ofFn_getElem_eq_map] using eqn
+
+/-- Lookup-free rows keep their constraints in the replacement's canonical prover-data environment. -/
+theorem refillTables_constraints (free : LookupFree ens.tables) : (refillTables w tables rs).Constraints := by
+  apply ofTables_constraints free
+  intro t mem
+  obtain ⟨i,rfl⟩ := List.mem_ofFn.mp mem
+  exact (rs i).checked
+
+private theorem balance_flatMap (ts : List (Table F)) (ch : RawChannel F) (key : Array F) :
     balanceOf (ts.flatMap (·.interactionsWith ch)) key =
       (ts.map fun u => balanceOf (u.interactionsWith ch) key).sum := by
   induction ts with
   | nil => rfl
   | cons u us ih => simp only [List.flatMap_cons,balanceOf_append,ih,List.map_cons,List.sum_cons]
 
-/-- Each complete channel balance is preserved, including verifier interactions. -/
-theorem refill_balance (ch : RawChannel F) (key : Array F)
-    (same : balanceOf (t.interactionsWith ch) key = balanceOf ((slot.table w).interactionsWith ch) key) :
-    balanceOf ((slot.refill w t component).interactionsWith ch) key = balanceOf (w.interactionsWith ch) key := by
-  let new := slot.refill w t component
+/-- Every channel retains its original net balance, including verifier occurrences. -/
+theorem refillTables_balance (ch : RawChannel F) (key : Array F) :
+    balanceOf ((refillTables w tables rs).interactionsWith ch) key = balanceOf (w.interactionsWith ch) key := by
+  let new := refillTables w tables rs
   have verifier : new.verifierInteractionsWith ch = w.verifierInteractionsWith ch := Operations.interactionValuesWith_congr rfl
   change balanceOf (new.verifierInteractionsWith ch ++ new.tables.flatMap _) _ =
     balanceOf (w.verifierInteractionsWith ch ++ w.tables.flatMap _) _
-  rw [verifier,show new.tables = _ from EnsembleWitness.ofTables_tables ..,withDerivedData_interactionsWith,
-    balanceOf_append,balanceOf_append,balance_tables,balance_tables,List.map_set,set_map_eq slot w _ same]
+  rw [verifier,show new.tables = _ from ofTables_tables ..,withDerivedData_interactionsWith,
+    balanceOf_append,balanceOf_append,balance_flatMap,balance_flatMap,replacement_map w tables _ (fun i => (rs i).balance ch key)]
 
-end Air.Flat.TableSlot
+end EnsembleWitness
+end Air.Flat

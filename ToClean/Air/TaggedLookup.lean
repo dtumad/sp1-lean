@@ -93,5 +93,12 @@ theorem publications_assumptions {count : Nat} (x : ProvablePair C (ProvableVect
     (rows.publications count).Assumptions x :=
   (FormalAssertion.forEachWith_assumptions ..).mpr (fun _ => trivial)
 
+/-- Decide an entire batch by searching its fixed candidate slots for each funded message. -/
+def decidePublications [DecidableEq (Row F)] {count : Nat}
+    (x : ProvablePair C (ProvableVector (ProvablePair Row field) count) F) :
+    Decidable ((rows.publications count).Spec x) := by
+  letI (r : Row F) : Decidable (rows.Contains x.1 r) := by unfold Contains; infer_instance
+  exact decidable_of_iff _ (rows.publications_spec x).symm
+
 end TaggedRows
 end Air.Flat.FiniteLookup

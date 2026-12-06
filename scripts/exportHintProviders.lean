@@ -1,0 +1,81 @@
+import SP1CleanTest.Alignment.Core.BootExecution
+import ToClean.Backends.Circom.PrivateInputs
+
+/-! Export all three private hint providers on one circuit, including the original physical
+publications from both complete executions of the branching guest. -/
+
+open Lean Circuit Air.Flat Backends.Circom SP1Clean Semantics Semantics.HintQueue HostHintQueue PrivateSource
+private abbrev Fp := ZMod SP1Prime
+private abbrev nodes := 3
+private abbrev bytes := 8
+private abbrev capacity := Export.BootExecution.hintCapacity nodes bytes 4
+private abbrev Input := Providers.Opening capacity
+private abbrev Ports := StaticTable.Ports HintNodeOccupancy.Receipt capacity.suffixPorts
+
+private def entry (pointer nodes bytes : Nat) (weight : Fp) : HintNodeOccupancy.Receipt Fp × Fp :=
+  (⟨Address.ofNat pointer,⟨Address.ofNat nodes,Address.ofNat bytes⟩⟩,weight)
+
+private def sample (xs : List Bytes) (ports : Ports Fp) : Input Fp :=
+  ⟨(pack nodes bytes xs,Suffix.packTotals nodes xs),Vector.replicate _ (0,0),Vector.replicate _ (0,0),ports⟩
+
+private def boot (hs : List Bytes) : Option (Input Fp) :=
+  let claim := SP1CleanTest.Core.BootExecution.claim
+  match Export.BootExecution.compile? claim hs with
+  | none => none
+  | some w => if w.check then some (w.toHintOpening nodes bytes 4).source else none
+
+private def cases (zero one : Input Fp) : List (String × Input Fp × Bool) := Id.run do
+  let root := entry 0 0 0 1
+  let junk := entry 235 9 99 0
+  let full := sample [[],[7,8],[9]] #v[entry 2 2 3 4,entry 3 3 3 1,entry 2 2 3 (-4),root]
+  let oneByte := sample [[0]] #v[entry 1 1 1 1,root,junk,junk]
+  let onlyEmpty := sample [[]] #v[entry 1 1 0 1,root,junk,junk]
+  let vacantData := (oneByte.fifo.1.1,oneByte.fifo.1.2.set 1 (Gadgets.ByteBuffer.pack bytes [88,77]))
+  let changeTotal (x : Input Fp) (i : Fin nodes) (total : Vector Fp 3) : Input Fp :=
+    {x with fifo := (x.fifo.1,x.fifo.2.set i.val total)}
+  let node := zero.nodes[0]
+  let funded := {zero with
+    nodes := (zero.nodes.set 0 (node.1,node.2+1)).set 1 (node.1,-1)
+    suffixes := (zero.suffixes.set 2 (root.1,1)).set 3 (root.1,-1)}
+  return [("boot-zero",zero,true), ("boot-one",one,true), ("redistributed-boot",funded,true),
+    ("other-branch-words",{zero with words := one.words},false),
+    ("other-branch-fifo",{one with fifo := zero.fifo},false),
+    ("empty-node-with-one-byte",{oneByte with nodes := oneByte.nodes.set 0 ({node.1 with length := 0},1)},false),
+    ("root-only",sample [] #v[root,root,junk,junk],true), ("one-empty-buffer",onlyEmpty,true),
+    ("one-zero-byte",oneByte,true), ("repeated-and-negative",full,true),
+    ("vacant-data",{oneByte with fifo := (vacantData,oneByte.fifo.2)},true),
+    ("vacant-data-counted",{oneByte with fifo := (vacantData,#v[Address.ofNat 1,Address.ofNat 3,Address.ofNat 3])},false),
+    ("changed-unqueried-prefix",changeTotal full 0 (Address.ofNat 0),false),
+    ("changed-vacant-prefix",changeTotal oneByte 2 (Address.ofNat 0),false),
+    ("out-of-range-limb",changeTotal oneByte 1 #v[65537,0,0],false),
+    ("forged-root",{full with suffixes := full.suffixes.set 3 (entry 0 0 1 1)},false),
+    ("wrong-node-count",{full with suffixes := full.suffixes.set 1 (entry 3 2 3 1)},false),
+    ("wrong-byte-count",{full with suffixes := full.suffixes.set 0 (entry 2 2 2 4)},false),
+    ("funded-vacant-pointer",{oneByte with suffixes := oneByte.suffixes.set 2 (entry 2 2 1 (-1))},false),
+    ("empty-for-zero-byte",{onlyEmpty with suffixes := oneByte.suffixes},false)]
+
+private def writeJson (path : System.FilePath) (v : Json) : IO Unit := IO.FS.writeFile path (v.pretty ++ "\n")
+
+def main (args : List String) : IO UInt32 := do
+  let [out] := args | IO.eprintln "usage: exportHintProviders OUTPUT_DIRECTORY"; return 2
+  let dir := System.FilePath.mk out
+  let w := size Input
+  let names := (List.range w).map fun i => s!"field{i}"
+  let assertion := Providers.circuit capacity
+  let ops := (assertion.main (varFromOffset Input 0)).operations w
+  let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime 0 w names [] ops 1)
+  let wasm ← IO.ofExcept (compileModule SP1Prime w names [] ops 1)
+  IO.FS.createDirAll (dir / "inputs")
+  IO.FS.writeFile (dir / "circuit.r1cs.json") (r1cs ++ "\n")
+  IO.FS.writeBinFile (dir / "circuit.wasm") wasm
+  writeJson (dir / "layout.json") (Json.mkObj [("inputNames",toJson names),("publicInputNames",Json.arr #[])])
+  let some zero := boot [[0]] | throw (IO.userError "missing zero-hint boot")
+  let some one := boot [[1]] | throw (IO.userError "missing nonzero-hint boot")
+  let cases := cases zero one
+  for (label,x,accepted) in cases do
+    unless decide (assertion.Spec x) == accepted do throw (IO.userError s!"unexpected native verdict for {label}")
+    let fields := (toElements (M := Input) x).toList.map fun f => toJson (toString f.val)
+    writeJson (dir / "inputs" / s!"{label}.json") (Json.mkObj (names.zip fields))
+  writeJson (dir / "cases.json") (toJson (cases.map fun (label,_,ok) => Json.mkObj [("id",toJson label),("accepted",toJson ok)]))
+  IO.println s!"Exported {cases.length} three-provider assignments on one {w}-input circuit."
+  return 0

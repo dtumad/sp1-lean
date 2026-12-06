@@ -55,52 +55,23 @@ theorem rebuild_checked (x : SourcePorts nodes bytes count Fp) (ok : (sourceCirc
         balanceOf (x.2.toList.map fun e => wordChannel.emittedValue e.2 e.1) key :=
   ⟨rfl, (sourceWordInventory (hints x.1)).weightedPayload_checked wordChannel (source_valid _) _ _ _ _⟩
 
-/-- Pad the ordered native publication list to the public port allocation. -/
-def padPorts (count : Nat) (ports : List (WeightedWord Fp)) : Vector (WeightedWord Fp) count :=
-  Vector.ofFn fun i => ports[i.val]?.getD (0,0)
-
-private theorem padPorts_list (ports : List (WeightedWord Fp)) (fits : ports.length ≤ count) :
-    (padPorts count ports).toList = ports ++ List.replicate (count - ports.length) (0,0) := by
-  apply List.ext_getElem
-  · simp; omega
-  · intro i _ hi
-    by_cases h : i < ports.length <;> simp [padPorts, List.getElem_append, h]
-
 /-- Every checked native source produces a passing private port. The honest packing
 retains every native occurrence in order, extending the ledger only with zero weights. -/
 theorem ofNative_checked (xs : List Bytes) (room : Fits nodes bytes xs)
     (physical : Table Fp) (same : physical.component = sourceWord xs) (checked : physical.Constraints)
     (space : physical.table.length ≤ count) :
-    let x : SourcePorts nodes bytes count Fp := (pack nodes bytes xs, padPorts count (StaticTable.payloadPorts WordRecord physical))
+    let x : SourcePorts nodes bytes count Fp := (pack nodes bytes xs, StaticTable.packPorts WordRecord count physical)
     (sourceCircuit nodes bytes count).Spec x ∧
       ∀ key, balanceOf (x.2.toList.map fun e => wordChannel.emittedValue e.2 e.1) key =
         balanceOf (physical.interactionsWith wordChannel.toRaw) key := by
   intro x
-  have native := (sourceWordInventory xs).payloadPorts_checked wordChannel (source_valid xs)
-    (sourceWord_height_lt_uint64 xs) physical same checked
-  have toList := padPorts_list (StaticTable.payloadPorts WordRecord physical)
-    (by simpa [StaticTable.payloadPorts] using space)
-  have fields : x.2.toList = _ := toList
-  constructor
-  · rw [sourceCircuit_spec]
-    refine ⟨valid_pack room, ?_⟩
-    intro e he paid
-    rw [fields] at he
-    rcases List.mem_append.mp he with source | padding
-    · have mem := sourceWordInventory_spec xs e.1 (native.1 e source paid)
-      have short := ((sourceWordTable_spec xs e.1).mp mem).1
-      apply (contains_table_iff (valid_pack room) (by rwa [hints_pack room]) _).mpr
-      rwa [hints_pack room]
-    · obtain rfl := List.eq_of_mem_replicate padding
-      exact (paid rfl).elim
-  · intro key
-    rw [fields, List.map_append, balanceOf_append, native.2, List.map_replicate]
-    have zero (n : Nat) : balanceOf (List.replicate n (wordChannel.emittedValue (0 : Fp) (0 : WordRecord Fp))) key = 0 := by
-      induction n with
-      | zero => rfl
-      | succ n ih =>
-        rw [List.replicate_succ, balanceOf_cons, ih]
-        split <;> rfl
-    simp only [zero, add_zero]
+  obtain ⟨members,balance⟩ := (sourceWordInventory xs).packPorts_checked wordChannel (source_valid xs)
+    (sourceWord_height_lt_uint64 xs) physical same checked space
+  refine ⟨(sourceCircuit_spec x).mpr ⟨valid_pack room,?_⟩,balance⟩
+  intro e present paid
+  have member := sourceWordInventory_spec xs e.1 (members e present paid)
+  have small := ((sourceWordTable_spec xs e.1).mp member).1
+  apply (contains_table_iff (valid_pack room) (by rwa [hints_pack room]) _).mpr
+  rwa [hints_pack room]
 
 end SP1Clean.HostHintQueue.PrivateSource

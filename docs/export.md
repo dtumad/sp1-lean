@@ -303,15 +303,14 @@ an unread suffix, an empty buffer and the final zero word after eight bytes. Swa
 empty buffer with a single zero byte preserves the padded RAM word and fails the node
 length check.
 
-The native checker for the complete guest reconstructs all three incoming hint providers.
-Every funded node at slot 86 passes the private arithmetic lookup that derives the exact
-HINT_LEN word from the byte flags. Slot 87 takes the weighted private words. Slot 123 takes one private three-limb byte total per allocated node. The Clean assertion checks
-each addition against the same node and byte flags, starting at zero and carrying the last
-total through vacant slots. Lean proves that the resulting receipts equal the original provider
-in pointer order. The boot decoder uses those receipts with the submitted physical counts.
-A fixed-capacity batch checks every nonzero signed publication against these receipts, including
-repeated reads of a pointer. Wiring all three providers into one backend circuit remains open.
-[Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Suffix assertion](../SP1Clean/Native/Operations/PrivateHintSuffix.lean) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
+The three incoming hint providers share one arithmetic assertion. One set of private fields
+determines each active node, its padded words, and the inclusive byte totals from the empty
+root. All three batches check complete messages at their signed multiplicities. Raw tables
+can be reconstructed at their original heights and balances even when a submission splits a
+weight across repeated publications. Every fitting set of native tables has an honest opening
+in the same layout. The public prefix, the source inventory range guard and the rest of the
+boot computation still enter the native decoder.
+[Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Shared provider assertion](../SP1Clean/Export/PrivateHintProviders.lean) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
 
 The JSON exporter assigns the standard public and private input counts while preserving
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete
@@ -368,13 +367,14 @@ lake env lean --run scripts/exportBootFinalMemory.lean .lake/boot-final-memory
 python3 backends/arklib/check_fixture.py --fixture .lake/boot-final-memory --lean-witnesses
 ```
 
-The suffix-provider fixture has three node slots, four bytes per buffer and four weighted
-publications. One 2,323-constraint circuit checks empty and occupied buffers, repeated
-pointers, cancelling weights, forged intermediate totals and unoccupied pointers.
+The three-provider fixture reserves three buffers, eight bytes per buffer and four publication
+slots on each channel. It includes the physical publications of both complete branching guests.
+Cases exercise empty and occupied buffers, repeated pointers, cancelling weights, altered
+suffix totals, and words from the other branch at the same public allocation.
 
 ```sh
-lake env lean --run scripts/exportHintSuffix.lean .lake/hint-suffix-fixture
-python3 backends/arklib/check_fixture.py --fixture .lake/hint-suffix-fixture
+lake env lean --run scripts/exportHintProviders.lean .lake/boot-providers-r1cs
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs
 ```
 
 ## Rust migration

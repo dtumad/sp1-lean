@@ -78,7 +78,7 @@ variable {c : BootClaim}
 includes the public FIFO prefix and the complete external suffix, including unread hints. -/
 def Witness.hintSource (w : Witness c) (nodes bytes count : Nat) : SourcePorts nodes bytes count Fp :=
   let t := (hintSourceSlot (context c w.hints w.target)).table w.rows
-  (pack nodes bytes (c.publicInputs.hints ++ w.hints), padPorts count (StaticTable.payloadPorts WordRecord t))
+  (pack nodes bytes (c.publicInputs.hints ++ w.hints), StaticTable.packPorts WordRecord count t)
 
 /-- Every accepted boot witness gives a valid bounded opening with the original
 provider's exact signed balance on each word. -/
@@ -118,22 +118,28 @@ theorem Witness.hintNodes_checked (w : Witness c) (checked : w.check = true) {no
   have small := ((sourceTable_spec xs e.1).mp member).1
   exact (nodeLookup_spec q e.1 (same ▸ small)).mpr ⟨valid_pack room, same ▸ member⟩
 
-/-- Extract the actual publications only when the entire FIFO and physical ledger
-fit. Insufficient space for an unread node or a zero-weight row also fails. -/
-def Witness.hintSource? (w : Witness c) (nodes bytes count : Nat) : Option (SourcePorts nodes bytes count Fp) := do
+/-- Check that all buffers and the original word inventory fit before allocating port vectors. -/
+def Witness.hasHintCapacity (w : Witness c) (nodes bytes count : Nat) : Bool :=
   let xs := c.publicInputs.hints ++ w.hints
-  guard (xs.length ≤ nodes && xs.all (fun b => b.length ≤ bytes))
-  guard (((hintSourceSlot (context c w.hints w.target)).table w.rows).table.length ≤ count)
-  return w.hintSource nodes bytes count
+  xs.length ≤ nodes && xs.all (fun b => b.length ≤ bytes) &&
+    ((hintSourceSlot (context c w.hints w.target)).table w.rows).length ≤ count
+
+theorem Witness.hasHintCapacity_iff (w : Witness c) {nodes bytes count : Nat} :
+    w.hasHintCapacity nodes bytes count = true ↔ Fits nodes bytes (c.publicInputs.hints ++ w.hints) ∧
+      ((hintSourceSlot (context c w.hints w.target)).table w.rows).length ≤ count := by
+  simp only [hasHintCapacity,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,Fits]
+
+/-- Extract the actual publications when the entire FIFO and physical ledger fit. -/
+def Witness.hintSource? (w : Witness c) (nodes bytes count : Nat) : Option (SourcePorts nodes bytes count Fp) :=
+  if w.hasHintCapacity nodes bytes count then some (w.hintSource nodes bytes count) else none
 
 /-- A successful extraction gives the exact bounded source certified by the boot witness. -/
 theorem Witness.hintSource?_eq_some_iff (w : Witness c) {nodes bytes count : Nat}
     (x : SourcePorts nodes bytes count Fp) :
     w.hintSource? nodes bytes count = some x ↔ Fits nodes bytes (c.publicInputs.hints ++ w.hints) ∧
-      ((hintSourceSlot (context c w.hints w.target)).table w.rows).table.length ≤ count ∧
+      ((hintSourceSlot (context c w.hints w.target)).table w.rows).length ≤ count ∧
       w.hintSource nodes bytes count = x := by
-  simp only [Witness.hintSource?, guard, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Fits]
-  split <;> split <;> simp_all
+  simp [hintSource?,apply_ite (fun o => o = some x),hasHintCapacity_iff,and_assoc]
 
 /-- The existing release resource limits suffice for complete extraction and native
 reconstruction for every accepted boot. Smaller allocations use the exact fit test above. -/

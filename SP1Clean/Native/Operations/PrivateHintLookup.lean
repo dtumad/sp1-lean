@@ -103,21 +103,36 @@ theorem lookupCircuit_spec (x : Query nodes bytes Fp) :
 /-- The submitted source port supplies its message and exact field weight. -/
 abbrev SourcePorts (nodes bytes count : Nat) := ProvablePair (Input nodes bytes) (ProvableVector WeightedWord count)
 
+/-- Authenticate only the weighted word publications when a sibling checks the shared FIFO. -/
+def wordPublications (nodes bytes count : Nat) : FormalAssertion Fp (SourcePorts nodes bytes count) :=
+  (wordRows nodes bytes).publications count
+
+/-- Exact membership condition on the weighted word channel. -/
+theorem wordPublications_spec {count : Nat} (x : SourcePorts nodes bytes count Fp) :
+    (wordPublications nodes bytes count).Spec x ↔ ∀ e ∈ x.2.toList, e.2 ≠ 0 → Contains x.1 e.1 :=
+  ((wordRows nodes bytes).publications_spec x).trans (by simp only [wordRows_contains])
+
+/-- Execute weighted word checks on the fixed candidate slots. -/
+instance wordPublicationsDecidable {count : Nat} (x : SourcePorts nodes bytes count Fp) :
+    Decidable ((wordPublications nodes bytes count).Spec x) := (wordRows nodes bytes).decidePublications x
+
+/-- Word membership checks are unconditional. -/
+theorem wordPublications_assumptions {count : Nat} (x : SourcePorts nodes bytes count Fp) :
+    (wordPublications nodes bytes count).Assumptions x := (wordRows nodes bytes).publications_assumptions x
+
 /-- Check the queue once. Bind each nonzero physical publication to its complete
 private source word, preserving arbitrary weights and all zero-weight slots. -/
 def sourceCircuit (nodes bytes count : Nat) : FormalAssertion Fp (SourcePorts nodes bytes count) :=
   ((circuit nodes bytes).contramap (J := SourcePorts nodes bytes count) Prod.fst Prod.fst
-    (fun _ _ => by simp only [circuit_norm])).conjunction ((wordRows nodes bytes).publications count)
+    (fun _ _ => by simp only [circuit_norm])).conjunction (wordPublications nodes bytes count)
 
 theorem sourceCircuit_spec {count : Nat} (x : SourcePorts nodes bytes count Fp) :
     (sourceCircuit nodes bytes count).Spec x ↔
       Valid x.1 ∧ ∀ e ∈ x.2.toList, e.2 ≠ 0 → Contains x.1 e.1 := by
-  apply and_congr_right
-  intro _
-  exact ((wordRows nodes bytes).publications_spec x).trans (by simp only [wordRows_contains])
+  exact and_congr_right fun _ => wordPublications_spec x
 
 theorem sourceCircuit_assumptions {count : Nat} (x : SourcePorts nodes bytes count Fp) :
     (sourceCircuit nodes bytes count).Assumptions x :=
-  ⟨trivial, (wordRows nodes bytes).publications_assumptions x⟩
+  ⟨trivial, wordPublications_assumptions x⟩
 
 end SP1Clean.HostHintQueue.PrivateSource

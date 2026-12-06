@@ -207,24 +207,28 @@ private def checkNodeLength (w : Export.BootExecution.Witness claim) : Bool := I
   return test q r && !test empty r && test empty emptyNode && !test absent emptyNode &&
     !test q {r with tail := r.pointer}
 
-/-- The complete raw submission reconstructs all three incoming providers. Changing the
-source word breaks funding at HINT_READ. Removing another table breaks the layout. -/
+/-- The complete boot opening preserves signed redistribution on authentic payloads. Changing
+the FIFO, a funded channel or an intermediate sum, or removing the ECALL table, fails. -/
 private def checkHintOpening (w : Export.BootExecution.Witness claim) : Bool := Id.run do
   let h := w.toHintOpening 2 8 4
+  let x := h.source
   let other := if w.hints == [[0]] then [[1]] else [[0]]
-  let forged := {h with source := (HostHintQueue.PrivateSource.pack 2 8 other,h.source.2)}
-  let missing := {h with afterSource := h.afterSource.drop 1}
+  let forged := {h with source.fifo := (HostHintQueue.PrivateSource.pack 2 8 other,x.fifo.2)}
+  let missing := {h with remaining := h.remaining.set 58 []}
   let changeTotal (i : Fin 2) :=
-    let total := h.suffixBytes[i.val]
-    {h with suffixBytes := h.suffixBytes.set i.val (total.set 0 (total[0] + 1))}
-  return checkNodeLength w && h.beforeSource.length == 86 && h.afterSource.length == 41 && h.check claim &&
+    let total := x.fifo.2[i.val]
+    {h with source.fifo := (x.fifo.1,x.fifo.2.set i.val (total.set 0 (total[0] + 1)))}
+  let initial := x.nodes[0]
+  let nodes := (x.nodes.set 0 (initial.1,initial.2 + 1)).set 1 (initial.1,-1)
+  let root := x.suffixes[0].1
+  let suffixes := (x.suffixes.set 2 (root,1)).set 3 (root,-1)
+  let redistributed := {h with source.nodes := nodes, source.suffixes := suffixes}
+  return checkNodeLength w && h.check claim && redistributed.check claim &&
     !(changeTotal 0).check claim && !(changeTotal 1).check claim &&
-    !({h with nodeCounts := []}).check claim && !({h with suffixCounts := []}).check claim &&
-    !({h with nodeCounts := h.nodeCounts.map (· + 1)}).check claim &&
-    !({h with suffixCounts := h.suffixCounts.map (· + 1)}).check claim &&
+    !({h with source.nodes := x.nodes.set 0 (initial.1,initial.2+1)}).check claim &&
+    !({h with source.suffixes := x.suffixes.set 2 (root,1)}).check claim &&
     !forged.check claim && !missing.check claim && !h.check {claim with publicInputs.hints := other} &&
-    (w.hintSource? 0 8 4).isNone &&
-    (w.hintSource? 2 0 4).isNone && (w.hintSource? 2 8 0).isNone
+    (w.hintSource? 0 8 4).isNone && (w.hintSource? 2 0 4).isNone && (w.hintSource? 2 8 0).isNone
 
 private def checkLedger (ch : RawChannel (ZMod SP1Prime)) (cap : Nat)
     (rows : List (Interaction (ZMod SP1Prime))) : Bool := Id.run do
