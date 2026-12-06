@@ -1,12 +1,14 @@
 import SP1Clean.Export.BootHintSource
 import SP1Clean.Export.PrivateHintProviders
 import ToClean.Air.TableRefill
+import ToClean.Air.StaticPayloadCells
 
 /-! # Bounded private hint publications in a complete boot proof
 
 The public capacities determine one assignment for the FIFO and its three signed channels.
 The native decoder restores all three original providers from their authenticated balances.
-The other 127 tables retain their original relative order.
+Outgoing register and RAM membership tables store only their signed counts. The other 125
+tables retain their original relative order.
 -/
 
 namespace SP1Clean.Export.BootExecution
@@ -20,35 +22,42 @@ def hintCapacity (nodes bytes words : Nat) : Providers.Capacity :=
   ⟨nodes,bytes,2 ^ Nat.clog 2 nodes,words,2 ^ Nat.clog 2 (nodes+1)⟩
 
 private inductive Part where
-  | node | word | suffix | other (i : Fin 127)
+  | node | word | registers | ram | suffix | other (i : Fin 125)
 
 private def Part.index : Part → Fin 130
   | .node => 86
   | .word => 87
+  | .registers => 96
+  | .ram => 97
   | .suffix => 123
-  | .other i => ⟨if i.val < 86 then i.val else if i.val < 121 then i.val+2 else i.val+3,by
+  | .other i => ⟨if i.val < 86 then i.val else if i.val < 94 then i.val+2 else if i.val < 119 then i.val+4 else i.val+5,by
       have := i.isLt
-      split <;> (try split) <;> omega⟩
+      split_ifs <;> omega⟩
 
 private def part (i : Fin 130) : Part :=
   if h : i.val < 86 then .other ⟨i.val,by omega⟩
   else if i.val = 86 then .node
   else if i.val = 87 then .word
-  else if h : i.val < 123 then .other ⟨i.val-2,by omega⟩
+  else if h : i.val < 96 then .other ⟨i.val-2,by omega⟩
+  else if i.val = 96 then .registers
+  else if i.val = 97 then .ram
+  else if h : i.val < 123 then .other ⟨i.val-4,by omega⟩
   else if i.val = 123 then .suffix
-  else .other ⟨i.val-3,by have := i.isLt; omega⟩
+  else .other ⟨i.val-5,by have := i.isLt; omega⟩
 
 private theorem index_part (i : Fin 130) : (part i).index = i := by
   apply Fin.ext
   unfold part
   split_ifs <;> simp only [Part.index] <;> (repeat' split) <;> omega
 
-private def collect {A : Type*} (f : Fin 130 → A) : Vector A 127 :=
+private def collect {A : Type*} (f : Fin 130 → A) : Vector A 125 :=
   Vector.ofFn fun j => f (.other j : Part).index
 
-private def Part.choose {A : Type*} (node word suffix : A) (other : Fin 127 → A) : Part → A
+private def Part.choose {A : Type*} (node word regs ram suffix : A) (other : Fin 125 → A) : Part → A
   | .node => node
   | .word => word
+  | .registers => regs
+  | .ram => ram
   | .suffix => suffix
   | .other j => other j
 
@@ -87,8 +96,12 @@ structure HintOpening (nodes bytes count : Nat) where
   source : Providers.Opening (hintCapacity nodes bytes count) Fp
   /-- Outgoing private fields and changed RAM words over the public image. -/
   endpoint : BootClaim.TargetOpening
-  /-- The native arrays other than the three incoming hint providers, in registry order. -/
-  remaining : Vector (List (Array Fp)) 127
+  /-- Multiplicity column of the 32 outgoing register membership rows. -/
+  registerCounts : List Fp
+  /-- Multiplicity column of the padded outgoing RAM interval inventory. -/
+  ramCounts : List Fp
+  /-- Physical arrays other than the five reconstructed providers, in registry order. -/
+  remaining : Vector (List (Array Fp)) 125
 
 namespace HintOpening
 variable {n b k : Nat}
@@ -97,8 +110,11 @@ variable {n b k : Nat}
 def suffix (h : HintOpening n b k) (c : BootClaim) :=
   (PrivateSource.hints h.source.fifo.1).drop c.publicInputs.hints.length
 
-private def arrays (h : HintOpening n b k) (t : Providers.Tables) : List (List (Array Fp)) :=
-  List.ofFn fun i : Fin 130 => (part i).choose t.nodes.table t.words.table t.suffixes.table (fun j => h.remaining[j.val])
+private def arrays (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) : List (List (Array Fp)) :=
+  let target := (h.endpoint.snapshot c).sail.memorySnapshot
+  let regs := (TraceGen.MixedTargetMemory.targetMembers target false).payloadCells h.registerCounts
+  let ram := (TraceGen.MixedTargetMemory.targetMembers target true).payloadCells h.ramCounts
+  List.ofFn fun i : Fin 130 => (part i).choose t.nodes.table t.words.table regs ram t.suffixes.table (fun j => h.remaining[j.val])
 
 /-- Restore the native providers and read the boot observations directly from the physical rows. -/
 private def checkTables (h : HintOpening n b k) (c : BootClaim) : Bool :=
@@ -107,7 +123,7 @@ private def checkTables (h : HintOpening n b k) (c : BootClaim) : Bool :=
     let range := ((Providers.bootCircuit_spec h.source _).mp ok).2.2
     let t := h.source.realize ok.1 range (.empty Fp)
     let ctx := context c (h.suffix c) target
-    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t)).any
+    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays c t)).any
       (checkRows c (h.suffix c) target)
   else false
 
@@ -133,7 +149,8 @@ end HintOpening
 def OpenedWitness.toHintOpening {c : BootClaim} (opened : OpenedWitness c) (n b k : Nat) : HintOpening n b k :=
   let w := opened.native
   ⟨Providers.ofTables (hintCapacity n b k) (c.publicInputs.hints ++ w.hints) w.hintTables,
-    opened.endpoint,collect fun i => (w.tableAt i).table⟩
+    opened.endpoint, StaticTable.payloadCounts RegisterSnapshotRow (w.tableAt 96).table,
+    StaticTable.payloadCounts MemoryIntervalRow (w.tableAt 97).table, collect fun i => (w.tableAt i).table⟩
 
 private theorem replaceProvider {R : TypeMap} [ProvableType R] (p : StaticTable.PayloadProvider Fp R)
     {a b : Table Fp} (old : a.component = p.component) (new : b.component = p.component) (ok : b.Constraints)
@@ -173,31 +190,42 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
   change ts.Checked at checks
   change h.source.Funds ts at funds
   rw [decoded] at ids
-  let select (r : Part) := r.choose ts.nodes ts.words ts.suffixes (fun j => w.tableAt (.other j : Part).index)
+  let select (r : Part) := r.choose ts.nodes ts.words (w.tableAt 96) (w.tableAt 97) ts.suffixes (fun j => w.tableAt (.other j : Part).index)
   have replaces (r : Part) : (w.tableAt r.index).Replacement (select r) := by
     cases r with
     | node => exact replaceProvider (Providers.nodeProvider xs) (installed w).1 ids.1 checks.1 h.source.nodes prior.1 funds.1
     | word => exact replaceProvider (Providers.wordProvider xs) (installed w).2.1 ids.2.1 checks.2.1 h.source.words prior.2.1 funds.2.1
     | suffix => exact replaceProvider (Providers.suffixProvider xs) (installed w).2.2 ids.2.2 checks.2.2 h.source.suffixes prior.2.2 funds.2.2
-    | other j => exact Table.Replacement.keep _ (valid _ (List.getElem_mem _))
+    | registers | ram | other _ => exact Table.Replacement.keep _ (valid _ (List.getElem_mem _))
   let tables (i : Fin w.rows.tables.length) := select (part (i.cast (tableCount w)))
   have cert (i : Fin w.rows.tables.length) : w.rows.tables[i.val].Replacement (tables i) := by
     have cert := replaces (part (i.cast (tableCount w)))
     rw [index_part] at cert
     exact cert
   let rows := w.rows.refillTables tables cert
-  have raw : rows.tables.map Table.table = h.arrays ts := by
+  have restored (ram : Bool) := StaticTable.membershipCells_counts (TraceGen.MixedTargetMemory.targetMembers w.target.sail.memorySnapshot ram)
+    (TraceGen.MixedTargetMemory.targetMembers_fit _ ram) ((targetMemorySlot ctx ram).table w.rows) ((targetMemorySlot ctx ram).table_component w.rows)
+  have regs := restored false
+  have ram := restored true
+  change (TraceGen.MixedTargetMemory.targetMembers w.target.sail.memorySnapshot false).payloadCells
+    (StaticTable.payloadCounts RegisterSnapshotRow (w.tableAt 96).table) = (w.tableAt 96).table at regs
+  change (TraceGen.MixedTargetMemory.targetMembers w.target.sail.memorySnapshot true).payloadCells
+    (StaticTable.payloadCounts MemoryIntervalRow (w.tableAt 97).table) = (w.tableAt 97).table at ram
+  have raw : rows.tables.map Table.table = h.arrays c ts := by
     rw [show rows.tables.map Table.table = _ from w.rows.refillTables_arrays tables cert]
     apply List.ext_getElem
     · simp only [HintOpening.arrays,List.length_ofFn,tableCount w]
     · intro i hi _
       simp only [List.length_ofFn] at hi
       let j := Fin.cast (tableCount w) (⟨i,hi⟩ : Fin w.rows.tables.length)
-      change (List.ofFn fun m => (tables m).table)[i] = (h.arrays ts)[i]
+      change (List.ofFn fun m => (tables m).table)[i] = (h.arrays c ts)[i]
       simp only [HintOpening.arrays,List.getElem_ofFn,tables]
-      change (select (part j)).table = (part j).choose _ _ _ _
-      cases part j <;> simp [select,Part.choose,h,OpenedWitness.toHintOpening,collect,w]
-  have build := (WitnessGeneration.assembleCells?_eq_some_iff (assembly ctx) ctx.header (h.arrays ts) rows).mpr
+      change (select (part j)).table = (part j).choose _ _ _ _ _ _
+      cases part j with
+      | registers => exact regs.symm
+      | ram => exact ram.symm
+      | node | word | suffix | other _ => simp [select,Part.choose,h,OpenedWitness.toHintOpening,collect,w]
+  have build := (WitnessGeneration.assembleCells?_eq_some_iff (assembly ctx) ctx.header (h.arrays c ts) rows).mpr
     ⟨(w.rows.refillTables_header tables cert).trans header,raw⟩
   have suffix : h.suffix c = w.hints := by rw [HintOpening.suffix,decoded,List.drop_left]
   have accepted : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source :=
@@ -207,7 +235,7 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
   refine ⟨minimal,?_⟩
   simp only [HintOpening.checkTables,dite_eq_left accepted]
   rw [suffix]
-  change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays ts)).any _ = true
+  change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays c ts)).any _ = true
   rw [build]
   apply (checkRows_iff c w.hints w.target rows).mpr
   refine ⟨w.events,?_⟩

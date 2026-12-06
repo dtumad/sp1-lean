@@ -57,7 +57,9 @@ arithmetic checks for the remaining boot observations.
 
 The boot opening carries a single FIFO, its intermediate byte totals, and three fixed-capacity
 vectors of signed publications. They replace physical slots 86 (nodes), 87 (words) and 123
-(suffix occupancies). The other 127 native arrays retain their registry order. One Clean assertion checks the public FIFO prefix as well as every funded
+(suffix occupancies). The two outgoing membership providers at slots 96 and 97 supply one field per row,
+the signed count. The decoder restores the complete register or RAM interval payload and
+its eligibility tag from the same endpoint. The other 125 native arrays retain their registry order. One Clean assertion checks the public FIFO prefix as well as every funded
 payload on the three channels. Adjacent occupancy bits locate each public buffer from
 the private queue head. Its byte mask distinguishes an empty buffer from a zero byte.
 The scan binds its final total to the exact number of occupied bytes. The remaining

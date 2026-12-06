@@ -227,6 +227,50 @@ theorem intersecting_empty (cuts : ChangePoints read limit) {first stop : ℕ} (
   have := ((cuts.mem_intersecting first stop r).mp member).2
   omega
 
+private theorem runRows_lower (lower : ℕ) (points : List ℕ) (r : MemoryInterval α)
+    (member : r ∈ runRows read limit lower points) : r.lower = lower ∨ r.lower ∈ points := by
+  induction points generalizing lower with
+  | nil =>
+    simp only [runRows] at member
+    split at member
+    · cases List.mem_singleton.mp member
+      exact Or.inl rfl
+    · cases member
+  | cons point rest ih =>
+    rcases List.mem_cons.mp member with rfl | later
+    · exact Or.inl rfl
+    · exact Or.inr (List.mem_cons.mpr (ih point later))
+
+/-- An interval is a physical row exactly when its endpoints are consecutive boundaries
+and it carries the value at its lower endpoint. This also handles an empty address window. -/
+theorem mem_rows_iff (cuts : ChangePoints read limit) (r : MemoryInterval α) :
+    r ∈ cuts.rows ↔ r.lower < r.upper ∧ r.upper ≤ limit ∧ r.value = read r.lower ∧
+      (r.lower = 0 ∨ r.lower ∈ cuts.points) ∧ (r.upper = limit ∨ r.upper ∈ cuts.points) ∧
+      ∀ a ∈ cuts.points, ¬ (r.lower < a ∧ a < r.upper) := by
+  have forward (t : MemoryInterval α) (h : t ∈ cuts.rows) := runRows_bounds read limit 0 _ cuts.ordered cuts.bounded t h
+  constructor
+  · intro h
+    obtain ⟨_, lo, hi, value, upper, interior⟩ := forward r h
+    exact ⟨lo, hi, value, (runRows_lower 0 _ r h).imp_right (Finset.mem_sort _).mp,
+      upper.imp_right (Finset.mem_sort _).mp, fun a ha => interior a ((Finset.mem_sort _).mpr ha)⟩
+  · rintro ⟨nonempty, bounded, value, start, stop, interior⟩
+    obtain ⟨t, ht, lo, hi⟩ := cuts.covers (nonempty.trans_le bounded)
+    obtain ⟨_, _, tBound, tValue, tStop, tInterior⟩ := forward t ht
+    have lower : t.lower = r.lower := by
+      rcases start with h | h
+      · omega
+      · exact le_antisymm lo (le_of_not_gt fun lt => tInterior _ ((Finset.mem_sort _).mpr h) ⟨lt,hi⟩)
+    have upper : t.upper = r.upper := by
+      apply le_antisymm
+      · rcases stop with h | h
+        · omega
+        · exact le_of_not_gt fun lt => tInterior _ ((Finset.mem_sort _).mpr h) ⟨lower ▸ nonempty,lt⟩
+      · rcases tStop with h | h
+        · omega
+        · exact le_of_not_gt fun lt => interior _ ((Finset.mem_sort _).mp h) ⟨hi,lt⟩
+    have same : t = r := by cases t; cases r; simp_all only
+    exact same ▸ ht
+
 private theorem intersect_count (read : ℕ → α) (limit lower first stop : ℕ) (points : List ℕ)
     (ordered : (lower :: points).Pairwise (· < ·)) (below : ∀ i ∈ points, i < limit)
     (nonempty : first < stop) (inside : stop ≤ limit) :

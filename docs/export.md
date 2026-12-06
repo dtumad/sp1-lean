@@ -234,6 +234,16 @@ contributes two verifier occurrences on the zero path and five on the nonzero pa
 A verifier fixed solely by the public boot claim must authenticate these final
 memory changes without selecting its channel wiring from the outgoing snapshot.
 
+A funded row in the target RAM provider at slot 97 must name a maximal constant-byte
+interval. Starting from the public image, a private word edit can introduce boundaries at
+its eight bytes and at the following byte. Testing the public image's original boundaries
+and these nine candidates per word suffices to check both endpoints, the byte value and
+the absence of an interior change. Lean proves that this finite check accepts exactly the
+eligible native payloads, including zero-filled gaps. The signed publication check permits
+arbitrary payloads at zero weight. The whole-boot installation still constructs its target
+provider from the reconstructed snapshot.
+[Sparse interval check](../SP1Clean/Semantics/Memory/PatchIntervals.lean) · [Physical publication equivalence](../SP1Clean/Export/PrivateFinalMemory.lean)
+
 The sparse final-memory encoder reserves separate capacities for changed words and
 physical producer rows. A private slot names a register or aligned RAM word and its
 final value. Lean proves that applying the canonical opening to the public boot memory
@@ -323,7 +333,8 @@ inputs produce an inconsistent equation. A final address comparison charges one 
 occupied node plus one per byte against the 48-bit source inventory limit. Its byte total
 comes from the same scan as the suffix publications. The native decoder reconstructs the
 three provider tables directly from a passing circuit assignment. The boot opening supplies
-the remaining physical rows, final Sail registers, runtime counters and private host streams.
+the count columns for the outgoing register and RAM membership providers, the 125 remaining
+physical tables, final Sail registers, runtime counters and private host streams.
 It encodes outgoing RAM as distinct changed eight-byte words over the public boot image.
 The public claim supplies the exit status, public output and both commitment banks. Lean
 proves that the opening restores the complete realized endpoint. The compiler generates

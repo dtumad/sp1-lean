@@ -24,27 +24,20 @@ def payloadCounts (Row : TypeMap) [ProvableType Row] (cells : List (Array F)) : 
 def payloadCells (t : StaticTable F Row) (counts : List F) : List (Array F) :=
   counts.mapIdx fun i c => (toElements (M := ProvablePair (Entry Row) field) (t.fixedEntry i,c)).toArray
 
-/-- Any installed payload provider round trips cell for cell, including its
-zero-multiplicity rows. Fixed-column agreement and exact physical widths suffice. -/
-theorem payloadCells_counts (t : StaticTable F Row) (ch : Channel F Row)
-    (valid : ∀ r, t.Spec r → ∀ data, ch.Guarantees r data) (bound : t.height < UInt64.size)
-    (physical : Table F) (same : physical.component = t.payloadComponent ch valid bound) :
+private theorem cells_counts (t : StaticTable F Row) (physical : Table F)
+    (fixedEntryAt : ∀ i (hi : i < physical.table.length),
+      (fromElements (M := ProvablePair (Entry Row) field)
+        (rowPrefix (size (ProvablePair (Entry Row) field)) physical.table[i])).1 = t.fixedEntry i)
+    (widthEq : physical.component.width = size (ProvablePair (Entry Row) field)) :
     t.payloadCells (payloadCounts Row physical.table) = physical.table := by
-  have fixed := physical.fixed_rows_match
-  rw [same] at fixed
-  have height : physical.table.length = t.height := fixed.1
   apply List.ext_getElem
   · simp [payloadCells,payloadCounts]
   · intro i _ hi
     let cells := physical.table[i]
     let Input := ProvablePair (Entry Row) field
     let input : Input F := fromElements (rowPrefix (size Input) cells)
-    have within : i < t.height := hi.trans_eq height
-    have atRow := (fixed.2 i hi).input_prefix (row := t.fixedRow .idx) (by rfl)
-    have first : input.1 = t.fixedEntry i := atRow.trans (t.fixedRow_evalRow bound ⟨i,within⟩)
-    have width := physical.uniform_width cells (List.getElem_mem hi)
-    rw [same] at width
-    change cells.size = size Input at width
+    have first : input.1 = t.fixedEntry i := fixedEntryAt i hi
+    have width := (physical.uniform_width cells (List.getElem_mem hi)).trans widthEq
     have restored : (toElements (M := Input) input).toArray = cells := by
       simp only [input,ProvableType.toElements_fromElements]
       apply Array.ext
@@ -62,5 +55,32 @@ theorem payloadCells_counts (t : StaticTable F Row) (ch : Channel F Row)
     simp only [payloadCells,payloadCounts,List.getElem_mapIdx,List.getElem_map]
     change (toElements (M := Input) (t.fixedEntry i,cells[size (Entry Row)]?.getD 0)).toArray = cells
     rwa [← first,← counts]
+
+/-- Any installed payload provider round trips cell for cell, including its
+zero-multiplicity rows. Fixed-column agreement and exact physical widths suffice. -/
+theorem payloadCells_counts (t : StaticTable F Row) (ch : Channel F Row)
+    (valid : ∀ r, t.Spec r → ∀ data, ch.Guarantees r data) (bound : t.height < UInt64.size)
+    (physical : Table F) (same : physical.component = t.payloadComponent ch valid bound) :
+    t.payloadCells (payloadCounts Row physical.table) = physical.table := by
+  apply cells_counts t physical _ (by rw [same]; rfl)
+  intro i hi
+  have fixed := physical.fixed_rows_match
+  rw [same] at fixed
+  have height : physical.table.length = t.height := fixed.1
+  have atRow := (fixed.2 i hi).input_prefix (row := t.fixedRow .idx) (by rfl)
+  exact atRow.trans (t.fixedRow_evalRow bound ⟨i,hi.trans_eq height⟩)
+
+/-- The ordinary membership channel includes the eligibility tag in its message. Its
+physical arrays can likewise be restored exactly from the count column alone. -/
+theorem membershipCells_counts (t : StaticTable F Row) (bound : t.height < UInt64.size)
+    (physical : Table F) (same : physical.component = t.component bound) :
+    t.payloadCells (payloadCounts Row physical.table) = physical.table := by
+  apply cells_counts t physical _ (by rw [same]; rfl)
+  intro i hi
+  have fixed := physical.fixed_rows_match
+  rw [same] at fixed
+  have height : physical.table.length = t.height := fixed.1
+  have atRow := (fixed.2 i hi).input_prefix (row := t.fixedRow .idx) (by rfl)
+  exact atRow.trans (t.fixedRow_evalRow bound ⟨i,hi.trans_eq height⟩)
 
 end StaticTable

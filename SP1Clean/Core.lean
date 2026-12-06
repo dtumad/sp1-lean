@@ -296,6 +296,7 @@ import SP1Clean.Semantics.Memory.MemoryPatch
 import SP1Clean.Semantics.Execution.SailFinalCheck
 import SP1Clean.Semantics.Memory.ConstantIntervals
 import SP1Clean.Semantics.Memory.MemoryIntervals
+import SP1Clean.Semantics.Memory.PatchIntervals
 import SP1Clean.Semantics.Memory.MemorySnapshot
 import SP1Clean.Semantics.Memory.ChangeCapacity
 import SP1Clean.Semantics.Memory.MemorySpan

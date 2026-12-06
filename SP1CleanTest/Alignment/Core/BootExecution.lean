@@ -208,6 +208,28 @@ private def checkNodeLength (w : Export.BootExecution.Witness claim) : Bool := I
   return test q r && !test empty r && test empty emptyNode && !test absent emptyNode &&
     !test q {r with tail := r.pointer}
 
+/-- Every eligible interval at the installed target RAM slot has the exact maximal
+boundaries of the patched image. Padding, altered values and noncanonical byte encodings
+exercise the signed publication interface on the same data. -/
+private def checkRamProvider (w : Export.BootExecution.OpenedWitness claim) : Bool := Id.run do
+  let ctx := Export.BootExecution.context claim w.hints (w.endpoint.snapshot claim)
+  let table := (Export.BootExecution.targetMemorySlot ctx true).table w.rows
+  if (Export.BootExecution.targetMemorySlot ctx true).index.val != 97 then return false
+  let input := varFromOffset (ProvablePair (StaticTable.Entry MemoryIntervalRow) field) (F := ZMod SP1Prime) 0
+  let s := claim.image.memorySnapshot
+  let edits := w.endpoint.entries
+  let ports := table.table.map fun cells => eval (Environment.fromArray cells (.empty _)) input
+  let some active := ports.find? (fun x => x.1.eligible == 1) | return false
+  let row := active.1.payload
+  let bad := {active.1 with payload.value := row.value + 256}
+  let flipped := {row with value := row.value + 1}
+  return ports.all (fun x => PrivateFinalMemory.checkRamPort s edits x.1 x.2 &&
+      (x.1.eligible != 1 || PrivateFinalMemory.checkRamRow s edits x.1.payload)) &&
+    PrivateFinalMemory.checkRamPort s edits active.1 (-1) &&
+    !PrivateFinalMemory.checkRamPort s edits {active.1 with eligible := 0} (-1) &&
+    PrivateFinalMemory.checkRamPort s edits bad 0 && !PrivateFinalMemory.checkRamPort s edits bad 1 &&
+    !PrivateFinalMemory.checkRamRow s edits flipped && !PrivateFinalMemory.checkRamRow s edits {row with upper := row.lower}
+
 /-- The raw checker reconstructs RAM from the image on both paths. A sparse but false write
 to an untouched word, deletion of a required word and a redundant source value all fail. -/
 private def checkRamOpening (h : Export.BootExecution.HintOpening 2 8 4) : Bool := Id.run do
@@ -228,6 +250,8 @@ the FIFO, a funded channel or an intermediate sum, or removing the ECALL table, 
 private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim) : Bool := Id.run do
   let w := opened.native
   let h := opened.toHintOpening 2 8 4
+  let reg :: regs := h.registerCounts | return false
+  let _ :: ram := h.ramCounts | return false
   let x := h.source
   let other := if w.hints == [[0]] then [[1]] else [[0]]
   let forged := {h with source.fifo := (HostHintQueue.PrivateSource.pack 2 8 other,x.fifo.2)}
@@ -248,6 +272,8 @@ private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim)
   return checkNodeLength w && checkRamOpening h && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
     claim.observesCalls w.target.host (calls.reverse ++ calls) &&
     reordered.check claim && !h.check noCommit && !h.check extraDeferred &&
+    !({h with registerCounts := (reg + 1) :: regs}).check claim &&
+    !({h with ramCounts := ram}).check claim &&
     redistributed.check claim &&
     !(changeTotal 0).check claim && !(changeTotal 1).check claim &&
     !({h with source.nodes := x.nodes.set 0 (initial.1,initial.2+1)}).check claim &&
@@ -304,7 +330,7 @@ private def checkState (addiHeight : Nat) (opened : Export.BootExecution.OpenedW
   let some input := Air.Flat.LogUpCircuit.ofWitness? w.rows channel 256 | return false
   let tampered := (input.1, input.2.set 0 (input.2[0] + 1))
   return opened.endpoint.ram.length == (if addiHeight = 8 then 0 else 1) &&
-    w.check && checkHintOpening opened && checkFinalMemory w (if addiHeight = 8 then 2 else 5) &&
+    w.check && checkRamProvider opened && checkHintOpening opened && checkFinalMemory w (if addiHeight = 8 then 2 else 5) &&
     checkChannelScans w && opensAtBudget opened addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
     !decide (Air.Flat.LogUpCircuit.Balanced tampered)
 

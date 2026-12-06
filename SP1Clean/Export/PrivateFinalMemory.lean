@@ -1,6 +1,7 @@
 import SP1Clean.Export.BootSlots
 import SP1Clean.Circuits.Channels.FinalMemoryBoundary
 import SP1Clean.FormalModel.Contracts.FinalMemoryChange
+import SP1Clean.Semantics.Memory.PatchIntervals
 
 /-! # Authenticate outgoing memory in the physical slot assignment
 
@@ -13,6 +14,64 @@ the native row checks. It has no independent input for either finalizer's messag
 namespace SP1Clean.Export.PrivateFinalMemory
 open Circuit Air.Flat Semantics Channels FinalMemoryChange
 private abbrev Fp := ZMod SP1Prime
+
+private def interval (r : MemoryIntervalRow Fp) : MemoryInterval :=
+  ⟨Word.toNat r.lower, Word.toNat r.upper, BitVec.ofNat 8 r.value.val⟩
+
+/-- Check the actual target RAM membership payload against the source and decoded private words.
+The encode-back check rejects aliases in any endpoint limb or the byte value. -/
+def checkRamRow (s : MemorySnapshot) (es : List (MemLoc × BitVec 64)) (r : MemoryIntervalRow Fp) : Bool :=
+  let run := interval r
+  decide (run.encode = r) && s.checkInterval (2 ^ 48) es run
+
+/-- This sparse query agrees exactly with the installed slot-97 provider, including maximal
+zero-filled gaps. It does not enumerate the reconstructed target's interval table. -/
+theorem checkRamRow_iff (s : MemorySnapshot) (es : List (MemLoc × BitVec 64)) (r : MemoryIntervalRow Fp) :
+    checkRamRow s es r = true ↔
+      (InitialMemoryLookup.membership (s.applyPatch es).memory (2 ^ 48) "sp1.native.target_memory").Spec r := by
+  let m := (s.applyPatch es).memory
+  change _ ↔ (m.fixedTable (2 ^ 48)).Spec r
+  rw [m.fixedTable_spec]
+  simp only [checkRamRow, Bool.and_eq_true, decide_eq_true_eq, MemorySnapshot.checkInterval_iff]
+  constructor
+  · rintro ⟨same, member⟩
+    exact ⟨_, member, same⟩
+  · rintro ⟨run, member, rfl⟩
+    obtain ⟨lo, hi⟩ := m.intervals_bounds _ _ member
+    obtain ⟨lower, upper⟩ := run.encode_endpoints (p := SP1Prime) (by omega) (by omega)
+    have byte : ((run.value.toNat : Fp)).val = run.value.toNat := ZMod.val_natCast_of_lt (by
+      exact run.value.isLt.trans (by decide : 2 ^ 8 < SP1Prime))
+    have equal : interval (run.encode (p := SP1Prime)) = run := by
+      unfold interval
+      rw [lower, upper]
+      change MemoryInterval.mk run.lower run.upper (BitVec.ofNat 8 ((run.value.toNat : Fp)).val) = run
+      rw [byte]
+      simp
+    rw [equal]
+    exact ⟨rfl, member⟩
+
+/-- A signed publication consumes an eligible interval only at nonzero multiplicity. -/
+def checkRamPort (s : MemorySnapshot) (es : List (MemLoc × BitVec 64))
+    (entry : StaticTable.Entry MemoryIntervalRow Fp) (weight : Fp) : Bool :=
+  weight == 0 || (entry.eligible == 1 && checkRamRow s es entry.payload)
+
+/-- Every funded interval can be routed to an actual eligible physical provider row,
+with its full payload and original eligibility tag. A zero-weight port needs no routing. -/
+theorem checkRamPort_iff (s : MemorySnapshot) (es : List (MemLoc × BitVec 64))
+    (e : StaticTable.Entry MemoryIntervalRow Fp) (weight : Fp) :
+    let t := InitialMemoryLookup.membership (p := SP1Prime) (s.applyPatch es).memory (2 ^ 48) "sp1.native.target_memory"
+    checkRamPort s es e weight = true ↔ weight = 0 ∨
+      ∃ i : Fin t.height, t.fixedEntry i.val = e ∧ e.eligible = 1 := by
+  intro t
+  simp only [checkRamPort, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, checkRamRow_iff]
+  apply or_congr_right
+  change (e.eligible = 1 ∧ t.Spec e.payload) ↔ _
+  rw [t.spec_iff_fixedEntry]
+  constructor
+  · rintro ⟨on, i, row, used⟩
+    exact ⟨i, by cases h : t.fixedEntry i.val; cases e; simp_all, on⟩
+  · rintro ⟨i, eq, on⟩
+    exact ⟨on, i, congrArg StaticTable.Entry.payload eq, (congrArg StaticTable.Entry.eligible eq).trans on⟩
 
 /-- Use the only push on the per-kind final-value channel. The port must carry
 a complete Memory message in the upstream declared field order. -/

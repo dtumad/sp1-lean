@@ -17,46 +17,54 @@ private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] NativeShard.SpatialReads.assembly WriteSourceRegistry.base
   WriteSourceRegistry.withSources Payload.assembly sourceWord
 
-private theorem source_at (ctx : InstalledAssembly.Context) (word : Bool) :
-    (Payload.assembly ctx).tables[WriteMixedFixedResources.position (.hint word)]? =
-      some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target (.hint word)) := by
-  let i := WriteMixedFixedResources.position (.hint word)
-  let provider := WriteMixedFixedResources.component ctx.image ctx.source ctx.target (.hint word)
+private theorem bank_at (ctx : InstalledAssembly.Context) (id : WriteMixedFixedResources.Index)
+    (bank : ∃ tag, id = .hint tag ∨ id = .final tag) :
+    (Payload.assembly ctx).tables[WriteMixedFixedResources.position id]? =
+      some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target id) := by
+  obtain ⟨tag,bank⟩ := bank
+  let i := WriteMixedFixedResources.position id
+  let provider := WriteMixedFixedResources.component ctx.image ctx.source ctx.target id
   let finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  have base := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target finish (.hint word)
+  have base := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target finish id
   change (WriteSourceRegistry.base ctx.image ctx.source ctx.target finish).tables[i]? = some provider at base
-  have lower : 3 ≤ i := by cases word <;> decide
-  have spatial := spatial_component_at ctx ⟨i,by cases word <;> decide⟩ lower
+  have bounds : 86 ≤ i ∧ i < 98 := by rcases bank with rfl | rfl <;> cases tag <;> decide
+  have spatial := spatial_component_at ctx ⟨i, bounds.2⟩ (show 3 ≤ i by omega)
   change (NativeShard.SpatialReads.assembly ctx).tables[i]? = _ at spatial
   rw [WriteSourceRegistry.tables_eq, List.getElem?_mapIdx, base, Option.map_some] at spatial
   have intact : (NativeShard.SpatialReads.assembly ctx).tables[i]? = some provider := by
     refine spatial.trans ?_
-    cases word <;> rfl
+    rcases bank with rfl | rfl <;> cases tag <;> rfl
   rw [(Payload.appended ctx).tables]
   change (((Payload.prior ctx).tables.mapIdx (Payload.decorate ctx) ++ Payload.extra ctx)[i]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_mapIdx,HintPeaks.table_count]; cases word <;> decide),
+  rw [List.getElem?_append_left (by rw [List.length_mapIdx,HintPeaks.table_count]; omega),
     List.getElem?_mapIdx]
   have old : (Payload.prior ctx).tables[i]? = some provider := by
-    rw [Payload.retains ctx (by cases word <;> decide)]
+    rw [Payload.retains ctx (by omega)]
     change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[i]?) = _
-    rw [List.getElem?_set_ne (by cases word <;> decide),
-      List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; cases word <;> decide),
-      List.getElem?_set_ne (by cases word <;> decide)]
+    rw [List.getElem?_set_ne (by omega),
+      List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; omega),
+      List.getElem?_set_ne (by omega)]
     change ((((NativeShard.SpatialReads.assembly ctx).tables.set 6 _ ++ _)[i]?)) = _
-    rw [List.getElem?_append_left (by rw [List.length_set,NativeShard.SpatialReads.table_count]; cases word <;> decide),
-      List.getElem?_set_ne (by cases word <;> decide),intact]
+    rw [List.getElem?_append_left (by rw [List.length_set,NativeShard.SpatialReads.table_count]; omega),
+      List.getElem?_set_ne (by omega),intact]
   rw [old,Option.map_some]
-  cases word <;> rfl
+  rcases bank with rfl | rfl <;> cases tag <;> rfl
 
 /-- The actual private-input word publisher in the complete production verifier. -/
 def hintSourceSlot (ctx : InstalledAssembly.Context) :
     TableSlot (Payload.assembly ctx).tables (sourceWord ctx.source.host.io.hints) :=
-  TableSlot.ofGetElem? (source_at ctx true)
+  TableSlot.ofGetElem? (bank_at ctx (.hint true) ⟨true, Or.inl rfl⟩)
 
 /-- The actual initial node publisher used by the HINT_LEN and HINT_READ handlers. -/
 def hintNodeSlot (ctx : InstalledAssembly.Context) :
     TableSlot (Payload.assembly ctx).tables (HostHintQueue.source ctx.source.host.io.hints) :=
-  TableSlot.ofGetElem? (source_at ctx false)
+  TableSlot.ofGetElem? (bank_at ctx (.hint false) ⟨false, Or.inl rfl⟩)
+
+/-- The register or RAM membership provider installed at the outgoing boundary. -/
+def targetMemorySlot (ctx : InstalledAssembly.Context) (ram : Bool) :
+    let t := TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot ram
+    TableSlot (Payload.assembly ctx).tables (t.component (TraceGen.MixedTargetMemory.targetMembers_fit _ ram)) :=
+  TableSlot.ofGetElem? (bank_at ctx (.final ram) ⟨ram, Or.inr rfl⟩)
 
 /-- The initial suffix-count and byte-total publisher, including the zero pointer. -/
 def hintSuffixSlot (ctx : InstalledAssembly.Context) :
