@@ -457,6 +457,7 @@ import SP1Clean.Native.Operations.HintQueueSource
 import SP1Clean.Native.Operations.HintQueueWordSource
 import SP1Clean.Native.Operations.PrivateHintLookup
 import SP1Clean.Native.Operations.PrivateHintNodes
+import SP1Clean.Native.Operations.PrivateHintBudget
 import SP1Clean.Native.Operations.PrivateHintPrefix
 import SP1Clean.Native.Operations.PrivateHintSuffix
 import SP1Clean.Native.Operations.PrivateHintQueue

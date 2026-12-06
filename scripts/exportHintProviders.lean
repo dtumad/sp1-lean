@@ -64,10 +64,22 @@ private def prefixCases : List (String × Input Fp × Bool) := Id.run do
     ("length-before-padding",checked [[0],[7,8,0]],false), ("empty-for-zero",checked [[],[7,8]],false),
     ("public-after-private",checked [[9],[0],[7,8]],false)]
 
-private def exportCases (dir : System.FilePath) (ps : List Bytes) (examples : List (String × Input Fp × Bool)) : IO Unit := do
+private def budgetCases : List (String × Input Fp × Bool) := Id.run do
+  let checked (xs : List Bytes) := sample xs (Vector.replicate _ (entry 0 0 0 1))
+  let one := checked [[0]]
+  let unused := one.fifo.1.2.set 1 (Gadgets.ByteBuffer.pack bytes [1,2,3,4])
+  return [("empty",checked [],true), ("one-empty",checked [[]],true),
+    ("two-empty",checked [[],[]],true), ("one-byte",one,true),
+    ("vacant-bytes",{one with fifo := ((one.fifo.1.1,unused),one.fifo.2)},true),
+    ("third-empty",checked [[],[],[]],false), ("empty-plus-byte",checked [[],[0]],false),
+    ("two-bytes",checked [[0,0]],false), ("forged-total",{one with fifo := (one.fifo.1,
+      one.fifo.2.set 2 (Address.ofNat 0))},false)]
+
+private def exportCases (dir : System.FilePath) (ps : List Bytes) (examples : List (String × Input Fp × Bool))
+    (limit : Fin (2^48) := Providers.nativeBudget) : IO Unit := do
   let w := size Input
   let names := (List.range w).map fun i => s!"field{i}"
-  let assertion := Providers.bootCircuit capacity ps
+  let assertion := Providers.bootCircuit capacity ps limit
   let ops := (assertion.main (varFromOffset Input 0)).operations w
   let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime 0 w names [] ops 1)
   let wasm ← IO.ofExcept (compileModule SP1Prime w names [] ops 1)
@@ -90,4 +102,5 @@ def main (args : List String) : IO UInt32 := do
   exportCases dir [] (cases zero one)
   exportCases (dir / "public-prefix") [[0],[7,8]] prefixCases
   exportCases (dir / "oversized-prefix") [List.replicate (bytes+1) 0] [("overflow",zero,false)]
+  exportCases (dir / "two-unit-budget") [] budgetCases 2
   return 0

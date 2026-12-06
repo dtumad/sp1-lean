@@ -1,5 +1,5 @@
 import SP1Clean.Export.PrivateHintSource
-import SP1Clean.Native.Operations.PrivateHintSuffix
+import SP1Clean.Native.Operations.PrivateHintBudget
 import SP1Clean.Native.Operations.PrivateHintPrefix
 
 /-! # Three hint-provider channels on one private FIFO
@@ -87,24 +87,39 @@ theorem circuit_spec (x : Opening c Fp) (range : InRange (hints x.fifo.1)) :
 theorem circuit_assumptions (x : Opening c Fp) : (circuit c).Assumptions x :=
   ⟨Suffix.publications_assumptions ..,(nodeRows _ _).publications_assumptions _,wordPublications_assumptions _⟩
 
-/-- Bind the public claim's input buffers to the same private FIFO as all three channels. -/
-def bootCircuit (c : Capacity) (ps : List Bytes) : FormalAssertion Fp (Opening c) :=
-  (circuit c).conjunction ((PublicPrefix.circuit c.nodes c.bytes ps).contramap
-    (fun x : Var (Opening c) Fp => x.fifo.1) (fun x : Opening c Fp => x.fifo.1)
-    (fun _ x => by cases x; simp only [circuit_norm]))
+/-- Native source inventories charge one unit per node and per byte in the 48-bit domain. -/
+def nativeBudget : Fin (2^48) := ⟨2^48-1,by decide⟩
 
-/-- The joint assertion accepts exactly the provider openings whose decoded FIFO extends the claim. -/
+/-- Bind the public FIFO prefix and the shared node/byte budget to the checked queue. -/
+def bootCircuit (c : Capacity) (ps : List Bytes) (limit : Fin (2^48) := nativeBudget) :
+    FormalAssertion Fp (Opening c) :=
+  let inputPrefix := (PublicPrefix.circuit c.nodes c.bytes ps).contramap (J := Opening c)
+    (fun x => x.fifo.1) (fun x => x.fifo.1) (fun _ x => by cases x; simp only [circuit_norm])
+  let budget := (Budget.circuit c.nodes c.bytes limit).contramap (J := Opening c)
+    Opening.fifo Opening.fifo (fun _ x => by cases x; simp only [circuit_norm])
+  (circuit c).andThen (inputPrefix.conjunction budget) fun x ok =>
+    ⟨PublicPrefix.circuit_assumptions x.fifo.1 ps,Budget.circuit_assumptions x.fifo limit ok.1.1⟩
+
+/-- The native boot setup authenticates the funded queue, exact public prefix and source range. -/
 theorem bootCircuit_spec (x : Opening c Fp) (ps : List Bytes) : (bootCircuit c ps).Spec x ↔
-    (circuit c).Spec x ∧ ps <+: hints x.fifo.1 :=
-  and_congr_right fun checked => PublicPrefix.circuit_spec x.fifo.1 checked.1.1.1 ps
+    (circuit c).Spec x ∧ ps <+: hints x.fifo.1 ∧ InRange (hints x.fifo.1) := by
+  apply and_congr_right
+  intro checked
+  refine and_congr (PublicPrefix.circuit_spec x.fifo.1 checked.1.1.1 ps) ?_
+  change (Budget.circuit c.nodes c.bytes nativeBudget).Spec x.fifo ↔ _
+  rw [Budget.circuit_spec x.fifo nativeBudget checked.1.1]
+  change _ ≤ 2^48-1 ↔ _ < 2^48
+  omega
 
-/-- Evaluate the arithmetic prefix and provider checks on a boot submission. -/
-instance bootCircuitDecidable (x : Opening c Fp) (ps : List Bytes) : Decidable ((bootCircuit c ps).Spec x) :=
-  inferInstanceAs (Decidable ((circuit c).Spec x ∧ (PublicPrefix.circuit c.nodes c.bytes ps).Spec x.fifo.1))
+/-- Evaluate the same mask, comparison and publication checks as the exported boot circuit. -/
+instance bootCircuitDecidable (x : Opening c Fp) (ps : List Bytes) (limit : Fin (2^48)) :
+    Decidable ((bootCircuit c ps limit).Spec x) :=
+  inferInstanceAs (Decidable ((circuit c).Spec x ∧
+    (PublicPrefix.circuit c.nodes c.bytes ps).Spec x.fifo.1 ∧ (Budget.circuit c.nodes c.bytes limit).Spec x.fifo))
 
-/-- All prefix, byte, pointer and funding conditions are checked in the circuit. -/
-theorem bootCircuit_assumptions (x : Opening c Fp) (ps : List Bytes) : (bootCircuit c ps).Assumptions x :=
-  ⟨circuit_assumptions x,PublicPrefix.circuit_assumptions x.fifo.1 ps⟩
+/-- All address and occupancy assumptions follow from checks on the submitted fields. -/
+theorem bootCircuit_assumptions (x : Opening c Fp) (ps : List Bytes) (limit : Fin (2^48) := nativeBudget) :
+    (bootCircuit c ps limit).Assumptions x := circuit_assumptions x
 
 /-- The three installed tables, in their typed channel roles. -/
 structure Tables where

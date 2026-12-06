@@ -13,6 +13,22 @@ namespace SP1Clean.HostHintQueue.PrivateSource.Suffix
 open Circuit Gadgets Air.Flat Semantics Semantics.HintQueue HintNodeOccupancy
 private abbrev Fp := ZMod SP1Prime
 
+/-- Encode a natural address for a consumer that range-checks its limbs. Values beyond
+the address space use a limb that fails the same range check. -/
+private def lengthEncoding (k : Nat) : fields 3 Fp :=
+  if k < 2^48 then Address.ofNat k else #v[0,0,65536]
+
+private theorem bounded_lengthEncoding (k : Nat) : Address.Bounded (lengthEncoding k) ↔ k < 2^48 := by
+  unfold lengthEncoding
+  split
+  next ok => exact ⟨fun _ => ok,fun _ => Address.bounded_ofNat k⟩
+  next bad =>
+    refine ⟨fun h => ?_,fun h => (bad h).elim⟩
+    have fail := h 2
+    exact False.elim ((by decide : ¬ ((65536 : Fp).val < 2^16)) fail)
+
+@[simp] private theorem lengthEncoding_zero : lengthEncoding 0 = Address.ofNat 0 := rfl
+
 /-- Inclusive byte totals in increasing immutable pointer order. The root is implicit. -/
 abbrev TotalsAt (nodes : Nat) := ProvableVector (fields 3) nodes
 
@@ -44,7 +60,8 @@ private theorem byteTotal_le (xs : List Bytes) (i : Nat) : byteTotal xs i ≤ (x
 def atRoot {R : Type} [Zero R] (ts : TotalsAt n R) (i : Fin (n+1)) : Vector R 3 :=
   Fin.cases (Vector.replicate 3 0) (fun j => ts[j.val]) i
 
-private theorem eval_atRoot (env : Environment Fp) (ts : Var (TotalsAt n) Fp) (i : Fin (n+1)) :
+/-- Evaluation commutes with adjoining the fixed zero root. -/
+theorem eval_atRoot (env : Environment Fp) (ts : Var (TotalsAt n) Fp) (i : Fin (n+1)) :
     eval env (atRoot ts i) = atRoot (eval env ts) i := by
   refine Fin.cases ?_ (fun j => ?_) i
   · simp [atRoot,circuit_norm]
@@ -53,7 +70,7 @@ private theorem eval_atRoot (env : Environment Fp) (ts : Var (TotalsAt n) Fp) (i
 /-- Encoded length of an occupied buffer, with the zero increment for a vacant slot. -/
 def lengthAt {R : Type} [Mul R] (select : (Nat → Fp) → Vector R b → R)
     (q : Input n b R) (i : Fin n) : Vector R 3 :=
-  Vector.ofFn fun j : Fin 3 => q.1[i.val] * select (fun k => (Address.ofNat (p := SP1Prime) k)[j]) q.2[i.val].1
+  Vector.ofFn fun j : Fin 3 => q.1[i.val] * select (fun k => (lengthEncoding k)[j]) q.2[i.val].1
 
 private theorem eval_lengthAt (env : Environment Fp) (q : Var (Input n b) Fp) (i : Fin n) :
     eval env (lengthAt PrefixMask.selectExpr q i) = lengthAt PrefixMask.select (eval env q) i := by
@@ -63,7 +80,7 @@ private theorem eval_lengthAt (env : Environment Fp) (q : Var (Input n b) Fp) (i
   simp only [ProvableType.getElem_eval_fields,lengthAt,Vector.getElem_ofFn,circuit_norm,PrefixMask.eval_selectExpr,buf]
 
 private theorem lengthAt_eq {q : Input n b Fp} (valid : Valid q) (i : Fin n) :
-    lengthAt PrefixMask.select q i = Address.ofNat (increment (hints q) i.val) := by
+    lengthAt PrefixMask.select q i = lengthEncoding (increment (hints q) i.val) := by
   have mask := (flags valid).2 i
   obtain ⟨xs,room,packed⟩ := valid.2 i
   change q.2[i.val] = ByteBuffer.pack b xs at packed
@@ -79,7 +96,7 @@ private theorem lengthAt_eq {q : Input n b Fp} (valid : Valid q) (i : Fin n) :
   · have large : (hints q).reverse.length ≤ i.val := by simpa using Nat.le_of_not_gt live
     ext j hj
     simp only [lengthAt,Vector.getElem_ofFn,mask,live,↓reduceIte,zero_mul,increment,List.getElem?_eq_none large,
-      Option.getD_none,List.length_nil,Address.ofNat_zero]
+      Option.getD_none,List.length_nil,lengthEncoding_zero,Address.ofNat_zero]
     simp
 
 private def step {R : Type} [Zero R] [Mul R] (select : (Nat → Fp) → Vector R b → R)
@@ -127,7 +144,7 @@ private theorem increment_small {xs : List Bytes} (fits : SourceEncodable xs) (k
   omega
 
 private theorem scan_at (s : State n b Fp) (ok : (scan n b).Spec s)
-    (small : ∀ i : Fin n, increment (hints s.1) i.val < 2^48) (k : Fin (n+1)) :
+    (k : Fin (n+1)) :
     Address.Bounded (atRoot s.2 k) ∧ Address.toNat (atRoot s.2 k) = byteTotal (hints s.1) k.val := by
   obtain ⟨valid,steps⟩ := (scan_spec s).mp ok
   induction k using Fin.induction with
@@ -136,32 +153,31 @@ private theorem scan_at (s : State n b Fp) (ok : (scan n b).Spec s)
     rw [zero, Address.toNat_ofNat _ (by decide : 0 < 2^48)]
     exact ⟨Address.bounded_ofNat _, by simp [byteTotal]⟩
   | succ i ih =>
+    have small : increment (hints s.1) i.val < 2^48 := by
+      have checked := (steps i).2.1
+      change Address.Bounded (lengthAt PrefixMask.select s.1 i) at checked
+      rwa [lengthAt_eq valid,bounded_lengthEncoding] at checked
     have add := (steps i).2.2
     change Address.Bounded s.2[i.val] ∧ Address.toNat s.2[i.val] =
       Address.toNat (atRoot s.2 i.castSucc) + Address.toNat (lengthAt PrefixMask.select s.1 i) at add
     change Address.Bounded s.2[i.val] ∧ Address.toNat s.2[i.val] = byteTotal (hints s.1) (i.val+1)
-    rw [byteTotal_succ,lengthAt_eq valid,Address.toNat_ofNat _ (small i),ih.2] at *
+    rw [byteTotal_succ,lengthAt_eq valid,lengthEncoding,ite_eq_left small,Address.toNat_ofNat _ small,ih.2] at *
     exact add
 
-/-- Public bounds on the pointer count and a single buffer suffice. The last checked
-sum bounds the total byte count even when the allocated rectangle is much larger. -/
-theorem encodable_of_scan (s : State n b Fp) (nodes : n < 2^48) (bytes : b < 2^48)
+/-- The final checked byte total counts the actual FIFO at every public allocation. -/
+theorem scan_total (s : State n b Fp) (ok : (scan n b).Spec s) :
+    Address.Bounded (atRoot s.2 (Fin.last n)) ∧
+    Address.toNat (atRoot s.2 (Fin.last n)) = ((hints s.1).map List.length).sum := by
+  have room := (flags ((scan_spec s).mp ok).1).1
+  simpa only [Fin.val_last,byteTotal,List.take_of_length_le (by simpa using room :
+      (hints s.1).reverse.length ≤ n),List.map_reverse,List.sum_reverse] using scan_at s ok (Fin.last n)
+
+/-- The last checked sum bounds the total byte count, including when the allocation
+is larger than the address space. -/
+theorem encodable_of_scan (s : State n b Fp) (nodes : (hints s.1).length < 2^48)
     (ok : (scan n b).Spec s) : SourceEncodable (hints s.1) := by
-  have valid := ((scan_spec s).mp ok).1
-  have room := (flags valid).1
-  have small (i : Fin n) : increment (hints s.1) i.val < 2^48 := by
-    by_cases live : i.val < (hints s.1).reverse.length
-    · have same : (hints s.1).reverse[i.val] = ByteBuffer.opened s.1.2[i.val] := by simp [hints]
-      obtain ⟨xs,fit,packed⟩ := valid.2 i
-      change s.1.2[i.val] = ByteBuffer.pack b xs at packed
-      simpa only [increment,List.getElem?_eq_getElem live,Option.getD_some,same,packed,
-        ByteBuffer.opened_pack (p := SP1Prime) (by decide) fit] using fit.trans_lt bytes
-    · simp [increment,List.getElem?_eq_none (Nat.le_of_not_gt live)]
-  obtain ⟨bounded,last⟩ := scan_at s ok small (Fin.last n)
-  have total := last ▸ Address.toNat_lt bounded
-  exact ⟨room.trans_lt nodes, by
-    simpa only [Fin.val_last,byteTotal,List.take_of_length_le (by simpa using room :
-      (hints s.1).reverse.length ≤ n),List.map_reverse,List.sum_reverse] using total⟩
+  obtain ⟨bounded,actual⟩ := scan_total s ok
+  exact ⟨nodes,actual ▸ Address.toNat_lt bounded⟩
 
 /-- In the native source domain the raw assertion uniquely determines all prefix totals. -/
 theorem scan_iff (s : State n b Fp) (fits : SourceEncodable (hints s.1)) :
@@ -172,14 +188,14 @@ theorem scan_iff (s : State n b Fp) (fits : SourceEncodable (hints s.1)) :
     apply Vector.ext
     intro i hi
     let j : Fin n := ⟨i,hi⟩
-    obtain ⟨bounded,same⟩ := scan_at s ok (fun k => increment_small fits k.val) j.succ
+    obtain ⟨bounded,same⟩ := scan_at s ok j.succ
     simpa only [packTotals,Vector.getElem_ofFn,atRoot,Fin.cases_succ,Fin.val_succ,j] using
       (Address.ofNat_toNat bounded).symm.trans (congrArg (Address.ofNat (p := SP1Prime)) same)
   · rintro ⟨valid,packed⟩
     apply (scan_spec s).mpr
     refine ⟨valid, fun i => ?_⟩
     change AddressSum.Spec ⟨atRoot s.2 i.castSucc,lengthAt PrefixMask.select s.1 i,s.2[i.val]⟩
-    rw [packed,atRoot_packTotals,lengthAt_eq valid]
+    rw [packed,atRoot_packTotals,lengthAt_eq valid,lengthEncoding,ite_eq_left (increment_small fits _)]
     simp only [packTotals,Vector.getElem_ofFn,Fin.val_castSucc,byteTotal_succ (hints s.1) i.val]
     apply AddressSum.spec_ofNat
     rw [← byteTotal_succ]
@@ -280,12 +296,12 @@ theorem publications_iff {count : Nat} (s : State n b Fp) (ports : Vector (Recei
   rw [(rows n b).publications_spec, ← table_eq s fits checked]
   simp only [contains_iff ((scan_spec s).mp checked).1,table,StaticTable.ofRows]
 
-/-- At public node and per-buffer bounds, every funded publication identifies the actual
+/-- At representable pointer counts, every funded publication identifies the actual
 suffix in the persistent store, including its canonical limb bounds and both occupancy totals. -/
 theorem publications_bind {count : Nat} {s : State n b Fp} {ports : Vector (Receipt Fp × Fp) count}
-    (nodes : n < 2^48) (bytes : b < 2^48) (checked : (publications n b count).Spec (s,ports)) :
+    (nodes : (hints s.1).length < 2^48) (checked : (publications n b count).Spec (s,ports)) :
     ∀ e ∈ ports.toList, e.2 ≠ 0 → e.1.Bounded ∧ e.1.Binds (ofList (hints s.1)).1 := by
-  have fits := encodable_of_scan s nodes bytes checked.1
+  have fits := encodable_of_scan s nodes checked.1
   have funded := ((publications_iff s ports fits).mp checked).2
   exact fun e mem paid => source_sound _ _ (funded e mem paid)
 

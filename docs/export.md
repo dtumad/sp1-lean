@@ -310,8 +310,10 @@ can be reconstructed at their original heights and balances even when a submissi
 weight across repeated publications. Every fitting set of native tables has an honest opening
 in the same layout. The prefix supplied by the public claim is wired into this assertion.
 Its bytes and exact lengths must appear in FIFO order at the private head. Oversized public
-inputs produce an inconsistent equation. The source inventory range guard and the remaining
-boot computation still enter the native decoder.
+inputs produce an inconsistent equation. A final address comparison charges one unit per
+occupied node plus one per byte against the 48-bit source inventory limit. Its byte total
+comes from the same scan as the suffix publications. The native decoder reconstructs the
+three provider tables directly from a passing circuit assignment.
 [Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Shared provider assertion](../SP1Clean/Export/PrivateHintProviders.lean) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
 
 The JSON exporter assigns the standard public and private input counts while preserving
@@ -374,13 +376,16 @@ slots on each channel. It includes the physical publications of both complete br
 Cases exercise empty and occupied buffers, repeated pointers, cancelling weights, altered
 suffix totals, and words from the other branch at the same public allocation. A second setup
 fixes two public buffers and checks exact input, unread suffixes, wrong order, altered values
-and an extra zero byte. An oversized public buffer is checked in a third setup.
+and an extra zero byte. An oversized public buffer is checked in a third setup. A two-unit
+budget exercises the exact combined boundary using one byte in one node or two empty nodes.
+The same fixed allocation rejects a third empty node and ignores bytes in vacant slots.
 
 ```sh
 lake env lean --run scripts/exportHintProviders.lean .lake/boot-providers-r1cs
 python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs
 python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs/public-prefix
 python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs/oversized-prefix
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs/two-unit-budget
 ```
 
 ## Rust migration

@@ -59,7 +59,10 @@ The boot opening carries a single FIFO, its intermediate byte totals, and three 
 vectors of signed publications. They replace physical slots 86 (nodes), 87 (words) and 123
 (suffix occupancies). The other 127 native arrays retain their registry order. One Clean assertion checks the public FIFO prefix as well as every funded
 payload on the three channels. Adjacent occupancy bits locate each public buffer from
-the private queue head. Its byte mask distinguishes an empty buffer from a zero byte. It accepts repeated reads and cancelling weights.
+the private queue head. Its byte mask distinguishes an empty buffer from a zero byte.
+The scan binds its final total to the exact number of occupied bytes. The remaining
+48-bit allowance decreases by one for every occupied node, including empty buffers.
+Repeated reads and cancelling weights are accepted.
 Reconstruction deposits those weights at their eligible native rows and restores each
 original table height. The boot language is unchanged at the release limits. The native
 checker still validates the remaining providers, outgoing snapshot and event tape.

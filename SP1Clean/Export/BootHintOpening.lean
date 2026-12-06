@@ -104,14 +104,12 @@ private def arrays (h : HintOpening n b k) (t : Providers.Tables) : List (List (
 
 /-- Reconstruct the original providers and assemble their cells alongside the submitted arrays. -/
 def decode? (h : HintOpening n b k) (c : BootClaim) : Option (Witness c) :=
-  let xs := PrivateSource.hints h.source.fifo.1
-  if range : xs.length + (xs.map List.length).sum < 2^48 then
-    if ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source then
-      let t := h.source.realize ok.1 range (.empty Fp)
-      let ctx := context c (h.suffix c) h.target
-      (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t)).map fun rows =>
-        ⟨h.suffix c,h.events,h.target,rows⟩
-    else none
+  if ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source then
+    let range := ((Providers.bootCircuit_spec h.source _).mp ok).2.2
+    let t := h.source.realize ok.1 range (.empty Fp)
+    let ctx := context c (h.suffix c) h.target
+    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t)).map fun rows =>
+      ⟨h.suffix c,h.events,h.target,rows⟩
   else none
 
 /-- Check all reconstructed physical rows and the complete execution. -/
@@ -123,7 +121,6 @@ theorem sound (h : HintOpening n b k) (c : BootClaim) (ok : h.check c = true) : 
   obtain ⟨w,found,valid⟩ := ok
   unfold decode? at found
   dsimp only at found
-  split at found <;> try contradiction
   split at found <;> try contradiction
   obtain ⟨_,_,rfl⟩ := Option.map_eq_some_iff.mp found
   exact Witness.sound _ valid
@@ -198,10 +195,9 @@ theorem Witness.toHintOpening_checked {c : BootClaim} (w : Witness c) (checked :
     ⟨(w.rows.refillTables_header tables cert).trans header,raw⟩
   have suffix : h.suffix c = w.hints := by rw [HintOpening.suffix,decoded,List.drop_left]
   have accepted : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source :=
-    (Providers.bootCircuit_spec _ _).mpr ⟨ok, List.prefix_iff_exists_eq_append.mpr ⟨w.hints,decoded⟩⟩
+    (Providers.bootCircuit_spec _ _).mpr ⟨ok, List.prefix_iff_exists_eq_append.mpr ⟨w.hints,decoded⟩,inside⟩
   have result : h.decode? c = some (⟨w.hints,w.events,w.target,rows⟩ : Witness c) := by
-    unfold InRange at inside
-    simp only [HintOpening.decode?,dite_eq_left inside,dite_eq_left accepted]
+    simp only [HintOpening.decode?,dite_eq_left accepted]
     rw [suffix]
     change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays ts)).map _ = _
     rw [build]

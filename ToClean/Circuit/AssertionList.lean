@@ -63,6 +63,28 @@ def conjunction (a b : FormalAssertion F I) : FormalAssertion F I where
     subst input
     exact ⟨⟨h_assumptions.1, h_spec.1⟩, h_assumptions.2, h_spec.2⟩
 
+/-- Check two assertions in sequence when success of the first supplies the assumptions
+of the second. Both read the same input and retain their original channel requirements. -/
+def andThen (a b : FormalAssertion F I) (supplies : ∀ x, a.Spec x → b.Assumptions x) :
+    FormalAssertion F I where
+  main input := do
+    assertion a input
+    assertion b input
+  channelsWithRequirements := a.channelsWithRequirements ++ b.channelsWithRequirements
+  computableWitnesses := (a.conjunction b).computableWitnesses
+  Assumptions := a.Assumptions
+  Spec input := a.Spec input ∧ b.Spec input
+  soundness := by
+    circuit_proof_start
+    subst input
+    have first := h_holds.1 h_assumptions
+    have ready := supplies _ first
+    exact ⟨⟨first,h_holds.2 ready⟩,Or.inr h_assumptions,Or.inr ready⟩
+  completeness := by
+    circuit_proof_start
+    subst input
+    exact ⟨⟨h_assumptions,h_spec.1⟩,supplies _ h_spec.1,h_spec.2⟩
+
 /-- Run every assertion in order, including the empty conjunction. -/
 def all : List (FormalAssertion F I) → FormalAssertion F I
   | [] => {

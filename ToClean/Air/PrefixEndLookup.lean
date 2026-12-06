@@ -20,11 +20,13 @@ variable {F : Type} [FiniteField F] {n : Nat} {Row : TypeMap} [ProvableType Row]
 def flagAt {R : Type} [Zero R] (mask : Vector R n) (i : Nat) : R :=
   if h : i < n then mask[i] else 0
 
-private theorem eval_flag (env : Environment F) (mask : Var (fields n) F) (i : Nat) :
+/-- Evaluation commutes with zero extension. -/
+theorem eval_flagAt (env : Environment F) (mask : Var (fields n) F) (i : Nat) :
     env (flagAt mask i) = flagAt (eval env mask) i := by
   by_cases h : i < n <;> simp [flagAt,h,circuit_norm]
 
-private theorem flag_eq (mask : Vector F n) {k : Nat} (room : k ≤ n)
+/-- A checked mask marks exactly the indices below its natural prefix length. -/
+theorem flagAt_eq (mask : Vector F n) {k : Nat} (room : k ≤ n)
     (bits : ∀ i : Fin n, mask[i.val] = if i.val < k then 1 else 0) (i : Nat) :
     flagAt mask i = if i < k then 1 else 0 := by
   by_cases h : i < n
@@ -40,14 +42,14 @@ def fromEnd (F : Type) [FiniteField F] (Row : TypeMap) [ProvableType Row] (n dis
   eval_wires env x i := by
     apply Prod.ext
     · simp only [circuit_norm]
-    · simp only [circuit_norm,eval_flag]
+    · simp only [circuit_norm,eval_flagAt]
 
 /-- When the prefix is valid, only the requested occupied position can answer the lookup. -/
 theorem fromEnd_contains (x : ProvablePair (fields n) (ProvableVector Row n) F) (d : Nat) (r : Row F)
     {k : Nat} (room : k ≤ n) (bits : ∀ i : Fin n, x.1[i.val] = if i.val < k then 1 else 0) :
     (fromEnd F Row n d).Contains x r ↔ ∃ i : Fin n, i.val + d + 1 = k ∧ x.2[i.val] = r := by
   have tag (i : Fin n) : flagAt x.1 (i.val+d) - flagAt x.1 (i.val+d+1) = 1 ↔ i.val+d+1 = k := by
-    rw [flag_eq _ room bits,flag_eq _ room bits]
+    rw [flagAt_eq _ room bits,flagAt_eq _ room bits]
     split_ifs <;> simp_all <;> omega
   simp only [FiniteLookup.TaggedRows.Contains,fromEnd,Prod.mk.injEq,tag,and_comm]
 end Gadgets.PrefixMask
