@@ -2,10 +2,13 @@ module
 
 import CleanArkLibTest.CommittedCheck
 import CleanArkLibTest.Lowered
-import CleanArkLib.Spartan
+import CleanArkLib.AssertionSpartan
+import Clean.Gadgets.Equality
 import Mathlib.Algebra.Field.ZMod
 meta import CleanArkLibTest.Lowered
 meta import CleanArkLib.Sparse
+meta import CleanArkLib.Assertion
+meta import Clean.Gadgets.Equality
 
 /-! # Spartan consumes an actual Clean compilation through its public field coordinates. -/
 
@@ -13,6 +16,19 @@ namespace CleanArkLibTest
 open CleanArkLib
 
 private instance : Fact (Nat.Prime 7) := ⟨by decide⟩
+
+-- The same compiled assertion supports both public cuts. With one public field the
+-- second field is supplied privately. With both public, an unequal pair must fail.
+private def equalityCases : Bool :=
+  letI : ProvableType (ProvablePair field field) := ProvablePair.instance
+  (AssertionR1CS.compile (Gadgets.Equality.circuit (F := ZMod 7) field) 7 1).toOption.any fun system =>
+    system.rows.length == 1 && system.signals == 3 &&
+    check system.rows (fun _ : Fin 1 => 3) (fun _ : Fin 1 => 3) &&
+    !check system.rows (fun _ : Fin 1 => 3) (fun _ : Fin 1 => 4) &&
+    check system.rows (fun _ : Fin 2 => 3) (fun i : Fin 0 => i.elim0) &&
+    !check system.rows (fun i : Fin 2 => if i.val = 0 then 3 else 4) (fun i : Fin 0 => i.elim0)
+
+#guard equalityCases
 
 -- Cross the actual module boundary at runtime, with no default on a compiler error.
 #guard doubledRows?.any fun rows => check (x := 1) (w := 1) rows (fun _ => 2) (fun _ => 4)

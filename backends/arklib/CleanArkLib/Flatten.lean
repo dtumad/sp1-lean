@@ -438,7 +438,9 @@ private theorem size_le_of_extends {base out : Array F} (preserves : Extends bas
   have bound := (Array.getElem?_eq_some_iff.mp (preserves out.size smaller)).1
   exact Nat.lt_irrefl _ bound
 
-private theorem compiled_layout (vm : VarMap) (ops : List (FlatOperation F)) (n : Nat)
+/-- Well-scoped source variables suffice for every emitted row to be in range at
+the exact signal count returned by the witness compiler. -/
+theorem compiled_layout (vm : VarMap) (ops : List (FlatOperation F)) (n : Nat)
     (one : 0 < n) (inputs : ∀ e, .assert e ∈ ops → InputsBefore vm n e) (rows : List (Constraint F)) (next : Nat)
     (built : processOps vm ops { nextSignal := n } = .ok (rows.reverse, next)) :
     inRange next rows = true ∧ next = (discover vm { nextSignal := n } ops).nextSignal := by

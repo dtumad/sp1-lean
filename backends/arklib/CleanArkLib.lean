@@ -6,8 +6,7 @@ public import Clean.Backends.Circom.Compile
 /-! # A direct adapter from Clean to ArkLib's R1CS
 
 Clean's sparse triples and the ArkLib adapter have definitionally equal types.
-The standalone sparse module also serves protocol clients that import Batteries'
-vector lemmas, whose names overlap Clean's in the pinned releases.
+The standalone sparse module also serves clients that only need the matrix relation.
 -/
 
 namespace CleanArkLib

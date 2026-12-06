@@ -344,13 +344,22 @@ Spartan's attachment sends the padded witness table. A zero-knowledge compiler a
 cryptographic oracle commitments remain open for this backend.
 [Protocol and probability theorems](../backends/arklib/CleanArkLib/Spartan.lean)
 
-Clean and Batteries both declare `Vector.get_eq_getElem` on the pinned toolchain.
-The protocol imports a shared sparse-row module. A circuit client can export rows
-through its module interface and keep its Clean imports private. The combined test
-passes Clean's actual compiler output to Spartan through that interface. A second test
-compiles two assertions on one private wire, proves their source constraints require
-both `x = 0` and `x + 1 = 0`, and applies the false-statement bound to every prover.
-[Compiled test input](../backends/arklib/CleanArkLibTest/Lowered.lean) · [Spartan client](../backends/arklib/CleanArkLibTest.lean)
+A circuit client can now import `CleanArkLib.AssertionSpartan` and pass a bundled
+Clean `FormalAssertion` directly to `AssertionR1CS.compile`. It compiles once, before
+receiving the typed input or the private witness. Setup checks the source-variable bounds
+using the same `Expression.WithinWidth` predicate as leanerVM's polynomial interpretation.
+Unsupported non-arithmetic operations return the original compiler error.
+
+At any public input prefix on which the assertion's assumptions hold, Lean proves
+that Spartan's input language is exactly the set of prefix values admitting a typed
+completion that satisfies the source specification. For each satisfying input, Clean's
+own witness generator supplies an honest prover with acceptance probability one.
+For a prefix with no satisfying completion, every prover faces Spartan's error bound.
+The compiler and protocol share the same matrices, field coordinates and public cut.
+For a compiled physical ensemble at fixed public capacities, the Spartan statement exposes
+only the header. Its private completions are exactly the native accepted slot assignments
+with that header. This uses the exact channel checker and its lookup-free setup conditions.
+[Typed setup and witness](../backends/arklib/CleanArkLib/Assertion.lean) · [Direct Spartan theorems](../backends/arklib/CleanArkLib/AssertionSpartan.lean) · [Physical ensemble language](../backends/arklib/CleanArkLib/SlotSpartan.lean)
 
 After building the full root library, reproduce the branch fixture with
 `lake env lean --run scripts/exportBootBranch.lean .lake/boot-branch-r1cs` and

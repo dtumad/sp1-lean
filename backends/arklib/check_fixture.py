@@ -27,6 +27,9 @@ def check_modules():
 
     # Classic import exposes transitive proof bodies to the axiom inventory.
     audited = {
+        "CleanArkLib.Assertion": ["AssertionR1CS.check_of_spec", "AssertionR1CS.language_iff", "AssertionR1CS.spec_iff"],
+        "CleanArkLib.AssertionSpartan": ["AssertionR1CS.spartan_language_iff", "AssertionR1CS.perfectCompleteness",
+                                         "AssertionR1CS.falseAcceptance"],
         "CleanArkLib.ChannelBalance": ["channel_perfectCompleteness", "channel_falseAcceptance",
                                       "channel_repeatedFalseAcceptance", "channel_sampledLedger"],
         "CleanArkLib.CommittedCheck": ["CommittedCheck.honest_perfectCompleteness",
@@ -37,6 +40,7 @@ def check_modules():
                                        "CommittedSlots.perfectCompleteness"],
         "CleanArkLib.Flatten": ["flattenExpr_sound", "constraints_of_check", "assertion_of_check",
                                 "processOps_complete", "extend_satisfies", "check_of_constraints"],
+        "CleanArkLib.SlotSpartan": ["slot_spartan_language_iff"],
         "CleanArkLib.Spartan": ["relation_repartition", "spartanStatement_iff",
                                 "spartan_perfectCompleteness", "spartan_falseStatement"],
     }
