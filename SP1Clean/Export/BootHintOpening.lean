@@ -141,6 +141,15 @@ private theorem cellsAt (h : HintOpening n b k) (c : BootClaim) (t : Providers.T
   simpa only [arrays,List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some,List.getElem?_ofFn,
     dite_eq_left i.isLt,Option.some.injEq] using same
 
+/-- Before the first reconstructed provider, positions in the submission and the
+physical ensemble coincide. Restoration preserves all cells, including padding. -/
+theorem restored_prefix_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
+    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w} (built : h.restoredRows? c t rs ram = some w)
+    (i : Fin 86) :
+    (w.tables[i.val]'(by rw [← w.same_length,table_count]; omega)).table = h.remaining[i.val]'(by omega) := by
+  simpa only [part,dite_eq_left i.isLt,Part.choose] using
+    cellsAt h c t rs ram built ⟨i.val,by omega⟩ (by rw [← w.same_length,table_count]; omega)
+
 /-- The structural assembler installs the three authenticated hint-provider cell arrays
 at the native node, word and suffix slots. -/
 theorem restored_hint_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
@@ -251,6 +260,13 @@ def OpenedWitness.toHintOpening {c : BootClaim} (opened : OpenedWitness c) (n b 
   ⟨Providers.ofTables (hintCapacity n b k) (c.publicInputs.hints ++ w.hints) w.hintTables,
     opened.endpoint, w.registerCounts,
     BootRamLedger.ofWitness opened, collect fun i => (w.tableAt i).table⟩
+
+/-- Encoding preserves every cell before the first reconstructed provider. -/
+theorem OpenedWitness.prefix_cells {c : BootClaim} (w : OpenedWitness c) (n b k : Nat) (i : Fin 86) :
+    (w.toHintOpening n b k).remaining[i.val]'(by omega) =
+      (w.rows.tables[i.val]'(by rw [← w.rows.same_length,table_count]; omega)).table := by
+  simp only [toHintOpening,collect,Vector.getElem_ofFn,Witness.tableAt,Part.index,ite_eq_left i.isLt]
+  rfl
 
 /-- The reader projection is the original physical table even before checking constraints. -/
 theorem OpenedWitness.registerReaderCells {c : BootClaim} (opened : OpenedWitness c) (n b k : Nat) :

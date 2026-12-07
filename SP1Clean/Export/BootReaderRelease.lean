@@ -78,7 +78,8 @@ private theorem channel_input_eq (c : BootClaim) (r : BootProviders.RamCapacity)
   · have reg : BootRegisterBalance.pack? regs h.registerReaderCells = none := by simp [BootRegisterBalance.pack?,rf]
     simp [BootSnapshotRelease.input?, BootRegisterBalance.joint?, reg, input?, Fits, rf]
 
-private def residualRows (c : BootClaim) (h : HintOpening n b k)
+/-- Check the native predicates and balances remaining after both readers and all five providers. -/
+def residualRows (c : BootClaim) (h : HintOpening n b k)
     (t : HostHintQueue.PrivateSource.Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp) (m : Table Fp) : Bool :=
   h.checkRestoredWith c t rs m fun w =>
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
@@ -136,12 +137,15 @@ def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
   ∃ s : BootProviders.Submission c n b k r,
     input? c r regs rows s.opening s.bank = some x ∧ BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening)
 
-private theorem transfer (c : BootClaim) (n b k : Nat) (r : BootProviders.RamCapacity) (regs rows : Nat) :
-    (∃ x, BootSnapshotRelease.Opens c (n := n) (b := b) (k := k) r regs rows x ∧
-      (BootSnapshotRelease.circuit c (hintCapacity n b k) r regs rows).Spec x) ↔
-    ∃ x, Opens c (n := n) (b := b) (k := k) r regs rows x ∧ (circuit c (hintCapacity n b k) r regs rows).Spec x := by
+/-- Transfer a particular provider submission from the snapshot verifier to its physical
+reader representation. The same submission supplies every field and the residual rows. -/
+theorem accepts_iff (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
+    (s : BootProviders.Submission c n b k r) :
+    BootSnapshotRelease.Accepts c r regs rows s.opening s.bank ↔
+      ∃ y, input? c r regs rows s.opening s.bank = some y ∧
+        (circuit c (hintCapacity n b k) r regs rows).Spec y ∧ BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening) := by
   constructor
-  · rintro ⟨x,⟨s,made,native⟩,spec⟩
+  · rintro ⟨x,made,spec,native⟩
     rw [channel_input_eq, Option.map_eq_some_iff] at made
     obtain ⟨y,packed,rfl⟩ := made
     unfold input? at packed
@@ -149,16 +153,16 @@ private theorem transfer (c : BootClaim) (n b k : Nat) (r : BootProviders.RamCap
     · rename_i fits
       cases packed
       obtain ⟨other,checked⟩ := (native_iff c r s.opening s.bank regs rows fits.1 fits.2.2).mp native
-      exact ⟨_,⟨s,by simp [input?,fits],other⟩,spec,checked⟩
+      exact ⟨_,by simp [input?,fits],⟨spec,checked⟩,other⟩
     · contradiction
-  · rintro ⟨y,⟨s,packed,other⟩,spec,checked⟩
+  · rintro ⟨y,packed,⟨spec,checked⟩,other⟩
     have made := channel_input_eq c r regs rows s.opening s.bank
     rw [packed, Option.map_some] at made
     unfold input? at packed
     split at packed
     · rename_i fits
       cases packed
-      exact ⟨_,⟨s,made,(native_iff c r s.opening s.bank regs rows fits.1 fits.2.2).mpr ⟨other,checked⟩⟩,spec⟩
+      exact ⟨_,made,spec,(native_iff c r s.opening s.bank regs rows fits.1 fits.2.2).mpr ⟨other,checked⟩⟩
     · contradiction
 
 /-- The full bounded boot language with both physical readers verified by the public
@@ -170,6 +174,12 @@ theorem assignment_language_iff (c : BootClaim) (preset : c.limits.LE InstalledA
     c.Language ↔ ∃ x, Opens c (n := c.limits.liveHints) (b := c.limits.liveHintBytes)
       (k := BootProviders.releaseHintWords c) r 32 rows x ∧ (circuit c hc r 32 rows).Spec x := by
   dsimp only
-  exact (BootSnapshotRelease.assignment_language_iff c preset).trans (transfer c _ _ _ _ _ _)
+  rw [BootSnapshotRelease.boot_language_iff c preset]
+  constructor
+  · rintro ⟨s,pass⟩
+    obtain ⟨x,packed,spec,native⟩ := (accepts_iff c _ _ _ s).mp pass
+    exact ⟨x,⟨s,packed,native⟩,spec⟩
+  · rintro ⟨x,⟨s,packed,native⟩,spec⟩
+    exact ⟨s,(accepts_iff c _ _ _ s).mpr ⟨x,packed,spec,native⟩⟩
 
 end SP1Clean.Export.BootReaderRelease

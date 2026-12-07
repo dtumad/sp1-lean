@@ -84,11 +84,10 @@ theorem boot_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembl
   · rintro ⟨x,passed⟩
     exact ⟨x.opening.suffix c,x.opening.sound c (sound c _ _ passed).1⟩
 
-/-- Public bounds cover the exact physical reader cells retained by any successful boot compilation. -/
-theorem compiled_reader_fits {c : BootClaim} {n b k : Nat} {r : RamCapacity} {hs : List Bytes}
-    {x : Submission c n b k r} (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
-    (built : compile? c n b k r hs = some x) (ram : Bool) :
-    (if ram then x.opening.ramReaderCells else x.opening.registerReaderCells).length ≤ targetReaderCapacity c.limits ram := by
+/-- A successful provider submission retains the exact opening of the compiled physical witness. -/
+theorem compiled_opening {c : BootClaim} {n b k : Nat} {r : RamCapacity} {hs : List Bytes}
+    {x : Submission c n b k r} (built : compile? c n b k r hs = some x) :
+    ∃ w : OpenedWitness c, compileOpened? c hs = some w ∧ x.opening = w.toHintOpening n b k := by
   unfold BootProviders.compile? at built
   obtain ⟨h,opening,next⟩ := Option.bind_eq_some_iff.mp built
   obtain ⟨_,_,out⟩ := Option.bind_eq_some_iff.mp next
@@ -100,11 +99,20 @@ theorem compiled_reader_fits {c : BootClaim} {n b k : Nat} {r : RamCapacity} {hs
     split at opening
     next =>
       cases Option.some.inj opening
-      cases ram
-      · rw [ite_eq_right (by decide : ¬ false = true),w.registerReaderCells]
-        exact compiled_opening_reader_fits preset made false
-      · rw [ite_eq_left rfl,w.ramReaderCells]
-        exact compiled_opening_reader_fits preset made true
+      exact ⟨w,made,rfl⟩
     next => contradiction
+
+/-- Public bounds cover the exact physical reader cells retained by any successful boot compilation. -/
+theorem compiled_reader_fits {c : BootClaim} {n b k : Nat} {r : RamCapacity} {hs : List Bytes}
+    {x : Submission c n b k r} (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (built : compile? c n b k r hs = some x) (ram : Bool) :
+    (if ram then x.opening.ramReaderCells else x.opening.registerReaderCells).length ≤ targetReaderCapacity c.limits ram := by
+  obtain ⟨w,made,opening⟩ := compiled_opening built
+  rw [opening]
+  cases ram
+  · rw [ite_eq_right (by decide : ¬ false = true),w.registerReaderCells]
+    exact compiled_opening_reader_fits preset made false
+  · rw [ite_eq_left rfl,w.ramReaderCells]
+    exact compiled_opening_reader_fits preset made true
 
 end SP1Clean.Export.BootProviders
