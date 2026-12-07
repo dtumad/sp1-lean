@@ -577,6 +577,15 @@ An occupied padding row retains its original channel fields. A vacant slot contr
 zero even if it contains a copy of a complete active row.
 [Provider certificates](../SP1Clean/Export/BootProviderRows.lean) · [Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Channel wiring](../SP1Clean/Export/BootReaderWiring.lean) · [Release equivalence](../SP1Clean/Export/BootReaderRelease.lean)
 
+One Clean row assertion covers the 25 ordinary instruction families at positions 7 through 31.
+It uses each installed component's own width and a public capacity per family. This includes
+the nine load and store components after their RAM publications have been installed.
+For any complete physical witness that fits, Lean proves that checking this assertion and
+the remaining 98 native local predicates is equivalent to the 123-predicate native check
+above. The release language theorem still uses the 123-predicate check. Applying the new
+split there requires deriving the instruction capacities from the execution compiler.
+[Instruction registry and verifier equivalence](../SP1Clean/Export/BootInstructionRows.lean) · [Generic bounded table assertion](../ToClean/Air/TableRegistry.lean)
+
 The register fixture uses eight physical register-reader rows on each guest path. With 32 reader slots and the
 fixture's hint and RAM capacities, the joint matrix has 637,430 constraints and 5,536
 private inputs. It rejects an extra pull, a missing pull, an incorrect word and a changed
@@ -607,6 +616,15 @@ register and RAM rows into vacant slots preserves acceptance.
 ```sh
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-reader-rows .lake/guest-reader-rows
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-reader-rows --lean-witnesses
+```
+
+The ordinary instruction fixture uses both guest paths in the same public allocation. It
+checks mutations to the BEQ selector and ADDI activity field. Reordering valid ADDI rows
+preserves their local equations. The complete boot verifier also checks channel balances.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-instruction-rows .lake/guest-instruction-rows
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-instruction-rows --lean-witnesses
 ```
 
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication

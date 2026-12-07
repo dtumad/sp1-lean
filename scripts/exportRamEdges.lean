@@ -1,3 +1,4 @@
+import SP1Clean.Export.BootInstructionRows
 import SP1Clean.Export.BootReaderRelease
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
@@ -374,6 +375,35 @@ private def readerSamples (hint : BitVec 8) : Option (List (String × Bool × Gu
     (label++"-register-mask-hole",false,(x.1,hole,ram)),
     (label++"-active-rows-in-vacant-slots",true,(x.1,copiedRegisters,copiedRam))]
 
+/-- Public capacities for this guest's 25 ordinary instruction blocks. -/
+private def instructionCapacity : InstructionChipId → Nat
+  | .addi => 16
+  | .uType => 4
+  | _ => 1
+
+private abbrev GuestInstructions :=
+  Air.Flat.TableRegistry.Input Export.BootInstructionRows.component instructionCapacity InstructionChipId.all
+
+private def forgeSelector (rows : List (Array Fp)) (flag : Expression Fp) : Option (List (Array Fp)) := do
+  let .var v := flag | none
+  let i ← rows.findIdx? (fun row => row[v.index]? == some 1)
+  let row ← rows[i]?
+  return rows.set i (row.setIfInBounds v.index 2)
+
+private def instructionSamples (hint : BitVec 8) : Option (List (String × Bool × GuestInstructions Fp)) := do
+  let some w := Export.BootExecution.compile? claim [[hint]] | none
+  let ctx := Export.BootExecution.context claim w.hints w.target
+  let rows := fun id => ((Export.BootInstructionRows.slot ctx id).table w.rows).table
+  guard (InstructionChipId.all.all fun id => (rows id).length ≤ instructionCapacity id)
+  let pack := Air.Flat.TableRegistry.pack Export.BootInstructionRows.component instructionCapacity InstructionChipId.all
+  let branch ← forgeSelector (rows .branch) (varFromOffset BranchChip.Inputs 0).isBeq
+  let addi ← forgeSelector (rows .addi) (varFromOffset AddiChip.Inputs 0).is_real
+  let label := s!"hint-{hint.toNat}"
+  return [(label++"-native",true,pack rows),
+    (label++"-forged-beq",false,pack (Function.update rows .branch branch)),
+    (label++"-forged-addi",false,pack (Function.update rows .addi addi)),
+    (label++"-reordered-addi",true,pack (Function.update rows .addi (rows .addi).reverse))]
+
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
 private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType idx] (a : FormalAssertion Fp idx)
@@ -403,6 +433,9 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
   IO.println s!"Exported {cases.size} assignments on one {n}-input circuit in {dir}."
 
 def main (args : List String) : IO UInt32 := do
+  if let ["--guest-instruction-rows",output] := args then
+    exportCases output GuestInstructions (Export.BootInstructionRows.circuit instructionCapacity) instructionSamples false
+    return 0
   if let ["--guest-reader-rows",output] := args then
     exportCases output GuestReaders (Export.BootReaderRelease.circuit claim
       (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32 3) readerSamples false
@@ -425,7 +458,7 @@ def main (args : List String) : IO UInt32 := do
   if let ["--guest-ports",output] := args then
     exportCases output GuestPort (Export.PrivateRamPort.circuit claim.image.memorySnapshot 8) guestPortSamples false
     return 0
-  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows] OUTPUT_DIRECTORY"; return 2
+  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows|--guest-instruction-rows] OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk output
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples
