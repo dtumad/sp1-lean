@@ -374,13 +374,17 @@ It encodes outgoing RAM as distinct changed eight-byte words over the public boo
 The public claim supplies the exit status, public output and both commitment banks. Lean
 proves that the opening restores the complete realized endpoint. The compiler generates
 rows against this reconstructed endpoint so the sparse byte history used by its providers
-agrees with the decoder's. These providers still specialize verifier setup to private data. The public commitment flags are read from
+agrees with the decoder's. The residual native table installation uses this private endpoint. The public commitment flags are read from
 the active ECALL codes in those rows. Boot acceptance no longer requires a separate list of
 retirement events. The labeled interface still checks exact user-specified tapes.
 [Boot endpoint](../SP1Clean/FormalModel/BootTarget.lean) · [Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Shared provider assertion](../SP1Clean/Export/PrivateHintProviders.lean) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
 
-The public boot-provider assertion checks the three incoming hint channels and the outgoing
-RAM channel in one assignment. For a given native opening, the arithmetic certificate and
+The public boot-provider assertion checks the three incoming hint channels, the outgoing RAM
+intervals and all 32 outgoing register rows in one assignment. Each register reads the same
+private changed words as RAM, with the public initial register value as its fallback. The four
+16-bit limbs are checked even at zero weight. Row position fixes the register index and
+eligibility, so only the word and signed count are private. The native checker installs these
+certified rows directly at index 96. For a given native opening, the arithmetic certificate and
 the remaining native row checks pass exactly when the original boot check passes and the
 three RAM allocations fit. The remaining check installs the realized providers at their
 native indices, preserving the full channel-balance obligation. For instance, changing
@@ -396,7 +400,7 @@ capacities and every accepted submission gives a bounded Sail execution. Guest-s
 allocations can use the exact number of changed words, signed ports and distinct funded
 payloads. The residual row checks still use native installation at the privately opened
 endpoint and hint queue.
-[Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Release-language equivalence](../SP1Clean/Export/BootProviderCapacity.lean)
+[Register provider and native row agreement](../SP1Clean/Export/PrivateRegisterProvider.lean) · [Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Release-language equivalence](../SP1Clean/Export/BootProviderCapacity.lean)
 
 The JSON exporter assigns the standard public and private input counts while preserving
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete
@@ -514,10 +518,11 @@ python3 backends/arklib/check_fixture.py --fixture .lake/guest-ram-table --lean-
 ```
 
 The joint boot fixture reserves two sparse RAM ports and two distinct interval certificates
-alongside the three hint channels. One matrix has 493,814 constraints and 5,024 private
-inputs. Both branches use the same public image and setup. The fixture exercises a forged
-RAM interval, an altered FIFO total and a genuine RAM interval with an unbalanced count.
-The compiled whole-boot tests check that the residual ledger rejects the unbalanced count.
+alongside the three hint channels and the 32 register rows. One matrix has 516,470
+constraints and 5,184 private inputs. Both branches use the same public image and setup. The fixture exercises a forged
+RAM interval, an altered FIFO total, and wrong values in both funded and unused registers.
+Changing only a genuine register or interval count satisfies these provider checks. The
+compiled whole-boot tests check that the residual ledger rejects the unbalanced counts.
 
 ```sh
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-providers .lake/guest-boot-providers

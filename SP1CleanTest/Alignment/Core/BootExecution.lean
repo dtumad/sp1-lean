@@ -250,7 +250,6 @@ the FIFO, a funded channel or an intermediate sum, or removing the ECALL table, 
 private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim) : Bool := Id.run do
   let w := opened.native
   let h := opened.toHintOpening 2 8 4
-  let reg :: regs := h.registerCounts | return false
   let (interval,weight) :: ram := h.ramPorts | return false
   let ineligible := {interval with eligible := 0}
   let withRam ps := ({h with ramPorts := ps}).check claim
@@ -274,7 +273,7 @@ private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim)
   return checkNodeLength w && checkRamOpening h && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
     claim.observesCalls w.target.host (calls.reverse ++ calls) &&
     reordered.check claim && !h.check noCommit && !h.check extraDeferred &&
-    !({h with registerCounts := (reg + 1) :: regs}).check claim &&
+    !({h with registerCounts := h.registerCounts.set 0 (h.registerCounts[0] + 1)}).check claim &&
     h.ramPorts.length == (if w.hints == [[0]] then 1 else 2) && !withRam ram && !withRam ((interval,weight+1) :: ram) &&
     withRam ((interval,weight + 1) :: (interval,-1) :: ram) && withRam ((ineligible,0) :: h.ramPorts) &&
     !withRam ((ineligible,1) :: (ineligible,-1) :: h.ramPorts) &&

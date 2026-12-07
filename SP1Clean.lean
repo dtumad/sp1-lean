@@ -16,6 +16,7 @@ import SP1Clean.Export.PrivateRamInterior
 import SP1Clean.Export.PrivateRamInterval
 import SP1Clean.Export.PrivateRamInventory
 import SP1Clean.Export.PrivateRamPort
+import SP1Clean.Export.PrivateRegisterProvider
 import SP1Clean.Export.PrivateRamPublications
 import SP1Clean.Export.PrivateRamWindow
 import SP1Clean.Export.PrivateHintProviders

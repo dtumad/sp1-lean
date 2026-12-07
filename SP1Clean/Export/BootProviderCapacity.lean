@@ -71,7 +71,7 @@ theorem compile_release_iff (c : BootClaim) (preset : c.limits.LE InstalledAssem
       simp [compileHintOpening?,made,releaseHintWords,hintFit,h]
     simp [compile?,hint,built]
 
-/-- At dimensions fixed by the public claim, the combined provider assertion and residual
+/-- At dimensions fixed by the public claim, the five-provider assertion and residual
 130-table native checks admit exactly the bounded Sail/PolyFun boot language. -/
 theorem boot_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) :
     c.Language ↔ ∃ x : Submission c c.limits.liveHints c.limits.liveHintBytes (releaseHintWords c) (releaseCapacity c),

@@ -248,17 +248,30 @@ private def guestProviderSamples (hint : BitVec 8) : Option (List (String × Boo
   guard ((Export.BootProviders.populate? claim {ramCapacity with ports := 0} h).isNone)
   guard ((Export.BootProviders.populate? claim {ramCapacity with intervals := 0} h).isNone)
   guard ((Export.BootProviders.populate? claim {ramCapacity with words := 0} h).isNone)
-  let ps := x.2.2
+  let hints := x.hints
+  let ps := x.ram.2
   let (entry,weight) := ps[0]
   guard (weight != 0)
   let falseRow := {entry with payload := (⟨0,2^48,0⟩ : MemoryInterval).encode}
   guard (!(Export.PrivateFinalMemory.checkRamPort claim.image.memorySnapshot h.endpoint.entries falseRow weight))
   let altered := ps.set 0 (entry,weight + 1)
-  let sum := x.1.fifo.2[0]
-  let badHint := {x.1 with fifo := (x.1.fifo.1,x.1.fifo.2.set 0 (sum.set 0 (sum[0]+1)))}
+  let sum := hints.fifo.2[0]
+  let badHint := {hints with fifo := (hints.fifo.1,hints.fifo.2.set 0 (sum.set 0 (sum[0]+1)))}
+  let indices := List.finRange 32
+  let some live := indices.find? (fun i => x.registers[i.val].2 != 0) | none
+  let some unused := indices.find? (fun i => x.registers[i.val].2 == 0) | none
+  let wrongValue (i : Fin 32) := Id.run do
+    let (word,signed) := x.registers[i.val]
+    return x.registers.set i.val (word.set 0 (word[0]+1),signed)
+  let (word,signed) := x.registers[live.val]
   let label := s!"hint-{hint.toNat}"
-  return [(label++"-native",true,x),(label++"-false-ram-interval",false,(x.1,(bank,ps.set 0 (falseRow,weight)))),
-    (label++"-false-hint-total",false,(badHint,x.2)),(label++"-genuine-interval-unbalanced-weight",true,(x.1,(bank,altered)))]
+  return [(label++"-native",true,x),
+    (label++"-false-ram-interval",false,{x with ram := (bank.ram,ps.set 0 (falseRow,weight))}),
+    (label++"-false-hint-total",false,{x with hints := badHint}),
+    (label++"-genuine-interval-unbalanced-weight",true,{x with ram := (bank.ram,altered)}),
+    (label++"-false-funded-register",false,{x with registers := wrongValue live}),
+    (label++"-false-unused-register",false,{x with registers := wrongValue unused}),
+    (label++"-genuine-register-unbalanced-weight",true,{x with registers := x.registers.set live.val (word,signed+1)})]
 
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 

@@ -1,7 +1,7 @@
 import SP1Clean.Export.BootRamLedger
 import SP1Clean.Export.PrivateHintProviders
 import ToClean.Air.TableRefill
-import ToClean.Air.StaticPayloadCells
+import SP1Clean.Export.PrivateRegisterProvider
 
 /-! # Bounded private hint publications in a complete boot proof
 
@@ -97,7 +97,7 @@ structure HintOpening (nodes bytes count : Nat) where
   /-- Outgoing private fields and changed RAM words over the public image. -/
   endpoint : BootClaim.TargetOpening
   /-- Multiplicity column of the 32 outgoing register membership rows. -/
-  registerCounts : List Fp
+  registerCounts : Vector Fp 32
   /-- Signed interval publications on the outgoing RAM membership channel. -/
   ramPorts : List BootRamLedger.Port
   /-- Physical arrays other than the five reconstructed providers, in registry order. -/
@@ -110,17 +110,21 @@ variable {n b k : Nat}
 def suffix (h : HintOpening n b k) (c : BootClaim) :=
   (PrivateSource.hints h.source.fifo.1).drop c.publicInputs.hints.length
 
-private def arrays (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (ram : Table Fp) : List (List (Array Fp)) :=
-  let target := (h.endpoint.snapshot c).sail.memorySnapshot
-  let regs := (TraceGen.MixedTargetMemory.targetMembers target false).payloadCells h.registerCounts
+/-- All register words at the opened endpoint with their original signed multiplicities. -/
+def registerRows (h : HintOpening n b k) (c : BootClaim) : PrivateRegisterProvider.Rows Fp :=
+  PrivateRegisterProvider.rows (h.endpoint.snapshot c).sail.memorySnapshot h.registerCounts
+
+private def arrays (h : HintOpening n b k) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp)
+    (ram : Table Fp) : List (List (Array Fp)) :=
+  let regs := PrivateRegisterProvider.cells rs
   List.ofFn fun i : Fin 130 => (part i).choose t.nodes.table t.words.table regs ram.table t.suffixes.table (fun j => h.remaining[j.val])
 
 /-- Check the residual boot rows with the authenticated providers installed at their original positions. -/
-def checkRestored (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (ram : Table Fp) : Bool :=
+def checkRestored (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) : Bool :=
   let target := h.endpoint.snapshot c
   let ctx := context c (h.suffix c) target
   c.image.memorySnapshot.minimalPatch h.endpoint.entries &&
-    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays c t ram)).any
+    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t rs ram)).any
       (checkRows c (h.suffix c) target)
 
 /-- Materialize the three shared hint providers after their boot assertion passes. -/
@@ -132,7 +136,7 @@ def hintTables (h : HintOpening n b k) (c : BootClaim)
 /-- Check the opened providers, minimal endpoint and complete native physical rows. -/
 def check (h : HintOpening n b k) (c : BootClaim) : Bool :=
   if ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source then
-    (BootRamLedger.restore? c h.endpoint h.ramPorts (.empty Fp)).any (h.checkRestored c (h.hintTables c ok))
+    (BootRamLedger.restore? c h.endpoint h.ramPorts (.empty Fp)).any (h.checkRestored c (h.hintTables c ok) (h.registerRows c))
   else false
 
 /-- Acceptance implies a boot execution with exactly the private suffix from these provider fields. -/
@@ -150,11 +154,26 @@ theorem sound (h : HintOpening n b k) (c : BootClaim) (ok : h.check c = true) : 
 
 end HintOpening
 
+private def Witness.registerCounts {c : BootClaim} (w : Witness c) : Vector Fp 32 := by
+  let t := w.tableAt 96
+  let member := TraceGen.MixedTargetMemory.targetMembers w.target.sail.memorySnapshot false
+  have installed : t.component = member.component (TraceGen.MixedTargetMemory.targetMembers_fit _ false) :=
+    (targetMemorySlot _ false).table_component w.rows
+  have fixed := t.fixed_rows_match
+  rw [installed] at fixed
+  have height : t.length = member.height := fixed.1
+  have len : member.length = 32 := w.target.sail.memorySnapshot.registerTable_length
+  exact ⟨(StaticTable.payloadCounts RegisterSnapshotRow t.table).toArray,by
+    simp only [StaticTable.payloadCounts,List.size_toArray,List.length_map]
+    change t.length = 32
+    rw [height,StaticTable.height,len]
+    rfl⟩
+
 /-- Extract every native occurrence of the three providers into fixed public allocations. -/
 def OpenedWitness.toHintOpening {c : BootClaim} (opened : OpenedWitness c) (n b k : Nat) : HintOpening n b k :=
   let w := opened.native
   ⟨Providers.ofTables (hintCapacity n b k) (c.publicInputs.hints ++ w.hints) w.hintTables,
-    opened.endpoint, StaticTable.payloadCounts RegisterSnapshotRow (w.tableAt 96).table,
+    opened.endpoint, w.registerCounts,
     BootRamLedger.ofWitness opened, collect fun i => (w.tableAt i).table⟩
 
 private theorem replaceProvider {R : TypeMap} [ProvableType R] (p : StaticTable.PayloadProvider Fp R)
@@ -215,20 +234,24 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
     (TraceGen.MixedTargetMemory.targetMembers_fit _ false) ((targetMemorySlot ctx false).table w.rows) ((targetMemorySlot ctx false).table_component w.rows)
   change (TraceGen.MixedTargetMemory.targetMembers w.target.sail.memorySnapshot false).payloadCells
     (StaticTable.payloadCounts RegisterSnapshotRow (w.tableAt 96).table) = (w.tableAt 96).table at regs
-  have raw : rows.tables.map Table.table = h.arrays c ts ram := by
+  have raw : rows.tables.map Table.table = h.arrays ts (h.registerRows c) ram := by
     rw [show rows.tables.map Table.table = _ from w.rows.refillTables_arrays tables cert]
     apply List.ext_getElem
     · simp only [HintOpening.arrays,List.length_ofFn,tableCount w]
     · intro i hi _
       simp only [List.length_ofFn] at hi
       let j := Fin.cast (tableCount w) (⟨i,hi⟩ : Fin w.rows.tables.length)
-      change (List.ofFn fun m => (tables m).table)[i] = (h.arrays c ts ram)[i]
+      change (List.ofFn fun m => (tables m).table)[i] = (h.arrays ts (h.registerRows c) ram)[i]
       simp only [HintOpening.arrays,List.getElem_ofFn,tables]
       change (select (part j)).table = (part j).choose _ _ _ _ _ _
       cases part j with
-      | registers => exact regs.symm
+      | registers =>
+        change (w.tableAt 96).table = PrivateRegisterProvider.cells (PrivateRegisterProvider.rows w.target.sail.memorySnapshot w.registerCounts)
+        rw [PrivateRegisterProvider.cells_rows]
+        simp only [Witness.registerCounts,Vector.toList_mk]
+        exact regs.symm
       | ram | node | word | suffix | other _ => simp [select,Part.choose,h,OpenedWitness.toHintOpening,collect,w]
-  have build := (WitnessGeneration.assembleCells?_eq_some_iff (assembly ctx) ctx.header (h.arrays c ts ram) rows).mpr
+  have build := (WitnessGeneration.assembleCells?_eq_some_iff (assembly ctx) ctx.header (h.arrays ts (h.registerRows c) ram) rows).mpr
     ⟨(w.rows.refillTables_header tables cert).trans header,raw⟩
   have suffix : h.suffix c = w.hints := by rw [HintOpening.suffix,decoded,List.drop_left]
   have accepted : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source :=
@@ -237,7 +260,7 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
   simp only [HintOpening.check,dite_eq_left accepted,decodedRam,Option.any_some,HintOpening.checkRestored,Bool.and_eq_true]
   refine ⟨minimal,?_⟩
   rw [suffix]
-  change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays c ts ram)).any _ = true
+  change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays ts (h.registerRows c) ram)).any _ = true
   rw [build]
   apply (checkRows_iff c w.hints w.target rows).mpr
   refine ⟨w.events,?_⟩

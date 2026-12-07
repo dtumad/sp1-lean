@@ -16,6 +16,20 @@ open Circuit Air.Flat
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
 
+/-- A physical row whose value did not occur earlier publishes its payload with tag one. -/
+theorem fixedEntry_of_fresh (t : StaticTable F Row) (i : Fin t.length)
+    (fresh : ∀ j : Fin t.length, j.val < i.val → t.row j ≠ t.row i) :
+    t.fixedEntry i.val = ⟨t.row i,1⟩ := by
+  rw [fixedEntry,dite_eq_left i.isLt]
+  dsimp only
+  congr 1
+  apply ite_eq_right
+  rintro repeated
+  obtain ⟨j,member,hit⟩ := List.any_eq_true.mp repeated
+  have earlier := List.mem_range.mp member
+  simp only [dite_eq_left (earlier.trans i.isLt),beq_iff_eq,ProvableType.toElements_inj_iff] at hit
+  exact fresh ⟨j,earlier.trans i.isLt⟩ earlier hit
+
 /-- Extract the prover-owned cell from every row in its original order. -/
 def payloadCounts (Row : TypeMap) [ProvableType Row] (cells : List (Array F)) : List F :=
   cells.map fun row => row[size (Entry Row)]?.getD 0
