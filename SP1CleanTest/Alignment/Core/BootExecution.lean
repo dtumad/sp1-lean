@@ -1,5 +1,6 @@
 import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.BootRegisterRelease
+import SP1Clean.Export.BootRamBalance
 import ToClean.Air.EnsembleWiring
 import ToClean.Air.BalanceScan
 
@@ -230,6 +231,24 @@ private def checkRamProvider (w : Export.BootExecution.OpenedWitness claim) : Bo
     PrivateFinalMemory.checkRamPort s edits bad 0 && !PrivateFinalMemory.checkRamPort s edits bad 1 &&
     !PrivateFinalMemory.checkRamRow s edits flipped && !PrivateFinalMemory.checkRamRow s edits {row with upper := row.lower}
 
+/-- Project the real byte lookups on both guest paths and check their signed balance.
+Mutate a single byte lane and split a funded count between duplicate publications. -/
+private def checkRamBalance (w : Export.BootExecution.OpenedWitness claim) : Bool := Id.run do
+  let ctx := Export.BootExecution.context claim w.hints (w.endpoint.snapshot claim)
+  let cells := ((Export.BootExecution.targetCheckSlot ctx true).table w.rows).table
+  let published := BootRamLedger.ofWitness w
+  let (msg,weight) :: rest := published | return false
+  let capacity := cells.length + 1
+  let accepts := (BootRamBalance.circuit 4 capacity).Spec
+  let some (ps,rs) := BootRamBalance.pack? 4 capacity published cells | return false
+  let some lane := (List.finRange (8*capacity)).find? (fun i => rs[i.val].2 != 0) | return false
+  let some split := BootRamBalance.pack? 4 capacity ((msg,weight+1) :: (msg,-1) :: rest) cells | return false
+  let pull := rs[lane.val]
+  return decide (accepts (ps,rs)) && decide (accepts split) && !decide (accepts (ps,rs.set lane.val (pull.1,0))) &&
+    !decide (accepts (ps,rs.set lane.val ({pull.1 with eligible := 0},pull.2))) &&
+    (BootRamBalance.pack? 0 capacity published cells).isNone &&
+    (BootRamBalance.pack? 4 (cells.length-1) published cells).isNone
+
 /-- The raw checker reconstructs RAM from the image on both paths. A sparse but false write
 to an untouched word, deletion of a required word and a redundant source value all fail. -/
 private def checkRamOpening (h : Export.BootExecution.HintOpening 2 8 4) : Bool := Id.run do
@@ -351,7 +370,7 @@ private def checkState (addiHeight : Nat) (opened : Export.BootExecution.OpenedW
   let some input := Air.Flat.LogUpCircuit.ofWitness? w.rows channel 256 | return false
   let tampered := (input.1, input.2.set 0 (input.2[0] + 1))
   return opened.endpoint.ram.length == (if addiHeight = 8 then 0 else 1) &&
-    w.check && checkRamProvider opened && checkHintOpening opened && checkFinalMemory w (if addiHeight = 8 then 2 else 5) &&
+    w.check && checkRamProvider opened && checkRamBalance opened && checkHintOpening opened && checkFinalMemory w (if addiHeight = 8 then 2 else 5) &&
     checkChannelScans w && opensAtBudget opened addiHeight && checkBranch w && input.2.any (· != 0) && decide (Air.Flat.LogUpCircuit.Balanced input) &&
     !decide (Air.Flat.LogUpCircuit.Balanced tampered)
 

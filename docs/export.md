@@ -539,6 +539,13 @@ most 32 rows. The padded RAM reader fits the native demand height of the public 
 limit plus the host-write byte limit divided by eight.
 [Typed channel balance](../ToClean/Air/PortBalance.lean) · [Physical channel participants](../SP1Clean/Export/BootSnapshotLedger.lean) · [Compiler capacity proof](../SP1Clean/Export/BootSnapshotCapacity.lean)
 
+Each physical row at table 95 pulls eight tagged RAM intervals, one per byte in the
+word. All eight pulls use the row's activity flag. A Clean assertion packs those
+pulls with the funded publications from table 97. Lean proves its verdict agrees with
+the complete outgoing RAM channel on any submitted witness whose rows and publications
+fit the chosen capacities. The boot verifier still checks this channel natively.
+[RAM reader and channel equivalence](../SP1Clean/Export/BootRamBalance.lean)
+
 At the release register allocation, the joint assertion handles outgoing register balance.
 The native checker checks the remaining channels, all occurrence bounds and every local
 constraint. This split recognizes the bounded Sail/PolyFun boot language. At any smaller

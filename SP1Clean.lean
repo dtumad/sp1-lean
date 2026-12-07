@@ -8,6 +8,7 @@ import SP1Clean.Export.BootSnapshotCapacity
 import SP1Clean.Export.BootRegisterRelease
 import SP1Clean.Export.BootSnapshotLedger
 import SP1Clean.Export.BootProviders
+import SP1Clean.Export.BootRamBalance
 import SP1Clean.Export.BootRamLedger
 import SP1Clean.Export.BootRamPublications
 import SP1Clean.Export.PrivateFinalMemory
