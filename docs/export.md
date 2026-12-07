@@ -433,7 +433,7 @@ For a prefix with no satisfying completion, every prover faces Spartan's error b
 The compiler and protocol share the same matrices, field coordinates and public cut.
 When a client also checks a residual relation on the typed input, `AssertionR1CS.language_with_iff`
 recovers the input from the actual public and private coordinates of the accepting ArkLib
-assignment. In the root package's `BootR1CS` target, `BootReaderRelease.r1cs_language_iff`
+assignment. In the root package's `BootR1CS` target, `BootTableRelease.r1cs_language_iff`
 specializes this result to the boot claim and its public capacities. A bounded boot execution
 exists exactly when one ArkLib witness satisfies the compiled equations and opens the
 remaining native checks on its decoded private input. The matrix reads the register
@@ -577,16 +577,16 @@ An occupied padding row retains its original channel fields. A vacant slot contr
 zero even if it contains a copy of a complete active row.
 [Provider certificates](../SP1Clean/Export/BootProviderRows.lean) · [Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Channel wiring](../SP1Clean/Export/BootReaderWiring.lean) · [Release equivalence](../SP1Clean/Export/BootReaderRelease.lean)
 
-One Clean row assertion covers the 25 ordinary instruction families at positions 7 through 31.
-It uses each installed component's own width and a public capacity per family. This includes
-the nine load and store components after their RAM publications have been installed.
-The release theorem checks these instruction blocks in the same arithmetic assignment as the
-providers and outgoing readers. Each block opens the original submitted cells at the family's
-registered position. Every instruction table produced by the boot compiler fits the public
-event limit rounded to its native demand height. A bounded boot execution exists exactly when
-a satisfying matrix witness opens the remaining 98 native local predicates, 68 channel balances
-and all 70 occurrence bounds on that same submission.
-[Combined boot assertion](../SP1Clean/Export/BootInstructionRelease.lean) · [ArkLib language theorem](../backends/arklib/BootR1CS.lean) · [Compiler capacity proof](../SP1Clean/Export/BootInstructionCapacity.lean) · [Instruction registry](../SP1Clean/Export/BootInstructionRows.lean) · [Generic bounded table assertion](../ToClean/Air/TableRegistry.lean)
+One Clean registry checks all 48 physical tables at positions 7 through 54. These are
+the 25 ordinary instruction families, including the nine load and store components
+with RAM publications, and the six Byte and seventeen Range providers. Each block
+opens the original submitted cells at the width of its installed component. The boot
+compiler fits every instruction bucket into the rounded public event limit. Each
+lookup provider fits its own public operand domain. At these release capacities,
+bounded Sail/PolyFun boot execution is equivalent to a satisfying ArkLib witness
+whose decoded fields open the remaining 75 local predicates, 68 channel balances
+and all 70 occurrence bounds on the same native submission.
+[Combined boot assertion](../SP1Clean/Export/BootTableRelease.lean) · [ArkLib language theorem](../backends/arklib/BootR1CS.lean) · [Physical registry](../SP1Clean/Export/BootTableRows.lean) · [Instruction capacities](../SP1Clean/Export/BootInstructionCapacity.lean) · [Byte and Range capacities](../SP1Clean/Export/BootByteCapacity.lean) · [Generic Clean registry theorem](../ToClean/Air/TableRegistry.lean)
 
 The register fixture uses eight physical register-reader rows on each guest path. With 32 reader slots and the
 fixture's hint and RAM capacities, the joint matrix has 637,430 constraints and 5,536
@@ -629,24 +629,19 @@ lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-instruct
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-instruction-rows --lean-witnesses
 ```
 
-The combined instruction and reader fixture checks ten witnesses against one matrix of
-689,543 constraints and 9,707 private inputs. On each guest path it checks the original
-submission, a forged BEQ selector, a forged ADDI activity field, an unpaid register read and
-a permutation of valid ADDI rows. The permutation changes the packed input and preserves the
-row equations. Duplicating a BEQ row exceeds its single public slot and fails during packing.
+The combined release fixture uses one matrix of 695,594 constraints and 11,859
+private inputs on both guest paths. Each path exercises an honest submission, forged
+BEQ and ADDI selectors, an unpaid register read, a permutation of valid ADDI rows,
+a byte of 256, a 13-bit operand of 8192 and a changed Byte multiplicity. The
+permutation changes the packed input and preserves its row equations. A change to
+the multiplicity alone also satisfies the matrix. The compiled boot test checks that
+the retained native Byte balance rejects it. Oversized branch or range tables fail
+when packing the submission.
 
 ```sh
-lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-instruction-release .lake/guest-instruction-release
-python3 backends/arklib/check_fixture.py --fixture .lake/guest-instruction-release --lean-witnesses
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-table-release .lake/guest-table-release
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-table-release --lean-witnesses
 ```
-
-The same registry checks all six Byte providers and seventeen Range providers at positions
-32 through 54. For any submitted tables that fit the chosen capacities, the remaining
-native checker can omit these 23 local predicates and retain all their physical channel
-occurrences. Lean proves that the boot compiler fits each provider into a public capacity of
-two raised to its number of operand bits. The boot release theorem above still checks these
-providers natively.
-[Byte and Range registry](../SP1Clean/Export/BootByteRows.lean) · [Compiler capacity proof](../SP1Clean/Export/BootByteCapacity.lean)
 
 The provider fixture uses 2,152 private inputs and 6,051 constraints on both guest paths.
 It exercises a byte of 256, a 13-bit operand of 8192 and a nonzero operand in a newly

@@ -1,65 +1,59 @@
-import SP1Clean.Export.BootInstructionCapacity
+import SP1Clean.Export.BootTableRows
 import SP1Clean.Export.BootReaderRelease
 
-/-! # Ordinary instructions in the bounded boot verifier
+/-! # Physical table rows in the bounded boot verifier
 
-The same private assignment contains the provider advice, outgoing readers and 25
-ordinary instruction blocks. Each instruction block opens the original submitted cells
+The same private assignment contains the provider advice, outgoing readers and 48
+instruction and provider blocks. Each block opens the original submitted cells
 at a public height. Its local equations run in Clean while all physical occurrences
 remain in the native channel ledgers.
 -/
 
-namespace SP1Clean.Export.BootInstructionRelease
-open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
+namespace SP1Clean.Export.BootTableRelease
+open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads BootTableRows
 private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly
 
-/-- The private provider and reader fields followed by the instruction blocks in registry order. -/
+/-- The private provider and reader fields followed by the physical blocks in registry order. -/
 abbrev Input (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
-    (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : InstructionChipId → Nat) :=
+    (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat) :=
   ProvablePair (BootReaderRelease.Input c hc r regs rows)
-    (TableRegistry.Input BootInstructionRows.component capacity InstructionChipId.all)
+    (TableRegistry.Input BootTableRows.component capacity families)
 
-/-- Check the providers, both outgoing readers and every ordinary instruction family. -/
+/-- Check the providers, both outgoing readers and every registered instruction and lookup provider. -/
 def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
-    (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : InstructionChipId → Nat) :
+    (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat) :
     FormalAssertion Fp (Input c hc r regs rows capacity) :=
   ((BootReaderRelease.circuit c hc r regs rows).contramap (J := Input c hc r regs rows capacity)
     Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
-    ((BootInstructionRows.circuit capacity).contramap Prod.snd Prod.snd (fun _ _ => by simp only [circuit_norm]))
+    ((TableRegistry.circuit component capacity families).contramap Prod.snd Prod.snd (fun _ _ => by simp only [circuit_norm]))
 
 /-- The combined arithmetic verifier accepts arbitrary submitted fields as inputs. -/
 theorem assumptions (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
-    (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : InstructionChipId → Nat) (x : Input c hc r regs rows capacity Fp) :
+    (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat) (x : Input c hc r regs rows capacity Fp) :
     (circuit c hc r regs rows capacity).Assumptions x :=
   ⟨BootReaderRelease.assumptions c hc r regs rows x.1,TableRegistry.assumptions _ _ _ x.2⟩
 
-private def position (id : InstructionChipId) : Fin 86 :=
-  ⟨WriteSourceRegistry.position (.ordinary id),by
-    have small : InstructionChipId.all.idxOf id < 25 := List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id)
-    change 7 + InstructionChipId.all.idxOf id < 86
-    omega⟩
-
 variable {n b k : Nat}
 
-/-- Retrieve each whole instruction table from the native submission, including its padding. -/
-def cells (h : HintOpening n b k) (id : InstructionChipId) : List (Array Fp) :=
+/-- Retrieve each whole registered table from the native submission, including its padding. -/
+def cells (h : HintOpening n b k) (id : Family) : List (Array Fp) :=
   h.remaining[(position id).val]'(by have := (position id).isLt; omega)
 
-private def pack (capacity : InstructionChipId → Nat) (h : HintOpening n b k) :=
-  TableRegistry.pack BootInstructionRows.component capacity InstructionChipId.all (cells h)
+private def pack (capacity : Family → Nat) (h : HintOpening n b k) :=
+  TableRegistry.pack BootTableRows.component capacity families (cells h)
 
-private def fits (capacity : InstructionChipId → Nat) (h : HintOpening n b k) : Bool :=
-  InstructionChipId.all.all fun id => (cells h id).length ≤ capacity id
+private def fits (capacity : Family → Nat) (h : HintOpening n b k) : Bool :=
+  families.all fun id => (cells h id).length ≤ capacity id
 
-private theorem fits_iff (capacity : InstructionChipId → Nat) (h : HintOpening n b k) :
+private theorem fits_iff (capacity : Family → Nat) (h : HintOpening n b k) :
     fits capacity h = true ↔ ∀ id, (cells h id).length ≤ capacity id := by
-  simp only [fits,List.all_eq_true,decide_eq_true_eq,InstructionChipId.mem_all,true_implies]
+  simp only [fits,List.all_eq_true,decide_eq_true_eq,mem_families,true_implies]
 
 /-- Encode a single native submission at the verifier's capacities. Reject an oversized
 family before constructing any truncated block. -/
 def input? (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
-    (capacity : InstructionChipId → Nat) (s : BootProviders.Submission c n b k r) :
+    (capacity : Family → Nat) (s : BootProviders.Submission c n b k r) :
     Option (Input c (hintCapacity n b k) r regs rows capacity Fp) :=
   if fits capacity s.opening then
     (BootReaderRelease.input? c r regs rows s.opening s.bank).map fun y => (y,pack capacity s.opening)
@@ -69,31 +63,34 @@ private def residualRows (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQ
     (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) : Bool :=
   h.checkRestoredWith c ts rs ram fun w =>
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
-    checkRowsSelected c (h.suffix c) (h.endpoint.snapshot c) w (BootInstructionRows.remaining ctx w) BootSnapshotRelease.remaining
+    checkRowsSelected c (h.suffix c) (h.endpoint.snapshot c) w (BootTableRows.remaining ctx w) BootSnapshotRelease.remaining
 
 private theorem restored_iff (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQueue.PrivateSource.Providers.Tables)
-    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) (capacity : InstructionChipId → Nat) (room : fits capacity h = true) :
+    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) (capacity : Family → Nat) (room : fits capacity h = true) :
     BootReaderRelease.residualRows c h ts rs ram = true ↔ residualRows c h ts rs ram = true ∧
-      (BootInstructionRows.circuit capacity).Spec (pack capacity h) := by
+      (TableRegistry.circuit component capacity families).Spec (pack capacity h) := by
   let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
   unfold BootReaderRelease.residualRows residualRows HintOpening.checkRestoredWith
   cases made : h.restoredRows? c ts rs ram with
   | none => simp
   | some w =>
-    have original (id) : ((BootInstructionRows.slot ctx id).table w).table = cells h id :=
-      h.restored_prefix_cells c ts rs ram made (position id)
-    have agree := BootInstructionRows.checkRows_iff c (h.suffix c) (h.endpoint.snapshot c) w capacity
+    have original (id) : ((BootTableRows.slot ctx id).table w).table = cells h id :=
+      by
+        change (w.tables[(slot ctx id).index.val]'_).table = _
+        simp only [slot_position]
+        exact h.restored_prefix_cells c ts rs ram made (position id)
+    have agree := BootTableRows.checkRows_iff c (h.suffix c) (h.endpoint.snapshot c) w capacity
       (fun id => (congrArg List.length (original id)).trans_le ((fits_iff capacity h).mp room id)) BootSnapshotRelease.remaining
     dsimp only at agree
-    rw [show (fun id => ((BootInstructionRows.slot ctx id).table w).table) = cells h from funext original] at agree
+    rw [show (fun id => ((BootTableRows.slot ctx id).table w).table) = cells h from funext original] at agree
     simp only [Option.any_some,Bool.and_eq_true,agree]
     exact and_assoc.symm
 
 private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (s : BootProviders.Submission c n b k r)
-    (capacity : InstructionChipId → Nat) (room : fits capacity s.opening = true) :
+    (capacity : Family → Nat) (room : fits capacity s.opening = true) :
     BootProviders.AcceptsWith c r s.opening s.bank (BootReaderRelease.residualRows c s.opening) ↔
       BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening) ∧
-        (BootInstructionRows.circuit capacity).Spec (pack capacity s.opening) := by
+        (TableRegistry.circuit component capacity families).Spec (pack capacity s.opening) := by
   constructor
   · rintro ⟨fit,slots,opened,fields,ok,full⟩
     obtain ⟨other,checked⟩ := (restored_iff c s.opening _ _ _ capacity room).mp full
@@ -101,17 +98,17 @@ private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (s : 
   · rintro ⟨⟨fit,slots,opened,fields,ok,other⟩,checked⟩
     exact ⟨fit,slots,opened,fields,ok,(restored_iff c s.opening _ _ _ capacity room).mpr ⟨other,checked⟩⟩
 
-/-- Native opening for one decoded arithmetic assignment. All 98 remaining local
+/-- Native opening for one decoded arithmetic assignment. All 75 remaining local
 predicates, 68 balances and 70 occurrence bounds apply to the same restored tables. -/
-def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : InstructionChipId → Nat)
+def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
     (x : Input c (hintCapacity n b k) r regs rows capacity Fp) : Prop :=
   ∃ s : BootProviders.Submission c n b k r,
     input? c r regs rows capacity s = some x ∧ BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening)
 
 /-- The original snapshot verification and the new arithmetic opening agree on each
-submission whose instruction blocks fit the selected public capacities. -/
+submission whose physical tables fit the selected public capacities. -/
 theorem accepts_iff (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
-    (capacity : InstructionChipId → Nat) (s : BootProviders.Submission c n b k r) :
+    (capacity : Family → Nat) (s : BootProviders.Submission c n b k r) :
     (∃ x, input? c r regs rows capacity s = some x ∧ (circuit c (hintCapacity n b k) r regs rows capacity).Spec x ∧
       BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening)) ↔
       BootSnapshotRelease.Accepts c r regs rows s.opening s.bank ∧ ∀ id, (cells s.opening id).length ≤ capacity id := by
@@ -127,17 +124,17 @@ theorem accepts_iff (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows :
       exact ⟨_,⟨y,packed,rfl⟩,⟨reader,ordinary⟩,other⟩
   · simp [room]
 
-/-- The public event budget covers each rounded physical instruction bucket. -/
-def releaseCapacity (c : BootClaim) (_ : InstructionChipId) : Nat := WitnessGeneration.demandHeight c.limits.events
-
 private theorem compiled_fits {c : BootClaim} {hs : List Bytes} {r : BootProviders.RamCapacity}
     {s : BootProviders.Submission c n b k r} (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
-    (built : BootProviders.compile? c n b k r hs = some s) (id : InstructionChipId) :
+    (built : BootProviders.compile? c n b k r hs = some s) (id : Family) :
     (cells s.opening id).length ≤ releaseCapacity c id := by
   obtain ⟨w,made,opening⟩ := BootProviders.compiled_opening built
   rw [opening]
   have original := w.prefix_cells n b k (position id)
-  exact (congrArg List.length original).trans_le (BootInstructionRows.compiled_opening_fits preset made id)
+  have bound := BootTableRows.compiled_opening_fits preset made id
+  change (w.rows.tables[(slot _ id).index.val]'_).length ≤ _ at bound
+  simp only [slot_position] at bound
+  exact (congrArg List.length original).trans_le bound
 
 /-- At the release capacities the combined Clean assertion and its native opening
 recognize precisely the bounded Sail/PolyFun boot language. -/
@@ -158,4 +155,4 @@ theorem assignment_language_iff (c : BootClaim) (preset : c.limits.LE InstalledA
   · rintro ⟨x,⟨s,packed,native⟩,spec⟩
     exact (BootSnapshotRelease.boot_language_iff c preset).mpr ⟨s,((accepts_iff c _ _ _ _ s).mp ⟨x,packed,spec,native⟩).1⟩
 
-end SP1Clean.Export.BootInstructionRelease
+end SP1Clean.Export.BootTableRelease

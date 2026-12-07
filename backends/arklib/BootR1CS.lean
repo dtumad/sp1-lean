@@ -1,4 +1,4 @@
-import SP1Clean.Export.BootInstructionRelease
+import SP1Clean.Export.BootTableRelease
 import CleanArkLib.Assertion
 
 /-! # The boot snapshot assertion in ArkLib's matrix relation
@@ -67,17 +67,17 @@ theorem r1cs_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembl
 
 end SP1Clean.Export.BootReaderRelease
 
-namespace SP1Clean.Export.BootInstructionRelease
-open Circuit FormalModel Machine BootExecution CleanArkLib
+namespace SP1Clean.Export.BootTableRelease
+open Circuit FormalModel Machine BootExecution BootTableRows CleanArkLib
 local instance : DecidableEq (ZMod SP1Prime) := fun a b => FiniteField.instDecidableEq a b
 
-/-- The public claim fixes one arithmetic setup for the readers, providers and all 25 instruction families. -/
+/-- The public claim fixes one arithmetic setup for the readers, providers and all 48 instruction and lookup-provider families. -/
 abbrev releaseCircuit (c : BootClaim) :=
   circuit c (hintCapacity c.limits.liveHints c.limits.liveHintBytes (BootProviders.releaseHintWords c))
     (BootProviders.releaseCapacity c) 32 (targetReaderCapacity c.limits true) (releaseCapacity c)
 
 /-- The matrix and the native opening share the private fields decoded from one ArkLib
-witness. The opening checks 98 local predicates, 68 balances and all 70 occurrence bounds. -/
+witness. The opening checks 75 local predicates, 68 balances and all 70 occurrence bounds. -/
 theorem r1cs_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
     (system : AssertionR1CS (releaseCircuit c)) :
     let pub := fun _ : Fin 0 => (0 : ZMod SP1Prime)
@@ -89,4 +89,4 @@ theorem r1cs_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembl
   exact (assignment_language_iff c preset).trans
     (system.private_language_with_iff _ (fun value _ => assumptions c _ _ _ _ _ value))
 
-end SP1Clean.Export.BootInstructionRelease
+end SP1Clean.Export.BootTableRelease

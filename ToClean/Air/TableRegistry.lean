@@ -1,5 +1,7 @@
 module
 
+public import ToClean.Air.CertifiedTables
+public import ToClean.Air.TableSlot
 public import ToClean.Air.TableSlots
 public import ToClean.Circuit.AssertionList
 
@@ -60,5 +62,23 @@ theorem pack_iff (ids : List α) (tables : α → Table F)
   have placed := installed i member
   exact TableSlots.packCells_iff (tables i) _ _ _ (congrArg Component.width placed) (room i member)
     (congrArg (fun c : Component F => c.operations.constraints) placed) (free i member)
+
+/-- Move the selected local predicates of a lookup-free registry into its arithmetic
+assertion. The ensemble checks all other selected tables and the original channel ledgers. -/
+theorem checkSelected_iff {P : TypeMap} [ProvableType P] [ComputableRingChar F] {ens : Ensemble F P}
+    (d : EnsembleCheck ens) (w : EnsembleWitness ens) (ids : List α)
+    (slot : (i : α) → TableSlot ens.tables (component i)) (rows channels : String → Bool)
+    (selected : ∀ i ∈ ids, rows ((slot i).table w).component.circuit.name = true)
+    (room : ∀ i ∈ ids, ((slot i).table w).length ≤ capacity i)
+    (free : ∀ i ∈ ids, ((slot i).table w).component.operations.lookups = []) :
+    d.checkSelected w rows channels = true ↔
+      d.checkSelected w (EnsembleCheck.exceptTables rows (ids.map fun i => (slot i).table w)) channels = true ∧
+        (circuit component capacity ids).Spec (pack component capacity ids fun i => ((slot i).table w).table) := by
+  have split := d.checkSelected_splitTables w rows channels (ids.map fun i => (slot i).table w)
+    (by intro t hit; obtain ⟨i,_,rfl⟩ := List.mem_map.mp hit; exact (slot i).table_mem w)
+    (by intro t hit; obtain ⟨i,member,rfl⟩ := List.mem_map.mp hit; exact selected i member)
+  simp only [List.forall_mem_map] at split
+  exact split.trans (and_congr_right fun _ =>
+    (pack_iff component capacity ids (fun i => (slot i).table w) (fun i _ => (slot i).table_component w) room free).symm)
 
 end Air.Flat.TableRegistry

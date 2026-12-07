@@ -1,4 +1,4 @@
-import SP1Clean.Export.BootInstructionRows
+import SP1Clean.Export.BootPhysicalRegistry
 
 /-! # Installed Byte and Range rows in the bounded boot verifier
 
@@ -56,37 +56,17 @@ theorem witness_iff (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payl
     (fun j _ => Payload.lookupFree ctx _ (EnsembleWitness.component_mem_tables_of_mem ((slot ctx j).table_mem w)))).trans ?_
   simp
 
-private theorem distinct_instructions : ∀ j : Fin 23,
-    (InstructionChipId.all.any fun id => (BootInstructionRows.component id).circuit.name == (component j).circuit.name) = false := by
-  decide
-
-private theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (j : Fin 23) :
-    BootInstructionRows.remaining ctx w ((slot ctx j).table w).component.circuit.name = true := by
-  rw [BootInstructionRows.remaining_eq,(slot ctx j).table_component w,distinct_instructions]
+/-- Provider certification leaves each Byte and Range predicate selected for delegation. -/
+theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (j : Fin 23) :
+    BootProviderRows.remaining ctx w ((slot ctx j).table w).component.circuit.name = true := by
+  rw [(slot ctx j).table_component w]
   let name := (component j).circuit.name
-  change ((BootReaderRows.remaining name && !([(hintNodeSlot ctx).table w,(hintSourceSlot ctx).table w,
+  change (BootReaderRows.remaining name && !([(hintNodeSlot ctx).table w,(hintSourceSlot ctx).table w,
     (hintSuffixSlot ctx).table w,(targetMemorySlot ctx false).table w,(targetMemorySlot ctx true).table w] : List (Table Fp)).any
-      (fun t => t.component.circuit.name == name)) && true) = true
-  simp only [Bool.and_true,List.any_cons,List.any_nil]
+      (fun t => t.component.circuit.name == name)) = true
+  simp only [List.any_cons,List.any_nil]
   rw [(hintNodeSlot ctx).table_component w,(hintSourceSlot ctx).table_component w,(hintSuffixSlot ctx).table_component w,
     (targetMemorySlot ctx false).table_component w,(targetMemorySlot ctx true).table_component w]
   fin_cases j <;> rfl
-
-/-- Native local predicates left after checking the 23 Byte and Range tables in Clean. -/
-def remaining (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) :=
-  EnsembleCheck.exceptTables (BootInstructionRows.remaining ctx w) ((List.finRange 23).map fun j => (slot ctx j).table w)
-
-/-- At capacities that fit the submitted rows, the native checker can delegate all 23 local
-predicates while retaining every original channel occurrence, balance and height bound. -/
-theorem checkRows_iff (c : BootClaim) (hs : List Bytes) (target : ExecutionSnapshot)
-    (w : EnsembleWitness (Payload.assembly (context c hs target))) (capacity : Fin 23 → Nat)
-    (room : ∀ j, ((slot (context c hs target) j).table w).length ≤ capacity j) (channels : String → Bool) :
-    let ctx := context c hs target
-    checkRowsSelected c hs target w (BootInstructionRows.remaining ctx w) channels = true ↔
-      checkRowsSelected c hs target w (remaining ctx w) channels = true ∧
-        (circuit capacity).Spec (TableRegistry.pack component capacity (List.finRange 23) fun j => ((slot ctx j).table w).table) := by
-  intro ctx
-  exact checkRowsSelected_registry c hs target w component _ capacity (slot ctx) (BootInstructionRows.remaining ctx w)
-    channels (fun j _ => selected ctx w j) (fun j _ => room j)
 
 end SP1Clean.Export.BootByteRows

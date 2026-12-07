@@ -55,15 +55,10 @@ theorem checkRowsSelected_registry {α : Type} (c : BootClaim) (hs : List Bytes)
         (TableRegistry.circuit component capacity ids).Spec (TableRegistry.pack component capacity ids cells) := by
   intro delegated cells
   let ctx := context c hs target
-  have split := (Payload.description ctx).checkSelected_splitTables w rows channels delegated
-    (by intro t hit; obtain ⟨i,_,rfl⟩ := List.mem_map.mp hit; exact (slot i).table_mem w)
-    (by intro t hit; obtain ⟨i,member,rfl⟩ := List.mem_map.mp hit; exact selected i member)
-  have agree := TableRegistry.pack_iff component capacity ids (fun i => (slot i).table w)
-    (fun i _ => (slot i).table_component w) room
-    (fun i _ => Payload.lookupFree ctx _ (EnsembleWitness.component_mem_tables_of_mem ((slot i).table_mem w)))
-  simp only [delegated,List.forall_mem_map] at split
+  have split := TableRegistry.checkSelected_iff component capacity (Payload.description ctx) w ids slot rows channels
+    selected room (fun i _ => Payload.lookupFree ctx _ (EnsembleWitness.component_mem_tables_of_mem ((slot i).table_mem w)))
   change (_ && (Payload.description ctx).checkSelected w _ channels) = true ↔ (_ && _) = true ∧ _
   simp only [Bool.and_eq_true,split]
-  exact and_assoc.symm.trans (and_congr_right fun _ => agree.symm)
+  exact and_assoc.symm
 
 end SP1Clean.Export.BootExecution

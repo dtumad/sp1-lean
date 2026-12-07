@@ -51,10 +51,8 @@ theorem witness_iff (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payl
     (fun id _ => Payload.lookupFree ctx _ (EnsembleWitness.component_mem_tables_of_mem ((slot ctx id).table_mem w)))).trans ?_
   exact ⟨fun checked id => checked id (InstructionChipId.mem_all id),fun checked id _ => checked id⟩
 
-private def tables (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) : List (Table Fp) :=
-  InstructionChipId.all.map fun id => (slot ctx id).table w
-
-private theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx))
+/-- Provider certification leaves each instruction predicate selected for delegation. -/
+theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx))
     (id : InstructionChipId) : BootProviderRows.remaining ctx w ((slot ctx id).table w).component.circuit.name = true := by
   let name := ((slot ctx id).table w).component.circuit.name
   change (BootReaderRows.remaining name && !([(hintNodeSlot ctx).table w,(hintSourceSlot ctx).table w,
@@ -64,34 +62,5 @@ private theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness 
   rw [(slot ctx id).table_component w,(hintNodeSlot ctx).table_component w,(hintSourceSlot ctx).table_component w,
     (hintSuffixSlot ctx).table_component w,(targetMemorySlot ctx false).table_component w,(targetMemorySlot ctx true).table_component w]
   cases id <;> rfl
-
-/-- The 98 native local predicates after delegating all ordinary instruction families. -/
-def remaining (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) :=
-  EnsembleCheck.exceptTables (BootProviderRows.remaining ctx w) (tables ctx w)
-
-/-- The previously delegated instruction names are fixed by the registered components. -/
-theorem remaining_eq (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (name : String) :
-    remaining ctx w name = (BootProviderRows.remaining ctx w name &&
-      !(InstructionChipId.all.any fun id => (component id).circuit.name == name)) := by
-  simp only [remaining,EnsembleCheck.exceptTables,tables,List.any_map,Function.comp_def]
-  have same : (fun id => ((slot ctx id).table w).component.circuit.name == name) =
-      (fun id => (component id).circuit.name == name) := by
-    funext id
-    rw [(slot ctx id).table_component w]
-  rw [same]
-
-/-- Split the ordinary instruction predicates from the existing boot verifier without
-changing any header, table height, occurrence bound or selected channel balance. -/
-theorem checkRows_iff (c : BootClaim) (hs : List Bytes) (target : ExecutionSnapshot)
-    (w : EnsembleWitness (Payload.assembly (context c hs target))) (capacity : InstructionChipId → Nat)
-    (room : ∀ id, ((slot (context c hs target) id).table w).length ≤ capacity id) (channels : String → Bool) :
-    let ctx := context c hs target
-    let cells := fun id => ((slot ctx id).table w).table
-    checkRowsSelected c hs target w (BootProviderRows.remaining ctx w) channels = true ↔
-      checkRowsSelected c hs target w (remaining ctx w) channels = true ∧
-        (circuit capacity).Spec (TableRegistry.pack component capacity InstructionChipId.all cells) := by
-  intro ctx cells
-  exact checkRowsSelected_registry c hs target w component InstructionChipId.all capacity (slot ctx)
-    (BootProviderRows.remaining ctx w) channels (fun id _ => selected ctx w id) (fun id _ => room id)
 
 end SP1Clean.Export.BootInstructionRows

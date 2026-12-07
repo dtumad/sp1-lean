@@ -1,5 +1,4 @@
-import SP1Clean.Export.BootInstructionRelease
-import SP1Clean.Export.BootByteRows
+import SP1Clean.Export.BootTableRelease
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 import ToClean.Backends.Circom.ProductWitness
@@ -415,6 +414,13 @@ private def byteCapacity (j : Fin 23) : Nat :=
 private abbrev GuestByteRows :=
   Air.Flat.TableRegistry.Input Export.BootByteRows.component byteCapacity (List.finRange 23)
 
+private def editFirstColumn (rows : List (Array Fp)) (column : Expression Fp) (f : Fp → Fp) :
+    Option (List (Array Fp)) := do
+  let .var v := column | none
+  let row ← rows.head?
+  let old ← row[v.index]?
+  return rows.set 0 (row.setIfInBounds v.index (f old))
+
 private def byteSamples (hint : BitVec 8) : Option (List (String × Bool × GuestByteRows Fp)) := do
   let some w := Export.BootExecution.compile? claim [[hint]] | none
   let ctx := Export.BootExecution.context claim w.hints w.target
@@ -424,10 +430,7 @@ private def byteSamples (hint : BitVec 8) : Option (List (String × Bool × Gues
   let vars := varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0
   let rangeVars := varFromOffset RangeChip.Inputs (F := Fp) 0
   let edit (j : Fin 23) (column : Expression Fp) (f : Fp → Fp) := do
-    let .var v := column | none
-    let row ← (rows j).head?
-    let old ← row[v.index]?
-    let changed := (rows j).set 0 (row.setIfInBounds v.index (f old))
+    let changed ← editFirstColumn (rows j) column f
     return pack (Function.update rows j changed)
   let invalidByte ← edit 0 vars.b (fun _ => 256)
   let invalidRange ← edit 19 rangeVars.a (fun _ => 8192)
@@ -439,32 +442,50 @@ private def byteSamples (hint : BitVec 8) : Option (List (String × Bool × Gues
     (label++"-range-13-overflow",false,invalidRange),(label++"-nonzero-range-0",false,invalidZero),
     (label++"-changed-count",true,changedCount)]
 
-private abbrev FullGuest := Export.BootInstructionRelease.Input claim (Export.BootExecution.hintCapacity 2 8 4)
-  ramCapacity 32 3 instructionCapacity
+private def tableCapacity : Export.BootTableRows.Family → Nat
+  | .instruction id => instructionCapacity id
+  | .byteProvider j => byteCapacity j
 
-/-- Re-encode each changed native submission using the same public combined circuit.
-Reordering two different ADDI rows must also change the private opening they produce. -/
-private def fullInstructionSamples (hint : BitVec 8) : Option (List (String × Bool × FullGuest Fp)) := do
+private abbrev FullGuest := Export.BootTableRelease.Input claim (Export.BootExecution.hintCapacity 2 8 4)
+  ramCapacity 32 3 tableCapacity
+
+/-- Re-encode every case from a single native submission, with one public allocation.
+Changing a multiplicity alone preserves the provider's local equations. The compiled
+boot test also checks that this change fails the retained native Byte balance. -/
+private def tableSamples (hint : BitVec 8) : Option (List (String × Bool × FullGuest Fp)) := do
   let s ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
-  let encode := Export.BootInstructionRelease.input? claim ramCapacity 32 3 instructionCapacity
+  let encode := Export.BootTableRelease.input? claim ramCapacity 32 3 tableCapacity
   let original ← encode s
-  let cells := Export.BootInstructionRelease.cells s.opening
-  let replace (id : InstructionChipId) (rs : List (Array Fp)) :=
-    let i := Export.WriteSourceRegistry.position (.ordinary id)
-    {s with opening.remaining := s.opening.remaining.setIfInBounds i rs}
-  let forged ← forgeSelector (cells .branch) (varFromOffset BranchChip.Inputs 0).isBeq
-  let badBranch ← encode (replace .branch forged)
-  let forgedAddi ← forgeSelector (cells .addi) (varFromOffset AddiChip.Inputs 0).is_real
-  let badAddi ← encode (replace .addi forgedAddi)
-  let reordered ← encode (replace .addi (cells .addi).reverse)
+  let cells := Export.BootTableRelease.cells s.opening
+  let replace (f : Export.BootTableRows.Family) (rs : List (Array Fp)) :=
+    {s with opening.remaining := s.opening.remaining.setIfInBounds (Export.BootTableRows.position f).val rs}
+  let branch := Export.BootTableRows.Family.instruction .branch
+  let addi := Export.BootTableRows.Family.instruction .addi
+  let forged ← forgeSelector (cells branch) (varFromOffset BranchChip.Inputs 0).isBeq
+  let badBranch ← encode (replace branch forged)
+  let forgedAddi ← forgeSelector (cells addi) (varFromOffset AddiChip.Inputs 0).is_real
+  let badAddi ← encode (replace addi forgedAddi)
+  let reordered ← encode (replace addi (cells addi).reverse)
   guard (toElements (M := FullGuest) reordered != toElements (M := FullGuest) original)
-  guard ((encode (replace .branch (cells .branch ++ cells .branch))).isNone)
+  guard ((encode (replace branch (cells branch ++ cells branch))).isNone)
+  let byte := Export.BootTableRows.Family.byteProvider 0
+  let range := Export.BootTableRows.Family.byteProvider 19
+  let vars := varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0
+  let badByte ← editFirstColumn (cells byte) vars.b (fun _ => 256)
+  let byteOverflow ← encode (replace byte badByte)
+  let badRange ← editFirstColumn (cells range) (varFromOffset RangeChip.Inputs 0).a (fun _ => 8192)
+  let rangeOverflow ← encode (replace range badRange)
+  let count ← editFirstColumn (cells byte) vars.multiplicity (· + 1)
+  let unpaidByte ← encode (replace byte count)
+  guard (toElements (M := FullGuest) unpaidByte != toElements (M := FullGuest) original)
+  guard ((encode (replace range (cells range ++ cells range))).isNone)
   let withCount := {s with opening.registerCounts := s.opening.registerCounts.set 0 (s.opening.registerCounts[0]+1)}
-  let unpaid ← encode withCount
+  let unpaidReg ← encode withCount
   let label := s!"hint-{hint.toNat}"
   return [(label++"-native",true,original),(label++"-forged-beq",false,badBranch),
     (label++"-forged-addi",false,badAddi),(label++"-reordered-addi",true,reordered),
-    (label++"-unpaid-register",false,unpaid)]
+    (label++"-unpaid-register",false,unpaidReg),(label++"-byte-256",false,byteOverflow),
+    (label++"-range-13-overflow",false,rangeOverflow),(label++"-changed-byte-count",true,unpaidByte)]
 
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
@@ -498,9 +519,9 @@ def main (args : List String) : IO UInt32 := do
   if let ["--guest-byte-rows",output] := args then
     exportCases output GuestByteRows (Export.BootByteRows.circuit byteCapacity) byteSamples false
     return 0
-  if let ["--guest-instruction-release",output] := args then
-    exportCases output FullGuest (Export.BootInstructionRelease.circuit claim (Export.BootExecution.hintCapacity 2 8 4)
-      ramCapacity 32 3 instructionCapacity) fullInstructionSamples false
+  if let ["--guest-table-release",output] := args then
+    exportCases output FullGuest (Export.BootTableRelease.circuit claim (Export.BootExecution.hintCapacity 2 8 4)
+      ramCapacity 32 3 tableCapacity) tableSamples false
     return 0
   if let ["--guest-instruction-rows",output] := args then
     exportCases output GuestInstructions (Export.BootInstructionRows.circuit instructionCapacity) instructionSamples false
@@ -527,7 +548,7 @@ def main (args : List String) : IO UInt32 := do
   if let ["--guest-ports",output] := args then
     exportCases output GuestPort (Export.PrivateRamPort.circuit claim.image.memorySnapshot 8) guestPortSamples false
     return 0
-  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows|--guest-instruction-rows|--guest-instruction-release|--guest-byte-rows] OUTPUT_DIRECTORY"; return 2
+  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows|--guest-instruction-rows|--guest-table-release|--guest-byte-rows] OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk output
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples

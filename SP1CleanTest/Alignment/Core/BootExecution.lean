@@ -1,5 +1,5 @@
 import SP1Clean.Export.PrivateFinalMemory
-import SP1Clean.Export.BootByteRows
+import SP1Clean.Export.BootTableRows
 import SP1Clean.Export.BootSnapshotRelease
 import ToClean.Air.EnsembleWiring
 import ToClean.Air.BalanceScan
@@ -285,7 +285,7 @@ private def checkRegisterBalance (w : Export.BootExecution.Witness claim) (h : E
     !decide (intact (changed,reads)) && !decide (intact (rows,reads.set i.val (reads[i.val].1,0)))
 
 /-- Inspect the native omissions in registry order and run the reduced verifier on the
-restored guest rows. Removing the observed ECALLs must still invalidate the opening. -/
+restored guest rows. Removing the observed ECALLs or changing a Byte count must invalidate the opening. -/
 private def checkProviderRows (w : Export.BootExecution.Witness claim) (h : Export.BootExecution.HintOpening 2 8 4) : Bool := Id.run do
   let ctx := Export.BootExecution.context claim w.hints w.target
   let ram := (Export.BootExecution.targetMemorySlot ctx true).table w.rows
@@ -294,14 +294,21 @@ private def checkProviderRows (w : Export.BootExecution.Witness claim) (h : Expo
     let target := opening.endpoint.snapshot claim
     let installed := Export.BootExecution.context claim suffix target
     opening.checkRestoredWith claim w.hintTables (opening.registerRows claim) ram fun rows =>
-      let localChecks := BootByteRows.remaining installed rows
+      let localChecks := BootTableRows.remaining installed rows
       let omitted (selected : String → Bool) := rows.tables.zipIdx.filterMap fun (t,i) => if selected t.component.circuit.name then none else some i
       let providersAndReaders := [86,87,94,95,96,97,123]
       omitted (BootProviderRows.remaining installed rows) == providersAndReaders &&
-        omitted (BootInstructionRows.remaining installed rows) == (List.range' 7 25 ++ providersAndReaders) &&
+        omitted (BootTableRows.remaining installed rows (InstructionChipId.all.map .instruction)) == (List.range' 7 25 ++ providersAndReaders) &&
         omitted localChecks == (List.range' 7 48 ++ providersAndReaders) &&
         Export.BootExecution.checkRowsSelected claim suffix target rows localChecks BootSnapshotRelease.remaining
-  return verify h && !verify {h with remaining := h.remaining.set 58 []}
+  let i := (BootTableRows.position (.byteProvider 0)).val
+  let cells := h.remaining[i]'(by change 32 < 125; decide)
+  let first :: tail := cells | return false
+  let .var count := (varFromOffset ByteChip.U8Range.Inputs (F := ZMod SP1Prime) 0).multiplicity | return false
+  let some old := first[count.index]? | return false
+  let changed := first.setIfInBounds count.index (old + 1) :: tail
+  return verify h && !verify {h with remaining := h.remaining.set 58 []} &&
+    !verify {h with remaining := h.remaining.setIfInBounds i changed}
 
 /-- The complete boot opening preserves signed redistribution on authentic payloads. Changing
 the FIFO, a funded channel or an intermediate sum, or removing the ECALL table, fails. -/
