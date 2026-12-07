@@ -764,6 +764,13 @@
       "typeFingerprint": "4141457565"
     },
     {
+      "bodyFingerprint": "1274610224",
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.EnsembleCheck.checkSelected",
+      "typeFingerprint": "1011224969"
+    },
+    {
       "bodyFingerprint": "337871047",
       "local": true,
       "module": "ToClean.Air.EnsembleCheck",
@@ -778,7 +785,7 @@
       "typeFingerprint": "3909380755"
     },
     {
-      "bodyFingerprint": "1618997635",
+      "bodyFingerprint": "128526933",
       "local": true,
       "module": "ToClean.Air.EnsembleCheck",
       "name": "Air.Flat.EnsembleCheck.checkWitnessOn",
