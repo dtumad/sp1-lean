@@ -73,13 +73,18 @@ private theorem ram_iff (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k
 
 /-- The remaining native check consumes all five realized providers. The success proofs
 come from the arithmetic assertion and the binding of its words to the opened endpoint. -/
-def Accepts (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r) : Prop :=
+def AcceptsOn (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
+    (selected : String → Bool) : Prop :=
   ∃ (fits : h.ramPorts.length ≤ r.ports) (slots : Vector (Option (MemLoc × BitVec 64)) r.words)
     (opened : c.image.memorySnapshot.openPatch? (h.endpoint.snapshot c).sail.memorySnapshot r.words = some slots)
     (fields : bank.ram.1.1 = slots.map FinalMemoryChange.encodeSlot)
     (ok : (circuit c (hintCapacity n b k) r).Spec (input c r h bank)),
     let funded := ((ram_iff c r h fits opened).mp ⟨bank.ram,fields,ok.1.2⟩).2
-    h.checkRestored c (h.hintTables c ok.1.1) (input c r h bank).registers (BootRamLedger.restore c h.endpoint h.ramPorts funded (.empty Fp)) = true
+    h.checkRestoredOn c (h.hintTables c ok.1.1) (input c r h bank).registers (BootRamLedger.restore c h.endpoint h.ramPorts funded (.empty Fp)) selected = true
+
+/-- Five arithmetic providers with all native channel checks enabled. -/
+def Accepts (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r) : Prop :=
+  AcceptsOn c r h bank (fun _ => true)
 
 /-- Exactly the three public RAM allocation tests used by the compiler. -/
 def Fits (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) : Prop :=

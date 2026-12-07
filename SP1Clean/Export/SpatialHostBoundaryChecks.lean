@@ -9,7 +9,8 @@ open Circuit Air.Flat Semantics Machine FormalModel.Shard
 
 private abbrev F := ZMod SP1Prime
 
-private theorem readObserver_ledger (ctx : InstalledAssembly.Context) (w : EnsembleWitness (HostResources.assembly ctx)) (ch : RawChannel F)
+/-- Reconstructing the read observer preserves the ordered ledger of each native channel. -/
+theorem readObserver_ledger (ctx : InstalledAssembly.Context) (w : EnsembleWitness (HostResources.assembly ctx)) (ch : RawChannel F)
     (native : ch ∈ (NativeShard.assembly ctx).channels) :
     (HostResources.readObserver ctx w).interactionsWith ch = w.interactionsWith ch := by
   have reg : ch ∈ (HostResources.base ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ native))

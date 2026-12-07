@@ -136,15 +136,30 @@ theorem Witness.execution_of_check {c : BootClaim} (w : Witness c) (checked : w.
 theorem Witness.sound {c : BootClaim} (w : Witness c) (checked : w.check = true) : c.Executes w.hints :=
   ⟨w.target, w.events, w.execution_of_check checked⟩
 
-/-- Check the public boot observations on the original ECALL rows. Their physical order
-does not affect declaration presence. The native ensemble binds the complete execution. -/
-def checkRows (c : BootClaim) (hints : List Bytes) (target : ExecutionSnapshot)
-    (rows : EnsembleWitness (assembly (context c hints target))) : Bool :=
+/-- Check the public ECALL observations, header, all rows, and the selected native balances. -/
+def checkRowsOn (c : BootClaim) (hints : List Bytes) (target : ExecutionSnapshot)
+    (rows : EnsembleWitness (assembly (context c hints target))) (selected : String → Bool) : Bool :=
   let ctx := context c hints target
   let ecall := rows.tables[58]'(by rw [← rows.same_length,table_count]; decide)
   c.observesCalls target.host (NativeShard.SpatialReads.callsOfRows ecall.table) &&
     decide (ProvableType.toElements rows.publicInput = ProvableType.toElements ctx.header) &&
-    (description ctx).checkWitness rows
+    (description ctx).checkWitnessOn rows selected
+
+/-- Check the public boot observations and the entire native ensemble. -/
+def checkRows (c : BootClaim) (hints : List Bytes) (target : ExecutionSnapshot)
+    (rows : EnsembleWitness (assembly (context c hints target))) : Bool :=
+  checkRowsOn c hints target rows (fun _ => true)
+
+/-- One separately checked channel suffices alongside all remaining native checks. -/
+theorem checkRows_split (c : BootClaim) (hints : List Bytes) (target : ExecutionSnapshot)
+    (rows : EnsembleWitness (assembly (context c hints target))) (ch : RawChannel (ZMod SP1Prime))
+    (registered : ch ∈ (assembly (context c hints target)).channels) :
+    checkRows c hints target rows = true ↔
+      checkRowsOn c hints target rows (· != ch.name) = true ∧ LogUpBalanced (rows.interactionsWith ch) := by
+  let ctx := context c hints target
+  simp only [checkRows,checkRowsOn,Bool.and_eq_true]
+  rw [← EnsembleCheck.checkWitness, (description ctx).checkWitness_split rows ch registered]
+  simp only [ctx,and_assoc]
 
 /-- The physical boot checker accepts exactly when these same rows pass the labeled checker
 for some retirement tape. Both sides refer to the same private hints and complete target. -/
@@ -156,7 +171,7 @@ theorem checkRows_iff (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot)
   let calls := NativeShard.SpatialReads.callsOfRows ecall.table
   have observe {es} (ok : EventTape.check ctx.source.clock ctx.target.clock calls es = true) :=
     c.observesCalls_perm t.host (EventTape.calls_perm ok)
-  simp only [checkRows,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff]
+  simp only [checkRows,checkRowsOn,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff]
   change (c.observesCalls t.host calls = true ∧ rows.publicInput = ctx.header) ∧
     (description ctx).checkWitness rows = true ↔ _
   constructor
@@ -284,7 +299,7 @@ theorem PhysicalWitness.accepted_iff {c : BootClaim} (raw : PhysicalWitness c) :
       raw.tables[58]? = some (rows.tables[58]'(slot rows)).table := by
     rw [← same, List.getElem?_map, List.getElem?_eq_getElem (slot rows)]
     rfl
-  simp only [PhysicalWitness.Accepted, checkRows,
+  simp only [PhysicalWitness.Accepted, checkRows, checkRowsOn,
     Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
   apply and_congr_right
   intro _

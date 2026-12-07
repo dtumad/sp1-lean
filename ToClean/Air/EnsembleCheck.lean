@@ -139,22 +139,24 @@ theorem interactionsNamed_eq (_description : EnsembleCheck ens) (witness : Ensem
 
 variable [ComputableRingChar F]
 
-/-- Check raw constraints and balances without removing repeated or disabled interactions. -/
-def checkWitness (description : EnsembleCheck ens)
-    (witness : EnsembleWitness ens) : Bool :=
+/-- Check all table constraints and occurrence bounds, and balance the selected registered channels. -/
+def checkWitnessOn (description : EnsembleCheck ens) (witness : EnsembleWitness ens)
+    (selected : String → Bool) : Bool :=
   let ledger := witness.interactions
   ens.interactionsFit .logUp witness.heights &&
     (witness.tables.all description.checkTable &&
     ens.channels.all (fun channel =>
-      checkLogUpBalance
-        (ledger.filter fun interaction => interaction.channel.name == channel.name)))
+      if selected channel.name then
+        checkLogUpBalance (ledger.filter fun interaction => interaction.channel.name == channel.name)
+      else true))
 
-/-- Computed acceptance checks the height capacity as well as constraints and LogUp balance. -/
-theorem checkWitness_iff (description : EnsembleCheck ens) (witness : EnsembleWitness ens) :
-    description.checkWitness witness = true ↔
-      ens.interactionsFit .logUp witness.heights ∧ witness.Constraints ∧ witness.Balanced .logUp := by
-  simp only [checkWitness, Bool.and_eq_true, List.all_eq_true, EnsembleWitness.Constraints,
-    EnsembleWitness.Balanced, Balance.logUp]
+/-- Checking a subset still enforces the full field capacity and every physical row constraint. -/
+theorem checkWitnessOn_iff (description : EnsembleCheck ens) (witness : EnsembleWitness ens)
+    (selected : String → Bool) :
+    description.checkWitnessOn witness selected = true ↔
+      ens.interactionsFit .logUp witness.heights ∧ witness.Constraints ∧
+      ∀ ch ∈ ens.channels, selected ch.name = true → LogUpBalanced (witness.interactionsWith ch) := by
+  simp only [checkWitnessOn, Bool.and_eq_true, List.all_eq_true, EnsembleWitness.Constraints]
   apply and_congr_right
   intro _
   apply and_congr
@@ -162,7 +164,36 @@ theorem checkWitness_iff (description : EnsembleCheck ens) (witness : EnsembleWi
       (EnsembleWitness.component_mem_tables_of_mem member)
   · apply forall₂_congr
     intro channel registered
-    rw [checkLogUpBalance_iff, description.interactionsNamed_eq witness registered]
+    by_cases check : selected channel.name = true <;>
+      simp [check, checkLogUpBalance_iff, description.interactionsNamed_eq witness registered]
+
+/-- Check raw constraints and balances without removing repeated or disabled interactions. -/
+def checkWitness (description : EnsembleCheck ens) (witness : EnsembleWitness ens) : Bool :=
+  description.checkWitnessOn witness (fun _ => true)
+
+/-- Computed acceptance checks the height capacity as well as constraints and LogUp balance. -/
+theorem checkWitness_iff (description : EnsembleCheck ens) (witness : EnsembleWitness ens) :
+    description.checkWitness witness = true ↔
+      ens.interactionsFit .logUp witness.heights ∧ witness.Constraints ∧ witness.Balanced .logUp := by
+  simpa only [checkWitness, EnsembleWitness.Balanced, Balance.logUp, forall_const] using
+    description.checkWitnessOn_iff witness (fun _ => true)
+
+/-- A separate certificate for one registered ledger exactly replaces its native balance check. -/
+theorem checkWitness_split (description : EnsembleCheck ens) (w : EnsembleWitness ens)
+    (ch : RawChannel F) (registered : ch ∈ ens.channels) :
+    description.checkWitness w = true ↔
+      description.checkWitnessOn w (· != ch.name) = true ∧ LogUpBalanced (w.interactionsWith ch) := by
+  rw [checkWitness_iff, checkWitnessOn_iff]
+  constructor
+  · rintro ⟨fit, rows, all⟩
+    exact ⟨⟨fit, rows, fun c used _ => all c used⟩, all ch registered⟩
+  · rintro ⟨⟨fit, rows, rest⟩, paid⟩
+    refine ⟨fit, rows, fun c used => ?_⟩
+    by_cases same : c.name = ch.name
+    · have eq := description.interactionsNamed_eq w used
+      rw [same, description.interactionsNamed_eq w registered] at eq
+      exact eq ▸ paid
+    · exact rest c used (by simpa using same)
 
 /-- A checked physical witness establishes the actual height-indexed LogUp statement. -/
 theorem statement_of_checkWitness (description : EnsembleCheck ens) (witness : EnsembleWitness ens)

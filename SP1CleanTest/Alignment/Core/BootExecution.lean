@@ -1,5 +1,5 @@
 import SP1Clean.Export.PrivateFinalMemory
-import SP1Clean.Export.BootRegisterBalance
+import SP1Clean.Export.BootRegisterRelease
 import ToClean.Air.EnsembleWiring
 import ToClean.Air.BalanceScan
 
@@ -245,16 +245,24 @@ private def checkRamOpening (h : Export.BootExecution.HintOpening 2 8 4) : Bool 
     !h.check {claim with exitCode := claim.exitCode + 1} &&
     !h.check {claim with output := claim.output ++ [1]}
 
-/-- The native reader and publisher rows balance on both guest paths at one public allocation. -/
-private def checkRegisterBalance (h : Export.BootExecution.HintOpening 2 8 4) : Bool := Id.run do
+/-- The native residual delegates only the register channel. Its count mutation passes
+the residual alone and fails the public 32-reader arithmetic assertion. -/
+private def checkRegisterBalance (w : Export.BootExecution.Witness claim) (h : Export.BootExecution.HintOpening 2 8 4) : Bool := Id.run do
   let rows := h.registerRows claim
-  let some reads := Export.BootRegisterBalance.pack? 9 h.registerReaderCells | return false
-  let some i := (List.finRange 9).find? (fun j => reads[j.val].2 != 0) | return false
-  let intact := (Export.BootRegisterBalance.circuit 9).Spec
-  return h.registerReaderCells.length == 8 &&
+  let some reads := Export.BootRegisterBalance.pack? 32 h.registerReaderCells | return false
+  let some i := (List.finRange 32).find? (fun j => reads[j.val].2 != 0) | return false
+  let intact := (Export.BootRegisterBalance.circuit 32).Spec
+  let edited := {h with registerCounts := h.registerCounts.set 0 (h.registerCounts[0]+1)}
+  let changed := edited.registerRows claim
+  let ram := (Export.BootExecution.targetMemorySlot (Export.BootExecution.context claim w.hints w.target) true).table w.rows
+  let (port,weight) :: tail := h.ramPorts | return false
+  let some unpaidRam := BootRamLedger.restore? claim h.endpoint ((port,weight+1) :: tail) (.empty _) | return false
+  let residual := h.checkRestoredOn claim w.hintTables
+  return h.registerReaderCells.length == 8 && (Export.BootRegisterBalance.pack? 7 h.registerReaderCells).isNone &&
+    residual rows ram BootRegisterBalance.remaining && residual changed ram BootRegisterBalance.remaining &&
+    !residual rows unpaidRam BootRegisterBalance.remaining && !edited.check claim &&
     decide (intact (rows,reads)) && decide (intact (rows,reads.reverse)) &&
-    !decide (intact (rows.set 0 (rows[0].1,rows[0].2+1),reads)) &&
-    !decide (intact (rows,reads.set i.val (reads[i.val].1,0)))
+    !decide (intact (changed,reads)) && !decide (intact (rows,reads.set i.val (reads[i.val].1,0)))
 
 /-- The complete boot opening preserves signed redistribution on authentic payloads. Changing
 the FIFO, a funded channel or an intermediate sum, or removing the ECALL table, fails. -/
@@ -281,10 +289,9 @@ private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim)
   let root := x.suffixes[0].1
   let suffixes := (x.suffixes.set 2 (root,1)).set 3 (root,-1)
   let redistributed := {h with source.nodes := nodes, source.suffixes := suffixes}
-  return checkNodeLength w && checkRamOpening h && checkRegisterBalance h && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
+  return checkNodeLength w && checkRamOpening h && checkRegisterBalance w h && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
     claim.observesCalls w.target.host (calls.reverse ++ calls) &&
     reordered.check claim && !h.check noCommit && !h.check extraDeferred &&
-    !({h with registerCounts := h.registerCounts.set 0 (h.registerCounts[0] + 1)}).check claim &&
     h.ramPorts.length == (if w.hints == [[0]] then 1 else 2) && !withRam ram && !withRam ((interval,weight+1) :: ram) &&
     withRam ((interval,weight + 1) :: (interval,-1) :: ram) && withRam ((ineligible,0) :: h.ramPorts) &&
     !withRam ((ineligible,1) :: (ineligible,-1) :: h.ramPorts) &&

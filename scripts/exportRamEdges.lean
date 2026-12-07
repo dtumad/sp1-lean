@@ -273,15 +273,15 @@ private def guestProviderSamples (hint : BitVec 8) : Option (List (String × Boo
     (label++"-false-unused-register",false,{x with registers := wrongValue unused}),
     (label++"-genuine-register-unbalanced-weight",true,{x with registers := x.registers.set live.val (word,signed+1)})]
 
-private abbrev GuestRegisterBalance := Export.BootRegisterBalance.Joint claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 9
+private abbrev GuestRegisterBalance := Export.BootRegisterBalance.Joint claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32
 
 private def registerBalanceSamples (hint : BitVec 8) : Option (List (String × Bool × GuestRegisterBalance Fp)) := do
   let submission ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
   let h := submission.opening
   guard (h.registerReaderCells.length == 8)
   guard ((Export.BootRegisterBalance.joint? claim ramCapacity 7 h submission.bank).isNone)
-  let x ← Export.BootRegisterBalance.joint? claim ramCapacity 9 h submission.bank
-  let some live := (List.finRange 9).find? (fun i => x.2[i.val].2 != 0) | none
+  let x ← Export.BootRegisterBalance.joint? claim ramCapacity 32 h submission.bank
+  let some live := (List.finRange 32).find? (fun i => x.2[i.val].2 != 0) | none
   let row := x.2[live.val]
   let record := row.1.record
   let wrong := {row.1 with record := {record with value := record.value.set 0 (record.value[0]+1)}}
@@ -328,7 +328,7 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
 def main (args : List String) : IO UInt32 := do
   if let ["--guest-register-balance",output] := args then
     exportCases output GuestRegisterBalance (Export.BootRegisterBalance.withProviders claim
-      (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 9) registerBalanceSamples false
+      (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32) registerBalanceSamples false
     return 0
   if let ["--guest-providers",output] := args then
     exportCases output GuestProviders (Export.BootProviders.circuit claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity)

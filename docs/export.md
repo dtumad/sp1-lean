@@ -398,9 +398,10 @@ intervals. Rounding that number up to a power of two covers the native physical 
 and every funded occurrence. Lean proves every admitted boot execution compiles at these
 capacities and every accepted submission gives a bounded Sail execution. Guest-specific
 allocations can use the exact number of changed words, signed ports and distinct funded
-payloads. The residual row checks still use native installation at the privately opened
-endpoint and hint queue.
-[Register provider and native row agreement](../SP1Clean/Export/PrivateRegisterProvider.lean) · [Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Release-language equivalence](../SP1Clean/Export/BootProviderCapacity.lean)
+payloads. The release checker also allocates 32 outgoing register reads. It checks their balance
+in the same arithmetic assignment as the five providers. All remaining native balances
+and row checks use the privately opened endpoint and hint queue.
+[Register provider and native row agreement](../SP1Clean/Export/PrivateRegisterProvider.lean) · [Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Provider capacities](../SP1Clean/Export/BootProviderCapacity.lean) · [Release-language equivalence](../SP1Clean/Export/BootRegisterRelease.lean)
 
 The JSON exporter assigns the standard public and private input counts while preserving
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete
@@ -529,18 +530,26 @@ lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-provider
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-boot-providers --lean-witnesses
 ```
 
-The register-balance assertion connects these same 32 provider rows to the actual
-outgoing register checker at table 94. Each active reader pulls the index, four limbs
-and eligibility tag. Its weight is the native row activity. Lean proves equivalence to
-the two physical tables' signed ledger, including disabled rows and padding to a public
-capacity. Packing fails when that capacity is too small. The wider boot language theorem
-still uses the native check for all channels.
-[Typed channel balance](../ToClean/Air/PortBalance.lean) · [Physical register ledger and joint assertion](../SP1Clean/Export/BootRegisterBalance.lean)
+The register-balance assertion connects the 32 published words and counts at table 96 to
+the physical register reads at table 94. Each active reader pulls the index, four limbs
+and eligibility tag. For every 130-table witness, Lean proves that these two tables account
+for the entire outgoing register ledger. The same result identifies the RAM reader and
+bank at tables 95 and 97. On the compiled boot witness, the padded register reader has at
+most 32 rows. The padded RAM reader fits the native demand height of the public event
+limit plus the host-write byte limit divided by eight.
+[Typed channel balance](../ToClean/Air/PortBalance.lean) · [Physical channel participants](../SP1Clean/Export/BootSnapshotLedger.lean) · [Compiler capacity proof](../SP1Clean/Export/BootSnapshotCapacity.lean)
 
-Both guest paths have eight physical reader rows. With nine slots, the joint matrix has
-564,957 constraints and 5,283 private inputs. It rejects an extra genuine pull, a missing
-pull, an incorrect pulled word and a changed count on a genuine provider row. Reordering
-pulls and changing an unused slot's word preserve balance.
+At the release register allocation, the joint assertion handles outgoing register balance.
+The native checker checks the remaining channels, all occurrence bounds and every local
+constraint. This split recognizes the bounded Sail/PolyFun boot language. At any smaller
+reader allocation, the checker also requires the submitted physical rows to fit.
+[Register assertion](../SP1Clean/Export/BootRegisterBalance.lean) · [Split checker and release theorem](../SP1Clean/Export/BootRegisterRelease.lean)
+
+Both fixture guests use eight physical register-reader rows. With 32 reader slots and the
+fixture's hint and RAM capacities, the joint matrix has 637,430 constraints and 5,536
+private inputs. It rejects an extra pull, a missing pull, an incorrect word and a changed
+count on a genuine provider row. Reordering pulls or changing a disabled slot's word
+preserves balance.
 
 ```sh
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-register-balance .lake/guest-register-balance

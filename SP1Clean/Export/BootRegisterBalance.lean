@@ -1,4 +1,5 @@
 import SP1Clean.Export.BootProviders
+import SP1Clean.Export.BootSnapshotLedger
 import ToClean.Air.PortBalance
 
 /-! # Arithmetic balance of the outgoing register provider and its native reader
@@ -174,6 +175,25 @@ theorem circuit_iff (t : MemorySnapshot) {m : Nat} (x : Input m Fp) (bank client
   simpa only [ports,Vector.toList_map,pack?_rows reads,List.map_append,List.map_map,List.map_replicate,
     Function.comp_def,reader,rowInput,List.append_assoc,show inactive.2 = 0 from rfl,Table.length] using eq
 
+/-- The physical publisher cells and packed reader cells determine the complete outgoing
+register ledger on any boot witness, including a witness assembled from an untrusted opening. -/
+theorem rows_iff {ctx : InstalledAssembly.Context} (w : EnsembleWitness (NativeShard.SpatialReads.Payload.assembly ctx))
+    {m : Nat} (x : Input m Fp)
+    (published : ((BootExecution.targetMemorySlot ctx false).table w).table = PrivateRegisterProvider.cells x.1)
+    (packed : pack? m ((BootExecution.targetCheckSlot ctx false).table w).table = some x.2) :
+    (circuit m).Spec x ↔ LogUpBalanced (w.interactionsWith
+      (FinalRegisterValue.membership (p := SP1Prime) ctx.target.sail.memorySnapshot).channel.toRaw) := by
+  let t := ctx.target.sail.memorySnapshot
+  let ch := (FinalRegisterValue.membership (p := SP1Prime) t).channel.toRaw
+  let provider := BootExecution.targetMemorySlot ctx false
+  let client := BootExecution.targetCheckSlot ctx false
+  have ledger := BootExecution.target_ledger ctx w false
+  change w.interactionsWith ch = (client.table w).interactionsWith ch ++ (provider.table w).interactionsWith ch at ledger
+  rw [ledger]
+  refine (circuit_iff t x _ _ (provider.table_component w) published (client.table_component w) packed).trans ?_
+  unfold LogUpBalanced
+  simp only [ch,balanceOf_append,add_comm]
+
 /-- All five providers and the physical slots consumed on the target register channel. -/
 abbrev Joint (c : FormalModel.BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (m : Nat) :=
@@ -192,34 +212,28 @@ def joint? (c : FormalModel.BootClaim) (r : BootProviders.RamCapacity) (m : Nat)
     Option (Joint c (BootExecution.hintCapacity n b k) r m Fp) :=
   (pack? m h.registerReaderCells).map (fun reads => (BootProviders.input c r h bank,reads))
 
-/-- On an original boot witness this joint assertion adds exactly the register ledger
-of slots 96 and 94, including all padding, to the five-provider arithmetic verdict. -/
+/-- The joint assertion checks the entire outgoing register channel of the boot witness
+alongside the five provider assertions, including all padding and signed multiplicities. -/
 theorem witness_iff {c : FormalModel.BootClaim} (w : BootExecution.OpenedWitness c) {n b k m : Nat}
     (r : BootProviders.RamCapacity) {bank : BootProviders.Bank c r} {x}
     (populated : BootProviders.populate? c r (w.toHintOpening n b k) = some bank)
     (built : joint? c r m (w.toHintOpening n b k) bank = some x) :
-    let ctx := BootExecution.context c w.hints w.native.target
     let ch := (FinalRegisterValue.membership (p := SP1Prime) w.native.target.sail.memorySnapshot).channel.toRaw
     (withProviders c (BootExecution.hintCapacity n b k) r m).Spec x ↔
-      (BootProviders.circuit c (BootExecution.hintCapacity n b k) r).Spec x.1 ∧ LogUpBalanced
-        (((BootExecution.targetMemorySlot ctx false).table w.rows).interactionsWith ch ++
-         ((BootExecution.targetCheckSlot ctx false).table w.rows).interactionsWith ch) := by
-  intro ctx ch
+      (BootProviders.circuit c (BootExecution.hintCapacity n b k) r).Spec x.1 ∧ LogUpBalanced (w.rows.interactionsWith ch) := by
+  intro ch
+  let ctx := BootExecution.context c w.hints w.native.target
   let h := w.toHintOpening n b k
-  let t := w.native.target.sail.memorySnapshot
   have words := BootProviders.populated_registers (c := c) (r := r) (h := h) (bank := bank) populated
   rw [joint?,Option.map_eq_some_iff] at built
   obtain ⟨readers,packed,rfl⟩ := built
   change (_ ∧ (circuit m).Spec ((BootProviders.input c r h bank).registers,readers)) ↔ _ ∧ _
   apply and_congr_right
   intro _
-  let provider := BootExecution.targetMemorySlot ctx false
-  let client := BootExecution.targetCheckSlot ctx false
-  apply circuit_iff t _ (provider.table w.rows) (client.table w.rows) (provider.table_component w.rows) _ (client.table_component w.rows)
-  · rw [← w.registerReaderCells n b k]
-    exact packed
-  · change (provider.table w.rows).table = PrivateRegisterProvider.cells (PrivateRegisterProvider.withCounts bank.registers h.registerCounts)
+  refine rows_iff w.rows _ ?_ ?_
+  · change ((BootExecution.targetMemorySlot ctx false).table w.rows).table = PrivateRegisterProvider.cells (PrivateRegisterProvider.withCounts bank.registers h.registerCounts)
     rw [words]
     exact (w.registerRows_table n b k).symm
+  · exact (congrArg (pack? m) (w.registerReaderCells n b k)).symm.trans packed
 
 end SP1Clean.Export.BootRegisterBalance

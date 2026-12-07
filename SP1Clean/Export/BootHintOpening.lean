@@ -122,13 +122,38 @@ private def arrays (h : HintOpening n b k) (t : Providers.Tables) (rs : PrivateR
   let regs := PrivateRegisterProvider.cells rs
   List.ofFn fun i : Fin 130 => (part i).choose t.nodes.table t.words.table regs ram.table t.suffixes.table (fun j => h.remaining[j.val])
 
+/-- Assemble the submitted residual cells with their five restored providers. -/
+def restoredRows? (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
+    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) :=
+  let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
+  WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t rs ram)
+
+/-- The restored register publisher and reader are precisely the two submitted arrays. -/
+theorem restored_register_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
+    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w}
+    (built : h.restoredRows? c t rs ram = some w) :
+    let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
+    ((targetMemorySlot ctx false).table w).table = PrivateRegisterProvider.cells rs ∧
+      ((targetCheckSlot ctx false).table w).table = h.registerReaderCells := by
+  intro ctx
+  have cells := ((WitnessGeneration.assembleCells?_eq_some_iff ..).mp built).2
+  have atSlot (i : Fin 130) (inside : i.val < w.tables.length) :
+      w.tables[i.val].table = (part i).choose t.nodes.table t.words.table (PrivateRegisterProvider.cells rs) ram.table
+        t.suffixes.table (fun j => h.remaining[j.val]) := by
+    have same := congrArg (fun ts : List (List (Array Fp)) => ts[i.val]?) cells
+    simpa only [arrays,List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some,List.getElem?_ofFn,
+      dite_eq_left i.isLt,Option.some.injEq] using same
+  exact ⟨atSlot 96 (by rw [← w.same_length,table_count]; decide),atSlot 94 (by rw [← w.same_length,table_count]; decide)⟩
+
+/-- Check the minimal endpoint, all rows and the native balances selected by name. -/
+def checkRestoredOn (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp)
+    (ram : Table Fp) (selected : String → Bool) : Bool :=
+  c.image.memorySnapshot.minimalPatch h.endpoint.entries &&
+    (h.restoredRows? c t rs ram).any (fun w => checkRowsOn c (h.suffix c) (h.endpoint.snapshot c) w selected)
+
 /-- Check the residual boot rows with the authenticated providers installed at their original positions. -/
 def checkRestored (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) : Bool :=
-  let target := h.endpoint.snapshot c
-  let ctx := context c (h.suffix c) target
-  c.image.memorySnapshot.minimalPatch h.endpoint.entries &&
-    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t rs ram)).any
-      (checkRows c (h.suffix c) target)
+  h.checkRestoredOn c t rs ram (fun _ => true)
 
 /-- Materialize the three shared hint providers after their boot assertion passes. -/
 def hintTables (h : HintOpening n b k) (c : BootClaim)
@@ -270,7 +295,7 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
   have accepted : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source :=
     (Providers.bootCircuit_spec _ _).mpr ⟨ok, List.prefix_iff_exists_eq_append.mpr ⟨w.hints,decoded⟩,inside⟩
   change h.check c = true
-  simp only [HintOpening.check,dite_eq_left accepted,decodedRam,Option.any_some,HintOpening.checkRestored,Bool.and_eq_true]
+  simp only [HintOpening.check,dite_eq_left accepted,decodedRam,Option.any_some,HintOpening.checkRestored,HintOpening.checkRestoredOn,HintOpening.restoredRows?,Bool.and_eq_true]
   refine ⟨minimal,?_⟩
   rw [suffix]
   change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays ts (h.registerRows c) ram)).any _ = true
