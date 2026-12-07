@@ -582,9 +582,11 @@ It uses each installed component's own width and a public capacity per family. T
 the nine load and store components after their RAM publications have been installed.
 For any complete physical witness that fits, Lean proves that checking this assertion and
 the remaining 98 native local predicates is equivalent to the 123-predicate native check
-above. The release language theorem still uses the 123-predicate check. Applying the new
-split there requires deriving the instruction capacities from the execution compiler.
-[Instruction registry and verifier equivalence](../SP1Clean/Export/BootInstructionRows.lean) · [Generic bounded table assertion](../ToClean/Air/TableRegistry.lean)
+above. Lean also proves that every instruction table emitted by the boot compiler fits
+the event limit rounded to its native demand height. The release language theorem still
+uses the 123-predicate check. Its remaining integration step is binding these instruction
+blocks to the submitted opening.
+[Compiler capacity proof](../SP1Clean/Export/BootInstructionCapacity.lean) · [Instruction registry and verifier equivalence](../SP1Clean/Export/BootInstructionRows.lean) · [Generic bounded table assertion](../ToClean/Air/TableRegistry.lean)
 
 The register fixture uses eight physical register-reader rows on each guest path. With 32 reader slots and the
 fixture's hint and RAM capacities, the joint matrix has 637,430 constraints and 5,536
