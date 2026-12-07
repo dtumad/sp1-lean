@@ -163,11 +163,15 @@ theorem restored_ram_cells (h : HintOpening n b k) (c : BootClaim) (t : Provider
   exact ⟨cellsAt h c t rs ram built 97 (by rw [← w.same_length,table_count]; decide),
     cellsAt h c t rs ram built 95 (by rw [← w.same_length,table_count]; decide)⟩
 
+/-- Check the sparse endpoint and run a verifier on the structurally assembled physical rows. -/
+def checkRestoredWith (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp)
+    (ram : Table Fp) (verify : EnsembleWitness (assembly (context c (h.suffix c) (h.endpoint.snapshot c))) → Bool) : Bool :=
+  c.image.memorySnapshot.minimalPatch h.endpoint.entries && (h.restoredRows? c t rs ram).any verify
+
 /-- Check the minimal endpoint, all rows and the native balances selected by name. -/
 def checkRestoredOn (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp)
     (ram : Table Fp) (selected : String → Bool) : Bool :=
-  c.image.memorySnapshot.minimalPatch h.endpoint.entries &&
-    (h.restoredRows? c t rs ram).any (fun w => checkRowsOn c (h.suffix c) (h.endpoint.snapshot c) w selected)
+  h.checkRestoredWith c t rs ram (fun w => checkRowsOn c (h.suffix c) (h.endpoint.snapshot c) w selected)
 
 /-- Check the residual boot rows with the authenticated providers installed at their original positions. -/
 def checkRestored (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) : Bool :=
@@ -320,7 +324,7 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
   have accepted : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source :=
     (Providers.bootCircuit_spec _ _).mpr ⟨ok, List.prefix_iff_exists_eq_append.mpr ⟨w.hints,decoded⟩,inside⟩
   change h.check c = true
-  simp only [HintOpening.check,dite_eq_left accepted,decodedRam,Option.any_some,HintOpening.checkRestored,HintOpening.checkRestoredOn,HintOpening.restoredRows?,Bool.and_eq_true]
+  simp only [HintOpening.check,dite_eq_left accepted,decodedRam,Option.any_some,HintOpening.checkRestored,HintOpening.checkRestoredOn,HintOpening.checkRestoredWith,HintOpening.restoredRows?,Bool.and_eq_true]
   refine ⟨minimal,?_⟩
   rw [suffix]
   change (WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays ts (h.registerRows c) ram)).any _ = true

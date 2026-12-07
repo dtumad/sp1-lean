@@ -83,14 +83,19 @@ theorem ram_checked (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (b
 
 /-- The remaining native check consumes all five realized providers. The success proofs
 come from the arithmetic assertion and the binding of its words to the opened endpoint. -/
-def AcceptsOn (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
-    (selected : String → Bool) : Prop :=
+def AcceptsWith (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
+    (verify : Providers.Tables → PrivateRegisterProvider.Rows Fp → Table Fp → Bool) : Prop :=
   ∃ (fits : h.ramPorts.length ≤ r.ports) (slots : Vector (Option (MemLoc × BitVec 64)) r.words)
     (opened : c.image.memorySnapshot.openPatch? (h.endpoint.snapshot c).sail.memorySnapshot r.words = some slots)
     (fields : bank.ram.1.1 = slots.map FinalMemoryChange.encodeSlot)
     (ok : (circuit c (hintCapacity n b k) r).Spec (input c r h bank)),
     let funded := ram_checked c r h bank fits opened fields ok
-    h.checkRestoredOn c (h.hintTables c ok.1.1) (input c r h bank).registers (BootRamLedger.restore c h.endpoint h.ramPorts funded (.empty Fp)) selected = true
+    verify (h.hintTables c ok.1.1) (input c r h bank).registers (BootRamLedger.restore c h.endpoint h.ramPorts funded (.empty Fp)) = true
+
+/-- Restore the providers and check all physical rows and the selected channel balances. -/
+def AcceptsOn (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
+    (selected : String → Bool) : Prop :=
+  AcceptsWith c r h bank (fun t rs ram => h.checkRestoredOn c t rs ram selected)
 
 /-- Five arithmetic providers with all native channel checks enabled. -/
 def Accepts (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r) : Prop :=

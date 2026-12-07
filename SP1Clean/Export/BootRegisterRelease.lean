@@ -24,7 +24,7 @@ private theorem restored_iff {n b k m : Nat} (c : BootClaim) (h : HintOpening n 
       h.checkRestoredOn c tables x.1 ram remaining = true ∧ (circuit m).Spec x := by
   let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
   let ch := SnapshotMembership.channel ctx true false
-  unfold HintOpening.checkRestored HintOpening.checkRestoredOn
+  unfold HintOpening.checkRestored HintOpening.checkRestoredOn HintOpening.checkRestoredWith
   cases assembled : h.restoredRows? c tables x.1 ram with
   | none => simp
   | some w =>

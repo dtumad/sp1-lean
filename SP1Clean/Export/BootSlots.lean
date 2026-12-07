@@ -76,7 +76,7 @@ theorem SlotWitness.sound {c : BootClaim} {caps : Vector Nat 130} {w : SlotWitne
   rw [← cells, List.getElem?_map, List.getElem?_eq_getElem inside] at located
   cases Option.some.inj located
   have checked : checkRows c w.hints w.target rows = true := by
-    simp only [checkRows,checkRowsOn,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff]
+    simp only [checkRows,checkRowsOn,checkHeader,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff]
     exact ⟨⟨obs,head.trans header⟩,native⟩
   exact checkRows_sound checked
 
@@ -99,7 +99,7 @@ theorem OpenedWitness.toSlots_iff {c : BootClaim} (w : OpenedWitness c) (caps : 
   have inside : 58 < w.rows.tables.length := by rw [← w.rows.same_length, table_count]; decide
   simp only [OpenedWitness.toSlots, SlotWitness.target, SlotWitness.Accepted, SlotWitness.AcceptedUsing]
   rw [header, cells, ok, List.getElem?_map, List.getElem?_eq_getElem inside]
-  simp only [Option.map_some, Option.some.injEq, exists_eq_left', checkRows, checkRowsOn, Bool.and_eq_true,
+  simp only [Option.map_some, Option.some.injEq, exists_eq_left', checkRows, checkRowsOn, checkHeader, Bool.and_eq_true,
     decide_eq_true_eq, ProvableType.toElements_inj_iff, description]
   rw [← EnsembleCheck.checkWitness]
   tauto

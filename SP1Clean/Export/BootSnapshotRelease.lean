@@ -55,7 +55,7 @@ private theorem restored_iff {n b k publishers rows : Nat} (c : BootClaim) (h : 
   let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
   let ch := SnapshotMembership.channel ctx true true
   let t := TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot true
-  unfold HintOpening.checkRestoredOn
+  unfold HintOpening.checkRestoredOn HintOpening.checkRestoredWith
   cases built : h.restoredRows? c tables regs ram with
   | none => simp
   | some w =>
