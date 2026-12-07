@@ -14,6 +14,7 @@ public import ToClean.Circuit.Guarded
 public import ToClean.Backends.Circom.ProductLayout
 public import ToClean.Backends.Circom.ProductWitness
 public import ToClean.Backends.Circom.PrivateInputs
+public import ToClean.Air.PortBalance
 public import ToClean.Air.LogUpCircuit
 public import ToClean.Air.BalancePolynomial
 public import ToClean.Air.BalanceScan

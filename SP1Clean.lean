@@ -3,6 +3,7 @@ import SP1Clean.Machine.Assembly.Extension
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BootSlots
 import SP1Clean.Export.BootProviderCapacity
+import SP1Clean.Export.BootRegisterBalance
 import SP1Clean.Export.BootProviders
 import SP1Clean.Export.BootRamLedger
 import SP1Clean.Export.BootRamPublications

@@ -1,4 +1,4 @@
-import SP1Clean.Export.BootProviders
+import SP1Clean.Export.BootRegisterBalance
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 import ToClean.Backends.Circom.ProductWitness
@@ -273,6 +273,30 @@ private def guestProviderSamples (hint : BitVec 8) : Option (List (String × Boo
     (label++"-false-unused-register",false,{x with registers := wrongValue unused}),
     (label++"-genuine-register-unbalanced-weight",true,{x with registers := x.registers.set live.val (word,signed+1)})]
 
+private abbrev GuestRegisterBalance := Export.BootRegisterBalance.Joint claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 9
+
+private def registerBalanceSamples (hint : BitVec 8) : Option (List (String × Bool × GuestRegisterBalance Fp)) := do
+  let submission ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
+  let h := submission.opening
+  guard (h.registerReaderCells.length == 8)
+  guard ((Export.BootRegisterBalance.joint? claim ramCapacity 7 h submission.bank).isNone)
+  let x ← Export.BootRegisterBalance.joint? claim ramCapacity 9 h submission.bank
+  let some live := (List.finRange 9).find? (fun i => x.2[i.val].2 != 0) | none
+  let row := x.2[live.val]
+  let record := row.1.record
+  let wrong := {row.1 with record := {record with value := record.value.set 0 (record.value[0]+1)}}
+  let some source := (List.finRange 32).find? (fun i => x.1.registers[i.val].2 != 0) | none
+  let (word,weight) := x.1.registers[source.val]
+  let unpaid := {x.1 with registers := x.1.registers.set source.val (word,weight+1)}
+  let label := s!"hint-{hint.toNat}"
+  return [(label++"-native",true,x),
+    (label++"-wrong-provider-count",false,(unpaid,x.2)),
+    (label++"-missing-pull",false,(x.1,x.2.set live.val (row.1,0))),
+    (label++"-wrong-pulled-word",false,(x.1,x.2.set live.val (wrong,row.2))),
+    (label++"-disabled-arbitrary-word",true,(x.1,x.2.set 8 (wrong,0))),
+    (label++"-extra-genuine-pull",false,(x.1,x.2.set 8 row)),
+    (label++"-reordered-pulls",true,(x.1,x.2.reverse))]
+
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
 private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType idx] (a : FormalAssertion Fp idx)
@@ -302,6 +326,10 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
   IO.println s!"Exported {cases.size} assignments on one {n}-input circuit in {dir}."
 
 def main (args : List String) : IO UInt32 := do
+  if let ["--guest-register-balance",output] := args then
+    exportCases output GuestRegisterBalance (Export.BootRegisterBalance.withProviders claim
+      (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 9) registerBalanceSamples false
+    return 0
   if let ["--guest-providers",output] := args then
     exportCases output GuestProviders (Export.BootProviders.circuit claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity)
       guestProviderSamples false
@@ -312,7 +340,7 @@ def main (args : List String) : IO UInt32 := do
   if let ["--guest-ports",output] := args then
     exportCases output GuestPort (Export.PrivateRamPort.circuit claim.image.memorySnapshot 8) guestPortSamples false
     return 0
-  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers] OUTPUT_DIRECTORY"; return 2
+  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers|--guest-register-balance] OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk output
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples

@@ -17,8 +17,8 @@ private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] NativeShard.SpatialReads.assembly WriteSourceRegistry.base
   WriteSourceRegistry.withSources Payload.assembly sourceWord
 
-private theorem bank_at (ctx : InstalledAssembly.Context) (id : WriteMixedFixedResources.Index)
-    (bank : ∃ tag, id = .hint tag ∨ id = .final tag) :
+private theorem endpointSlotAt (ctx : InstalledAssembly.Context) (id : WriteMixedFixedResources.Index)
+    (bank : ∃ tag, id = .hint tag ∨ id = .check tag ∨ id = .final tag) :
     (Payload.assembly ctx).tables[WriteMixedFixedResources.position id]? =
       some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target id) := by
   obtain ⟨tag,bank⟩ := bank
@@ -27,13 +27,13 @@ private theorem bank_at (ctx : InstalledAssembly.Context) (id : WriteMixedFixedR
   let finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   have base := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target finish id
   change (WriteSourceRegistry.base ctx.image ctx.source ctx.target finish).tables[i]? = some provider at base
-  have bounds : 86 ≤ i ∧ i < 98 := by rcases bank with rfl | rfl <;> cases tag <;> decide
+  have bounds : 86 ≤ i ∧ i < 98 := by rcases bank with rfl | rfl | rfl <;> cases tag <;> decide
   have spatial := spatial_component_at ctx ⟨i, bounds.2⟩ (show 3 ≤ i by omega)
   change (NativeShard.SpatialReads.assembly ctx).tables[i]? = _ at spatial
   rw [WriteSourceRegistry.tables_eq, List.getElem?_mapIdx, base, Option.map_some] at spatial
   have intact : (NativeShard.SpatialReads.assembly ctx).tables[i]? = some provider := by
     refine spatial.trans ?_
-    rcases bank with rfl | rfl <;> cases tag <;> rfl
+    rcases bank with rfl | rfl | rfl <;> cases tag <;> rfl
   rw [(Payload.appended ctx).tables]
   change (((Payload.prior ctx).tables.mapIdx (Payload.decorate ctx) ++ Payload.extra ctx)[i]?) = _
   rw [List.getElem?_append_left (by rw [List.length_mapIdx,HintPeaks.table_count]; omega),
@@ -48,23 +48,28 @@ private theorem bank_at (ctx : InstalledAssembly.Context) (id : WriteMixedFixedR
     rw [List.getElem?_append_left (by rw [List.length_set,NativeShard.SpatialReads.table_count]; omega),
       List.getElem?_set_ne (by omega),intact]
   rw [old,Option.map_some]
-  rcases bank with rfl | rfl <;> cases tag <;> rfl
+  rcases bank with rfl | rfl | rfl <;> cases tag <;> rfl
 
 /-- The actual private-input word publisher in the complete production verifier. -/
 def hintSourceSlot (ctx : InstalledAssembly.Context) :
     TableSlot (Payload.assembly ctx).tables (sourceWord ctx.source.host.io.hints) :=
-  TableSlot.ofGetElem? (bank_at ctx (.hint true) ⟨true, Or.inl rfl⟩)
+  TableSlot.ofGetElem? (endpointSlotAt ctx (.hint true) ⟨true, Or.inl rfl⟩)
 
 /-- The actual initial node publisher used by the HINT_LEN and HINT_READ handlers. -/
 def hintNodeSlot (ctx : InstalledAssembly.Context) :
     TableSlot (Payload.assembly ctx).tables (HostHintQueue.source ctx.source.host.io.hints) :=
-  TableSlot.ofGetElem? (bank_at ctx (.hint false) ⟨false, Or.inl rfl⟩)
+  TableSlot.ofGetElem? (endpointSlotAt ctx (.hint false) ⟨false, Or.inl rfl⟩)
 
 /-- The register or RAM membership provider installed at the outgoing boundary. -/
 def targetMemorySlot (ctx : InstalledAssembly.Context) (ram : Bool) :
     let t := TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot ram
     TableSlot (Payload.assembly ctx).tables (t.component (TraceGen.MixedTargetMemory.targetMembers_fit _ ram)) :=
-  TableSlot.ofGetElem? (bank_at ctx (.final ram) ⟨ram, Or.inr rfl⟩)
+  TableSlot.ofGetElem? (endpointSlotAt ctx (.final ram) ⟨ram, Or.inr (Or.inr rfl)⟩)
+
+/-- The physical client of each outgoing membership bank, at position 94 or 95. -/
+def targetCheckSlot (ctx : InstalledAssembly.Context) (ram : Bool) :
+    TableSlot (Payload.assembly ctx).tables (TraceGen.MixedTargetMemory.checkComponent ctx.target.sail.memorySnapshot ram) :=
+  TableSlot.ofGetElem? (endpointSlotAt ctx (.check ram) ⟨ram,Or.inr (Or.inl rfl)⟩)
 
 /-- The initial suffix-count and byte-total publisher, including the zero pointer. -/
 def hintSuffixSlot (ctx : InstalledAssembly.Context) :

@@ -529,6 +529,24 @@ lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-provider
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-boot-providers --lean-witnesses
 ```
 
+The register-balance assertion connects these same 32 provider rows to the actual
+outgoing register checker at table 94. Each active reader pulls the index, four limbs
+and eligibility tag. Its weight is the native row activity. Lean proves equivalence to
+the two physical tables' signed ledger, including disabled rows and padding to a public
+capacity. Packing fails when that capacity is too small. The wider boot language theorem
+still uses the native check for all channels.
+[Typed channel balance](../ToClean/Air/PortBalance.lean) · [Physical register ledger and joint assertion](../SP1Clean/Export/BootRegisterBalance.lean)
+
+Both guest paths have eight physical reader rows. With nine slots, the joint matrix has
+564,957 constraints and 5,283 private inputs. It rejects an extra genuine pull, a missing
+pull, an incorrect pulled word and a changed count on a genuine provider row. Reordering
+pulls and changing an unused slot's word preserve balance.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-register-balance .lake/guest-register-balance
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-register-balance --lean-witnesses
+```
+
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication
 slots on each channel. It includes the physical publications of both complete branching guests.
 Cases exercise empty and occupied buffers, repeated pointers, cancelling weights, altered

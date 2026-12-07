@@ -1,5 +1,5 @@
 import SP1Clean.Export.PrivateFinalMemory
-import SP1Clean.Export.BootHintOpening
+import SP1Clean.Export.BootRegisterBalance
 import ToClean.Air.EnsembleWiring
 import ToClean.Air.BalanceScan
 
@@ -245,6 +245,17 @@ private def checkRamOpening (h : Export.BootExecution.HintOpening 2 8 4) : Bool 
     !h.check {claim with exitCode := claim.exitCode + 1} &&
     !h.check {claim with output := claim.output ++ [1]}
 
+/-- The native reader and publisher rows balance on both guest paths at one public allocation. -/
+private def checkRegisterBalance (h : Export.BootExecution.HintOpening 2 8 4) : Bool := Id.run do
+  let rows := h.registerRows claim
+  let some reads := Export.BootRegisterBalance.pack? 9 h.registerReaderCells | return false
+  let some i := (List.finRange 9).find? (fun j => reads[j.val].2 != 0) | return false
+  let intact := (Export.BootRegisterBalance.circuit 9).Spec
+  return h.registerReaderCells.length == 8 &&
+    decide (intact (rows,reads)) && decide (intact (rows,reads.reverse)) &&
+    !decide (intact (rows.set 0 (rows[0].1,rows[0].2+1),reads)) &&
+    !decide (intact (rows,reads.set i.val (reads[i.val].1,0)))
+
 /-- The complete boot opening preserves signed redistribution on authentic payloads. Changing
 the FIFO, a funded channel or an intermediate sum, or removing the ECALL table, fails. -/
 private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim) : Bool := Id.run do
@@ -270,7 +281,7 @@ private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim)
   let root := x.suffixes[0].1
   let suffixes := (x.suffixes.set 2 (root,1)).set 3 (root,-1)
   let redistributed := {h with source.nodes := nodes, source.suffixes := suffixes}
-  return checkNodeLength w && checkRamOpening h && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
+  return checkNodeLength w && checkRamOpening h && checkRegisterBalance h && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
     claim.observesCalls w.target.host (calls.reverse ++ calls) &&
     reordered.check claim && !h.check noCommit && !h.check extraDeferred &&
     !({h with registerCounts := h.registerCounts.set 0 (h.registerCounts[0] + 1)}).check claim &&

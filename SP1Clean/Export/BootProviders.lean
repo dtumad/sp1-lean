@@ -105,6 +105,14 @@ theorem populate?_isSome (c : BootClaim) (r : RamCapacity) (h : HintOpening n b 
       simp [fits,room]
   · simp [fits]
 
+/-- Honest advice carries the complete register file of this boot opening. -/
+theorem populated_registers {c : BootClaim} {r : RamCapacity} {h : HintOpening n b k} {bank : Bank c r}
+    (built : populate? c r h = some bank) :
+    bank.registers = PrivateRegisterProvider.values (h.endpoint.snapshot c).sail.memorySnapshot := by
+  have ⟨fits,patched,room⟩ := (populate?_isSome c r h).mp (Option.isSome_iff_exists.mpr ⟨_,built⟩)
+  obtain ⟨slots,opened⟩ := Option.isSome_iff_exists.mp patched
+  simpa [populate?,fits,opened,room] using congrArg (Option.map Bank.registers) built.symm
+
 private theorem check_eq (c : BootClaim) (h : HintOpening n b k)
     (hint : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source)
     (ram : BootRamLedger.check c.image.memorySnapshot h.endpoint.entries h.ramPorts = true) :

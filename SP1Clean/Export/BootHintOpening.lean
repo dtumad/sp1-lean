@@ -110,6 +110,9 @@ variable {n b k : Nat}
 def suffix (h : HintOpening n b k) (c : BootClaim) :=
   (PrivateSource.hints h.source.fifo.1).drop c.publicInputs.hints.length
 
+/-- Complete native cells of the outgoing register reader at registry position 94. -/
+def registerReaderCells (h : HintOpening n b k) : List (Array Fp) := h.remaining[92]
+
 /-- All register words at the opened endpoint with their original signed multiplicities. -/
 def registerRows (h : HintOpening n b k) (c : BootClaim) : PrivateRegisterProvider.Rows Fp :=
   PrivateRegisterProvider.rows (h.endpoint.snapshot c).sail.memorySnapshot h.registerCounts
@@ -176,6 +179,24 @@ def OpenedWitness.toHintOpening {c : BootClaim} (opened : OpenedWitness c) (n b 
     opened.endpoint, w.registerCounts,
     BootRamLedger.ofWitness opened, collect fun i => (w.tableAt i).table⟩
 
+/-- The reader projection is the original physical table even before checking constraints. -/
+theorem OpenedWitness.registerReaderCells {c : BootClaim} (opened : OpenedWitness c) (n b k : Nat) :
+    (opened.toHintOpening n b k).registerReaderCells =
+      ((targetCheckSlot (context c opened.hints opened.native.target) false).table opened.rows).table := by
+  simp only [HintOpening.registerReaderCells,OpenedWitness.toHintOpening,collect,Vector.getElem_ofFn]
+  rfl
+
+/-- The compact register publication restores every original cell at native position 96. -/
+theorem OpenedWitness.registerRows_table {c : BootClaim} (opened : OpenedWitness c) (n b k : Nat) :
+    PrivateRegisterProvider.cells ((opened.toHintOpening n b k).registerRows c) =
+      ((targetMemorySlot (context c opened.hints opened.native.target) false).table opened.rows).table := by
+  let w := opened.native
+  let slot := targetMemorySlot (context c w.hints w.target) false
+  change PrivateRegisterProvider.cells (PrivateRegisterProvider.rows w.target.sail.memorySnapshot w.registerCounts) = _
+  rw [PrivateRegisterProvider.cells_rows]
+  simp only [Witness.registerCounts,Vector.toList_mk]
+  exact StaticTable.membershipCells_counts _ _ (slot.table w.rows) (slot.table_component w.rows)
+
 private theorem replaceProvider {R : TypeMap} [ProvableType R] (p : StaticTable.PayloadProvider Fp R)
     {a b : Table Fp} (old : a.component = p.component) (new : b.component = p.component) (ok : b.Constraints)
     {cap : Nat} (ports : StaticTable.Ports R cap Fp)
@@ -230,10 +251,6 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
     rw [index_part] at cert
     exact cert
   let rows := w.rows.refillTables tables cert
-  have regs := StaticTable.membershipCells_counts (TraceGen.MixedTargetMemory.targetMembers w.target.sail.memorySnapshot false)
-    (TraceGen.MixedTargetMemory.targetMembers_fit _ false) ((targetMemorySlot ctx false).table w.rows) ((targetMemorySlot ctx false).table_component w.rows)
-  change (TraceGen.MixedTargetMemory.targetMembers w.target.sail.memorySnapshot false).payloadCells
-    (StaticTable.payloadCounts RegisterSnapshotRow (w.tableAt 96).table) = (w.tableAt 96).table at regs
   have raw : rows.tables.map Table.table = h.arrays ts (h.registerRows c) ram := by
     rw [show rows.tables.map Table.table = _ from w.rows.refillTables_arrays tables cert]
     apply List.ext_getElem
@@ -245,11 +262,7 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
       simp only [HintOpening.arrays,List.getElem_ofFn,tables]
       change (select (part j)).table = (part j).choose _ _ _ _ _ _
       cases part j with
-      | registers =>
-        change (w.tableAt 96).table = PrivateRegisterProvider.cells (PrivateRegisterProvider.rows w.target.sail.memorySnapshot w.registerCounts)
-        rw [PrivateRegisterProvider.cells_rows]
-        simp only [Witness.registerCounts,Vector.toList_mk]
-        exact regs.symm
+      | registers => exact (opened.registerRows_table n b k).symm
       | ram | node | word | suffix | other _ => simp [select,Part.choose,h,OpenedWitness.toHintOpening,collect,w]
   have build := (WitnessGeneration.assembleCells?_eq_some_iff (assembly ctx) ctx.header (h.arrays ts (h.registerRows c) ram) rows).mpr
     ⟨(w.rows.refillTables_header tables cert).trans header,raw⟩
