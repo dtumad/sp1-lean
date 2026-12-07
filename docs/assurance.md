@@ -19,7 +19,7 @@ Generated axiom counter suffixes are normalized, but a new proof owner requires 
 
 ```sh
 python3 scripts/prepare_sail.py
-lake build --wfail --iofail SP1Clean SP1CleanTest ToClean SP1ToMathlib
+lake build --wfail --iofail SP1Clean BootR1CS SP1CleanTest ToClean SP1ToMathlib
 python3 scripts/check_trust.py
 lake env python3 scripts/test_trust_integration.py
 scripts/run_audit.sh

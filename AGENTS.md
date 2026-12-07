@@ -81,6 +81,7 @@ Read the pinned Clean documentation before nontrivial proof work:
 
 ```sh
 python3 scripts/prepare_sail.py
+lake env git -C .lake/packages/VCVio submodule update --init --depth 1
 lake build --wfail --iofail
 lake build --wfail --iofail SP1Clean BootR1CS SP1CleanTest ToClean SP1ToMathlib
 lake test

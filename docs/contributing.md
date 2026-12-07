@@ -8,6 +8,7 @@ Prepare the generated Sail sources first; a cold checkout needs the
 
 ```sh
 python3 scripts/prepare_sail.py
+lake env git -C .lake/packages/VCVio submodule update --init --depth 1
 lake exe cache get
 lake build --wfail --iofail
 lake test
@@ -17,6 +18,8 @@ scripts/run_audit.sh
 python3 scripts/check_examples.py
 lake exe sp1Checks
 ```
+
+Lake links VCVio's native libraries into the executable targets. The submodule command checks out their source revisions recorded by the pinned VCVio package.
 
 The default build is the core. The full build adds machine/alignment proofs; the separate test
 library is the only home of native_decide. Whole-assembly regression checks too large for Lean's

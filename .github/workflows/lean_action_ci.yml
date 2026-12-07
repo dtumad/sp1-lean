@@ -225,6 +225,8 @@ jobs:
           restore-keys: |
             sp1-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
       - uses: ./.github/actions/prepare-sail
+      - name: Prepare pinned native libraries for Lake executables
+        run: lake env git -C .lake/packages/VCVio submodule update --init --depth 1
       - name: Build every Lean target (resumable — a cold cache may need one re-run)
         # One invocation keeps Lake's job pool full: separate builds per target left a single job
         # running at every boundary, and the exporter's native objects compile during elaboration.
