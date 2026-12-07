@@ -63,8 +63,11 @@ private theorem word_raw (m : ByteMemory) (closing : Bool) (x : Var Word Fp) (n 
     GeneralFormalCircuit.toSubcircuit_interactions,InitialMemoryLookup.circuitNamed,List.filter_append,
     List.filter_flatten,List.map_ofFn,Function.comp_def,List.append_nil,List.nil_append,ch,read,add,List.cons_append]
 
+/-- Offset of the interval lookup for a byte lane in a native word reader. -/
+def laneOffset (start : Nat) (lane : Fin 8) := start + lane.val * 93
+
 private def messages (n : Nat) : Vector (Var (StaticTable.Entry MemoryIntervalRow) Fp) 8 :=
-  Vector.ofFn fun lane => interval (n + lane.val * 93)
+  Vector.ofFn fun lane => interval (laneOffset n lane)
 
 private theorem value_raw (target : MemorySnapshot) (x : Var Channels.MemoryMsg Fp) (n : Nat) :
     let ch := channel target.memory true
@@ -85,7 +88,7 @@ private theorem value_raw (target : MemorySnapshot) (x : Var Channels.MemoryMsg 
     List.filter_append,equalEmpty,List.filter_cons,ChannelInteraction.toRaw_channel,off,decide_false,↓reduceIte,
     List.filter_nil,List.nil_append,List.append_nil,keep]
   rw [messages,Vector.toList_ofFn,List.map_ofFn,List.ofFn_succ]
-  simp only [Function.comp_def,Fin.val_zero,Nat.zero_mul,Nat.add_zero,Fin.val_succ]
+  simp only [laneOffset,Function.comp_def,Fin.val_zero,Nat.zero_mul,Nat.add_zero,Fin.val_succ]
   congr 2
 
 private theorem guarded_values (target : MemorySnapshot) (x : Var FinalRamCheck.RowInput Fp)
@@ -117,7 +120,7 @@ def ports (cells : Array Fp) : Vector BootRamLedger.Port 8 :=
   let env := Environment.fromArray cells (.empty Fp)
   let enabled := (valueFromOffset FinalRamCheck.RowInput 0 env).2
   Vector.ofFn fun lane =>
-    (⟨valueFromOffset MemoryIntervalRow (size FinalRamCheck.RowInput + lane.val * 93) env,1⟩,enabled)
+    (⟨valueFromOffset MemoryIntervalRow (laneOffset (size FinalRamCheck.RowInput) lane) env,1⟩,enabled)
 
 /-- The outgoing RAM reader emits exactly these eight membership pulls per physical
 row, with all original interval fields, including on disabled and repeated rows. -/
@@ -143,13 +146,9 @@ theorem reader_ledger (target : MemorySnapshot) (physical : Table Fp)
 def reads (cells : List (Array Fp)) : List BootRamLedger.Port :=
   cells.flatMap fun row => (ports row).toList
 
-private theorem reads_length (cells : List (Array Fp)) : (reads cells).length = 8 * cells.length := by
-  induction cells with
-  | nil => rfl
-  | cons row rows ih =>
-    change ((ports row).toList ++ reads rows).length = 8 * (rows.length+1)
-    rw [List.length_append,Vector.length_toList,ih,Nat.mul_add]
-    omega
+/-- Every physical RAM reader emits exactly eight occurrences, including disabled ones. -/
+theorem reads_length (cells : List (Array Fp)) : (reads cells).length = 8 * cells.length := by
+  simp [reads,List.length_flatMap,Nat.mul_comm]
 
 /-- Public arithmetic assertion for the sparse publications and eight pulls per reader row. -/
 abbrev circuit (publishers rows : Nat) :=

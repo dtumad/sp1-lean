@@ -125,7 +125,8 @@ private theorem provider_ledger (t : MemorySnapshot) (physical : Table Fp) (rs :
 def rowInput (cells : Array Fp) : FinalRegisterCheck.RowInput Fp :=
   valueFromOffset FinalRegisterCheck.RowInput 0 (Environment.fromArray cells (.empty Fp))
 
-private def inactive : FinalRegisterCheck.RowInput Fp := (fromElements (Vector.replicate _ 0),0)
+/-- The canonical vacant register read in the bounded channel layout. -/
+def inactive : FinalRegisterCheck.RowInput Fp := (fromElements (Vector.replicate _ 0),0)
 
 /-- Pad the actual physical rows with disabled slots. Oversize inputs fail at the public bound. -/
 def pack? (m : Nat) (cells : List (Array Fp)) : Option (ProvableVector FinalRegisterCheck.RowInput m Fp) :=
@@ -138,7 +139,8 @@ def pack? (m : Nat) (cells : List (Array Fp)) : Option (ProvableVector FinalRegi
 theorem pack?_isSome (m : Nat) (cells : List (Array Fp)) : (pack? m cells).isSome = true ↔ cells.length ≤ m := by
   by_cases fits : cells.length ≤ m <;> simp [pack?,fits]
 
-private theorem pack?_rows {m : Nat} {cells : List (Array Fp)} {rows} (built : pack? m cells = some rows) :
+/-- The encoded reader slots retain every physical row in order, followed by inactive padding. -/
+theorem pack?_rows {m : Nat} {cells : List (Array Fp)} {rows} (built : pack? m cells = some rows) :
     rows.toList = cells.map rowInput ++ List.replicate (m-cells.length) inactive := by
   unfold pack? at built
   split at built

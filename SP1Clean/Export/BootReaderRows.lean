@@ -72,20 +72,26 @@ private theorem reader_free (s : MemorySnapshot) (ram : Bool) : (reader s ram).o
   apply FinalMemoryChecks.checkTables_lookupFree s
   cases ram <;> exact List.getElem_mem _
 
+/-- The register reader has only its typed input columns. -/
+abbrev registerWidth := size FinalRegisterCheck.RowInput
+
+/-- The RAM reader has 740 lookup and arithmetic witness columns after its typed input. -/
+abbrev ramWidth := size FinalRamCheck.RowInput + 740
+
 /-- The original physical rows and occupancy masks at the verifier's two public capacities. -/
-abbrev Input (ref : MemorySnapshot) (registers rows : Nat) :=
-  ProvablePair (TableSlots.Input (reader ref false).width registers) (TableSlots.Input (reader ref true).width rows)
+abbrev Input (registers rows : Nat) :=
+  ProvablePair (TableSlots.Input registerWidth registers) (TableSlots.Input ramWidth rows)
 
 /-- Check every occupied register and RAM row, including all native padding. -/
-def circuit (ref : MemorySnapshot) (registers rows : Nat) : FormalAssertion Fp (Input ref registers rows) :=
-  ((TableSlots.block (reader ref false).width registers (reader ref false).operations.constraints).contramap
-    (J := Input ref registers rows) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
-    ((TableSlots.block (reader ref true).width rows (reader ref true).operations.constraints).contramap
+def circuit (ref : MemorySnapshot) (registers rows : Nat) : FormalAssertion Fp (Input registers rows) :=
+  ((TableSlots.block registerWidth registers (reader ref false).operations.constraints).contramap
+    (J := Input registers rows) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
+    ((TableSlots.block ramWidth rows (reader ref true).operations.constraints).contramap
       Prod.snd Prod.snd (fun _ _ => by simp only [circuit_norm]))
 
 /-- Place raw rows in the verifier layout using the public component at each position. -/
-def pack (ref : MemorySnapshot) (registers rows : Nat) (rs ms : List (Array Fp)) : Input ref registers rows Fp :=
-  (TableSlots.packCells (reader ref false).width registers rs, TableSlots.packCells (reader ref true).width rows ms)
+def pack (registers rows : Nat) (rs ms : List (Array Fp)) : Input registers rows Fp :=
+  (TableSlots.packCells registerWidth registers rs, TableSlots.packCells ramWidth rows ms)
 
 private theorem table_iff {target : MemorySnapshot} (ref : MemorySnapshot) (ram : Bool) (capacity : Nat)
     (t : Table Fp) (installed : t.component = reader target ram) (room : t.length ≤ capacity) :
@@ -102,7 +108,7 @@ theorem witness_iff (ref : MemorySnapshot) (ctx : InstalledAssembly.Context)
     (w : EnsembleWitness (NativeShard.SpatialReads.Payload.assembly ctx)) (registers rows : Nat)
     (regRoom : ((targetCheckSlot ctx false).table w).length ≤ registers)
     (ramRoom : ((targetCheckSlot ctx true).table w).length ≤ rows) :
-    (circuit ref registers rows).Spec (pack ref registers rows
+    (circuit ref registers rows).Spec (pack registers rows
       ((targetCheckSlot ctx false).table w).table ((targetCheckSlot ctx true).table w).table) ↔
       ((targetCheckSlot ctx false).table w).Constraints ∧ ((targetCheckSlot ctx true).table w).Constraints :=
   and_congr (table_iff ref false _ _ ((targetCheckSlot ctx false).table_component w) regRoom)

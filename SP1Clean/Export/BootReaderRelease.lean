@@ -1,10 +1,10 @@
-import SP1Clean.Export.BootReaderRows
+import SP1Clean.Export.BootReaderWiring
 
 /-! # Boot verification with the outgoing reader constraints in Clean
 
-The private opening binds both physical blocks and their channel projections to one
-submission. The remaining native check enforces structural assembly, all occurrence
-bounds, and the local predicates of the other tables.
+The local equations and both channel assertions read directly from the two physical
+blocks in the private submission. The remaining native check enforces structural
+assembly, all occurrence bounds, and the local predicates of the other tables.
 -/
 
 namespace SP1Clean.Export.BootReaderRelease
@@ -12,16 +12,31 @@ open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.Sp
 private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly
 
-/-- Shared provider and channel inputs together with the two physical reader blocks. -/
+/-- The five providers and the physical cells of the two readers. -/
 abbrev Input (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (regs rows : Nat) :=
-  ProvablePair (BootSnapshotRelease.Input c hc r regs rows) (BootReaderRows.Input c.image.memorySnapshot regs rows)
+  ProvablePair (BootProviders.Input c hc r) (BootReaderRows.Input regs rows)
+
+private def channelInput {R : Type} [Mul R] (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
+    (r : BootProviders.RamCapacity) (regs rows : Nat) (x : Input c hc r regs rows R) :
+    BootSnapshotRelease.Input c hc r regs rows R :=
+  let pulls := BootReaderWiring.reads regs rows x.2
+  ((x.1,pulls.1),pulls.2)
+
+private theorem eval_channelInput (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
+    (r : BootProviders.RamCapacity) (regs rows : Nat) (env : Environment Fp) (x : Var (Input c hc r regs rows) Fp) :
+    eval env (channelInput c hc r regs rows x) = channelInput c hc r regs rows (eval env x) := by
+  obtain ⟨p,b⟩ := x
+  have wire := BootReaderWiring.eval_reads regs rows env b
+  simp only [channelInput, circuit_norm]
+  simp only [circuit_norm] at wire
+  exact congrArg (fun pulls => ((ProvableStruct.eval env p,pulls.1),pulls.2)) wire
 
 /-- One assertion checks the two local predicates and both outgoing ledgers. -/
 def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (regs rows : Nat) : FormalAssertion Fp (Input c hc r regs rows) :=
   ((BootSnapshotRelease.circuit c hc r regs rows).contramap (J := Input c hc r regs rows)
-    Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
+    (channelInput c hc r regs rows) (channelInput c hc r regs rows) (eval_channelInput c hc r regs rows)).conjunction
     ((BootReaderRows.circuit c.image.memorySnapshot regs rows).contramap
       Prod.snd Prod.snd (fun _ _ => by simp only [circuit_norm]))
 
@@ -29,30 +44,38 @@ def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity
 theorem assumptions (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (regs rows : Nat) (x : Input c hc r regs rows Fp) :
     (circuit c hc r regs rows).Assumptions x :=
-  ⟨BootSnapshotRelease.assumptions c hc r regs rows x.1,trivial,trivial⟩
+  ⟨BootSnapshotRelease.assumptions c hc r regs rows (channelInput c hc r regs rows x),trivial,trivial⟩
 
 variable {n b k : Nat}
 
 /-- Encode the same submitted reader bytes that the physical assembler installs. -/
-def readerInput (c : BootClaim) (regs rows : Nat) (h : HintOpening n b k) : BootReaderRows.Input c.image.memorySnapshot regs rows Fp :=
-  BootReaderRows.pack c.image.memorySnapshot regs rows h.registerReaderCells h.ramReaderCells
+def readerInput (regs rows : Nat) (h : HintOpening n b k) : BootReaderRows.Input regs rows Fp :=
+  BootReaderRows.pack regs rows h.registerReaderCells h.ramReaderCells
 
-/-- Encode the channel projections and the two table blocks from one submitted opening. -/
+private def Fits (r : BootProviders.RamCapacity) (regs rows : Nat) (h : HintOpening n b k) : Prop :=
+  h.registerReaderCells.length ≤ regs ∧ h.ramPorts.length ≤ r.ports ∧ h.ramReaderCells.length ≤ rows
+
+private instance (r : BootProviders.RamCapacity) (regs rows : Nat) (h : HintOpening n b k) :
+    Decidable (Fits r regs rows h) := inferInstanceAs (Decidable (_ ∧ _ ∧ _))
+
+/-- Pack the submitted cells once at the verifier's capacities. The circuit extracts its own channel inputs. -/
 def input? (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (h : HintOpening n b k)
     (bank : BootProviders.Bank c r) : Option (Input c (hintCapacity n b k) r regs rows Fp) :=
-  (BootSnapshotRelease.input? c r regs rows h bank).map (fun x => (x,readerInput c regs rows h))
+  if Fits r regs rows h then some (BootProviders.input c r h bank,readerInput regs rows h) else none
 
-private theorem room_of_input {c : BootClaim} {r : BootProviders.RamCapacity} {regs rows : Nat} {h : HintOpening n b k}
-    {bank : BootProviders.Bank c r} {x} (made : BootSnapshotRelease.input? c r regs rows h bank = some x) :
-    h.registerReaderCells.length ≤ regs ∧ h.ramReaderCells.length ≤ rows := by
-  cases reg : BootRegisterBalance.pack? regs h.registerReaderCells with
-  | none => simp [BootSnapshotRelease.input?, BootRegisterBalance.joint?, reg] at made
-  | some v =>
-    cases ram : BootRamBalance.pack? r.ports rows h.ramPorts h.ramReaderCells with
-    | none => simp [BootSnapshotRelease.input?, BootRegisterBalance.joint?, reg, ram] at made
-    | some y =>
-      exact ⟨(BootRegisterBalance.pack?_isSome ..).mp (reg ▸ rfl),
-        ((BootRamBalance.pack?_isSome r.ports rows h.ramPorts h.ramReaderCells).mp (by rw [ram]; rfl)).2⟩
+private theorem channel_input_eq (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
+    (h : HintOpening n b k) (bank : BootProviders.Bank c r) :
+    BootSnapshotRelease.input? c r regs rows h bank =
+      (input? c r regs rows h bank).map (channelInput c (hintCapacity n b k) r regs rows) := by
+  by_cases rf : h.registerReaderCells.length ≤ regs
+  · obtain ⟨xs,reg⟩ := Option.isSome_iff_exists.mp ((BootRegisterBalance.pack?_isSome ..).mpr rf)
+    by_cases rest : h.ramPorts.length ≤ r.ports ∧ h.ramReaderCells.length ≤ rows
+    · have reads := BootReaderWiring.reads_pack regs rows h.registerReaderCells h.ramReaderCells reg rest.2
+      simp [BootSnapshotRelease.input?, BootRegisterBalance.joint?, reg, BootRamBalance.pack?, rest, input?, Fits, rf,
+        channelInput, readerInput, reads]
+    · simp [BootSnapshotRelease.input?, BootRegisterBalance.joint?, reg, BootRamBalance.pack?, rest, input?, Fits, rf]
+  · have reg : BootRegisterBalance.pack? regs h.registerReaderCells = none := by simp [BootRegisterBalance.pack?,rf]
+    simp [BootSnapshotRelease.input?, BootRegisterBalance.joint?, reg, input?, Fits, rf]
 
 private def residualRows (c : BootClaim) (h : HintOpening n b k)
     (t : HostHintQueue.PrivateSource.Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp) (m : Table Fp) : Bool :=
@@ -63,7 +86,7 @@ private theorem restored_iff (c : BootClaim) (h : HintOpening n b k)
     (t : HostHintQueue.PrivateSource.Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp) (m : Table Fp) (regs rows : Nat)
     (regRoom : h.registerReaderCells.length ≤ regs) (ramRoom : h.ramReaderCells.length ≤ rows) :
     h.checkRestoredOn c t rs m BootSnapshotRelease.remaining = true ↔ residualRows c h t rs m = true ∧
-      (BootReaderRows.circuit c.image.memorySnapshot regs rows).Spec (readerInput c regs rows h) := by
+      (BootReaderRows.circuit c.image.memorySnapshot regs rows).Spec (readerInput regs rows h) := by
   let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
   unfold HintOpening.checkRestoredOn residualRows HintOpening.checkRestoredWith
   cases made : h.restoredRows? c t rs m with
@@ -85,7 +108,7 @@ private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (h : 
     (ramRoom : h.ramReaderCells.length ≤ rows) :
     BootProviders.AcceptsOn c r h bank BootSnapshotRelease.remaining ↔
       BootProviders.AcceptsWith c r h bank (residualRows c h) ∧
-      (BootReaderRows.circuit c.image.memorySnapshot regs rows).Spec (readerInput c regs rows h) := by
+      (BootReaderRows.circuit c.image.memorySnapshot regs rows).Spec (readerInput regs rows h) := by
   constructor
   · rintro ⟨fit,slots,opened,fields,ok,full⟩
     obtain ⟨other,checked⟩ := (restored_iff c h _ _ _ regs rows regRoom ramRoom).mp full
@@ -93,8 +116,8 @@ private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (h : 
   · rintro ⟨⟨fit,slots,opened,fields,ok,other⟩,checked⟩
     exact ⟨fit,slots,opened,fields,ok,(restored_iff c h _ _ _ regs rows regRoom ramRoom).mpr ⟨other,checked⟩⟩
 
-/-- The physical blocks and the channel projections must decode from the same native
-submission. The two reader tables are omitted from the native local-constraint loop. -/
+/-- The native opening binds the provider inputs and the two physical blocks to its submission.
+All outgoing reader projections are calculated by the circuit. -/
 def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
     (x : Input c (hintCapacity n b k) r regs rows Fp) : Prop :=
   ∃ s : BootProviders.Submission c n b k r,
@@ -106,14 +129,24 @@ private theorem transfer (c : BootClaim) (n b k : Nat) (r : BootProviders.RamCap
     ∃ x, Opens c (n := n) (b := b) (k := k) r regs rows x ∧ (circuit c (hintCapacity n b k) r regs rows).Spec x := by
   constructor
   · rintro ⟨x,⟨s,made,native⟩,spec⟩
-    obtain ⟨rf,mf⟩ := room_of_input made
-    obtain ⟨other,checked⟩ := (native_iff c r s.opening s.bank regs rows rf mf).mp native
-    exact ⟨(x,readerInput c regs rows s.opening),⟨s,by simp only [input?,made,Option.map_some],other⟩,spec,checked⟩
-  · rintro ⟨y,⟨s,packed,other⟩,intact⟩
-    obtain ⟨x,made,rfl⟩ := Option.map_eq_some_iff.mp packed
-    obtain ⟨spec,checked⟩ := intact
-    obtain ⟨rf,mf⟩ := room_of_input made
-    exact ⟨x,⟨s,made,(native_iff c r s.opening s.bank regs rows rf mf).mpr ⟨other,checked⟩⟩,spec⟩
+    rw [channel_input_eq, Option.map_eq_some_iff] at made
+    obtain ⟨y,packed,rfl⟩ := made
+    unfold input? at packed
+    split at packed
+    · rename_i fits
+      cases packed
+      obtain ⟨other,checked⟩ := (native_iff c r s.opening s.bank regs rows fits.1 fits.2.2).mp native
+      exact ⟨_,⟨s,by simp [input?,fits],other⟩,spec,checked⟩
+    · contradiction
+  · rintro ⟨y,⟨s,packed,other⟩,spec,checked⟩
+    have made := channel_input_eq c r regs rows s.opening s.bank
+    rw [packed, Option.map_some] at made
+    unfold input? at packed
+    split at packed
+    · rename_i fits
+      cases packed
+      exact ⟨_,⟨s,made,(native_iff c r s.opening s.bank regs rows fits.1 fits.2.2).mpr ⟨other,checked⟩⟩,spec⟩
+    · contradiction
 
 /-- The full bounded boot language with both physical readers verified by the public
 arithmetic circuit at the capacities provided by the release compiler. -/
