@@ -141,6 +141,19 @@ private theorem cellsAt (h : HintOpening n b k) (c : BootClaim) (t : Providers.T
   simpa only [arrays,List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some,List.getElem?_ofFn,
     dite_eq_left i.isLt,Option.some.injEq] using same
 
+/-- The structural assembler installs the three authenticated hint-provider cell arrays
+at the native node, word and suffix slots. -/
+theorem restored_hint_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
+    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w}
+    (built : h.restoredRows? c t rs ram = some w) :
+    let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
+    ((hintNodeSlot ctx).table w).table = t.nodes.table ∧
+      ((hintSourceSlot ctx).table w).table = t.words.table ∧ ((hintSuffixSlot ctx).table w).table = t.suffixes.table := by
+  intro ctx
+  exact ⟨cellsAt h c t rs ram built 86 (by rw [← w.same_length,table_count]; decide),
+    cellsAt h c t rs ram built 87 (by rw [← w.same_length,table_count]; decide),
+    cellsAt h c t rs ram built 123 (by rw [← w.same_length,table_count]; decide)⟩
+
 /-- The restored register publisher and reader are precisely the two submitted arrays. -/
 theorem restored_register_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
     (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w}
@@ -182,6 +195,19 @@ def hintTables (h : HintOpening n b k) (c : BootClaim)
     (ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source) : Providers.Tables :=
   let range := ((Providers.bootCircuit_spec h.source _).mp ok).2.2
   h.source.realize ok.1 range (.empty Fp)
+
+/-- A successful hint assertion constructs the constrained providers for the exact
+public prefix and opened suffix installed by the verifier. -/
+theorem hintTables_checked (h : HintOpening n b k) (c : BootClaim)
+    (ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source) :
+    (h.hintTables c ok).Installed (c.publicInputs.hints ++ h.suffix c) ∧ (h.hintTables c ok).Checked := by
+  have spec := (Providers.bootCircuit_spec h.source _).mp ok
+  have checked := h.source.realize_checked ok.1 spec.2.2 (.empty Fp)
+  obtain ⟨tail,allHints⟩ := spec.2.1
+  have full : c.publicInputs.hints ++ h.suffix c = PrivateSource.hints h.source.fifo.1 := by
+    simp [suffix, ← allHints]
+  rw [full]
+  exact ⟨checked.1,checked.2.1⟩
 
 /-- Check the opened providers, minimal endpoint and complete native physical rows. -/
 def check (h : HintOpening n b k) (c : BootClaim) : Bool :=

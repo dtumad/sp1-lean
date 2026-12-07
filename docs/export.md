@@ -567,11 +567,15 @@ The release assertion also checks the original local equations on every occupied
 and RAM reader row. Each reader uses the private endpoint during witness generation. Lean
 proves that its physical width and arithmetic equations are independent of that endpoint,
 so the verifier can fix both blocks using the public image. The remaining native checker
-enforces the other 128 local table predicates, 68 channel balances and all 70 occurrence bounds.
+enforces 123 local table predicates, 68 channel balances and all 70 occurrence bounds.
+At the other five provider slots, structural assembly installs the cells materialized by the
+authenticated hint and RAM providers and the 32 serialized register rows. Their local
+constraints follow from these constructions. All five tables still contribute to height
+checks and the complete channel ledgers.
 The channel weight is the product of the slot's occupancy and the row's activity.
 An occupied padding row retains its original channel fields. A vacant slot contributes
 zero even if it contains a copy of a complete active row.
-[Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Channel wiring](../SP1Clean/Export/BootReaderWiring.lean) · [Release equivalence](../SP1Clean/Export/BootReaderRelease.lean)
+[Provider certificates](../SP1Clean/Export/BootProviderRows.lean) · [Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Channel wiring](../SP1Clean/Export/BootReaderWiring.lean) · [Release equivalence](../SP1Clean/Export/BootReaderRelease.lean)
 
 The register fixture uses eight physical register-reader rows on each guest path. With 32 reader slots and the
 fixture's hint and RAM capacities, the joint matrix has 637,430 constraints and 5,536

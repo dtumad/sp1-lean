@@ -2,6 +2,7 @@ import SP1Clean.Circuits.Channels.FinalMemoryRead
 import SP1Clean.Native.Operations.WordRangeCheck
 import SP1Clean.Native.Operations.FinalRegisterValue
 import ToClean.Air.StaticPayloadCells
+import ToClean.Air.TableBuild
 
 /-! # The final register provider over a private word opening
 
@@ -104,6 +105,23 @@ def cells (rs : Rows (ZMod p)) : List (Array (ZMod p)) :=
   List.ofFn fun i : Fin 32 =>
     (toElements (M := ProvablePair (StaticTable.Entry RegisterSnapshotRow) field)
       (⟨⟨(i.val : ZMod p),rs[i.val].1⟩,1⟩,rs[i.val].2)).toArray
+
+omit [Fact (2^17 < p)] in
+/-- Every register publication has tag one. Its native eligibility equation therefore
+holds at any signed count once these physical cells are installed. -/
+theorem cells_constrained (t : MemorySnapshot) (rs : Rows (ZMod p)) (physical : Air.Flat.Table (ZMod p))
+    (installed : physical.component = (FinalRegisterValue.membership t).component (FinalRegisterValue.membership_height_lt_uint64 t))
+    (raw : physical.table = cells rs) : physical.Constraints := by
+  let provider := (FinalRegisterValue.membership (p := p) t).component (FinalRegisterValue.membership_height_lt_uint64 t)
+  intro row member
+  rw [raw] at member
+  obtain ⟨i,rfl⟩ := List.mem_ofFn.mp member
+  let input : ProvablePair (StaticTable.Entry RegisterSnapshotRow) field (ZMod p) :=
+    (⟨⟨(i.val : ZMod p),rs[i.val].1⟩,1⟩,rs[i.val].2)
+  have valid := provider.buildRow_constraintsHold input physical.data (.empty _) (Or.inr rfl)
+  rw [provider.buildRow_of_localLength_zero input physical.data (.empty _) rfl] at valid
+  rw [installed]
+  exact valid.1
 
 private theorem fixed (t : MemorySnapshot) (i : Fin 32) :
     (FinalRegisterValue.membership (p := p) t).fixedEntry i.val =

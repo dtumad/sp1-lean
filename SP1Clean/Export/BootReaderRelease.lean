@@ -1,4 +1,5 @@
 import SP1Clean.Export.BootReaderWiring
+import SP1Clean.Export.BootProviderRows
 
 /-! # Boot verification with the outgoing reader constraints in Clean
 
@@ -80,14 +81,24 @@ private theorem channel_input_eq (c : BootClaim) (r : BootProviders.RamCapacity)
 private def residualRows (c : BootClaim) (h : HintOpening n b k)
     (t : HostHintQueue.PrivateSource.Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp) (m : Table Fp) : Bool :=
   h.checkRestoredWith c t rs m fun w =>
-    checkRowsSelected c (h.suffix c) (h.endpoint.snapshot c) w BootReaderRows.remaining BootSnapshotRelease.remaining
+    let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
+    checkRowsSelected c (h.suffix c) (h.endpoint.snapshot c) w (BootProviderRows.remaining ctx w) BootSnapshotRelease.remaining
 
-private theorem restored_iff (c : BootClaim) (h : HintOpening n b k)
-    (t : HostHintQueue.PrivateSource.Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp) (m : Table Fp) (regs rows : Nat)
-    (regRoom : h.registerReaderCells.length ≤ regs) (ramRoom : h.ramReaderCells.length ≤ rows) :
+private theorem restored_iff (c : BootClaim) (r : BootProviders.RamCapacity) (h : HintOpening n b k)
+    (bank : BootProviders.Bank c r) (regs rows : Nat) (regRoom : h.registerReaderCells.length ≤ regs)
+    (ramRoom : h.ramReaderCells.length ≤ rows) (fits : h.ramPorts.length ≤ r.ports) {slots}
+    (opened : c.image.memorySnapshot.openPatch? (h.endpoint.snapshot c).sail.memorySnapshot r.words = some slots)
+    (fields : bank.ram.1.1 = slots.map FinalMemoryChange.encodeSlot)
+    (ok : (BootProviders.circuit c (hintCapacity n b k) r).Spec (BootProviders.input c r h bank)) :
+    let t := h.hintTables c ok.1.1
+    let rs := (BootProviders.input c r h bank).registers
+    let m := BootRamLedger.restore c h.endpoint h.ramPorts (BootProviders.ram_checked c r h bank fits opened fields ok) (.empty Fp)
     h.checkRestoredOn c t rs m BootSnapshotRelease.remaining = true ↔ residualRows c h t rs m = true ∧
       (BootReaderRows.circuit c.image.memorySnapshot regs rows).Spec (readerInput regs rows h) := by
+  intro t rs m
   let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
+  have hints := h.hintTables_checked c ok.1.1
+  have ram := BootRamLedger.restore_checked c h.endpoint h.ramPorts (BootProviders.ram_checked c r h bank fits opened fields ok) (.empty Fp)
   unfold HintOpening.checkRestoredOn residualRows HintOpening.checkRestoredWith
   cases made : h.restoredRows? c t rs m with
   | none => simp
@@ -100,7 +111,9 @@ private theorem restored_iff (c : BootClaim) (h : HintOpening n b k)
     simp only [Option.any_some,Bool.and_eq_true]
     have split := BootReaderRows.checkRows_iff c (h.suffix c) (h.endpoint.snapshot c) w BootSnapshotRelease.remaining
     dsimp only at split
-    rw [split,← checked]
+    have providers := BootProviderRows.check_iff c h t rs m made hints.1 hints.2 ram.1 ram.2 BootSnapshotRelease.remaining
+    dsimp only at providers
+    rw [split,providers,← checked]
     exact and_assoc.symm
 
 private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (h : HintOpening n b k)
@@ -111,10 +124,10 @@ private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (h : 
       (BootReaderRows.circuit c.image.memorySnapshot regs rows).Spec (readerInput regs rows h) := by
   constructor
   · rintro ⟨fit,slots,opened,fields,ok,full⟩
-    obtain ⟨other,checked⟩ := (restored_iff c h _ _ _ regs rows regRoom ramRoom).mp full
+    obtain ⟨other,checked⟩ := (restored_iff c r h bank regs rows regRoom ramRoom fit opened fields ok).mp full
     exact ⟨⟨fit,slots,opened,fields,ok,other⟩,checked⟩
   · rintro ⟨⟨fit,slots,opened,fields,ok,other⟩,checked⟩
-    exact ⟨fit,slots,opened,fields,ok,(restored_iff c h _ _ _ regs rows regRoom ramRoom).mpr ⟨other,checked⟩⟩
+    exact ⟨fit,slots,opened,fields,ok,(restored_iff c r h bank regs rows regRoom ramRoom fit opened fields ok).mpr ⟨other,checked⟩⟩
 
 /-- The native opening binds the provider inputs and the two physical blocks to its submission.
 All outgoing reader projections are calculated by the circuit. -/

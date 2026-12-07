@@ -1,4 +1,5 @@
 import SP1Clean.Export.PrivateFinalMemory
+import SP1Clean.Export.BootProviderRows
 import SP1Clean.Export.BootSnapshotRelease
 import ToClean.Air.EnsembleWiring
 import ToClean.Air.BalanceScan
@@ -283,6 +284,22 @@ private def checkRegisterBalance (w : Export.BootExecution.Witness claim) (h : E
     decide (intact (rows,reads)) && decide (intact (rows,reads.reverse)) &&
     !decide (intact (changed,reads)) && !decide (intact (rows,reads.set i.val (reads[i.val].1,0)))
 
+/-- Inspect the native omissions in registry order and run the reduced verifier on the
+restored guest rows. Removing the observed ECALLs must still invalidate the opening. -/
+private def checkProviderRows (w : Export.BootExecution.Witness claim) (h : Export.BootExecution.HintOpening 2 8 4) : Bool := Id.run do
+  let ctx := Export.BootExecution.context claim w.hints w.target
+  let ram := (Export.BootExecution.targetMemorySlot ctx true).table w.rows
+  let verify (opening : Export.BootExecution.HintOpening 2 8 4) :=
+    let suffix := opening.suffix claim
+    let target := opening.endpoint.snapshot claim
+    let installed := Export.BootExecution.context claim suffix target
+    opening.checkRestoredWith claim w.hintTables (opening.registerRows claim) ram fun rows =>
+      let localChecks := BootProviderRows.remaining installed rows
+      let omitted := rows.tables.zipIdx.filterMap fun (t,i) => if localChecks t.component.circuit.name then none else some i
+      omitted == [86,87,94,95,96,97,123] &&
+        Export.BootExecution.checkRowsSelected claim suffix target rows localChecks BootSnapshotRelease.remaining
+  return verify h && !verify {h with remaining := h.remaining.set 58 []}
+
 /-- The complete boot opening preserves signed redistribution on authentic payloads. Changing
 the FIFO, a funded channel or an intermediate sum, or removing the ECALL table, fails. -/
 private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim) : Bool := Id.run do
@@ -308,7 +325,7 @@ private def checkHintOpening (opened : Export.BootExecution.OpenedWitness claim)
   let root := x.suffixes[0].1
   let suffixes := (x.suffixes.set 2 (root,1)).set 3 (root,-1)
   let redistributed := {h with source.nodes := nodes, source.suffixes := suffixes}
-  return checkNodeLength w && checkRamOpening h && checkRegisterBalance w h && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
+  return checkNodeLength w && checkRamOpening h && checkRegisterBalance w h && checkProviderRows w h && h.check claim && h.check {claim with publicInputs.hints := w.hints} &&
     claim.observesCalls w.target.host (calls.reverse ++ calls) &&
     reordered.check claim && !h.check noCommit && !h.check extraDeferred &&
     h.ramPorts.length == (if w.hints == [[0]] then 1 else 2) && !withRam ram && !withRam ((interval,weight+1) :: ram) &&

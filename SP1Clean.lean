@@ -7,6 +7,7 @@ import SP1Clean.Export.BootRegisterBalance
 import SP1Clean.Export.BootSnapshotCapacity
 import SP1Clean.Export.BootRegisterRelease
 import SP1Clean.Export.BootReaderRelease
+import SP1Clean.Export.BootProviderRows
 import SP1Clean.Export.BootReaderRows
 import SP1Clean.Export.BootReaderWiring
 import SP1Clean.Export.BootSnapshotRelease

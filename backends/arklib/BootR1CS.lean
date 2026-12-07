@@ -53,7 +53,7 @@ abbrev releaseCircuit (c : BootClaim) :=
     (BootProviders.releaseCapacity c) 32 (targetReaderCapacity c.limits true)
 
 /-- Bounded boot execution is equivalent to one satisfying matrix witness whose decoded input
-opens the other 128 physical tables and 68 channel balances, with every occurrence bound. -/
+checks 123 remaining local table predicates and 68 channel balances, with every occurrence bound. -/
 theorem r1cs_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
     (system : AssertionR1CS (releaseCircuit c)) :
     let pub := fun _ : Fin 0 => (0 : ZMod SP1Prime)
