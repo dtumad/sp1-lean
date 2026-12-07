@@ -22,8 +22,8 @@ requiresModuleSystem = true
 name = "CleanArkLibTest"
 requiresModuleSystem = true
 
-# VCVio and ArkLib also own ToMathlib modules. Limit this source library to
-# the Clean verifier's local imports so building it does not claim their namespaces.
+# Only the generic verifier imports belong to the standalone adapter package.
+# The SP1 boot client builds at the repository root.
 [[lean_lib]]
 name = "CleanVerifierSources"
 srcDir = "../.."

@@ -434,8 +434,12 @@ The compiler and protocol share the same matrices, field coordinates and public 
 When a client also checks a residual relation on the typed input, `AssertionR1CS.language_with_iff`
 recovers the input from the actual public and private coordinates of the accepting ArkLib
 assignment. The boot verifier supplies that relation as `BootSnapshotRelease.Opens`, which
-ties the original physical readers and sparse opening to those same fields. Checking the
-residual remains part of the boot verdict.
+ties the original physical readers and sparse opening to those same fields. The root package's `BootR1CS` target instantiates this theorem on SP1's
+release assertion. Given its compiled matrices, a bounded boot execution exists exactly
+when one ArkLib witness satisfies the equations and opens the residual on the decoded
+private input. The claim fixes the setup and all snapshot fields are private. The
+native residual remains part of the verdict.
+[Boot-to-ArkLib theorem](../backends/arklib/BootR1CS.lean)
 For a compiled physical ensemble at fixed public capacities, the Spartan statement exposes
 only the header. Its private completions are exactly the native accepted slot assignments
 with that header. This uses the exact channel checker and its lookup-free setup conditions.

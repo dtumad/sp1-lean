@@ -21,7 +21,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 POLICY = ROOT / "scripts/trust_policy.json"
-MAIN_ROOTS = ["SP1Clean", "ToClean", "SP1ToMathlib"]
+MAIN_ROOTS = ["SP1Clean", "ToClean", "SP1ToMathlib", "BootR1CS"]
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}
 SCANNER = Path("scripts/PolyFunAxiomSweep.lean")
 NATIVE = re.compile(r"^(.+)\._native\.(native_decide|bv_decide)$")
@@ -80,10 +80,12 @@ def classify(axiom: str, scope: str, policy: dict) -> str:
 
 
 def modules_below(root: str) -> list[str]:
-    files = sorted((ROOT / root).rglob("*.lean"))
-    if (ROOT / (root + ".lean")).is_file():
-        files.append(ROOT / (root + ".lean"))
-    return sorted(".".join(p.relative_to(ROOT).with_suffix("").parts) for p in files)
+    source_dir = ROOT / "backends/arklib" if root == "BootR1CS" else ROOT
+    files = sorted((source_dir / root).rglob("*.lean"))
+    index = source_dir / (root + ".lean")
+    if index.is_file():
+        files.append(index)
+    return sorted(".".join(p.relative_to(source_dir).with_suffix("").parts) for p in files)
 
 
 def scope_modules(scope: str) -> tuple[list[str], list[str]]:

@@ -82,7 +82,7 @@ Read the pinned Clean documentation before nontrivial proof work:
 ```sh
 python3 scripts/prepare_sail.py
 lake build --wfail --iofail
-lake build --wfail --iofail SP1Clean SP1CleanTest ToClean SP1ToMathlib
+lake build --wfail --iofail SP1Clean BootR1CS SP1CleanTest ToClean SP1ToMathlib
 lake test
 lake lint
 scripts/run_audit.sh

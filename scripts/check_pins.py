@@ -107,6 +107,12 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
         require(revision == package.get("rev" if commit else "inputRev"),
                 f"{name}: requested and resolved revisions disagree")
 
+    adapter = json.loads((root / "backends/arklib/lake-manifest.json").read_text())
+    adapter_packages = {package["name"]: package for package in adapter["packages"]}
+    for name in ("Clean", "Arklib"):
+        require(name in manifest and name in adapter_packages and manifest[name]["rev"] == adapter_packages[name]["rev"],
+                f"{name}: boot and standalone ArkLib adapter revisions differ")
+
     # Clean owns the complete shared dependency graph. Compare its checked-out manifest
     # rather than keeping a second list of transitive versions in this repository.
     if not source_only:

@@ -231,7 +231,7 @@ jobs:
         # Test modules are the ONLY place `native_decide` is allowed; the strict flags gate them too.
         run: |
           targets="SP1Core ToClean SP1ToMathlib SP1CoreTest ensembleExport"
-          if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean backendGadgets SP1CleanTest sp1Checks"; fi
+          if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean BootR1CS backendGadgets SP1CleanTest sp1Checks"; fi
           # shellcheck disable=SC2086
           timeout 5h lake --no-cache build --wfail --iofail $targets
       - name: Build and authenticate the ensemble exporter
