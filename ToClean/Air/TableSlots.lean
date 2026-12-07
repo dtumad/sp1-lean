@@ -199,6 +199,32 @@ theorem pack_iff (capacity : Nat) (rows : List (Vector F width)) (room : rows.le
     · simp [pack]
     · simpa [pack, hi] using valid _ (List.getElem_mem hi)
 
+/-- Pack the original physical cells at a public row width and capacity. -/
+def packCells (width capacity : Nat) (cells : List (Array F)) : Input width capacity F :=
+  pack capacity (cells.map (rowPrefix width))
+
+/-- A block of the installed width enforces exactly the constraints of a lookup-free table.
+The table keeps its original prover data and every occupied row, including native padding. -/
+theorem packCells_iff (t : Table F) (width capacity : Nat) (es : List (Expression F))
+    (size_eq : t.component.width = width) (fits : t.length ≤ capacity)
+    (equations : t.component.operations.constraints = es) (free : t.component.operations.lookups = []) :
+    (block width capacity es).Spec (packCells width capacity t.table) ↔ t.Constraints := by
+  rw [packCells, pack_iff _ _ (by simpa only [List.length_map] using fits)]
+  simp only [List.forall_mem_map, Table.Constraints]
+  apply forall₂_congr
+  intro row mem
+  have size := (t.uniform_width row mem).trans size_eq
+  have original : (rowPrefix width row).toArray = row := by
+    apply Array.ext
+    · simpa using size.symm
+    · intro i hi hj
+      simp [rowPrefix, hj]
+  change (∀ e ∈ es, e.eval (.fromArray (rowPrefix width row).toArray (.empty F)) = 0) ↔ _
+  rw [original]
+  simp only [Operations.ConstraintsHold, equations, free, List.not_mem_nil, false_implies, implies_true, and_true]
+  exact forall₂_congr fun e _ => by rw [Expression.eval_congr (env := Environment.fromArray row (.empty F))
+    (env' := t.environment row) rfl e]
+
 /-- Balance at any public slot capacity agrees with the native ledger of exactly
 the occupied rows. This equality composes by addition across arbitrary components. -/
 theorem balance_slots (ops : Operations F) (slots : List (Var (Slot width) F))

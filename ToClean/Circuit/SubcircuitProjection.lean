@@ -125,6 +125,16 @@ end WithHint
       simp only [List.flatten_cons, Operations.lookups_append, List.map_cons,
         List.flatten_cons, ih]
 
+/-- A fixed loop concatenates the original arithmetic constraints in iteration order. -/
+@[circuit_norm] theorem Circuit.mapFinRange_constraints
+    {F : Type} [FiniteField F] {β : Type} {m : ℕ} [NeZero m]
+    (body : Fin m → Circuit F β) (constant : Circuit.ConstantLength body) (offset : ℕ) :
+    ((Circuit.mapFinRange m body constant).operations offset).constraints =
+      (List.ofFn fun (i : Fin m) =>
+        ((body i).operations (offset + i * (body 0).localLength)).constraints).flatten := by
+  rw [Circuit.mapFinRange.operations_eq, Operations.constraints_flatten, List.map_ofFn]
+  rfl
+
 /-- Mapping a fixed range preserves each iteration's lookup occurrences. -/
 @[circuit_norm] theorem Circuit.mapFinRange_lookups
     {F : Type} [FiniteField F] {β : Type} {m : ℕ} [NeZero m]
