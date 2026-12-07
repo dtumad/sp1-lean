@@ -52,7 +52,9 @@ variable {n b k : Nat}
 
 /-- RAM certificates and submitted register values for the same private endpoint. -/
 structure Bank (c : BootClaim) (r : RamCapacity) where
+  /-- Private words, classified byte boundaries and interval certificates. -/
   ram : PrivateRamBatch.Input c.image.memorySnapshot r.words r.intervals Fp
+  /-- The four submitted word limbs for every physical register index. -/
   registers : ProvableVector Word 32 Fp
 
 /-- Attach the native opening's original signed weights to all provider values. -/

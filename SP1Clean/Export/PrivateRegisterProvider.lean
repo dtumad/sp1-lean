@@ -17,6 +17,7 @@ variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Four value limbs and the native field multiplicity at each register index. -/
 abbrev Rows := ProvableVector (ProvablePair Word field) 32
+/-- Private changed words paired with the proposed physical register rows. -/
 abbrev Input (n : Nat) := ProvablePair (Opening n) Rows
 
 /-- Native register location at a physical provider index. -/
