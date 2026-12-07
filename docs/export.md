@@ -643,8 +643,10 @@ python3 backends/arklib/check_fixture.py --fixture .lake/guest-instruction-relea
 The same registry checks all six Byte providers and seventeen Range providers at positions
 32 through 54. For any submitted tables that fit the chosen capacities, the remaining
 native checker can omit these 23 local predicates and retain all their physical channel
-occurrences. The boot release theorem above still checks these providers natively.
-[Byte and Range registry](../SP1Clean/Export/BootByteRows.lean)
+occurrences. Lean proves that the boot compiler fits each provider into a public capacity of
+two raised to its number of operand bits. The boot release theorem above still checks these
+providers natively.
+[Byte and Range registry](../SP1Clean/Export/BootByteRows.lean) · [Compiler capacity proof](../SP1Clean/Export/BootByteCapacity.lean)
 
 The provider fixture uses 2,152 private inputs and 6,051 constraints on both guest paths.
 It exercises a byte of 256, a 13-bit operand of 8192 and a nonzero operand in a newly
