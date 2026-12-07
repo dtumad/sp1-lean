@@ -771,11 +771,18 @@
       "typeFingerprint": "1046904820"
     },
     {
-      "bodyFingerprint": "824317148",
+      "bodyFingerprint": "3907042413",
       "local": true,
       "module": "ToClean.Air.EnsembleCheck",
       "name": "Air.Flat.EnsembleCheck.checkWitness",
       "typeFingerprint": "3909380755"
+    },
+    {
+      "bodyFingerprint": "1618997635",
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.EnsembleCheck.checkWitnessOn",
+      "typeFingerprint": "2540007625"
     },
     {
       "bodyFingerprint": "2859592669",
