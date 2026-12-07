@@ -1,4 +1,4 @@
-import SP1Clean.Export.BootSnapshotRelease
+import SP1Clean.Export.BootReaderRelease
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 import ToClean.Backends.Circom.ProductWitness
@@ -323,6 +323,42 @@ private def snapshotSamples (hint : BitVec 8) : Option (List (String × Bool × 
     (label++"-wrong-interval-tag",false,(x.1,reads.set lane.val ({msg with eligible := 0},weight))),
     (label++"-reordered-readers",true,((provider,regs.reverse),reads.reverse))]
 
+private abbrev GuestReaders := Export.BootReaderRelease.Input claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32 3
+
+/-- Change a single physical column while leaving both outgoing ledgers untouched. -/
+private def changeReaderCell {width cap : Nat} (block : Air.Flat.TableSlots.Input width cap Fp)
+    (choose : Fin cap → Bool) (column : Expression Fp) : Option (Air.Flat.TableSlots.Input width cap Fp) := do
+  let .var v := column | none
+  let i ← (List.finRange cap).find? choose
+  if h : v.index < width then
+    let row := block.2[i.val]
+    return (block.1,block.2.set i.val (row.set v.index (row[v.index]+1)))
+  else none
+
+private def activeRow {width cap : Nat} (block : Air.Flat.TableSlots.Input width cap Fp)
+    (flag : Expression Fp) (i : Fin cap) : Bool :=
+  match flag with
+  | .var v => block.1[i.val] == 1 && block.2[i.val][v.index]? == some 1
+  | _ => false
+
+private def readerSamples (hint : BitVec 8) : Option (List (String × Bool × GuestReaders Fp)) := do
+  let submission ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
+  let x ← Export.BootReaderRelease.input? claim ramCapacity 32 3 submission.opening submission.bank
+  let (regs,ram) := x.2
+  let rv : Var FinalRegisterCheck.RowInput Fp := varFromOffset FinalRegisterCheck.RowInput 0
+  let mv : Var FinalRamCheck.RowInput Fp := varFromOffset FinalRamCheck.RowInput 0
+  let badReg ← changeReaderCell regs (activeRow regs rv.2) rv.1.record.addr1
+  let badRam ← changeReaderCell ram (activeRow ram mv.2) mv.1.record.value[0]
+  let vacant ← changeReaderCell ram (fun i => ram.1[i.val] == 0) mv.1.record.value[0]
+  guard (regs.1[0] == 1 && regs.1[1] == 1)
+  let hole := (regs.1.set 0 0,regs.2)
+  let label := s!"hint-{hint.toNat}"
+  return [(label++"-native",true,x),
+    (label++"-register-address-limb",false,(x.1,badReg,ram)),
+    (label++"-ram-word-limb",false,(x.1,regs,badRam)),
+    (label++"-register-mask-hole",false,(x.1,hole,ram)),
+    (label++"-vacant-ram-cell",true,(x.1,regs,vacant))]
+
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
 private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType idx] (a : FormalAssertion Fp idx)
@@ -352,6 +388,10 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
   IO.println s!"Exported {cases.size} assignments on one {n}-input circuit in {dir}."
 
 def main (args : List String) : IO UInt32 := do
+  if let ["--guest-reader-rows",output] := args then
+    exportCases output GuestReaders (Export.BootReaderRelease.circuit claim
+      (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32 3) readerSamples false
+    return 0
   if let ["--guest-snapshot-balance",output] := args then
     exportCases output GuestSnapshot (Export.BootSnapshotRelease.circuit claim
       (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32 3) snapshotSamples false
@@ -370,7 +410,7 @@ def main (args : List String) : IO UInt32 := do
   if let ["--guest-ports",output] := args then
     exportCases output GuestPort (Export.PrivateRamPort.circuit claim.image.memorySnapshot 8) guestPortSamples false
     return 0
-  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance] OUTPUT_DIRECTORY"; return 2
+  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows] OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk output
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples

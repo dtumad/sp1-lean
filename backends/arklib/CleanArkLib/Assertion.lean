@@ -233,6 +233,18 @@ theorem AssertionR1CS.language_with_iff {c : FormalAssertion F I} (system : Asse
     have yields := assertion_of_check c (varFromOffset I 0) _ _ _ _ _ system.compiled pub wit checked
     exact ⟨_,publicEq,other,yields (admissible _ publicEq other)⟩
 
+/-- With all typed fields private, an accepting matrix witness opens the original input
+for any client relation on those same fields. The public statement fixes the circuit. -/
+theorem AssertionR1CS.private_language_with_iff {c : FormalAssertion F I} (system : AssertionR1CS c)
+    (residual : I F → Prop) (admissible : ∀ value, residual value → c.Assumptions value) :
+    let pub := fun _ : Fin 0 => (0 : F)
+    (∃ value, residual value ∧ c.Spec value) ↔ ∃ wit : Fin (system.signals - 1) → F,
+      residual (system.readInput pub wit) ∧ check system.rows pub wit = true := by
+  intro pub
+  have same := system.language_with_iff pub (Nat.zero_le _) residual (fun value _ => admissible value)
+  have emptyCut (value : I F) : assertionPrefix value (Nat.zero_le _) = pub := funext fun i => i.elim0
+  simpa only [emptyCut,true_and] using same
+
 /-- At a verifier-selected public prefix, ArkLib's private completions recognize exactly
 the typed inputs with that prefix satisfying the Clean specification. The source assumptions
 must hold on this public domain, as required by the assertion's soundness contract. -/

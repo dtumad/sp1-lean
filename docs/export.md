@@ -401,7 +401,7 @@ allocations can use the exact number of changed words, signed ports and distinct
 payloads. The release checker allocates 32 outgoing register reads and uses the public event and host-write
 limits to bound outgoing RAM reads. Both balances use the same arithmetic assignment as the
 five providers. The remaining native checks use the privately opened endpoint and hint queue.
-[Register provider and native row agreement](../SP1Clean/Export/PrivateRegisterProvider.lean) · [Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Provider capacities](../SP1Clean/Export/BootProviderCapacity.lean) · [Release-language equivalence](../SP1Clean/Export/BootSnapshotRelease.lean)
+[Register provider and native row agreement](../SP1Clean/Export/PrivateRegisterProvider.lean) · [Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Provider capacities](../SP1Clean/Export/BootProviderCapacity.lean) · [Release-language equivalence](../SP1Clean/Export/BootReaderRelease.lean)
 
 The JSON exporter assigns the standard public and private input counts while preserving
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete
@@ -433,12 +433,12 @@ For a prefix with no satisfying completion, every prover faces Spartan's error b
 The compiler and protocol share the same matrices, field coordinates and public cut.
 When a client also checks a residual relation on the typed input, `AssertionR1CS.language_with_iff`
 recovers the input from the actual public and private coordinates of the accepting ArkLib
-assignment. The boot verifier supplies that relation as `BootSnapshotRelease.Opens`, which
-ties the original physical readers and sparse opening to those same fields. The root package's `BootR1CS` target instantiates this theorem on SP1's
-release assertion. Given its compiled matrices, a bounded boot execution exists exactly
-when one ArkLib witness satisfies the equations and opens the residual on the decoded
-private input. The claim fixes the setup and all snapshot fields are private. The
-native residual remains part of the verdict.
+assignment. In the root package's `BootR1CS` target, `BootReaderRelease.r1cs_language_iff`
+specializes this result to the boot claim and its public capacities. A bounded boot execution
+exists exactly when one ArkLib witness satisfies the compiled equations and opens the
+remaining native checks on its decoded private input. The opening binds the physical
+reader rows and their channel fields to the same submission. This binding is part of the
+verdict because the matrix layout contains both representations.
 [Boot-to-ArkLib theorem](../backends/arklib/BootR1CS.lean)
 For a compiled physical ensemble at fixed public capacities, the Spartan statement exposes
 only the header. Its private completions are exactly the native accepted slot assignments
@@ -556,12 +556,19 @@ fit the chosen capacities. The sparse opening can split a signed count across se
 publications, even when the restored table collects them into one row.
 [RAM reader and channel equivalence](../SP1Clean/Export/BootRamBalance.lean)
 
-The release verifier checks both outgoing balances in one Clean assertion. It packs the
+The outgoing balance assertion checks both ledgers together. It packs the
 eight RAM pulls from each original reader row alongside the register pulls. The residual
 verifier checks every local constraint, every channel occurrence bound and the other
 68 native balances. Lean proves this split recognizes the full bounded Sail/PolyFun boot
 language. At a guest-specific allocation, the same equivalence requires both readers to fit.
 [Joint assertion and boot equivalence](../SP1Clean/Export/BootSnapshotRelease.lean)
+
+The release assertion also checks the original local equations on every occupied register
+and RAM reader row. Each reader uses the private endpoint during witness generation. Lean
+proves that its physical width and arithmetic equations are independent of that endpoint,
+so the verifier can fix both blocks using the public image. The remaining native checker
+enforces the other 128 local table predicates, 68 channel balances and all 70 occurrence bounds.
+[Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Release equivalence](../SP1Clean/Export/BootReaderRelease.lean)
 
 The register fixture uses eight physical register-reader rows on each guest path. With 32 reader slots and the
 fixture's hint and RAM capacities, the joint matrix has 637,430 constraints and 5,536
@@ -582,6 +589,16 @@ missing byte pull, a changed eligibility tag and reordered pulls.
 ```sh
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-snapshot-balance .lake/guest-snapshot-balance
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-snapshot-balance --lean-witnesses
+```
+
+The physical reader fixture has 681,906 constraints and 8,440 private inputs at the same
+capacities. The mutations keep the provider fields and channel pulls fixed. On each
+guest path it changes an active register address limb, an active RAM word limb, a register
+occupancy bit and a cell in a vacant RAM slot. Only the vacant cell may change freely.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-reader-rows .lake/guest-reader-rows
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-reader-rows --lean-witnesses
 ```
 
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication

@@ -1,4 +1,4 @@
-import SP1Clean.Export.BootSnapshotRelease
+import SP1Clean.Export.BootReaderRelease
 import CleanArkLib.Assertion
 
 /-! # The boot snapshot assertion in ArkLib's matrix relation
@@ -23,12 +23,7 @@ private theorem transfer (c : BootClaim) (n b k : Nat) (r : BootProviders.RamCap
     (∃ value, residual value ∧ (circuit c (hintCapacity n b k) r regs rows).Spec value) ↔
       ∃ wit : Fin (system.signals - 1) → ZMod SP1Prime,
         residual (system.readInput pub wit) ∧ CleanArkLib.check system.rows pub wit = true := by
-  intro pub residual
-  have same := system.language_with_iff pub (Nat.zero_le _) residual (fun value _ _ =>
-    assumptions c (hintCapacity n b k) r regs rows value)
-  have emptyCut (value : Input c (hintCapacity n b k) r regs rows (ZMod SP1Prime)) :
-      assertionPrefix value (Nat.zero_le _) = pub := funext fun i => i.elim0
-  simpa only [emptyCut,true_and] using same
+  exact system.private_language_with_iff _ (fun value _ => assumptions c (hintCapacity n b k) r regs rows value)
 
 /-- A bounded boot execution exists exactly when one ArkLib witness satisfies the
 compiled snapshot equations and opens the residual native boot verifier. -/
@@ -47,3 +42,27 @@ theorem r1cs_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembl
     (BootProviders.releaseCapacity c) 32 (targetReaderCapacity c.limits true) system
 
 end SP1Clean.Export.BootSnapshotRelease
+
+namespace SP1Clean.Export.BootReaderRelease
+open Circuit FormalModel Machine BootExecution CleanArkLib
+local instance : DecidableEq (ZMod SP1Prime) := fun a b => FiniteField.instDecidableEq a b
+
+/-- Compile both local reader predicates and both outgoing ledgers at the public boot capacities. -/
+abbrev releaseCircuit (c : BootClaim) :=
+  circuit c (hintCapacity c.limits.liveHints c.limits.liveHintBytes (BootProviders.releaseHintWords c))
+    (BootProviders.releaseCapacity c) 32 (targetReaderCapacity c.limits true)
+
+/-- Bounded boot execution is equivalent to one satisfying matrix witness whose decoded input
+opens the other 128 physical tables and 68 channel balances, with every occurrence bound. -/
+theorem r1cs_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (system : AssertionR1CS (releaseCircuit c)) :
+    let pub := fun _ : Fin 0 => (0 : ZMod SP1Prime)
+    c.Language ↔ ∃ wit : Fin (system.signals - 1) → ZMod SP1Prime,
+      Opens c (n := c.limits.liveHints) (b := c.limits.liveHintBytes) (k := BootProviders.releaseHintWords c)
+        (BootProviders.releaseCapacity c) 32 (targetReaderCapacity c.limits true) (system.readInput pub wit) ∧
+        CleanArkLib.check system.rows pub wit = true := by
+  dsimp only
+  exact (assignment_language_iff c preset).trans
+    (system.private_language_with_iff _ (fun value _ => assumptions c _ _ _ _ value))
+
+end SP1Clean.Export.BootReaderRelease
