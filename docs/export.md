@@ -436,9 +436,9 @@ recovers the input from the actual public and private coordinates of the accepti
 assignment. In the root package's `BootR1CS` target, `BootReaderRelease.r1cs_language_iff`
 specializes this result to the boot claim and its public capacities. A bounded boot execution
 exists exactly when one ArkLib witness satisfies the compiled equations and opens the
-remaining native checks on its decoded private input. The opening binds the physical
-reader rows and their channel fields to the same submission. This binding is part of the
-verdict because the matrix layout contains both representations.
+remaining native checks on its decoded private input. The matrix reads the register
+word and all eight RAM interval pulls directly from the two physical reader blocks.
+The native opening binds those blocks and the provider fields to the submitted tables.
 [Boot-to-ArkLib theorem](../backends/arklib/BootR1CS.lean)
 For a compiled physical ensemble at fixed public capacities, the Spartan statement exposes
 only the header. Its private completions are exactly the native accepted slot assignments
@@ -568,7 +568,10 @@ and RAM reader row. Each reader uses the private endpoint during witness generat
 proves that its physical width and arithmetic equations are independent of that endpoint,
 so the verifier can fix both blocks using the public image. The remaining native checker
 enforces the other 128 local table predicates, 68 channel balances and all 70 occurrence bounds.
-[Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Release equivalence](../SP1Clean/Export/BootReaderRelease.lean)
+The channel weight is the product of the slot's occupancy and the row's activity.
+An occupied padding row retains its original channel fields. A vacant slot contributes
+zero even if it contains a copy of a complete active row.
+[Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Channel wiring](../SP1Clean/Export/BootReaderWiring.lean) · [Release equivalence](../SP1Clean/Export/BootReaderRelease.lean)
 
 The register fixture uses eight physical register-reader rows on each guest path. With 32 reader slots and the
 fixture's hint and RAM capacities, the joint matrix has 637,430 constraints and 5,536
@@ -591,10 +594,11 @@ lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-snapshot
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-snapshot-balance --lean-witnesses
 ```
 
-The physical reader fixture has 681,906 constraints and 8,440 private inputs at the same
-capacities. The mutations keep the provider fields and channel pulls fixed. On each
-guest path it changes an active register address limb, an active RAM word limb, a register
-occupancy bit and a cell in a vacant RAM slot. Only the vacant cell may change freely.
+The physical reader fixture has 684,578 constraints and 7,824 private inputs at the same
+capacities. Both guest paths keep the provider fields fixed and change a register address,
+a pulled register word, a RAM word and a register occupancy bit. Deactivating an occupied
+RAM reader leaves its eight pulls unpaid. The matrix rejects each change. Copying active
+register and RAM rows into vacant slots preserves acceptance.
 
 ```sh
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-reader-rows .lake/guest-reader-rows

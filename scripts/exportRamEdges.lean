@@ -325,7 +325,7 @@ private def snapshotSamples (hint : BitVec 8) : Option (List (String × Bool × 
 
 private abbrev GuestReaders := Export.BootReaderRelease.Input claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32 3
 
-/-- Change a single physical column while leaving both outgoing ledgers untouched. -/
+/-- Change a single physical column. The circuit recomputes its outgoing channel fields. -/
 private def changeReaderCell {width cap : Nat} (block : Air.Flat.TableSlots.Input width cap Fp)
     (choose : Fin cap → Bool) (column : Expression Fp) : Option (Air.Flat.TableSlots.Input width cap Fp) := do
   let .var v := column | none
@@ -341,6 +341,13 @@ private def activeRow {width cap : Nat} (block : Air.Flat.TableSlots.Input width
   | .var v => block.1[i.val] == 1 && block.2[i.val][v.index]? == some 1
   | _ => false
 
+/-- Copy a complete active row into a vacant slot without changing the outer occupancy. -/
+private def copyIntoVacancy {width cap : Nat} (block : Air.Flat.TableSlots.Input width cap Fp)
+    (flag : Expression Fp) : Option (Air.Flat.TableSlots.Input width cap Fp) := do
+  let live ← (List.finRange cap).find? (activeRow block flag)
+  let vacant ← (List.finRange cap).find? fun i => block.1[i] == 0
+  return (block.1,block.2.set vacant.val block.2[live.val])
+
 private def readerSamples (hint : BitVec 8) : Option (List (String × Bool × GuestReaders Fp)) := do
   let submission ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
   let x ← Export.BootReaderRelease.input? claim ramCapacity 32 3 submission.opening submission.bank
@@ -348,16 +355,24 @@ private def readerSamples (hint : BitVec 8) : Option (List (String × Bool × Gu
   let rv : Var FinalRegisterCheck.RowInput Fp := varFromOffset FinalRegisterCheck.RowInput 0
   let mv : Var FinalRamCheck.RowInput Fp := varFromOffset FinalRamCheck.RowInput 0
   let badReg ← changeReaderCell regs (activeRow regs rv.2) rv.1.record.addr1
+  let wrongRegisterPull ← changeReaderCell regs (activeRow regs rv.2) rv.1.record.value[0]
   let badRam ← changeReaderCell ram (activeRow ram mv.2) mv.1.record.value[0]
-  let vacant ← changeReaderCell ram (fun i => ram.1[i.val] == 0) mv.1.record.value[0]
+  let .var enabled := mv.2 | none
+  let source ← (List.finRange 3).find? (activeRow ram mv.2)
+  let disabled := ram.2[source.val].setIfInBounds enabled.index 0
+  let missingRamPulls := (ram.1,ram.2.set source.val disabled)
+  let copiedRegisters ← copyIntoVacancy regs rv.2
+  let copiedRam ← copyIntoVacancy ram mv.2
   guard (regs.1[0] == 1 && regs.1[1] == 1)
   let hole := (regs.1.set 0 0,regs.2)
   let label := s!"hint-{hint.toNat}"
   return [(label++"-native",true,x),
     (label++"-register-address-limb",false,(x.1,badReg,ram)),
+    (label++"-register-pulled-word",false,(x.1,wrongRegisterPull,ram)),
     (label++"-ram-word-limb",false,(x.1,regs,badRam)),
+    (label++"-disable-paid-ram-reader",false,(x.1,regs,missingRamPulls)),
     (label++"-register-mask-hole",false,(x.1,hole,ram)),
-    (label++"-vacant-ram-cell",true,(x.1,regs,vacant))]
+    (label++"-active-rows-in-vacant-slots",true,(x.1,copiedRegisters,copiedRam))]
 
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
