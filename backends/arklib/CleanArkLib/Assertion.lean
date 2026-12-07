@@ -94,14 +94,14 @@ private theorem no_outputs_env (n words prime : Nat) (locals : Array F) :
   have index := congrArg (fun k : Nat => (#[1] ++ locals)[k]?) (assertion_signal n words prime i)
   exact congrArg (fun o : Option F => o.getD 0) (index.trans (input_at locals i))
 
-/-- The actual assertion witness generator produces an accepting ArkLib assignment for
-every typed input satisfying the spec. Its public prefix comes from those original inputs.
-The width condition is Clean's source-level scope predicate, independent of input values. -/
-theorem AssertionR1CS.check_of_spec {c : FormalAssertion F I} (system : AssertionR1CS c) (value : I F)
+/-- Product-witness generation preserves every original typed field in the output array. -/
+private theorem AssertionR1CS.check_of_spec_cells {c : FormalAssertion F I} (system : AssertionR1CS c) (value : I F)
     (publicCount : Nat) (inside : publicCount ≤ ProvableType.size I)
     (assumptions : c.Assumptions value) (spec : c.Spec value) :
     ∃ out, assertionAssignment? system.prime system.words (assertionOps c).toFlat (toElements value).toArray = some out ∧
-      out.size = system.signals ∧ check system.rows (fun i : Fin publicCount => (toElements value)[i.val]'(by omega))
+      out.size = system.signals ∧
+      (∀ i : Fin (ProvableType.size I), out[i.val+1]? = some (toElements value)[i.val]) ∧
+      check system.rows (fun i : Fin publicCount => (toElements value)[i.val]'(by omega))
         (fun i : Fin (out.size - (publicCount + 1)) => out[publicCount + i.val + 1]?.getD 0) = true := by
   let circuit := c.main (varFromOffset I 0)
   let ops := assertionOps c
@@ -123,17 +123,39 @@ theorem AssertionR1CS.check_of_spec {c : FormalAssertion F I} (system : Assertio
   have source : ops.ConstraintsHold (arrayEnvironment vm base) := by
     rw [no_outputs_env, env]
     exact holds.1
-  obtain ⟨out, filled, _, sizeEq, accepted⟩ := check_of_constraints vm ops base one
+  obtain ⟨out, filled, preserved, sizeEq, accepted⟩ := check_of_constraints vm ops base one
     (fun e mem => length ▸ indexed_of_width e (system.withinWidth e mem)) source system.rows system.signals publicCount
     (length ▸ system.compiled) (by rw [length]; dsimp [width, assertionWidth]; omega)
-  refine ⟨out, ?_, sizeEq, ?_⟩
+  refine ⟨out, ?_, sizeEq, ?_, ?_⟩
   · simpa only [assertionAssignment?, base, locals, Circuit.witgen, input, Vector.size_toArray, circuit, vm, ops] using filled
+  · intro i
+    have bound : i.val + 1 < base.size := by rw [length]; dsimp [width,assertionWidth]; omega
+    rw [preserved _ bound,← Array.getElem?_eq_getElem bound,input_at]
+    have available : i.val < locals.size := by
+      change i.val < (circuit.witgen (.empty F) (.empty F) input).size
+      rw [Circuit.size_witgen]; omega
+    have atInput := circuit.getElem?_witgen_of_lt (.empty F) (.empty F) (by omega : i.val < input.size)
+    change locals[i.val]?.getD 0 = input[i.val] at atInput
+    simp only [Array.getElem?_eq_getElem available,Option.getD_some] at atInput ⊢
+    exact congrArg some atInput
   · have pub : (fun i : Fin publicCount => base[i.val + 1]?.getD 0) =
         (fun i : Fin publicCount => (toElements value)[i.val]'(by omega)) := by
       funext i
       rw [input_at]
       exact circuit.getElem?_witgen_of_lt _ _ (by omega : i.val < input.size)
     rwa [pub] at accepted
+
+/-- The actual assertion witness generator produces an accepting ArkLib assignment for
+every typed input satisfying the spec. Its public prefix comes from those original inputs.
+The width condition is Clean's source-level scope predicate, independent of input values. -/
+theorem AssertionR1CS.check_of_spec {c : FormalAssertion F I} (system : AssertionR1CS c) (value : I F)
+    (publicCount : Nat) (inside : publicCount ≤ ProvableType.size I)
+    (assumptions : c.Assumptions value) (spec : c.Spec value) :
+    ∃ out, assertionAssignment? system.prime system.words (assertionOps c).toFlat (toElements value).toArray = some out ∧
+      out.size = system.signals ∧ check system.rows (fun i : Fin publicCount => (toElements value)[i.val]'(by omega))
+        (fun i : Fin (out.size - (publicCount + 1)) => out[publicCount + i.val + 1]?.getD 0) = true := by
+  obtain ⟨out,filled,count,_,checked⟩ := system.check_of_spec_cells value publicCount inside assumptions spec
+  exact ⟨out,filled,count,checked⟩
 
 private theorem read_public {m x w : Nat} (pub : Fin x → F) (wit : Fin w → F) (i : Fin x) :
     readSignal (R1CS.𝕫 (sz := size m x w) (statement pub) wit) (i.val + 1) = pub i := by
@@ -162,6 +184,55 @@ private theorem eval_prefix {x w : Nat} (inside : x ≤ ProvableType.size I) (m 
   rw [assertion_signal]
   exact read_public pub wit i
 
+/-- Recover the original typed input from the actual public and private R1CS coordinates. -/
+def AssertionR1CS.readInput {c : FormalAssertion F I} (system : AssertionR1CS c) {x w : Nat}
+    (pub : Fin x → F) (wit : Fin w → F) : I F :=
+  Eval.eval (sourceEnvironment (VarMap.init (ProvableType.size I) system.words system.prime) system.rows.length pub wit)
+    (varFromOffset I 0 : Var I F)
+
+private theorem AssertionR1CS.readInput_generated {c : FormalAssertion F I} (system : AssertionR1CS c)
+    (value : I F) {x : Nat} (inside : x ≤ ProvableType.size I) (out : Array F)
+    (kept : ∀ i : Fin (ProvableType.size I), out[i.val+1]? = some (toElements value)[i.val]) :
+    system.readInput (assertionPrefix value inside)
+      (fun i : Fin (out.size - (x+1)) => out[x+i.val+1]?.getD 0) = value := by
+  let values := fun k : Nat => out[k+1]?.getD 0
+  have publicEq : assertionPrefix value inside = fun i : Fin x => values i.val := by
+    funext i
+    simp only [values,assertionPrefix,kept ⟨i.val,by omega⟩,Option.getD_some]
+  rw [publicEq]
+  apply (ProvableType.ext_iff ..).mpr
+  intro i hi
+  simp only [readInput,ProvableType.eval_varFromOffset,ProvableType.toElements_fromElements,
+    Vector.getElem_mapRange,Nat.zero_add]
+  let w := out.size - (x+1)
+  change readSignal (R1CS.𝕫 (sz := size system.rows.length x w) (statement (fun i : Fin x => values i.val))
+    (fun i : Fin w => values (x+i.val))) (signalOfVar (VarMap.init (ProvableType.size I) system.words system.prime) i) = _
+  have cell := kept ⟨i,hi⟩
+  have inOut := (Array.getElem?_eq_some_iff.mp cell).1
+  change i+1 < out.size at inOut
+  have bound : i+1 < (size system.rows.length x w).n := by simp only [size,w]; omega
+  rw [assertion_signal,readSignal,dite_eq_left bound,assignment_at values]
+  simpa only [Fin.val_mk,Nat.add_one_ne_zero,ite_false,Nat.add_sub_cancel,values,Option.getD_some] using congrArg (fun opt => opt.getD 0) cell
+
+/-- A client may require another relation on the same private input as the Clean assertion.
+The right side reads those fields from the accepting ArkLib assignment at the chosen
+public cut. This preserves the witness when composing a circuit with a residual verifier. -/
+theorem AssertionR1CS.language_with_iff {c : FormalAssertion F I} (system : AssertionR1CS c)
+    {x : Nat} (pub : Fin x → F) (inside : x ≤ ProvableType.size I) (residual : I F → Prop)
+    (admissible : ∀ value, assertionPrefix value inside = pub → residual value → c.Assumptions value) :
+    (∃ value, assertionPrefix value inside = pub ∧ residual value ∧ c.Spec value) ↔
+      ∃ wit : Fin (system.signals - (x+1)) → F, residual (system.readInput pub wit) ∧ check system.rows pub wit = true := by
+  constructor
+  · rintro ⟨value,publicEq,other,spec⟩
+    obtain ⟨out,_,count,cells,checked⟩ := system.check_of_spec_cells value x inside (admissible value publicEq other) spec
+    subst pub
+    rw [← count]
+    exact ⟨_,(system.readInput_generated value inside out cells).symm ▸ other,checked⟩
+  · rintro ⟨wit,other,checked⟩
+    have publicEq := eval_prefix (I := I) inside system.rows.length system.prime system.words pub wit
+    have yields := assertion_of_check c (varFromOffset I 0) _ _ _ _ _ system.compiled pub wit checked
+    exact ⟨_,publicEq,other,yields (admissible _ publicEq other)⟩
+
 /-- At a verifier-selected public prefix, ArkLib's private completions recognize exactly
 the typed inputs with that prefix satisfying the Clean specification. The source assumptions
 must hold on this public domain, as required by the assertion's soundness contract. -/
@@ -170,17 +241,7 @@ theorem AssertionR1CS.language_iff {c : FormalAssertion F I} (system : Assertion
     (admissible : ∀ value, assertionPrefix value inside = pub → c.Assumptions value) :
     (∃ value, assertionPrefix value inside = pub ∧ c.Spec value) ↔
       ∃ wit : Fin (system.signals - (x + 1)) → F, check system.rows pub wit = true := by
-  constructor
-  · rintro ⟨value, prefixEq, spec⟩
-    obtain ⟨out, _, length, checked⟩ := system.check_of_spec value x inside
-      (admissible value prefixEq) spec
-    subst pub
-    rw [← length]
-    exact ⟨_, checked⟩
-  · rintro ⟨wit, checked⟩
-    have prefixEq := eval_prefix inside system.rows.length system.prime system.words pub wit
-    have yields := assertion_of_check c (varFromOffset I 0) _ _ _ _ _ system.compiled pub wit checked
-    exact ⟨_, prefixEq, yields (admissible _ prefixEq)⟩
+  simpa only [true_and] using system.language_with_iff pub inside (fun _ => True) (fun value pre _ => admissible value pre)
 
 /-- For a fully public typed input the semantic assertion is equivalent to the
 existence of an ArkLib private witness of the compiler's declared size. -/

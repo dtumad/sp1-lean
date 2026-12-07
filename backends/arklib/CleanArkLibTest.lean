@@ -30,6 +30,21 @@ private def equalityCases : Bool :=
 
 #guard equalityCases
 
+-- The public prefix is empty. Rows and the extra input predicate must both hold on
+-- one opening. Two distinct private assignments can satisfy them independently.
+private def privateResidualCases : Bool :=
+  letI : ProvableType (ProvablePair field field) := ProvablePair.instance
+  (AssertionR1CS.compile (Gadgets.Equality.circuit (F := ZMod 7) field) 7 1).toOption.any fun system =>
+    let pub := fun _ : Fin 0 => (0 : ZMod 7)
+    let startsAtZero (w : Fin 2 → ZMod 7) := (system.readInput pub w).1 == 0
+    let equalWords := fun _ : Fin 2 => (1 : ZMod 7)
+    let different := fun i : Fin 2 => (i.val : ZMod 7)
+    let zeros := fun _ : Fin 2 => (0 : ZMod 7)
+    check system.rows pub equalWords && !startsAtZero equalWords &&
+      !check system.rows pub different && startsAtZero different && check system.rows pub zeros && startsAtZero zeros
+
+#guard privateResidualCases
+
 -- Cross the actual module boundary at runtime, with no default on a compiler error.
 #guard doubledRows?.any fun rows => check (x := 1) (w := 1) rows (fun _ => 2) (fun _ => 4)
 #guard !(doubledRows?.any fun rows => check (x := 1) (w := 1) rows (fun _ => 2) (fun _ => 5))

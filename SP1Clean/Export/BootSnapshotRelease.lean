@@ -138,4 +138,35 @@ theorem boot_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembl
   · rintro ⟨x,ok⟩
     exact (BootRegisterBalance.boot_language_iff c preset).mpr ⟨x,((accepts_iff ..).mp ok).1⟩
 
+/-- The native residual for an individual arithmetic assignment. The private opening
+must reproduce every field from the same hint, register and RAM readers. -/
+def Opens (c : BootClaim) {n b k : Nat} (r : BootProviders.RamCapacity) (registers rows : Nat)
+    (value : Input c (hintCapacity n b k) r registers rows Fp) : Prop :=
+  ∃ x : BootProviders.Submission c n b k r, input? c r registers rows x.opening x.bank = some value ∧
+    BootProviders.AcceptsOn c r x.opening x.bank remaining
+
+private theorem opens_iff (c : BootClaim) (n b k : Nat) (r : BootProviders.RamCapacity) (registers rows : Nat) :
+    (∃ x : BootProviders.Submission c n b k r, Accepts c r registers rows x.opening x.bank) ↔
+      ∃ value, Opens c (n := n) (b := b) (k := k) r registers rows value ∧
+        (circuit c (hintCapacity n b k) r registers rows).Spec value := by
+  unfold Accepts Opens
+  constructor
+  · rintro ⟨x,value,made,checked,other⟩
+    exact ⟨value,⟨x,made,other⟩,checked⟩
+  · rintro ⟨value,⟨x,made,other⟩,checked⟩
+    exact ⟨x,value,made,checked,other⟩
+
+/-- The bounded boot language as a predicate on a single typed Clean input. This is the
+form accepted by a backend that also recovers the private input for a residual check. -/
+theorem assignment_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) :
+    let r := BootProviders.releaseCapacity c
+    let rows := targetReaderCapacity c.limits true
+    let hc := hintCapacity c.limits.liveHints c.limits.liveHintBytes (BootProviders.releaseHintWords c)
+    c.Language ↔ ∃ value, Opens c (n := c.limits.liveHints) (b := c.limits.liveHintBytes)
+      (k := BootProviders.releaseHintWords c) r 32 rows value ∧ (circuit c hc r 32 rows).Spec value := by
+  dsimp only
+  rw [boot_language_iff c preset]
+  exact opens_iff c c.limits.liveHints c.limits.liveHintBytes (BootProviders.releaseHintWords c)
+    (BootProviders.releaseCapacity c) 32 (targetReaderCapacity c.limits true)
+
 end SP1Clean.Export.BootSnapshotRelease

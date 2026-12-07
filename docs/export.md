@@ -431,6 +431,11 @@ completion that satisfies the source specification. For each satisfying input, C
 own witness generator supplies an honest prover with acceptance probability one.
 For a prefix with no satisfying completion, every prover faces Spartan's error bound.
 The compiler and protocol share the same matrices, field coordinates and public cut.
+When a client also checks a residual relation on the typed input, `AssertionR1CS.language_with_iff`
+recovers the input from the actual public and private coordinates of the accepting ArkLib
+assignment. The boot verifier supplies that relation as `BootSnapshotRelease.Opens`, which
+ties the original physical readers and sparse opening to those same fields. Checking the
+residual remains part of the boot verdict.
 For a compiled physical ensemble at fixed public capacities, the Spartan statement exposes
 only the header. Its private completions are exactly the native accepted slot assignments
 with that header. This uses the exact channel checker and its lookup-free setup conditions.
@@ -566,7 +571,8 @@ python3 backends/arklib/check_fixture.py --fixture .lake/guest-register-balance 
 ```
 
 The combined snapshot fixture uses the same 32 register slots and three RAM reader slots.
-Both guest paths exercise a wrong RAM count, offsetting errors on different channels, a
+The resulting R1CS has 671,256 constraints and 5,800 private inputs. Both guest paths
+exercise a wrong RAM count, offsetting errors on different channels, a
 missing byte pull, a changed eligibility tag and reordered pulls.
 
 ```sh

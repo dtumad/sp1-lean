@@ -149,7 +149,8 @@ theorem restored_register_cells (h : HintOpening n b k) (c : BootClaim) (t : Pro
     ((targetMemorySlot ctx false).table w).table = PrivateRegisterProvider.cells rs ∧
       ((targetCheckSlot ctx false).table w).table = h.registerReaderCells := by
   intro ctx
-  exact ⟨cellsAt h c t rs ram built 96 (by rw [← w.same_length,table_count]; decide),cellsAt h c t rs ram built 94 (by rw [← w.same_length,table_count]; decide)⟩
+  exact ⟨cellsAt h c t rs ram built 96 (by rw [← w.same_length,table_count]; decide),
+    cellsAt h c t rs ram built 94 (by rw [← w.same_length,table_count]; decide)⟩
 
 /-- The RAM bank and reader are precisely the cells submitted through the opening. -/
 theorem restored_ram_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
