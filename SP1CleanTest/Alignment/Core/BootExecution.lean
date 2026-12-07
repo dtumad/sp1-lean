@@ -1,5 +1,5 @@
 import SP1Clean.Export.PrivateFinalMemory
-import SP1Clean.Export.BootInstructionRows
+import SP1Clean.Export.BootByteRows
 import SP1Clean.Export.BootSnapshotRelease
 import ToClean.Air.EnsembleWiring
 import ToClean.Air.BalanceScan
@@ -294,11 +294,12 @@ private def checkProviderRows (w : Export.BootExecution.Witness claim) (h : Expo
     let target := opening.endpoint.snapshot claim
     let installed := Export.BootExecution.context claim suffix target
     opening.checkRestoredWith claim w.hintTables (opening.registerRows claim) ram fun rows =>
-      let localChecks := BootInstructionRows.remaining installed rows
+      let localChecks := BootByteRows.remaining installed rows
       let omitted (selected : String → Bool) := rows.tables.zipIdx.filterMap fun (t,i) => if selected t.component.circuit.name then none else some i
       let providersAndReaders := [86,87,94,95,96,97,123]
       omitted (BootProviderRows.remaining installed rows) == providersAndReaders &&
-        omitted localChecks == (List.range' 7 25 ++ providersAndReaders) &&
+        omitted (BootInstructionRows.remaining installed rows) == (List.range' 7 25 ++ providersAndReaders) &&
+        omitted localChecks == (List.range' 7 48 ++ providersAndReaders) &&
         Export.BootExecution.checkRowsSelected claim suffix target rows localChecks BootSnapshotRelease.remaining
   return verify h && !verify {h with remaining := h.remaining.set 58 []}
 

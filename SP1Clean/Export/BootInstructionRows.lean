@@ -1,5 +1,4 @@
-import SP1Clean.Export.BootProviderRows
-import ToClean.Air.TableRegistry
+import SP1Clean.Export.BootPhysicalRegistry
 
 /-! # Public row verifiers for the ordinary RISC-V instruction registry
 
@@ -27,22 +26,9 @@ private theorem registered (ctx : InstalledAssembly.Context) (id : InstructionCh
   have small : InstructionChipId.all.idxOf id < 25 := List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id)
   have bounds : 7 ≤ i ∧ i < 32 := by change 7 ≤ 7 + _ ∧ 7 + _ < 32; omega
   have src := WriteSourceRegistry.publisher_at ctx.image ctx.source ctx.target (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints) (.ordinary id)
-  have spatial := spatial_component_at ctx ⟨i,by omega⟩ (by change 3 ≤ i; omega)
-  have base : (NativeShard.SpatialReads.assembly ctx).tables[i]? = some (WriteSourceRegistry.publisher (.ordinary id)) :=
-    spatial.trans src
-  have old : (Payload.prior ctx).tables[i]? = some (WriteSourceRegistry.publisher (.ordinary id)) := by
-    rw [Payload.retains ctx (by omega)]
-    change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[i]?) = _
-    rw [List.getElem?_set_ne (by omega),List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; omega),
-      List.getElem?_set_ne (by omega)]
-    change ((((NativeShard.SpatialReads.assembly ctx).tables.set 6 _ ++ _)[i]?)) = _
-    rw [List.getElem?_append_left (by rw [List.length_set,NativeShard.SpatialReads.table_count]; omega),
-      List.getElem?_set_ne (by omega),base]
+  have installed := Payload.retained_component ctx (i := i) (by omega) (by omega) (by omega) (by omega) _ src
   change (Payload.assembly ctx).tables[i]? = _
-  rw [(Payload.appended ctx).tables]
-  change (((Payload.prior ctx).tables.mapIdx (Payload.decorate ctx) ++ Payload.extra ctx)[i]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_mapIdx,HintPeaks.table_count]; omega),
-    List.getElem?_mapIdx,old,Option.map_some]
+  rw [installed]
   cases id <;> rfl
 
 /-- Typed reference into the final 130-table registry for any ordinary instruction. -/
@@ -83,6 +69,17 @@ private theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness 
 def remaining (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) :=
   EnsembleCheck.exceptTables (BootProviderRows.remaining ctx w) (tables ctx w)
 
+/-- The previously delegated instruction names are fixed by the registered components. -/
+theorem remaining_eq (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (name : String) :
+    remaining ctx w name = (BootProviderRows.remaining ctx w name &&
+      !(InstructionChipId.all.any fun id => (component id).circuit.name == name)) := by
+  simp only [remaining,EnsembleCheck.exceptTables,tables,List.any_map,Function.comp_def]
+  have same : (fun id => ((slot ctx id).table w).component.circuit.name == name) =
+      (fun id => (component id).circuit.name == name) := by
+    funext id
+    rw [(slot ctx id).table_component w]
+  rw [same]
+
 /-- Split the ordinary instruction predicates from the existing boot verifier without
 changing any header, table height, occurrence bound or selected channel balance. -/
 theorem checkRows_iff (c : BootClaim) (hs : List Bytes) (target : ExecutionSnapshot)
@@ -94,14 +91,7 @@ theorem checkRows_iff (c : BootClaim) (hs : List Bytes) (target : ExecutionSnaps
       checkRowsSelected c hs target w (remaining ctx w) channels = true ∧
         (circuit capacity).Spec (TableRegistry.pack component capacity InstructionChipId.all cells) := by
   intro ctx cells
-  have split := (Payload.description ctx).checkSelected_splitTables w (BootProviderRows.remaining ctx w) channels (tables ctx w)
-    (by intro t mem; obtain ⟨id,_,rfl⟩ := List.mem_map.mp mem; exact (slot ctx id).table_mem w)
-    (by intro t mem; obtain ⟨id,_,rfl⟩ := List.mem_map.mp mem; exact selected ctx w id)
-  have each : (∀ t ∈ tables ctx w, t.Constraints) ↔ ∀ id, ((slot ctx id).table w).Constraints := by
-    simp only [tables,List.forall_mem_map,InstructionChipId.mem_all,true_implies]
-  rw [each] at split
-  change (_ && (Payload.description ctx).checkSelected w _ channels) = true ↔ (_ && _) = true ∧ _
-  simp only [Bool.and_eq_true,split]
-  exact and_assoc.symm.trans (and_congr_right fun _ => (witness_iff ctx w capacity room).symm)
+  exact checkRowsSelected_registry c hs target w component InstructionChipId.all capacity (slot ctx)
+    (BootProviderRows.remaining ctx w) channels (fun id _ => selected ctx w id) (fun id _ => room id)
 
 end SP1Clean.Export.BootInstructionRows

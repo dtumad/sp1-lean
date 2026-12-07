@@ -1,4 +1,5 @@
 import SP1Clean.Export.BootInstructionRelease
+import SP1Clean.Export.BootByteRows
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 import ToClean.Backends.Circom.ProductWitness
@@ -403,6 +404,41 @@ private def instructionSamples (hint : BitVec 8) : Option (List (String × Bool 
     (label++"-forged-addi",false,pack (Function.update rows .addi addi)),
     (label++"-reordered-addi",true,pack (Function.update rows .addi (rows .addi).reverse))]
 
+/-- Both guest paths share these public provider heights. -/
+private def byteCapacity (j : Fin 23) : Nat :=
+  match j.val with
+  | 0 => 8
+  | 19 => 32
+  | 22 => 64
+  | _ => 1
+
+private abbrev GuestByteRows :=
+  Air.Flat.TableRegistry.Input Export.BootByteRows.component byteCapacity (List.finRange 23)
+
+private def byteSamples (hint : BitVec 8) : Option (List (String × Bool × GuestByteRows Fp)) := do
+  let some w := Export.BootExecution.compile? claim [[hint]] | none
+  let ctx := Export.BootExecution.context claim w.hints w.target
+  let rows := fun j => ((Export.BootByteRows.slot ctx j).table w.rows).table
+  guard ((List.finRange 23).all fun j => (rows j).length ≤ byteCapacity j)
+  let pack := Air.Flat.TableRegistry.pack Export.BootByteRows.component byteCapacity (List.finRange 23)
+  let vars := varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0
+  let rangeVars := varFromOffset RangeChip.Inputs (F := Fp) 0
+  let edit (j : Fin 23) (column : Expression Fp) (f : Fp → Fp) := do
+    let .var v := column | none
+    let row ← (rows j).head?
+    let old ← row[v.index]?
+    let changed := (rows j).set 0 (row.setIfInBounds v.index (f old))
+    return pack (Function.update rows j changed)
+  let invalidByte ← edit 0 vars.b (fun _ => 256)
+  let invalidRange ← edit 19 rangeVars.a (fun _ => 8192)
+  guard ((rows 6).isEmpty)
+  let invalidZero := pack (Function.update rows 6 [(toElements (M := RangeChip.Inputs) (⟨1,0⟩ : RangeChip.Inputs Fp)).toArray])
+  let changedCount ← edit 0 vars.multiplicity (· + 1)
+  let label := s!"hint-{hint.toNat}"
+  return [(label++"-native",true,pack rows),(label++"-byte-256",false,invalidByte),
+    (label++"-range-13-overflow",false,invalidRange),(label++"-nonzero-range-0",false,invalidZero),
+    (label++"-changed-count",true,changedCount)]
+
 private abbrev FullGuest := Export.BootInstructionRelease.Input claim (Export.BootExecution.hintCapacity 2 8 4)
   ramCapacity 32 3 instructionCapacity
 
@@ -459,6 +495,9 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
   IO.println s!"Exported {cases.size} assignments on one {n}-input circuit in {dir}."
 
 def main (args : List String) : IO UInt32 := do
+  if let ["--guest-byte-rows",output] := args then
+    exportCases output GuestByteRows (Export.BootByteRows.circuit byteCapacity) byteSamples false
+    return 0
   if let ["--guest-instruction-release",output] := args then
     exportCases output FullGuest (Export.BootInstructionRelease.circuit claim (Export.BootExecution.hintCapacity 2 8 4)
       ramCapacity 32 3 instructionCapacity) fullInstructionSamples false
@@ -488,7 +527,7 @@ def main (args : List String) : IO UInt32 := do
   if let ["--guest-ports",output] := args then
     exportCases output GuestPort (Export.PrivateRamPort.circuit claim.image.memorySnapshot 8) guestPortSamples false
     return 0
-  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows|--guest-instruction-rows|--guest-instruction-release] OUTPUT_DIRECTORY"; return 2
+  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows|--guest-instruction-rows|--guest-instruction-release|--guest-byte-rows] OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk output
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples

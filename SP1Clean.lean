@@ -10,6 +10,8 @@ import SP1Clean.Export.BootReaderRelease
 import SP1Clean.Export.BootInstructionRelease
 import SP1Clean.Export.BootInstructionCapacity
 import SP1Clean.Export.BootInstructionRows
+import SP1Clean.Export.BootByteRows
+import SP1Clean.Export.BootPhysicalRegistry
 import SP1Clean.Export.BootProviderRows
 import SP1Clean.Export.BootReaderRows
 import SP1Clean.Export.BootReaderWiring

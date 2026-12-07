@@ -640,6 +640,22 @@ lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-instruct
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-instruction-release --lean-witnesses
 ```
 
+The same registry checks all six Byte providers and seventeen Range providers at positions
+32 through 54. For any submitted tables that fit the chosen capacities, the remaining
+native checker can omit these 23 local predicates and retain all their physical channel
+occurrences. The boot release theorem above still checks these providers natively.
+[Byte and Range registry](../SP1Clean/Export/BootByteRows.lean)
+
+The provider fixture uses 2,152 private inputs and 6,051 constraints on both guest paths.
+It exercises a byte of 256, a 13-bit operand of 8192 and a nonzero operand in a newly
+occupied zero-bit row with multiplicity zero. Changing a multiplicity alone preserves
+the local equations. The full verifier also checks the corresponding Byte channel balance.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-byte-rows .lake/guest-byte-rows
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-byte-rows --lean-witnesses
+```
+
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication
 slots on each channel. It includes the physical publications of both complete branching guests.
 Cases exercise empty and occupied buffers, repeated pointers, cancelling weights, altered
