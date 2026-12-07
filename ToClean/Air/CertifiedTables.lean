@@ -52,4 +52,19 @@ theorem EnsembleCheck.checkSelected_exceptTables (d : EnsembleCheck ens) (w : En
       exact (List.inj_on_of_nodup_map w.tables_unique_names (installed u hu) ht (beq_iff_eq.mp same)) ▸ checked u hu
     · exact rows t ht (by simp [exceptTables,selected,found])
 
+/-- Split a list of selected, installed local predicates out of the native checker.
+The delegated predicates may subsequently be proved by a bounded arithmetic assertion. -/
+theorem EnsembleCheck.checkSelected_splitTables (d : EnsembleCheck ens) (w : EnsembleWitness ens)
+    (tables channels : String → Bool) (delegated : List (Table F))
+    (installed : ∀ t ∈ delegated, t ∈ w.tables) (selected : ∀ t ∈ delegated, tables t.component.circuit.name = true) :
+    d.checkSelected w tables channels = true ↔
+      d.checkSelected w (exceptTables tables delegated) channels = true ∧ ∀ t ∈ delegated, t.Constraints := by
+  constructor
+  · intro full
+    have valid := ((d.checkSelected_iff w tables channels).mp full).2.1
+    have checked t (mem : t ∈ delegated) := valid t (installed t mem) (selected t mem)
+    exact ⟨(d.checkSelected_exceptTables w tables channels delegated installed checked).mp full,checked⟩
+  · rintro ⟨rest,checked⟩
+    exact (d.checkSelected_exceptTables w tables channels delegated installed checked).mpr rest
+
 end Air.Flat

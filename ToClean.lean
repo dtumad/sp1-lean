@@ -104,6 +104,7 @@ public import ToClean.Air.SlotCircuit
 public import ToClean.Air.SlotStructure
 public import ToClean.Air.SlotEnsemble
 public import ToClean.Air.TableRefill
+public import ToClean.Air.TableRegistry
 public import ToClean.Air.TableSlots
 public import ToClean.Air.CertifiedTables
 public import ToClean.Air.TableBuild
