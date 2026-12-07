@@ -39,7 +39,7 @@ def moduleOf (env : Environment) (name : Name) : Name :=
 
 /-- Repository modules are traversed; pinned upstream declarations are boundary nodes. -/
 def localModule (name : Name) : Bool :=
-  ["SP1Clean", "ToClean", "ToMathlib"].any
+  ["SP1Clean", "ToClean", "SP1ToMathlib"].any
     (fun rootName => name.toString.startsWith (rootName ++ "."))
 
 /-- Iterative traversal of types, values (including theorem proofs) and constructors. -/

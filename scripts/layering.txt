@@ -14,7 +14,7 @@
 # the stratum spans namespaces and no single root is expected.
 
 # 0 — upstream-destined: no SP1 concepts at all.
-0   -             ToMathlib/
+0   -             SP1ToMathlib/
 0   -             ToClean/
 
 # 1..3 — the substrate: arithmetic, execution semantics, native column types, channel declarations

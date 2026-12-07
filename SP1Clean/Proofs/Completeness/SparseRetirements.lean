@@ -3,7 +3,7 @@ import SP1Clean.Proofs.Completeness.SparseQueueRows
 import SP1Clean.Proofs.Completeness.HintQueueReaders
 import SP1Clean.Proofs.Completeness.SparseHintWordInputs
 import SP1Clean.Proofs.Completeness.MixedMemoryHistory
-import ToMathlib.ListStateTraversal
+import SP1ToMathlib.ListStateTraversal
 
 /-! # Collecting native table inputs in one sparse retirement pass
 

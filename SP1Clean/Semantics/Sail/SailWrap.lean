@@ -7,7 +7,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Lift
 public import Mathlib.Data.ZMod.Basic
 public import LeanRV64D.Step
-public import ToMathlib.General
+public import SP1ToMathlib.General
 public import SP1Clean.Semantics.Sail.Register
 
 @[expose] public section

@@ -30,9 +30,11 @@ Organize towards Semantics / Circuits / Machine / Export, with pure contracts be
 implementations and feature-local proofs. Follow Clean's Specs / Types / Gadgets / Air / Backends
 separation where it applies. See [architecture](docs/architecture.md) for the current layout.
 
-`ToClean` and `ToMathlib` mean **To Upstream**. Keep additive APIs there, in upstream
+`ToClean` and `SP1ToMathlib` mean **To Upstream**. Keep additive APIs there, in upstream
 namespaces, with a module docstring describing the missing upstream capability. They may not
-import SP1Clean: ToMathlib imports Mathlib; ToClean imports Clean and may use ToMathlib and PolyFun. Delete the local addition and repoint imports when upstream supplies it.
+import SP1Clean: SP1ToMathlib imports Mathlib; ToClean imports Clean and may use SP1ToMathlib and PolyFun. Delete the local addition and repoint imports when upstream supplies it.
+The project-qualified `SP1ToMathlib` module root keeps these imports distinct from VCVio’s
+`ToMathlib` library when building the ArkLib backend.
 A fork is justified only for a necessary change to an existing upstream declaration that an
 extension cannot express. Keep the patch minimal and document its upstream exit.
 
@@ -80,7 +82,7 @@ Read the pinned Clean documentation before nontrivial proof work:
 ```sh
 python3 scripts/prepare_sail.py
 lake build --wfail --iofail
-lake build --wfail --iofail SP1Clean SP1CleanTest ToClean ToMathlib
+lake build --wfail --iofail SP1Clean SP1CleanTest ToClean SP1ToMathlib
 lake test
 lake lint
 scripts/run_audit.sh

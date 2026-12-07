@@ -129,8 +129,8 @@ echo "== A2 proof-deferral inventory (gate: none) =="
 # A field declaration such as `stop : fields 3 F` is a Lean identifier. Treat a leading
 # stop as a command unless its next nonblank token is the field's colon.
 sorry_re='(^[[:space:]]*sorry[[:space:]]*$)|(:=[[:space:]]*sorry)|(=>[[:space:]]*sorry)|(^[[:space:]]*stop([[:space:]]+[^[:space:]:]|[[:space:]]*$))|([[:space:]]by[[:space:]]+stop([[:space:]]|$))'
-actual=$(grep -rlE "$sorry_re" SP1Clean ToClean ToMathlib SP1CleanTest --include='*.lean' | sort)
-grep -rnE "$sorry_re" SP1Clean ToClean ToMathlib SP1CleanTest --include='*.lean'
+actual=$(grep -rlE "$sorry_re" SP1Clean ToClean SP1ToMathlib SP1CleanTest --include='*.lean' | sort)
+grep -rnE "$sorry_re" SP1Clean ToClean SP1ToMathlib SP1CleanTest --include='*.lean'
 if [ -z "$actual" ]; then
   echo "PASS: no proof deferrals"
 else
@@ -139,7 +139,7 @@ fi
 
 echo
 echo "== A2 axiom declarations (gate: none in project proof/test libraries) =="
-if grep -rnE '^[[:space:]]*axiom[[:space:]]' SP1Clean ToClean ToMathlib SP1CleanTest --include='*.lean'; then
+if grep -rnE '^[[:space:]]*axiom[[:space:]]' SP1Clean ToClean SP1ToMathlib SP1CleanTest --include='*.lean'; then
   echo "FAIL: unexpected axiom declaration(s) above"; fail=1
 else
   echo "PASS: no axiom declarations"

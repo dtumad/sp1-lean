@@ -13,7 +13,7 @@ public import Std.Data.ExtHashMap
 /-!
 # Lemmas to be ported to Mathlib
 
-The catch-all of the `ToMathlib/` tree: general-purpose lemmas and instances that belong in Mathlib
+The catch-all of the `SP1ToMathlib/` tree: general-purpose lemmas and instances that belong in Mathlib
 rather than in this project, but have no home there yet. Nothing here mentions Clean or SP1, and by
 the tree's import rule nothing here may import project code.
 
