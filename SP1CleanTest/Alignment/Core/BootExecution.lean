@@ -1,6 +1,5 @@
 import SP1Clean.Export.PrivateFinalMemory
-import SP1Clean.Export.BootRegisterRelease
-import SP1Clean.Export.BootRamBalance
+import SP1Clean.Export.BootSnapshotRelease
 import ToClean.Air.EnsembleWiring
 import ToClean.Air.BalanceScan
 
@@ -279,7 +278,8 @@ private def checkRegisterBalance (w : Export.BootExecution.Witness claim) (h : E
   let residual := h.checkRestoredOn claim w.hintTables
   return h.registerReaderCells.length == 8 && (Export.BootRegisterBalance.pack? 7 h.registerReaderCells).isNone &&
     residual rows ram BootRegisterBalance.remaining && residual changed ram BootRegisterBalance.remaining &&
-    !residual rows unpaidRam BootRegisterBalance.remaining && !edited.check claim &&
+    !residual rows unpaidRam BootRegisterBalance.remaining &&
+    residual changed unpaidRam BootSnapshotRelease.remaining && !edited.check claim &&
     decide (intact (rows,reads)) && decide (intact (rows,reads.reverse)) &&
     !decide (intact (changed,reads)) && !decide (intact (rows,reads.set i.val (reads[i.val].1,0)))
 

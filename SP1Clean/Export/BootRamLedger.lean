@@ -47,6 +47,17 @@ def restore (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port)
   (TraceGen.MixedTargetMemory.targetMembers target true).realizeMembership
     (TraceGen.MixedTargetMemory.targetMembers_fit target true) ps ((endpoint_check c o ps).mp ok) data
 
+/-- Restoring a sparse bank preserves the signed total of each complete tagged interval,
+including when the submitted ports split or cancel a multiplicity. -/
+theorem restore_balance (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port)
+    (ok : check c.image.memorySnapshot o.entries ps = true) (data : ProverData Fp) (key : Array Fp) :
+    let ch := (TraceGen.MixedTargetMemory.targetMembers (o.snapshot c).sail.memorySnapshot true).channel
+    balanceOf ((restore c o ps ok data).interactionsWith ch.toRaw) key =
+      balanceOf (ps.map fun e => ch.emittedValue e.2 e.1) key := by
+  let t := TraceGen.MixedTargetMemory.targetMembers (o.snapshot c).sail.memorySnapshot true
+  exact (t.weightedMembership_checked (TraceGen.MixedTargetMemory.targetMembers_fit _ true)
+    ps ((endpoint_check c o ps).mp ok) data).2.2.2 key
+
 /-- Check a raw ledger and restore the provider at its installed height and in its fixed row order. -/
 def restore? (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) (data : ProverData Fp) : Option (Table Fp) :=
   if ok : check c.image.memorySnapshot o.entries ps = true then some (restore c o ps ok data) else none

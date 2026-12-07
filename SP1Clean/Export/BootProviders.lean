@@ -71,6 +71,16 @@ private theorem ram_iff (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k
   rw [BootRamLedger.restore?_isSome,BootRamLedger.check_pack _ _ _ fits] at agree
   exact agree
 
+/-- The public provider assertion authenticates the same signed RAM list that the
+native decoder uses to restore table 97. -/
+theorem ram_checked (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
+    (fits : h.ramPorts.length ≤ r.ports) {slots}
+    (opened : c.image.memorySnapshot.openPatch? (h.endpoint.snapshot c).sail.memorySnapshot r.words = some slots)
+    (fields : bank.ram.1.1 = slots.map FinalMemoryChange.encodeSlot)
+    (ok : (circuit c (hintCapacity n b k) r).Spec (input c r h bank)) :
+    BootRamLedger.check c.image.memorySnapshot h.endpoint.entries h.ramPorts = true :=
+  ((ram_iff c r h fits opened).mp ⟨bank.ram,fields,ok.1.2⟩).2
+
 /-- The remaining native check consumes all five realized providers. The success proofs
 come from the arithmetic assertion and the binding of its words to the opened endpoint. -/
 def AcceptsOn (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
@@ -79,7 +89,7 @@ def AcceptsOn (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : 
     (opened : c.image.memorySnapshot.openPatch? (h.endpoint.snapshot c).sail.memorySnapshot r.words = some slots)
     (fields : bank.ram.1.1 = slots.map FinalMemoryChange.encodeSlot)
     (ok : (circuit c (hintCapacity n b k) r).Spec (input c r h bank)),
-    let funded := ((ram_iff c r h fits opened).mp ⟨bank.ram,fields,ok.1.2⟩).2
+    let funded := ram_checked c r h bank fits opened fields ok
     h.checkRestoredOn c (h.hintTables c ok.1.1) (input c r h bank).registers (BootRamLedger.restore c h.endpoint h.ramPorts funded (.empty Fp)) selected = true
 
 /-- Five arithmetic providers with all native channel checks enabled. -/

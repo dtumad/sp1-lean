@@ -398,10 +398,10 @@ intervals. Rounding that number up to a power of two covers the native physical 
 and every funded occurrence. Lean proves every admitted boot execution compiles at these
 capacities and every accepted submission gives a bounded Sail execution. Guest-specific
 allocations can use the exact number of changed words, signed ports and distinct funded
-payloads. The release checker also allocates 32 outgoing register reads. It checks their balance
-in the same arithmetic assignment as the five providers. All remaining native balances
-and row checks use the privately opened endpoint and hint queue.
-[Register provider and native row agreement](../SP1Clean/Export/PrivateRegisterProvider.lean) · [Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Provider capacities](../SP1Clean/Export/BootProviderCapacity.lean) · [Release-language equivalence](../SP1Clean/Export/BootRegisterRelease.lean)
+payloads. The release checker allocates 32 outgoing register reads and uses the public event and host-write
+limits to bound outgoing RAM reads. Both balances use the same arithmetic assignment as the
+five providers. The remaining native checks use the privately opened endpoint and hint queue.
+[Register provider and native row agreement](../SP1Clean/Export/PrivateRegisterProvider.lean) · [Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Provider capacities](../SP1Clean/Export/BootProviderCapacity.lean) · [Release-language equivalence](../SP1Clean/Export/BootSnapshotRelease.lean)
 
 The JSON exporter assigns the standard public and private input counts while preserving
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete
@@ -543,16 +543,18 @@ Each physical row at table 95 pulls eight tagged RAM intervals, one per byte in 
 word. All eight pulls use the row's activity flag. A Clean assertion packs those
 pulls with the funded publications from table 97. Lean proves its verdict agrees with
 the complete outgoing RAM channel on any submitted witness whose rows and publications
-fit the chosen capacities. The boot verifier still checks this channel natively.
+fit the chosen capacities. The sparse opening can split a signed count across several
+publications, even when the restored table collects them into one row.
 [RAM reader and channel equivalence](../SP1Clean/Export/BootRamBalance.lean)
 
-At the release register allocation, the joint assertion handles outgoing register balance.
-The native checker checks the remaining channels, all occurrence bounds and every local
-constraint. This split recognizes the bounded Sail/PolyFun boot language. At any smaller
-reader allocation, the checker also requires the submitted physical rows to fit.
-[Register assertion](../SP1Clean/Export/BootRegisterBalance.lean) · [Split checker and release theorem](../SP1Clean/Export/BootRegisterRelease.lean)
+The release verifier checks both outgoing balances in one Clean assertion. It packs the
+eight RAM pulls from each original reader row alongside the register pulls. The residual
+verifier checks every local constraint, every channel occurrence bound and the other
+68 native balances. Lean proves this split recognizes the full bounded Sail/PolyFun boot
+language. At a guest-specific allocation, the same equivalence requires both readers to fit.
+[Joint assertion and boot equivalence](../SP1Clean/Export/BootSnapshotRelease.lean)
 
-Both fixture guests use eight physical register-reader rows. With 32 reader slots and the
+The register fixture uses eight physical register-reader rows on each guest path. With 32 reader slots and the
 fixture's hint and RAM capacities, the joint matrix has 637,430 constraints and 5,536
 private inputs. It rejects an extra pull, a missing pull, an incorrect word and a changed
 count on a genuine provider row. Reordering pulls or changing a disabled slot's word
@@ -561,6 +563,15 @@ preserves balance.
 ```sh
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-register-balance .lake/guest-register-balance
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-register-balance --lean-witnesses
+```
+
+The combined snapshot fixture uses the same 32 register slots and three RAM reader slots.
+Both guest paths exercise a wrong RAM count, offsetting errors on different channels, a
+missing byte pull, a changed eligibility tag and reordered pulls.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-snapshot-balance .lake/guest-snapshot-balance
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-snapshot-balance --lean-witnesses
 ```
 
 The three-provider fixture reserves three buffers, eight bytes per buffer and four publication

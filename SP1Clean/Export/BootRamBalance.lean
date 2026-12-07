@@ -167,6 +167,10 @@ def pack? (publishers rows : Nat) (ps : List BootRamLedger.Port) (cells : List (
     some (BootRamLedger.pack publishers ps,BootRamLedger.pack (8*rows) (reads cells))
   else none
 
+theorem pack?_isSome (publishers rows : Nat) (ps : List BootRamLedger.Port) (cells : List (Array Fp)) :
+    (pack? publishers rows ps cells).isSome = true ↔ ps.length ≤ publishers ∧ cells.length ≤ rows := by
+  by_cases fits : ps.length ≤ publishers ∧ cells.length ≤ rows <;> simp [pack?,fits]
+
 private theorem balance_pack (send : BootRamLedger.Port → Interaction Fp)
     (inactive : (send (0,0)).signedMult = 0) {m : Nat} (ps : List BootRamLedger.Port)
     (fits : ps.length ≤ m) (key : Array Fp) :
@@ -178,18 +182,21 @@ private theorem balance_pack (send : BootRamLedger.Port → Interaction Fp)
     | succ n ih => rw [List.replicate_succ,balanceOf_cons,ih,inactive,ite_self,add_zero]
   rw [zero,add_zero]
 
-/-- At any capacities that fit, the arithmetic assertion checks exactly the outgoing RAM
-ledger of the complete native witness, including inactive reads and signed publications. -/
-theorem rows_iff {ctx : InstalledAssembly.Context}
+/-- Any sparse bank with the original signed totals can be paired with the reader.
+This covers both the native funded rows and a bank restored from a private opening. -/
+theorem rows_of_publications_iff {ctx : InstalledAssembly.Context}
     (w : EnsembleWitness (NativeShard.SpatialReads.Payload.assembly ctx)) {publishers rows : Nat} {x}
-    (packed : pack? publishers rows
-      (StaticTable.fundedMembershipPorts MemoryIntervalRow ((BootExecution.targetMemorySlot ctx true).table w))
-      ((BootExecution.targetCheckSlot ctx true).table w).table = some x) :
+    (ps : List BootRamLedger.Port)
+    (funds : let ch := (TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot true).channel
+      ∀ key, balanceOf (((BootExecution.targetMemorySlot ctx true).table w).interactionsWith ch.toRaw) key =
+        balanceOf (ps.map fun e => ch.emittedValue e.2 e.1) key)
+    (packed : pack? publishers rows ps ((BootExecution.targetCheckSlot ctx true).table w).table = some x) :
     (circuit publishers rows).Spec x ↔ LogUpBalanced (w.interactionsWith (SnapshotMembership.channel ctx true true)) := by
   let t : StaticTable Fp MemoryIntervalRow := TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot true
   let client := (BootExecution.targetCheckSlot ctx true).table w
   let bank := (BootExecution.targetMemorySlot ctx true).table w
-  let ps := StaticTable.fundedMembershipPorts MemoryIntervalRow bank
+  change ∀ key, balanceOf (bank.interactionsWith t.channel.toRaw) key =
+    balanceOf (ps.map fun e => t.channel.emittedValue e.2 e.1) key at funds
   change pack? publishers rows ps client.table = some x at packed
   unfold pack? at packed
   split at packed
@@ -210,8 +217,21 @@ theorem rows_iff {ctx : InstalledAssembly.Context}
     rw [balanceOf_append,balanceOf_append,
       balance_pack (fun e => t.channel.emittedValue e.2 e.1) (by rfl) ps fits.1,
       balance_pack (fun e => t.channel.pulledIfValue e.2 e.1) (by simp [Channel.pulledIfValue,Interaction.signedMult]) _ fitsReads,
-      t.fundedMembershipPorts_balance _ bank ((BootExecution.targetMemorySlot ctx true).table_component w)]
+      funds key]
     simp only [reads,List.map_flatMap,add_comm]
   next => contradiction
+
+/-- At any capacities that fit, the arithmetic assertion checks exactly the outgoing RAM
+ledger of the complete native witness, including inactive reads and signed publications. -/
+theorem rows_iff {ctx : InstalledAssembly.Context}
+    (w : EnsembleWitness (NativeShard.SpatialReads.Payload.assembly ctx)) {publishers rows : Nat} {x}
+    (packed : pack? publishers rows
+      (StaticTable.fundedMembershipPorts MemoryIntervalRow ((BootExecution.targetMemorySlot ctx true).table w))
+      ((BootExecution.targetCheckSlot ctx true).table w).table = some x) :
+    (circuit publishers rows).Spec x ↔ LogUpBalanced (w.interactionsWith (SnapshotMembership.channel ctx true true)) := by
+  let t := TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot true
+  let slot := BootExecution.targetMemorySlot ctx true
+  exact rows_of_publications_iff w _ (fun key =>
+    (t.fundedMembershipPorts_balance _ (slot.table w) (slot.table_component w) key).symm) packed
 
 end SP1Clean.Export.BootRamBalance

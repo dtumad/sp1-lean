@@ -113,6 +113,9 @@ def suffix (h : HintOpening n b k) (c : BootClaim) :=
 /-- Complete native cells of the outgoing register reader at registry position 94. -/
 def registerReaderCells (h : HintOpening n b k) : List (Array Fp) := h.remaining[92]
 
+/-- Physical lookup and guard cells of the outgoing RAM reader at registry position 95. -/
+def ramReaderCells (h : HintOpening n b k) : List (Array Fp) := h.remaining[93]
+
 /-- All register words at the opened endpoint with their original signed multiplicities. -/
 def registerRows (h : HintOpening n b k) (c : BootClaim) : PrivateRegisterProvider.Rows Fp :=
   PrivateRegisterProvider.rows (h.endpoint.snapshot c).sail.memorySnapshot h.registerCounts
@@ -128,6 +131,16 @@ def restoredRows? (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
   let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
   WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t rs ram)
 
+private theorem cellsAt (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
+    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w} (built : h.restoredRows? c t rs ram = some w)
+    (i : Fin 130) (inside : i.val < w.tables.length) :
+      w.tables[i.val].table = (part i).choose t.nodes.table t.words.table (PrivateRegisterProvider.cells rs) ram.table
+        t.suffixes.table (fun j => h.remaining[j.val]) := by
+  have cells := ((WitnessGeneration.assembleCells?_eq_some_iff ..).mp built).2
+  have same := congrArg (fun ts : List (List (Array Fp)) => ts[i.val]?) cells
+  simpa only [arrays,List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some,List.getElem?_ofFn,
+    dite_eq_left i.isLt,Option.some.injEq] using same
+
 /-- The restored register publisher and reader are precisely the two submitted arrays. -/
 theorem restored_register_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
     (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w}
@@ -136,14 +149,18 @@ theorem restored_register_cells (h : HintOpening n b k) (c : BootClaim) (t : Pro
     ((targetMemorySlot ctx false).table w).table = PrivateRegisterProvider.cells rs ∧
       ((targetCheckSlot ctx false).table w).table = h.registerReaderCells := by
   intro ctx
-  have cells := ((WitnessGeneration.assembleCells?_eq_some_iff ..).mp built).2
-  have atSlot (i : Fin 130) (inside : i.val < w.tables.length) :
-      w.tables[i.val].table = (part i).choose t.nodes.table t.words.table (PrivateRegisterProvider.cells rs) ram.table
-        t.suffixes.table (fun j => h.remaining[j.val]) := by
-    have same := congrArg (fun ts : List (List (Array Fp)) => ts[i.val]?) cells
-    simpa only [arrays,List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some,List.getElem?_ofFn,
-      dite_eq_left i.isLt,Option.some.injEq] using same
-  exact ⟨atSlot 96 (by rw [← w.same_length,table_count]; decide),atSlot 94 (by rw [← w.same_length,table_count]; decide)⟩
+  exact ⟨cellsAt h c t rs ram built 96 (by rw [← w.same_length,table_count]; decide),cellsAt h c t rs ram built 94 (by rw [← w.same_length,table_count]; decide)⟩
+
+/-- The RAM bank and reader are precisely the cells submitted through the opening. -/
+theorem restored_ram_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
+    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w}
+    (built : h.restoredRows? c t rs ram = some w) :
+    let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
+    ((targetMemorySlot ctx true).table w).table = ram.table ∧
+      ((targetCheckSlot ctx true).table w).table = h.ramReaderCells := by
+  intro ctx
+  exact ⟨cellsAt h c t rs ram built 97 (by rw [← w.same_length,table_count]; decide),
+    cellsAt h c t rs ram built 95 (by rw [← w.same_length,table_count]; decide)⟩
 
 /-- Check the minimal endpoint, all rows and the native balances selected by name. -/
 def checkRestoredOn (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp)
@@ -209,6 +226,13 @@ theorem OpenedWitness.registerReaderCells {c : BootClaim} (opened : OpenedWitnes
     (opened.toHintOpening n b k).registerReaderCells =
       ((targetCheckSlot (context c opened.hints opened.native.target) false).table opened.rows).table := by
   simp only [HintOpening.registerReaderCells,OpenedWitness.toHintOpening,collect,Vector.getElem_ofFn]
+  rfl
+
+/-- Compiling the opening retains the original target RAM reader, including its padding. -/
+theorem OpenedWitness.ramReaderCells {c : BootClaim} (opened : OpenedWitness c) (n b k : Nat) :
+    (opened.toHintOpening n b k).ramReaderCells =
+      ((targetCheckSlot (context c opened.hints opened.native.target) true).table opened.rows).table := by
+  simp only [HintOpening.ramReaderCells,OpenedWitness.toHintOpening,collect,Vector.getElem_ofFn]
   rfl
 
 /-- The compact register publication restores every original cell at native position 96. -/

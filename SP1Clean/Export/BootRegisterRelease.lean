@@ -32,11 +32,11 @@ private theorem restored_iff {n b k m : Nat} (c : BootClaim) (h : HintOpening n 
     obtain ⟨provider,client⟩ := h.restored_register_cells c tables x.1 ram assembled
     have checked := rows_iff w x provider (client ▸ packed)
     change (circuit m).Spec x ↔ LogUpBalanced (w.interactionsWith ch) at checked
-    have split := checkRows_split c (h.suffix c) (h.endpoint.snapshot c) w ch (target_channel_registered ctx false)
-    change (_ ∧ checkRows c (h.suffix c) (h.endpoint.snapshot c) w = true) ↔ _
+    have split := checkRowsOn_split c (h.suffix c) (h.endpoint.snapshot c) w (fun _ => true) ch (target_channel_registered ctx false) rfl
+    change (_ ∧ checkRowsOn c (h.suffix c) (h.endpoint.snapshot c) w (fun _ => true) = true) ↔ _
     rw [split,← checked]
     have named : ch.name = SnapshotMembership.name true false := SnapshotMembership.channel_name ctx true false
-    simp only [named,and_assoc]
+    simp only [named,Bool.true_and,and_assoc]
     rfl
 
 /-- At public reader capacity `m`, the shared arithmetic assignment plus native checks
@@ -70,20 +70,7 @@ theorem compile_checked {c : BootClaim} {hs : List Bytes} {x : BootProviders.Sub
       (BootProviders.releaseHintWords c) (BootProviders.releaseCapacity c) hs = some x) :
     Accepts c (BootProviders.releaseCapacity c) 32 x.opening x.bank := by
   refine (accepts_iff ..).mpr ⟨BootProviders.compile?_checked preset built,?_⟩
-  unfold BootProviders.compile? at built
-  obtain ⟨h,opening,next⟩ := Option.bind_eq_some_iff.mp built
-  obtain ⟨_,_,out⟩ := Option.bind_eq_some_iff.mp next
-  cases Option.some.inj out
-  unfold compileHintOpening? at opening
-  split at opening
-  next => contradiction
-  next w made =>
-    split at opening
-    next =>
-      cases Option.some.inj opening
-      rw [w.registerReaderCells]
-      exact compiled_opening_reader_fits preset made false
-    next => contradiction
+  exact BootProviders.compiled_reader_fits preset built false
 
 /-- The joint Clean circuit at 32 reader slots and the remaining native checks recognize exactly
 the bounded Sail/PolyFun boot language. No reader-size premise is needed from the caller. -/

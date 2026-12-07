@@ -150,15 +150,18 @@ def checkRows (c : BootClaim) (hints : List Bytes) (target : ExecutionSnapshot)
     (rows : EnsembleWitness (assembly (context c hints target))) : Bool :=
   checkRowsOn c hints target rows (fun _ => true)
 
-/-- One separately checked channel suffices alongside all remaining native checks. -/
-theorem checkRows_split (c : BootClaim) (hints : List Bytes) (target : ExecutionSnapshot)
-    (rows : EnsembleWitness (assembly (context c hints target))) (ch : RawChannel (ZMod SP1Prime))
-    (registered : ch ∈ (assembly (context c hints target)).channels) :
-    checkRows c hints target rows = true ↔
-      checkRowsOn c hints target rows (· != ch.name) = true ∧ LogUpBalanced (rows.interactionsWith ch) := by
+/-- Discharge one selected balance while retaining the public boot observations,
+the full occurrence bounds and the native constraints. -/
+theorem checkRowsOn_split (c : BootClaim) (hints : List Bytes) (target : ExecutionSnapshot)
+    (rows : EnsembleWitness (assembly (context c hints target))) (selected : String → Bool)
+    (ch : RawChannel (ZMod SP1Prime)) (registered : ch ∈ (assembly (context c hints target)).channels)
+    (active : selected ch.name = true) :
+    checkRowsOn c hints target rows selected = true ↔
+      checkRowsOn c hints target rows (fun name => selected name && name != ch.name) = true ∧
+        LogUpBalanced (rows.interactionsWith ch) := by
   let ctx := context c hints target
-  simp only [checkRows,checkRowsOn,Bool.and_eq_true]
-  rw [← EnsembleCheck.checkWitness, (description ctx).checkWitness_split rows ch registered]
+  simp only [checkRowsOn,Bool.and_eq_true]
+  rw [(description ctx).checkWitnessOn_split rows selected ch registered active]
   simp only [ctx,and_assoc]
 
 /-- The physical boot checker accepts exactly when these same rows pass the labeled checker

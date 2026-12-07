@@ -178,22 +178,25 @@ theorem checkWitness_iff (description : EnsembleCheck ens) (witness : EnsembleWi
   simpa only [checkWitness, EnsembleWitness.Balanced, Balance.logUp, forall_const] using
     description.checkWitnessOn_iff witness (fun _ => true)
 
-/-- A separate certificate for one registered ledger exactly replaces its native balance check. -/
-theorem checkWitness_split (description : EnsembleCheck ens) (w : EnsembleWitness ens)
-    (ch : RawChannel F) (registered : ch ∈ ens.channels) :
-    description.checkWitness w = true ↔
-      description.checkWitnessOn w (· != ch.name) = true ∧ LogUpBalanced (w.interactionsWith ch) := by
-  rw [checkWitness_iff, checkWitnessOn_iff]
+/-- Discharge one selected channel and keep the remaining selection. Field capacity
+and row constraints stay in the residual verifier after each such step. -/
+theorem checkWitnessOn_split (description : EnsembleCheck ens) (w : EnsembleWitness ens)
+    (selected : String → Bool) (ch : RawChannel F) (registered : ch ∈ ens.channels)
+    (active : selected ch.name = true) :
+    description.checkWitnessOn w selected = true ↔
+      description.checkWitnessOn w (fun name => selected name && name != ch.name) = true ∧
+        LogUpBalanced (w.interactionsWith ch) := by
+  rw [checkWitnessOn_iff, checkWitnessOn_iff]
   constructor
   · rintro ⟨fit, rows, all⟩
-    exact ⟨⟨fit, rows, fun c used _ => all c used⟩, all ch registered⟩
+    exact ⟨⟨fit, rows, fun c used on => all c used (Bool.and_eq_true_iff.mp on).1⟩, all ch registered active⟩
   · rintro ⟨⟨fit, rows, rest⟩, paid⟩
-    refine ⟨fit, rows, fun c used => ?_⟩
+    refine ⟨fit, rows, fun c used on => ?_⟩
     by_cases same : c.name = ch.name
     · have eq := description.interactionsNamed_eq w used
       rw [same, description.interactionsNamed_eq w registered] at eq
       exact eq ▸ paid
-    · exact rest c used (by simpa using same)
+    · exact rest c used (by simp [on,same])
 
 /-- A checked physical witness establishes the actual height-indexed LogUp statement. -/
 theorem statement_of_checkWitness (description : EnsembleCheck ens) (witness : EnsembleWitness ens)

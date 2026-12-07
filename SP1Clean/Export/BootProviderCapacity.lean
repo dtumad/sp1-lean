@@ -1,4 +1,5 @@
 import SP1Clean.Export.BootProviders
+import SP1Clean.Export.BootSnapshotCapacity
 import SP1Clean.Export.FixedRamCapacity
 import SP1Clean.Semantics.Memory.ChangeCapacity
 
@@ -82,5 +83,28 @@ theorem boot_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembl
     exact ⟨x,compile?_checked preset made⟩
   · rintro ⟨x,passed⟩
     exact ⟨x.opening.suffix c,x.opening.sound c (sound c _ _ passed).1⟩
+
+/-- Public bounds cover the exact physical reader cells retained by any successful boot compilation. -/
+theorem compiled_reader_fits {c : BootClaim} {n b k : Nat} {r : RamCapacity} {hs : List Bytes}
+    {x : Submission c n b k r} (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (built : compile? c n b k r hs = some x) (ram : Bool) :
+    (if ram then x.opening.ramReaderCells else x.opening.registerReaderCells).length ≤ targetReaderCapacity c.limits ram := by
+  unfold BootProviders.compile? at built
+  obtain ⟨h,opening,next⟩ := Option.bind_eq_some_iff.mp built
+  obtain ⟨_,_,out⟩ := Option.bind_eq_some_iff.mp next
+  cases Option.some.inj out
+  unfold compileHintOpening? at opening
+  split at opening
+  next => contradiction
+  next w made =>
+    split at opening
+    next =>
+      cases Option.some.inj opening
+      cases ram
+      · rw [ite_eq_right (by decide : ¬ false = true),w.registerReaderCells]
+        exact compiled_opening_reader_fits preset made false
+      · rw [ite_eq_left rfl,w.ramReaderCells]
+        exact compiled_opening_reader_fits preset made true
+    next => contradiction
 
 end SP1Clean.Export.BootProviders
