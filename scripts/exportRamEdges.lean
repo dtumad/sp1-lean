@@ -1,4 +1,4 @@
-import SP1Clean.Export.BootTableRelease
+import BootR1CS
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Backends.Circom.PrivateInputs
 import ToClean.Backends.Circom.ProductWitness
@@ -449,6 +449,16 @@ private def tableCapacity : Export.BootTableRows.Family → Nat
 private abbrev FullGuest := Export.BootTableRelease.Input claim (Export.BootExecution.hintCapacity 2 8 4)
   ramCapacity 32 3 tableCapacity
 
+private abbrev GuestSubmission := Export.BootProviders.Submission claim 2 8 4 ramCapacity
+
+private def replaceFamily (s : GuestSubmission) (f : Export.BootTableRows.Family) (rs : List (Array Fp)) : GuestSubmission :=
+  {s with opening.remaining := s.opening.remaining.setIfInBounds (Export.BootTableRows.position f).val rs}
+
+private def changeByteCount (s : GuestSubmission) : Option GuestSubmission := do
+  let byte := Export.BootTableRows.Family.byteProvider 0
+  let count := (varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0).multiplicity
+  return replaceFamily s byte (← editFirstColumn (Export.BootTableRelease.cells s.opening byte) count (· + 1))
+
 /-- Re-encode every case from a single native submission, with one public allocation.
 Changing a multiplicity alone preserves the provider's local equations. The compiled
 boot test also checks that this change fails the retained native Byte balance. -/
@@ -457,8 +467,7 @@ private def tableSamples (hint : BitVec 8) : Option (List (String × Bool × Ful
   let encode := Export.BootTableRelease.input? claim ramCapacity 32 3 tableCapacity
   let original ← encode s
   let cells := Export.BootTableRelease.cells s.opening
-  let replace (f : Export.BootTableRows.Family) (rs : List (Array Fp)) :=
-    {s with opening.remaining := s.opening.remaining.setIfInBounds (Export.BootTableRows.position f).val rs}
+  let replace := replaceFamily s
   let branch := Export.BootTableRows.Family.instruction .branch
   let addi := Export.BootTableRows.Family.instruction .addi
   let forged ← forgeSelector (cells branch) (varFromOffset BranchChip.Inputs 0).isBeq
@@ -475,8 +484,7 @@ private def tableSamples (hint : BitVec 8) : Option (List (String × Bool × Ful
   let byteOverflow ← encode (replace byte badByte)
   let badRange ← editFirstColumn (cells range) (varFromOffset RangeChip.Inputs 0).a (fun _ => 8192)
   let rangeOverflow ← encode (replace range badRange)
-  let count ← editFirstColumn (cells byte) vars.multiplicity (· + 1)
-  let unpaidByte ← encode (replace byte count)
+  let unpaidByte ← encode (← changeByteCount s)
   guard (toElements (M := FullGuest) unpaidByte != toElements (M := FullGuest) original)
   guard ((encode (replace range (cells range ++ cells range))).isNone)
   let withCount := {s with opening.registerCounts := s.opening.registerCounts.set 0 (s.opening.registerCounts[0]+1)}
@@ -486,6 +494,38 @@ private def tableSamples (hint : BitVec 8) : Option (List (String × Bool × Ful
     (label++"-forged-addi",false,badAddi),(label++"-reordered-addi",true,reordered),
     (label++"-unpaid-register",false,unpaidReg),(label++"-byte-256",false,byteOverflow),
     (label++"-range-13-overflow",false,rangeOverflow),(label++"-changed-byte-count",true,unpaidByte)]
+
+/-- Check both boot paths through the executable verifier. A changed multiplicity
+passes the matrix alone, a forged selector fails it, and an honest witness must
+open its own submitted cells. -/
+private def checkTableOpenings : IO Unit := do
+  let assertion := Export.BootTableRelease.circuit claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32 3 tableCapacity
+  let system ← IO.ofExcept (CleanArkLib.AssertionR1CS.compile assertion SP1Prime 1)
+  let ops := (CleanArkLib.assertionOps assertion).toFlat
+  for hint in ([0,1] : List (BitVec 8)) do
+    let some honest := Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
+      | throw (IO.userError "guest compiler failed")
+    let some unpaid := changeByteCount honest | throw (IO.userError "missing Byte publication")
+    let branch := Export.BootTableRows.Family.instruction .branch
+    let some forged := forgeSelector (Export.BootTableRelease.cells honest.opening branch) (varFromOffset BranchChip.Inputs 0).isBeq
+      | throw (IO.userError "missing branch selector")
+    for (label,source,matrix,expected) in [("native",honest,true,true),("unpaid-byte",unpaid,true,false),
+        ("forged-beq",replaceFamily honest branch forged,false,false)] do
+      let some x := Export.BootTableRelease.input? claim ramCapacity 32 3 tableCapacity source
+        | throw (IO.userError s!"{label} exceeds the fixture capacity")
+      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops (toElements (M := FullGuest) x).toArray
+        | throw (IO.userError s!"could not construct {label} witness")
+      let privateCells := z.extract 1 z.size
+      if length : privateCells.size = system.signals - 1 then
+        let wit := fun (i : Fin (system.signals - 1)) => privateCells[i.val]'(length.symm ▸ i.isLt)
+        unless z[0]? == some 1 && CleanArkLib.check system.rows (fun _ : Fin 0 => (0 : Fp)) wit == matrix do
+          throw (IO.userError s!"{label} matrix verdict disagreed")
+        unless Export.BootTableRelease.checkWitness system source wit == expected do
+          throw (IO.userError s!"{label} opening verdict disagreed")
+        if expected && Export.BootTableRelease.checkWitness system unpaid wit then
+          throw (IO.userError "honest witness opened a different submission")
+      else throw (IO.userError s!"{label} private witness length disagreed")
+    IO.println s!"PASS hint-{hint.toNat}: honest, unpaid Byte, substituted opening and forged branch"
 
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
@@ -516,6 +556,9 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
   IO.println s!"Exported {cases.size} assignments on one {n}-input circuit in {dir}."
 
 def main (args : List String) : IO UInt32 := do
+  if args == ["--check-guest-openings"] then
+    checkTableOpenings
+    return 0
   if let ["--guest-byte-rows",output] := args then
     exportCases output GuestByteRows (Export.BootByteRows.circuit byteCapacity) byteSamples false
     return 0
@@ -548,7 +591,7 @@ def main (args : List String) : IO UInt32 := do
   if let ["--guest-ports",output] := args then
     exportCases output GuestPort (Export.PrivateRamPort.circuit claim.image.memorySnapshot 8) guestPortSamples false
     return 0
-  let [output] := args | IO.eprintln "usage: exportRamEdges [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows|--guest-instruction-rows|--guest-table-release|--guest-byte-rows] OUTPUT_DIRECTORY"; return 2
+  let [output] := args | IO.eprintln "usage: exportRamEdges --check-guest-openings OR [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows|--guest-instruction-rows|--guest-table-release|--guest-byte-rows] OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk output
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples

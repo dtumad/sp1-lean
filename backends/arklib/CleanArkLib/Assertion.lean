@@ -190,6 +190,27 @@ def AssertionR1CS.readInput {c : FormalAssertion F I} (system : AssertionR1CS c)
   Eval.eval (sourceEnvironment (VarMap.init (ProvableType.size I) system.words system.prime) system.rows.length pub wit)
     (varFromOffset I 0 : Var I F)
 
+/-- Check the submitted sparse assignment, then pass its decoded fields and their
+proved specification to the client's executable opening check. -/
+def AssertionR1CS.checkWith {c : FormalAssertion F I} (system : AssertionR1CS c)
+    {x w : Nat} (pub : Fin x → F) (wit : Fin w → F)
+    (domain : c.Assumptions (system.readInput pub wit))
+    (opening : (value : I F) → c.Spec value → Bool) : Bool :=
+  if valid : check system.rows pub wit = true then
+    opening (system.readInput pub wit) (assertion_of_check c (varFromOffset I 0) _ _ _ _ _ system.compiled pub wit valid domain)
+  else false
+
+/-- A predicate reflected by the opening callback holds on this very assignment. -/
+theorem AssertionR1CS.checkWith_iff {c : FormalAssertion F I} (system : AssertionR1CS c)
+    {x w : Nat} (pub : Fin x → F) (wit : Fin w → F) (domain : c.Assumptions (system.readInput pub wit))
+    (opening : (value : I F) → c.Spec value → Bool) {P : Prop}
+    (reflects : ∀ ok, opening (system.readInput pub wit) ok = true ↔ P) :
+    system.checkWith pub wit domain opening = true ↔ check system.rows pub wit = true ∧ P := by
+  unfold checkWith
+  split
+  · next valid => simpa only [valid,true_and] using reflects _
+  · next invalid => simp only [invalid,false_and,Bool.false_eq_true]
+
 private theorem AssertionR1CS.readInput_generated {c : FormalAssertion F I} (system : AssertionR1CS c)
     (value : I F) {x : Nat} (inside : x ≤ ProvableType.size I) (out : Array F)
     (kept : ∀ i : Fin (ProvableType.size I), out[i.val+1]? = some (toElements value)[i.val]) :

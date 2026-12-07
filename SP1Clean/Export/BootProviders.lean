@@ -92,6 +92,47 @@ def AcceptsWith (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank 
     let funded := ram_checked c r h bank fits opened fields ok
     verify (h.hintTables c ok.1.1) (input c r h bank).registers (BootRamLedger.restore c h.endpoint h.ramPorts funded (.empty Fp)) = true
 
+/-- Restore the same arithmetic providers and run the native verifier on their
+original signed weights. The matrix supplies the provider specification. -/
+def checkWith (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
+    (ok : (circuit c (hintCapacity n b k) r).Spec (input c r h bank))
+    (verify : Providers.Tables → PrivateRegisterProvider.Rows Fp → Table Fp → Bool) : Bool :=
+  if fits : h.ramPorts.length ≤ r.ports then
+    match opened : c.image.memorySnapshot.openPatch? (h.endpoint.snapshot c).sail.memorySnapshot r.words with
+    | none => false
+    | some slots =>
+      if fields : bank.ram.1.1 = slots.map FinalMemoryChange.encodeSlot then
+        let funded := ram_checked c r h bank fits opened fields ok
+        verify (h.hintTables c ok.1.1) (input c r h bank).registers (BootRamLedger.restore c h.endpoint h.ramPorts funded (.empty Fp))
+      else false
+  else false
+
+theorem checkWith_iff (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
+    (ok : (circuit c (hintCapacity n b k) r).Spec (input c r h bank))
+    (verify : Providers.Tables → PrivateRegisterProvider.Rows Fp → Table Fp → Bool) :
+    checkWith c r h bank ok verify = true ↔ AcceptsWith c r h bank verify := by
+  constructor
+  · intro accepted
+    unfold checkWith at accepted
+    split at accepted
+    · next fits =>
+      split at accepted
+      · exact Bool.noConfusion accepted
+      · next slots opened =>
+        split at accepted
+        · next fields => exact ⟨fits,slots,opened,fields,ok,accepted⟩
+        · exact Bool.noConfusion accepted
+    · exact Bool.noConfusion accepted
+  · rintro ⟨fit,slots,opened,fields,_,yes⟩
+    unfold checkWith
+    rw [dite_eq_left fit]
+    split
+    · next absent => cases absent.symm.trans opened
+    · next slots' hit =>
+      obtain rfl := Option.some.inj (hit.symm.trans opened)
+      rw [dite_eq_left fields]
+      exact yes
+
 /-- Restore the providers and check all physical rows and the selected channel balances. -/
 def AcceptsOn (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
     (selected : String → Bool) : Prop :=

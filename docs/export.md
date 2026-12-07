@@ -586,6 +586,13 @@ lookup provider fits its own public operand domain. At these release capacities,
 bounded Sail/PolyFun boot execution is equivalent to a satisfying ArkLib witness
 whose decoded fields open the remaining 75 local predicates, 68 channel balances
 and all 70 occurrence bounds on the same native submission.
+The executable verifier takes that submission and one vector of private ArkLib signals.
+It checks the matrix, packs the native opening at the public capacities, and compares
+every packed field with the value decoded from those signals. It then runs the native
+checks on the restored physical rows. Lean proves that this verifier accepts some
+submission and witness exactly when the bounded boot claim has an execution.
+The adapter's `AssertionR1CS.checkWith` also works for other Clean assertions. A client
+supplies a Boolean check on the decoded typed input and may use its proved specification.
 [Combined boot assertion](../SP1Clean/Export/BootTableRelease.lean) · [ArkLib language theorem](../backends/arklib/BootR1CS.lean) · [Physical registry](../SP1Clean/Export/BootTableRows.lean) · [Instruction capacities](../SP1Clean/Export/BootInstructionCapacity.lean) · [Byte and Range capacities](../SP1Clean/Export/BootByteCapacity.lean) · [Generic Clean registry theorem](../ToClean/Air/TableRegistry.lean)
 
 The register fixture uses eight physical register-reader rows on each guest path. With 32 reader slots and the
@@ -636,11 +643,14 @@ a byte of 256, a 13-bit operand of 8192 and a changed Byte multiplicity. The
 permutation changes the packed input and preserves its row equations. A change to
 the multiplicity alone also satisfies the matrix. The compiled boot test checks that
 the retained native Byte balance rejects it. Oversized branch or range tables fail
-when packing the submission.
+when packing the submission. Running the combined checker on the two paths tests an
+honest witness, a changed count that passes the matrix but fails the native balance,
+a substituted opening for an honest witness, and a forged branch selector.
 
 ```sh
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-table-release .lake/guest-table-release
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-table-release --lean-witnesses
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --check-guest-openings
 ```
 
 The provider fixture uses 2,152 private inputs and 6,051 constraints on both guest paths.

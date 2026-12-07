@@ -36,12 +36,12 @@ private def privateResidualCases : Bool :=
   letI : ProvableType (ProvablePair field field) := ProvablePair.instance
   (AssertionR1CS.compile (Gadgets.Equality.circuit (F := ZMod 7) field) 7 1).toOption.any fun system =>
     let pub := fun _ : Fin 0 => (0 : ZMod 7)
-    let startsAtZero (w : Fin 2 → ZMod 7) := (system.readInput pub w).1 == 0
+    let accepts (w : Fin 2 → ZMod 7) := system.checkWith pub w trivial (fun value _ => value.1 == 0)
     let equalWords := fun _ : Fin 2 => (1 : ZMod 7)
     let different := fun i : Fin 2 => (i.val : ZMod 7)
     let zeros := fun _ : Fin 2 => (0 : ZMod 7)
-    check system.rows pub equalWords && !startsAtZero equalWords &&
-      !check system.rows pub different && startsAtZero different && check system.rows pub zeros && startsAtZero zeros
+    check system.rows pub equalWords && !accepts equalWords &&
+      (system.readInput pub different).1 == 0 && !accepts different && accepts zeros
 
 #guard privateResidualCases
 

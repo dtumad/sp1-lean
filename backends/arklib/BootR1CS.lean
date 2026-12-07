@@ -89,4 +89,37 @@ theorem r1cs_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembl
   exact (assignment_language_iff c preset).trans
     (system.private_language_with_iff _ (fun value _ => assumptions c _ _ _ _ _ value))
 
+private abbrev Fp := ZMod SP1Prime
+variable {n b k : Nat} {c : BootClaim} {r : BootProviders.RamCapacity} {regs rows : Nat} {capacity : Family → Nat}
+
+/-- Verify a single submitted native opening and the actual private ArkLib coordinates.
+Public allocations determine the size of the private witness. -/
+def checkWitness (system : AssertionR1CS (circuit c (hintCapacity n b k) r regs rows capacity))
+    (s : BootProviders.Submission c n b k r) (wit : Fin (system.signals - 1) → Fp) : Bool :=
+  let pub := fun _ : Fin 0 => (0 : Fp)
+  system.checkWith pub wit (assumptions c _ r regs rows capacity _) (checkOpening c r regs rows capacity s)
+
+/-- Acceptance binds the native opening to the decoded fields of this same matrix witness. -/
+theorem checkWitness_iff (system : AssertionR1CS (circuit c (hintCapacity n b k) r regs rows capacity))
+    (s : BootProviders.Submission c n b k r) (wit : Fin (system.signals - 1) → Fp) :
+    let pub := fun _ : Fin 0 => (0 : Fp)
+    checkWitness system s wit = true ↔ CleanArkLib.check system.rows pub wit = true ∧
+      input? c r regs rows capacity s = some (system.readInput pub wit) ∧
+      BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening) := by
+  exact system.checkWith_iff _ wit (assumptions c _ r regs rows capacity _) (checkOpening c r regs rows capacity s)
+    (checkOpening_iff c r regs rows capacity s _)
+
+/-- Existence of an executable verifier acceptance at the release capacities
+is equivalent to the bounded boot language. -/
+theorem checkWitness_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (system : AssertionR1CS (releaseCircuit c)) :
+    c.Language ↔ ∃ s wit, checkWitness system s wit = true := by
+  refine (r1cs_language_iff c preset system).trans ?_
+  constructor
+  · rintro ⟨wit,⟨s,packed,other⟩,valid⟩
+    exact ⟨s,wit,(checkWitness_iff system s wit).mpr ⟨valid,packed,other⟩⟩
+  · rintro ⟨s,wit,accepted⟩
+    obtain ⟨valid,packed,other⟩ := (checkWitness_iff system s wit).mp accepted
+    exact ⟨wit,⟨s,packed,other⟩,valid⟩
+
 end SP1Clean.Export.BootTableRelease

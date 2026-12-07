@@ -59,7 +59,8 @@ def input? (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
     (BootReaderRelease.input? c r regs rows s.opening s.bank).map fun y => (y,pack capacity s.opening)
   else none
 
-private def residualRows (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQueue.PrivateSource.Providers.Tables)
+/-- Restore the submitted cells and check the remaining local predicates and channel ledgers. -/
+def residualRows (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQueue.PrivateSource.Providers.Tables)
     (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) : Bool :=
   h.checkRestoredWith c ts rs ram fun w =>
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
@@ -104,6 +105,40 @@ def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (cap
     (x : Input c (hintCapacity n b k) r regs rows capacity Fp) : Prop :=
   ∃ s : BootProviders.Submission c n b k r,
     input? c r regs rows capacity s = some x ∧ BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening)
+
+private theorem packed_provider {c : BootClaim} {r : BootProviders.RamCapacity} {regs rows : Nat}
+    {capacity : Family → Nat} {s : BootProviders.Submission c n b k r}
+    {x : Input c (hintCapacity n b k) r regs rows capacity Fp} (packed : input? c r regs rows capacity s = some x)
+    (ok : (circuit c (hintCapacity n b k) r regs rows capacity).Spec x) :
+    (BootProviders.circuit c (hintCapacity n b k) r).Spec (BootProviders.input c r s.opening s.bank) := by
+  unfold input? at packed
+  split at packed <;> try contradiction
+  obtain ⟨y,reader,rfl⟩ := Option.map_eq_some_iff.mp packed
+  unfold BootReaderRelease.input? at reader
+  split at reader <;> try contradiction
+  cases Option.some.inj reader
+  exact ok.1.1.1.1
+
+/-- Compare every decoded arithmetic field with the packed native opening, then
+check the remaining physical predicates and complete occurrence lists. -/
+def checkOpening (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
+    (s : BootProviders.Submission c n b k r) (x : Input c (hintCapacity n b k) r regs rows capacity Fp)
+    (ok : (circuit c (hintCapacity n b k) r regs rows capacity).Spec x) : Bool :=
+  letI : DecidableEq (Input c (hintCapacity n b k) r regs rows capacity Fp) :=
+    fun a b => decidable_of_iff (toElements a = toElements b) ProvableType.toElements_inj_iff
+  if packed : input? c r regs rows capacity s = some x then
+    BootProviders.checkWith c r s.opening s.bank (packed_provider packed ok) (residualRows c s.opening)
+  else false
+
+theorem checkOpening_iff (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
+    (s : BootProviders.Submission c n b k r) (x : Input c (hintCapacity n b k) r regs rows capacity Fp)
+    (ok : (circuit c (hintCapacity n b k) r regs rows capacity).Spec x) :
+    checkOpening c r regs rows capacity s x ok = true ↔ input? c r regs rows capacity s = some x ∧
+      BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening) := by
+  unfold checkOpening
+  split
+  · next packed => simpa only [packed,true_and] using BootProviders.checkWith_iff c r s.opening s.bank (packed_provider packed ok) _
+  · next absent => simp only [absent,false_and,Bool.false_eq_true]
 
 /-- The original snapshot verification and the new arithmetic opening agree on each
 submission whose physical tables fit the selected public capacities. -/
