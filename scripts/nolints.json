@@ -679,7 +679,6 @@
  ["defsWithUnderscore", "execute_RTYPEW_pure"],
  ["defsWithUnderscore", "execute_RTYPE_pure"],
  ["defsWithUnderscore", "instDecidableEqRegidx_sP1Clean"],
- ["defsWithUnderscore", "instFintypeBitVec_toMathlib"],
  ["defsWithUnderscore", "reg_idx_to_Register"],
  ["defsWithUnderscore", "tacticCircuit_proof_start_early_struct"],
  ["docBlame", "Air.Flat.ClosedVerifier.circuit"],
