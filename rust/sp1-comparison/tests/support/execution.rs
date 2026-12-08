@@ -55,6 +55,14 @@ pub fn run(
     program: Program,
     hints: &[Vec<u8>],
 ) -> (MinimalExecutor<SupervisorMode>, Vec<ExecutionRecord>) {
+    run_with_nonce(program, hints, [0; PROOF_NONCE_NUM_WORDS])
+}
+
+pub fn run_with_nonce(
+    program: Program,
+    hints: &[Vec<u8>],
+    nonce: [u32; PROOF_NONCE_NUM_WORDS],
+) -> (MinimalExecutor<SupervisorMode>, Vec<ExecutionRecord>) {
     let program = Arc::new(program);
     let mut executor = MinimalExecutor::<SupervisorMode>::new(program.clone(), false, Some(65536));
     for hint in hints {
@@ -67,18 +75,10 @@ pub fn run(
             assert!(!records.is_empty());
             return (executor, records);
         };
-        let record = ExecutionRecord {
-            program: program.clone(),
-            ..Default::default()
-        };
-        let (_, record, _) = trace_chunk::<SP1Field>(
-            program.clone(),
-            SP1CoreOpts::default(),
-            chunk,
-            [0; PROOF_NONCE_NUM_WORDS],
-            record,
-        )
-        .expect("released SP1 tracing must succeed");
+        let opts = SP1CoreOpts::default();
+        let record = ExecutionRecord::new(program.clone(), nonce, opts.global_dependencies_opt);
+        let (_, record, _) = trace_chunk::<SP1Field>(program.clone(), opts, chunk, nonce, record)
+            .expect("released SP1 tracing must succeed");
         records.push(record);
     }
     panic!("short conformance program did not terminate");

@@ -1,6 +1,7 @@
 import SP1CleanTest.Alignment.Core.LocalCore
 import SP1CleanTest.Alignment.Core.SparseBoundaryPayload
 import SP1CleanTest.Alignment.Core.StockExecutionChain
+import SP1CleanTest.Alignment.Core.StockGlobalMemory
 
 /-! # Compiled whole-assembly regression checks
 
@@ -13,7 +14,10 @@ decisions as compiled code. It prints one line per check and exits with status 1
 def main : IO UInt32 := do
   let suites := [("LocalCore", SP1CleanTest.Core.LocalCore.checks),
     ("BoundaryPayload", [("partition", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checkPartition)]),
-    ("StockExecutionChain", [("guest", SP1CleanTest.Alignment.Core.StockExecutionChain.checkGuest)])]
+    ("StockExecutionChain", [("guest", SP1CleanTest.Alignment.Core.StockExecutionChain.checkGuest)]),
+    ("StockGlobalMemory", [("packed", fun _ => SP1CleanTest.Alignment.Core.StockGlobalMemory.checkGuest true),
+      ("split", fun _ => SP1CleanTest.Alignment.Core.StockGlobalMemory.checkGuest false),
+      ("pages", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkPages)])]
   let mut failed := 0
   for (suite, checks) in suites do
     for (name, run) in checks do

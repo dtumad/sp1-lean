@@ -18,7 +18,8 @@ private abbrev F := ZMod SP1Prime
 def banks : CommitmentStatement :=
   ⟨(Vector.replicate 8 0).set 3 0x1234abcd, (Vector.replicate 8 0).set 7 0x654321, true, true⟩
 
-private def label : Option (List Nat) → Except String ExecutionEvent
+/-- Decode one released instruction or syscall observation shared by the Rust fixtures. -/
+def label : Option (List Nat) → Except String ExecutionEvent
   | none => pure .ordinary
   | some [clk,pc,next,code,a,b,result] =>
     pure (.syscall ⟨clk, .ofNat 64 pc, .ofNat 64 next, .ofNat 64 code, .ofNat 64 a, .ofNat 64 b, .ofNat 64 result⟩)

@@ -386,16 +386,20 @@ fn write_observes_unaligned_buffers_without_advancing_ram_or_x12() {
     }
 }
 
+fn commitment_guest(mut code: Vec<Instruction>) -> Vec<Instruction> {
+    execution::syscall(&mut code, SyscallCode::COMMIT, 3, 0x1234_abcd);
+    execution::syscall(&mut code, SyscallCode::COMMIT_DEFERRED_PROOFS, 7, 0x654321);
+    execution::syscall(&mut code, SyscallCode::HALT, 0, 0);
+    code
+}
+
 #[test]
 fn core_commitment_records_match_lean_fixture() {
     use slop_algebra::PrimeField32;
     use sp1_hypercube::air::PublicValues;
     use sp1_primitives::SP1Field;
 
-    let mut code = Vec::new();
-    execution::syscall(&mut code, SyscallCode::COMMIT, 3, 0x1234_abcd);
-    execution::syscall(&mut code, SyscallCode::COMMIT_DEFERRED_PROOFS, 7, 0x654321);
-    execution::syscall(&mut code, SyscallCode::HALT, 0, 0);
+    let code = commitment_guest(Vec::new());
     let mut labels = vec![None; code.len()];
     let (_, records) = execution::run(Program::new(code, STACK_TOP, STACK_TOP), &[]);
     let [shard] = records.as_slice() else {
@@ -428,4 +432,146 @@ fn core_commitment_records_match_lean_fixture() {
     let expected: serde_json::Value =
         serde_json::from_str(include_str!("fixtures/commitment-chain.json")).unwrap();
     assert_eq!(observed, expected);
+}
+
+#[test]
+fn core_global_memory_matches_lean_fixture() {
+    use slop_algebra::PrimeField32;
+    use sp1_core_executor::{ExecutionRecord, SP1CoreOpts, SplitOpts};
+    use sp1_core_machine::{io::SP1Stdin, riscv::RiscvAir, utils::generate_records};
+    use sp1_primitives::SP1Field;
+
+    let mut code = Vec::new();
+    execution::load_constant(&mut code, 1, 0x123400);
+    execution::load_constant(&mut code, 2, 90);
+    code.push(Instruction::new(Opcode::SD, 2, 1, 0, false, true));
+    code.push(Instruction::new(Opcode::LD, 3, 1, 0, false, true));
+    let program = Arc::new(Program::new(commitment_guest(code), STACK_TOP, STACK_TOP));
+    let opts = SP1CoreOpts {
+        minimal_trace_chunk_threshold: 65536,
+        trace_chunk_slots: 2,
+        ..Default::default()
+    };
+    let nonce = [3, 5, 7, 11];
+    let (mut packed, _) =
+        generate_records::<SP1Field>(program.clone(), SP1Stdin::new(), opts.clone(), nonce)
+            .unwrap();
+    assert_eq!(packed.len(), 1);
+    let packed = packed.pop().unwrap();
+    let mut labels = vec![None; program.instructions.len()];
+    for (e, access) in &packed.syscall_events {
+        labels[((e.pc - STACK_TOP) / 4) as usize] = Some([
+            e.clk,
+            e.pc,
+            e.next_pc,
+            e.syscall_code as u64,
+            e.arg1,
+            e.arg2,
+            access.a.current_record().value,
+        ]);
+    }
+
+    // Repartition the very same globally emitted events with the released splitter. Keep
+    // the execution record from before dependency generation, so every count is tallied once.
+    let (_, mut cpu) = execution::run_with_nonce((*program).clone(), &[], nonce);
+    assert_eq!(cpu.len(), 1);
+    let mut cpu = cpu.pop().unwrap();
+    let mut deferred = ExecutionRecord::new(program.clone(), nonce, opts.global_dependencies_opt);
+    deferred.global_memory_initialize_events = packed.global_memory_initialize_events.clone();
+    deferred.global_memory_finalize_events = packed.global_memory_finalize_events.clone();
+    let mut split = SplitOpts::new(&opts, program.instructions.len(), false);
+    split.memory = 2;
+    let tail = deferred.split(true, &mut cpu, false, &split);
+    assert!(tail.len() > 1);
+    let mut split = vec![cpu];
+    split.extend(tail);
+    RiscvAir::<SP1Field>::machine().generate_dependencies(split.iter_mut(), None);
+
+    let row = |record: &ExecutionRecord| {
+        let wire: Vec<_> = record
+            .public_values
+            .to_vec::<SP1Field>()
+            .iter()
+            .map(|f| f.as_canonical_u32())
+            .collect();
+        let mut init = record.global_memory_initialize_events.clone();
+        let mut fini = record.global_memory_finalize_events.clone();
+        init.sort_by_key(|e| e.addr);
+        fini.sort_by_key(|e| e.addr);
+        serde_json::json!({
+            "wire": wire,
+            "init": init.iter().map(|e| [e.addr, e.value, e.timestamp]).collect::<Vec<_>>(),
+            "fini": fini.iter().map(|e| [e.addr, e.value, e.timestamp]).collect::<Vec<_>>(),
+        })
+    };
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/global-memory-chain.json")).unwrap();
+    assert_eq!(serde_json::json!(labels), expected["labels"]);
+    let layout = if cfg!(feature = "mprotect") {
+        "mprotect"
+    } else {
+        "base"
+    };
+    for (name, records) in [
+        ("packed", std::slice::from_ref(&packed)),
+        ("split", split.as_slice()),
+    ] {
+        let rows = expected[name].as_array().unwrap();
+        assert_eq!(records.len(), rows.len());
+        for (record, expected) in records.iter().zip(rows) {
+            let actual = row(record);
+            assert_eq!(actual["wire"], expected[layout]);
+            assert_eq!(actual["init"], expected["init"]);
+            assert_eq!(actual["fini"], expected["fini"]);
+        }
+    }
+}
+
+#[cfg(feature = "mprotect")]
+#[test]
+fn core_global_pages_match_lean_fixture() {
+    use slop_algebra::PrimeField32;
+    use sp1_core_executor::{
+        events::PageProtInitializeFinalizeEvent as Page, ExecutionRecord, SP1CoreOpts, SplitOpts,
+    };
+    use sp1_core_machine::riscv::RiscvAir;
+    use sp1_primitives::{consts::DEFAULT_PAGE_PROT, SP1Field};
+
+    let mut program = Program::new(commitment_guest(vec![]), STACK_TOP, STACK_TOP);
+    program.enable_untrusted_programs = true;
+    let program = Arc::new(program);
+    let opts = SP1CoreOpts::default();
+    let mut cpu = ExecutionRecord::new(program.clone(), [1; 4], opts.global_dependencies_opt);
+    let mut deferred = ExecutionRecord::new(program, [1; 4], opts.global_dependencies_opt);
+    for (key, protection, timestamp) in [(0x12345679b, 5, 82), (0x123456789, 4, 74)] {
+        deferred
+            .global_page_prot_initialize_events
+            .push(Page::initialize(key, DEFAULT_PAGE_PROT));
+        deferred.global_page_prot_finalize_events.push(Page {
+            page_idx: key,
+            page_prot: protection,
+            timestamp,
+        });
+    }
+    let mut opts = SplitOpts::new(&opts, cpu.program.instructions.len(), true);
+    opts.page_prot = 1;
+    let mut shards = deferred.split(true, &mut cpu, false, &opts);
+    assert_eq!(shards.len(), 2);
+    RiscvAir::<SP1Field>::machine().generate_dependencies(
+        shards.iter_mut(),
+        Some(&["PageProtGlobalInit".into(), "PageProtGlobalFinalize".into()]),
+    );
+    let rows = |events: &[Page]| {
+        events
+            .iter()
+            .map(|e| [e.page_idx, e.page_prot.into(), e.timestamp])
+            .collect::<Vec<_>>()
+    };
+    let actual = shards.iter().map(|s| {
+        let wire = s.public_values.to_vec::<SP1Field>().iter().map(|f| f.as_canonical_u32()).collect::<Vec<_>>();
+        serde_json::json!({"wire": wire, "init": rows(&s.global_page_prot_initialize_events), "fini": rows(&s.global_page_prot_finalize_events)})
+    }).collect::<Vec<_>>();
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/global-page-records.json")).unwrap();
+    assert_eq!(serde_json::json!(actual), expected);
 }

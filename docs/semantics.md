@@ -46,10 +46,23 @@ the final HALT PC and guest exit code. Lean proves that the default exit policy 
 exactly code zero and that experimental mode permits the actual nonzero code. On submitted
 187-field records, `checkCoreOpenings` checks both native endpoints, the Core execution gates
 and the commitment chain on one decoding. The caller supplies native local statements and
-event tapes. Remaining Core checks include the proof nonce, verifier configuration, global
-memory and page cursors, cumulative sum and cryptographic shard proofs.
+event tapes. The public field layout is selected by the verifier.
 [Native openings and partition theorem](../SP1Clean/Export/ShardExecutionChain.lean) ·
 [Coordinate checker](../SP1Clean/FormalModel/Contracts/StockExecutionChain.lean)
+
+`checkSubmittedCore` accepts the actual native witness arrays and reuses their checked event
+tapes to open the four ordered global memory and page streams. Each record carries the last
+address or page index forward and publishes its exact active row counts. Empty records,
+packed records and records after HALT use the same check. One nonce is shared throughout,
+and every record must open the supplied verifier configuration. Positive-clock memory
+finalizers match the native last-access history as a multiset. Every submitted final word,
+including a zero-clock word, is read from the outgoing Sail snapshot.
+[Submitted witness checker](../SP1Clean/Export/ShardGlobalMemory.lean) · [Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
+
+The remaining obligations include deriving the full initialization inventory from the loader
+and hints, grounding page permissions in execution, verifying the global interaction count
+and cumulative sum, and authenticating these records and the verifying key through the
+cryptographic shard proofs.
 
 ## State and execution
 
