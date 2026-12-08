@@ -45,6 +45,7 @@ import SP1Clean.Export.BoundaryPayloadChainCompleteness
 import SP1Clean.Proofs.Completeness.ShardCut
 import SP1Clean.Export.BoundaryPayloadPartition
 import SP1Clean.Export.ShardCommitmentChain
+import SP1Clean.Export.ShardExecutionChain
 import SP1Clean.Export.BoundaryPayloadSoundness
 import SP1Clean.Export.BoundaryPayloadSourceBound
 import SP1Clean.Export.BoundaryPayloadSourceSlots

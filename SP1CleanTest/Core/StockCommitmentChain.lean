@@ -1,4 +1,4 @@
-import SP1Clean.FormalModel.Contracts.StockCommitmentChain
+import SP1Clean.FormalModel.Contracts.StockExecutionChain
 import SP1Clean.Math.SP1Field
 import Lean.Data.Json.FromToJson.Basic
 
@@ -14,7 +14,8 @@ open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.StockComm
 
 private abbrev F := ZMod SP1Prime
 
-private def banks : CommitmentStatement :=
+/-- The two declarations made by the released guest. -/
+def banks : CommitmentStatement :=
   ⟨(Vector.replicate 8 0).set 3 0x1234abcd, (Vector.replicate 8 0).set 7 0x654321, true, true⟩
 
 private def label : Option (List Nat) → Except String ExecutionEvent
@@ -23,7 +24,8 @@ private def label : Option (List Nat) → Except String ExecutionEvent
     pure (.syscall ⟨clk, .ofNat 64 pc, .ofNat 64 next, .ofNat 64 code, .ofNat 64 a, .ofNat 64 b, .ofNat 64 result⟩)
   | _ => throw "expected the seven fields of one released syscall event"
 
-private def fixture : Except String (List ExecutionEvent × List (Array F)) := do
+/-- The exact event labels and independently produced physical records of the released guest. -/
+def fixture : Except String (List ExecutionEvent × List (Array F)) := do
   let doc ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/commitment-chain.json")
   let labels ← doc.getObjValAs? (List (Option (List Nat))) "labels"
   let words ← doc.getObjValAs? (List (Array Nat)) "records"
@@ -45,6 +47,27 @@ private def released (layout : SP1PublicValuesLayout) : Bool := Id.run do
 
 example : released .base = true := by native_decide
 example : released .mprotect = true := by native_decide
+
+/-- The stock guest starts at 0x78000000, runs from clock one to 945 and parks at PC one.
+Changing a link, moving the first marker onto an inactive shard, or dropping the cumulative
+exit code after a nonzero HALT changes the Core result. -/
+private def coordinates (layout : SP1PublicValuesLayout) : Bool := Id.run do
+  let .ok (events, raw) := fixture | return false
+  let [first, active, last] := raw | return false
+  let check := fun (experimental : Bool) (rows : List (Array F)) =>
+    FormalModel.StockExecutionChain.checkProofValues layout #v[0,30720,0] experimental banks [[],events,[]] rows
+  let panicked := active.set! 87 9
+  let carried := (last.set! 86 9).set! 87 9
+  return check false raw && !check false [] && !check false [first,active.set! 80 4,last] &&
+    !check false [first,active.set! 117 945,last] && !check false [first,active,last.set! 83 5] &&
+    !check false [first.set! 150 1,active.set! 150 0,last] && !check false [first,active.set! 150 0,last] &&
+    !check false [first,active,last.set! 150 1] && !check false [first,active,last.set! 150 2] &&
+    !check false [first,panicked,carried] && check true [first,panicked,carried] &&
+    !check true [first,panicked,last] && !check true [first,panicked,carried.set! 87 0] &&
+    !FormalModel.StockExecutionChain.checkProofValues layout #v[0,0,30720] false banks [[],events,[]] raw
+
+example : coordinates .base = true := by native_decide
+example : coordinates .mprotect = true := by native_decide
 
 /-- A separately published public bank followed by a deferred bank on the rest of the same
 Rust tape. A reversed schedule, malformed flag or changed previously nonzero digest fails. -/

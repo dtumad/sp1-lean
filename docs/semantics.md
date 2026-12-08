@@ -37,9 +37,19 @@ whose commitment records pass this checker at the named-record level. The constr
 publishes both authenticated banks in the first executing shard. The checker also admits
 independent publication schedules on externally supplied records. Leading and trailing
 empty shards carry their incoming banks. A chain consisting entirely of empty shards cannot
-raise either flag. The caller supplies the other Core fields. Remaining verifier checks
-include execution and memory boundaries, the cumulative sum and the cryptographic shard proofs.
-[Partition and commitment theorem](../SP1Clean/Export/ShardCommitmentChain.lean)
+raise either flag. [Partition and commitment theorem](../SP1Clean/Export/ShardCommitmentChain.lean)
+
+The same records can open the native PC, clock and cumulative exit code at every cut.
+On a bounded boot-to-HALT run, the coordinate checker starts at the image entry and clock
+one. Exactly one executing shard carries the first marker. A trailing empty shard carries
+the final HALT PC and guest exit code. Lean proves that the default exit policy accepts
+exactly code zero and that experimental mode permits the actual nonzero code. On submitted
+187-field records, `checkCoreOpenings` checks both native endpoints, the Core execution gates
+and the commitment chain on one decoding. The caller supplies native local statements and
+event tapes. Remaining Core checks include the proof nonce, verifier configuration, global
+memory and page cursors, cumulative sum and cryptographic shard proofs.
+[Native openings and partition theorem](../SP1Clean/Export/ShardExecutionChain.lean) ·
+[Coordinate checker](../SP1Clean/FormalModel/Contracts/StockExecutionChain.lean)
 
 ## State and execution
 
