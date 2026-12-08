@@ -19,6 +19,7 @@ inductive Kind where
   | memoryBump | stateBump | haltPadding | ecall | halt | noop | hintLength (empty : Bool)
   deriving DecidableEq
 
+/-- The control blocks in the order used to pack a verifier witness. -/
 def all : List Kind := [.memoryBump,.stateBump,.haltPadding,.ecall,.halt,.noop,.hintLength false,.hintLength true]
 
 @[simp] theorem mem_all (k : Kind) : k ∈ all := by rcases k with _|_|_|_|_|_|(_|_) <;> decide
@@ -33,8 +34,10 @@ private def origin : Kind → Source ⊕ WriteMixedControlTables.Index
   | .noop => .inr .noop
   | .hintLength empty => .inr (.hintLength empty)
 
+/-- Index of the original physical table in the boot ensemble. -/
 def position (k : Kind) : Nat := (origin k).elim WriteSourceRegistry.position WriteMixedControlTables.position
 
+/-- The installed component, including write-source ports on memory refresh and ECALL. -/
 def component (k : Kind) : Component Fp :=
   (origin k).elim WriteSourceRegistry.publisher WriteMixedControlTables.component
 
