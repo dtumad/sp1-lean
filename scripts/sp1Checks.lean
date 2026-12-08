@@ -1,4 +1,5 @@
 import SP1CleanTest.Alignment.Core.LocalCore
+import SP1CleanTest.Alignment.Core.SparseBoundaryPayload
 
 /-! # Compiled whole-assembly regression checks
 
@@ -9,7 +10,8 @@ decisions as compiled code. It prints one line per check and exits with status 1
 
 /-- Run every suite, report each check with its time, and fail if any check fails. -/
 def main : IO UInt32 := do
-  let suites := [("LocalCore", SP1CleanTest.Core.LocalCore.checks)]
+  let suites := [("LocalCore", SP1CleanTest.Core.LocalCore.checks),
+    ("BoundaryPayload", [("partition", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checkPartition)])]
   let mut failed := 0
   for (suite, checks) in suites do
     for (name, run) in checks do

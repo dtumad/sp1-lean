@@ -1,4 +1,4 @@
-import SP1Clean.Export.BoundaryPayloadChainCompleteness
+import SP1Clean.Export.BoundaryPayloadPartition
 import SP1Clean.Proofs.Completeness.SparseInstructionTables
 import SP1Clean.Proofs.Completeness.SparseHintWordInputs
 import SP1Clean.Proofs.Completeness.BatchBoundaryPayload
@@ -668,6 +668,9 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.AcceptedChain.boot_to_halt,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.AdmittedChain.iff_compiles,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.AdmittedChain.compile_boot_to_halt,
+  ``SP1Clean.TraceGen.SparseTape.split_admissible,
+  ``SP1Clean.TraceGen.SparseTape.split_release,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition,
   ``SP1Clean.TraceGen.SparseTape.memorySources?_of_release,
   ``SP1Clean.TraceGen.SparseTape.originalTables?_of_release,
   ``SP1Clean.TraceGen.SparseTape.fixedTables?_of_release,

@@ -14,8 +14,11 @@ The compiler constructs the witness from the public context and event tape. Conv
 raw acceptance at any header and physical heights implies the release execution without
 assuming the construction preset. The release domain includes immutable declaration agreement,
 resource ceilings at execution cuts, and the enabled jump-link bound. Each member of a chain
-can choose its own heights. Equality of complete realized snapshots at adjacent cuts yields
-one path with the concatenated labels.
+can choose its own heights. Given one admitted tape and a list of successive cut lengths,
+`compilePartition?` replays each prefix to obtain the intermediate Sail, host and clock
+snapshot. It compiles the resulting shards with the same commitments and limits. The
+accepted chain realizes the original PolyFun trace, including cuts at the initial and final
+states and empty shards. [Partition compiler and theorem](../SP1Clean/Export/BoundaryPayloadPartition.lean)
 [Formal ensemble](../SP1Clean/Export/NativeShardRealization.lean) · [Release statement](../SP1Clean/FormalModel/ShardRelease.lean) · [Chain proof](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean)
 
 ## State and execution
@@ -117,7 +120,7 @@ Adjacent segments use the same statement; cutting a segment preserves declaratio
 | Constructive observation history | Routing supplies a chronological raw receipt for each ordinary instruction. The history constructs its counter update and ordered links, including raw clock carries. Guarded consumer rows retain zero-weight padding. A nine-instruction witness occupies sixteen observation rows and one terminal. [History construction](../SP1Clean/Proofs/Completeness/OrdinaryObservationHistory.lean) |
 | Constructive observation endpoint | Every admissible mixed tape yields the demand-padded consumer, one selected terminal row and two empty terminal tables. Their signed ledgers balance against the actual routed receipts and the verifier’s source and target. The construction covers empty tapes, host suffixes, all 25 ordinary families and 64-bit retirement wraparound. [Four-table witness](../SP1Clean/Proofs/Completeness/ExecutionObservationEndpoint.lean) |
 | Concrete examples | Accepted ADD and compiler-derived BEQ assemblies; LoadByte fixed-table replacement with occurrence-preserving transport |
-| Composed execution | In the 130-table assembly, every supplied chain of locally admitted tapes within the preset compiles to accepted shards. Raw-accepted shards with agreeing realized boundaries yield one trace with one commitment statement. A chain from boot to a stopped host identifies the exit operand on its final HALT. [Constructive chain](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean) · [Raw chain soundness](../SP1Clean/Export/BoundaryPayloadChain.lean) |
+| Composed execution | In the 130-table assembly, every partition of a single admitted release tape within the preset compiles to accepted shards. Each cut inherits its source validity and its two resource bounds from the original execution. Raw-accepted shards with agreeing realized boundaries yield one trace with one commitment statement. A chain from boot to a stopped host identifies the exit operand on its final HALT. [Constructive chain](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean) · [Raw chain soundness](../SP1Clean/Export/BoundaryPayloadChain.lean) |
 | Released SP1 agreement | Direct Rust comparisons of exported native components; public-addressing and complete active-host assembly gaps remain explicit |
 
 The observation constructor is noncomputable in Lean. It replays the semantic path and uses the
