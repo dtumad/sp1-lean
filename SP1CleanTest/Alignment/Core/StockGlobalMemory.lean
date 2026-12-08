@@ -23,9 +23,9 @@ private def row : List Nat → Except String Event
   | [key, value, clock] => pure ⟨key,value,clock⟩
   | _ => throw "expected one global address, value and clock"
 
-private def fixture (layout : SP1PublicValuesLayout) (packed : Bool) :
+private def fixture (json : String) (layout : SP1PublicValuesLayout) (packed : Bool) :
     Except String (List ExecutionEvent × List Rows × List (Array F)) := do
-  let doc ← Lean.Json.parse (include_str "../../../rust/sp1-comparison/tests/fixtures/global-memory-chain.json")
+  let doc ← Lean.Json.parse json
   let labels ← doc.getObjValAs? (List (Option (List Nat))) "labels"
   let records ← doc.getObjValAs? (List Lean.Json) (if packed then "packed" else "split")
   let parts ← records.mapM fun v => do
@@ -39,30 +39,38 @@ private def fixture (layout : SP1PublicValuesLayout) (packed : Bool) :
 private def config (layout : SP1PublicValuesLayout) : SP1UntrustedConfig F :=
   ⟨0, match layout with | .base => none | .mprotect => some ⟨0,.replicate 3 #v[0,0,0],.replicate 2 #v[0,0,0]⟩⟩
 
-/-- Verify the actual native shard arrays against both Rust schedules and both wire layouts.
-Independently varying a count, finalizer, nonce, configuration or one carried address fails. -/
-def checkGuest (packed : Bool) : Bool := Id.run do
-  let .ok (events, _, _) := fixture .base packed | return false
+private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String) (packed : Bool) (address : Nat) : Bool := Id.run do
+  let .ok (events, _, _) := fixture json .base packed | return false
   let source : ExecutionSnapshot := { sail := { registers := (Soundness.Target.configuredState image.entry).regs,
-                                                memory := image.initialMemory }, host := {}, clock := 1 }
+                                                memory := image.initialMemory }, host := {io.hints := hints}, clock := 1 }
   let some target := source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events | return false
   let ctx : InstalledAssembly.Context := ⟨image,source,target,banks,InstalledAssembly.fixedProviderPreset⟩
   let some pieces := Payload.partition? ctx events (if packed then [] else [events.length,0,0,0]) | return false
   let some shards := pieces.mapM Payload.compileSubmitted? | return false
   unless Payload.checkSubmitted ctx.image banks target source shards do return false
   return [SP1PublicValuesLayout.base, .mprotect].all fun layout => Id.run do
-    let .ok (_, chunks, raw) := fixture layout packed | return false
+    let .ok (_, chunks, raw) := fixture json layout packed | return false
     let ok := fun cs words => Payload.checkGlobalOpenings layout (config layout) false ctx
       (shards.map (·.statement)) (pieces.map Prod.snd) cs words
     let some last := raw.getLast? | return false
     let change := fun (i : Nat) => raw.dropLast ++ [last.set! i (last[i]! + 1)]
     let forge := fun (edit : Event → Event) => chunks.map fun rows lane =>
-      if lane = .finalize then (rows lane).map (fun e => if e.key = 0x123400 then edit e else e) else rows lane
+      if lane = .finalize then (rows lane).map (fun e => if e.key = address then edit e else e) else rows lane
     return ok chunks raw && !ok chunks (change 126) && !ok chunks (change 98) &&
-      !ok chunks (change 151) && !ok (forge fun e => {e with value := 91}) raw &&
+      !ok chunks (change 151) && !ok (forge fun e => {e with value := e.value + 1}) raw &&
       !ok (forge fun e => {e with clock := e.clock + 1}) raw &&
       (packed || !ok chunks (change (match layout with | .base => 152 | .mprotect => 168))) &&
       (layout == .base || !ok chunks (change 153))
+
+/-- Verify all native arrays and both wire layouts against packed or deferred store/load records. -/
+def checkGuest (packed : Bool) : Bool :=
+  checkCase image [] (include_str "../../../rust/sp1-comparison/tests/fixtures/global-memory-chain.json") packed 0x123400
+
+/-- HINT_READ seeds two words. A later LD stamps only the second. Compare the two final
+clocks and the exact values against both layouts of the released proof record. -/
+def checkHint (_ : Unit) : Bool :=
+  let program := guestImage [0x00120537, 0x00900593, 0x0f100293, 0x73, 0x00853183]
+  checkCase program [[1,2,3,4,5,6,7,8,9]] (include_str "../../../rust/sp1-comparison/tests/fixtures/global-hint-chain.json") true 0x120000
 
 /-- Open the two page-only records produced by the released splitter and page chips.
 Both page indices exercise all three address limbs. -/

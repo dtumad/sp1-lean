@@ -434,9 +434,44 @@ fn core_commitment_records_match_lean_fixture() {
     assert_eq!(observed, expected);
 }
 
+fn global_guest_labels(record: &sp1_core_executor::ExecutionRecord) -> Vec<Option<[u64; 7]>> {
+    let mut labels = vec![None; record.program.instructions.len()];
+    for (e, access) in &record.syscall_events {
+        labels[((e.pc - STACK_TOP) / 4) as usize] = Some([
+            e.clk,
+            e.pc,
+            e.next_pc,
+            e.syscall_code as u64,
+            e.arg1,
+            e.arg2,
+            access.a.current_record().value,
+        ]);
+    }
+    labels
+}
+
+fn global_record_json(record: &sp1_core_executor::ExecutionRecord) -> serde_json::Value {
+    use slop_algebra::PrimeField32;
+    use sp1_primitives::SP1Field;
+    let wire: Vec<_> = record
+        .public_values
+        .to_vec::<SP1Field>()
+        .iter()
+        .map(|f| f.as_canonical_u32())
+        .collect();
+    let mut init = record.global_memory_initialize_events.clone();
+    let mut fini = record.global_memory_finalize_events.clone();
+    init.sort_by_key(|e| e.addr);
+    fini.sort_by_key(|e| e.addr);
+    serde_json::json!({
+        "wire": wire,
+        "init": init.iter().map(|e| [e.addr, e.value, e.timestamp]).collect::<Vec<_>>(),
+        "fini": fini.iter().map(|e| [e.addr, e.value, e.timestamp]).collect::<Vec<_>>(),
+    })
+}
+
 #[test]
 fn core_global_memory_matches_lean_fixture() {
-    use slop_algebra::PrimeField32;
     use sp1_core_executor::{ExecutionRecord, SP1CoreOpts, SplitOpts};
     use sp1_core_machine::{io::SP1Stdin, riscv::RiscvAir, utils::generate_records};
     use sp1_primitives::SP1Field;
@@ -458,18 +493,7 @@ fn core_global_memory_matches_lean_fixture() {
             .unwrap();
     assert_eq!(packed.len(), 1);
     let packed = packed.pop().unwrap();
-    let mut labels = vec![None; program.instructions.len()];
-    for (e, access) in &packed.syscall_events {
-        labels[((e.pc - STACK_TOP) / 4) as usize] = Some([
-            e.clk,
-            e.pc,
-            e.next_pc,
-            e.syscall_code as u64,
-            e.arg1,
-            e.arg2,
-            access.a.current_record().value,
-        ]);
-    }
+    let labels = global_guest_labels(&packed);
 
     // Repartition the very same globally emitted events with the released splitter. Keep
     // the execution record from before dependency generation, so every count is tallied once.
@@ -487,23 +511,6 @@ fn core_global_memory_matches_lean_fixture() {
     split.extend(tail);
     RiscvAir::<SP1Field>::machine().generate_dependencies(split.iter_mut(), None);
 
-    let row = |record: &ExecutionRecord| {
-        let wire: Vec<_> = record
-            .public_values
-            .to_vec::<SP1Field>()
-            .iter()
-            .map(|f| f.as_canonical_u32())
-            .collect();
-        let mut init = record.global_memory_initialize_events.clone();
-        let mut fini = record.global_memory_finalize_events.clone();
-        init.sort_by_key(|e| e.addr);
-        fini.sort_by_key(|e| e.addr);
-        serde_json::json!({
-            "wire": wire,
-            "init": init.iter().map(|e| [e.addr, e.value, e.timestamp]).collect::<Vec<_>>(),
-            "fini": fini.iter().map(|e| [e.addr, e.value, e.timestamp]).collect::<Vec<_>>(),
-        })
-    };
     let expected: serde_json::Value =
         serde_json::from_str(include_str!("fixtures/global-memory-chain.json")).unwrap();
     assert_eq!(serde_json::json!(labels), expected["labels"]);
@@ -519,7 +526,7 @@ fn core_global_memory_matches_lean_fixture() {
         let rows = expected[name].as_array().unwrap();
         assert_eq!(records.len(), rows.len());
         for (record, expected) in records.iter().zip(rows) {
-            let actual = row(record);
+            let actual = global_record_json(record);
             assert_eq!(actual["wire"], expected[layout]);
             assert_eq!(actual["init"], expected["init"]);
             assert_eq!(actual["fini"], expected["fini"]);
@@ -574,4 +581,61 @@ fn core_global_pages_match_lean_fixture() {
     let expected: serde_json::Value =
         serde_json::from_str(include_str!("fixtures/global-page-records.json")).unwrap();
     assert_eq!(serde_json::json!(actual), expected);
+}
+
+#[test]
+fn hint_only_and_reloaded_words_match_lean_finalizers() {
+    use sp1_core_executor::SP1CoreOpts;
+    use sp1_core_machine::{io::SP1Stdin, utils::generate_records};
+    use sp1_primitives::SP1Field;
+
+    let address = 0x120000;
+    let prefix = vec![
+        Instruction::new(Opcode::LUI, 10, address, 0, true, true),
+        Instruction::new(Opcode::ADDI, 11, 0, 9, false, true),
+        Instruction::new(
+            Opcode::ADDI,
+            5,
+            0,
+            SyscallCode::HINT_READ as u64,
+            false,
+            true,
+        ),
+        Instruction::new(Opcode::ECALL, 5, 10, 11, false, false),
+        Instruction::new(Opcode::LD, 3, 10, 8, false, true),
+    ];
+    let program = Arc::new(Program::new(commitment_guest(prefix), STACK_TOP, STACK_TOP));
+    let mut stdin = SP1Stdin::new();
+    stdin.write_slice(&[1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    let opts = SP1CoreOpts {
+        minimal_trace_chunk_threshold: 65536,
+        trace_chunk_slots: 2,
+        ..Default::default()
+    };
+    let (records, _) = generate_records::<SP1Field>(program, stdin, opts, [3, 5, 7, 11]).unwrap();
+    assert_eq!(records.len(), 1);
+    let record = &records[0];
+    let finals = &record.global_memory_finalize_events;
+    assert!(finals
+        .iter()
+        .any(|e| e.addr == address && e.value == 0x0807060504030201 && e.timestamp == 0));
+    assert!(finals
+        .iter()
+        .any(|e| e.addr == address + 8 && e.value == 9 && e.timestamp > 0));
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/global-hint-chain.json")).unwrap();
+    assert_eq!(
+        serde_json::json!(global_guest_labels(record)),
+        expected["labels"]
+    );
+    let actual = global_record_json(record);
+    let expected = &expected["packed"][0];
+    let layout = if cfg!(feature = "mprotect") {
+        "mprotect"
+    } else {
+        "base"
+    };
+    assert_eq!(actual["wire"], expected[layout]);
+    assert_eq!(actual["init"], expected["init"]);
+    assert_eq!(actual["fini"], expected["fini"]);
 }

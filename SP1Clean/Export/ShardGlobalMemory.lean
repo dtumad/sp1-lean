@@ -17,22 +17,46 @@ open InstalledAssembly (Context LocalStatement Fp)
 /-- Reindex a native memory finalizer by its released byte address. -/
 def ofEntry (e : MemRecordEntry) : Event := ⟨e.addr, e.value, e.clk⟩
 
-/-- Last posted value and micro-access time for each location in the native compiler's
-per-location histories. Shard cuts never reset these global times. -/
+/-- Released SP1 seeds HINT_READ words at clock zero. An ordinary access later on the
+same word supplies its own timestamp. Keep transfers in retirement order so the last
+writer determines both the value and the stock timestamp. -/
+def stockTransfers (instruction : MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput Fp)) :
+    List MemoryHistoryAccess :=
+  MixedMemoryHistory.cpu instruction ++ words.map fun w => {MixedMemoryHistory.hint w.2 with current := 0}
+
+/-- Extract positive-clock last accesses. The stock prover also emits zero-clock image and
+hint words, whose inclusion depends on the loader and hint initialization inventories. -/
+def positiveFinals (stream : List MemoryHistoryAccess) : List Event :=
+  ((memoryFinalEntries stream).filter (fun e => e.clk != 0)).map ofEntry
+
+/-- Reuse the native retirement compiler to open released final clocks across arbitrary cuts. -/
 def nativeFinals? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : Option (List Event) :=
   (SparseTape.retirements? image source events).map fun (groups, _) =>
-    (memoryFinalEntries (groups.flatMap SparseTape.Retirement.memory)).map ofEntry
+    positiveFinals (groups.flatMap fun g => stockTransfers g.instruction g.words)
 
-/-- Every admitted native tape yields exactly the final entries of its semantic Memory
-history, including register aliases, refreshes and HINT_READ transfers. -/
+/-- Every admitted native tape produces the stock finalizer projection of the very same
+routed instructions, refreshes and event-local HINT_READ transfers. -/
 theorem nativeFinals?_of_admissible {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) :
     ∃ rows, routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows ∧
-      nativeFinals? image source events = some ((memoryFinalEntries (MixedMemoryHistory.stream image source events rows)).map ofEntry) := by
+      nativeFinals? image source events = some (positiveFinals ((List.finRange rows.length).flatMap fun i =>
+        stockTransfers rows[i] ((HintReadTransfers.rowsAt? image source events i.val).getD []))) := by
   obtain ⟨rows, routed, len⟩ := admissibleExecution_routeMixedRows run
   obtain ⟨groups, out, found, _, count, entries⟩ := SparseTape.retirements?_of_admissible run routed
-  have physical := (SparseTape.physical_histories count len entries).2.2
-  exact ⟨rows,routed,by simp [nativeFinals?, found, physical]⟩
+  have batches : groups.map (fun g => stockTransfers g.instruction g.words) =
+      (List.finRange rows.length).map (fun i => stockTransfers rows[i] ((HintReadTransfers.rowsAt? image source events i.val).getD [])) := by
+    apply List.ext_getElem (by simp [count,len])
+    intro i left right
+    have inside : i < groups.length := by simpa using left
+    have inRows : i < rows.length := by omega
+    obtain ⟨g, hit, atRow⟩ := entries i _ (List.getElem?_eq_getElem (l := events) (inside.trans_eq count))
+    have eq := Option.some.inj ((List.getElem?_eq_getElem inside).symm.trans hit)
+    have inst := Option.some.inj (atRow.instruction.symm.trans (List.getElem?_eq_getElem inRows))
+    simp only [List.getElem_map,List.getElem_finRange]
+    change stockTransfers groups[i].instruction groups[i].words = stockTransfers rows[i] ((HintReadTransfers.rowsAt? image source events i).getD [])
+    rw [eq,inst,atRow.words]
+    rfl
+  exact ⟨rows,routed,by simp only [nativeFinals?,found,Option.map_some,List.flatMap_def, batches]⟩
 
 /-- Register alias or aligned RAM word selected by a global byte address. -/
 def location (key : Nat) : MemLoc :=

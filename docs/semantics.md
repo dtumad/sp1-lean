@@ -55,8 +55,10 @@ tapes to open the four ordered global memory and page streams. Each record carri
 address or page index forward and publishes its exact active row counts. Empty records,
 packed records and records after HALT use the same check. One nonce is shared throughout,
 and every record must open the supplied verifier configuration. Positive-clock memory
-finalizers match the native last-access history as a multiset. Every submitted final word,
-including a zero-clock word, is read from the outgoing Sail snapshot.
+finalizers match the released-clock projection of the native history as a multiset.
+HINT_READ seeds a word at clock zero in released SP1. A later load or store supplies
+that word's final clock. Every submitted final word, including a zero-clock word, is
+read from the outgoing Sail snapshot.
 [Submitted witness checker](../SP1Clean/Export/ShardGlobalMemory.lean) · [Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
 
 The remaining obligations include deriving the full initialization inventory from the loader
