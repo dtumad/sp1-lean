@@ -590,7 +590,13 @@ and HINT_LEN buckets also satisfy their independent native height bound of 65,53
 Byte and Range providers fit their operand domains. At these capacities, bounded
 Sail/PolyFun boot execution is equivalent to a satisfying ArkLib witness whose decoded
 fields open the remaining 67 local predicates, 68 channel balances and all 70 occurrence
-bounds on the same native submission.
+bounds on the same native submission. For each of the 68 native balances the verifier counts
+the physical messages it already collected for that balance. The outgoing register channel
+has 32 publications plus one pull per register reader row, at most 64 occurrences at the
+release allocation. The outgoing RAM channel has one publication for each row of the restored
+interval bank and eight pulls per RAM reader row. Both counts include disabled rows and
+zero-weight publications. [Physical count proofs](../SP1Clean/Export/BootSnapshotCounts.lean)
+
 The executable verifier takes that submission and one vector of private ArkLib signals.
 It checks the matrix, packs the native opening at the public capacities, and compares
 every packed field with the value decoded from those signals. It then runs the native

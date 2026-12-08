@@ -1,6 +1,6 @@
 import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.BootTableRows
-import SP1Clean.Export.BootSnapshotRelease
+import SP1Clean.Export.BootSnapshotCounts
 import ToClean.Air.EnsembleWiring
 import ToClean.Air.BalanceScan
 
@@ -297,10 +297,15 @@ private def checkProviderRows (w : Export.BootExecution.Witness claim) (h : Expo
       let localChecks := BootTableRows.remaining installed rows
       let omitted (selected : String → Bool) := rows.tables.zipIdx.filterMap fun (t,i) => if selected t.component.circuit.name then none else some i
       let providersAndReaders := [86,87,94,95,96,97,123]
-      omitted (BootProviderRows.remaining installed rows) == providersAndReaders &&
+      let count := BootSnapshotRelease.snapshotCount installed rows
+      let ledger := rows.interactions
+      let exactCounts := [false,true].all fun isRam =>
+        let name := NativeShard.SpatialReads.SnapshotMembership.name true isRam
+        count name == ledger.countP (fun i => i.channel.name == name)
+      exactCounts && omitted (BootProviderRows.remaining installed rows) == providersAndReaders &&
         omitted (BootTableRows.remaining installed rows (InstructionChipId.all.map .instruction)) == (List.range' 7 25 ++ providersAndReaders) &&
         omitted localChecks == (List.range' 7 52 ++ [64,65,82,83] ++ providersAndReaders) &&
-        Export.BootExecution.checkRowsSelected claim suffix target rows localChecks BootSnapshotRelease.remaining
+        BootSnapshotRelease.checkRows claim suffix target rows localChecks
   let i := (BootTableRows.position (.byteProvider 0)).val
   let cells := h.remaining[i]'(by change 32 < 125; decide)
   let first :: tail := cells | return false

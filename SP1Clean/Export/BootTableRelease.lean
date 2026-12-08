@@ -1,5 +1,6 @@
 import SP1Clean.Export.BootTableRows
 import SP1Clean.Export.BootReaderRelease
+import SP1Clean.Export.BootSnapshotCounts
 
 /-! # Physical table rows in the bounded boot verifier
 
@@ -64,7 +65,7 @@ def residualRows (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQueue.Pri
     (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) : Bool :=
   h.checkRestoredWith c ts rs ram fun w =>
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
-    checkRowsSelected c (h.suffix c) (h.endpoint.snapshot c) w (BootTableRows.remaining ctx w) BootSnapshotRelease.remaining
+    BootSnapshotRelease.checkRows c (h.suffix c) (h.endpoint.snapshot c) w (BootTableRows.remaining ctx w)
 
 private theorem restored_iff (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQueue.PrivateSource.Providers.Tables)
     (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) (capacity : Family → Nat) (room : fits capacity h = true) :
@@ -84,7 +85,7 @@ private theorem restored_iff (c : BootClaim) (h : HintOpening n b k) (ts : HostH
       (fun id => (congrArg List.length (original id)).trans_le ((fits_iff capacity h).mp room id)) BootSnapshotRelease.remaining
     dsimp only at agree
     rw [show (fun id => ((BootTableRows.slot ctx id).table w).table) = cells h from funext original] at agree
-    simp only [Option.any_some,Bool.and_eq_true,agree]
+    simp only [Option.any_some,BootSnapshotRelease.checkRows_eq,Bool.and_eq_true,agree]
     exact and_assoc.symm
 
 private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (s : BootProviders.Submission c n b k r)

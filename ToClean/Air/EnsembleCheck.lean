@@ -139,32 +139,64 @@ theorem interactionsNamed_eq (_description : EnsembleCheck ens) (witness : Ensem
 
 variable [ComputableRingChar F]
 
+/-- Check the occurrence bound on the same physical interactions used to check the balance.
+Only a channel whose balance is delegated needs a separate count. -/
+def checkChannel (ledger : List (Interaction F)) (ch : RawChannel F)
+    (channels : String → Bool) (count : String → Nat) : Bool :=
+  if channels ch.name then
+    checkInteractionBalance (ComputableRingChar.char F) (ledger.filter fun i => i.channel.name == ch.name)
+  else (Balance.logUp (F := F)).fits (count ch.name)
+
+/-- Check selected rows and balances. A channel whose balance is delegated uses the supplied
+physical count. The caller proves agreement with the complete ledger on those channels. -/
+def checkSelectedWithCounts (description : EnsembleCheck ens) (w : EnsembleWitness ens)
+    (tables channels : String → Bool) (count : String → Nat)
+    (_counts : ∀ ch ∈ ens.channels, channels ch.name = false → count ch.name = (w.interactionsWith ch).length) : Bool :=
+  let ledger := w.interactions
+  w.tables.all (fun t => if tables t.component.circuit.name then description.checkTable t else true) &&
+    ens.channels.all (fun ch => checkChannel ledger ch channels count)
+
+/-- Exact counts on just the delegated channels suffice for the complete height condition. -/
+theorem checkSelectedWithCounts_iff (description : EnsembleCheck ens) (w : EnsembleWitness ens)
+    (tables channels : String → Bool) (count : String → Nat)
+    (counts : ∀ ch ∈ ens.channels, channels ch.name = false → count ch.name = (w.interactionsWith ch).length) :
+    description.checkSelectedWithCounts w tables channels count counts = true ↔ ens.interactionsFit .logUp w.heights ∧
+      (∀ t ∈ w.tables, tables t.component.circuit.name = true → t.Constraints) ∧
+      ∀ ch ∈ ens.channels, channels ch.name = true → LogUpBalanced (w.interactionsWith ch) := by
+  have rows : (w.tables.all (fun t => if tables t.component.circuit.name then description.checkTable t else true)) = true ↔
+      ∀ t ∈ w.tables, tables t.component.circuit.name = true → t.Constraints := by
+    rw [List.all_eq_true]
+    apply forall₂_congr
+    intro t member
+    by_cases on : tables t.component.circuit.name = true <;>
+      simp [on, description.checkTable_iff (EnsembleWitness.component_mem_tables_of_mem member)]
+  have check (ch : RawChannel F) (member : ch ∈ ens.channels) :
+      checkChannel w.interactions ch channels count = true ↔
+        (Balance.logUp (F := F)).fits (ens.interactionCount ch.name w.heights) = true ∧
+        (channels ch.name = true → LogUpBalanced (w.interactionsWith ch)) := by
+    rw [← w.length_interactionsWith member]
+    cases on : channels ch.name with
+    | false => simp [checkChannel,on,counts ch member on]
+    | true => simp [checkChannel,on,description.interactionsNamed_eq w member,checkInteractionBalance_iff,Balance.logUp]
+  simp only [checkSelectedWithCounts,Bool.and_eq_true,rows,List.all_eq_true,Ensemble.interactionsFit]
+  constructor
+  · rintro ⟨locals,checked⟩
+    exact ⟨fun ch h => ((check ch h).mp (checked ch h)).1,locals,fun ch h => ((check ch h).mp (checked ch h)).2⟩
+  · rintro ⟨fit,locals,balanced⟩
+    exact ⟨locals,fun ch h => (check ch h).mpr ⟨fit ch h,balanced ch h⟩⟩
+
 /-- Check selected physical tables and channel balances at the full submitted heights. -/
 def checkSelected (description : EnsembleCheck ens) (witness : EnsembleWitness ens)
     (tables channels : String → Bool) : Bool :=
-  let ledger := witness.interactions
-  ens.interactionsFit .logUp witness.heights &&
-    (witness.tables.all (fun t => if tables t.component.circuit.name then description.checkTable t else true) &&
-    ens.channels.all (fun ch => if channels ch.name then
-      checkLogUpBalance (ledger.filter fun i => i.channel.name == ch.name) else true))
+  description.checkSelectedWithCounts witness tables channels (fun name => ens.interactionCount name witness.heights)
+    (fun _ member _ => (witness.length_interactionsWith member).symm)
 
 /-- The native verifier checks the raw constraints and balances at the selected names. -/
 theorem checkSelected_iff (description : EnsembleCheck ens) (w : EnsembleWitness ens) (tables channels : String → Bool) :
     description.checkSelected w tables channels = true ↔ ens.interactionsFit .logUp w.heights ∧
       (∀ t ∈ w.tables, tables t.component.circuit.name = true → t.Constraints) ∧
-      ∀ ch ∈ ens.channels, channels ch.name = true → LogUpBalanced (w.interactionsWith ch) := by
-  simp only [checkSelected, Bool.and_eq_true, List.all_eq_true]
-  apply and_congr_right
-  intro _
-  apply and_congr
-  · apply forall₂_congr
-    intro t member
-    by_cases on : tables t.component.circuit.name = true <;>
-      simp [on, description.checkTable_iff (EnsembleWitness.component_mem_tables_of_mem member)]
-  · apply forall₂_congr
-    intro ch member
-    by_cases on : channels ch.name = true <;>
-      simp [on, checkLogUpBalance_iff, description.interactionsNamed_eq w member]
+      ∀ ch ∈ ens.channels, channels ch.name = true → LogUpBalanced (w.interactionsWith ch) :=
+  description.checkSelectedWithCounts_iff w tables channels _ fun _ member _ => (w.length_interactionsWith member).symm
 
 /-- Discharge one installed table. Its rows still contribute to every height and ledger. -/
 theorem checkSelected_split_table (description : EnsembleCheck ens) (w : EnsembleWitness ens)

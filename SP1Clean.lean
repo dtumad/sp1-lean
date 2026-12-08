@@ -20,6 +20,7 @@ import SP1Clean.Export.BootProviderRows
 import SP1Clean.Export.BootReaderRows
 import SP1Clean.Export.BootReaderWiring
 import SP1Clean.Export.BootSnapshotRelease
+import SP1Clean.Export.BootSnapshotCounts
 import SP1Clean.Export.BootSnapshotLedger
 import SP1Clean.Export.BootProviders
 import SP1Clean.Export.BootRamBalance
