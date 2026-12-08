@@ -12,9 +12,11 @@ use sp1_core_executor::{
 use sp1_primitives::consts::STACK_TOP;
 use std::sync::Arc;
 
-/// A minimal ELF64 with one executable NOP and a separate partially initialized data segment.
-fn elf_with_zero_fill(bytes: &[u8], memory_size: usize) -> Vec<u8> {
-    let mut elf = vec![0u8; 180 + bytes.len()];
+/// An ELF64 with executable instructions and a separate partially initialized data segment.
+fn elf_with_zero_fill(code: &[u32], bytes: &[u8], memory_size: usize) -> Vec<u8> {
+    let code_size = code.len() * 4;
+    let data_offset = 176 + code_size;
+    let mut elf = vec![0u8; data_offset + bytes.len()];
     elf[..7].copy_from_slice(b"\x7fELF\x02\x01\x01");
     elf[16..18].copy_from_slice(&2u16.to_le_bytes()); // ET_EXEC
     elf[18..20].copy_from_slice(&243u16.to_le_bytes()); // EM_RISCV
@@ -25,11 +27,18 @@ fn elf_with_zero_fill(bytes: &[u8], memory_size: usize) -> Vec<u8> {
     elf[54..56].copy_from_slice(&56u16.to_le_bytes());
     elf[56..58].copy_from_slice(&2u16.to_le_bytes());
     for (offset, flags, file_offset, address, file_size, mem_size) in [
-        (64, 5u32, 176u64, STACK_TOP, 4u64, 4u64),
+        (
+            64,
+            5u32,
+            176u64,
+            STACK_TOP,
+            code_size as u64,
+            code_size as u64,
+        ),
         (
             120,
             6,
-            180,
+            data_offset as u64,
             STACK_TOP + 4096,
             bytes.len() as u64,
             memory_size as u64,
@@ -48,8 +57,10 @@ fn elf_with_zero_fill(bytes: &[u8], memory_size: usize) -> Vec<u8> {
             elf[offset + field..offset + field + 8].copy_from_slice(&value.to_le_bytes());
         }
     }
-    elf[176..180].copy_from_slice(&0x0000_0013u32.to_le_bytes()); // ADDI x0,x0,0
-    elf[180..].copy_from_slice(bytes);
+    for (dest, word) in elf[176..data_offset].chunks_exact_mut(4).zip(code) {
+        dest.copy_from_slice(&word.to_le_bytes());
+    }
+    elf[data_offset..].copy_from_slice(bytes);
     elf
 }
 
@@ -57,7 +68,7 @@ fn elf_with_zero_fill(bytes: &[u8], memory_size: usize) -> Vec<u8> {
 fn loader_preserves_file_bytes_when_zero_fill_shares_a_word() {
     for length in 1..=16 {
         let bytes: Vec<u8> = (1..=length as u8).collect();
-        let program = Program::from(&elf_with_zero_fill(&bytes, 24)).unwrap();
+        let program = Program::from(&elf_with_zero_fill(&[0x13], &bytes, 24)).unwrap();
         let mut expected = [0u8; 24];
         expected[..length].copy_from_slice(&bytes);
         for (index, word) in expected.chunks_exact(8).enumerate() {
@@ -638,4 +649,58 @@ fn hint_only_and_reloaded_words_match_lean_finalizers() {
     assert_eq!(actual["wire"], expected[layout]);
     assert_eq!(actual["init"], expected["init"]);
     assert_eq!(actual["fini"], expected["fini"]);
+}
+
+#[test]
+fn elf_and_hint_global_inventory_matches_lean() {
+    use sp1_core_executor::SP1CoreOpts;
+    use sp1_core_machine::{io::SP1Stdin, utils::generate_records};
+    use sp1_primitives::SP1Field;
+
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/global-elf-inventory.json")).unwrap();
+    let rom: Vec<u32> = serde_json::from_value(expected["rom"].clone()).unwrap();
+    let data: Vec<u8> = serde_json::from_value(expected["data"].clone()).unwrap();
+    let size = expected["dataSize"].as_u64().unwrap() as usize;
+    let hints: Vec<Vec<u8>> = serde_json::from_value(expected["hints"].clone()).unwrap();
+    let elf = elf_with_zero_fill(&rom, &data, size);
+    let program = Arc::new(Program::from(&elf).unwrap());
+    let mut stdin = SP1Stdin::new();
+    for hint in hints {
+        stdin.write_slice(&hint);
+    }
+    let opts = SP1CoreOpts {
+        minimal_trace_chunk_threshold: 65536,
+        trace_chunk_slots: 2,
+        ..Default::default()
+    };
+    let (records, _) = generate_records::<SP1Field>(program, stdin, opts, [3, 5, 7, 11]).unwrap();
+    assert_eq!(records.len(), 1);
+    let record = &records[0];
+    let emitted = global_record_json(record);
+    assert!(record
+        .global_memory_finalize_events
+        .iter()
+        .any(|e| e.addr == STACK_TOP + 4112 && e.value == 0 && e.timestamp == 0));
+    assert!(record
+        .global_memory_finalize_events
+        .iter()
+        .any(|e| e.addr == 0x120008 && e.value != 0 && e.timestamp == 0));
+    assert!(record
+        .global_memory_finalize_events
+        .iter()
+        .all(|e| e.addr != 0x120010));
+    assert_eq!(
+        serde_json::json!(global_guest_labels(record)),
+        expected["labels"]
+    );
+    let row = &expected["packed"][0];
+    let layout = if cfg!(feature = "mprotect") {
+        "mprotect"
+    } else {
+        "base"
+    };
+    assert_eq!(emitted["wire"], row[layout]);
+    assert_eq!(emitted["init"], row["init"]);
+    assert_eq!(emitted["fini"], row["fini"]);
 }

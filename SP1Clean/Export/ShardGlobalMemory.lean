@@ -1,12 +1,11 @@
 import SP1Clean.Export.ShardExecutionChain
-import SP1Clean.FormalModel.Contracts.StockMemoryLedger
+import SP1Clean.FormalModel.Contracts.StockMemoryInventory
 
 /-! # Released global finalizers at the native execution boundary
 
-Global records can follow HALT. The retirement compiler supplies one final value and
-last-access time per touched address across the original tape. Remaining zero-clock
-finalizers open the outgoing Sail snapshot. Loader and HINT_READ initialization provenance
-are separate obligations.
+Global records can follow HALT. The opened loaded image, native instruction accesses
+and immutable hint contents determine which initializers and finalizers must appear.
+Each submitted final value also opens the outgoing Sail snapshot.
 -/
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
@@ -14,49 +13,73 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger TraceGen
 open InstalledAssembly (Context LocalStatement Fp)
 
-/-- Reindex a native memory finalizer by its released byte address. -/
-def ofEntry (e : MemRecordEntry) : Event := ⟨e.addr, e.value, e.clk⟩
+/-- Only the actual loaded memory-image bytes allocate global words. An executable ROM
+can also come from a decoded program with no memory image. Explicit zero bytes allocate. -/
+def loadedWords (image : ProgramImage) : List Nat :=
+  image.image.map fun (addr, _) => addr.toNat / 8 * 8
 
-/-- Released SP1 seeds HINT_READ words at clock zero. An ordinary access later on the
-same word supplies its own timestamp. Keep transfers in retirement order so the last
-writer determines both the value and the stock timestamp. -/
-def stockTransfers (instruction : MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput Fp)) :
-    List MemoryHistoryAccess :=
-  MixedMemoryHistory.cpu instruction ++ words.map fun w => {MixedMemoryHistory.hint w.2 with current := 0}
+/-- Read the stock global inputs from a native retirement. The final padded write of an
+empty or eight-byte-aligned hint changes RAM but contributes no occupied hint chunk. -/
+def stockActivity (instruction : MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput Fp)) : Activity :=
+  let cpu := MixedMemoryHistory.cpu instruction
+  let writes := words.map fun w => (Address.toNat w.2.1.address, (Word.toBitVec64 w.2.1.ram.new_value).toNat)
+  let length := match instruction with
+    | .ordinary _ => 0
+    | .syscall _ _ e => if e.rawCode = SyscallKind.hintRead.code then e.arg2.toNat else 0
+  { touched := cpu.map (fun h => h.loc.busAddress)
+    hints := writes.take ((length + 7) / 8)
+    posts := cpu.map (fun h => (h.loc.busAddress,h.pushed.toNat,h.current)) ++ writes.map (fun (k,v) => (k,v,0)) }
 
-/-- Extract positive-clock last accesses. The stock prover also emits zero-clock image and
-hint words, whose inclusion depends on the loader and hint initialization inventories. -/
-def positiveFinals (stream : List MemoryHistoryAccess) : List Event :=
-  ((memoryFinalEntries stream).filter (fun e => e.clk != 0)).map ofEntry
+/-- The occupied initializer chunks come directly from the bytes of the popped hint.
+This includes the partial final word exactly when it contains a payload byte. -/
+theorem stockActivity_hint_chunks (request : HintReadTransfers.Request) (frontier : AccessFrontier)
+    (sail : SailState) (base : Nat) (call : CoreSyscallEvent)
+    (read : call.rawCode = SyscallKind.hintRead.code) (size : call.arg2.toNat = request.bytes.length)
+    (span : HintReadSpan.Domain request.address request.bytes.length) :
+    (stockActivity (.syscall frontier base call) (request.rows frontier sail)).hints =
+      (List.range ((request.bytes.length + 7) / 8)).map fun i =>
+        (request.destination i, (HintQueue.wordValue request.bytes i).toNat) := by
+  have raw := congrArg (List.map (fun (p : Nat × BitVec 64) => (p.1,p.2.toNat))) (request.writes frontier sail span)
+  simp only [List.map_map, Function.comp_def, HintQueue.wordWrites] at raw
+  simp only [stockActivity,read,size,ite_true,raw,← List.map_take,List.take_range]
+  have bound : (request.bytes.length + 7) / 8 ≤ HintQueue.wordCount request.bytes := by unfold HintQueue.wordCount; omega
+  rw [Nat.min_eq_left bound]
+  rfl
 
-/-- Reuse the native retirement compiler to open released final clocks across arbitrary cuts. -/
-def nativeFinals? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : Option (List Event) :=
+/-- Construct one global inventory after concatenating the original event-local inputs.
+The address map persists across all native and released record cuts. -/
+def stockInventory (image : ProgramImage) (batches : List Activity) : Inventory :=
+  let all : Activity := ⟨batches.flatMap Activity.touched, batches.flatMap Activity.hints, batches.flatMap Activity.posts⟩
+  all.inventory (loadedWords image) (fun k => (image.initialMemory.readWord k).toNat)
+
+/-- Compute the complete two global streams from the native compiler's sparse traversal. -/
+def nativeInventory? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : Option Inventory :=
   (SparseTape.retirements? image source events).map fun (groups, _) =>
-    positiveFinals (groups.flatMap fun g => stockTransfers g.instruction g.words)
+    stockInventory image (groups.map fun g => stockActivity g.instruction g.words)
 
-/-- Every admitted native tape produces the stock finalizer projection of the very same
-routed instructions, refreshes and event-local HINT_READ transfers. -/
-theorem nativeFinals?_of_admissible {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+/-- Every admitted native tape produces exactly the inventory of its routed instructions
+and physical hint words at the same positions in the semantic history. -/
+theorem nativeInventory?_of_admissible {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) :
     ∃ rows, routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows ∧
-      nativeFinals? image source events = some (positiveFinals ((List.finRange rows.length).flatMap fun i =>
-        stockTransfers rows[i] ((HintReadTransfers.rowsAt? image source events i.val).getD []))) := by
+      nativeInventory? image source events = some (stockInventory image ((List.finRange rows.length).map fun i =>
+        stockActivity rows[i] ((HintReadTransfers.rowsAt? image source events i.val).getD []))) := by
   obtain ⟨rows, routed, len⟩ := admissibleExecution_routeMixedRows run
   obtain ⟨groups, out, found, _, count, entries⟩ := SparseTape.retirements?_of_admissible run routed
-  have batches : groups.map (fun g => stockTransfers g.instruction g.words) =
-      (List.finRange rows.length).map (fun i => stockTransfers rows[i] ((HintReadTransfers.rowsAt? image source events i.val).getD [])) := by
-    apply List.ext_getElem (by simp [count,len])
-    intro i left right
-    have inside : i < groups.length := by simpa using left
-    have inRows : i < rows.length := by omega
-    obtain ⟨g, hit, atRow⟩ := entries i _ (List.getElem?_eq_getElem (l := events) (inside.trans_eq count))
-    have eq := Option.some.inj ((List.getElem?_eq_getElem inside).symm.trans hit)
-    have inst := Option.some.inj (atRow.instruction.symm.trans (List.getElem?_eq_getElem inRows))
-    simp only [List.getElem_map,List.getElem_finRange]
-    change stockTransfers groups[i].instruction groups[i].words = stockTransfers rows[i] ((HintReadTransfers.rowsAt? image source events i).getD [])
-    rw [eq,inst,atRow.words]
-    rfl
-  exact ⟨rows,routed,by simp only [nativeFinals?,found,Option.map_some,List.flatMap_def, batches]⟩
+  refine ⟨rows,routed,?_⟩
+  simp only [nativeInventory?,found,Option.map_some,Option.some.injEq]
+  congr 1
+  apply List.ext_getElem (by simp [count,len])
+  intro i left right
+  have inside : i < groups.length := by simpa using left
+  have inRows : i < rows.length := by omega
+  obtain ⟨g, hit, atRow⟩ := entries i _ (List.getElem?_eq_getElem (l := events) (inside.trans_eq count))
+  have eq := Option.some.inj ((List.getElem?_eq_getElem inside).symm.trans hit)
+  have inst := Option.some.inj (atRow.instruction.symm.trans (List.getElem?_eq_getElem inRows))
+  simp only [List.getElem_map,List.getElem_finRange]
+  change stockActivity groups[i].instruction groups[i].words = stockActivity rows[i] ((HintReadTransfers.rowsAt? image source events i).getD [])
+  rw [eq,inst,atRow.words]
+  rfl
 
 /-- Register alias or aligned RAM word selected by a global byte address. -/
 def location (key : Nat) : MemLoc :=
@@ -67,22 +90,21 @@ private def agrees (target : ExecutionSnapshot) (e : Event) : Bool :=
   loc.busAddress == e.key && decide (e.key < 2^48) &&
     ((target.sail.locationValues loc).map BitVec.toNat == some e.value)
 
-/-- Check the full multiset of positive-clock finalizers against the supplied native
-history, and read every submitted final value from the finite target snapshot. -/
-def opensFinals (target : ExecutionSnapshot) (expected : List Event) (chunks : List Rows) : Bool :=
-  let final := chunks.flatMap (· .finalize)
-  decide ((final.filter (fun e => e.clock != 0)).Perm expected) && final.all (agrees target)
+/-- Match both submitted streams at their exact keys, values and clocks after undoing
+the global shard cuts. Check every final word against the complete target snapshot. -/
+def opensInventory (target : ExecutionSnapshot) (expected : Inventory) (chunks : List Rows) : Bool :=
+  chunks.flatMap (· .init) == expected.initial && chunks.flatMap (· .finalize) == expected.final &&
+    expected.final.all (agrees target)
 
-/-- Every submitted finalizer identifies a real Sail location with its exact natural
-word. Every touched address carries the last native value and micro-access clock with the
-same multiplicity, independent of the global-table order. -/
-theorem opensFinals_iff (target : ExecutionSnapshot) (expected : List Event) (chunks : List Rows) :
-    opensFinals target expected chunks = true ↔
-      ((chunks.flatMap (· .finalize)).filter (fun e => e.clock != 0)).Perm expected ∧
-      ∀ e ∈ chunks.flatMap (· .finalize), (location e.key).busAddress = e.key ∧ e.key < 2^48 ∧
+/-- Acceptance is equivalent to exact initial and final inventories and to the outgoing
+Sail word opening at every required location, including words with clock zero. -/
+theorem opensInventory_iff (target : ExecutionSnapshot) (expected : Inventory) (chunks : List Rows) :
+    opensInventory target expected chunks = true ↔
+      chunks.flatMap (· .init) = expected.initial ∧ chunks.flatMap (· .finalize) = expected.final ∧
+      ∀ e ∈ expected.final, (location e.key).busAddress = e.key ∧ e.key < 2^48 ∧
         (locContent target.realize.sail (location e.key)).map BitVec.toNat = some e.value := by
-  simp only [opensFinals, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, agrees, beq_iff_eq,
-    SailSnapshot.locationValues_eq, and_assoc, ExecutionSnapshot.realize]
+  simp only [opensInventory, Bool.and_eq_true, List.all_eq_true, agrees, beq_iff_eq,
+    decide_eq_true_eq, SailSnapshot.locationValues_eq, and_assoc, ExecutionSnapshot.realize]
 
 /-- Open the submitted global rows, rolling commitments and execution coordinates on one
 decoding of the released records. Use the native history of the entire tape even for a
@@ -94,7 +116,7 @@ def checkGlobalOpenings (layout : SP1PublicValuesLayout) (config : SP1UntrustedC
   (raw.mapM (SP1PublicValues.decode? layout)).any fun records =>
     opensCoordinates shards records && FormalModel.StockExecutionChain.check (corePc ctx.image.entry) experimental records &&
       FormalModel.StockCommitmentChain.check ctx.commitments tapes records && FormalModel.StockMemoryLedger.check layout config chunks records &&
-      (nativeFinals? ctx.image ctx.source tapes.flatten).any fun entries => opensFinals ctx.target entries chunks
+      (nativeInventory? ctx.image ctx.source tapes.flatten).any fun entries => opensInventory ctx.target entries chunks
 
 /-- A successful opening uses precisely the same records for all verifier loops. -/
 theorem checkGlobalOpenings_iff (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
@@ -104,7 +126,7 @@ theorem checkGlobalOpenings_iff (layout : SP1PublicValuesLayout) (config : SP1Un
       checkCoreOpenings layout (corePc ctx.image.entry) experimental ctx.commitments shards tapes raw = true ∧
       ∃ records entries, raw.mapM (SP1PublicValues.decode? layout) = some records ∧
         FormalModel.StockMemoryLedger.check layout config chunks records = true ∧
-        nativeFinals? ctx.image ctx.source tapes.flatten = some entries ∧ opensFinals ctx.target entries chunks = true := by
+        nativeInventory? ctx.image ctx.source tapes.flatten = some entries ∧ opensInventory ctx.target entries chunks = true := by
   unfold checkGlobalOpenings checkCoreOpenings
   cases raw.mapM (SP1PublicValues.decode? layout) <;> simp [Option.any_eq_true, and_assoc]
 
@@ -184,7 +206,7 @@ def checkSubmittedCore (layout : SP1PublicValuesLayout) (config : SP1UntrustedCo
   checkSubmitted ctx.image ctx.commitments ctx.target ctx.source ss &&
     checkGlobalOpenings layout config experimental ctx (ss.map SubmittedShard.statement) (ss.map SubmittedShard.tape) chunks raw
 
-/-- Joint verification yields both the original PolyFun execution and the exact positive-clock
+/-- Joint verification yields both the original PolyFun execution and the complete initial and final
 memory inventory opened by the submitted records. No compiler-origin premise on witnesses. -/
 theorem checkSubmittedCore_sound {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig Fp} {experimental : Bool}
     {ctx : Context} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
@@ -195,10 +217,87 @@ theorem checkSubmittedCore_sound {layout : SP1PublicValuesLayout} {config : SP1U
         (ss.map SubmittedShard.statement) (ss.map SubmittedShard.tape) raw = true ∧
       ∃ records entries, raw.mapM (SP1PublicValues.decode? layout) = some records ∧
         FormalModel.StockMemoryLedger.check layout config chunks records = true ∧
-        nativeFinals? ctx.image ctx.source (ss.flatMap SubmittedShard.tape) = some entries ∧
-        opensFinals ctx.target entries chunks = true := by
+        nativeInventory? ctx.image ctx.source (ss.flatMap SubmittedShard.tape) = some entries ∧
+        opensInventory ctx.target entries chunks = true := by
   obtain ⟨submitted, opened⟩ := Bool.and_eq_true_iff.mp ok
   obtain ⟨chain, trace⟩ := checkSubmitted_sound submitted
   exact ⟨chain,trace,by simpa only [List.flatMap_def] using (checkGlobalOpenings_iff ..).mp opened⟩
+
+/-- Finite boot state computed from the image and external host inputs. -/
+def bootSource (image : ProgramImage) (input : HostInputs) : ExecutionSnapshot :=
+  { sail := SailSnapshot.capture (Soundness.Target.configuredState image.entry) image.initialMemory,
+    host := input.initialHost, clock := 1 }
+
+private theorem capture_boot_fields (s : SailState) (bytes : ByteMemory) (mem : _) (host : HostState) :
+    ExecutionSnapshot.capture ⟨{s with mem := mem}, host, 1⟩ bytes =
+      ⟨SailSnapshot.capture s bytes,host,1⟩ := rfl
+
+theorem bootSource_eq (image : ProgramImage) (input : HostInputs) :
+    bootSource image input = image.executionBootSnapshot input :=
+  (capture_boot_fields (Soundness.Target.configuredState image.entry) image.initialMemory
+    (image.initialMemory.toSailMemory (2^48)) input.initialHost).symm
+
+private theorem valid_of_joined_execution {image : ProgramImage} {banks : CommitmentStatement}
+    {source target : ExecutionSnapshot} {shards : List LocalStatement}
+    (accepted : AcceptedChain image banks source shards target) (different : source.realize ≠ target.realize) : image.Valid := by
+  cases shards with
+  | nil => exact False.elim (different ((ExecutionSnapshot.equivalent_iff ..).mp accepted))
+  | cons s _ =>
+    obtain ⟨sameImage,_,_,localOk,_⟩ := accepted
+    obtain ⟨_,facts,_⟩ := Payload.soundness s.context localOk
+    exact sameImage ▸ facts.executes.1.1.1
+
+/-- Open the source against the boot image and host inputs, and the target against the declared exit. -/
+def checkBootCore (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
+    (ctx : Context) (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard)
+    (chunks : List Rows) (raw : List (Array Fp)) : Bool :=
+  ctx.source.equivalent (bootSource ctx.image input) && ctx.target.host.exitCode == some exit &&
+    checkSubmittedCore layout config experimental ctx ss chunks raw
+
+/-- The submitted tapes run from this exact boot image and input to HALT with the requested
+exit operand. Their original Core records and physical memory openings pass the joint checker. -/
+theorem checkBootCore_sound {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig Fp} {experimental : Bool}
+    {ctx : Context} {input : HostInputs} {exit : BitVec 32} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
+    (ok : checkBootCore layout config experimental ctx input exit ss chunks raw = true) :
+    let events := ss.flatMap SubmittedShard.tape
+    (∃ valid : ctx.image.Valid, BootToHalt (policy SP1Prime ctx.image) ctx.image valid input events.length ctx.target.realize exit) ∧
+      (sp1Machine SP1Prime ctx.image).Trace (ctx.image.executionBoot input) events ctx.target.realize ∧
+      (∃ beforeHalt halt, events = beforeHalt ++ [.syscall halt] ∧ halt.rawCode = 0 ∧ halt.arg1.setWidth 32 = exit) ∧
+      checkSubmittedCore layout config experimental ctx ss chunks raw = true := by
+  simp only [checkBootCore, Bool.and_eq_true, beq_iff_eq] at ok
+  obtain ⟨⟨boot,stopped⟩,checked⟩ := ok
+  have begins := (ExecutionSnapshot.equivalent_iff ..).mp boot
+  rw [bootSource_eq, ctx.image.executionBootSnapshot_realize] at begins
+  obtain ⟨chain,trace,_⟩ := checkSubmittedCore_sound checked
+  rw [begins] at trace
+  have path := trace_iff_executionPath.mp trace
+  obtain ⟨pre,_,halt,ending,_,_,code,operand⟩ := path.ends_in_halt (ctx.image.executionBoot_running input) stopped
+  have valid := valid_of_joined_execution chain (by
+    intro eq
+    have host := congrArg (fun s : ExecutionState => s.host.exitCode) (eq.symm.trans begins)
+    change ctx.target.host.exitCode = none at host
+    rw [stopped] at host
+    contradiction)
+  exact ⟨⟨valid,⟨_,rfl,by rwa [← ctx.image.program_eq valid]⟩,stopped⟩,trace,⟨pre,halt,ending,code,operand⟩,checked⟩
+
+/-- Compile a bounded boot-to-HALT execution at arbitrary cuts. Its native witnesses and
+boot endpoints pass by construction, leaving exactly the checks on the supplied Core records. -/
+theorem compile_partition_boot_core (ctx : Context) (events : List ExecutionEvent) (cuts : List Nat)
+    (run : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (input : HostInputs) (exit : BitVec 32)
+    (begins : ctx.source.realize = ctx.image.executionBoot input) (stopped : ctx.target.host.exitCode = some exit) :
+    ∃ pieces ss, partition? ctx events cuts = some pieces ∧ pieces.mapM compileSubmitted? = some ss ∧
+      ss.map SubmittedShard.tape = cuts.splitLengths events ++ [events.drop cuts.sum] ∧
+      ∀ layout config experimental chunks raw,
+        checkBootCore layout config experimental ctx input exit ss chunks raw =
+          checkGlobalOpenings layout config experimental ctx (ss.map SubmittedShard.statement)
+            (ss.map SubmittedShard.tape) chunks raw := by
+  obtain ⟨pieces,shards,partitioned,_,tapes,_,built,chain,_⟩ := compile_partition ctx events cuts run preset
+  obtain ⟨ss,submitted,_,split,verified⟩ := built.submitted chain
+  have boot : ctx.source.equivalent (bootSource ctx.image input) = true :=
+    (ExecutionSnapshot.equivalent_iff ..).mpr (begins.trans (by rw [bootSource_eq, ctx.image.executionBootSnapshot_realize]))
+  refine ⟨pieces,ss,partitioned,submitted,split.trans tapes,?_⟩
+  intro layout config experimental chunks raw
+  simp only [checkBootCore,checkSubmittedCore,boot,stopped,verified,beq_self_eq_true,Bool.true_and]
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

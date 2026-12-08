@@ -176,6 +176,7 @@ import SP1Clean.FormalModel.Contracts.StockPublicOutput
 import SP1Clean.FormalModel.Contracts.StockCommitmentChain
 import SP1Clean.FormalModel.Contracts.StockExecutionChain
 import SP1Clean.FormalModel.Contracts.StockMemoryLedger
+import SP1Clean.FormalModel.Contracts.StockMemoryInventory
 import SP1Clean.FormalModel.Contracts.CoreProofValues
 import SP1Clean.FormalModel.Contracts.Readers
 import SP1Clean.FormalModel.Contracts.ResourceBoundary

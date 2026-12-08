@@ -39,15 +39,35 @@ private def fixture (json : String) (layout : SP1PublicValuesLayout) (packed : B
 private def config (layout : SP1PublicValuesLayout) : SP1UntrustedConfig F :=
   ⟨0, match layout with | .base => none | .mprotect => some ⟨0,.replicate 3 #v[0,0,0],.replicate 2 #v[0,0,0]⟩⟩
 
-private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String) (packed : Bool) (address : Nat) : Bool := Id.run do
-  let .ok (events, _, _) := fixture json .base packed | return false
-  let source : ExecutionSnapshot := { sail := { registers := (Soundness.Target.configuredState image.entry).regs,
-                                                memory := image.initialMemory }, host := {io.hints := hints}, clock := 1 }
+/-- Recompute every cursor and count after changing the submitted rows. This isolates the
+inventory test from record formatting. The forged records must pass the released ledger. -/
+private def rejectsWrongInventory (layout : SP1PublicValuesLayout) (ctx : InstalledAssembly.Context)
+    (events : List ExecutionEvent) (rows : Rows) (wire : Array F) : Bool := Id.run do
+  let some record := SP1PublicValues.decode? layout wire | return false
+  let some inventory := Payload.nativeInventory? ctx.image ctx.source events | return false
+  let dropKey := fun (key : Nat) (xs : List Event) => xs.filter fun e => e.key != key
+  let forgeries : List Rows := [
+    fun l => if l = .finalize then dropKey 0x78001010 (rows l) else rows l,
+    fun l => if l = .init ∨ l = .finalize then dropKey 0x120008 (rows l) else rows l,
+    fun l => if l = .init then (rows l).map (fun e => if e.key = 0x120008 then {e with value := 0} else e) else rows l,
+    fun l => if l = .init ∨ l = .finalize then
+      (⟨0x120010,0,0⟩ :: rows l).mergeSort (fun a b => a.key ≤ b.key) else rows l]
+  return forgeries.all fun forged =>
+    let repaired := write (config layout) record.proof_nonce (fun _ => 0) forged record
+    check layout (config layout) [forged] [repaired] && !Payload.opensInventory ctx.target inventory [forged]
+
+private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String) (packed : Bool)
+    (address : Nat) (checkElfInventory := false) : Bool := Id.run do
+  let .ok (events, baseChunks, baseRaw) := fixture json .base packed | return false
+  let input : HostInputs := { hints }
+  let source := Payload.bootSource image input
   let some target := source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events | return false
   let ctx : InstalledAssembly.Context := ⟨image,source,target,banks,InstalledAssembly.fixedProviderPreset⟩
   let some pieces := Payload.partition? ctx events (if packed then [] else [events.length,0,0,0]) | return false
   let some shards := pieces.mapM Payload.compileSubmitted? | return false
-  unless Payload.checkSubmitted ctx.image banks target source shards do return false
+  unless Payload.checkBootCore .base (config .base) false ctx input 0 shards baseChunks baseRaw do return false
+  if Payload.checkBootCore .base (config .base) false ctx input 1 shards baseChunks baseRaw then return false
+  if Payload.checkBootCore .base (config .base) false ctx {hints := [] :: hints} 0 shards baseChunks baseRaw then return false
   return [SP1PublicValuesLayout.base, .mprotect].all fun layout => Id.run do
     let .ok (_, chunks, raw) := fixture json layout packed | return false
     let ok := fun cs words => Payload.checkGlobalOpenings layout (config layout) false ctx
@@ -56,6 +76,9 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
     let change := fun (i : Nat) => raw.dropLast ++ [last.set! i (last[i]! + 1)]
     let forge := fun (edit : Event → Event) => chunks.map fun rows lane =>
       if lane = .finalize then (rows lane).map (fun e => if e.key = address then edit e else e) else rows lane
+    if checkElfInventory then
+      let [one] := chunks | return false
+      unless rejectsWrongInventory layout ctx events one last do return false
     return ok chunks raw && !ok chunks (change 126) && !ok chunks (change 98) &&
       !ok chunks (change 151) && !ok (forge fun e => {e with value := e.value + 1}) raw &&
       !ok (forge fun e => {e with clock := e.clock + 1}) raw &&
@@ -71,6 +94,29 @@ clocks and the exact values against both layouts of the released proof record. -
 def checkHint (_ : Unit) : Bool :=
   let program := guestImage [0x00120537, 0x00900593, 0x0f100293, 0x73, 0x00853183]
   checkCase program [[1,2,3,4,5,6,7,8,9]] (include_str "../../../rust/sp1-comparison/tests/fixtures/global-hint-chain.json") true 0x120000
+
+/-- Compare the loaded executable words, file bytes, zero-filled BSS and hinted memory
+against the actual Rust loader and global records, including untouched zero-clock words. -/
+def checkElf (_ : Unit) : Bool := (do
+  let json := include_str "../../../rust/sp1-comparison/tests/fixtures/global-elf-inventory.json"
+  let doc ← Lean.Json.parse json
+  let code ← doc.getObjValAs? (List Nat) "rom"
+  let data ← doc.getObjValAs? (Array Nat) "data"
+  let size ← doc.getObjValAs? Nat "dataSize"
+  let hints ← doc.getObjValAs? (List (List Nat)) "hints"
+  let rom := code.zipIdx.map fun (w,i) => (BitVec.ofNat 64 (0x78000000 + 4 * i), BitVec.ofNat 32 w)
+  let program : ProgramImage := {entry := 0x78000000, image := [], rom}
+  let loaded := program.romBytes.map fun (k,b) => (BitVec.ofNat 64 k,b)
+  let bytes := (List.range size).map fun i => (BitVec.ofNat 64 (0x78001000 + i), BitVec.ofNat 8 (data[i]?.getD 0))
+  return checkCase {program with image := loaded ++ bytes} (hints.map fun xs => xs.map (BitVec.ofNat 8)) json true 0x120008 true
+  : Except String Bool).toOption.getD false
+
+/-- The production controller keeps the last overlapping hint, omits the initializer
+for a loaded word, and gives a touched register its prescribed zero initializer. -/
+example :
+    let activity : Activity := ⟨[3,128], [(128,4),(64,11),(64,22),(3,17)], [(64,22,0),(128,4,0),(3,17,9)]⟩
+    activity.inventory [128,136] (fun _ => 8) =
+      ⟨[⟨3,0,0⟩,⟨64,22,0⟩],[⟨3,17,9⟩,⟨64,22,0⟩,⟨128,4,0⟩,⟨136,8,0⟩]⟩ := by native_decide
 
 /-- Open the two page-only records produced by the released splitter and page chips.
 Both page indices exercise all three address limbs. -/

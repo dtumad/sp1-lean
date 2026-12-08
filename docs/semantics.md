@@ -54,17 +54,27 @@ event tapes. The public field layout is selected by the verifier.
 tapes to open the four ordered global memory and page streams. Each record carries the last
 address or page index forward and publishes its exact active row counts. Empty records,
 packed records and records after HALT use the same check. One nonce is shared throughout,
-and every record must open the supplied verifier configuration. Positive-clock memory
-finalizers match the released-clock projection of the native history as a multiset.
-HINT_READ seeds a word at clock zero in released SP1. A later load or store supplies
-that word's final clock. Every submitted final word, including a zero-clock word, is
-read from the outgoing Sail snapshot.
-[Submitted witness checker](../SP1Clean/Export/ShardGlobalMemory.lean) · [Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
+and every record must open the supplied verifier configuration. Every word touched by
+the CPU, explicitly loaded in the image, or occupied by hint data must have exactly one
+finalizer. This includes untouched, zero-filled ELF words. Initializers cover touched
+registers and required words outside the loaded image. At overlapping hint destinations
+the production prover uses the last occupied chunk. An aligned hint's padding write
+can change a word without adding its address to the inventory. Finalizers carry the
+last posted value and released clock, or the loaded word and clock zero if untouched.
+Every final value is also checked against the outgoing Sail snapshot.
+[Released global controller](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/prover/src/worker/controller/global.rs) · [Inventory theorems](../SP1Clean/FormalModel/Contracts/StockMemoryInventory.lean)
 
-The remaining obligations include deriving the full initialization inventory from the loader
-and hints, grounding page permissions in execution, verifying the global interaction count
-and cumulative sum, and authenticating these records and the verifying key through the
-cryptographic shard proofs.
+`checkBootCore` additionally opens the source against the loaded image and the caller's
+hint and reply queues. Acceptance yields a PolyFun trace on the submitted event tapes
+ending in HALT with the claimed exit operand. For every bounded admitted boot execution,
+the compiler supplies passing native witnesses at arbitrary cuts. The remaining check
+compares the submitted Core records and global rows with those witnesses.
+[Submitted witness and boot theorems](../SP1Clean/Export/ShardGlobalMemory.lean) · [Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
+
+The input to these theorems is a loaded image. Authenticating it from the ELF or verifying
+key, grounding page permissions in execution, proving the global interaction count and
+cumulative sum, and authenticating the records through the cryptographic shard proofs
+remain open.
 
 ## State and execution
 
