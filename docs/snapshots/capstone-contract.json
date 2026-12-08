@@ -2584,6 +2584,13 @@
       "typeFingerprint": "3751914951"
     },
     {
+      "bodyFingerprint": "2255642495",
+      "local": false,
+      "module": "Init.Data.Array.Basic",
+      "name": "Array.instAppend",
+      "typeFingerprint": "1690992323"
+    },
+    {
       "bodyFingerprint": "2025160932",
       "local": false,
       "module": "Init.Data.Array.Basic",
@@ -20894,6 +20901,13 @@
       "module": "Init.Prelude",
       "name": "Nat.decLt",
       "typeFingerprint": "2483337771"
+    },
+    {
+      "bodyFingerprint": "113795579",
+      "local": false,
+      "module": "Init.Data.Nat.Lemmas",
+      "name": "Nat.decidableExistsFin",
+      "typeFingerprint": "1788785902"
     },
     {
       "bodyFingerprint": "1026608380",
@@ -44668,6 +44682,20 @@
       "typeFingerprint": "726639261"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardCommitmentChain",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.CommitmentOpening",
+      "typeFingerprint": "1131570247"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardCommitmentChain",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.CommitmentOpening.mk",
+      "typeFingerprint": "3724936633"
+    },
+    {
       "bodyFingerprint": "3880855613",
       "local": true,
       "module": "SP1Clean.Export.BoundaryPayloadChainCompleteness",
@@ -44887,6 +44915,13 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.ShardCommitmentChain",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_commitments",
+      "typeFingerprint": "380709706"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.BoundaryPayloadFieldFit",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compiled_field_fit",
       "typeFingerprint": "2183254732"
@@ -44918,6 +44953,13 @@
       "module": "SP1Clean.Export.BoundaryPayloadCompleteness",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.complete",
       "typeFingerprint": "3270607430"
+    },
+    {
+      "bodyFingerprint": "3283269793",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCommitmentChain",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.coreCommitments",
+      "typeFingerprint": "2771944991"
     },
     {
       "bodyFingerprint": "3515066956",
@@ -45240,6 +45282,13 @@
       "module": "SP1Clean.Export.BoundaryPayloadSourceRecords",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.sourceSlot",
       "typeFingerprint": "3297223378"
+    },
+    {
+      "bodyFingerprint": "585671795",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCommitmentChain",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.withExecutionBit",
+      "typeFingerprint": "1683379815"
     },
     {
       "bodyFingerprint": null,
@@ -52639,6 +52688,300 @@
       "module": "SP1Clean.FormalModel.ShardMachine",
       "name": "SP1Clean.FormalModel.Shard.sp1Machine",
       "typeFingerprint": "824897750"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.State",
+      "typeFingerprint": "3972626760"
+    },
+    {
+      "bodyFingerprint": "2641713267",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.State.casesOn",
+      "typeFingerprint": "2624669476"
+    },
+    {
+      "bodyFingerprint": "53658080",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.State.deferredDigest",
+      "typeFingerprint": "4090155219"
+    },
+    {
+      "bodyFingerprint": "615190489",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.State.deferredFlag",
+      "typeFingerprint": "3877985265"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.State.mk",
+      "typeFingerprint": "2543481463"
+    },
+    {
+      "bodyFingerprint": "2409229780",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.State.publicDigest",
+      "typeFingerprint": "342930651"
+    },
+    {
+      "bodyFingerprint": "1551747155",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.State.publicFlag",
+      "typeFingerprint": "3877985265"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.State.rec",
+      "typeFingerprint": "2823756723"
+    },
+    {
+      "bodyFingerprint": "1448220351",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.accepts",
+      "typeFingerprint": "4240010423"
+    },
+    {
+      "bodyFingerprint": "2997779406",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.attach",
+      "typeFingerprint": "1934198069"
+    },
+    {
+      "bodyFingerprint": "2639080235",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.attach._f",
+      "typeFingerprint": "3683291272"
+    },
+    {
+      "bodyFingerprint": "497191354",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.check",
+      "typeFingerprint": "960139099"
+    },
+    {
+      "bodyFingerprint": "767619124",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.checkProofValues",
+      "typeFingerprint": "1902870725"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.checkProofValues_iff",
+      "typeFingerprint": "533722667"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.checked_banks_at",
+      "typeFingerprint": "2029875950"
+    },
+    {
+      "bodyFingerprint": "1219525027",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.checksLocal",
+      "typeFingerprint": "2946114044"
+    },
+    {
+      "bodyFingerprint": "1257533132",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.checksLocals",
+      "typeFingerprint": "1231799529"
+    },
+    {
+      "bodyFingerprint": "37198236",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.checksLocals._f",
+      "typeFingerprint": "2091717381"
+    },
+    {
+      "bodyFingerprint": "3287480023",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.checksLocals._sparseCasesOn_1",
+      "typeFingerprint": "2511927106"
+    },
+    {
+      "bodyFingerprint": "1208867370",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.checksLocals._sparseCasesOn_2",
+      "typeFingerprint": "232071730"
+    },
+    {
+      "bodyFingerprint": "2558689302",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.checksLocals.match_1",
+      "typeFingerprint": "2990932908"
+    },
+    {
+      "bodyFingerprint": "2582923170",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.current",
+      "typeFingerprint": "321864483"
+    },
+    {
+      "bodyFingerprint": "3547419004",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.declarationFlags",
+      "typeFingerprint": "2523340873"
+    },
+    {
+      "bodyFingerprint": "2774585135",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.declarationFlags.match_1",
+      "typeFingerprint": "2819375395"
+    },
+    {
+      "bodyFingerprint": "1399613622",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.initial",
+      "typeFingerprint": "1253604716"
+    },
+    {
+      "bodyFingerprint": "3656692357",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.instDecidableEqState",
+      "typeFingerprint": "1400150463"
+    },
+    {
+      "bodyFingerprint": "4166601654",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.instDecidableEqState.decEq",
+      "typeFingerprint": "715413544"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.instDecidableEqState.decEq._proof_1",
+      "typeFingerprint": "1960019789"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.instDecidableEqState.decEq._proof_2",
+      "typeFingerprint": "2874496894"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.instDecidableEqState.decEq._proof_3",
+      "typeFingerprint": "2687631520"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.instDecidableEqState.decEq._proof_4",
+      "typeFingerprint": "2657083804"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.instDecidableEqState.decEq._proof_5",
+      "typeFingerprint": "1141211059"
+    },
+    {
+      "bodyFingerprint": "3790201168",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.instDecidableEqState.decEq.match_1",
+      "typeFingerprint": "3103621100"
+    },
+    {
+      "bodyFingerprint": "2952914187",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.opens",
+      "typeFingerprint": "1662050815"
+    },
+    {
+      "bodyFingerprint": "1259626462",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.previous",
+      "typeFingerprint": "321864483"
+    },
+    {
+      "bodyFingerprint": "441320650",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.published",
+      "typeFingerprint": "4291138420"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.rejects_inactive",
+      "typeFingerprint": "2000485931"
+    },
+    {
+      "bodyFingerprint": "651451232",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.scan",
+      "typeFingerprint": "1179034600"
+    },
+    {
+      "bodyFingerprint": "3625053839",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.scan._f",
+      "typeFingerprint": "2603408220"
+    },
+    {
+      "bodyFingerprint": "883075987",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.scan.match_1",
+      "typeFingerprint": "350613647"
+    },
+    {
+      "bodyFingerprint": "316410483",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.state",
+      "typeFingerprint": "1660058102"
+    },
+    {
+      "bodyFingerprint": "1711958978",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "SP1Clean.FormalModel.StockCommitmentChain.write",
+      "typeFingerprint": "1099711665"
     },
     {
       "bodyFingerprint": null,
@@ -78863,11 +79206,32 @@
       "typeFingerprint": "2330190150"
     },
     {
+      "bodyFingerprint": "1919110691",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1MProtectPublicValues.enable_trap_handler",
+      "typeFingerprint": "853035420"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.SP1MProtectPublicValues.mk",
       "typeFingerprint": "2662637648"
+    },
+    {
+      "bodyFingerprint": "2322964764",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1MProtectPublicValues.trap_context",
+      "typeFingerprint": "1013416297"
+    },
+    {
+      "bodyFingerprint": "3676706908",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1MProtectPublicValues.untrusted_memory",
+      "typeFingerprint": "1618355007"
     },
     {
       "bodyFingerprint": "3885861155",
@@ -78940,11 +79304,242 @@
       "typeFingerprint": "2330190150"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.CommitTransitionValid",
+      "typeFingerprint": "542233243"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.CommitTransitionValid.mk",
+      "typeFingerprint": "2228367393"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.DeferredCommitTransitionValid",
+      "typeFingerprint": "542233243"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.DeferredCommitTransitionValid.mk",
+      "typeFingerprint": "3004676736"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.PublicCommitTransitionValid",
+      "typeFingerprint": "542233243"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.PublicCommitTransitionValid.mk",
+      "typeFingerprint": "3499162165"
+    },
+    {
+      "bodyFingerprint": "4067459299",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.commit_deferred_syscall",
+      "typeFingerprint": "1166653989"
+    },
+    {
+      "bodyFingerprint": "2154984129",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.commit_syscall",
+      "typeFingerprint": "1166653989"
+    },
+    {
       "bodyFingerprint": "3089403656",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.SP1PublicValues.committed_value_digest",
       "typeFingerprint": "1528959072"
+    },
+    {
+      "bodyFingerprint": "1476142653",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode",
+      "typeFingerprint": "3766952637"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_1",
+      "typeFingerprint": "2687967156"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_2",
+      "typeFingerprint": "795251425"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_24",
+      "typeFingerprint": "305680009"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_25",
+      "typeFingerprint": "3240748086"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_26",
+      "typeFingerprint": "1054378579"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_27",
+      "typeFingerprint": "640836264"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_28",
+      "typeFingerprint": "1851212752"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_29",
+      "typeFingerprint": "3291376760"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_30",
+      "typeFingerprint": "1006071609"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_31",
+      "typeFingerprint": "2413266080"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_32",
+      "typeFingerprint": "420055042"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_33",
+      "typeFingerprint": "1866262593"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_34",
+      "typeFingerprint": "2495006375"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_35",
+      "typeFingerprint": "1117065885"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_36",
+      "typeFingerprint": "2678068320"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_37",
+      "typeFingerprint": "2294233717"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_38",
+      "typeFingerprint": "2589794925"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_39",
+      "typeFingerprint": "2730363881"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_40",
+      "typeFingerprint": "3748118509"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_41",
+      "typeFingerprint": "342456841"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_42",
+      "typeFingerprint": "2394009155"
+    },
+    {
+      "bodyFingerprint": "48142483",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode.match_1",
+      "typeFingerprint": "1694643381"
+    },
+    {
+      "bodyFingerprint": "2922651599",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode?",
+      "typeFingerprint": "3022249556"
+    },
+    {
+      "bodyFingerprint": "2489879456",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.deferred_proofs_digest",
+      "typeFingerprint": "554971985"
     },
     {
       "bodyFingerprint": "2304695196",
@@ -79122,6 +79717,27 @@
       "typeFingerprint": "3273640063"
     },
     {
+      "bodyFingerprint": "1332170463",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.namedFields",
+      "typeFingerprint": "2017325686"
+    },
+    {
+      "bodyFingerprint": "4175699914",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.namedFields.match_1",
+      "typeFingerprint": "1518571771"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.namedFields_decode",
+      "typeFingerprint": "2915037435"
+    },
+    {
       "bodyFingerprint": "376077288",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
@@ -79206,6 +79822,69 @@
       "typeFingerprint": "1680773159"
     },
     {
+      "bodyFingerprint": "3719621539",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.toBaseVector",
+      "typeFingerprint": "4187121057"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.toBaseVector._proof_1",
+      "typeFingerprint": "793479997"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.toBaseVector._proof_2",
+      "typeFingerprint": "2523923008"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.toBaseVector._proof_3",
+      "typeFingerprint": "2605125409"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValuesLayout",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValuesLayout.base",
+      "typeFingerprint": "2087200156"
+    },
+    {
+      "bodyFingerprint": "1992995974",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValuesLayout.casesOn",
+      "typeFingerprint": "1405985564"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValuesLayout.mprotect",
+      "typeFingerprint": "2087200156"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValuesLayout.rec",
+      "typeFingerprint": "2447158027"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
@@ -79218,6 +79897,20 @@
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.SP1SepticDigest.mk",
       "typeFingerprint": "3680786639"
+    },
+    {
+      "bodyFingerprint": "592948956",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1SepticDigest.x",
+      "typeFingerprint": "3443652704"
+    },
+    {
+      "bodyFingerprint": "3744158565",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1SepticDigest.y",
+      "typeFingerprint": "3443652704"
     },
     {
       "bodyFingerprint": null,
@@ -79472,6 +80165,13 @@
       "typeFingerprint": "2330190150"
     },
     {
+      "bodyFingerprint": "4207476695",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1VectorZero",
+      "typeFingerprint": "1145523326"
+    },
+    {
       "bodyFingerprint": "396230181",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
@@ -79484,6 +80184,13 @@
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.SP1Word48",
       "typeFingerprint": "2330190150"
+    },
+    {
+      "bodyFingerprint": "3359055141",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1WordDigestZero",
+      "typeFingerprint": "479749380"
     },
     {
       "bodyFingerprint": "607977763",
@@ -80170,6 +80877,34 @@
       "module": "SP1Clean.Semantics.Execution.CommitmentStatement",
       "name": "SP1Clean.Semantics.CommitmentStatement.deferred",
       "typeFingerprint": "311005173"
+    },
+    {
+      "bodyFingerprint": "3554665713",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.CommitmentStatement",
+      "name": "SP1Clean.Semantics.CommitmentStatement.instDecidableMatches",
+      "typeFingerprint": "1201017369"
+    },
+    {
+      "bodyFingerprint": "3274455700",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.CommitmentStatement",
+      "name": "SP1Clean.Semantics.CommitmentStatement.instDecidableMatchesDeclaration",
+      "typeFingerprint": "316696386"
+    },
+    {
+      "bodyFingerprint": "4175284375",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.CommitmentStatement",
+      "name": "SP1Clean.Semantics.CommitmentStatement.instDecidableMatchesEvent",
+      "typeFingerprint": "2858984185"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.CommitmentStatement",
+      "name": "SP1Clean.Semantics.CommitmentStatement.instDecidableMatchesEvent._proof_1",
+      "typeFingerprint": "2941181756"
     },
     {
       "bodyFingerprint": "1541670089",
@@ -143725,6 +144460,13 @@
       "typeFingerprint": "1225757945"
     },
     {
+      "bodyFingerprint": "2795797829",
+      "local": false,
+      "module": "Init.Data.Vector.Basic",
+      "name": "Vector.extract",
+      "typeFingerprint": "3478331870"
+    },
+    {
       "bodyFingerprint": "1976095882",
       "local": false,
       "module": "Init.Data.Vector.Basic",
@@ -147785,6 +148527,69 @@
       "typeFingerprint": "3931117990"
     },
     {
+      "bodyFingerprint": "4200758634",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockCommitmentChain.0.SP1Clean.FormalModel.StockCommitmentChain.F",
+      "typeFingerprint": "3972626760"
+    },
+    {
+      "bodyFingerprint": "1213615845",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockCommitmentChain.0.SP1Clean.FormalModel.StockCommitmentChain.instDecidableCommitTransitionValid",
+      "typeFingerprint": "1197255326"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockCommitmentChain.0.SP1Clean.FormalModel.StockCommitmentChain.instDecidableCommitTransitionValid._proof_1",
+      "typeFingerprint": "4187119017"
+    },
+    {
+      "bodyFingerprint": "2688428851",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockCommitmentChain.0.SP1Clean.FormalModel.StockCommitmentChain.instDecidableDeferredCommitTransitionValid",
+      "typeFingerprint": "1417202095"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockCommitmentChain.0.SP1Clean.FormalModel.StockCommitmentChain.instDecidableDeferredCommitTransitionValid._proof_1",
+      "typeFingerprint": "26935604"
+    },
+    {
+      "bodyFingerprint": "2137644519",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockCommitmentChain.0.SP1Clean.FormalModel.StockCommitmentChain.instDecidablePublicCommitTransitionValid",
+      "typeFingerprint": "2654743667"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockCommitmentChain.0.SP1Clean.FormalModel.StockCommitmentChain.instDecidablePublicCommitTransitionValid._proof_1",
+      "typeFingerprint": "1444510711"
+    },
+    {
+      "bodyFingerprint": "3676203917",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockCommitmentChain.0.SP1Clean.FormalModel.StockCommitmentChain.instDecidableSP1VectorZero",
+      "typeFingerprint": "2256783861"
+    },
+    {
+      "bodyFingerprint": "2133559577",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockCommitmentChain.0.SP1Clean.FormalModel.StockCommitmentChain.instDecidableSP1WordDigestZero",
+      "typeFingerprint": "477186117"
+    },
+    {
       "bodyFingerprint": "718596664",
       "local": true,
       "module": "SP1Clean.Native.Operations.AddressOrder",
@@ -151831,6 +152636,13 @@
       "typeFingerprint": "3054056599"
     },
     {
+      "bodyFingerprint": "971235973",
+      "local": false,
+      "module": "Init.Core",
+      "name": "instDecidableTrue",
+      "typeFingerprint": "4272831912"
+    },
+    {
       "bodyFingerprint": "2272981195",
       "local": false,
       "module": "Mathlib.Algebra.Ring.Defs",
@@ -152965,6 +153777,11 @@
     "SP1Clean.TraceGen.SparseTape.split_admissible",
     "SP1Clean.TraceGen.SparseTape.split_release",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_commitments",
+    "SP1Clean.FormalModel.StockCommitmentChain.checkProofValues_iff",
+    "SP1Clean.FormalModel.StockCommitmentChain.checked_banks_at",
+    "SP1Clean.FormalModel.StockCommitmentChain.rejects_inactive",
+    "SP1Clean.SP1PublicValues.namedFields_decode",
     "SP1Clean.TraceGen.SparseTape.memorySources?_of_release",
     "SP1Clean.TraceGen.SparseTape.originalTables?_of_release",
     "SP1Clean.TraceGen.SparseTape.fixedTables?_of_release",

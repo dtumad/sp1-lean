@@ -1,4 +1,5 @@
 import SP1Clean.Export.BoundaryPayloadPartition
+import SP1Clean.Export.ShardCommitmentChain
 import SP1Clean.Proofs.Completeness.SparseInstructionTables
 import SP1Clean.Proofs.Completeness.SparseHintWordInputs
 import SP1Clean.Proofs.Completeness.BatchBoundaryPayload
@@ -671,6 +672,11 @@ def roots : Array Name := #[
   ``SP1Clean.TraceGen.SparseTape.split_admissible,
   ``SP1Clean.TraceGen.SparseTape.split_release,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_commitments,
+  ``SP1Clean.FormalModel.StockCommitmentChain.checkProofValues_iff,
+  ``SP1Clean.FormalModel.StockCommitmentChain.checked_banks_at,
+  ``SP1Clean.FormalModel.StockCommitmentChain.rejects_inactive,
+  ``SP1Clean.SP1PublicValues.namedFields_decode,
   ``SP1Clean.TraceGen.SparseTape.memorySources?_of_release,
   ``SP1Clean.TraceGen.SparseTape.originalTables?_of_release,
   ``SP1Clean.TraceGen.SparseTape.fixedTables?_of_release,

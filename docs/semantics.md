@@ -21,6 +21,26 @@ accepted chain realizes the original PolyFun trace, including cuts at the initia
 states and empty shards. [Partition compiler and theorem](../SP1Clean/Export/BoundaryPayloadPartition.lean)
 [Formal ensemble](../SP1Clean/Export/NativeShardRealization.lean) · [Release statement](../SP1Clean/FormalModel/ShardRelease.lean) · [Chain proof](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean)
 
+### Released multi-shard commitments
+
+SP1 Core reads two digest banks and two flags from each 187-field shard record. Both
+banks and flags start at zero. The verifier compares each incoming value with the
+previous outgoing value and requires both terminal flags to be one. Once a bank's
+flag is set, its local AIR transition preserves the digest through all later shards.
+`checkProofValues` decodes the configured base or `mprotect` layout, checks these links,
+and matches each execution selector and actual COMMIT or COMMIT_DEFERRED operand to
+the corresponding native tape and immutable bank. A flag may rise without a syscall.
+[Released digest loop](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/prover/src/verify.rs#L415) · [Wire layout](../SP1Clean/FormalModel/Contracts/CoreProofValues.lean) · [Opening checker](../SP1Clean/FormalModel/Contracts/StockCommitmentChain.lean)
+
+For every partition of a nonempty admitted tape, the native compiler constructs shards
+whose commitment records pass this checker at the named-record level. The construction
+publishes both authenticated banks in the first executing shard. The checker also admits
+independent publication schedules on externally supplied records. Leading and trailing
+empty shards carry their incoming banks. A chain consisting entirely of empty shards cannot
+raise either flag. The caller supplies the other Core fields. Remaining verifier checks
+include execution and memory boundaries, the cumulative sum and the cryptographic shard proofs.
+[Partition and commitment theorem](../SP1Clean/Export/ShardCommitmentChain.lean)
+
 ## State and execution
 
 [Core execution](../SP1Clean/Semantics/Execution/Execution.lean) relates complete Sail state, concrete

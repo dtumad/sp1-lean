@@ -385,3 +385,47 @@ fn write_observes_unaligned_buffers_without_advancing_ram_or_x12() {
         );
     }
 }
+
+#[test]
+fn core_commitment_records_match_lean_fixture() {
+    use slop_algebra::PrimeField32;
+    use sp1_hypercube::air::PublicValues;
+    use sp1_primitives::SP1Field;
+
+    let mut code = Vec::new();
+    execution::syscall(&mut code, SyscallCode::COMMIT, 3, 0x1234_abcd);
+    execution::syscall(&mut code, SyscallCode::COMMIT_DEFERRED_PROOFS, 7, 0x654321);
+    execution::syscall(&mut code, SyscallCode::HALT, 0, 0);
+    let mut labels = vec![None; code.len()];
+    let (_, records) = execution::run(Program::new(code, STACK_TOP, STACK_TOP), &[]);
+    let [shard] = records.as_slice() else {
+        panic!("expected one execution shard");
+    };
+    for (event, access) in &shard.syscall_events {
+        let index = ((event.pc - STACK_TOP) / 4) as usize;
+        labels[index] = Some([
+            event.clk,
+            event.pc,
+            event.next_pc,
+            event.syscall_code as u64,
+            event.arg1,
+            event.arg2,
+            access.a.current_record().value,
+        ]);
+    }
+    let empty = PublicValues::default();
+    let initial = empty.initialize(STACK_TOP, false, None, None);
+    let mut final_record = empty;
+    final_record.update_finalized_state_from_public_values(&shard.public_values);
+    let wire = [initial, shard.public_values, final_record].map(|record| {
+        record
+            .to_vec::<SP1Field>()
+            .into_iter()
+            .map(|x| x.as_canonical_u32())
+            .collect::<Vec<_>>()
+    });
+    let observed = serde_json::json!({ "labels": labels, "records": wire });
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/commitment-chain.json")).unwrap();
+    assert_eq!(observed, expected);
+}

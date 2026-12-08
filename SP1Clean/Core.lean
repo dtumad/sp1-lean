@@ -173,6 +173,8 @@ import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
 import SP1Clean.FormalModel.Contracts.OrderedMemoryProvider
 import SP1Clean.FormalModel.Contracts.PublicValues
 import SP1Clean.FormalModel.Contracts.StockPublicOutput
+import SP1Clean.FormalModel.Contracts.StockCommitmentChain
+import SP1Clean.FormalModel.Contracts.CoreProofValues
 import SP1Clean.FormalModel.Contracts.Readers
 import SP1Clean.FormalModel.Contracts.ResourceBoundary
 import SP1Clean.FormalModel.Contracts.SailBoundary
