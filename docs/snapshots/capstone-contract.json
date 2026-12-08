@@ -757,6 +757,13 @@
       "typeFingerprint": "8652971"
     },
     {
+      "bodyFingerprint": "3526648573",
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.EnsembleCheck.checkChannel",
+      "typeFingerprint": "3711189183"
+    },
+    {
       "bodyFingerprint": "1481668684",
       "local": true,
       "module": "ToClean.Air.EnsembleCheck",
@@ -764,11 +771,25 @@
       "typeFingerprint": "4141457565"
     },
     {
-      "bodyFingerprint": "1274610224",
+      "bodyFingerprint": "861178643",
       "local": true,
       "module": "ToClean.Air.EnsembleCheck",
       "name": "Air.Flat.EnsembleCheck.checkSelected",
       "typeFingerprint": "1011224969"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.EnsembleCheck.checkSelected._proof_1",
+      "typeFingerprint": "3184656536"
+    },
+    {
+      "bodyFingerprint": "3531009619",
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.EnsembleCheck.checkSelectedWithCounts",
+      "typeFingerprint": "2322510571"
     },
     {
       "bodyFingerprint": "337871047",
@@ -2486,6 +2507,13 @@
       "typeFingerprint": "49854409"
     },
     {
+      "bodyFingerprint": "2793386108",
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.checkInteractionBalance",
+      "typeFingerprint": "1104851416"
+    },
+    {
       "bodyFingerprint": "3529996259",
       "local": true,
       "module": "ToClean.Air.EnsembleCheck",
@@ -3793,6 +3821,13 @@
       "module": "Clean.Utils.FiniteField",
       "name": "ComputableRingChar",
       "typeFingerprint": "3366486517"
+    },
+    {
+      "bodyFingerprint": "631178799",
+      "local": false,
+      "module": "Clean.Utils.FiniteField",
+      "name": "ComputableRingChar.char",
+      "typeFingerprint": "2231523625"
     },
     {
       "bodyFingerprint": "901877128",
