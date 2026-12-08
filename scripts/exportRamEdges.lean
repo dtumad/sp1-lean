@@ -442,9 +442,15 @@ private def byteSamples (hint : BitVec 8) : Option (List (String × Bool × Gues
     (label++"-range-13-overflow",false,invalidRange),(label++"-nonzero-range-0",false,invalidZero),
     (label++"-changed-count",true,changedCount)]
 
+/-- The guest retires four ECALLs. One slot per other control table also admits the crossing probes. -/
+private def controlCapacity : Export.BootControlRows.Kind → Nat
+  | .ecall => 4
+  | _ => 1
+
 private def tableCapacity : Export.BootTableRows.Family → Nat
   | .instruction id => instructionCapacity id
   | .byteProvider j => byteCapacity j
+  | .control k => controlCapacity k
 
 private abbrev FullGuest := Export.BootTableRelease.Input claim (Export.BootExecution.hintCapacity 2 8 4)
   ramCapacity 32 3 tableCapacity
@@ -458,6 +464,47 @@ private def changeByteCount (s : GuestSubmission) : Option GuestSubmission := do
   let byte := Export.BootTableRows.Family.byteProvider 0
   let count := (varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0).multiplicity
   return replaceFamily s byte (← editFirstColumn (Export.BootTableRelease.cells s.opening byte) count (· + 1))
+
+private abbrev GuestControls :=
+  Air.Flat.TableRegistry.Input Export.BootControlRows.component controlCapacity Export.BootControlRows.all
+
+/-- Both generated refresh rows cross the 24-bit clock window; the state row also carries the PC.
+The short guest has neither event on its own tape. -/
+private def insertRefreshes (s : GuestSubmission) : Option GuestSubmission := do
+  let memory := (toElements (TraceGen.memoryBumpCols (p := SP1Prime) ⟨1,0,2^24-1,2^24+7⟩)).toArray
+  let state := (toElements (TraceGen.stateBumpCols (p := SP1Prime) ⟨0,2^24+1,2^16,0,0⟩)).toArray
+  guard (memory.size == (Export.BootControlRows.component .memoryBump).width && state.size == (Export.BootControlRows.component .stateBump).width)
+  let cells := Export.BootTableRelease.cells s.opening
+  guard ((cells (.control .memoryBump)).isEmpty && (cells (.control .stateBump)).isEmpty)
+  return replaceFamily (replaceFamily s (.control .memoryBump) [memory]) (.control .stateBump) [state]
+
+private def controlSamples (hint : BitVec 8) : Option (List (String × Bool × GuestControls Fp)) := do
+  let s ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
+  let crossed ← insertRefreshes s
+  let cells (source : GuestSubmission) (k : Export.BootControlRows.Kind) := Export.BootTableRelease.cells source.opening (.control k)
+  let pack := Air.Flat.TableRegistry.pack Export.BootControlRows.component controlCapacity Export.BootControlRows.all
+  guard (Export.BootControlRows.all.all fun k => (cells s k).length ≤ controlCapacity k)
+  let change (base : GuestSubmission) (k : Export.BootControlRows.Kind) (column : Expression Fp) (edit : Fp → Fp) := do
+    let rows ← editFirstColumn (cells base k) column edit
+    return pack (Function.update (cells base) k rows)
+  let memory ← change crossed .memoryBump (varFromOffset MemoryBumpChip.Inputs 0).access.access_timestamp.compare_low (fun _ => 1)
+  let state ← change crossed .stateBump (varFromOffset StateBumpChip.Inputs 0).is_clk (fun _ => 0)
+  let ecall ← change s .ecall (varFromOffset SyscallInstrsChip.Inputs 0).is_real (fun _ => 2)
+  let halt ← change s .halt (varFromOffset HostHaltChip.Inputs 0).call.result[0] (· + 1)
+  let padding := [((toElements (M := HaltChip.Inputs) ({HaltChip.paddingInputs with is_real := 1} : HaltChip.Inputs Fp))).toArray]
+  let forgedGate (k : Export.BootControlRows.Kind) (gate : Expression Fp) := do
+    let blank := [Array.replicate (Export.BootControlRows.component k).width (0 : Fp)]
+    let changed ← editFirstColumn blank gate (fun _ => 2)
+    return pack (Function.update (cells s) k changed)
+  let noop ← forgedGate .noop (varFromOffset HostNoopChip.RowInput 0).2
+  let nonempty ← forgedGate (.hintLength false) (varFromOffset HostHintLengthChip.RowInput 0).2
+  let empty ← forgedGate (.hintLength true) (varFromOffset HostHintLengthChip.RowInput 0).2
+  let label := s!"hint-{hint.toNat}-"
+  return [(label++"native",true,pack (cells s)),(label++"crossings",true,pack (cells crossed)),
+    (label++"bad-memory-comparison",false,memory),(label++"missing-clock-carry",false,state),
+    (label++"active-halt-padding",false,pack (Function.update (cells s) .haltPadding padding)),
+    (label++"ecall-selector",false,ecall),(label++"halt-result",false,halt),(label++"noop-selector",false,noop),
+    (label++"nonempty-hint-selector",false,nonempty),(label++"empty-hint-selector",false,empty)]
 
 /-- Re-encode every case from a single native submission, with one public allocation.
 Changing a multiplicity alone preserves the provider's local equations. The compiled
@@ -509,7 +556,9 @@ private def checkTableOpenings : IO Unit := do
     let branch := Export.BootTableRows.Family.instruction .branch
     let some forged := forgeSelector (Export.BootTableRelease.cells honest.opening branch) (varFromOffset BranchChip.Inputs 0).isBeq
       | throw (IO.userError "missing branch selector")
+    let some crossed := insertRefreshes honest | throw (IO.userError "could not construct canonical refresh rows")
     for (label,source,matrix,expected) in [("native",honest,true,true),("unpaid-byte",unpaid,true,false),
+        ("unfunded-refreshes",crossed,true,false),
         ("forged-beq",replaceFamily honest branch forged,false,false)] do
       let some x := Export.BootTableRelease.input? claim ramCapacity 32 3 tableCapacity source
         | throw (IO.userError s!"{label} exceeds the fixture capacity")
@@ -525,7 +574,7 @@ private def checkTableOpenings : IO Unit := do
         if expected && Export.BootTableRelease.checkWitness system unpaid wit then
           throw (IO.userError "honest witness opened a different submission")
       else throw (IO.userError s!"{label} private witness length disagreed")
-    IO.println s!"PASS hint-{hint.toNat}: honest, unpaid Byte, substituted opening and forged branch"
+    IO.println s!"PASS hint-{hint.toNat}: honest, unpaid Byte, unfunded refreshes, substituted opening and forged branch"
 
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
@@ -559,6 +608,9 @@ def main (args : List String) : IO UInt32 := do
   if args == ["--check-guest-openings"] then
     checkTableOpenings
     return 0
+  if let ["--guest-control-rows",output] := args then
+    exportCases output GuestControls (Air.Flat.TableRegistry.circuit Export.BootControlRows.component controlCapacity Export.BootControlRows.all) controlSamples false
+    return 0
   if let ["--guest-byte-rows",output] := args then
     exportCases output GuestByteRows (Export.BootByteRows.circuit byteCapacity) byteSamples false
     return 0
@@ -591,7 +643,7 @@ def main (args : List String) : IO UInt32 := do
   if let ["--guest-ports",output] := args then
     exportCases output GuestPort (Export.PrivateRamPort.circuit claim.image.memorySnapshot 8) guestPortSamples false
     return 0
-  let [output] := args | IO.eprintln "usage: exportRamEdges --check-guest-openings OR [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows|--guest-instruction-rows|--guest-table-release|--guest-byte-rows] OUTPUT_DIRECTORY"; return 2
+  let [output] := args | IO.eprintln "usage: exportRamEdges --check-guest-openings OR [--guest-ports|--guest-table|--guest-providers|--guest-register-balance|--guest-snapshot-balance|--guest-reader-rows|--guest-instruction-rows|--guest-table-release|--guest-control-rows|--guest-byte-rows] OUTPUT_DIRECTORY"; return 2
   let dir := System.FilePath.mk output
   let s := claim.image.memorySnapshot
   exportCases dir (CutInput 8) (cutCircuit s 8) samples

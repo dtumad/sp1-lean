@@ -577,15 +577,20 @@ An occupied padding row retains its original channel fields. A vacant slot contr
 zero even if it contains a copy of a complete active row.
 [Provider certificates](../SP1Clean/Export/BootProviderRows.lean) · [Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Channel wiring](../SP1Clean/Export/BootReaderWiring.lean) · [Release equivalence](../SP1Clean/Export/BootReaderRelease.lean)
 
-One Clean registry checks all 48 physical tables at positions 7 through 54. These are
-the 25 ordinary instruction families, including the nine load and store components
-with RAM publications, and the six Byte and seventeen Range providers. Each block
-opens the original submitted cells at the width of its installed component. The boot
-compiler fits every instruction bucket into the rounded public event limit. Each
-lookup provider fits its own public operand domain. At these release capacities,
-bounded Sail/PolyFun boot execution is equivalent to a satisfying ArkLib witness
-whose decoded fields open the remaining 75 local predicates, 68 channel balances
-and all 70 occurrence bounds on the same native submission.
+One Clean registry checks 56 physical tables. Positions 7 through 54 contain the
+25 ordinary instruction families, six Byte providers and seventeen Range providers.
+Positions 55–58, 64–65 and 82–83 add register-memory refresh, CPU-state refresh,
+HALT padding, ECALL dispatch, the HALT receiver, the shared ENTER/VERIFY receiver and
+both HINT_LEN receivers. Each block opens the submitted cells at its installed width.
+
+The compiler derives the public heights from its row generators. An event can require
+three register refreshes and one state refresh. The two HALT tables each need at most
+one row. ECALL and ordinary instruction buckets fit the rounded event limit. ENTER/VERIFY
+and HINT_LEN buckets also satisfy their independent native height bound of 65,536.
+Byte and Range providers fit their operand domains. At these capacities, bounded
+Sail/PolyFun boot execution is equivalent to a satisfying ArkLib witness whose decoded
+fields open the remaining 67 local predicates, 68 channel balances and all 70 occurrence
+bounds on the same native submission.
 The executable verifier takes that submission and one vector of private ArkLib signals.
 It checks the matrix, packs the native opening at the public capacities, and compares
 every packed field with the value decoded from those signals. It then runs the native
@@ -593,7 +598,7 @@ checks on the restored physical rows. Lean proves that this verifier accepts som
 submission and witness exactly when the bounded boot claim has an execution.
 The adapter's `AssertionR1CS.checkWith` also works for other Clean assertions. A client
 supplies a Boolean check on the decoded typed input and may use its proved specification.
-[Combined boot assertion](../SP1Clean/Export/BootTableRelease.lean) · [ArkLib language theorem](../backends/arklib/BootR1CS.lean) · [Physical registry](../SP1Clean/Export/BootTableRows.lean) · [Instruction capacities](../SP1Clean/Export/BootInstructionCapacity.lean) · [Byte and Range capacities](../SP1Clean/Export/BootByteCapacity.lean) · [Generic Clean registry theorem](../ToClean/Air/TableRegistry.lean)
+[Combined boot assertion](../SP1Clean/Export/BootTableRelease.lean) · [ArkLib language theorem](../backends/arklib/BootR1CS.lean) · [Physical registry](../SP1Clean/Export/BootTableRows.lean) · [Instruction capacities](../SP1Clean/Export/BootInstructionCapacity.lean) · [Byte and Range capacities](../SP1Clean/Export/BootByteCapacity.lean) · [Refresh and control capacities](../SP1Clean/Export/BootControlRows.lean) · [Generic Clean registry theorem](../ToClean/Air/TableRegistry.lean)
 
 The register fixture uses eight physical register-reader rows on each guest path. With 32 reader slots and the
 fixture's hint and RAM capacities, the joint matrix has 637,430 constraints and 5,536
@@ -636,21 +641,28 @@ lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-instruct
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-instruction-rows --lean-witnesses
 ```
 
-The combined release fixture uses one matrix of 695,594 constraints and 11,859
+The combined release fixture uses one matrix of 698,447 constraints and 12,635
 private inputs on both guest paths. Each path exercises an honest submission, forged
 BEQ and ADDI selectors, an unpaid register read, a permutation of valid ADDI rows,
 a byte of 256, a 13-bit operand of 8192 and a changed Byte multiplicity. The
 permutation changes the packed input and preserves its row equations. A change to
 the multiplicity alone also satisfies the matrix. The compiled boot test checks that
 the retained native Byte balance rejects it. Oversized branch or range tables fail
-when packing the submission. Running the combined checker on the two paths tests an
-honest witness, a changed count that passes the matrix but fails the native balance,
-a substituted opening for an honest witness, and a forged branch selector.
+when packing the submission. The executable checker also tests a different native opening
+for an honest witness. Generated refresh rows crossing the 24-bit clock window satisfy
+their local equations. Inserting those rows into the short guest fails its native ledgers.
+
+The control-only fixture uses 2,853 constraints and 776 private inputs. On each guest
+path it exercises the genuine ECALL and HALT rows, both generated refreshes, a false
+timestamp comparison, a missing clock carry, active HALT padding, a changed HALT result
+and forged activity flags for ECALL, ENTER/VERIFY and both HINT_LEN receivers.
 
 ```sh
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-table-release .lake/guest-table-release
 python3 backends/arklib/check_fixture.py --fixture .lake/guest-table-release --lean-witnesses
 lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --check-guest-openings
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-control-rows .lake/guest-control-rows
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-control-rows --lean-witnesses
 ```
 
 The provider fixture uses 2,152 private inputs and 6,051 constraints on both guest paths.

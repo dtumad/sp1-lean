@@ -3,8 +3,8 @@ import SP1Clean.Export.BootReaderRelease
 
 /-! # Physical table rows in the bounded boot verifier
 
-The same private assignment contains the provider advice, outgoing readers and 48
-instruction and provider blocks. Each block opens the original submitted cells
+The same private assignment contains the provider advice, outgoing readers and 56
+instruction, control and lookup-provider blocks. Each block opens the original submitted cells
 at a public height. Its local equations run in Clean while all physical occurrences
 remain in the native channel ledgers.
 -/
@@ -20,7 +20,7 @@ abbrev Input (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacit
   ProvablePair (BootReaderRelease.Input c hc r regs rows)
     (TableRegistry.Input BootTableRows.component capacity families)
 
-/-- Check the providers, both outgoing readers and every registered instruction and lookup provider. -/
+/-- Check the providers, both outgoing readers and every registered instruction, control and lookup-provider table. -/
 def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat) :
     FormalAssertion Fp (Input c hc r regs rows capacity) :=
@@ -99,7 +99,7 @@ private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (s : 
   · rintro ⟨⟨fit,slots,opened,fields,ok,other⟩,checked⟩
     exact ⟨fit,slots,opened,fields,ok,(restored_iff c s.opening _ _ _ capacity room).mpr ⟨other,checked⟩⟩
 
-/-- Native opening for one decoded arithmetic assignment. All 75 remaining local
+/-- Native opening for one decoded arithmetic assignment. All 67 remaining local
 predicates, 68 balances and 70 occurrence bounds apply to the same restored tables. -/
 def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
     (x : Input c (hintCapacity n b k) r regs rows capacity Fp) : Prop :=

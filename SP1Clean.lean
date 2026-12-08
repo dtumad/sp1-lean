@@ -4,10 +4,12 @@ import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BootSlots
 import SP1Clean.Export.BootProviderCapacity
 import SP1Clean.Export.BootRegisterBalance
+import SP1Clean.Export.BootCompiledRows
 import SP1Clean.Export.BootSnapshotCapacity
 import SP1Clean.Export.BootRegisterRelease
 import SP1Clean.Export.BootReaderRelease
 import SP1Clean.Export.BootTableRelease
+import SP1Clean.Export.BootControlRows
 import SP1Clean.Export.BootTableRows
 import SP1Clean.Export.BootInstructionCapacity
 import SP1Clean.Export.BootInstructionRows

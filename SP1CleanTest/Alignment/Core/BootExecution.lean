@@ -299,7 +299,7 @@ private def checkProviderRows (w : Export.BootExecution.Witness claim) (h : Expo
       let providersAndReaders := [86,87,94,95,96,97,123]
       omitted (BootProviderRows.remaining installed rows) == providersAndReaders &&
         omitted (BootTableRows.remaining installed rows (InstructionChipId.all.map .instruction)) == (List.range' 7 25 ++ providersAndReaders) &&
-        omitted localChecks == (List.range' 7 48 ++ providersAndReaders) &&
+        omitted localChecks == (List.range' 7 52 ++ [64,65,82,83] ++ providersAndReaders) &&
         Export.BootExecution.checkRowsSelected claim suffix target rows localChecks BootSnapshotRelease.remaining
   let i := (BootTableRows.position (.byteProvider 0)).val
   let cells := h.remaining[i]'(by change 32 < 125; decide)
