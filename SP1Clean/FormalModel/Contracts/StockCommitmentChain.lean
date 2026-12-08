@@ -17,9 +17,13 @@ private abbrev F (p : Nat) := ZMod p
 /-- The two running digest banks and their corresponding field-valued flags. Keeping raw
 field values here preserves exactly what the Core verifier compares on submitted records. -/
 structure State (p : Nat) where
+  /-- Eight public-output words, each encoded as four little-endian bytes. -/
   publicDigest : Vector (SP1Word32 (ZMod p)) 8
+  /-- Eight field elements committing to deferred proofs. -/
   deferredDigest : Vector (ZMod p) 8
+  /-- Rolling public-output commitment flag as supplied by the shard. -/
   publicFlag : ZMod p
+  /-- Rolling deferred-proof commitment flag as supplied by the shard. -/
   deferredFlag : ZMod p
 deriving DecidableEq
 
