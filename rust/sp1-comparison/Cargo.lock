@@ -2841,6 +2841,7 @@ dependencies = [
  "slop-matrix",
  "slop-uni-stark",
  "sp1-core-executor",
+ "sp1-core-executor-runner",
  "sp1-core-machine",
  "sp1-hypercube",
  "sp1-primitives",

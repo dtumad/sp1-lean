@@ -533,6 +533,81 @@ fn global_record_json(record: &sp1_core_executor::ExecutionRecord) -> serde_json
     })
 }
 
+/// Trace both sides of a chosen retirement cut with the released splicing VM and tracer.
+/// Emit the global inventory from the terminal registers of this partition.
+fn split_guest_at(
+    program: Arc<Program>,
+    hint: u8,
+    cut: u32,
+) -> Vec<sp1_core_executor::ExecutionRecord> {
+    use sp1_core_executor::{
+        CompressedMemory, CompressedPages, ExecutionRecord, SP1CoreOpts, SplicedMinimalTrace,
+        SplicingVM,
+    };
+    use sp1_core_machine::{executor::trace_chunk, riscv::RiscvAir};
+    use sp1_primitives::SP1Field;
+
+    let opts = SP1CoreOpts::default();
+    let nonce = [3, 5, 7, 11];
+    let mut executor = sp1_core_executor_runner::MinimalExecutorRunner::new(
+        program.clone(),
+        false,
+        Some(65536),
+        opts.memory_limit,
+        2,
+    );
+    executor.with_input(&[hint]);
+    let chunk = executor.try_execute_chunk().unwrap().unwrap();
+    assert!(executor.try_execute_chunk().unwrap().is_none());
+    let mut memory = CompressedMemory::new();
+    let mut pages = CompressedPages::new();
+    let mut vm = SplicingVM::<SupervisorMode>::new(
+        &chunk,
+        program.clone(),
+        &mut memory,
+        &mut pages,
+        nonce,
+        opts.clone(),
+    );
+    let initial_reads = vm.core.mem_reads.len();
+    let mut first = SplicedMinimalTrace::new_full_trace(chunk.clone());
+    for _ in 0..cut {
+        assert!(!vm.execute_instruction().unwrap().is_done());
+    }
+    vm.core.register_refresh();
+    let second = vm.splice(chunk.clone()).unwrap();
+    first.set_last_clk(vm.core.clk());
+    first.set_last_mem_reads_idx(initial_reads - vm.core.mem_reads.len());
+    assert!(vm.execute().unwrap().is_done());
+    let split = sp1_core_executor::SplitOpts::new(&opts, program.instructions.len(), false);
+    let mut records: Vec<_> = [first, second]
+        .into_iter()
+        .enumerate()
+        .map(|(i, chunk)| {
+            let record = ExecutionRecord::new(program.clone(), nonce, opts.global_dependencies_opt);
+            let (done, mut record, registers) =
+                trace_chunk::<SP1Field>(program.clone(), opts.clone(), chunk, nonce, record)
+                    .unwrap();
+            assert_eq!(done, i == 1);
+            if done {
+                sp1_core_machine::utils::emit_globals(
+                    &executor,
+                    &mut record,
+                    registers,
+                    memory.is_set().into_iter().collect(),
+                    pages.is_set().into_iter().collect(),
+                );
+                let mut deferred = record.defer(&opts.retained_events_presets);
+                assert!(deferred.split(true, &mut record, true, &split).is_empty());
+            }
+            record
+        })
+        .collect();
+    assert_eq!(records[0].cpu_event_count, cut);
+    RiscvAir::<SP1Field>::machine().generate_dependencies(records.iter_mut(), None);
+    records
+}
+
 /// Run the released verifier's partial group operation on the sums written by the Global chip.
 fn assert_global_closure(records: &[sp1_core_executor::ExecutionRecord]) {
     use slop_algebra::AbstractField;
@@ -550,6 +625,61 @@ fn assert_global_closure(records: &[sp1_core_executor::ExecutionRecord]) {
         acc.checked_add(SepticDigest(point))
     });
     assert_eq!(sum, Some(SepticDigest::zero()));
+}
+
+#[test]
+fn compiled_elf_public_outputs_match_lean() {
+    use sp1_core_executor::SP1CoreOpts;
+    use sp1_core_machine::{io::SP1Stdin, utils::generate_records};
+    use sp1_primitives::SP1Field;
+
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/public-output/core.json")).unwrap();
+    let elf: Vec<u8> = serde_json::from_value(fixture["elf"].clone()).unwrap();
+    let program = Arc::new(Program::from(&elf).unwrap());
+    let runs = fixture["runs"].as_array().unwrap();
+    assert_eq!(runs.len(), 2);
+    let layout = if cfg!(feature = "mprotect") {
+        "mprotect"
+    } else {
+        "base"
+    };
+    for (hint, run) in [0u8, 1].into_iter().zip(runs) {
+        assert_eq!(run["hint"], hint);
+        let (executor, _) = execution::run((*program).clone(), &[vec![hint]]);
+        assert_eq!(executor.public_values_stream(), &[b'A' + hint]);
+        assert_eq!(
+            serde_json::json!(executor.public_values_stream()),
+            run["output"]
+        );
+        let mut stdin = SP1Stdin::new();
+        stdin.write_slice(&[hint]);
+        let opts = SP1CoreOpts {
+            minimal_trace_chunk_threshold: 65536,
+            ..Default::default()
+        };
+        let (packed, cycles) =
+            generate_records::<SP1Field>(program.clone(), stdin, opts, [3, 5, 7, 11]).unwrap();
+        assert_eq!(cycles, executor.global_clk());
+        assert_eq!(packed.len(), 1);
+        let split = split_guest_at(program.clone(), hint, 16);
+        for (name, records) in [("packed", &packed), ("split", &split)] {
+            let rows = run[name].as_array().unwrap();
+            assert_eq!(records.len(), rows.len());
+            for (record, row) in records.iter().zip(rows) {
+                let actual = global_record_json(record);
+                assert_eq!(
+                    record.cpu_event_count,
+                    row["events"].as_u64().unwrap() as u32
+                );
+                assert_eq!(actual["wire"], row[layout]);
+                assert_eq!(actual["init"], row["init"]);
+                assert_eq!(actual["fini"], row["fini"]);
+                assert_eq!(actual["initialDigest"], fixture["initialDigest"]);
+            }
+            assert_global_closure(records);
+        }
+    }
 }
 
 #[test]

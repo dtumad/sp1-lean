@@ -102,13 +102,36 @@ theorem opensInventory_iff (target : ExecutionSnapshot) (expected : Inventory) (
   simp only [opensInventory, Bool.and_eq_true, List.all_eq_true, agrees, beq_iff_eq,
     decide_eq_true_eq, SailSnapshot.locationValues_eq, and_assoc, ExecutionSnapshot.realize]
 
+/-- At an execution shard boundary the released tracer reads all 32 registers at
+the last timestamp before the next shard starts. RAM and hint queues are untouched. -/
+def registerRefresh? (boundary : ExecutionSnapshot) : Option Activity := do
+  let regs := List.range 32
+  let posts ← regs.mapM fun k => do
+    let value ← boundary.sail.locationValues (.reg (BitVec.ofNat 5 k))
+    return (k, value.toNat, boundary.clock - 1)
+  return ⟨regs, [], posts⟩
+
+/-- Traverse each execution segment from its authenticated source. A cut between
+two nonempty execution shards inserts the stock register refresh. A deferred record
+after HALT has no CPU transition and contributes no refresh. -/
+def shardedInventory? (image : ProgramImage) (shards : List LocalStatement)
+    (tapes : List (List ExecutionEvent)) : Option Inventory := do
+  guard (shards.length = tapes.length)
+  let segments := (shards.zip tapes).filter (fun s => !s.2.isEmpty)
+  let batches ← segments.zipIdx.mapM fun ((s, tape), i) => do
+    let (groups, _) ← SparseTape.retirements? image s.context.source tape
+    let rows := groups.map (fun g => stockActivity g.instruction g.words)
+    if i = 0 then return rows
+    return (← registerRefresh? s.context.source) :: rows
+  return stockInventory image batches.flatten
+
 /-- Open all physical rows and execution coordinates against the same decoded records. -/
 def opensGlobalRecords (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
     (ctx : Context) (shards : List LocalStatement) (tapes : List (List ExecutionEvent)) (chunks : List Rows)
     (records : List (SP1PublicValues Fp)) : Bool :=
   opensCoordinates shards records && FormalModel.StockExecutionChain.check (corePc ctx.image.entry) experimental records &&
     FormalModel.StockCommitmentChain.check ctx.commitments tapes records && FormalModel.StockMemoryLedger.check layout config chunks records &&
-    (nativeInventory? ctx.image ctx.source tapes.flatten).any fun entries => opensInventory ctx.target entries chunks
+    (shardedInventory? ctx.image shards tapes).any fun entries => opensInventory ctx.target entries chunks
 
 /-- Open the submitted global rows, rolling commitments and execution coordinates on one
 decoding of the released records. Use the native history of the entire tape even for a
@@ -127,7 +150,7 @@ theorem checkGlobalOpenings_iff (layout : SP1PublicValuesLayout) (config : SP1Un
       checkCoreOpenings layout (corePc ctx.image.entry) experimental ctx.commitments shards tapes raw = true ∧
       ∃ records entries, raw.mapM (SP1PublicValues.decode? layout) = some records ∧
         FormalModel.StockMemoryLedger.check layout config chunks records = true ∧
-        nativeInventory? ctx.image ctx.source tapes.flatten = some entries ∧ opensInventory ctx.target entries chunks = true := by
+        shardedInventory? ctx.image shards tapes = some entries ∧ opensInventory ctx.target entries chunks = true := by
   unfold checkGlobalOpenings opensGlobalRecords checkCoreOpenings
   cases raw.mapM (SP1PublicValues.decode? layout) <;> simp [Option.any_eq_true, and_assoc]
 
@@ -218,7 +241,7 @@ theorem checkSubmittedCore_sound {layout : SP1PublicValuesLayout} {config : SP1U
         (ss.map SubmittedShard.statement) (ss.map SubmittedShard.tape) raw = true ∧
       ∃ records entries, raw.mapM (SP1PublicValues.decode? layout) = some records ∧
         FormalModel.StockMemoryLedger.check layout config chunks records = true ∧
-        nativeInventory? ctx.image ctx.source (ss.flatMap SubmittedShard.tape) = some entries ∧
+        shardedInventory? ctx.image (ss.map SubmittedShard.statement) (ss.map SubmittedShard.tape) = some entries ∧
         opensInventory ctx.target entries chunks = true := by
   obtain ⟨submitted, opened⟩ := Bool.and_eq_true_iff.mp ok
   obtain ⟨chain, trace⟩ := checkSubmitted_sound submitted

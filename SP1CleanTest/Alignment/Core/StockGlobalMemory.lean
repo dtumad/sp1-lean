@@ -1,4 +1,4 @@
-import SP1Clean.Export.ElfBoot
+import SP1Clean.Export.ElfPublicOutput
 import SP1CleanTest.Alignment.Core.StockExecutionChain
 
 /-! # Released global memory records for a boot-to-HALT guest
@@ -163,6 +163,56 @@ def checkElfLoader (_ : Unit) : Bool := (do
     unless (Elf.supervisor? file).isSome == heap.isNone && p.protection.isSome == heap.isSome do return false
     if (Elf.load? (file.set! 18 3)).isSome || (Elf.load? (file.extract 0 40)).isSome then return false
   return cases.size == 2
+  : Except String Bool).toOption.getD false
+
+private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : SP1SepticDigest F)
+    (run : Lean.Json) : Except String Bool := do
+  let hint := BitVec.ofNat 8 (← run.getObjValAs? Nat "hint")
+  let output := (← run.getObjValAs? (List Nat) "output").map (BitVec.ofNat 8)
+  let committed ← run.getObjValAs? (Array Nat) "committed"
+  unless committed.size == 8 do return false
+  let statement : CommitmentStatement := ⟨Vector.ofFn (fun i => BitVec.ofNat 32 committed[i.val]!),.replicate 8 0,true,true⟩
+  let claim : FormalModel.ElfBootClaim := ⟨file,{},{InstalledAssembly.fixedProviderPreset with events := 256},0,output,statement⟩
+  let b := claim.withImage image
+  let hints := [[hint]]
+  let some (events,target) := b.run? hints | return false
+  unless events.length == 159 && b.observes target.host events do return false
+  let input : HostInputs := {hints}
+  let ctx : InstalledAssembly.Context := ⟨image,Payload.bootSource image input,target,statement,b.limits⟩
+  for name in ["packed","split"] do
+    let records ← run.getObjValAs? (List Lean.Json) name
+    let counts ← records.mapM (fun r => r.getObjValAs? Nat "events")
+    unless counts == (if name == "packed" then [159] else [16,143]) do return false
+    let some pieces := Payload.partition? ctx events counts.dropLast | return false
+    let some shards := pieces.mapM Payload.compileSubmitted? | return false
+    let chunks ← records.mapM fun r => do
+      let init ← (← r.getObjValAs? (List (List Nat)) "init").mapM row
+      let fini ← (← r.getObjValAs? (List (List Nat)) "fini").mapM row
+      let groups : Rows := fun lane => match lane with | .init => init | .finalize => fini | _ => []
+      return groups
+    for layout in [SP1PublicValuesLayout.base, .mprotect] do
+      let key : SP1MachineVerifyingKey F Unit := ⟨Payload.corePc image.entry,initial,(),config layout⟩
+      let wires ← records.mapM fun r => do
+        let fields ← r.getObjValAs? (Array Nat) (match layout with | .base => "base" | .mprotect => "mprotect")
+        return fields.map (fun v : Nat => (v : F))
+      let checks := fun bytes raw => Payload.checkElfPublicCore file layout key false input target statement 0 bytes
+        .success shards chunks raw
+      unless checks output wires do return false
+      if checks (output ++ [0]) wires then return false
+      let some last := wires.getLast? | return false
+      -- The current committed digest follows the previous 32 bytes.
+      if checks output (wires.dropLast ++ [last.set! 32 (last[32]! + 1)]) then return false
+  return true
+
+/-- A compiled Rust guest branches on private data, writes its public byte, and commits
+its SHA-256 digest. Stock and native records agree across two nonempty execution shards. -/
+def checkElfPublicOutput (_ : Unit) : Bool := (do
+  let doc ← Lean.Json.parse (include_str "../../../rust/sp1-comparison/tests/fixtures/public-output/core.json")
+  let file : ByteArray := ⟨(← doc.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
+  let some image := Elf.supervisor? file | return false
+  let initial ← digest doc "initialDigest"
+  let runs ← doc.getObjValAs? (List Lean.Json) "runs"
+  return runs.length == 2 && (← runs.allM (checkPublicRun file image initial))
   : Except String Bool).toOption.getD false
 
 /-- The same program has distinct keys with its page map enabled and disabled.

@@ -103,8 +103,14 @@ private hints realize the requested bounded execution, HALT status, output bytes
 commitment declarations. The ArkLib matrix-and-opening equivalence uses the same decoded
 claim and requires an arithmetic encoding of its circuit. The separate
 `checkElfBootCore` checks a stock record chain with the initial key digest and boot source
-recomputed from that file. It still takes the machine key, submitted shard witnesses and
-records. Binding the preprocessed ROM commitment, deriving each shard's digest and total
+recomputed from that file. At each cut between execution shards the tracer refreshes
+all 32 register timestamps, including registers that the guest has never touched.
+Deferred records after HALT do not create such a cut. `checkElfPublicCore` also checks
+the actual bytes written by the guest against the SDK digest and exit status on the last
+record in that chain. It takes the machine key, submitted native witnesses and records.
+[Public-output theorem](../SP1Clean/Export/ElfPublicOutput.lean)
+
+Binding the preprocessed ROM commitment, deriving each shard's digest and total
 global interaction count from the rows, grounding user-mode page permissions, and
 authenticating records through the cryptographic shard proofs remain open.
 [ELF boot theorems](../SP1Clean/Export/ElfBoot.lean) · [ArkLib matrix relation](../backends/arklib/BootR1CS.lean)

@@ -18,6 +18,7 @@ slop-air = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f9670120
 slop-matrix = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33", optional = true }
 slop-uni-stark = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33", optional = true }
 sp1-core-executor = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33", optional = true }
+sp1-core-executor-runner = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33", optional = true }
 slop-algebra = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33", optional = true }
 sp1-core-machine = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33", optional = true }
 sp1-hypercube = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33", optional = true }
@@ -40,7 +41,7 @@ rand = { version = "0.10", optional = true }
 [features]
 default = ["inventory"]
 inventory = ["dep:enum-map", "dep:slop-air", "dep:slop-algebra", "dep:sp1-core-machine",
-    "dep:sp1-hypercube", "dep:sp1-primitives", "dep:sp1-core-executor"]
+    "dep:sp1-hypercube", "dep:sp1-primitives", "dep:sp1-core-executor", "dep:sp1-core-executor-runner"]
 mprotect = ["inventory", "sp1-core-machine/mprotect"]
 assembly-export = ["instruction-export"]
 instruction-export = ["clean-export", "inventory", "dep:slop-matrix", "dep:slop-uni-stark", "dep:sp1-core-executor"]

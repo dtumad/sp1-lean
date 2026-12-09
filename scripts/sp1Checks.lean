@@ -22,6 +22,7 @@ def main : IO UInt32 := do
       ("hint", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkHint),
       ("elf_inventory", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkElf),
       ("elf_loader", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkElfLoader),
+      ("elf_public_output", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkElfPublicOutput),
       ("program_setup", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkProgramSetup),
       ("pages", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkPages),
       ("exceptional_digest", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkExceptional)])]

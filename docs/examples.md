@@ -13,6 +13,31 @@ dependency checkouts and records revision, dirty state, pins and CI identifiers.
 diagnostics after a zero exit, mismatched expectations and changing sources fail. Reports are
 executable evidence, not proof certificates; the central trust scan covers theorem dependencies.
 
+## A compiled SP1 guest with public output
+
+The freestanding Rust guest reads one private byte, selects `A` or `B`, writes it to the
+public-values descriptor and commits the eight SHA-256 digest words. It publishes the empty deferred-proof digest before HALT,
+as in the stock runtime. Both inputs retire 159 instructions. The fixture contains the executable bytes and the released Core records
+for a single execution shard and a cut after instruction 16, in both public-value layouts.
+The Rust oracle runs the released executor and tracer. The Lean regression takes the ELF
+and hint as input, compiles the native witnesses, and checks both the output bytes and
+the terminal SDK digest. [Guest and fixture](../rust/sp1-comparison/tests/fixtures/public-output)
+
+Run `lake exe sp1Checks` for the Lean regression. To rebuild the fixture's ELF with the
+SP1 `succinct` Rust toolchain (rustc 1.93.0-dev, LLVM 21.1.8), run from the repository root:
+
+```sh
+guest=rust/sp1-comparison/tests/fixtures/public-output
+mkdir -p .lake/build
+rustc +succinct --edition=2021 --crate-name public_output_guest \
+  --target riscv64im-succinct-zkvm-elf -C opt-level=s -C panic=abort \
+  -C relocation-model=static -C metadata=elf_guest -C link-arg="-T$guest/link.ld" \
+  -C link-arg=--no-relax -C link-arg=-zmax-page-size=16 \
+  "$guest/guest.rs" -o .lake/build/public-output.elf
+python3 -c 'import json, pathlib, sys; p = pathlib.Path; assert p(sys.argv[1]).read_bytes() == bytes(json.loads(p(sys.argv[2]).read_text())["elf"])' \
+  .lake/build/public-output.elf "$guest/core.json"
+```
+
 ## ADD and a complete Memory boundary
 
 [AddEnsemble](../SP1CleanTest/Alignment/Examples/AddEnsemble.lean) checks ADD x1,x2,x3 with
