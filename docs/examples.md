@@ -21,7 +21,9 @@ as in the stock runtime. Both inputs retire 159 instructions. The fixture contai
 for a single execution shard and a cut after instruction 16, in both public-value layouts.
 The Rust oracle runs the released executor and tracer. The Lean regression takes the ELF
 and hint as input, compiles the native witnesses, and checks both the output bytes and
-the terminal SDK digest. Each local memory endpoint pair also agrees with the released tracer.
+the terminal SDK digest. Lean constructs the memory openings from the ELF execution and
+compares their complete contents and placement with the Rust records. A store/load fixture
+also exercises deferred packing with four global events per record. Each local memory endpoint pair also agrees with the released tracer.
 The packed shard has 88 Global interactions. The split has 68 and 124. Their signed
 curve contributions can change places and still close the whole-chain sum, while the
 per-shard opening rejects that change. [Guest and fixture](../rust/sp1-comparison/tests/fixtures/public-output)
@@ -32,7 +34,7 @@ and an instruction mutation it compares the full fixed Program table, evaluates 
 coefficients at four released domain positions, and checks their Merkle paths through the
 stock key. A data-only mutation changes the initial memory digest and preserves the fixed-table
 commitment. The feature-enabled test also checks the three addresses derived from the ELF
-trap symbol. To compute all 8,388,608 leaves of the original guest key in Lean, run
+trap symbol and the supervisor AIR rejection of that configuration. To compute all 8,388,608 leaves of the original guest key in Lean, run
 `lake exe sp1Checks --full-elf-key` from the repository root.
 [Stock setup fixture](../rust/sp1-comparison/tests/fixtures/public-output/key.json) · [Independent Rust setup](../rust/sp1-comparison/tests/support/preprocessing.rs)
 

@@ -25,6 +25,32 @@ def supervisorConfig? (file : ByteArray) : SP1PublicValuesLayout → Option (SP1
         corePc (BitVec.ofNat 64 ((trap.map (fun base => base + 8 * i.val)).getD 0))
       ⟨0,some ⟨if trap.isSome then 1 else 0, slots, .replicate 2 #v[0,0,0]⟩⟩
 
+/-- Precisely the supervisor files whose derived key configuration can appear in a Core
+shard. The mprotect AIR disallows a trap handler when the untrusted-program flag is zero. -/
+theorem supervisorConfig_airAdmissible {file : ByteArray} {layout : SP1PublicValuesLayout} {cfg : SP1UntrustedConfig Fp}
+    (got : supervisorConfig? file layout = some cfg) :
+    cfg.checkAir layout = true ↔ layout = .base ∨ Elf.trapContext? file = some none := by
+  cases layout with
+  | base =>
+    cases Option.some.inj got
+    simp [SP1UntrustedConfig.checkAir]
+  | mprotect =>
+    cases found : Elf.trapContext? file with
+    | none => simp [supervisorConfig?,found] at got
+    | some trap =>
+      cases trap with
+      | none =>
+        simp only [supervisorConfig?, found,Option.map_some,Option.some.injEq] at got
+        subst cfg
+        constructor
+        · simp
+        · intro _
+          decide
+      | some addr =>
+        simp only [supervisorConfig?, found,Option.map_some,Option.some.injEq] at got
+        subst cfg
+        simp [SP1UntrustedConfig.checkAir]
+
 /-- Compute the released program key from the supervisor ELF, including static tables and
 initialized memory. Setup can fail at ELF loading or during the initial septic sum. -/
 def elfMachineKey? (file : ByteArray) (layout : SP1PublicValuesLayout) : Option SupervisorKey :=
@@ -73,6 +99,24 @@ theorem checkElfMachineCore_iff (file : ByteArray) (layout : SP1PublicValuesLayo
       ∃ key, elfMachineKey? file layout = some key ∧
         checkElfPublicCore file layout key experimental input target banks exit output status ss chunks raw = true :=
   Option.any_eq_true _ _
+
+/-- A supervisor ELF with a declared trap context can only pass the base-layout record checker. -/
+theorem checkElfMachineCore_layout {file : ByteArray} {layout : SP1PublicValuesLayout}
+    {experimental : Bool} {input : HostInputs} {target : ExecutionSnapshot} {banks : CommitmentStatement}
+    {exit : BitVec 32} {output : Bytes} {status : StockPublicOutput.ExpectedStatus}
+    {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
+    (checked : checkElfMachineCore file layout experimental input target banks exit output status ss chunks raw = true) :
+    layout = .base ∨ Elf.trapContext? file = some none := by
+  obtain ⟨key,setup,opened⟩ := (checkElfMachineCore_iff ..).mp checked
+  obtain ⟨_,_,_,_,_,_,_,config⟩ := (elfMachineKey?_eq_some_iff ..).mp setup
+  apply (supervisorConfig_airAdmissible config).mp
+  have elf : checkElfBootCore file layout key experimental input target banks exit ss chunks raw = true :=
+    (Bool.and_eq_true_iff.mp opened).2
+  obtain ⟨image,_,both⟩ := (Option.any_eq_true ..).mp elf
+  have keyed := (checkProgramBootCore_iff ..).mp (Bool.and_eq_true_iff.mp both).1 |>.2
+  have boot := (checkKeyedBootCore_iff ..).mp keyed |>.2.1
+  obtain ⟨_,_,_,_,_,_,ledger,_⟩ := checkSubmittedCore_sound (Bool.and_eq_true_iff.mp boot).2
+  exact (Bool.and_eq_true_iff.mp ledger).1
 
 /-- The recovered execution, SDK output and derived verification key all refer to the
 same public file. The commitment is computed before the prover supplies shard data. -/

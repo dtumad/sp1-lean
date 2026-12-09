@@ -111,19 +111,63 @@ def registerRefresh? (boundary : ExecutionSnapshot) : Option Activity := do
     return (k, value.toNat, boundary.clock - 1)
   return ⟨regs, [], posts⟩
 
-/-- Traverse each execution segment from its authenticated source. A cut between
-two nonempty execution shards inserts the stock register refresh. A deferred record
-after HALT has no CPU transition and contributes no refresh. -/
+
+private def stockBatch? (image : ProgramImage) (item : (Context × List ExecutionEvent) × Nat) : Option (List Activity) := do
+  let ((ctx,tape),i) := item
+  let (groups,_) ← SparseTape.retirements? image ctx.source tape
+  let rows := groups.map fun g => stockActivity g.instruction g.words
+  if i = 0 then return rows
+  return (← registerRefresh? ctx.source) :: rows
+
+/-- The released inventory uses each piece's actual source and the register refresh
+before each successive nonempty execution shard. Empty records add no activity. -/
+def piecesInventory? (image : ProgramImage) (pieces : List (Context × List ExecutionEvent)) : Option Inventory :=
+  let active := pieces.filter fun p => !p.2.isEmpty
+  (active.zipIdx.mapM (stockBatch? image)).map fun batches => stockInventory image batches.flatten
+
+private theorem registerRefresh?_isSome {image : ProgramImage} {source : ExecutionSnapshot}
+    (valid : ExecutionSourceValid image source) : (registerRefresh? source).isSome := by
+  unfold registerRefresh?
+  dsimp only
+  apply Option.isSome_iff_exists.mpr
+  have ready (k : Nat) : (source.sail.locationValues (.reg (.ofNat 5 k))).isSome := by
+    rw [SailSnapshot.locationValues_eq]
+    exact Option.isSome_iff_exists.mpr ⟨_, valid.memory.1 _⟩
+  let fetch (k : Nat) : Option (Nat × Nat × Nat) := do
+    let v ← source.sail.locationValues (.reg (.ofNat 5 k))
+    return (k,v.toNat,source.clock - 1)
+  have all := List.mapM_option_eq_attach_map fetch (List.range 32) (by
+    intro k _
+    obtain ⟨_,found⟩ := Option.isSome_iff_exists.mp (ready k)
+    simp [fetch,found])
+  change ∃ a, ((List.range 32).mapM fetch).bind _ = some a
+  rw [all]
+  exact ⟨_,rfl⟩
+
+/-- Every list of admitted native segments has an executable inventory, even when the
+list contains leading, intervening or trailing identity segments. -/
+theorem piecesInventory?_isSome (image : ProgramImage) (pieces : List (Context × List ExecutionEvent))
+    (admitted : ∀ p ∈ pieces, AdmissibleExecution (.native SP1Prime) SP1Prime image p.1.source p.1.target p.2) :
+    (piecesInventory? image pieces).isSome := by
+  let active := pieces.filter (fun p => !p.2.isEmpty)
+  have ready (item) (member : item ∈ active.zipIdx) : (stockBatch? image item).isSome := by
+    obtain ⟨p,i⟩ := item
+    have ha : p ∈ active := List.fst_mem_of_mem_zipIdx member
+    have run := admitted p (List.mem_filter.mp ha).1
+    obtain ⟨_,routed,_⟩ := admissibleExecution_routeMixedRows run
+    obtain ⟨_,_,found,_⟩ := SparseTape.retirements?_of_admissible run routed
+    obtain ⟨_,refresh⟩ := Option.isSome_iff_exists.mp (registerRefresh?_isSome run.1.1)
+    by_cases first : i = 0 <;> simp [stockBatch?,found,first,refresh]
+  have all := List.mapM_option_eq_attach_map (stockBatch? image) active.zipIdx ready
+  change ((active.zipIdx.mapM (stockBatch? image)).map _).isSome
+  rw [all]
+  rfl
+
+/-- Recover the released inventory from submitted statements and their event tapes. -/
 def shardedInventory? (image : ProgramImage) (shards : List LocalStatement)
     (tapes : List (List ExecutionEvent)) : Option Inventory := do
   guard (shards.length = tapes.length)
-  let segments := (shards.zip tapes).filter (fun s => !s.2.isEmpty)
-  let batches ← segments.zipIdx.mapM fun ((s, tape), i) => do
-    let (groups, _) ← SparseTape.retirements? image s.context.source tape
-    let rows := groups.map (fun g => stockActivity g.instruction g.words)
-    if i = 0 then return rows
-    return (← registerRefresh? s.context.source) :: rows
-  return stockInventory image batches.flatten
+  piecesInventory? image ((shards.zip tapes).map fun (s,tape) => (s.context,tape))
 
 /-- Open all physical rows and execution coordinates against the same decoded records. -/
 def opensGlobalRecords (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)

@@ -45973,6 +45973,13 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.ElfMachineKey",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore_layout",
+      "typeFingerprint": "626847453"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ElfMachineKey",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore_sound",
       "typeFingerprint": "2188939007"
     },
@@ -46101,6 +46108,20 @@
       "module": "SP1Clean.Export.NativeShardRealization",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkedCompiler",
       "typeFingerprint": "1986897463"
+    },
+    {
+      "bodyFingerprint": "2064088565",
+      "local": true,
+      "module": "SP1Clean.Export.ShardMemoryAllocation",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileGlobalMemory?",
+      "typeFingerprint": "2071727516"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardMemoryAllocation",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileGlobalMemory?_complete",
+      "typeFingerprint": "843642392"
     },
     {
       "bodyFingerprint": "2462402341",
@@ -46425,6 +46446,13 @@
       "typeFingerprint": "3504146614"
     },
     {
+      "bodyFingerprint": "963008901",
+      "local": true,
+      "module": "SP1Clean.Export.ShardMemoryAllocation",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.memoryAtCuts?",
+      "typeFingerprint": "2273574380"
+    },
+    {
       "bodyFingerprint": "1274198149",
       "local": true,
       "module": "SP1Clean.Export.ShardGlobalMemory",
@@ -46542,6 +46570,13 @@
       "module": "SP1Clean.Export.BoundaryPayloadPartition",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.partition?.match_1",
       "typeFingerprint": "171869156"
+    },
+    {
+      "bodyFingerprint": "3334130306",
+      "local": true,
+      "module": "SP1Clean.Export.ShardGlobalMemory",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.piecesInventory?",
+      "typeFingerprint": "2797046335"
     },
     {
       "bodyFingerprint": "3228407378",
@@ -46684,18 +46719,18 @@
       "typeFingerprint": "3798521766"
     },
     {
-      "bodyFingerprint": "3658295175",
+      "bodyFingerprint": "1528288349",
       "local": true,
       "module": "SP1Clean.Export.ShardGlobalMemory",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.shardedInventory?",
       "typeFingerprint": "4109464906"
     },
     {
-      "bodyFingerprint": "918144910",
+      "bodyFingerprint": "3310688638",
       "local": true,
       "module": "SP1Clean.Export.ShardGlobalMemory",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.shardedInventory?.match_1",
-      "typeFingerprint": "3761524431"
+      "typeFingerprint": "1144115891"
     },
     {
       "bodyFingerprint": "2721107388",
@@ -55819,6 +55854,27 @@
       "typeFingerprint": "3931117990"
     },
     {
+      "bodyFingerprint": "3765679169",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.Inventory.allocate",
+      "typeFingerprint": "3715729593"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.Inventory.allocate._proof_1",
+      "typeFingerprint": "1800964327"
+    },
+    {
+      "bodyFingerprint": "1360191012",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.Inventory.allocate.match_1",
+      "typeFingerprint": "1851250381"
+    },
+    {
       "bodyFingerprint": "2599173031",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
@@ -55838,6 +55894,41 @@
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
       "name": "SP1Clean.FormalModel.StockMemoryLedger.Inventory.mk",
       "typeFingerprint": "1931283746"
+    },
+    {
+      "bodyFingerprint": "198541711",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.Inventory.rows",
+      "typeFingerprint": "3789614107"
+    },
+    {
+      "bodyFingerprint": "2652943466",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.Inventory.rows.match_1",
+      "typeFingerprint": "2885878249"
+    },
+    {
+      "bodyFingerprint": "2710727129",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.Inventory.split",
+      "typeFingerprint": "1979992245"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.Inventory.split._proof_1",
+      "typeFingerprint": "3852932136"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.Inventory.split_capacity",
+      "typeFingerprint": "3830777723"
     },
     {
       "bodyFingerprint": null,
@@ -55910,6 +56001,41 @@
       "typeFingerprint": "570563356"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.MemoryPlacement",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "866405706",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.MemoryPlacement.casesOn",
+      "typeFingerprint": "1442234891"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.MemoryPlacement.deferred",
+      "typeFingerprint": "2477893760"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.MemoryPlacement.packed",
+      "typeFingerprint": "1377979454"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryInventory",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.MemoryPlacement.rec",
+      "typeFingerprint": "1740241771"
+    },
+    {
       "bodyFingerprint": "2036184989",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
@@ -55959,7 +56085,7 @@
       "typeFingerprint": "2614008830"
     },
     {
-      "bodyFingerprint": "3271721386",
+      "bodyFingerprint": "2942261622",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
       "name": "SP1Clean.FormalModel.StockMemoryLedger.check",
@@ -83635,6 +83761,34 @@
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.SP1UntrustedConfig",
       "typeFingerprint": "2330190150"
+    },
+    {
+      "bodyFingerprint": "1249807834",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
+      "name": "SP1Clean.SP1UntrustedConfig.checkAir",
+      "typeFingerprint": "4155223716"
+    },
+    {
+      "bodyFingerprint": "1965615200",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
+      "name": "SP1Clean.SP1UntrustedConfig.checkAir._sparseCasesOn_1",
+      "typeFingerprint": "671113298"
+    },
+    {
+      "bodyFingerprint": "1385501301",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
+      "name": "SP1Clean.SP1UntrustedConfig.checkAir._sparseCasesOn_2",
+      "typeFingerprint": "2334663261"
+    },
+    {
+      "bodyFingerprint": "2145914200",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
+      "name": "SP1Clean.SP1UntrustedConfig.checkAir.match_1",
+      "typeFingerprint": "4200124690"
     },
     {
       "bodyFingerprint": "274234415",
@@ -152209,6 +152363,34 @@
       "typeFingerprint": "1598993687"
     },
     {
+      "bodyFingerprint": "1507822693",
+      "local": true,
+      "module": "SP1Clean.Export.ShardGlobalMemory",
+      "name": "_private.SP1Clean.Export.ShardGlobalMemory.0.SP1Clean.Export.NativeShard.SpatialReads.Payload.stockBatch?",
+      "typeFingerprint": "1654918614"
+    },
+    {
+      "bodyFingerprint": "1555582387",
+      "local": true,
+      "module": "SP1Clean.Export.ShardGlobalMemory",
+      "name": "_private.SP1Clean.Export.ShardGlobalMemory.0.SP1Clean.Export.NativeShard.SpatialReads.Payload.stockBatch?.match_1",
+      "typeFingerprint": "1820693913"
+    },
+    {
+      "bodyFingerprint": "1755035203",
+      "local": true,
+      "module": "SP1Clean.Export.ShardMemoryAllocation",
+      "name": "_private.SP1Clean.Export.ShardMemoryAllocation.0.SP1Clean.Export.NativeShard.SpatialReads.Payload.addDeferred?",
+      "typeFingerprint": "2344507732"
+    },
+    {
+      "bodyFingerprint": "1344119661",
+      "local": true,
+      "module": "SP1Clean.Export.ShardMemoryAllocation",
+      "name": "_private.SP1Clean.Export.ShardMemoryAllocation.0.SP1Clean.Export.NativeShard.SpatialReads.Payload.addDeferred?.match_1",
+      "typeFingerprint": "413685589"
+    },
+    {
       "bodyFingerprint": "4239447094",
       "local": true,
       "module": "SP1Clean.Export.SnapshotMembershipCapacity",
@@ -160070,9 +160252,12 @@
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfPublicCore_sound",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.elfMachineKey?_eq_some_iff",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore_sound",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore_layout",
     "SP1Clean.StockBasefold.symbol_eq_encoded",
     "SP1Clean.StockBasefold.commit_authPath",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_boot_core",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileGlobalMemory?_complete",
+    "SP1Clean.FormalModel.StockMemoryLedger.Inventory.split_capacity",
     "SP1Clean.FormalModel.StockMemoryLedger.opensRecord_fields",
     "SP1Clean.FormalModel.StockMemoryLedger.Activity.mem_keys",
     "SP1Clean.FormalModel.StockMemoryLedger.Activity.keys_nodup",

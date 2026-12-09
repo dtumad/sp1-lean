@@ -67,8 +67,14 @@ Every final value is also checked against the outgoing Sail snapshot.
 `checkBootCore` additionally opens the source against the loaded image and the caller's
 hint and reply queues. Acceptance yields a PolyFun trace on the submitted event tapes
 ending in HALT with the claimed exit operand. For every bounded admitted boot execution,
-the compiler supplies passing native witnesses at arbitrary cuts. The remaining check
-compares the submitted Core records and global rows with those witnesses.
+the compiler supplies passing native witnesses at arbitrary cuts. The supervisor memory compiler derives the initializers and finalizers from those cuts, including
+register refreshes between execution shards. It can pack both tables into the terminal CPU
+record or construct deferred records with the released splitter. Each deferred batch takes
+up to twice the memory split option, filling initializer slots first. Lean proves that
+every nonempty admitted tape within the preset compiles, its native witnesses check, and
+concatenating each lane recovers the complete ordered inventory. Final snapshot value
+agreement and construction of the serialized Core records are additional obligations.
+[Supervisor memory allocation](../SP1Clean/Export/ShardMemoryAllocation.lean)
 [Submitted witness and boot theorems](../SP1Clean/Export/ShardGlobalMemory.lean) · [Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
 
 `checkKeyedBootCore` takes SP1's machine verifying key. It checks the entry PC and
@@ -121,7 +127,12 @@ both public fields of every record satisfying this relation.
 [Contribution and publication theorems](../SP1Clean/FormalModel/Contracts/StockGlobalInteraction.lean) · [Native shard projection](../SP1Clean/Export/ShardGlobalInteractions.lean)
 
 The supervisor key constructor reads the entry PC, loaded memory and optional trap symbol
-from the ELF. Stock setup commits to Byte, Program and Range, in that order. Program rounds
+from the ELF. With `mprotect`, a supervisor ELF declaring `__SUCCINCT_TRAP_CONTEXT`
+produces a key with an active handler, while the released public-values AIR requires
+that handler to be disabled in supervisor mode. The record checker enforces the disabled-handler condition. The base layout has no handler fields.
+[Released trap constraints](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/record.rs#L1541)
+
+Stock setup commits to Byte, Program and Range, in that order. Program rounds
 to the next 32-row block and repeats the first instruction for padding. The constructor packs
 the columns at height 2²¹ and applies CompPoly’s proven KoalaBear transform on the 2²³-point
 domain. ArkLib’s Poseidon2 rounds hash bit-reversed rows and compress their Merkle tree.

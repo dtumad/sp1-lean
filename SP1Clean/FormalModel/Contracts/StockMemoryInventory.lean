@@ -137,4 +137,82 @@ theorem Activity.final_membership (a : Activity) (loaded : List Nat) (initialWor
       refine ⟨k,mem,?_⟩
       split <;> simp_all
 
+/-- In supervisor mode only the two global memory tables have rows. -/
+def Inventory.rows (inv : Inventory) : Rows
+  | .init => inv.initial
+  | .finalize => inv.final
+  | .pageInit | .pageFinalize => []
+
+private theorem nonempty_lengths (inv : Inventory) (h : ¬ (inv.initial = [] ∧ inv.final = [])) :
+    0 < inv.initial.length ∨ 0 < inv.final.length := by
+  obtain ⟨xs,ys⟩ := inv
+  cases xs <;> cases ys <;> simp_all
+
+/-- The released splitter first fills the record with initializers, then fills any
+remaining slots with finalizers. A positive capacity guarantees progress. -/
+def Inventory.split (capacity : Nat) (positive : 0 < capacity) (inv : Inventory) : List Inventory :=
+  if _empty : inv.initial = [] ∧ inv.final = [] then []
+  else
+    let remaining := capacity - (inv.initial.take capacity).length
+    let batch := ⟨inv.initial.take capacity, inv.final.take remaining⟩
+    let rest : Inventory := ⟨inv.initial.drop capacity, inv.final.drop remaining⟩
+    batch :: rest.split capacity positive
+termination_by inv.initial.length + inv.final.length
+decreasing_by
+  simp only [List.length_drop, List.length_take]
+  have := nonempty_lengths inv _empty
+  omega
+
+/-- Splitting preserves both complete ordered streams, including repeated events. -/
+theorem Inventory.split_streams (capacity : Nat) (positive : 0 < capacity) (inv : Inventory) :
+    (inv.split capacity positive).flatMap Inventory.initial = inv.initial ∧
+    (inv.split capacity positive).flatMap Inventory.final = inv.final := by
+  fun_induction Inventory.split with
+  | case1 inv empty => simp [empty.1, empty.2]
+  | case2 inv _ remaining batch rest ih =>
+    simp only [List.flatMap_cons, ih.1, ih.2, batch, rest, List.take_append_drop, and_self]
+
+/-- Each emitted record is nonempty and fits the combined memory capacity. -/
+theorem Inventory.split_capacity (capacity : Nat) (positive : 0 < capacity) (inv : Inventory) :
+    ∀ batch ∈ inv.split capacity positive,
+      0 < batch.initial.length + batch.final.length ∧ batch.initial.length + batch.final.length ≤ capacity := by
+  fun_induction Inventory.split with
+  | case1 => simp
+  | case2 inv nonempty remaining batch rest ih =>
+    rw [List.forall_mem_cons]
+    refine ⟨?_, ih⟩
+    simp only [batch, remaining, List.length_take]
+    have := nonempty_lengths inv nonempty
+    omega
+
+/-- The supervisor worker either packs all memory events into the terminal CPU
+record or emits deferred records using twice the positive SP1 memory split option. -/
+inductive MemoryPlacement where
+  | packed
+  | deferred (memory : Nat) (positive : 0 < memory)
+
+/-- Allocate one row bundle for each execution record and each deferred record.
+There are `beforeLast` records before the terminal CPU record. -/
+def Inventory.allocate (inv : Inventory) (placement : MemoryPlacement) (beforeLast : Nat) : List Rows :=
+  let empty : Rows := fun _ => []
+  match placement with
+  | .packed => List.replicate beforeLast empty ++ [inv.rows]
+  | .deferred memory positive =>
+    List.replicate (beforeLast+1) empty ++ (inv.split (2 * memory) (by omega)).map Inventory.rows
+
+/-- Concatenating any lane after allocation recovers exactly the original stream. -/
+theorem Inventory.allocate_stream (inv : Inventory) (place : MemoryPlacement) (beforeLast : Nat) (lane : Lane) :
+    (inv.allocate place beforeLast).flatMap (· lane) = inv.rows lane := by
+  have empties (n : Nat) : (List.replicate n (fun _ : Lane => ([] : List Event))).flatMap (· lane) = [] := by
+    induction n <;> simp_all [List.replicate_succ]
+  cases place with
+  | packed => simp [allocate, List.flatMap_append, empties]
+  | deferred memory positive =>
+    obtain ⟨initial,final⟩ := inv.split_streams (2 * memory) (by omega)
+    simp only [allocate, List.flatMap_append, empties, List.nil_append, List.flatMap_map]
+    cases lane with
+    | init => exact initial
+    | finalize => exact final
+    | pageInit | pageFinalize => simp [Inventory.rows]
+
 end SP1Clean.FormalModel.StockMemoryLedger

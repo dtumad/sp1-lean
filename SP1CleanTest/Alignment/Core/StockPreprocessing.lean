@@ -58,7 +58,7 @@ private def trapSlots (file : ByteArray) : Bool := Id.run do
   for i in [:8] do withTrap := withTrap.set! (464 + i) (UInt8.ofNat (address / 256 ^ i))
   let some config := Export.NativeShard.SpatialReads.Payload.supervisorConfig? withTrap .mprotect | return false
   let some trap := config.mprotect | return false
-  return Elf.trapContext? withTrap == some (some address) && config.enable_untrusted_programs == 0 &&
+  return Elf.trapContext? withTrap == some (some address) && config.enable_untrusted_programs == 0 && !config.checkAir .mprotect &&
     trap.enable_trap_handler == 1 && trap.trap_context ==
       #v[#v[0xfff0,0x5678,0x1234], #v[0xfff8,0x5678,0x1234], #v[0,0x5679,0x1234]]
 

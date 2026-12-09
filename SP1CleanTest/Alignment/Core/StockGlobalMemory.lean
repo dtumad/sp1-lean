@@ -1,4 +1,5 @@
 import SP1Clean.Export.ElfPublicOutput
+import SP1Clean.Export.ShardMemoryAllocation
 import SP1CleanTest.Alignment.Core.StockExecutionChain
 
 /-! # Released global memory records for a boot-to-HALT guest
@@ -43,6 +44,9 @@ private def fixture (json : String) (layout : SP1PublicValuesLayout) (packed : B
     return (groups, wire.map (fun (n : Nat) => (n : F)))
   return (← labels.mapM label, parts.map Prod.fst, parts.map Prod.snd)
 
+private def sameRows (left right : List Rows) : Bool :=
+  [Lane.init, .finalize, .pageInit, .pageFinalize].all fun lane => left.map (· lane) == right.map (· lane)
+
 private def config (layout : SP1PublicValuesLayout) : SP1UntrustedConfig F :=
   ⟨0, match layout with | .base => none | .mprotect => some ⟨0,.replicate 3 #v[0,0,0],.replicate 2 #v[0,0,0]⟩⟩
 
@@ -79,15 +83,16 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
   let source := Payload.bootSource image input
   let some target := source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events | return false
   let ctx : InstalledAssembly.Context := ⟨image,source,target,banks,InstalledAssembly.fixedProviderPreset⟩
-  let some pieces := Payload.partition? ctx events (if packed then [] else [events.length,0,0,0]) | return false
-  let some shards := pieces.mapM Payload.compileSubmitted? | return false
-  unless Payload.checkProgramBootCore .base (key .base) none false ctx input 0 shards baseChunks baseRaw do return false
+  let placement := if packed then MemoryPlacement.packed else .deferred 2 (by decide)
+  let some (shards, generated) := Payload.compileGlobalMemory? ctx events [] placement | return false
+  unless sameRows generated baseChunks do return false
+  unless Payload.checkProgramBootCore .base (key .base) none false ctx input 0 shards generated baseRaw do return false
   if Payload.checkBootCore .base (config .base) false ctx input 1 shards baseChunks baseRaw then return false
   if Payload.checkBootCore .base (config .base) false ctx {hints := [] :: hints} 0 shards baseChunks baseRaw then return false
   return [SP1PublicValuesLayout.base, .mprotect].all fun layout => Id.run do
     let .ok (_, chunks, raw) := fixture json layout packed | return false
     let ok := fun cs words => Payload.checkGlobalOpenings layout (config layout) false ctx
-      (shards.map (·.statement)) (pieces.map Prod.snd) cs words
+      (shards.map (·.statement)) (shards.map (·.tape)) cs words
     let some last := raw.getLast? | return false
     let change := fun (i : Nat) => raw.dropLast ++ [last.set! i (last[i]! + 1)]
     let forge := fun (edit : Event → Event) => chunks.map fun rows lane =>
@@ -188,12 +193,13 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
     let actual := localRows.map (List.map fun (a,b) => [a.key, a.value, a.clock, b.value, b.clock])
     let expected ← records.mapM (fun r => r.getObjValAs? (List (List Nat)) "local")
     unless actual == expected do return false
-    let some shards := pieces.mapM Payload.compileSubmitted? | return false
-    let chunks ← records.mapM fun r => do
+    let some (shards,chunks) := Payload.compileGlobalMemory? ctx events counts.dropLast .packed | return false
+    let expectedChunks ← records.mapM fun r => do
       let init ← (← r.getObjValAs? (List (List Nat)) "init").mapM row
       let fini ← (← r.getObjValAs? (List (List Nat)) "fini").mapM row
       let groups : Rows := fun lane => match lane with | .init => init | .finalize => fini | _ => []
       return groups
+    unless sameRows chunks expectedChunks do return false
     for layout in [SP1PublicValuesLayout.base, .mprotect] do
       let key : SP1MachineVerifyingKey F Unit := ⟨Payload.corePc image.entry,initial,(),config layout⟩
       let wires ← records.mapM fun r => do

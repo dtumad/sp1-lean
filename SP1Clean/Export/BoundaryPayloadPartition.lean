@@ -41,7 +41,9 @@ theorem partition_tapes {ctx : Context} {events : List ExecutionEvent} {lengths 
 def compilePartition? (ctx : Context) (events : List ExecutionEvent) (lengths : List Nat) : Option (List LocalStatement) :=
   (partition? ctx events lengths).bind (List.mapM compileLocal?)
 
-private theorem partition_admitted (ctx : Context) (events : List ExecutionEvent) (lengths : List Nat)
+/-- The constructed segments jointly cover the original tape and inherit its public
+limits. Each local release execution starts at the preceding realized boundary. -/
+theorem partition_admitted (ctx : Context) (events : List ExecutionEvent) (lengths : List Nat)
     (run : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events) :
     ∃ pieces, partition? ctx events lengths = some pieces ∧ pieces.flatMap Prod.snd = events ∧
       pieces.length = lengths.length + 1 ∧ (∀ piece ∈ pieces, piece.1.limits = ctx.limits) ∧

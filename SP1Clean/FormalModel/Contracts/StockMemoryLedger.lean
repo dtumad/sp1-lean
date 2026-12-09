@@ -10,6 +10,36 @@ the last key across records, including records where that stream is empty.
 
 deriving instance DecidableEq for SP1Clean.SP1MProtectPublicValues
 
+namespace SP1Clean
+
+/-- Static public-values AIR conditions on the machine key. Disabled handlers have
+zero trap slots, and a supervisor has neither an active handler nor an untrusted region. -/
+def SP1UntrustedConfig.checkAir {p : Nat} (layout : SP1PublicValuesLayout) (cfg : SP1UntrustedConfig (ZMod p)) : Bool :=
+  let enabled := cfg.enable_untrusted_programs
+  (enabled == 0 || enabled == 1) && match layout, cfg.mprotect with
+    | .base, none => true
+    | .mprotect, some ext =>
+      let fits := fun word : SP1Word48 (ZMod p) => word.toList.all (fun limb => decide (limb.val < 2^16))
+      let off := ext.enable_trap_handler == 0
+      (off || ext.enable_trap_handler == 1) && ext.trap_context.toList.all fits && ext.untrusted_memory.toList.all fits &&
+        (enabled != 0 || (off && ext.untrusted_memory == .replicate 2 (.replicate 3 0))) &&
+        (!off || ext.trap_context == .replicate 3 (.replicate 3 0))
+    | _, _ => false
+
+/-- The executable AIR check enforces the key layout and address ranges as well
+as the two disabled-mode gates on the optional fields. -/
+theorem SP1UntrustedConfig.checkAir_iff {p : Nat} (layout : SP1PublicValuesLayout) (cfg : SP1UntrustedConfig (ZMod p)) :
+    cfg.checkAir layout = true ↔ cfg.WellFormed layout ∧ ∀ ext, cfg.mprotect = some ext →
+      (cfg.enable_untrusted_programs = 0 → ext.enable_trap_handler = 0 ∧ ext.untrusted_memory = .replicate 2 (.replicate 3 0)) ∧
+      (ext.enable_trap_handler = 0 → ext.trap_context = .replicate 3 (.replicate 3 0)) := by
+  obtain ⟨flag,ext⟩ := cfg
+  cases layout <;> cases ext <;>
+    simp only [checkAir,WellFormed,FieldBool,SP1Word48.WellFormed,Bool.and_eq_true,List.all_eq_true,decide_eq_true_eq] <;>
+    simp
+  tauto
+
+end SP1Clean
+
 namespace SP1Clean.FormalModel.StockMemoryLedger
 
 private abbrev F := ZMod SP1Prime
@@ -116,7 +146,7 @@ def scan (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig F) (nonce
 /-- The proof fixes a single nonce in its first record. The key fixes the configuration. -/
 def check (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig F)
     (rows : List Rows) (records : List (SP1PublicValues F)) : Bool :=
-  records.head?.any fun first => scan layout config first.proof_nonce (fun _ => 0) rows records
+  config.checkAir layout && records.head?.any fun first => scan layout config first.proof_nonce (fun _ => 0) rows records
 
 /-- A successful check binds every public count as a natural number, both physical
 cursor words, the nonce, and the verifier configuration on each shard. -/

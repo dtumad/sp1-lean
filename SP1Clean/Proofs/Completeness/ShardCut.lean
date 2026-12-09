@@ -86,4 +86,17 @@ theorem split_release {limits : ResourceLimits} {commitments : CommitmentStateme
     (by simpa using run.2.2)
   exact ⟨mid,replayed,⟨⟨left,leftLinks⟩,run.2.1,leftCommit⟩,⟨⟨right,rightLinks⟩,run.2.1,rightCommit⟩⟩
 
+/-- A bounded release execution admits an additional identity record at its exact
+target, including the stopped state used for deferred global memory. -/
+theorem identity_after {limits : ResourceLimits} {banks : CommitmentStatement} {events : List ExecutionEvent}
+    (run : ReleaseStatementExecution limits p banks image source target events) :
+    ReleaseStatementExecution limits p banks image target target [] := by
+  have exec := run.1.1.1
+  obtain ⟨cfg,rom,_⟩ := exec.frame
+  have loaded := rom
+  rw [image.program_eq exec.1.1.1] at loaded
+  obtain ⟨_,_,_,fits,clock,pc⟩ := run.1.1.2
+  exact ⟨⟨admissibleExecution_identity_iff.mpr ⟨cut_source exec.1 cfg loaded clock pc, fits⟩,
+    ExecutionPath.releaseLinks_nil⟩,run.2.1,banks.matches_nil⟩
+
 end SP1Clean.TraceGen.SparseTape
