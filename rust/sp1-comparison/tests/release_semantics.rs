@@ -82,6 +82,35 @@ fn loader_preserves_file_bytes_when_zero_fill_shares_a_word() {
 }
 
 #[test]
+fn elf_loader_matches_lean() {
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("fixtures/elf-loader.json")).unwrap();
+    for c in cases {
+        let file: Vec<u8> = serde_json::from_value(c["elf"].clone()).unwrap();
+        let p = Program::from(&file).unwrap();
+        let words: Vec<_> = p.memory_image.iter().map(|(&a, &v)| [a, v]).collect();
+        let pages: Vec<_> = p
+            .page_prot_image
+            .iter()
+            .map(|(&a, &v)| [a, u64::from(v)])
+            .collect();
+        for (mut rows, field) in [(words, "words"), (pages, "pages")] {
+            rows.sort_unstable();
+            assert_eq!(serde_json::json!(rows), c[field], "{}", c["name"]);
+        }
+        assert_eq!(p.pc_start_abs, c["entry"].as_u64().unwrap());
+        assert_eq!(p.pc_base, c["base"].as_u64().unwrap());
+        assert_eq!(serde_json::json!(p.instructions_encoded.unwrap()), c["rom"]);
+        assert_eq!(serde_json::json!(p.untrusted_memory), c["heap"]);
+        assert_eq!(p.enable_untrusted_programs, !c["heap"].is_null());
+        let mut wrong_machine = file.clone();
+        wrong_machine[18] = 3;
+        assert!(Program::from(&wrong_machine).is_err());
+        assert!(Program::from(&file[..40]).is_err());
+    }
+}
+
+#[test]
 fn initialization_events_do_not_add_an_empty_trailing_word() {
     // Unlike HINT_READ, this helper emits only occupied words. Preserve that distinction.
     for length in 0usize..=24 {
@@ -739,7 +768,8 @@ fn elf_and_hint_global_inventory_matches_lean() {
     let data: Vec<u8> = serde_json::from_value(expected["data"].clone()).unwrap();
     let size = expected["dataSize"].as_u64().unwrap() as usize;
     let hints: Vec<Vec<u8>> = serde_json::from_value(expected["hints"].clone()).unwrap();
-    let elf = elf_with_zero_fill(&rom, &data, size);
+    let elf: Vec<u8> = serde_json::from_value(expected["elf"].clone()).unwrap();
+    assert_eq!(elf, elf_with_zero_fill(&rom, &data, size));
     let program = Arc::new(Program::from(&elf).unwrap());
     let mut stdin = SP1Stdin::new();
     for hint in hints {

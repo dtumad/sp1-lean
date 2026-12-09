@@ -34,10 +34,12 @@ join when their complete realized states agree. For a chain starting at boot and
 with a stopped host, Lean recovers the final HALT and its exit operand on the concatenated tape.
 [Shard-chain equivalence and boot-to-HALT](SP1Clean/Export/BoundaryPayloadChainCompleteness.lean)
 
-For a supplied loaded image and page configuration, `checkProgramBootCore` also
-recomputes the initial digest in the SP1 machine key and checks that the submitted
-Core shard contributions take it to the released curve offset.
-[Program setup and boot soundness](SP1Clean/Export/KeyedBootCore.lean)
+For a supervisor ELF file, private hints suffice to compile a native witness for the
+claimed exit code, public output and commitments. Within the installed preset, a witness
+checks exactly when the file has a bounded execution with those observations. The
+separate `checkElfBootCore` recomputes the initial digest in the SP1 machine key from the
+same file and checks that the submitted Core shard contributions take it to the released
+curve offset. [ELF boot theorems](SP1Clean/Export/ElfBoot.lean) · [Program setup](SP1Clean/Export/KeyedBootCore.lean)
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot

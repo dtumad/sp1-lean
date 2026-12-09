@@ -784,14 +784,15 @@ historical rather than a second dependency.
 Review loader byte preservation, host output behavior, instruction execution, verifier behavior
 and table layouts separately; an unchanged instruction AIR does not imply unchanged system semantics.
 
-Native `ProgramImage` consumes decoded instructions and byte memory; ELF parsing is an external
-boundary. Guest public-output bytes are separate from the executor's bounded stdout/stderr display
-snapshots. `HINT_READ` always writes a final padded word, including for zero or word-aligned lengths;
+The native loader derives `ProgramImage` from ELF bytes. The Rust comparisons use the
+same files and check the entry PC, instruction encodings, initialized words, page flags
+and SP1 heap note. Guest public-output bytes are separate from the executor's bounded
+stdout/stderr display snapshots. `HINT_READ` always writes a final padded word, including for zero or word-aligned lengths;
 ordinary memory-initialization events do not add an empty word. The released executor regressions
 in `rust/sp1-comparison/tests/release_semantics.rs` check these byte boundaries and instruction
 execution behavior, including `REMW(INT32_MIN, -1) = 0` after a nonzero remainder. Default Linux
-x86 checks use the JIT; the mprotect build uses portable execution. They do not prove translation
-from ELF or executor equivalence.
+x86 checks use the JIT and the mprotect build uses portable execution. Agreement with
+the Rust parser and executor is tested on the shared fixtures.
 
 Default SP1 verification accepts only exit zero. `Semantics.ReleasePolicy.acceptsExit` states this
 separate release-facing policy; exported reference cases compare it with `StatusCode::ANY`.

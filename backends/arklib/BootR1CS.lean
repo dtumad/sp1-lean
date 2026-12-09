@@ -1,4 +1,5 @@
 import SP1Clean.Export.BootTableRelease
+import SP1Clean.FormalModel.ElfBootClaim
 import CleanArkLib.Assertion
 
 /-! # The boot snapshot assertion in ArkLib's matrix relation
@@ -121,5 +122,18 @@ theorem checkWitness_language_iff (c : BootClaim) (preset : c.limits.LE Installe
   · rintro ⟨s,wit,accepted⟩
     obtain ⟨valid,packed,other⟩ := (checkWitness_iff system s wit).mp accepted
     exact ⟨wit,⟨s,packed,other⟩,valid⟩
+
+/-- For a public ELF file, the checked ArkLib matrices and native opening use the
+decoded boot claim. Failure to load the file rules out every accepting witness. -/
+theorem elf_checkWitness_language_iff (c : ElfBootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (system : (b : BootClaim) → c.resolve? = some b → AssertionR1CS (releaseCircuit b)) :
+    c.Language ↔ ∃ (b : BootClaim) (h : c.resolve? = some b), ∃ s wit, checkWitness (system b h) s wit = true := by
+  rw [c.language_iff_resolve]
+  have equiv (b : BootClaim) (h : c.resolve? = some b) :
+      b.Language ↔ ∃ s wit, checkWitness (system b h) s wit = true := by
+    obtain ⟨image,_,rfl⟩ := Option.map_eq_some_iff.mp h
+    exact checkWitness_language_iff _ preset _
+  exact exists_congr fun b => ⟨fun ⟨h,run⟩ => ⟨h,(equiv b h).mp run⟩,
+    fun ⟨h,accepted⟩ => ⟨h,(equiv b h).mpr accepted⟩⟩
 
 end SP1Clean.Export.BootTableRelease

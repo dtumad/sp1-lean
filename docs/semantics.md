@@ -89,11 +89,25 @@ root and that the resulting sum is independent of map order. Acceptance gives a
 boot-to-HALT trace and a successful shard scan starting at this computed point.
 [Loaded word map](../SP1Clean/Semantics/Execution/LoadedWords.lean) · [Setup theorems](../SP1Clean/FormalModel/Contracts/StockProgramSetup.lean) · [Released program setup](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/program.rs)
 
-The caller supplies the decoded ROM, loaded bytes, page map, machine key and shard
-records. Deriving the image and page map from ELF bytes, binding the key's preprocessed
-ROM commitment, grounding page permissions in execution, deriving each shard's digest
-and total global interaction count from the native tables, and authenticating the
-records through the cryptographic shard proofs remain open.
+The ELF entry point accepts the file bytes. It reads little-endian RISC-V ELF32 and ELF64
+executables, preserves allocated zero words and builds the instruction ROM from contiguous
+trusted executable segments. File-backed partial chunks are zero-padded. Executable BSS
+allocates memory without adding instructions. Consecutive loads may share a page, with
+the later flags taking precedence. The loader reads the SP1 untrusted-program note and
+the supervisor boot checker requires it to be absent. It checks the native address domain
+and decodes every instruction in the resulting ROM.
+[ELF loader and byte provenance](../SP1Clean/Semantics/Execution/Elf.lean) · [Released loader](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/disassembler/elf.rs)
+
+For an ELF statement within the compiler preset, some native witness checks exactly when
+private hints realize the requested bounded execution, HALT status, output bytes and
+commitment declarations. The ArkLib matrix-and-opening equivalence uses the same decoded
+claim and requires an arithmetic encoding of its circuit. The separate
+`checkElfBootCore` checks a stock record chain with the initial key digest and boot source
+recomputed from that file. It still takes the machine key, submitted shard witnesses and
+records. Binding the preprocessed ROM commitment, deriving each shard's digest and total
+global interaction count from the rows, grounding user-mode page permissions, and
+authenticating records through the cryptographic shard proofs remain open.
+[ELF boot theorems](../SP1Clean/Export/ElfBoot.lean) · [ArkLib matrix relation](../backends/arklib/BootR1CS.lean)
 
 ## Boot-to-halt execution with private hints
 

@@ -1,4 +1,4 @@
-import SP1Clean.Export.KeyedBootCore
+import SP1Clean.Export.ElfBoot
 import SP1CleanTest.Alignment.Core.StockExecutionChain
 
 /-! # Released global memory records for a boot-to-HALT guest
@@ -70,7 +70,7 @@ private def digest (doc : Lean.Json) (field : String) : Except String (SP1Septic
     Vector.ofFn (fun (i : Fin 7) => (fields[7 + i.val]! : F))⟩
 
 private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String) (packed : Bool)
-    (address : Nat) (checkElfInventory := false) : Bool := Id.run do
+    (address : Nat) (elf : Option ByteArray := none) : Bool := Id.run do
   let .ok (events, baseChunks, baseRaw) := fixture json .base packed | return false
   let .ok doc := Lean.Json.parse json | return false
   let .ok initial := digest doc "initialDigest" | return false
@@ -92,11 +92,14 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
     let change := fun (i : Nat) => raw.dropLast ++ [last.set! i (last[i]! + 1)]
     let forge := fun (edit : Event → Event) => chunks.map fun rows lane =>
       if lane = .finalize then (rows lane).map (fun e => if e.key = address then edit e else e) else rows lane
-    if checkElfInventory then
+    if let some file := elf then
       let vk := key layout
       let checkKey := fun claim words => Payload.checkKeyedBootCore layout claim false ctx input 0 shards chunks words
-      if layout == .mprotect && !Payload.checkProgramBootCore layout vk none false ctx input 0 shards chunks raw then return false
+      unless Payload.checkElfBootCore file layout vk false input target banks 0 shards chunks raw do return false
       if layout == .base then
+        let dataOffset := file.size - 9
+        let changed := file.set! dataOffset (file[dataOffset]! + 1)
+        if Payload.checkElfBootCore changed layout vk false input target banks 0 shards chunks raw then return false
         let edited := image.image.map fun (k,v) => (k,if k = 0x78001000 then v + 1 else v)
         if FormalModel.StockProgramSetup.opensSetup {image with image := edited} none vk then return false
         let removed := image.image.filter fun e => e.1.toNat / 8 * 8 != 0x78001010
@@ -128,15 +131,38 @@ against the actual Rust loader and global records, including untouched zero-cloc
 def checkElf (_ : Unit) : Bool := (do
   let json := include_str "../../../rust/sp1-comparison/tests/fixtures/global-elf-inventory.json"
   let doc ← Lean.Json.parse json
-  let code ← doc.getObjValAs? (List Nat) "rom"
-  let data ← doc.getObjValAs? (Array Nat) "data"
-  let size ← doc.getObjValAs? Nat "dataSize"
+  let file : ByteArray := ⟨(← doc.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
+  let some program := Elf.supervisor? file | return false
   let hints ← doc.getObjValAs? (List (List Nat)) "hints"
-  let rom := code.zipIdx.map fun (w,i) => (BitVec.ofNat 64 (0x78000000 + 4 * i), BitVec.ofNat 32 w)
-  let program : ProgramImage := {entry := 0x78000000, image := [], rom}
-  let loaded := program.romBytes.map fun (k,b) => (BitVec.ofNat 64 k,b)
-  let bytes := (List.range size).map fun i => (BitVec.ofNat 64 (0x78001000 + i), BitVec.ofNat 8 (data[i]?.getD 0))
-  return checkCase {program with image := loaded ++ bytes} (hints.map fun xs => xs.map (BitVec.ofNat 8)) json true 0x120008 true
+  let privateHints := hints.map fun xs => xs.map (BitVec.ofNat 8)
+  let claim : FormalModel.ElfBootClaim := ⟨file,{},InstalledAssembly.fixedProviderPreset,0,[],banks⟩
+  let some w := ElfBoot.compile? claim privateHints | return false
+  unless ElfBoot.check claim w do return false
+  if (ElfBoot.compile? {claim with output := [1]} privateHints).isSome then return false
+  return checkCase program privateHints json true 0x120008 (some file)
+  : Except String Bool).toOption.getD false
+
+/-- Compare both ELF classes with the released loader, including partial chunks, shared
+pages, untrusted code and a note after an unrelated padded note. -/
+def checkElfLoader (_ : Unit) : Bool := (do
+  let cases ← (← Lean.Json.parse (include_str "../../../rust/sp1-comparison/tests/fixtures/elf-loader.json")).getArr?
+  for c in cases do
+    let file : ByteArray := ⟨(← c.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
+    let some p := Elf.load? file | return false
+    let entry ← c.getObjValAs? Nat "entry"
+    let base ← c.getObjValAs? Nat "base"
+    let code ← c.getObjValAs? (List Nat) "rom"
+    let words ← c.getObjValAs? (List (List Nat)) "words"
+    let pages ← c.getObjValAs? (List (List Nat)) "pages"
+    let heap ← c.getObjValAs? (Option (List Nat)) "heap"
+    let rom := code.zipIdx.map fun (w,i) => (BitVec.ofNat 64 (base + 4 * i), BitVec.ofNat 32 w)
+    unless p.image.rom == rom && p.image.entry.toNat == entry do return false
+    unless p.image.loadedWordMap.map (fun (a,w) => [a,w.toNat]) == words do return false
+    unless p.pages.toList.map (fun (a,m) => [a.toNat,m.toNat]) == pages do return false
+    unless p.untrusted.map (fun (lo,hi) => [lo,hi]) == heap do return false
+    unless (Elf.supervisor? file).isSome == heap.isNone && p.protection.isSome == heap.isSome do return false
+    if (Elf.load? (file.set! 18 3)).isSome || (Elf.load? (file.extract 0 40)).isSome then return false
+  return cases.size == 2
   : Except String Bool).toOption.getD false
 
 /-- The same program has distinct keys with its page map enabled and disabled.
