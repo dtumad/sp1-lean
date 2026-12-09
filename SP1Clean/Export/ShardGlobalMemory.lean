@@ -1,4 +1,5 @@
 import SP1Clean.Export.ShardExecutionChain
+import SP1Clean.Semantics.Execution.LoadedWords
 import SP1Clean.FormalModel.Contracts.StockMemoryInventory
 
 /-! # Released global finalizers at the native execution boundary
@@ -12,11 +13,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger TraceGen
 open InstalledAssembly (Context LocalStatement Fp)
-
-/-- Only the actual loaded memory-image bytes allocate global words. An executable ROM
-can also come from a decoded program with no memory image. Explicit zero bytes allocate. -/
-def loadedWords (image : ProgramImage) : List Nat :=
-  image.image.map fun (addr, _) => addr.toNat / 8 * 8
 
 /-- Read the stock global inputs from a native retirement. The final padded write of an
 empty or eight-byte-aligned hint changes RAM but contributes no occupied hint chunk. -/
@@ -50,7 +46,7 @@ theorem stockActivity_hint_chunks (request : HintReadTransfers.Request) (frontie
 The address map persists across all native and released record cuts. -/
 def stockInventory (image : ProgramImage) (batches : List Activity) : Inventory :=
   let all : Activity := ⟨batches.flatMap Activity.touched, batches.flatMap Activity.hints, batches.flatMap Activity.posts⟩
-  all.inventory (loadedWords image) (fun k => (image.initialMemory.readWord k).toNat)
+  all.inventory image.loadedWordAddresses (fun k => (image.initialMemory.readWord k).toNat)
 
 /-- Compute the complete two global streams from the native compiler's sparse traversal. -/
 def nativeInventory? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : Option Inventory :=

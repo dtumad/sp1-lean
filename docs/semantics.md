@@ -80,10 +80,20 @@ elliptic-curve group over the degree-seven KoalaBear extension. The packed, spli
 ELF fixtures take their coordinates from the released Global chip after trace generation.
 [Keyed boot theorem](../SP1Clean/Export/KeyedBootCore.lean) · [Group interpretation](../SP1Clean/FormalModel/Contracts/StockGlobalSum.lean) · [Released verifier](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/prover/src/verify.rs)
 
-The inputs still include the loaded image, key and shard records. Deriving the image and
-initial digest from program setup, grounding page permissions in execution, deriving each
-shard's digest and total global interaction count from the native tables, and authenticating
-the records through the cryptographic shard proofs remain open.
+`checkProgramBootCore` recomputes the key's initial digest from the loaded words of the
+same image used at boot, including allocated zero words. When the key enables untrusted
+programs, setup also includes the supplied page permissions. For each message it uses
+ArkLib's Poseidon2 rounds and selects the first of the 256 offsets with a curve point
+of the released sign. Lean proves that the square-root search finds every admissible
+root and that the resulting sum is independent of map order. Acceptance gives a
+boot-to-HALT trace and a successful shard scan starting at this computed point.
+[Loaded word map](../SP1Clean/Semantics/Execution/LoadedWords.lean) · [Setup theorems](../SP1Clean/FormalModel/Contracts/StockProgramSetup.lean) · [Released program setup](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/program.rs)
+
+The caller supplies the decoded ROM, loaded bytes, page map, machine key and shard
+records. Deriving the image and page map from ELF bytes, binding the key's preprocessed
+ROM commitment, grounding page permissions in execution, deriving each shard's digest
+and total global interaction count from the native tables, and authenticating the
+records through the cryptographic shard proofs remain open.
 
 ## Boot-to-halt execution with private hints
 

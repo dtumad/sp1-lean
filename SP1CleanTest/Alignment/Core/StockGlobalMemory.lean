@@ -63,14 +63,17 @@ private def rejectsWrongInventory (layout : SP1PublicValuesLayout) (ctx : Instal
     let repaired := write (config layout) record.proof_nonce (fun _ => 0) forged record
     check layout (config layout) [forged] [repaired] && !Payload.opensInventory ctx.target inventory [forged]
 
+private def digest (doc : Lean.Json) (field : String) : Except String (SP1SepticDigest F) := do
+  let fields ← doc.getObjValAs? (Array Nat) field
+  unless fields.size == 14 do throw "expected fourteen digest coefficients"
+  return ⟨Vector.ofFn (fun (i : Fin 7) => (fields[i.val]! : F)),
+    Vector.ofFn (fun (i : Fin 7) => (fields[7 + i.val]! : F))⟩
+
 private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String) (packed : Bool)
     (address : Nat) (checkElfInventory := false) : Bool := Id.run do
   let .ok (events, baseChunks, baseRaw) := fixture json .base packed | return false
   let .ok doc := Lean.Json.parse json | return false
-  let .ok fields := doc.getObjValAs? (Array Nat) "initialDigest" | return false
-  unless fields.size == 14 do return false
-  let initial : SP1SepticDigest F := ⟨Vector.ofFn (fun (i : Fin 7) => (fields[i.val]! : F)),
-    Vector.ofFn (fun (i : Fin 7) => (fields[7 + i.val]! : F))⟩
+  let .ok initial := digest doc "initialDigest" | return false
   let key := fun layout => (⟨Payload.corePc image.entry,initial,(),config layout⟩ : SP1MachineVerifyingKey F Unit)
   let input : HostInputs := { hints }
   let source := Payload.bootSource image input
@@ -78,7 +81,7 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
   let ctx : InstalledAssembly.Context := ⟨image,source,target,banks,InstalledAssembly.fixedProviderPreset⟩
   let some pieces := Payload.partition? ctx events (if packed then [] else [events.length,0,0,0]) | return false
   let some shards := pieces.mapM Payload.compileSubmitted? | return false
-  unless Payload.checkKeyedBootCore .base (key .base) false ctx input 0 shards baseChunks baseRaw do return false
+  unless Payload.checkProgramBootCore .base (key .base) none false ctx input 0 shards baseChunks baseRaw do return false
   if Payload.checkBootCore .base (config .base) false ctx input 1 shards baseChunks baseRaw then return false
   if Payload.checkBootCore .base (config .base) false ctx {hints := [] :: hints} 0 shards baseChunks baseRaw then return false
   return [SP1PublicValuesLayout.base, .mprotect].all fun layout => Id.run do
@@ -92,7 +95,13 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
     if checkElfInventory then
       let vk := key layout
       let checkKey := fun claim words => Payload.checkKeyedBootCore layout claim false ctx input 0 shards chunks words
-      if layout == .mprotect && !checkKey vk raw then return false
+      if layout == .mprotect && !Payload.checkProgramBootCore layout vk none false ctx input 0 shards chunks raw then return false
+      if layout == .base then
+        let edited := image.image.map fun (k,v) => (k,if k = 0x78001000 then v + 1 else v)
+        if FormalModel.StockProgramSetup.opensSetup {image with image := edited} none vk then return false
+        let removed := image.image.filter fun e => e.1.toNat / 8 * 8 != 0x78001010
+        if FormalModel.StockProgramSetup.opensSetup {image with image := removed} none vk then return false
+        if FormalModel.StockProgramSetup.opensSetup image (some ∅) vk then return false
       if checkKey {vk with pc_start := #v[1,0,0]} raw then return false
       if checkKey {vk with initial_global_cumulative_sum := {initial with x := .replicate 7 0}} raw then return false
       if checkKey vk (change 130) || checkKey vk (change 143) then return false
@@ -128,6 +137,25 @@ def checkElf (_ : Unit) : Bool := (do
   let loaded := program.romBytes.map fun (k,b) => (BitVec.ofNat 64 k,b)
   let bytes := (List.range size).map fun i => (BitVec.ofNat 64 (0x78001000 + i), BitVec.ofNat 8 (data[i]?.getD 0))
   return checkCase {program with image := loaded ++ bytes} (hints.map fun xs => xs.map (BitVec.ofNat 8)) json true 0x120008 true
+  : Except String Bool).toOption.getD false
+
+/-- The same program has distinct keys with its page map enabled and disabled.
+Both coordinates are compared with released setup, including all high address and word limbs. -/
+def checkProgramSetup (_ : Unit) : Bool := (do
+  let doc ← Lean.Json.parse (include_str "../../../rust/sp1-comparison/tests/fixtures/program-setup.json")
+  let address ← doc.getObjValAs? Nat "address"
+  let word := BitVec.ofNat 64 (← doc.getObjValAs? Nat "word")
+  let page := BitVec.ofNat 36 (← doc.getObjValAs? Nat "page")
+  let mask := BitVec.ofNat 8 (← doc.getObjValAs? Nat "mask")
+  let bytes := (List.range 8).map fun i => (BitVec.ofNat 64 (address + i), word.extractLsb' (8 * i) 8)
+  let input : ProgramImage := {image with image := bytes}
+  let pages : Std.TreeMap (BitVec 36) (BitVec 8) := (∅ : Std.TreeMap _ _).insert page mask
+  let key := fun flag d => (⟨Payload.corePc input.entry,d,(),{ (config .mprotect) with enable_untrusted_programs := flag }⟩ : SP1MachineVerifyingKey F Unit)
+  let wk := key 0 (← digest doc "wordOnly")
+  let pk := key 1 (← digest doc "withPage")
+  let opens := FormalModel.StockProgramSetup.opensSetup input
+  return opens none wk && opens (some pages) pk && !opens (some (pages.insert page (mask+1))) pk &&
+    !opens (some ∅) pk && !opens none pk
   : Except String Bool).toOption.getD false
 
 /-- The production controller keeps the last overlapping hint, omits the initializer

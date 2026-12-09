@@ -524,6 +524,36 @@ fn assert_global_closure(records: &[sp1_core_executor::ExecutionRecord]) {
 }
 
 #[test]
+fn program_setup_matches_lean_fixture() {
+    use slop_algebra::PrimeField32;
+    use sp1_hypercube::air::MachineProgram;
+    use sp1_primitives::SP1Field;
+
+    let input: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/program-setup.json")).unwrap();
+    let mut program = Program::new(commitment_guest(vec![]), STACK_TOP, STACK_TOP);
+    let address = input["address"].as_u64().unwrap();
+    let word = input["word"].as_u64().unwrap();
+    let page = input["page"].as_u64().unwrap();
+    let mask = u8::try_from(input["mask"].as_u64().unwrap()).unwrap();
+    Arc::make_mut(&mut program.memory_image).insert(address, word);
+    program.page_prot_image.insert(page, mask);
+    for (enabled, field) in [(false, "wordOnly"), (true, "withPage")] {
+        program.enable_untrusted_programs = enabled;
+        let point =
+            <Program as MachineProgram<SP1Field>>::initial_global_cumulative_sum(&program).0;
+        let digest: Vec<_> = point
+            .x
+            .0
+            .into_iter()
+            .chain(point.y.0)
+            .map(|x| x.as_canonical_u32())
+            .collect();
+        assert_eq!(serde_json::json!(digest), input[field]);
+    }
+}
+
+#[test]
 fn core_global_memory_matches_lean_fixture() {
     use sp1_core_executor::{ExecutionRecord, SP1CoreOpts, SplitOpts};
     use sp1_core_machine::{io::SP1Stdin, riscv::RiscvAir, utils::generate_records};

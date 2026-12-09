@@ -1,5 +1,5 @@
 import SP1Clean.Export.ShardGlobalMemory
-import SP1Clean.FormalModel.Contracts.StockGlobalSum
+import SP1Clean.FormalModel.Contracts.StockProgramSetup
 
 /-! # Released Core key fields at the native boot boundary
 
@@ -52,5 +52,45 @@ theorem checkKeyedBootCore_sound {D : Type} {layout : SP1PublicValuesLayout} {ke
   obtain ⟨_,boot,global⟩ := (checkKeyedBootCore_iff ..).mp ok
   obtain ⟨halt,trace,_⟩ := checkBootCore_sound boot
   exact ⟨halt,trace,global⟩
+
+/-- Check a submitted Core chain and recompute the initial global digest from its loaded
+image. The untrusted-program flag determines whether page permissions enter setup. -/
+def checkProgramBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey Fp D)
+    (pages : FormalModel.StockProgramSetup.ProtectionImage) (experimental : Bool) (ctx : Context)
+    (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard) (chunks : List Rows)
+    (raw : List (Array Fp)) : Bool :=
+  FormalModel.StockProgramSetup.opensSetup ctx.image pages key &&
+    checkKeyedBootCore layout key experimental ctx input exit ss chunks raw
+
+/-- Both the setup and the released shard loop bind the same point in the same key.
+The input to setup is the image used in the boot execution. -/
+theorem checkProgramBootCore_iff {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey Fp D)
+    (pages : FormalModel.StockProgramSetup.ProtectionImage) (experimental : Bool) (ctx : Context)
+    (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array Fp)) :
+    checkProgramBootCore layout key pages experimental ctx input exit ss chunks raw = true ↔
+      (key.untrusted_config.enable_untrusted_programs = (if pages.isSome then 1 else 0) ∧
+        ∃ points, (FormalModel.StockProgramSetup.messages ctx.image pages).mapM FormalModel.StockProgramSetup.lift? = some points ∧
+          FormalModel.StockGlobalSum.Represents (FormalModel.StockGlobalSum.coords key.initial_global_cumulative_sum)
+            (FormalModel.StockGlobalSum.offsetPoint - points.sum)) ∧
+        checkKeyedBootCore layout key experimental ctx input exit ss chunks raw = true := by
+  rw [checkProgramBootCore, Bool.and_eq_true, FormalModel.StockProgramSetup.opensSetup_iff]
+
+/-- Acceptance recovers one boot-to-HALT execution. Starting the released shard scan
+at the point computed from that execution's loaded image returns the offset. -/
+theorem checkProgramBootCore_sound {D : Type} {layout : SP1PublicValuesLayout} {key : SP1MachineVerifyingKey Fp D}
+    {pages : FormalModel.StockProgramSetup.ProtectionImage} {experimental : Bool} {ctx : Context}
+    {input : HostInputs} {exit : BitVec 32} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
+    (ok : checkProgramBootCore layout key pages experimental ctx input exit ss chunks raw = true) :
+    let events := ss.flatMap SubmittedShard.tape
+    (∃ valid : ctx.image.Valid, BootToHalt (policy SP1Prime ctx.image) ctx.image valid input events.length ctx.target.realize exit) ∧
+      (sp1Machine SP1Prime ctx.image).Trace (ctx.image.executionBoot input) events ctx.target.realize ∧
+      ∃ records, raw.mapM (SP1PublicValues.decode? layout) = some records ∧ records.length < 2^24 ∧
+        (FormalModel.StockProgramSetup.initial? (FormalModel.StockProgramSetup.messages ctx.image pages)).bind
+          (fun start => FormalModel.StockGlobalSum.scan start records) = some FormalModel.StockGlobalSum.offset := by
+  obtain ⟨⟨_,points⟩,keyed⟩ := (checkProgramBootCore_iff ..).mp ok
+  obtain ⟨halt,trace,records,decoded,bound,scan⟩ := checkKeyedBootCore_sound keyed
+  exact ⟨halt,trace,records,decoded,bound,by
+    rw [(FormalModel.StockProgramSetup.initial?_eq_some_iff _ _).mpr points]
+    exact scan⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

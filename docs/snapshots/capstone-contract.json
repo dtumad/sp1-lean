@@ -2556,6 +2556,13 @@
       "typeFingerprint": "1109035244"
     },
     {
+      "bodyFingerprint": "2746942128",
+      "local": false,
+      "module": "Mathlib.Algebra.Algebra.Defs",
+      "name": "Algebra.algebraMap",
+      "typeFingerprint": "1647930005"
+    },
+    {
       "bodyFingerprint": "2535265488",
       "local": false,
       "module": "Init.Control.Basic",
@@ -3823,6 +3830,27 @@
       "typeFingerprint": "2783539519"
     },
     {
+      "bodyFingerprint": "561851089",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext.coeff",
+      "typeFingerprint": "1848818277"
+    },
+    {
+      "bodyFingerprint": "2752400832",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext.instAdd",
+      "typeFingerprint": "2526331945"
+    },
+    {
+      "bodyFingerprint": "609610958",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Bridge",
+      "name": "CompPoly.Extension.Ext.instAlgebra",
+      "typeFingerprint": "1323655039"
+    },
+    {
       "bodyFingerprint": "3606416051",
       "local": false,
       "module": "CompPoly.Fields.Extension.Bridge",
@@ -3844,11 +3872,25 @@
       "typeFingerprint": "907902626"
     },
     {
+      "bodyFingerprint": "1572037448",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext.instMul",
+      "typeFingerprint": "1404766509"
+    },
+    {
       "bodyFingerprint": "327462875",
       "local": false,
       "module": "CompPoly.Fields.Extension.Arithmetic",
       "name": "CompPoly.Extension.Ext.instNatCast",
       "typeFingerprint": "3763222029"
+    },
+    {
+      "bodyFingerprint": "1627083166",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext.instNeg",
+      "typeFingerprint": "1721692488"
     },
     {
       "bodyFingerprint": "1413010652",
@@ -3865,6 +3907,13 @@
       "typeFingerprint": "936644112"
     },
     {
+      "bodyFingerprint": "2170558373",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext.ofFn",
+      "typeFingerprint": "3678973967"
+    },
+    {
       "bodyFingerprint": "2634513117",
       "local": false,
       "module": "CompPoly.Fields.Extension.Arithmetic",
@@ -3877,6 +3926,13 @@
       "module": "CompPoly.Fields.Extension.Arithmetic",
       "name": "CompPoly.Extension.ExtensionParams",
       "typeFingerprint": "1872112561"
+    },
+    {
+      "bodyFingerprint": "2438247778",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.ExtensionParams.d",
+      "typeFingerprint": "561384739"
     },
     {
       "bodyFingerprint": null,
@@ -3954,6 +4010,13 @@
       "module": "Clean.Circuit.Operations",
       "name": "Condition.witness",
       "typeFingerprint": "3706689118"
+    },
+    {
+      "bodyFingerprint": "2411533437",
+      "local": false,
+      "module": "Mathlib.Basic.FunLike.Basic",
+      "name": "DFunLike.coe",
+      "typeFingerprint": "610635595"
     },
     {
       "bodyFingerprint": null,
@@ -4642,6 +4705,13 @@
       "typeFingerprint": "1398376443"
     },
     {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.Algebra.Field.Defs",
+      "name": "Field",
+      "typeFingerprint": "3807510281"
+    },
+    {
       "bodyFingerprint": "1783725438",
       "local": false,
       "module": "Mathlib.Algebra.Field.Defs",
@@ -4759,6 +4829,48 @@
       "module": "Clean.Utils.FiniteField",
       "name": "FiniteField",
       "typeFingerprint": "2330190150"
+    },
+    {
+      "bodyFingerprint": "627782726",
+      "local": true,
+      "module": "SP1ToMathlib.FiniteFieldSqrt",
+      "name": "FiniteField.TonelliShanks.correct",
+      "typeFingerprint": "1025747645"
+    },
+    {
+      "bodyFingerprint": "3830973635",
+      "local": true,
+      "module": "SP1ToMathlib.FiniteFieldSqrt",
+      "name": "FiniteField.TonelliShanks.correct._f",
+      "typeFingerprint": "1182582931"
+    },
+    {
+      "bodyFingerprint": "2390349130",
+      "local": true,
+      "module": "SP1ToMathlib.FiniteFieldSqrt",
+      "name": "FiniteField.TonelliShanks.correct.match_1",
+      "typeFingerprint": "1343159571"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1ToMathlib.FiniteFieldSqrt",
+      "name": "FiniteField.TonelliShanks.isSome_sqrt?_iff",
+      "typeFingerprint": "1808420367"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1ToMathlib.FiniteFieldSqrt",
+      "name": "FiniteField.TonelliShanks.sq_of_sqrt?",
+      "typeFingerprint": "2671803616"
+    },
+    {
+      "bodyFingerprint": "4058095008",
+      "local": true,
+      "module": "SP1ToMathlib.FiniteFieldSqrt",
+      "name": "FiniteField.TonelliShanks.sqrt?",
+      "typeFingerprint": "518032034"
     },
     {
       "bodyFingerprint": "3626955055",
@@ -4899,6 +5011,13 @@
       "module": "Mathlib.Data.Fintype.Defs",
       "name": "Fintype",
       "typeFingerprint": "1093259415"
+    },
+    {
+      "bodyFingerprint": "2722287900",
+      "local": false,
+      "module": "Mathlib.Data.Fintype.Card",
+      "name": "Fintype.card",
+      "typeFingerprint": "1801267531"
     },
     {
       "bodyFingerprint": null,
@@ -6131,6 +6250,20 @@
       "module": "Clean.Gadgets.Boolean",
       "name": "IsBool",
       "typeFingerprint": "1621959296"
+    },
+    {
+      "bodyFingerprint": "4167639682",
+      "local": false,
+      "module": "Mathlib.Algebra.Group.Even",
+      "name": "IsSquare",
+      "typeFingerprint": "137248235"
+    },
+    {
+      "bodyFingerprint": "1512874042",
+      "local": false,
+      "module": "CompPoly.Fields.KoalaBear.Fast",
+      "name": "KoalaBear.Fast.instMont32Field",
+      "typeFingerprint": "446809567"
     },
     {
       "bodyFingerprint": "1668426873",
@@ -20483,6 +20616,13 @@
       "typeFingerprint": "377307924"
     },
     {
+      "bodyFingerprint": "3498400034",
+      "local": false,
+      "module": "Init.Data.List.Basic",
+      "name": "List.findSome?",
+      "typeFingerprint": "401990122"
+    },
+    {
       "bodyFingerprint": "1902195986",
       "local": true,
       "module": "SP1ToMathlib.ListFirstIndex",
@@ -20964,6 +21104,13 @@
       "module": "Mathlib.Algebra.Group.Monoid",
       "name": "Monoid.toNPow",
       "typeFingerprint": "1759979034"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "CompPoly.Fields.Montgomery.Native32Field",
+      "name": "Montgomery.Native32.Mont32Field.instFactPrime",
+      "typeFingerprint": "553172334"
     },
     {
       "bodyFingerprint": null,
@@ -21939,6 +22086,104 @@
       "typeFingerprint": "1188686702"
     },
     {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.Params",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.Params.mk",
+      "typeFingerprint": "3027652579"
+    },
+    {
+      "bodyFingerprint": "4004657608",
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.Params.numFullRounds",
+      "typeFingerprint": "995931795"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.Params.numFullRounds_even",
+      "typeFingerprint": "3093290807"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.Params.numFullRounds_ne_zero",
+      "typeFingerprint": "4168030388"
+    },
+    {
+      "bodyFingerprint": "417228561",
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.Params.numPartialRounds",
+      "typeFingerprint": "995931795"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.Params.numPartialRounds_ne_zero",
+      "typeFingerprint": "3659829035"
+    },
+    {
+      "bodyFingerprint": "525459264",
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.Params.width",
+      "typeFingerprint": "995931795"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.Params.width_dvd_by_4",
+      "typeFingerprint": "3174901057"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.Params.width_ne_zero",
+      "typeFingerprint": "1994715552"
+    },
+    {
+      "bodyFingerprint": "3095908683",
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.externalLinearLayer",
+      "typeFingerprint": "2325470412"
+    },
+    {
+      "bodyFingerprint": "4130819930",
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.fullRound",
+      "typeFingerprint": "2068409784"
+    },
+    {
+      "bodyFingerprint": "573880774",
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.params16",
+      "typeFingerprint": "4208584340"
+    },
+    {
+      "bodyFingerprint": "4094931719",
+      "local": false,
+      "module": "ArkLib.Data.Hash.Poseidon2",
+      "name": "Poseidon2.partialRound",
+      "typeFingerprint": "2251958182"
+    },
+    {
       "bodyFingerprint": "4198342039",
       "local": false,
       "module": "Mathlib.Order.Defs.PartialOrder",
@@ -22420,6 +22665,20 @@
       "module": "Mathlib.Algebra.Ring.Defs",
       "name": "Ring.toAddGroupWithOne",
       "typeFingerprint": "2803691202"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.Algebra.Ring.Hom.Defs",
+      "name": "RingHom",
+      "typeFingerprint": "2863969873"
+    },
+    {
+      "bodyFingerprint": "3616984270",
+      "local": false,
+      "module": "Mathlib.Algebra.Ring.Hom.Defs",
+      "name": "RingHom.instFunLike",
+      "typeFingerprint": "4152953062"
     },
     {
       "bodyFingerprint": "3989014462",
@@ -45235,6 +45494,27 @@
       "typeFingerprint": "87254686"
     },
     {
+      "bodyFingerprint": "2072559538",
+      "local": true,
+      "module": "SP1Clean.Export.KeyedBootCore",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkProgramBootCore",
+      "typeFingerprint": "1448103653"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.KeyedBootCore",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkProgramBootCore_iff",
+      "typeFingerprint": "886014232"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.KeyedBootCore",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkProgramBootCore_sound",
+      "typeFingerprint": "3865025510"
+    },
+    {
       "bodyFingerprint": "3331378556",
       "local": true,
       "module": "SP1Clean.Export.ShardGlobalMemory",
@@ -45492,20 +45772,6 @@
       "module": "SP1Clean.Export.BoundaryPayloadCompiler",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.instDecidableFits._proof_1",
       "typeFingerprint": "3177353160"
-    },
-    {
-      "bodyFingerprint": "623015311",
-      "local": true,
-      "module": "SP1Clean.Export.ShardGlobalMemory",
-      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.loadedWords",
-      "typeFingerprint": "2748514874"
-    },
-    {
-      "bodyFingerprint": "3302218003",
-      "local": true,
-      "module": "SP1Clean.Export.ShardGlobalMemory",
-      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.loadedWords.match_1",
-      "typeFingerprint": "889311415"
     },
     {
       "bodyFingerprint": "1971445617",
@@ -45837,7 +46103,7 @@
       "typeFingerprint": "2986141096"
     },
     {
-      "bodyFingerprint": "592476001",
+      "bodyFingerprint": "1013509430",
       "local": true,
       "module": "SP1Clean.Export.ShardGlobalMemory",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.stockInventory",
@@ -54620,6 +54886,223 @@
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
       "name": "SP1Clean.FormalModel.StockMemoryLedger.write",
       "typeFingerprint": "4216504460"
+    },
+    {
+      "bodyFingerprint": "1332953234",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "911982872",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.Message",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "3290996048",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.ProtectionImage",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2055612706",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.ValidTrial",
+      "typeFingerprint": "2603164475"
+    },
+    {
+      "bodyFingerprint": "3946067780",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.initial?",
+      "typeFingerprint": "1090999267"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.initial?_eq_some_iff",
+      "typeFingerprint": "1879919244"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.initial?_perm",
+      "typeFingerprint": "235731402"
+    },
+    {
+      "bodyFingerprint": "877667589",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.lift?",
+      "typeFingerprint": "3595791891"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.lift?_eq_some_iff",
+      "typeFingerprint": "3810550868"
+    },
+    {
+      "bodyFingerprint": "1452257100",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.memoryMessage",
+      "typeFingerprint": "1661549283"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.memoryMessage._proof_1",
+      "typeFingerprint": "2547959801"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.memoryMessage._proof_2",
+      "typeFingerprint": "1451065395"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.memoryMessage._proof_3",
+      "typeFingerprint": "1685859078"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.memoryMessage._proof_4",
+      "typeFingerprint": "3555174148"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.memoryMessage._proof_5",
+      "typeFingerprint": "1704887585"
+    },
+    {
+      "bodyFingerprint": "481538973",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.messages",
+      "typeFingerprint": "3022122298"
+    },
+    {
+      "bodyFingerprint": "2716968576",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.messages.match_1",
+      "typeFingerprint": "2311394806"
+    },
+    {
+      "bodyFingerprint": "57664852",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.messages.match_3",
+      "typeFingerprint": "3563514374"
+    },
+    {
+      "bodyFingerprint": "3688581091",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.opensSetup",
+      "typeFingerprint": "70199128"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.opensSetup_iff",
+      "typeFingerprint": "4149468905"
+    },
+    {
+      "bodyFingerprint": "1707893260",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.pageMessage",
+      "typeFingerprint": "961485530"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.pageMessage._proof_1",
+      "typeFingerprint": "1947718765"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.pageMessage._proof_2",
+      "typeFingerprint": "1164796867"
+    },
+    {
+      "bodyFingerprint": "3784701210",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.rhs",
+      "typeFingerprint": "11112237"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.rhs._proof_1",
+      "typeFingerprint": "3905356880"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.rhs._proof_2",
+      "typeFingerprint": "2432064746"
+    },
+    {
+      "bodyFingerprint": "1829347923",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.trial?",
+      "typeFingerprint": "4031058285"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.trial?_eq_some_iff",
+      "typeFingerprint": "2685477774"
+    },
+    {
+      "bodyFingerprint": "943179591",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.trialX",
+      "typeFingerprint": "2007397697"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.trialX._proof_2",
+      "typeFingerprint": "1270276583"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "SP1Clean.FormalModel.StockProgramSetup.trialX._proof_3",
+      "typeFingerprint": "950662778"
     },
     {
       "bodyFingerprint": null,
@@ -82363,6 +82846,13 @@
       "typeFingerprint": "3377243693"
     },
     {
+      "bodyFingerprint": "3699469084",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.LoadedWords",
+      "name": "SP1Clean.Semantics.ByteMemory.byteIndex",
+      "typeFingerprint": "316395150"
+    },
+    {
       "bodyFingerprint": "2187972558",
       "local": true,
       "module": "SP1Clean.Semantics.Memory.MemoryIntervals",
@@ -82382,6 +82872,20 @@
       "module": "SP1Clean.Semantics.Memory.MemoryTable",
       "name": "SP1Clean.Semantics.ByteMemory.fixedTable",
       "typeFingerprint": "419589244"
+    },
+    {
+      "bodyFingerprint": "2397306925",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.LoadedWords",
+      "name": "SP1Clean.Semantics.ByteMemory.indexedWord",
+      "typeFingerprint": "1417956169"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.LoadedWords",
+      "name": "SP1Clean.Semantics.ByteMemory.indexedWord_eq",
+      "typeFingerprint": "2911760445"
     },
     {
       "bodyFingerprint": "1259520506",
@@ -85707,6 +86211,48 @@
       "module": "SP1Clean.Semantics.Execution.ProgramImage",
       "name": "SP1Clean.Semantics.ProgramImage.instDecidableValid",
       "typeFingerprint": "1778920884"
+    },
+    {
+      "bodyFingerprint": "3720119976",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.LoadedWords",
+      "name": "SP1Clean.Semantics.ProgramImage.loadedBytes",
+      "typeFingerprint": "971631078"
+    },
+    {
+      "bodyFingerprint": "1352587326",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.LoadedWords",
+      "name": "SP1Clean.Semantics.ProgramImage.loadedWordAddresses",
+      "typeFingerprint": "2748514874"
+    },
+    {
+      "bodyFingerprint": "3302218003",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.LoadedWords",
+      "name": "SP1Clean.Semantics.ProgramImage.loadedWordAddresses.match_1",
+      "typeFingerprint": "889311415"
+    },
+    {
+      "bodyFingerprint": "2215638262",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.LoadedWords",
+      "name": "SP1Clean.Semantics.ProgramImage.loadedWordMap",
+      "typeFingerprint": "515054381"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.LoadedWords",
+      "name": "SP1Clean.Semantics.ProgramImage.loadedWordMap_keys_nodup",
+      "typeFingerprint": "2019649361"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.LoadedWords",
+      "name": "SP1Clean.Semantics.ProgramImage.mem_loadedWordMap",
+      "typeFingerprint": "3295331309"
     },
     {
       "bodyFingerprint": null,
@@ -107248,6 +107794,34 @@
       "typeFingerprint": "3931117990"
     },
     {
+      "bodyFingerprint": "2980524981",
+      "local": true,
+      "module": "SP1Clean.Math.SepticRoot",
+      "name": "SP1Clean.Septic.Receive",
+      "typeFingerprint": "1736389850"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticRoot",
+      "name": "SP1Clean.Septic.Receive._proof_1",
+      "typeFingerprint": "2032749729"
+    },
+    {
+      "bodyFingerprint": "1036588968",
+      "local": true,
+      "module": "SP1Clean.Math.SepticRoot",
+      "name": "SP1Clean.Septic.instDecidableReceive",
+      "typeFingerprint": "4148585062"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticRoot",
+      "name": "SP1Clean.Septic.instDecidableReceive._proof_1",
+      "typeFingerprint": "2437357122"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Math.SepticField",
@@ -107302,6 +107876,48 @@
       "module": "SP1Clean.Math.SepticField",
       "name": "SP1Clean.Septic.params._proof_4",
       "typeFingerprint": "733695901"
+    },
+    {
+      "bodyFingerprint": "1740059704",
+      "local": true,
+      "module": "SP1Clean.Math.SepticRoot",
+      "name": "SP1Clean.Septic.receiveRoot?",
+      "typeFingerprint": "3342470320"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticRoot",
+      "name": "SP1Clean.Septic.receiveRoot?._proof_1",
+      "typeFingerprint": "3905356880"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticRoot",
+      "name": "SP1Clean.Septic.receiveRoot?_eq_some_iff",
+      "typeFingerprint": "1060563375"
+    },
+    {
+      "bodyFingerprint": "1813237225",
+      "local": true,
+      "module": "SP1Clean.Math.SepticRoot",
+      "name": "SP1Clean.Septic.rootExponent",
+      "typeFingerprint": "421340980"
+    },
+    {
+      "bodyFingerprint": "1198294421",
+      "local": true,
+      "module": "SP1Clean.Math.SepticRoot",
+      "name": "SP1Clean.Septic.twoPowerRoot",
+      "typeFingerprint": "918913645"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticRoot",
+      "name": "SP1Clean.Septic.twoPowerRoot._proof_1",
+      "typeFingerprint": "4087538353"
     },
     {
       "bodyFingerprint": "2868619790",
@@ -116493,6 +117109,1259 @@
       "module": "SP1Clean.Proofs.Chips.StateBumpChip.Formal",
       "name": "SP1Clean.StateBumpChip.soundness",
       "typeFingerprint": "4223840833"
+    },
+    {
+      "bodyFingerprint": "3154032054",
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial",
+      "typeFingerprint": "227386298"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_1",
+      "typeFingerprint": "420668883"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_10",
+      "typeFingerprint": "657537085"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_11",
+      "typeFingerprint": "3132658526"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_12",
+      "typeFingerprint": "3784703247"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_13",
+      "typeFingerprint": "438228973"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_14",
+      "typeFingerprint": "2689653194"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_15",
+      "typeFingerprint": "1911267482"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_16",
+      "typeFingerprint": "105536676"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_17",
+      "typeFingerprint": "294384841"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_18",
+      "typeFingerprint": "1645467983"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_19",
+      "typeFingerprint": "763114583"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_2",
+      "typeFingerprint": "560010652"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_20",
+      "typeFingerprint": "1943828560"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_21",
+      "typeFingerprint": "4066451537"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_22",
+      "typeFingerprint": "104483223"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_23",
+      "typeFingerprint": "94202955"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_24",
+      "typeFingerprint": "2413446449"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_25",
+      "typeFingerprint": "1814208432"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_26",
+      "typeFingerprint": "2779123468"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_27",
+      "typeFingerprint": "2098117788"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_28",
+      "typeFingerprint": "4108646050"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_29",
+      "typeFingerprint": "4260381913"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_3",
+      "typeFingerprint": "363703320"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_30",
+      "typeFingerprint": "2150870641"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_31",
+      "typeFingerprint": "2723008304"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_32",
+      "typeFingerprint": "4101405780"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_33",
+      "typeFingerprint": "1820905311"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_34",
+      "typeFingerprint": "4294880953"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_35",
+      "typeFingerprint": "1650341198"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_36",
+      "typeFingerprint": "1020600918"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_37",
+      "typeFingerprint": "3954220011"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_38",
+      "typeFingerprint": "35003853"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_39",
+      "typeFingerprint": "2318926087"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_4",
+      "typeFingerprint": "2858482319"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_40",
+      "typeFingerprint": "2784812241"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_41",
+      "typeFingerprint": "3991828278"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_42",
+      "typeFingerprint": "1510048804"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_43",
+      "typeFingerprint": "1006955257"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_44",
+      "typeFingerprint": "2271532743"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_45",
+      "typeFingerprint": "2310655593"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_46",
+      "typeFingerprint": "539644974"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_47",
+      "typeFingerprint": "3404483535"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_48",
+      "typeFingerprint": "3528956140"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_49",
+      "typeFingerprint": "1866289798"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_5",
+      "typeFingerprint": "3010641936"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_50",
+      "typeFingerprint": "2353906122"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_51",
+      "typeFingerprint": "4090951365"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_52",
+      "typeFingerprint": "856821902"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_53",
+      "typeFingerprint": "4175342901"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_54",
+      "typeFingerprint": "2069766625"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_55",
+      "typeFingerprint": "165622049"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_56",
+      "typeFingerprint": "3889645135"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_57",
+      "typeFingerprint": "2930928596"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_58",
+      "typeFingerprint": "1670151769"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_59",
+      "typeFingerprint": "1713004370"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_6",
+      "typeFingerprint": "2970335250"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_60",
+      "typeFingerprint": "3965516799"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_61",
+      "typeFingerprint": "879012479"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_62",
+      "typeFingerprint": "268897354"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_63",
+      "typeFingerprint": "3872290133"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_64",
+      "typeFingerprint": "1972067"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_65",
+      "typeFingerprint": "5432095"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_66",
+      "typeFingerprint": "1642695998"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_67",
+      "typeFingerprint": "356898378"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_68",
+      "typeFingerprint": "1889670493"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_69",
+      "typeFingerprint": "2550363597"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_7",
+      "typeFingerprint": "832229221"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_8",
+      "typeFingerprint": "224301707"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.initial._proof_9",
+      "typeFingerprint": "244884110"
+    },
+    {
+      "bodyFingerprint": "181427656",
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters",
+      "typeFingerprint": "4208584340"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_1",
+      "typeFingerprint": "2547959801"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_10",
+      "typeFingerprint": "1935827855"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_11",
+      "typeFingerprint": "2591319427"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_12",
+      "typeFingerprint": "222738754"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_13",
+      "typeFingerprint": "2435242770"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_14",
+      "typeFingerprint": "1796672619"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_15",
+      "typeFingerprint": "2484794309"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_2",
+      "typeFingerprint": "2205062316"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_3",
+      "typeFingerprint": "1942008032"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_4",
+      "typeFingerprint": "3647752160"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_5",
+      "typeFingerprint": "1308527272"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_6",
+      "typeFingerprint": "3194952160"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_7",
+      "typeFingerprint": "3952538730"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_8",
+      "typeFingerprint": "3924057321"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.parameters._proof_9",
+      "typeFingerprint": "1707423058"
+    },
+    {
+      "bodyFingerprint": "2004029410",
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants",
+      "typeFingerprint": "862238487"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_1",
+      "typeFingerprint": "319761950"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_10",
+      "typeFingerprint": "873488237"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_11",
+      "typeFingerprint": "1163606725"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_12",
+      "typeFingerprint": "177761252"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_13",
+      "typeFingerprint": "2454102513"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_14",
+      "typeFingerprint": "31200624"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_15",
+      "typeFingerprint": "900250079"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_16",
+      "typeFingerprint": "263258606"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_17",
+      "typeFingerprint": "1635648113"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_18",
+      "typeFingerprint": "3547018654"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_19",
+      "typeFingerprint": "1771649206"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_2",
+      "typeFingerprint": "1788750877"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_20",
+      "typeFingerprint": "3421773978"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_21",
+      "typeFingerprint": "2952536261"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_3",
+      "typeFingerprint": "1573030552"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_4",
+      "typeFingerprint": "2820832930"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_5",
+      "typeFingerprint": "3487109263"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_6",
+      "typeFingerprint": "3845170969"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_7",
+      "typeFingerprint": "36277703"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_8",
+      "typeFingerprint": "1413011878"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.partialConstants._proof_9",
+      "typeFingerprint": "3247231226"
+    },
+    {
+      "bodyFingerprint": "1700166982",
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.permute",
+      "typeFingerprint": "732830351"
+    },
+    {
+      "bodyFingerprint": "2599236881",
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal",
+      "typeFingerprint": "227386298"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_1",
+      "typeFingerprint": "512356498"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_10",
+      "typeFingerprint": "3971998611"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_11",
+      "typeFingerprint": "2295429966"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_12",
+      "typeFingerprint": "693003993"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_13",
+      "typeFingerprint": "1422408636"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_14",
+      "typeFingerprint": "1812947954"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_15",
+      "typeFingerprint": "1989338856"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_16",
+      "typeFingerprint": "167140701"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_17",
+      "typeFingerprint": "2408580337"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_18",
+      "typeFingerprint": "4206758588"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_19",
+      "typeFingerprint": "1860045991"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_2",
+      "typeFingerprint": "1202734013"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_20",
+      "typeFingerprint": "1336823635"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_21",
+      "typeFingerprint": "1874099963"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_22",
+      "typeFingerprint": "3843009562"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_23",
+      "typeFingerprint": "413950354"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_24",
+      "typeFingerprint": "2808915573"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_25",
+      "typeFingerprint": "529645852"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_26",
+      "typeFingerprint": "3058383831"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_27",
+      "typeFingerprint": "757990275"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_28",
+      "typeFingerprint": "3793381356"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_29",
+      "typeFingerprint": "1274558434"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_3",
+      "typeFingerprint": "466189670"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_30",
+      "typeFingerprint": "1282856884"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_31",
+      "typeFingerprint": "3938937942"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_32",
+      "typeFingerprint": "4224148883"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_33",
+      "typeFingerprint": "839652335"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_34",
+      "typeFingerprint": "2435654761"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_35",
+      "typeFingerprint": "3201362472"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_36",
+      "typeFingerprint": "96396562"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_37",
+      "typeFingerprint": "1390119373"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_38",
+      "typeFingerprint": "1399619763"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_39",
+      "typeFingerprint": "4139749184"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_4",
+      "typeFingerprint": "369044310"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_40",
+      "typeFingerprint": "1755643333"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_41",
+      "typeFingerprint": "2586529295"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_42",
+      "typeFingerprint": "81445839"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_43",
+      "typeFingerprint": "2918882198"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_44",
+      "typeFingerprint": "3008302951"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_45",
+      "typeFingerprint": "3984652349"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_46",
+      "typeFingerprint": "1361686555"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_47",
+      "typeFingerprint": "4138468046"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_48",
+      "typeFingerprint": "2780918697"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_49",
+      "typeFingerprint": "3313415711"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_5",
+      "typeFingerprint": "3976948009"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_50",
+      "typeFingerprint": "257050035"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_51",
+      "typeFingerprint": "3516132017"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_52",
+      "typeFingerprint": "2972012412"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_53",
+      "typeFingerprint": "739759927"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_54",
+      "typeFingerprint": "1750519583"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_55",
+      "typeFingerprint": "1570925487"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_56",
+      "typeFingerprint": "4074728484"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_57",
+      "typeFingerprint": "3405716787"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_58",
+      "typeFingerprint": "4017576663"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_59",
+      "typeFingerprint": "805872436"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_6",
+      "typeFingerprint": "2294713097"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_60",
+      "typeFingerprint": "3036686256"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_61",
+      "typeFingerprint": "3908244790"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_62",
+      "typeFingerprint": "2747686842"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_63",
+      "typeFingerprint": "864312843"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_64",
+      "typeFingerprint": "2114269918"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_65",
+      "typeFingerprint": "1393893872"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_66",
+      "typeFingerprint": "890464999"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_67",
+      "typeFingerprint": "3099942446"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_68",
+      "typeFingerprint": "1690952733"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_69",
+      "typeFingerprint": "3300546117"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_7",
+      "typeFingerprint": "1077233111"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_8",
+      "typeFingerprint": "3373076892"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockPoseidon2",
+      "name": "SP1Clean.StockPoseidon2.terminal._proof_9",
+      "typeFingerprint": "370953237"
     },
     {
       "bodyFingerprint": "133823552",
@@ -146021,6 +147890,13 @@
       "typeFingerprint": "1851942992"
     },
     {
+      "bodyFingerprint": "1432004080",
+      "local": false,
+      "module": "Std.Data.TreeMap.Basic",
+      "name": "Std.TreeMap.toList",
+      "typeFingerprint": "2940902336"
+    },
+    {
       "bodyFingerprint": null,
       "local": false,
       "module": "Std.Data.TreeSet.Basic",
@@ -146490,6 +148366,13 @@
       "typeFingerprint": "3758680339"
     },
     {
+      "bodyFingerprint": "2043962012",
+      "local": false,
+      "module": "Init.Data.Vector.Basic",
+      "name": "Vector.foldl",
+      "typeFingerprint": "3714948196"
+    },
+    {
       "bodyFingerprint": "1613505259",
       "local": false,
       "module": "Init.Data.Vector.Basic",
@@ -146791,6 +148674,13 @@
       "typeFingerprint": "2812964263"
     },
     {
+      "bodyFingerprint": "896878879",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point",
+      "name": "WeierstrassCurve.Affine.Point.casesOn",
+      "typeFingerprint": "162262293"
+    },
+    {
       "bodyFingerprint": "2281958635",
       "local": false,
       "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point",
@@ -146819,6 +148709,13 @@
       "typeFingerprint": "2453419739"
     },
     {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point",
+      "name": "WeierstrassCurve.Affine.Point.zero",
+      "typeFingerprint": "1718909394"
+    },
+    {
       "bodyFingerprint": "4080715661",
       "local": false,
       "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Formula",
@@ -146845,6 +148742,13 @@
       "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Formula",
       "name": "WeierstrassCurve.Affine.slope",
       "typeFingerprint": "1537721206"
+    },
+    {
+      "bodyFingerprint": "3325060075",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+      "name": "WeierstrassCurve.a\u2086",
+      "typeFingerprint": "4104741800"
     },
     {
       "bodyFingerprint": null,
@@ -147573,6 +149477,20 @@
       "module": "Mathlib.Data.ZMod.Defs",
       "name": "ZMod",
       "typeFingerprint": "3972626760"
+    },
+    {
+      "bodyFingerprint": "1310309062",
+      "local": false,
+      "module": "Mathlib.Data.ZMod.Defs",
+      "name": "ZMod.decidableEq",
+      "typeFingerprint": "4292610865"
+    },
+    {
+      "bodyFingerprint": "1549982036",
+      "local": false,
+      "module": "Mathlib.Data.ZMod.Defs",
+      "name": "ZMod.fintype",
+      "typeFingerprint": "3534822559"
     },
     {
       "bodyFingerprint": "1389313926",
@@ -150758,6 +152676,55 @@
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
       "name": "_private.SP1Clean.FormalModel.Contracts.StockMemoryLedger.0.SP1Clean.FormalModel.StockMemoryLedger.lanes",
       "typeFingerprint": "1489415043"
+    },
+    {
+      "bodyFingerprint": "608321826",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockProgramSetup.0.SP1Clean.FormalModel.StockProgramSetup.affine?",
+      "typeFingerprint": "55327813"
+    },
+    {
+      "bodyFingerprint": "905160425",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockProgramSetup.0.SP1Clean.FormalModel.StockProgramSetup.affine?.match_1",
+      "typeFingerprint": "3824746522"
+    },
+    {
+      "bodyFingerprint": "2184616950",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockProgramSetup.0.SP1Clean.FormalModel.StockProgramSetup.liftedSum?",
+      "typeFingerprint": "4087414337"
+    },
+    {
+      "bodyFingerprint": "1440288125",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockProgramSetup.0.SP1Clean.FormalModel.StockProgramSetup.pointAt?",
+      "typeFingerprint": "1472207088"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockProgramSetup.0.SP1Clean.FormalModel.StockProgramSetup.pointAt?._proof_1",
+      "typeFingerprint": "3633940220"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockProgramSetup.0.SP1Clean.FormalModel.StockProgramSetup.pointAt?._proof_2",
+      "typeFingerprint": "2265114366"
+    },
+    {
+      "bodyFingerprint": "1180891244",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockProgramSetup",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockProgramSetup.0.SP1Clean.FormalModel.StockProgramSetup.pointAt?.match_1",
+      "typeFingerprint": "498357750"
     },
     {
       "bodyFingerprint": "718596664",
@@ -155261,6 +157228,13 @@
       "typeFingerprint": "2930520895"
     },
     {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Init.Data.NeZero",
+      "name": "instNeZeroNatHAdd_1",
+      "typeFingerprint": "2070152314"
+    },
+    {
       "bodyFingerprint": "3330765976",
       "local": false,
       "module": "Init.Data.Int.Basic",
@@ -155294,6 +157268,13 @@
       "module": "Clean.Circuit.Provable",
       "name": "instOneVarField",
       "typeFingerprint": "596120275"
+    },
+    {
+      "bodyFingerprint": "1050323530",
+      "local": false,
+      "module": "Init.Data.Ord.Basic",
+      "name": "instOrdBitVec",
+      "typeFingerprint": "2299547304"
     },
     {
       "bodyFingerprint": "2275645899",
@@ -156016,6 +157997,17 @@
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkSubmittedCore_sound",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkBootCore_sound",
     "SP1Clean.Septic.irreducible",
+    "FiniteField.TonelliShanks.sq_of_sqrt?",
+    "FiniteField.TonelliShanks.isSome_sqrt?_iff",
+    "SP1Clean.Septic.receiveRoot?_eq_some_iff",
+    "SP1Clean.Semantics.ByteMemory.indexedWord_eq",
+    "SP1Clean.Semantics.ProgramImage.mem_loadedWordMap",
+    "SP1Clean.Semantics.ProgramImage.loadedWordMap_keys_nodup",
+    "SP1Clean.FormalModel.StockProgramSetup.trial?_eq_some_iff",
+    "SP1Clean.FormalModel.StockProgramSetup.lift?_eq_some_iff",
+    "SP1Clean.FormalModel.StockProgramSetup.initial?_perm",
+    "SP1Clean.FormalModel.StockProgramSetup.initial?_eq_some_iff",
+    "SP1Clean.FormalModel.StockProgramSetup.opensSetup_iff",
     "SP1Clean.FormalModel.StockGlobalSum.start_nonsingular",
     "SP1Clean.FormalModel.StockGlobalSum.offset_nonsingular",
     "SP1Clean.FormalModel.StockGlobalSum.add?_eq_none",
@@ -156026,6 +158018,8 @@
     "SP1Clean.FormalModel.StockGlobalSum.check_iff_group",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkKeyedBootCore_iff",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkKeyedBootCore_sound",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkProgramBootCore_iff",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkProgramBootCore_sound",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_boot_core",
     "SP1Clean.FormalModel.StockMemoryLedger.opensRecord_fields",
     "SP1Clean.FormalModel.StockMemoryLedger.Activity.mem_keys",

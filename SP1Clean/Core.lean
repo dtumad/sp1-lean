@@ -180,6 +180,7 @@ import SP1Clean.FormalModel.Contracts.StockExecutionChain
 import SP1Clean.FormalModel.Contracts.StockMemoryLedger
 import SP1Clean.FormalModel.Contracts.StockMemoryInventory
 import SP1Clean.FormalModel.Contracts.StockGlobalSum
+import SP1Clean.FormalModel.Contracts.StockProgramSetup
 import SP1Clean.FormalModel.Contracts.CoreProofValues
 import SP1Clean.FormalModel.Contracts.Readers
 import SP1Clean.FormalModel.Contracts.ResourceBoundary
@@ -218,6 +219,8 @@ import SP1Clean.Math.Bitwise
 import SP1Clean.Math.ByteWord
 import SP1Clean.Math.SepticCertificate
 import SP1Clean.Math.SepticField
+import SP1Clean.Math.SepticRoot
+import SP1Clean.Math.StockPoseidon2
 import SP1Clean.Math.EvalVec
 import SP1Clean.Math.Gate
 import SP1Clean.Math.HWord
@@ -315,6 +318,7 @@ import SP1Clean.Semantics.Memory.WordIntervals
 import SP1Clean.Semantics.Memory.WordIntervalTable
 import SP1Clean.Semantics.Memory.NativeLayout
 import SP1Clean.Semantics.Execution.ProgramImage
+import SP1Clean.Semantics.Execution.LoadedWords
 import SP1Clean.Semantics.Execution.ProgramTable
 import SP1Clean.Semantics.Host.QueueReplay
 import SP1Clean.Semantics.Execution.RegisterSnapshotTable

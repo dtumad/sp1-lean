@@ -34,6 +34,11 @@ join when their complete realized states agree. For a chain starting at boot and
 with a stopped host, Lean recovers the final HALT and its exit operand on the concatenated tape.
 [Shard-chain equivalence and boot-to-HALT](SP1Clean/Export/BoundaryPayloadChainCompleteness.lean)
 
+For a supplied loaded image and page configuration, `checkProgramBootCore` also
+recomputes the initial digest in the SP1 machine key and checks that the submitted
+Core shard contributions take it to the released curve offset.
+[Program setup and boot soundness](SP1Clean/Export/KeyedBootCore.lean)
+
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot
 and physical Memory history. The authenticated bytes determine what the shard appends to stdout,

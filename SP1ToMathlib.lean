@@ -1,6 +1,7 @@
 module
 
 public import SP1ToMathlib.General
+public import SP1ToMathlib.FiniteFieldSqrt
 public import SP1ToMathlib.ExtDHashMapOfFintype
 public import SP1ToMathlib.ListFilterMap
 public import SP1ToMathlib.ListFirstIndex
