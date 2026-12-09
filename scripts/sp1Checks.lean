@@ -19,7 +19,8 @@ def main : IO UInt32 := do
       ("split", fun _ => SP1CleanTest.Alignment.Core.StockGlobalMemory.checkGuest false),
       ("hint", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkHint),
       ("elf_inventory", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkElf),
-      ("pages", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkPages)])]
+      ("pages", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkPages),
+      ("exceptional_digest", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkExceptional)])]
   let mut failed := 0
   for (suite, checks) in suites do
     for (name, run) in checks do

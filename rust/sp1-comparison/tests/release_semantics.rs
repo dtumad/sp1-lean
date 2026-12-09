@@ -463,10 +463,32 @@ fn global_guest_labels(record: &sp1_core_executor::ExecutionRecord) -> Vec<Optio
 
 fn global_record_json(record: &sp1_core_executor::ExecutionRecord) -> serde_json::Value {
     use slop_algebra::PrimeField32;
+    use sp1_core_executor::ExecutionRecord;
+    use sp1_core_machine::global::GlobalChip;
+    use sp1_hypercube::{
+        air::{MachineAir, MachineProgram},
+        MachineRecord,
+    };
     use sp1_primitives::SP1Field;
+
+    // The Global AIR writes the septic sum into the record's shared digest. The
+    // public_values field alone still contains its pre-trace placeholder.
+    let _ = <GlobalChip as MachineAir<SP1Field>>::generate_trace(
+        &GlobalChip,
+        record,
+        &mut ExecutionRecord::default(),
+    );
+    let initial =
+        <Program as MachineProgram<SP1Field>>::initial_global_cumulative_sum(&record.program).0;
+    let key: Vec<_> = initial
+        .x
+        .0
+        .into_iter()
+        .chain(initial.y.0)
+        .map(|x| x.as_canonical_u32())
+        .collect();
     let wire: Vec<_> = record
-        .public_values
-        .to_vec::<SP1Field>()
+        .public_values::<SP1Field>()
         .iter()
         .map(|f| f.as_canonical_u32())
         .collect();
@@ -476,9 +498,29 @@ fn global_record_json(record: &sp1_core_executor::ExecutionRecord) -> serde_json
     fini.sort_by_key(|e| e.addr);
     serde_json::json!({
         "wire": wire,
+        "initialDigest": key,
         "init": init.iter().map(|e| [e.addr, e.value, e.timestamp]).collect::<Vec<_>>(),
         "fini": fini.iter().map(|e| [e.addr, e.value, e.timestamp]).collect::<Vec<_>>(),
     })
+}
+
+/// Run the released verifier's partial group operation on the sums written by the Global chip.
+fn assert_global_closure(records: &[sp1_core_executor::ExecutionRecord]) {
+    use slop_algebra::AbstractField;
+    use sp1_hypercube::{
+        air::MachineProgram, septic_curve::SepticCurve, septic_digest::SepticDigest,
+    };
+    use sp1_primitives::SP1Field;
+
+    let initial =
+        <Program as MachineProgram<SP1Field>>::initial_global_cumulative_sum(&records[0].program);
+    let sum = records.iter().try_fold(initial, |acc, record| {
+        let raw = record.global_cumulative_sum.lock().unwrap().0;
+        let point = SepticCurve::convert(raw, SP1Field::from_canonical_u32);
+        assert!(point.check_on_point());
+        acc.checked_add(SepticDigest(point))
+    });
+    assert_eq!(sum, Some(SepticDigest::zero()));
 }
 
 #[test]
@@ -536,12 +578,14 @@ fn core_global_memory_matches_lean_fixture() {
     ] {
         let rows = expected[name].as_array().unwrap();
         assert_eq!(records.len(), rows.len());
-        for (record, expected) in records.iter().zip(rows) {
+        for (record, row) in records.iter().zip(rows) {
             let actual = global_record_json(record);
-            assert_eq!(actual["wire"], expected[layout]);
-            assert_eq!(actual["init"], expected["init"]);
-            assert_eq!(actual["fini"], expected["fini"]);
+            assert_eq!(actual["initialDigest"], expected["initialDigest"]);
+            assert_eq!(actual["wire"], row[layout]);
+            assert_eq!(actual["init"], row["init"]);
+            assert_eq!(actual["fini"], row["fini"]);
         }
+        assert_global_closure(records);
     }
 }
 
@@ -640,6 +684,8 @@ fn hint_only_and_reloaded_words_match_lean_finalizers() {
         expected["labels"]
     );
     let actual = global_record_json(record);
+    assert_global_closure(std::slice::from_ref(record));
+    assert_eq!(actual["initialDigest"], expected["initialDigest"]);
     let expected = &expected["packed"][0];
     let layout = if cfg!(feature = "mprotect") {
         "mprotect"
@@ -678,6 +724,7 @@ fn elf_and_hint_global_inventory_matches_lean() {
     assert_eq!(records.len(), 1);
     let record = &records[0];
     let emitted = global_record_json(record);
+    assert_global_closure(&records);
     assert!(record
         .global_memory_finalize_events
         .iter()
@@ -700,6 +747,7 @@ fn elf_and_hint_global_inventory_matches_lean() {
     } else {
         "base"
     };
+    assert_eq!(emitted["initialDigest"], expected["initialDigest"]);
     assert_eq!(emitted["wire"], row[layout]);
     assert_eq!(emitted["init"], row["init"]);
     assert_eq!(emitted["fini"], row["fini"]);

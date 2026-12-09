@@ -106,6 +106,14 @@ theorem opensInventory_iff (target : ExecutionSnapshot) (expected : Inventory) (
   simp only [opensInventory, Bool.and_eq_true, List.all_eq_true, agrees, beq_iff_eq,
     decide_eq_true_eq, SailSnapshot.locationValues_eq, and_assoc, ExecutionSnapshot.realize]
 
+/-- Open all physical rows and execution coordinates against the same decoded records. -/
+def opensGlobalRecords (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
+    (ctx : Context) (shards : List LocalStatement) (tapes : List (List ExecutionEvent)) (chunks : List Rows)
+    (records : List (SP1PublicValues Fp)) : Bool :=
+  opensCoordinates shards records && FormalModel.StockExecutionChain.check (corePc ctx.image.entry) experimental records &&
+    FormalModel.StockCommitmentChain.check ctx.commitments tapes records && FormalModel.StockMemoryLedger.check layout config chunks records &&
+    (nativeInventory? ctx.image ctx.source tapes.flatten).any fun entries => opensInventory ctx.target entries chunks
+
 /-- Open the submitted global rows, rolling commitments and execution coordinates on one
 decoding of the released records. Use the native history of the entire tape even for a
 split with multiple non-execution records after HALT. Native witness acceptance is checked
@@ -113,10 +121,7 @@ by the local assembly. -/
 def checkGlobalOpenings (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
     (ctx : Context) (shards : List LocalStatement) (tapes : List (List ExecutionEvent)) (chunks : List Rows)
     (raw : List (Array Fp)) : Bool :=
-  (raw.mapM (SP1PublicValues.decode? layout)).any fun records =>
-    opensCoordinates shards records && FormalModel.StockExecutionChain.check (corePc ctx.image.entry) experimental records &&
-      FormalModel.StockCommitmentChain.check ctx.commitments tapes records && FormalModel.StockMemoryLedger.check layout config chunks records &&
-      (nativeInventory? ctx.image ctx.source tapes.flatten).any fun entries => opensInventory ctx.target entries chunks
+  (raw.mapM (SP1PublicValues.decode? layout)).any (opensGlobalRecords layout config experimental ctx shards tapes chunks)
 
 /-- A successful opening uses precisely the same records for all verifier loops. -/
 theorem checkGlobalOpenings_iff (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
@@ -127,7 +132,7 @@ theorem checkGlobalOpenings_iff (layout : SP1PublicValuesLayout) (config : SP1Un
       ∃ records entries, raw.mapM (SP1PublicValues.decode? layout) = some records ∧
         FormalModel.StockMemoryLedger.check layout config chunks records = true ∧
         nativeInventory? ctx.image ctx.source tapes.flatten = some entries ∧ opensInventory ctx.target entries chunks = true := by
-  unfold checkGlobalOpenings checkCoreOpenings
+  unfold checkGlobalOpenings opensGlobalRecords checkCoreOpenings
   cases raw.mapM (SP1PublicValues.decode? layout) <;> simp [Option.any_eq_true, and_assoc]
 
 attribute [local irreducible] assembly HintPeaks.assembly HostResources.assembly SpatialReads.assembly NativeShard.assembly

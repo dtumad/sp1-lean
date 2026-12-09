@@ -71,10 +71,19 @@ the compiler supplies passing native witnesses at arbitrary cuts. The remaining 
 compares the submitted Core records and global rows with those witnesses.
 [Submitted witness and boot theorems](../SP1Clean/Export/ShardGlobalMemory.lean) · [Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
 
-The input to these theorems is a loaded image. Authenticating it from the ELF or verifying
-key, grounding page permissions in execution, proving the global interaction count and
-cumulative sum, and authenticating the records through the cryptographic shard proofs
-remain open.
+`checkKeyedBootCore` takes SP1's machine verifying key. It checks the entry PC and
+untrusted-program configuration, starts the curve sum at the key's initial digest, and
+adds each decoded shard's published point. The check rejects exceptional additions,
+requires fewer than 2²⁴ records, and compares the final point to SP1's digest offset.
+For on-curve inputs, the proof identifies this computation with addition in Mathlib's
+elliptic-curve group over the degree-seven KoalaBear extension. The packed, split and
+ELF fixtures take their coordinates from the released Global chip after trace generation.
+[Keyed boot theorem](../SP1Clean/Export/KeyedBootCore.lean) · [Group interpretation](../SP1Clean/FormalModel/Contracts/StockGlobalSum.lean) · [Released verifier](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/prover/src/verify.rs)
+
+The inputs still include the loaded image, key and shard records. Deriving the image and
+initial digest from program setup, grounding page permissions in execution, deriving each
+shard's digest and total global interaction count from the native tables, and authenticating
+the records through the cryptographic shard proofs remain open.
 
 ## State and execution
 

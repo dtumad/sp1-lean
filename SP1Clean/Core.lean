@@ -177,6 +177,7 @@ import SP1Clean.FormalModel.Contracts.StockCommitmentChain
 import SP1Clean.FormalModel.Contracts.StockExecutionChain
 import SP1Clean.FormalModel.Contracts.StockMemoryLedger
 import SP1Clean.FormalModel.Contracts.StockMemoryInventory
+import SP1Clean.FormalModel.Contracts.StockGlobalSum
 import SP1Clean.FormalModel.Contracts.CoreProofValues
 import SP1Clean.FormalModel.Contracts.Readers
 import SP1Clean.FormalModel.Contracts.ResourceBoundary
@@ -213,6 +214,8 @@ import SP1Clean.FormalModel.TraceGen.SailAlu
 import SP1Clean.Math.Address
 import SP1Clean.Math.Bitwise
 import SP1Clean.Math.ByteWord
+import SP1Clean.Math.SepticCertificate
+import SP1Clean.Math.SepticField
 import SP1Clean.Math.EvalVec
 import SP1Clean.Math.Gate
 import SP1Clean.Math.HWord

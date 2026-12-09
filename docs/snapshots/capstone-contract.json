@@ -71,6 +71,13 @@
       "typeFingerprint": "3807510281"
     },
     {
+      "bodyFingerprint": "3711436860",
+      "local": false,
+      "module": "Mathlib.Algebra.Group.Defs",
+      "name": "AddCommGroup.toAddGroup",
+      "typeFingerprint": "2942914794"
+    },
+    {
       "bodyFingerprint": "1397758659",
       "local": false,
       "module": "Mathlib.Algebra.Group.Defs",
@@ -3767,6 +3774,90 @@
       "typeFingerprint": "779250717"
     },
     {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext",
+      "typeFingerprint": "2783539519"
+    },
+    {
+      "bodyFingerprint": "3606416051",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Bridge",
+      "name": "CompPoly.Extension.Ext.instCommRing",
+      "typeFingerprint": "3799355294"
+    },
+    {
+      "bodyFingerprint": "1429960679",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext.instDecidableEq",
+      "typeFingerprint": "3863405635"
+    },
+    {
+      "bodyFingerprint": "3713141609",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Field",
+      "name": "CompPoly.Extension.Ext.instField",
+      "typeFingerprint": "907902626"
+    },
+    {
+      "bodyFingerprint": "327462875",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext.instNatCast",
+      "typeFingerprint": "3763222029"
+    },
+    {
+      "bodyFingerprint": "1413010652",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext.instZero",
+      "typeFingerprint": "3786756774"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext.mk",
+      "typeFingerprint": "936644112"
+    },
+    {
+      "bodyFingerprint": "2634513117",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.Ext.ofVector",
+      "typeFingerprint": "2836953351"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.ExtensionParams",
+      "typeFingerprint": "1872112561"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.ExtensionParams.mk",
+      "typeFingerprint": "4158577136"
+    },
+    {
+      "bodyFingerprint": "3083910320",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Defs",
+      "name": "CompPoly.Extension.ExtensionParams.poly",
+      "typeFingerprint": "2617408908"
+    },
+    {
+      "bodyFingerprint": "3344487841",
+      "local": false,
+      "module": "CompPoly.Fields.Extension.Arithmetic",
+      "name": "CompPoly.Extension.ExtensionParams.q",
+      "typeFingerprint": "561384739"
+    },
+    {
       "bodyFingerprint": "3967906292",
       "local": false,
       "module": "Init.Prelude",
@@ -4598,6 +4689,20 @@
       "module": "Init.Data.Fin.Basic",
       "name": "Fin.val_lt_of_le",
       "typeFingerprint": "3416372362"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.Basic.Finite.Defs",
+      "name": "Finite",
+      "typeFingerprint": "3868245923"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.Data.Fintype.EquivFin",
+      "name": "Finite.of_fintype",
+      "typeFingerprint": "257685689"
     },
     {
       "bodyFingerprint": null,
@@ -5965,11 +6070,46 @@
       "typeFingerprint": "2360414609"
     },
     {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.Algebra.Group.Irreducible.Defs",
+      "name": "Irreducible",
+      "typeFingerprint": "1936074964"
+    },
+    {
       "bodyFingerprint": "2623022600",
       "local": false,
       "module": "Clean.Gadgets.Boolean",
       "name": "IsBool",
       "typeFingerprint": "1621959296"
+    },
+    {
+      "bodyFingerprint": "1668426873",
+      "local": false,
+      "module": "CompPoly.Fields.KoalaBear.Basic",
+      "name": "KoalaBear.Field",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "1830648609",
+      "local": false,
+      "module": "CompPoly.Fields.KoalaBear.Basic",
+      "name": "KoalaBear.fieldSize",
+      "typeFingerprint": "421340980"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "CompPoly.Fields.KoalaBear.Basic",
+      "name": "KoalaBear.instFactPrimeFieldSize",
+      "typeFingerprint": "871268215"
+    },
+    {
+      "bodyFingerprint": "86608919",
+      "local": false,
+      "module": "CompPoly.Fields.KoalaBear.Basic",
+      "name": "KoalaBear.instFieldField",
+      "typeFingerprint": "455986233"
     },
     {
       "bodyFingerprint": "3524454254",
@@ -20882,6 +21022,13 @@
       "typeFingerprint": "1089517658"
     },
     {
+      "bodyFingerprint": "3872623183",
+      "local": false,
+      "module": "Mathlib.SetTheory.Cardinal.Finite",
+      "name": "Nat.card",
+      "typeFingerprint": "3602124650"
+    },
+    {
       "bodyFingerprint": "3890421127",
       "local": false,
       "module": "Init.Prelude",
@@ -21727,6 +21874,20 @@
       "module": "Mathlib.Order.Defs.PartialOrder",
       "name": "PartialOrder.toPreorder",
       "typeFingerprint": "257314256"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.Algebra.Polynomial.Basic",
+      "name": "Polynomial",
+      "typeFingerprint": "1215045154"
+    },
+    {
+      "bodyFingerprint": "3881742974",
+      "local": false,
+      "module": "Mathlib.Algebra.Polynomial.Basic",
+      "name": "Polynomial.semiring",
+      "typeFingerprint": "1188686702"
     },
     {
       "bodyFingerprint": "4198342039",
@@ -44997,11 +45158,32 @@
       "typeFingerprint": "1639708504"
     },
     {
-      "bodyFingerprint": "358158946",
+      "bodyFingerprint": "1006573643",
       "local": true,
       "module": "SP1Clean.Export.ShardGlobalMemory",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkGlobalOpenings",
       "typeFingerprint": "982517720"
+    },
+    {
+      "bodyFingerprint": "827017316",
+      "local": true,
+      "module": "SP1Clean.Export.KeyedBootCore",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkKeyedBootCore",
+      "typeFingerprint": "1993819453"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.KeyedBootCore",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkKeyedBootCore_iff",
+      "typeFingerprint": "1274300099"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.KeyedBootCore",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkKeyedBootCore_sound",
+      "typeFingerprint": "87254686"
     },
     {
       "bodyFingerprint": "3331378556",
@@ -45373,6 +45555,13 @@
       "module": "SP1Clean.Export.ShardExecutionChain",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.opensCoordinates",
       "typeFingerprint": "1568685275"
+    },
+    {
+      "bodyFingerprint": "2639979207",
+      "local": true,
+      "module": "SP1Clean.Export.ShardGlobalMemory",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.opensGlobalRecords",
+      "typeFingerprint": "3854704864"
     },
     {
       "bodyFingerprint": "1094163943",
@@ -53507,6 +53696,398 @@
       "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
       "name": "SP1Clean.FormalModel.StockExecutionChain.scan_eq_some_iff",
       "typeFingerprint": "2402392129"
+    },
+    {
+      "bodyFingerprint": "210184704",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.Coords",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "1720315952",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.Represents",
+      "typeFingerprint": "4269006044"
+    },
+    {
+      "bodyFingerprint": "2012582348",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.add?",
+      "typeFingerprint": "216966220"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.add?._proof_1",
+      "typeFingerprint": "3905356880"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.add?_eq_none",
+      "typeFingerprint": "3844481771"
+    },
+    {
+      "bodyFingerprint": "1372947093",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.check",
+      "typeFingerprint": "3970953034"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.check_iff",
+      "typeFingerprint": "33060103"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.check_iff_group",
+      "typeFingerprint": "3551277249"
+    },
+    {
+      "bodyFingerprint": "911235932",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.checkedAdd",
+      "typeFingerprint": "216966220"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.checkedAdd_represents",
+      "typeFingerprint": "3213552813"
+    },
+    {
+      "bodyFingerprint": "952310740",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.coords",
+      "typeFingerprint": "2617039623"
+    },
+    {
+      "bodyFingerprint": "4287343240",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.curve",
+      "typeFingerprint": "2326467228"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.curve._proof_1",
+      "typeFingerprint": "2432064746"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.curve._proof_2",
+      "typeFingerprint": "3685338123"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.curve._proof_3",
+      "typeFingerprint": "1156450473"
+    },
+    {
+      "bodyFingerprint": "3645432090",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.neg",
+      "typeFingerprint": "2114980786"
+    },
+    {
+      "bodyFingerprint": "2757495995",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset",
+      "typeFingerprint": "1985513794"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_1",
+      "typeFingerprint": "1275792858"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_10",
+      "typeFingerprint": "3231013994"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_11",
+      "typeFingerprint": "1175651681"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_12",
+      "typeFingerprint": "3002457319"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_13",
+      "typeFingerprint": "1655684124"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_14",
+      "typeFingerprint": "1908167276"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_15",
+      "typeFingerprint": "300837665"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_16",
+      "typeFingerprint": "1577259549"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_2",
+      "typeFingerprint": "353403806"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_3",
+      "typeFingerprint": "3903588897"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_4",
+      "typeFingerprint": "671763521"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_5",
+      "typeFingerprint": "1033467413"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_6",
+      "typeFingerprint": "496370466"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_7",
+      "typeFingerprint": "1491006142"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_8",
+      "typeFingerprint": "3937328261"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset._proof_9",
+      "typeFingerprint": "1694826171"
+    },
+    {
+      "bodyFingerprint": "3439786807",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offsetPoint",
+      "typeFingerprint": "1555005176"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.offset_nonsingular",
+      "typeFingerprint": "1013366790"
+    },
+    {
+      "bodyFingerprint": "3983297656",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.scan",
+      "typeFingerprint": "3577461204"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.scan_append",
+      "typeFingerprint": "2540564018"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.scan_represents",
+      "typeFingerprint": "3210060515"
+    },
+    {
+      "bodyFingerprint": "4222366544",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start",
+      "typeFingerprint": "1985513794"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_1",
+      "typeFingerprint": "376631186"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_10",
+      "typeFingerprint": "146604800"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_11",
+      "typeFingerprint": "1075686007"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_12",
+      "typeFingerprint": "860776993"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_13",
+      "typeFingerprint": "3926349465"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_14",
+      "typeFingerprint": "2307327594"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_15",
+      "typeFingerprint": "3564118167"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_16",
+      "typeFingerprint": "2976515845"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_2",
+      "typeFingerprint": "1015546550"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_3",
+      "typeFingerprint": "3079473384"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_4",
+      "typeFingerprint": "2632208564"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_5",
+      "typeFingerprint": "4098966239"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_6",
+      "typeFingerprint": "3482805798"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_7",
+      "typeFingerprint": "880733064"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_8",
+      "typeFingerprint": "505099961"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start._proof_9",
+      "typeFingerprint": "811746964"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockGlobalSum",
+      "name": "SP1Clean.FormalModel.StockGlobalSum.start_nonsingular",
+      "typeFingerprint": "2778464810"
     },
     {
       "bodyFingerprint": null,
@@ -80256,6 +80837,41 @@
       "typeFingerprint": "1618355007"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1MachineVerifyingKey",
+      "typeFingerprint": "2301245127"
+    },
+    {
+      "bodyFingerprint": "999260373",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1MachineVerifyingKey.initial_global_cumulative_sum",
+      "typeFingerprint": "2101084671"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1MachineVerifyingKey.mk",
+      "typeFingerprint": "3054829755"
+    },
+    {
+      "bodyFingerprint": "448509562",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1MachineVerifyingKey.pc_start",
+      "typeFingerprint": "871185396"
+    },
+    {
+      "bodyFingerprint": "2439922209",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1MachineVerifyingKey.untrusted_config",
+      "typeFingerprint": "2725315133"
+    },
+    {
       "bodyFingerprint": "3885861155",
       "local": true,
       "module": "SP1Clean.Math.SP1Field",
@@ -106574,6 +107190,69 @@
       "module": "SP1Clean.Semantics.Transition.AccessSchedule",
       "name": "SP1Clean.Semantics.timestampWindow",
       "typeFingerprint": "2546708756"
+    },
+    {
+      "bodyFingerprint": "3354004674",
+      "local": true,
+      "module": "SP1Clean.Math.SepticField",
+      "name": "SP1Clean.Septic.K",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticField",
+      "name": "SP1Clean.Septic.instFactEqNatCardFieldQParams",
+      "typeFingerprint": "2573816958"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticField",
+      "name": "SP1Clean.Septic.instFactIrreduciblePolynomialFieldPolyParams",
+      "typeFingerprint": "1564534330"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticField",
+      "name": "SP1Clean.Septic.irreducible",
+      "typeFingerprint": "114422620"
+    },
+    {
+      "bodyFingerprint": "3581947823",
+      "local": true,
+      "module": "SP1Clean.Math.SepticField",
+      "name": "SP1Clean.Septic.params",
+      "typeFingerprint": "3994387313"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticField",
+      "name": "SP1Clean.Septic.params._proof_1",
+      "typeFingerprint": "2965435623"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticField",
+      "name": "SP1Clean.Septic.params._proof_2",
+      "typeFingerprint": "4027265778"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticField",
+      "name": "SP1Clean.Septic.params._proof_3",
+      "typeFingerprint": "1885022586"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.SepticField",
+      "name": "SP1Clean.Septic.params._proof_4",
+      "typeFingerprint": "733695901"
     },
     {
       "bodyFingerprint": "2868619790",
@@ -144376,6 +145055,13 @@
       "typeFingerprint": "2285697856"
     },
     {
+      "bodyFingerprint": "1141753231",
+      "local": false,
+      "module": "Mathlib.Algebra.Ring.Defs",
+      "name": "Semiring.toMonoid",
+      "typeFingerprint": "2366163667"
+    },
+    {
       "bodyFingerprint": "3508156546",
       "local": false,
       "module": "Mathlib.Algebra.Ring.Defs",
@@ -146033,6 +146719,90 @@
       "module": "Clean.Air.Verifier",
       "name": "VerifierM.operations",
       "typeFingerprint": "4213431682"
+    },
+    {
+      "bodyFingerprint": "600970865",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Basic",
+      "name": "WeierstrassCurve.Affine",
+      "typeFingerprint": "3443394864"
+    },
+    {
+      "bodyFingerprint": "3946951340",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Basic",
+      "name": "WeierstrassCurve.Affine.Nonsingular",
+      "typeFingerprint": "356853557"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point",
+      "name": "WeierstrassCurve.Affine.Point",
+      "typeFingerprint": "2812964263"
+    },
+    {
+      "bodyFingerprint": "2281958635",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point",
+      "name": "WeierstrassCurve.Affine.Point.instAdd",
+      "typeFingerprint": "2322631357"
+    },
+    {
+      "bodyFingerprint": "2073368564",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point",
+      "name": "WeierstrassCurve.Affine.Point.instAddCommGroup",
+      "typeFingerprint": "601283359"
+    },
+    {
+      "bodyFingerprint": "416206881",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point",
+      "name": "WeierstrassCurve.Affine.Point.instZero",
+      "typeFingerprint": "3902668867"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point",
+      "name": "WeierstrassCurve.Affine.Point.some",
+      "typeFingerprint": "2453419739"
+    },
+    {
+      "bodyFingerprint": "4080715661",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Formula",
+      "name": "WeierstrassCurve.Affine.addX",
+      "typeFingerprint": "3902842350"
+    },
+    {
+      "bodyFingerprint": "998267039",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Formula",
+      "name": "WeierstrassCurve.Affine.addY",
+      "typeFingerprint": "2904632439"
+    },
+    {
+      "bodyFingerprint": "719454350",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Formula",
+      "name": "WeierstrassCurve.Affine.negY",
+      "typeFingerprint": "2319243986"
+    },
+    {
+      "bodyFingerprint": "1196185108",
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Formula",
+      "name": "WeierstrassCurve.Affine.slope",
+      "typeFingerprint": "1537721206"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+      "name": "WeierstrassCurve.mk",
+      "typeFingerprint": "2499789982"
     },
     {
       "bodyFingerprint": "1201242243",
@@ -154106,6 +154876,13 @@
       "typeFingerprint": "1631358835"
     },
     {
+      "bodyFingerprint": "58433647",
+      "local": false,
+      "module": "Clean.Utils.Field",
+      "name": "instFintypeFOfFactPrime",
+      "typeFingerprint": "3142137020"
+    },
+    {
       "bodyFingerprint": "1040064479",
       "local": false,
       "module": "Init.Control.Basic",
@@ -155189,6 +155966,17 @@
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.Compiles.submitted",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkSubmittedCore_sound",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkBootCore_sound",
+    "SP1Clean.Septic.irreducible",
+    "SP1Clean.FormalModel.StockGlobalSum.start_nonsingular",
+    "SP1Clean.FormalModel.StockGlobalSum.offset_nonsingular",
+    "SP1Clean.FormalModel.StockGlobalSum.add?_eq_none",
+    "SP1Clean.FormalModel.StockGlobalSum.checkedAdd_represents",
+    "SP1Clean.FormalModel.StockGlobalSum.scan_append",
+    "SP1Clean.FormalModel.StockGlobalSum.scan_represents",
+    "SP1Clean.FormalModel.StockGlobalSum.check_iff",
+    "SP1Clean.FormalModel.StockGlobalSum.check_iff_group",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkKeyedBootCore_iff",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkKeyedBootCore_sound",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_boot_core",
     "SP1Clean.FormalModel.StockMemoryLedger.opensRecord_fields",
     "SP1Clean.FormalModel.StockMemoryLedger.Activity.mem_keys",

@@ -1,5 +1,5 @@
 import SP1Clean.Export.BoundaryPayloadPartition
-import SP1Clean.Export.ShardGlobalMemory
+import SP1Clean.Export.KeyedBootCore
 import SP1Clean.Proofs.Completeness.SparseInstructionTables
 import SP1Clean.Proofs.Completeness.SparseHintWordInputs
 import SP1Clean.Proofs.Completeness.BatchBoundaryPayload
@@ -684,6 +684,17 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.Compiles.submitted,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkSubmittedCore_sound,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkBootCore_sound,
+  ``SP1Clean.Septic.irreducible,
+  ``SP1Clean.FormalModel.StockGlobalSum.start_nonsingular,
+  ``SP1Clean.FormalModel.StockGlobalSum.offset_nonsingular,
+  ``SP1Clean.FormalModel.StockGlobalSum.add?_eq_none,
+  ``SP1Clean.FormalModel.StockGlobalSum.checkedAdd_represents,
+  ``SP1Clean.FormalModel.StockGlobalSum.scan_append,
+  ``SP1Clean.FormalModel.StockGlobalSum.scan_represents,
+  ``SP1Clean.FormalModel.StockGlobalSum.check_iff,
+  ``SP1Clean.FormalModel.StockGlobalSum.check_iff_group,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkKeyedBootCore_iff,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkKeyedBootCore_sound,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_boot_core,
   ``SP1Clean.FormalModel.StockMemoryLedger.opensRecord_fields,
   ``SP1Clean.FormalModel.StockMemoryLedger.Activity.mem_keys,

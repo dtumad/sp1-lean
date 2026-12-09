@@ -1,4 +1,4 @@
-import SP1Clean.Export.ShardGlobalMemory
+import SP1Clean.Export.KeyedBootCore
 import SP1CleanTest.Alignment.Core.StockExecutionChain
 
 /-! # Released global memory records for a boot-to-HALT guest
@@ -14,6 +14,13 @@ open SP1CleanTest.Core.StockCommitmentChain (banks label)
 open SP1CleanTest.Alignment.Core.StockExecutionChain (guestImage)
 
 private abbrev F := ZMod SP1Prime
+
+open SP1Clean.FormalModel.StockGlobalSum in
+/-- The starting point collides in the first or third incomplete addition. Two encoded
+identities take all six steps and return the encoded identity. -/
+def checkExceptional (_ : Unit) : Bool :=
+  (checkedAdd start offset).isNone && (checkedAdd offset start).isNone &&
+    checkedAdd offset offset == some offset
 
 private def image : ProgramImage :=
   guestImage [0x01200093, 0x00809093, 0x03408093, 0x00809093, 0x00008093,
@@ -59,13 +66,19 @@ private def rejectsWrongInventory (layout : SP1PublicValuesLayout) (ctx : Instal
 private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String) (packed : Bool)
     (address : Nat) (checkElfInventory := false) : Bool := Id.run do
   let .ok (events, baseChunks, baseRaw) := fixture json .base packed | return false
+  let .ok doc := Lean.Json.parse json | return false
+  let .ok fields := doc.getObjValAs? (Array Nat) "initialDigest" | return false
+  unless fields.size == 14 do return false
+  let initial : SP1SepticDigest F := ⟨Vector.ofFn (fun (i : Fin 7) => (fields[i.val]! : F)),
+    Vector.ofFn (fun (i : Fin 7) => (fields[7 + i.val]! : F))⟩
+  let key := fun layout => (⟨Payload.corePc image.entry,initial,(),config layout⟩ : SP1MachineVerifyingKey F Unit)
   let input : HostInputs := { hints }
   let source := Payload.bootSource image input
   let some target := source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events | return false
   let ctx : InstalledAssembly.Context := ⟨image,source,target,banks,InstalledAssembly.fixedProviderPreset⟩
   let some pieces := Payload.partition? ctx events (if packed then [] else [events.length,0,0,0]) | return false
   let some shards := pieces.mapM Payload.compileSubmitted? | return false
-  unless Payload.checkBootCore .base (config .base) false ctx input 0 shards baseChunks baseRaw do return false
+  unless Payload.checkKeyedBootCore .base (key .base) false ctx input 0 shards baseChunks baseRaw do return false
   if Payload.checkBootCore .base (config .base) false ctx input 1 shards baseChunks baseRaw then return false
   if Payload.checkBootCore .base (config .base) false ctx {hints := [] :: hints} 0 shards baseChunks baseRaw then return false
   return [SP1PublicValuesLayout.base, .mprotect].all fun layout => Id.run do
@@ -77,6 +90,12 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
     let forge := fun (edit : Event → Event) => chunks.map fun rows lane =>
       if lane = .finalize then (rows lane).map (fun e => if e.key = address then edit e else e) else rows lane
     if checkElfInventory then
+      let vk := key layout
+      let checkKey := fun claim words => Payload.checkKeyedBootCore layout claim false ctx input 0 shards chunks words
+      if layout == .mprotect && !checkKey vk raw then return false
+      if checkKey {vk with pc_start := #v[1,0,0]} raw then return false
+      if checkKey {vk with initial_global_cumulative_sum := {initial with x := .replicate 7 0}} raw then return false
+      if checkKey vk (change 130) || checkKey vk (change 143) then return false
       let [one] := chunks | return false
       unless rejectsWrongInventory layout ctx events one last do return false
     return ok chunks raw && !ok chunks (change 126) && !ok chunks (change 98) &&
