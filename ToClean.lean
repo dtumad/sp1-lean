@@ -1,5 +1,6 @@
 module
 
+public import ToClean.Circuit.AssertionList
 public import ToClean.Circuit.ExpressionSum
 public import ToClean.Circuit.StructEvalLemmas
 public import ToClean.Circuit.SubcircuitProjection
@@ -10,6 +11,20 @@ public import ToClean.Circuit.CountedReceipt
 public import ToClean.Circuit.ReceiptList
 public import ToClean.Circuit.EmptyChannelInterface
 public import ToClean.Circuit.Guarded
+public import ToClean.Backends.Circom.ProductLayout
+public import ToClean.Backends.Circom.ProductWitness
+public import ToClean.Backends.Circom.PrivateInputs
+public import ToClean.Air.PortBalance
+public import ToClean.Air.TableProjection
+public import ToClean.Air.LogUpCircuit
+public import ToClean.Air.BalancePolynomial
+public import ToClean.Air.BalanceScan
+public import ToClean.Air.FixedCellConstraints
+public import ToClean.Air.ChannelWiring
+public import ToClean.Air.ChannelScan
+public import ToClean.Air.SlotChannelScan
+public import ToClean.Air.EnsembleWiring
+public import ToClean.Air.RowConstraints
 public import ToClean.Air.RowProjection
 public import ToClean.Air.EnsembleProjection
 import ToClean.Air.EnsembleRelabel
@@ -29,7 +44,11 @@ public import ToClean.Air.StaticProvider
 public import ToClean.Air.ReaderCounts
 public import ToClean.Air.IndexedReaders
 public import ToClean.Air.StaticPayloadTable
+public import ToClean.Air.StaticPayloadCells
+public import ToClean.Air.WeightedPayloadTable
 public import ToClean.Air.StaticMembershipTable
+public import ToClean.Air.MembershipPorts
+public import ToClean.Air.MembershipReplacement
 public import ToClean.Air.StaticMembershipReaders
 public import ToClean.Air.StaticReadCounts
 public import ToClean.Air.ComputedReadCounts
@@ -42,13 +61,18 @@ public import ToClean.Circuit.WitnessGeneration
 public import ToClean.Circuit.InteractionRecovery
 public import ToClean.Circuit.EmittedInteraction
 public import ToClean.Gadgets.LookupProjection
+public import ToClean.Gadgets.AssocRead
 public import ToClean.Gadgets.BitwiseByte
 public import ToClean.Gadgets.UInt16Octets
 public import ToClean.Gadgets.OneHot
+public import ToClean.Gadgets.PrefixMask
+public import ToClean.Gadgets.PrefixLookup
+public import ToClean.Gadgets.ByteBuffer
 public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry
 public import ToClean.Air.EnsembleBuild
+public import ToClean.Air.PhysicalAssignment
 public import ToClean.Air.AssembleCells
 public import ToClean.Air.EnsembleCells
 public import ToClean.Air.VerifierExtension
@@ -63,6 +87,9 @@ public import ToClean.Air.CompleteEnsemble
 public import ToClean.Air.ComponentOutput
 public import ToClean.Air.ComponentReplacement
 public import ToClean.Air.StrengthenedSlot
+public import ToClean.Air.FiniteMembership
+public import ToClean.Air.TaggedLookup
+public import ToClean.Air.PrefixEndLookup
 public import ToClean.Air.FiniteLookup
 public import ToClean.Air.EnsembleCheck
 public import ToClean.Air.DemandHeightInterval
@@ -72,6 +99,14 @@ public import ToClean.Air.GuardedDemandTable
 public import ToClean.Air.GuardedOutput
 public import ToClean.Air.GuardedLedger
 public import ToClean.Circuit.StaticTable
+public import ToClean.Air.SlotAssignment
+public import ToClean.Air.SlotCircuit
+public import ToClean.Air.SlotStructure
+public import ToClean.Air.SlotEnsemble
+public import ToClean.Air.TableRefill
+public import ToClean.Air.TableRegistry
+public import ToClean.Air.TableSlots
+public import ToClean.Air.CertifiedTables
 public import ToClean.Air.TableBuild
 public import ToClean.Air.BuiltRowSuffix
 public import ToClean.Air.LookupFree

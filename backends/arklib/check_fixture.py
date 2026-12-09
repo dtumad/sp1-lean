@@ -1,0 +1,132 @@
+"""Check generated arithmetic assignments from snarkjs or Clean against ArkLib R1CS."""
+
+import argparse
+import json
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+PACKAGE = Path(__file__).resolve().parent
+ROOT = PACKAGE.parents[1]
+GADGETS = ROOT / "export/backend-gadgets"
+CLI = ROOT / "tools/backend-gadgets/node_modules/snarkjs/build/cli.cjs"
+
+
+def check_modules():
+    # The pinned Spartan dependency emits informational diagnostics of its own.
+    # Require completely silent elaboration for every local adapter and test module.
+    for root in ("CleanArkLib", "CleanArkLibTest"):
+        sources = [PACKAGE / (root + ".lean"), *sorted((PACKAGE / root).glob("*.lean"))]
+        for source in sources:
+            result = subprocess.run(
+                ["lake", "env", "lean", "--json", source], cwd=PACKAGE, capture_output=True, text=True,
+            )
+            if result.returncode or result.stdout or result.stderr:
+                raise RuntimeError(f"{source.name}: {result.stdout}{result.stderr}")
+
+    # Classic import exposes transitive proof bodies to the axiom inventory.
+    audited = {
+        "CleanArkLib.Assertion": ["AssertionR1CS.checkWith_iff", "AssertionR1CS.check_of_spec", "AssertionR1CS.language_with_iff",
+                                  "AssertionR1CS.private_language_with_iff", "AssertionR1CS.language_iff",
+                                  "AssertionR1CS.spec_iff"],
+        "CleanArkLib.AssertionSpartan": ["AssertionR1CS.spartan_language_iff", "AssertionR1CS.perfectCompleteness",
+                                         "AssertionR1CS.falseAcceptance"],
+        "CleanArkLib.ChannelBalance": ["channel_perfectCompleteness", "channel_falseAcceptance",
+                                      "channel_repeatedFalseAcceptance", "channel_sampledLedger"],
+        "CleanArkLib.CommittedCheck": ["CommittedCheck.honest_perfectCompleteness",
+                                       "CommittedCheck.falseAcceptance_sq_le", "CommittedCheck.falseAcceptance_le",
+                                       "CommittedCheck.hash_falseAcceptance_sq_le"],
+        "CleanArkLib.CommittedSlots": ["CommittedSlots.valid_iff_native", "CommittedSlots.passes_of_valid", "CommittedSlots.fixed_falseAcceptance",
+                                       "CommittedSlots.falseAcceptance_sq_le", "CommittedSlots.falseAcceptance_le",
+                                       "CommittedSlots.perfectCompleteness"],
+        "CleanArkLib.Flatten": ["flattenExpr_sound", "constraints_of_check", "assertion_of_check",
+                                "processOps_complete", "extend_satisfies", "check_of_constraints"],
+        "CleanArkLib.SlotSpartan": ["slot_spartan_language_iff"],
+        "CleanArkLib.Spartan": ["relation_repartition", "spartanStatement_iff",
+                                "spartan_perfectCompleteness", "spartan_falseStatement"],
+    }
+    for module, names in audited.items():
+        names = ["CleanArkLib." + name for name in names]
+        probe = "import " + module + "\n" + "".join("#print axioms " + name + "\n" for name in names)
+        result = subprocess.run(
+            ["lake", "env", "lean", "--stdin"], input=probe, cwd=PACKAGE, capture_output=True, text=True,
+        )
+        reports = result.stdout.splitlines()
+        if result.returncode or result.stderr or len(reports) != len(names):
+            raise RuntimeError(result.stdout + result.stderr)
+        for name, line in zip(names, reports):
+            match = re.fullmatch(r"'" + re.escape(name) + r"' depends on axioms: \[(.*)\]", line)
+            if not match or set(match[1].split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
+                raise RuntimeError(f"unexpected axiom report: {line}")
+    print("PASS local adapter modules and transitive proof axioms")
+
+
+def check(fixture, public, witness, expected):
+    result = subprocess.run(
+        ["lake", "env", "lean", "--run", "CheckR1CS.lean", fixture / "circuit.r1cs.json", public, witness],
+        cwd=PACKAGE, capture_output=True, text=True,
+    )
+    verdict = "ArkLib R1CS accepted" if expected else "ArkLib R1CS rejected"
+    if (result.returncode, result.stdout.strip(), result.stderr) != (0 if expected else 1, verdict, ""):
+        raise RuntimeError(f"expected {verdict}, got {result.returncode}: {result.stdout}{result.stderr}")
+
+
+def check_fixture(fixture, mutation_case=None, *, lean_witnesses=False):
+    layout = json.loads((fixture / "layout.json").read_text())
+    names = layout["inputNames"]
+    public_names = layout.get("publicInputNames", names)
+    system = json.loads((fixture / "circuit.r1cs.json").read_text())
+    if (public_names != names[:len(public_names)] or system["nOutputs"] != 0
+            or system["nPubInputs"] != len(public_names)
+            or system["nPrvInputs"] != len(names) - len(public_names)):
+        raise ValueError(f"{fixture.name}: input names disagree with the verifier layout")
+    cases = json.loads((fixture / "cases.json").read_text())
+    ids = [case["id"] for case in cases]
+    if not ids or len(ids) != len(set(ids)) or (mutation_case is not None and mutation_case not in ids):
+        raise ValueError(f"{fixture.name}: missing or duplicate witness cases")
+    with tempfile.TemporaryDirectory() as directory:
+        scratch = Path(directory)
+        public, binary, witness = (scratch / name for name in ("public.json", "trace.wtns", "trace.json"))
+        for case in cases:
+            inputs = fixture / "inputs" / (case["id"] + ".json")
+            values = json.loads(inputs.read_text())
+            public.write_text(json.dumps([values[name] for name in public_names]))
+            lean_witness = fixture / "witnesses" / (case["id"] + ".json")
+            if lean_witnesses:
+                witness = lean_witness
+            else:
+                subprocess.run(["node", CLI, "wtns", "calculate", fixture / "circuit.wasm", inputs, binary], check=True)
+                subprocess.run(["node", CLI, "wtns", "export", "json", binary, witness], check=True)
+            assignment = json.loads(witness.read_text())
+            if not lean_witnesses and lean_witness.parent.is_dir() and assignment != json.loads(lean_witness.read_text()):
+                raise ValueError(f"{fixture.name}/{case['id']}: Lean and WASM signal vectors disagree")
+            if assignment[1:1 + len(names)] != [values[name] for name in names]:
+                raise ValueError(f"{fixture.name}/{case['id']}: witness inputs disagree with supplied fields")
+            check(fixture, public, witness, case["accepted"])
+            if case["id"] == mutation_case:
+                signals = json.loads(public.read_text())
+                signals[0] = "1" if signals[0] == "0" else "0"
+                public.write_text(json.dumps(signals))
+                check(fixture, public, witness, False)
+    extra = " and rejected a changed public input" if mutation_case is not None else ""
+    print(f"PASS ArkLib checked {len(cases)} {fixture.name} witnesses{extra}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fixture", type=Path, help="check all cases in one generated fixture directory")
+    parser.add_argument("--lean-witnesses", action="store_true", help="read complete Lean-generated signal vectors")
+    args = parser.parse_args()
+    if args.lean_witnesses and not args.fixture:
+        parser.error("--lean-witnesses requires --fixture")
+    if args.fixture:
+        check_fixture(args.fixture.resolve(), lean_witnesses=args.lean_witnesses)
+        raise SystemExit(0)
+    check_modules()
+    check_fixture(GADGETS / "channel-balance", "cancel-padded")
+    check_fixture(GADGETS / "channel-scan", "cancel-padded")
+    check_fixture(GADGETS / "finite-lookup", "duplicate-hit")
+    check_fixture(ROOT / "export/boot-branch-r1cs", "taken")
+    check_fixture(ROOT / "export/boot-join-r1cs", "taken")
+    check_fixture(ROOT / "export/boot-hint-r1cs", "one")

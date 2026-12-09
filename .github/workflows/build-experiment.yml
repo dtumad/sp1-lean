@@ -23,7 +23,7 @@ on:
       targets:
         description: "lake build targets"
         type: string
-        default: "SP1Core ToClean ToMathlib"
+        default: "SP1Core ToClean SP1ToMathlib"
       lean_num_threads:
         description: "LEAN_NUM_THREADS for lake and every child lean (empty = hardware default)"
         type: string
@@ -132,6 +132,8 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
+      - name: Prepare pinned native libraries for Lake executables
+        run: lake env git -C .lake/packages/VCVio submodule update --init --depth 1
       - name: Does the mathlib cache restore the mathlib-closure packages?
         # Informs the cache path exclusions: if batteries/aesop/… oleans are present after
         # `lake exe cache get` alone, they need not be in our own cache entries.

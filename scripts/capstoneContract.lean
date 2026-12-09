@@ -803,7 +803,7 @@ def moduleOf (env : Environment) (name : Name) : Name :=
 
 /-- Traverse repository definitions; pinned upstream declarations remain explicit boundary nodes. -/
 def localModule (name : Name) : Bool :=
-  ["SP1Clean", "SP1CleanTest", "ToClean", "ToMathlib"].any
+  ["SP1Clean", "SP1CleanTest", "ToClean", "SP1ToMathlib"].any
     (fun rootName => name.toString.startsWith (rootName ++ "."))
 
 /-- Theorem bodies are kernel-checked implementation, rather than definition dependencies. -/

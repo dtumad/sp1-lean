@@ -57,6 +57,7 @@ heights. [Canonical runs](SP1Clean/Semantics/Memory/MemoryIntervals.lean) · [Ch
 
 ```sh
 python3 scripts/prepare_sail.py
+lake env git -C .lake/packages/VCVio submodule update --init --depth 1
 lake build --wfail --iofail
 lake test
 lake build --wfail --iofail SP1Clean SP1CleanTest

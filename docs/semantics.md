@@ -85,6 +85,65 @@ initial digest from program setup, grounding page permissions in execution, deri
 shard's digest and total global interaction count from the native tables, and authenticating
 the records through the cryptographic shard proofs remain open.
 
+## Boot-to-halt execution with private hints
+
+A public claim fixes the complete program image, public hint prefix, external hook replies,
+resource limits, expected exit code, public-values bytes and both commitment banks. A private
+hint suffix completes the initial queue. The runner boots at the image entry, fetches each
+instruction and obtains syscall labels from the host. Fuel counts actual events and includes
+HALT. The final observations compare the exact bytes written to descriptor 13, both final
+banks, and whether each kind of commitment declaration occurred. This language models the
+native host observations. The SDK's byte-to-digest hash check has its own contract.
+[Boot claim](../SP1Clean/FormalModel/BootClaim.lean) · [Bounded runner](../SP1Clean/Semantics/Execution/RunToHalt.lean) · [SDK output contract](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
+
+Within the installed shard preset, the public claim has an execution exactly when some native
+witness passes the row checker. Every accepted raw witness implies the claimed execution even
+outside the constructor's preset. The honest compiler takes the claim and private hints alone.
+The labeled witness contains the event tape, full final snapshot and physical rows. The assembly still
+uses hints, final memory and final registers in fixed providers, and the unpadded physical heights vary by execution. The branching guest checks both
+State ledgers at the same 256-slot capacity. The regression changes a signed weight and the
+BEQ selector in a physical instruction row. Both arithmetic checks detect the corresponding forgery.
+The raw boot theorem quantifies over ordinary arrays of field elements. It reconstructs
+the matching native witness from their widths, fixed columns, component lookups and signed
+channels. The verifier reads commitment declaration presence from the active ECALL rows in those arrays. For a single
+active BEQ, the exported circuit exposes the two State endpoints and keeps the instruction
+row private. Two distinct nonzero hints open the same public transition.
+[Compiler and exactness theorem](../SP1Clean/Export/BootExecution.lean) · [Branching guest](../SP1CleanTest/Alignment/Core/BootExecution.lean)
+
+A public capacity vector now reserves space for all 130 tables. Private prefix flags
+select the original rows in order. Commitment declaration presence comes from table 58 of that same assignment.
+Lean proves soundness for every capacity vector and exact agreement with the native checker
+when an honest witness fits. A uniform ceiling of `UInt64.size` gives a language equivalence
+under the original shard preset. That ceiling expresses the row-index domain and is
+impractical for circuit generation. The branching regression uses a smaller shared budget.
+Its 17- and 18-event runs generate 8 and 16 physical ADDI rows respectively, publish the
+same byte 42 and reopen to their complete native tables. Making hints and outgoing boundary
+values private in a whole-boot proof still requires provider wiring determined solely by the public claim and budget and
+arithmetic checks for the remaining boot observations.
+[Capacity-indexed boot witness](../SP1Clean/Export/BootSlots.lean) · [Packing and readback](../ToClean/Air/SlotAssignment.lean)
+
+The boot opening carries a single FIFO, its intermediate byte totals, and three fixed-capacity
+vectors of signed publications. They replace physical slots 86 (nodes), 87 (words) and 123
+(suffix occupancies). The two outgoing membership providers at slots 96 and 97 supply one field per row,
+the signed count. The decoder restores the complete register or RAM interval payload and
+its eligibility tag from the same endpoint. The other 125 native arrays retain their registry order. One Clean assertion checks the public FIFO prefix as well as every funded
+payload on the three channels. Adjacent occupancy bits locate each public buffer from
+the private queue head. Its byte mask distinguishes an empty buffer from a zero byte.
+The scan binds its final total to the exact number of occupied bytes. The remaining
+48-bit allowance decreases by one for every occupied node, including empty buffers.
+Repeated reads and cancelling weights are accepted.
+Reconstruction deposits those weights at their eligible native rows and restores each
+original table height. The boot language is unchanged at the release limits. The
+boot opening omits the retirement tape. It reads declaration presence from active ECALL
+rows at table 58. An execution with those physical rows exists exactly when the checker
+for the full labeled witness accepts some tape on the same rows. Clock determinacy fixes
+the labels between those endpoints. The raw and padded submissions reconstruct final RAM
+from the public boot image and distinct changed words. They recover the exit status, public
+output and commitment banks from the claim. The two guest branches have 81 final byte-history
+entries each and require zero and one changed RAM word respectively. The reconstructed
+endpoint still determines the native providers used to check the other physical rows.
+[Boot opening and language equivalence](../SP1Clean/Export/BootHintOpening.lean) · [Resource bounds and installed slot](../SP1Clean/Export/BootHintSource.lean)
+
 ## State and execution
 
 [Core execution](../SP1Clean/Semantics/Execution/Execution.lean) relates complete Sail state, concrete

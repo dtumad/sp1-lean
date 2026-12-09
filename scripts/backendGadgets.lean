@@ -1,3 +1,6 @@
+import ToClean.Air.FiniteMembership
+import ToClean.Circuit.StaticTable
+import ToClean.Air.BalanceScan
 import SP1Clean.Circuits.Gadgets.IsZero
 import SP1Clean.Circuits.Gadgets.IsZeroWord
 import SP1Clean.Native.Operations.WordRangeCheck
@@ -8,9 +11,9 @@ import Lean.Data.Json
 
 /-! # Native standalone backend conformance exporter
 
-The two zero adapters witness the existing populate IR and invoke the public assertion with
-gate one. Range checking invokes its public circuit unchanged. These are export harnesses,
-not new operation faithfulness anchors or a proof of the backend. All constraints are retained.
+The zero adapters witness the existing populate IR and invoke the public assertion with
+gate one. Range checking, the fixed-size channel ledger and the finite lookup invoke their
+public circuits directly. The harness exports all constraints for independent witness comparison.
 -/
 
 namespace BackendGadgets
@@ -75,6 +78,67 @@ def rangeSamples : List Sample :=
     [⟨s!"limb-{i}-overflow", (List.replicate 4 0).set i 65536, false⟩,
      ⟨s!"limb-{i}-field-max", (List.replicate 4 0).set i (prime - 1), false⟩]
 
+private def logUpInputs : List String :=
+  ["msg0a", "msg0b", "msg1a", "msg1b", "msg2a", "msg2b", "weight0", "weight1", "weight2"]
+
+private def logUpLedger : Gadget where
+  name := "channel-balance"
+  program := assertion (Air.Flat.LogUpCircuit.circuit 2 3) (varFromOffset (Air.Flat.LogUpCircuit.Input 2 3) 0)
+  inputNames := logUpInputs
+  cellNames := logUpInputs ++ (List.range 3).flatMap fun i => (List.range 3).flatMap fun j =>
+    (List.range 2).flatMap fun k => [s!"eq{i}.{j}.{k}.inverse", s!"eq{i}.{j}.{k}.zero"]
+  outputs := []
+  samples := [⟨"cancel-padded", [7, 8, 7, 8, 99, 71, 4, prime - 4, 0], true⟩,
+    ⟨"three-equal", [7, 8, 7, 8, 7, 8, 4, 5, prime - 9], true⟩,
+    ⟨"all-inactive", [1, 2, 3, 4, 5, 6, 0, 0, 0], true⟩,
+    ⟨"wrong-weight", [7, 8, 7, 8, 99, 71, 4, prime - 3, 0], false⟩,
+    ⟨"different-message", [7, 8, 7, 9, 99, 71, 4, prime - 4, 0], false⟩]
+  mutations := fun sample => if sample.name == "cancel-padded" then
+    [⟨"activate-padding", 8, 1, false⟩, ⟨"forge-equality-bit", 10, 0, false⟩] else []
+
+private def scanSample (name : String) (r : Vector F 3) (x : Air.Flat.LogUpCircuit.Input 2 3 F)
+    (accepted : Bool) : Sample :=
+  let t := Air.Flat.LogUpCircuit.Fingerprint.prefixes x (fun i => r[i])
+  let values := toElements (M := Air.Flat.LogUpCircuit.Fingerprint.ScanInput 2 3) (r, x, t)
+  ⟨name, values.toList.map ZMod.val, accepted⟩
+
+private def channelScan : Gadget :=
+  let names := ["pole", "coeff0", "coeff1"] ++ logUpInputs ++
+    (List.range 4).flatMap fun i => [s!"prefix{i}.numerator", s!"prefix{i}.denominator"]
+  let balanced : Air.Flat.LogUpCircuit.Input 2 3 F := (#v[#v[7, 8], #v[7, 8], #v[99, 71]], #v[4, -4, 0])
+  let different : Air.Flat.LogUpCircuit.Input 2 3 F := (balanced.1.set 1 #v[7, 9], balanced.2)
+  { name := "channel-scan"
+    program := assertion (Air.Flat.LogUpCircuit.Fingerprint.circuit 2 3)
+      (varFromOffset (Air.Flat.LogUpCircuit.Fingerprint.ScanInput 2 3) 0)
+    inputNames := names
+    cellNames := names
+    outputs := []
+    samples := [scanSample "cancel-padded" #v[1, 0, 1] balanced true,
+      scanSample "balanced-at-pole" #v[7, 1, 0] balanced true,
+      scanSample "changed-coordinate" #v[1, 0, 1] different false,
+      scanSample "challenge-collision" #v[0, 1, 0] different true,
+      scanSample "wrong-weight" #v[1, 0, 1] (balanced.1, #v[4, -3, 0]) false]
+    mutations := fun s => if s.name == "cancel-padded" then
+      [⟨"forged-initial-denominator", 13, 0, false⟩, ⟨"forged-prefix-numerator", 14, 0, false⟩,
+       ⟨"forged-prefix-denominator", 15, 0, false⟩, ⟨"forged-final-numerator", 18, 1, false⟩]
+      else [] }
+
+private def fixedTable : StaticTable F (fields 2) :=
+  StaticTable.ofRows "pair-membership" [#v[7, 8], #v[7, 8], #v[9, 11]]
+
+private def finiteLookup : Gadget where
+  name := "finite-lookup"
+  program := assertion (Air.Flat.FiniteLookup.installed (.ofStatic fixedTable))
+    (varFromOffset (fields 2) 0)
+  inputNames := ["first", "second"]
+  cellNames := ["first", "second"] ++ (List.range 3).flatMap fun i =>
+    (List.range 2).flatMap fun j => [s!"eq{i}.{j}.inverse", s!"eq{i}.{j}.zero"]
+  outputs := []
+  samples := [⟨"duplicate-hit", [7, 8], true⟩, ⟨"last-hit", [9, 11], true⟩,
+    ⟨"mixed-coordinates", [7, 11], false⟩, ⟨"absent", [1, 2], false⟩]
+  mutations := fun sample => if sample.name == "duplicate-hit" then
+    [⟨"forge-match-bit", 3, 0, false⟩] else []
+
 def gadgets : List Gadget := [
   { name := "is-zero", program := zeroProgram, inputNames := ["a"],
     cellNames := ["a", "inverse", "result"], outputs := [2], samples := scalarSamples,
@@ -107,7 +171,7 @@ def gadgets : List Gadget := [
         (List.range 4).flatMap fun i =>
           [⟨s!"nonboolean-limb-{i}-bit", 4 + 16 * i, 2, false⟩,
            ⟨s!"wrong-limb-{i}-bit", 4 + 16 * i, 1, false⟩]
-      else [] }]
+      else [] }, logUpLedger, channelScan, finiteLookup]
 
 /-- Eligibility is checked on every flattened operation, before either artifact is written. -/
 def eligible (numInputs : Nat) (ops : List (Operation F)) : Except String Unit := do
@@ -253,6 +317,6 @@ def main (args : List String) : IO UInt32 := do
       ("snarkjs", Lean.toJson "0.7.6"), ("numWords", Lean.toJson (4 : Nat)),
       ("claim", Lean.toJson "standalone backend conformance; not a verified backend or ensemble export"),
       ("gadgets", Lean.toJson costs), ("rejected", rejected)])
-    IO.println s!"Exported {costs.length} unchanged gadget constraint systems to {output}"
+    IO.println s!"Exported {costs.length} gadget constraint systems to {output}"
     return 0
   | _ => IO.eprintln "usage: backendGadgets OUTPUT_DIRECTORY"; return 2

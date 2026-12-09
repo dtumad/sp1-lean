@@ -40,6 +40,13 @@ theorem changePoints_card_le (memory : ByteMemory) (limit : ℕ) :
 /-- The canonical nonempty maximal byte runs, ordered by increasing address. -/
 @[no_expose] def intervals (memory : ByteMemory) (limit : ℕ) : List MemoryInterval := (memory.cuts limit).rows
 
+/-- The value and two consecutive boundaries determine a complete byte-provider row. -/
+theorem mem_intervals_iff (memory : ByteMemory) (limit : Nat) (r : MemoryInterval) :
+    r ∈ memory.intervals limit ↔ r.lower < r.upper ∧ r.upper ≤ limit ∧ r.value = memory.read r.lower ∧
+      (r.lower = 0 ∨ r.lower ∈ memory.changePoints limit) ∧ (r.upper = limit ∨ r.upper ∈ memory.changePoints limit) ∧
+      ∀ a ∈ memory.changePoints limit, ¬ (r.lower < a ∧ a < r.upper) :=
+  (memory.cuts limit).mem_rows_iff r
+
 /-- Two snapshots that agree throughout the address window generate identical ordered rows,
 including all zero-filled gaps. -/
 theorem intervals_congr {left right : ByteMemory} {limit : ℕ}

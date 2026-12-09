@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Execution.SailStep
-public import ToMathlib.ExtDHashMapOfFintype
+public import SP1ToMathlib.ExtDHashMapOfFintype
 public import Mathlib.Tactic.DeriveFintype
 public import Mathlib.Tactic.IntervalCases
 

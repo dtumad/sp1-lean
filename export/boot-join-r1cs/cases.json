@@ -1,0 +1,8 @@
+[{"id": "taken", "accepted": true},
+ {"id": "fall-through", "accepted": true},
+ {"id": "unused-real-row", "accepted": true},
+ {"id": "missing-addi", "accepted": false},
+ {"id": "extra-addi", "accepted": false},
+ {"id": "nonboolean", "accepted": false},
+ {"id": "wrong-clock", "accepted": false},
+ {"id": "wrong-join", "accepted": false}]

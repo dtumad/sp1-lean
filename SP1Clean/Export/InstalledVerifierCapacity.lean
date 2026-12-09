@@ -154,16 +154,8 @@ theorem verifier_occurrences_le (ctx : Context) (name : String) :
 private theorem change_budget (ctx : Context) {events : List ExecutionEvent}
     (execution : FormalModel.Shard.AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (ceiling : ctx.limits.boundaryBytes ≤ 2 ^ 29 + 124) : (changedKeys ctx).length ≤ 2 ^ 30 + 32 := by
-  have endpoint (state : ExecutionSnapshot) (fits : state.realize.resources.Fits ctx.limits) :
-      (state.sail.memory.supportBelow NativeLayout.sailMemory.upper).card + 125 ≤ ctx.limits.boundaryBytes := by
-    rw [state.resources_realize] at fits
-    have payload := fits .boundaryBytes
-    change state.resources .boundaryBytes ≤ ctx.limits.boundaryBytes at payload
-    change (state.sail.memory.supportBelow (2 ^ 48)).card + 125 ≤ ctx.limits.boundaryBytes
-    simp only [ExecutionSnapshot.resources, HostState.payloadCost, hintPayloadCost, bytePayloadCost] at payload
-    omega
-  have source := endpoint ctx.source execution.2.2.2.1
-  have target := endpoint ctx.target execution.2.2.2.2.1
+  have source := execution.endpoint_support (endpoint := ctx.source) (by simp)
+  have target := execution.endpoint_support (endpoint := ctx.target) (by simp)
   have sparse := MemorySnapshot.changes_length_le_support ctx.source.sail.memorySnapshot ctx.target.sail.memorySnapshot
   change (changedKeys ctx).length ≤ 32 + (ctx.source.sail.memory.supportBelow NativeLayout.sailMemory.upper).card +
     (ctx.target.sail.memory.supportBelow NativeLayout.sailMemory.upper).card at sparse

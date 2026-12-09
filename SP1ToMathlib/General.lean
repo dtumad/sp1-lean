@@ -5,6 +5,7 @@ public import Aesop
 public import Batteries.Control.LawfulMonadState
 public import Mathlib.Tactic.Positivity
 public import Mathlib.Tactic.Ring
+public import Mathlib.Data.FinEnum
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Algebra.Field.ZMod
 public import Std.Data.ExtDHashMap
@@ -13,14 +14,14 @@ public import Std.Data.ExtHashMap
 /-!
 # Lemmas to be ported to Mathlib
 
-The catch-all of the `ToMathlib/` tree: general-purpose lemmas and instances that belong in Mathlib
+The catch-all of the `SP1ToMathlib/` tree: general-purpose lemmas and instances that belong in Mathlib
 rather than in this project, but have no home there yet. Nothing here mentions Clean or SP1, and by
 the tree's import rule nothing here may import project code.
 
 Current contents: kernel-safe `Int.toNat`/`%` normalization (the plain shape blows the kernel's
 stack once `2 ^ N` unfolds definitionally for `N ≥ 15`), the `2 ^ n >>> k` shift-right closed form,
-`Std.ExtDHashMap` insert algebra, `Fin` no-zero-divisors over a prime, a `Fintype (BitVec n)`
-instance, and `LawfulMonadStateOf` instances for `StateT`/`StateCpsT`/`EStateM`/`ReaderT`.
+`Std.ExtDHashMap` insert algebra, `Fin` no-zero-divisors over a prime, and
+`LawfulMonadStateOf` instances for `StateT`/`StateCpsT`/`EStateM`/`ReaderT`.
 
 The gap against upstream: Mathlib has `Int.toNat_emod`-style lemmas but not the `natCast` composite
 this project needs; the `ExtDHashMap` insert lemmas post-date the container's Mathlib coverage; and
@@ -112,10 +113,6 @@ instance Fin.noZeroDivisors_of_prime (p : ℕ)
   split_ifs
   · exact (h (by aesop)).elim
   all_goals rfl
-
-instance {n : ℕ} : Fintype (BitVec n) where
-  elems := Finset.image BitVec.ofFin Finset.univ
-  complete x := by simp [Finset.mem_image]
 
 section toBatteries
 

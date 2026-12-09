@@ -127,6 +127,14 @@ theorem below_capacity : checkInteractionBalance 3 [disabled, disabled] = true :
 /-- Multiplicity zero does not bypass the strict characteristic limit. -/
 theorem at_capacity : checkInteractionBalance 3 [disabled, disabled, disabled] = false := by native_decide
 
+/-- Native balance uses its complete physical list even if the fallback gives a different count.
+Delegating the balance uses the supplied count with the same strict field limit. -/
+theorem selected_capacity :
+    let check := Air.Flat.EnsembleCheck.checkChannel (List.replicate 3 disabled) tinyChannel.toRaw
+    check (fun _ => true) (fun _ => 0) = false ∧
+      check (fun _ => false) (fun _ => 3) = false ∧ check (fun _ => false) (fun _ => 2) = true := by
+  native_decide
+
 /-- The raw LogUp contract includes capacity even when every count is zero. -/
 theorem disabled_capacity_is_raw :
     ¬ (([disabled, disabled, disabled].length < 3) ∧ LogUpBalanced [disabled, disabled, disabled]) := by

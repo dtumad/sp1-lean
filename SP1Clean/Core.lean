@@ -41,6 +41,8 @@ import SP1Clean.Circuits.Types.RegisterAccess
 import SP1Clean.Circuits.Types.U16CompareOperation
 import SP1Clean.Circuits.Types.U16MSBOperation
 import SP1Clean.Circuits.Types.U16toU8Operation
+import SP1Clean.FormalModel.BootClaim
+import SP1Clean.FormalModel.BootTarget
 import SP1Clean.FormalModel.Contracts.AddressDiv8
 import SP1Clean.FormalModel.Contracts.AddressOrder
 import SP1Clean.FormalModel.Contracts.AddressSuccessor
@@ -239,6 +241,7 @@ import SP1Clean.Semantics.Execution.ReleaseLinks
 import SP1Clean.Semantics.Execution.ArithmeticSnapshot
 import SP1Clean.Semantics.Execution.ControlSnapshot
 import SP1Clean.Semantics.Execution.MemoryRetirement
+import SP1Clean.Semantics.Execution.RunToHalt
 import SP1Clean.Semantics.Execution.SparseTape
 import SP1Clean.Semantics.Execution.RetireSnapshot
 import SP1Clean.Semantics.Execution.ExecutionMemory
@@ -297,9 +300,11 @@ import SP1Clean.Semantics.Memory.InstructionWrite
 import SP1Clean.Semantics.Memory.Memory
 import SP1Clean.Semantics.Memory.MemoryEquality
 import SP1Clean.Semantics.Memory.MemoryFinalCheck
+import SP1Clean.Semantics.Memory.MemoryPatch
 import SP1Clean.Semantics.Execution.SailFinalCheck
 import SP1Clean.Semantics.Memory.ConstantIntervals
 import SP1Clean.Semantics.Memory.MemoryIntervals
+import SP1Clean.Semantics.Memory.PatchIntervals
 import SP1Clean.Semantics.Memory.MemorySnapshot
 import SP1Clean.Semantics.Memory.ChangeCapacity
 import SP1Clean.Semantics.Memory.MemorySpan
@@ -324,7 +329,10 @@ import SP1Clean.Semantics.ISA.SyscallCode
 import SP1Clean.Semantics.ISA.SyscallEncoding
 import SP1Clean.Semantics.Memory.WritePermission
 import SP1Clean.Circuits.Channels.FinalMemoryValue
+import SP1Clean.Circuits.Channels.FinalMemoryBoundary
 import SP1Clean.Circuits.Channels.FinalMemoryChange
+import SP1Clean.Circuits.Channels.FinalMemoryOpening
+import SP1Clean.Circuits.Channels.FinalMemoryRead
 import SP1Clean.Circuits.Channels.HostExit
 import SP1Clean.Semantics.ISA.InstructionChipId
 import SP1Clean.Semantics.ISA.InstructionRouting
@@ -457,6 +465,13 @@ import SP1Clean.Native.Operations.HintQueueBoundary
 import SP1Clean.Native.Operations.HostHintQueueTerminal
 import SP1Clean.Native.Operations.HintQueueSource
 import SP1Clean.Native.Operations.HintQueueWordSource
+import SP1Clean.Native.Operations.PrivateHintLookup
+import SP1Clean.Native.Operations.PrivateHintNodes
+import SP1Clean.Native.Operations.PrivateHintBudget
+import SP1Clean.Native.Operations.PrivateHintPrefix
+import SP1Clean.Native.Operations.PrivateHintSuffix
+import SP1Clean.Native.Operations.PrivateHintQueue
+import SP1Clean.Native.Operations.PrivateHintWords
 import SP1Clean.Native.Operations.HostHintTarget
 import SP1Clean.Native.Operations.HintReadSpan
 import SP1Clean.Native.Operations.HintReadStep

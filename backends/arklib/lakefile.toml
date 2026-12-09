@@ -1,0 +1,73 @@
+name = "clean-arklib"
+version = "0.1.0"
+defaultTargets = ["CleanArkLib"]
+testDriver = "CleanArkLibTest"
+
+[[require]]
+name = "Clean"
+git = "https://github.com/Verified-zkEVM/clean"
+rev = "6a2e7bb92df0a4407e398318150677375acb6d08"
+
+[[require]]
+name = "Arklib"
+git = "https://github.com/Verified-zkEVM/ArkLib"
+rev = "51a35e417c2ebbace76e4fff746d3f521bf1f812"
+
+[[lean_lib]]
+name = "CleanArkLib"
+globs = ["CleanArkLib", "CleanArkLib.+"]
+requiresModuleSystem = true
+
+[[lean_lib]]
+name = "CleanArkLibTest"
+requiresModuleSystem = true
+
+# Only the generic verifier imports belong to the standalone adapter package.
+# The SP1 boot client builds at the repository root.
+[[lean_lib]]
+name = "CleanVerifierSources"
+srcDir = "../.."
+requiresModuleSystem = true
+roots = [
+  "ToClean.Air.AssembleCells",
+  "ToClean.Air.BalancePolynomial",
+  "ToClean.Air.BalanceScan",
+  "ToClean.Air.ChannelScan",
+  "ToClean.Air.ChannelWiring",
+  "ToClean.Air.EnsembleBuild",
+  "ToClean.Air.EnsembleCells",
+  "ToClean.Air.EnsembleCheck",
+  "ToClean.Air.EnsembleWiring",
+  "ToClean.Air.FiniteLookup",
+  "ToClean.Air.FiniteMembership",
+  "ToClean.Air.FixedCellConstraints",
+  "ToClean.Air.Footprint",
+  "ToClean.Air.LogUpCircuit",
+  "ToClean.Air.LookupFree",
+  "ToClean.Air.MessageFilter",
+  "ToClean.Air.PhysicalAssignment",
+  "ToClean.Air.PublicVerifier",
+  "ToClean.Air.RowConstraints",
+  "ToClean.Air.SlotAssignment",
+  "ToClean.Air.SlotChannelScan",
+  "ToClean.Air.SlotCircuit",
+  "ToClean.Air.SlotEnsemble",
+  "ToClean.Air.SlotStructure",
+  "ToClean.Air.TableBuild",
+  "ToClean.Air.TableSlots",
+  "ToClean.Air.TransitionView",
+  "ToClean.Air.UnitBalance",
+  "ToClean.Air.VerifierChannel",
+  "ToClean.Air.VerifierExtension",
+  "ToClean.Backends.Circom.ProductLayout",
+  "ToClean.Backends.Circom.ProductWitness",
+  "ToClean.Circuit.AssertionList",
+  "ToClean.Circuit.ExpressionSum",
+  "ToClean.Circuit.Guarded",
+  "ToClean.Circuit.InteractionRecovery",
+  "ToClean.Circuit.SubcircuitProjection",
+  "ToClean.Circuit.VerifierAssertions",
+  "ToClean.Circuit.VerifierInteractions",
+  "ToClean.Circuit.WitnessGeneration",
+  "ToClean.Gadgets.PrefixMask",
+]

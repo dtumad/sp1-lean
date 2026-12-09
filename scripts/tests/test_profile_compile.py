@@ -22,7 +22,7 @@ class ProfileRunnerTests(unittest.TestCase):
         for name in ("profile_compile.sh", "profile_aggregate.py", "lean_flags.py"):
             shutil.copy2(ROOT / "scripts" / name, self.root / "scripts" / name)
         shutil.copy2(ROOT / "lakefile.toml", self.root / "lakefile.toml")
-        for tree in ("SP1Clean", "ToMathlib"):
+        for tree in ("SP1Clean", "SP1ToMathlib"):
             (self.root / tree).mkdir()
             (self.root / tree / "Example.lean").write_text("-- process fixture\n")
         self.bin = self.root / "bin"
@@ -44,7 +44,7 @@ if "--version" in sys.argv:
     print("Lean process fixture")
     sys.exit(0)
 case = os.environ.get("PROFILE_CASE", "ok")
-if sys.argv[-1].startswith("ToMathlib/"):
+if sys.argv[-1].startswith("SP1ToMathlib/"):
     case = "ok"
 if case == "exit":
     sys.exit(7)
@@ -92,15 +92,15 @@ raise SystemExit("profiling must not signal unrelated processes")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         calls = [json.loads(line) for line in self.calls.read_text().splitlines()]
         self.assertEqual(calls, [["--no-cache", "build", "--wfail", "--iofail", "SP1Clean", "SP1CleanTest",
-                                  "ToClean", "ToMathlib"], ["env"]])
+                                  "ToClean", "SP1ToMathlib"], ["env"]])
         self.assertFalse(self.kill_marker.exists())
         records = self.measurements()
         self.assertEqual({r["metric"] for r in records},
-                         {"compile//SP1Clean.Example", "compile//ToMathlib.Example"})
+                         {"compile//SP1Clean.Example", "compile//SP1ToMathlib.Example"})
         self.assertTrue(all(r["exit"] == 0 for r in records))
         self.assertTrue((self.out / "profile.json").is_file())
         resources = [line.split("\t") for line in (self.out / "resources.tsv").read_text().splitlines()]
-        self.assertEqual({row[0] for row in resources}, {"SP1Clean.Example", "ToMathlib.Example"})
+        self.assertEqual({row[0] for row in resources}, {"SP1Clean.Example", "SP1ToMathlib.Example"})
         self.assertTrue(all(len(row) == 4 for row in resources))
 
     def test_failed_warmup_or_environment_never_starts_measurement(self):
@@ -129,7 +129,7 @@ raise SystemExit("profiling must not signal unrelated processes")
                 records = {r["metric"]: r for r in self.measurements()}
                 self.assertNotEqual(records["compile//SP1Clean.Example"]["exit"], 0)
                 # Finish the sweep and retain diagnostics for every module after a failure.
-                self.assertEqual(records["compile//ToMathlib.Example"]["exit"], 0)
+                self.assertEqual(records["compile//SP1ToMathlib.Example"]["exit"], 0)
                 self.assertTrue((self.out / "profile.json").is_file())
 
 

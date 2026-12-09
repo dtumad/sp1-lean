@@ -7,7 +7,7 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Lift
 public import Mathlib.Data.ZMod.Basic
 public import LeanRV64D.Step
-public import ToMathlib.General
+public import SP1ToMathlib.General
 public import SP1Clean.Semantics.Sail.Register
 
 @[expose] public section
@@ -202,7 +202,8 @@ section rX_bits
 -- generated Sail definitions.
 lemma rX_bits_eq_get_reg? {s : SailState} :
   (runSail (rX_bits (regidx.Regidx idx))) s = (runSail (s.get_reg? idx).toSailM) s := by
-  fin_cases idx <;>
+  obtain ⟨index⟩ := idx
+  fin_cases index <;>
     simp [Option.toSailM, SailState.get_reg?, Option.elim, reg_idx_to_Register, rX_bits, rX, regval_from_reg, map_eq_pure_bind] <;>
     (first | rfl | (cases s.regs.get? _ <;> rfl))
 
@@ -225,7 +226,8 @@ lemma run_wX_bits (reg : regidx) (data : BitVec 64) :
     .ok () (if idx = 0#5 then s else {s with
       regs := s.regs.insert (reg_idx_to_Register idx) (bitVecToRegidxVal idx data)}) := by
   let .Regidx idx := reg
-  fin_cases idx <;>
+  obtain ⟨index⟩ := idx
+  fin_cases index <;>
     simp [wX_bits, wX, xreg_write_callback, xreg_full_write_callback, reg_name_forwards,
       get_config_use_abi_names, LeanRV64D.not, regval_into_reg, reg_idx_to_Register,
       BitVec.toNatInt, bitVecToRegidxVal]

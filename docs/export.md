@@ -146,7 +146,8 @@ interpreter or scheduler.
   have one inactive row; other heights round up to a power of two. Capacity proofs must account
   for this expansion. Clean's scheduler, lowering and emitter handle the resulting tables.
 - The [independent backend fixtures](../tools/backend-gadgets/README.md) compile IsZero,
-  IsZeroWord and WordRangeCheck through Clean's Circom/WASM/R1CS backend. Their positive,
+  IsZeroWord, WordRangeCheck, channel balance and fixed-table membership through Clean's Circom/WASM/R1CS
+  backend. Their positive,
   alternate-valid and rejecting cases test a separate backend boundary.
 
 Reproduce current export checks after the full build:
@@ -156,12 +157,548 @@ python3 scripts/check_ensemble_export.py
 scripts/check_backend_gadgets.sh
 ```
 
-The R1CS path rejects lookups/interactions. A fixed lookup alone does not make a circuit R1CS
-exportable. See [examples](examples.md) for the verified LoadByte replacement's narrower claim.
+For a single channel of fixed arity and capacity, the arithmetic balance assertion checks all
+pairs of complete messages. The executable adapter gathers every physical and verifier occurrence
+for a registered channel, rejects overflow and pads to the public slot count. Lean proves the
+assertion accepts this encoding exactly for Clean's `LogUpBalanced` predicate within that capacity. The field occurrence bound remains a separate condition on the
+physical ledger. The standalone fixture exercises this assertion through WASM and R1CS.
+[Channel balance circuit](../ToClean/Air/LogUpCircuit.lean)
+
+A finite table with a proof that its rows realize the raw lookup predicate can be installed
+as constants in an arithmetic assertion. Only the query is an input. Lean proves equivalence
+for every prover-data environment, including empty tables and repeated rows. The pair fixture
+checks that matching individual coordinates in different rows fails. Each lookup query can be rebound to the component's physical cells alongside its polynomial assertions.
+[Finite lookup circuit](../ToClean/Air/FiniteMembership.lean)
+
+For an installed ensemble and declared table heights, the verifier wires each message and
+signed weight directly to its source cells. The public header comes first, followed by each
+table in registry order and each row in physical order. Lean proves equality with the
+complete native ledger, including duplicates and zero-weight occurrences. Every preallocated
+fixed cell supplies a linear equation computed from Clean's own generation program at that
+row index. The fixed ROM regression changes a PC limb and a multiplicity separately.
+[Channel wiring](../ToClean/Air/EnsembleWiring.lean) · [Fixed cells](../ToClean/Air/FixedCellConstraints.lean)
+
+For arbitrary submitted arrays, the row, finite-lookup, fixed-column and channel assertions
+together with the shape and occurrence bounds are equivalent to reconstructing those exact
+arrays with Clean's assembler and passing its native checker. This characterizes the family of
+arithmetic assertions for a fixed installation.
+[Raw-array equivalence](../ToClean/Air/PhysicalAssignment.lean)
+
+A lookup-free ensemble can compile to one `FormalAssertion` at verifier-chosen table
+capacities. Each block has private prefix flags and physical row cells. Every occupied row
+uses its original constraints and channel expressions. Vacant slots contribute zero to every
+balance. Fixed providers enforce their precise height and their original fixed expressions
+at each occupied index. Setup checks the public UInt64 and field occurrence bounds.
+For arbitrary assignments, the assertion holds exactly when the occupied prefix of every
+table and the leading header rebuild a witness that passes the native checker. Clean's
+witness generator exercises the combined assertion on the production program ROM with
+repeated fetches, unused slots, and independent fixed-cell and multiplicity mutations.
+The explicit equality-based channel check compares pairs of potential occurrences, so the
+choice of capacity affects compilation cost.
+[Single assertion and equivalence](../ToClean/Air/SlotCircuit.lean) · [ROM regression](../SP1CleanTest/Core/ProgramExport.lean)
+
+The committed-opening verifier fixes the ensemble, capacities and public header before
+the prover sends a commitment to the header cells, occupancy flags and physical rows.
+It then draws fresh, uniform field coefficients. Each round runs one Clean assertion
+over all registered channels. Channels read prefixes of the same coefficient vector
+and the same physical cells. The only channel-specific auxiliary cells are two running
+field values per prefix. The circuit fixes them by recurrence, including when a
+denominator vanishes. The verifier checks the opened header, local rows and fixed
+columns once. Perfectly correct commitments accept every native valid assignment
+with probability one.
+
+For a fixed invalid assignment, acceptance over `t` independent rounds is bounded
+by `ε = (d / |F|)^t`, where `d` is the maximum of (slots minus one) over installed
+channels. A broken row or header fails deterministically. Otherwise one unbalanced
+channel already has a nonzero polynomial of degree at most `d`. No independence
+between channels is needed. For the branching guest's 25,004-slot maximum in
+KoalaBear, eight rounds give `ε < 2⁻¹³¹`.
+
+The prover may choose its opening after seeing all challenges. Replaying its
+continuation twice at the same commitment gives Lean's bound
+`p² ≤ b + p ε`, hence `p ≤ ε + √b`. Here `p` is the probability of accepting an
+invalid opened assignment and `b` is the binding advantage of the explicit replay
+adversary. For VCVio's salted hash commitment, two distinct valid openings give a
+keyed hash collision. The experiment reveals the physical rows. The boot verifier
+still uses exact balance, and its provider installation still depends on the private
+hints and outgoing snapshot.
+[Clean registry](../ToClean/Air/SlotChannelScan.lean) · [Native acceptance and protocol](../backends/arklib/CleanArkLib/CommittedSlots.lean) · [Binding reduction](../backends/arklib/CleanArkLib/CommittedCheck.lean)
+
+The branching guest commits 619,898 physical fields and uses 35 coefficients per
+round on both paths. With private hint 0, its 70 channels have 48,416 slots and the
+exact check enumerates 669,771,412 message pairs. Compiling the standalone scans
+gives 968,504 R1CS constraints in one round, including 325,055 for SP1Byte. With
+hint 1, the same public claim and capacities give 48,419 slots and 968,549 scan
+constraints. The difference is confined to `SP1FinalMemoryChange`. The installation
+contributes two verifier occurrences on the zero path and five on the nonzero path.
+A verifier fixed solely by the public boot claim must authenticate these final
+memory changes without selecting its channel wiring from the outgoing snapshot.
+
+A funded row in the target RAM provider at slot 97 must name a maximal constant-byte
+interval. Starting from the public image, a private word edit can introduce boundaries at
+its eight bytes and at the following byte. Testing the public image's original boundaries
+and these nine candidates per word suffices to check both endpoints, the byte value and
+the absence of an interior change. Lean proves that this finite check accepts exactly the
+eligible native payloads, including zero-filled gaps. The signed publication check permits
+arbitrary payloads at zero weight. The native whole-boot decoder constructs its target
+provider from the reconstructed snapshot.
+
+A fixed Clean assertion classifies any candidate from zero through the exclusive upper endpoint.
+It reads both bytes from the same sparse opening over the public source, checks their
+four-limb addresses are consecutive, and returns the native change bit. At zero and the
+exclusive endpoint the circuit returns zero. An enclosing assertion reads the value and both boundaries directly from the nine-field
+provider payload. It checks that the interval is nonempty using the last included byte and
+its exact successor, including carries into the exclusive endpoint. For any passing
+assignment, the complete assertion checks every original public boundary and nine consecutive
+addresses per private word slot. It binds each address to the source or the physical slot,
+so an opening cannot hide an interior change by moving a probe. Lean proves that a physical
+row has a satisfying certificate exactly when it belongs to the original target RAM table
+for any honest sparse opening that fits the chosen capacity. A second Clean assertion
+checks the physical eligibility tag and payload against the authenticated row at the original
+signed weight. Its executable compiler finds a certificate exactly for the publications
+permitted by the native target. At zero weight it pairs any message with the first genuine interval.
+[Byte query](../SP1Clean/Export/PrivateRamByte.lean) · [Adjacent-byte assertion](../SP1Clean/Export/PrivateRamEdge.lean) · [Endpoint classification](../SP1Clean/Export/PrivateRamCut.lean) · [Native row boundary theorem](../SP1Clean/Export/PrivateRamEndpoints.lean) · [Complete interval assertion and equivalence](../SP1Clean/Export/PrivateRamInterval.lean) · [Signed publication assertion](../SP1Clean/Export/PrivateRamPort.lean) · [Sparse interval check](../SP1Clean/Semantics/Memory/PatchIntervals.lean) · [Physical publication equivalence](../SP1Clean/Export/PrivateFinalMemory.lean)
+
+The complete slot-97 assertion uses three public capacities. They bound changed words,
+distinct funded intervals and physical provider slots. It classifies each possible byte
+change once. Repeated copies of an interval use the same certificate, even if their signed
+counts cancel. Every nonzero occurrence must identify an eligible native interval. At a
+canonical opening the exact minimum number of interval certificates is the number of
+distinct payloads with nonzero masked counts. One certificate per physical slot always
+suffices.
+
+The boot compiler reads the occupancy flags, nine interval fields, eligibility tag and
+count at the installed offset in the full 130-table assignment. Lean proves that these
+are exactly the cells used by the native provider. In the reverse direction an accepted
+arithmetic block constructs a checked native provider for the decoded RAM snapshot at its
+original height, preserving the signed balance of every tagged message. The circuit for
+this block depends only on the public image and capacities. The full boot verifier still
+uses the private installation to assemble other provider and channel checks.
+[Shared interval checker](../SP1Clean/Export/PrivateRamBatch.lean) · [Exact capacity theorem](../SP1Clean/Export/PrivateRamPublications.lean) · [Physical boot binding and reconstruction](../SP1Clean/Export/BootRamPublications.lean) · [Sparse native RAM decoder](../SP1Clean/Export/BootRamLedger.lean) · [Generic tagged provider interface](../ToClean/Air/MembershipPorts.lean)
+
+The sparse final-memory encoder reserves separate capacities for changed words and
+physical producer rows. A private slot names a register or aligned RAM word and its
+final value. Lean proves that applying the canonical opening to the public boot memory
+recovers every outgoing register and supported RAM byte. At eight change slots and
+64 producer slots, the same Clean balance assertion checks both branch ledgers.
+The encoder checks address bounds, duplicate keys and changes from the source in Lean.
+A second assertion reads each active register or RAM finalizer's tagged address and
+four word limbs from the original physical cells. Every finalizer must agree with
+the opening, and every occupied opening slot must have a matching finalizer. Lean
+proves that an accepted assignment passes the native final-memory check, including
+preservation of every other supported address. Every bounded native inventory that
+passes that check has an honest opening when its changes fit. The first five table
+blocks, including these two finalizers, have the same physical layout for all private
+hints and targets. The overall boot verifier still specializes other providers to
+private state. Each finalizer currently scans the sparse public source ROM as well
+as the change slots.
+[Sparse reconstruction](../SP1Clean/Semantics/Memory/MemoryPatch.lean) · [Fixed ledger](../SP1Clean/Circuits/Channels/FinalMemoryOpening.lean) · [Boundary proof](../SP1Clean/Circuits/Channels/FinalMemoryBoundary.lean) · [Physical wiring](../SP1Clean/Export/PrivateFinalMemory.lean)
+
+The counts cover the standalone equations over input ledgers. Source-chip wiring,
+the commitment protocol and other verifier constraints incur separate costs. Run
+`lake env lean --run scripts/profileChannelScans.lean 0` and repeat with `1` to
+reproduce both installations.
+[Per-channel challenge bound](../backends/arklib/CleanArkLib/ChannelBalance.lean)
 
 Rust comparisons use released SP1 code directly. The former reverse extractor, custom JSON
 wire format, interpreter and committed dumps are retired. Native semantic proofs and reusable
 mathematics remain; historical exact-AIR evidence is available in Git history.
+
+## ArkLib R1CS
+
+The optional Lean 4.35 package imports Clean's sparse `Backends.Circom.Constraint` and
+ArkLib's `R1CS.relation`. Its adapter reserves column zero for one and takes the public
+prefix and private suffix sizes explicitly. Lean proves that ArkLib acceptance is equivalent
+to the original rank-one equations with every index in range. For every successful arithmetic
+lowering, a checked assignment satisfies the original Clean operations in the environment given by
+the compiler's signal map.
+This covers the optimized rank-one forms and nested subcircuits. For a Clean
+`FormalAssertion` it yields the assertion's semantic specification under its declared
+assumptions.
+
+In the other direction, start with the constant one and a satisfying assignment to the
+source signals. For any successful arithmetic compilation whose source variables lie in
+that base array, Clean's expression flattener gives the intermediate products in dependency
+order. Lean constructs every product, preserves each original signal, and proves that the
+result has exactly the compiler's signal count. All three sides of every emitted rank-one
+equation have valid indices. At any public cut inside the base, ArkLib's executable check
+accepts this extension with the original public values. Together with Spartan's honest-prover
+theorem, this supplies the witness for the interactive arithmetic protocol. JSON serialization
+and WASM execution are tested independently and remain outside the lowering proof.
+[Arithmetic lowering proofs](../backends/arklib/CleanArkLib/Flatten.lean) · [Product witness](../ToClean/Backends/Circom/ProductWitness.lean) · [Signal layout](../ToClean/Backends/Circom/ProductLayout.lean)
+
+The JSON and WASM interoperability test checks the full assignments of the committed
+channel and finite-lookup fixtures in ArkLib.
+The KoalaBear branch fixture compiles an active BEQ from the boot guest. Its 510 constraints
+use 512 signals. The ten public inputs encode the interpreter's source and target clocks
+and PCs. The 45 physical BEQ inputs are private. Hints 1 and 2 give different private rows
+under the same public fall-through transition, while hint 0 takes the branch. All three
+produce byte-identical R1CS and WASM. ArkLib rejects altered selectors, source clocks and
+target PCs, including an unchanged taken row paired with the actual fall-through endpoint.
+
+The join fixture compiles an active BEQ and an optional ADDI before executing the guest.
+It exposes the source clock and PC plus the join PC, eight fields in total. The join clock,
+ADDI occupancy and both physical rows are private. One 1,064-constraint circuit admits the
+one- and two-instruction paths at identical public inputs. Inserting or dropping the ADDI,
+changing the join clock or PC, and changing the supplied public inputs all fail. The
+fixture checks these instruction equations and their State channel. The complete 130-table
+installation still specializes fixed-provider contents to private execution data.
+[Join generator](../scripts/exportBootJoin.lean) · [ArkLib cases](../export/boot-join-r1cs/cases.json)
+
+The HINT_READ fixture exposes the three limbs of the final RAM destination. The private
+assignment contains the bounded FIFO, the syscall header and the physical final-word row.
+Both rows must be active. They agree on the final cursor and word, and the source lookups
+read the original node and word ports from those rows. One 2,698-constraint circuit with
+two node slots and eight bytes per buffer covers different writes to the same address, a public prefix with
+an unread suffix, an empty buffer and the final zero word after eight bytes. Swapping an
+empty buffer with a single zero byte preserves the padded RAM word and fails the node
+length check.
+
+The three incoming hint providers share one arithmetic assertion. One set of private fields
+determines each active node, its padded words, and the inclusive byte totals from the empty
+root. All three batches check complete messages at their signed multiplicities. Raw tables
+can be reconstructed at their original heights and balances even when a submission splits a
+weight across repeated publications. Every fitting set of native tables has an honest opening
+in the same layout. The prefix supplied by the public claim is wired into this assertion.
+Its bytes and exact lengths must appear in FIFO order at the private head. Oversized public
+inputs produce an inconsistent equation. A final address comparison charges one unit per
+occupied node plus one per byte against the 48-bit source inventory limit. Its byte total
+comes from the same scan as the suffix publications. The native decoder reconstructs the
+three provider tables directly from a passing circuit assignment. The boot opening carries the outgoing
+register count column and the funded RAM messages with their signed counts. The native decoder
+checks each funded interval against the sparse endpoint, then reconstructs the original RAM
+provider at its installed height. Splitting a signed count across genuine messages preserves
+acceptance. Cancelling two false funded messages fails. The other inputs are the 125 remaining
+physical tables, final Sail registers, runtime counters and private host streams.
+It encodes outgoing RAM as distinct changed eight-byte words over the public boot image.
+The public claim supplies the exit status, public output and both commitment banks. Lean
+proves that the opening restores the complete realized endpoint. The compiler generates
+rows against this reconstructed endpoint so the sparse byte history used by its providers
+agrees with the decoder's. The residual native table installation uses this private endpoint. The public commitment flags are read from
+the active ECALL codes in those rows. Boot acceptance no longer requires a separate list of
+retirement events. The labeled interface still checks exact user-specified tapes.
+[Boot endpoint](../SP1Clean/FormalModel/BootTarget.lean) · [Transfer assertion](../SP1Clean/Export/PrivateHintRead.lean) · [HINT_READ cases](../export/boot-hint-r1cs/cases.json) · [Shared provider assertion](../SP1Clean/Export/PrivateHintProviders.lean) · [Complete boot checker](../SP1Clean/Export/BootHintOpening.lean)
+
+The public boot-provider assertion checks the three incoming hint channels, the outgoing RAM
+intervals and all 32 outgoing register rows in one assignment. Each register reads the same
+private changed words as RAM, with the public initial register value as its fallback. The four
+16-bit limbs are checked even at zero weight. Row position fixes the register index and
+eligibility, so only the word and signed count are private. The native checker installs these
+certified rows directly at index 96. For a given native opening, the arithmetic certificate and
+the remaining native row checks pass exactly when the original boot check passes and the
+three RAM allocations fit. The remaining check installs the realized providers at their
+native indices, preserving the full channel-balance obligation. For instance, changing
+the weight on a genuine RAM interval can satisfy the provider assertion and still fail
+the whole-boot check.
+
+For the release profile, let `B` be the public boundary-byte limit minus 125, with subtraction
+truncated at zero. The public RAM word capacity is 32 plus the number of live bytes in the
+initial image plus `B`. A target with at most `B` live bytes has at most `2B + 1` maximal
+intervals. Rounding that number up to a power of two covers the native physical height
+and every funded occurrence. Lean proves every admitted boot execution compiles at these
+capacities and every accepted submission gives a bounded Sail execution. Guest-specific
+allocations can use the exact number of changed words, signed ports and distinct funded
+payloads. The release checker allocates 32 outgoing register reads and uses the public event and host-write
+limits to bound outgoing RAM reads. Both balances use the same arithmetic assignment as the
+five providers. The remaining native checks use the privately opened endpoint and hint queue.
+[Register provider and native row agreement](../SP1Clean/Export/PrivateRegisterProvider.lean) · [Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Provider capacities](../SP1Clean/Export/BootProviderCapacity.lean) · [Release-language equivalence](../SP1Clean/Export/BootReaderRelease.lean)
+
+The JSON exporter assigns the standard public and private input counts while preserving
+Clean's signal numbering. Lean proves that moving the public/private cut on a complete
+assignment preserves ArkLib's matrix relation. The checker reads the prefix length from the
+verifier's circuit header and compares its contents with an independent public vector.
+[Private input export](../ToClean/Backends/Circom/PrivateInputs.lean) · [Adapter](../backends/arklib/CleanArkLib.lean) · [Interoperability test](../backends/arklib/check_fixture.py)
+
+ArkLib's Spartan polynomial IOP consumes those same coefficient lists. Its honest
+prover succeeds with probability one on a checked assignment. If **every** private
+completion of the verifier's public input fails the sparse equations, the probability of
+success of an arbitrary prover is bounded by Spartan's error. For the BEQ fixture, 510
+rows and the 10-public/501-private signal split give padded row and column logarithms
+9 and 10. The bound is 57 / 2,130,706,433. This is an interactive oracle-model result.
+Spartan's attachment sends the padded witness table. A zero-knowledge compiler and
+cryptographic oracle commitments remain open for this backend.
+[Protocol and probability theorems](../backends/arklib/CleanArkLib/Spartan.lean)
+
+A circuit client can now import `CleanArkLib.AssertionSpartan` and pass a bundled
+Clean `FormalAssertion` directly to `AssertionR1CS.compile`. It compiles once, before
+receiving the typed input or the private witness. Setup checks the source-variable bounds
+using the same `Expression.WithinWidth` predicate as leanerVM's polynomial interpretation.
+Unsupported non-arithmetic operations return the original compiler error.
+
+At any public input prefix on which the assertion's assumptions hold, Lean proves
+that Spartan's input language is exactly the set of prefix values admitting a typed
+completion that satisfies the source specification. For each satisfying input, Clean's
+own witness generator supplies an honest prover with acceptance probability one.
+For a prefix with no satisfying completion, every prover faces Spartan's error bound.
+The compiler and protocol share the same matrices, field coordinates and public cut.
+When a client also checks a residual relation on the typed input, `AssertionR1CS.language_with_iff`
+recovers the input from the actual public and private coordinates of the accepting ArkLib
+assignment. In the root package's `BootR1CS` target, `BootTableRelease.r1cs_language_iff`
+specializes this result to the boot claim and its public capacities. A bounded boot execution
+exists exactly when one ArkLib witness satisfies the compiled equations and opens the
+remaining native checks on its decoded private input. The matrix reads the register
+word and all eight RAM interval pulls directly from the two physical reader blocks.
+The native opening binds those blocks and the provider fields to the submitted tables.
+[Boot-to-ArkLib theorem](../backends/arklib/BootR1CS.lean)
+For a compiled physical ensemble at fixed public capacities, the Spartan statement exposes
+only the header. Its private completions are exactly the native accepted slot assignments
+with that header. This uses the exact channel checker and its lookup-free setup conditions.
+[Typed setup and witness](../backends/arklib/CleanArkLib/Assertion.lean) · [Direct Spartan theorems](../backends/arklib/CleanArkLib/AssertionSpartan.lean) · [Physical ensemble language](../backends/arklib/CleanArkLib/SlotSpartan.lean)
+
+After building the full root library, reproduce the branch fixture with
+`lake env lean --run scripts/exportBootBranch.lean .lake/boot-branch-r1cs` and
+`diff -qr export/boot-branch-r1cs .lake/boot-branch-r1cs`.
+For the join fixture run `lake env lean --run scripts/exportBootJoin.lean .lake/boot-join-r1cs` and
+`diff -qr export/boot-join-r1cs .lake/boot-join-r1cs`.
+The HINT_READ fixture uses `lake env lean --run scripts/exportBootHint.lean .lake/boot-hint-r1cs`
+and `diff -qr export/boot-hint-r1cs .lake/boot-hint-r1cs`.
+[BEQ fixture generator](../scripts/exportBootBranch.lean) · [Join fixture generator](../scripts/exportBootJoin.lean) · [HINT_READ generator](../scripts/exportBootHint.lean)
+
+With the pinned Node checker installed, run:
+
+```sh
+cd backends/arklib
+lake build --wfail CleanArkLib CleanArkLibTest
+python3 check_fixture.py
+```
+
+The final-memory fixture reserves eight change slots, eight native register rows and
+two native RAM rows for both paths. It packs the physical tables with the whole-boot
+slot encoder, placing the first finalizer at offset zero. Clean exports 16,648
+constraints over 1,806 private inputs. The pinned WASM compiler passes every input
+as a function parameter, exceeding Node's limit of 1,000. The fixture supplies
+Clean's Lean-generated witnesses and its flattener's product signals to the same
+ArkLib R1CS checker. Generate and check it from the repository root.
+[Final-memory fixture generator](../scripts/exportBootFinalMemory.lean)
+
+```sh
+lake env lean --run scripts/exportBootFinalMemory.lean .lake/boot-final-memory
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-final-memory --lean-witnesses
+```
+
+The adjacent-byte fixture runs both branches against one 3,235-constraint matrix with
+112 private inputs. It checks both sentinels, the first and last in-window pairs, changes at the hint
+destination and public output, carries between address limbs, and forged addresses,
+bytes, change flags and openings. The checker compares Clean's Lean and WASM witness vectors before ArkLib checks each assignment.
+[Adjacent-byte fixture generator](../scripts/exportRamEdges.lean)
+
+```sh
+lake env lean --run scripts/exportRamEdges.lean .lake/ram-edges
+python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges
+python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges/endpoints
+python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges/intervals
+python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges/ports
+python3 backends/arklib/check_fixture.py --fixture .lake/ram-edges/batch
+```
+
+The endpoint fixture uses 8,276 constraints and 154 private inputs. It includes genuine
+maximal intervals, malformed bounds and a deliberate whole-window row with a genuine change
+inside. That row passes the endpoint assertion on both guest paths and fails native interval
+membership. The complete interval fixture has 15,912 constraints and 447 private inputs
+for one public nonzero byte and one private word slot. It compares an empty opening with an edit to the last byte of a word, tests the
+following word boundary and rejects merged intervals and relocated public or private probes.
+The 15,963-constraint signed fixture checks positive and negative weights, arbitrary inactive messages,
+incorrect eligibility tags and substitution of a different genuine interval. The compact batch fixture
+checks shared certificates, cancelling weights, a second distinct interval exceeding capacity,
+invalid publications with zero net balance, and non-prefix occupancy.
+
+The full boot-guest RAM fixture uses the original image and eight private word slots on
+both hint paths. Its 64 public boundaries and 72 word candidates give one matrix with
+470,215 constraints and 4,653 private inputs. Each branch checks a funded interval at the
+hint destination, an unfunded whole-address-space message, and the same false interval
+with a nonzero weight. The checker uses Clean's complete Lean witness here because this
+input width exceeds Node's WASM function-parameter limit.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-ports .lake/guest-ram-ports
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-ram-ports --lean-witnesses
+```
+
+For the complete provider, both boot paths compile to a single matrix with 505,506
+constraints and 6,400 private inputs. The allocation allows eight changed words, two
+distinct funded intervals and 129 physical slots. Each execution installs 128 rows.
+The boot opening sends one tagged interval and weight on the zero-hint path and two
+on the nonzero path. The recovered native table has all 128 rows in each case. The eight
+assignments check the native table on each path, a forged funded interval, and a
+forged message before and after activating the spare slot.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-table .lake/guest-ram-table
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-ram-table --lean-witnesses
+```
+
+The joint boot fixture reserves two sparse RAM ports and two distinct interval certificates
+alongside the three hint channels and the 32 register rows. One matrix has 516,470
+constraints and 5,184 private inputs. Both branches use the same public image and setup. The fixture exercises a forged
+RAM interval, an altered FIFO total, and wrong values in both funded and unused registers.
+Changing only a genuine register or interval count satisfies these provider checks. The
+compiled whole-boot tests check that the residual ledger rejects the unbalanced counts.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-providers .lake/guest-boot-providers
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-boot-providers --lean-witnesses
+```
+
+The register-balance assertion connects the 32 published words and counts at table 96 to
+the physical register reads at table 94. Each active reader pulls the index, four limbs
+and eligibility tag. For every 130-table witness, Lean proves that these two tables account
+for the entire outgoing register ledger. The same result identifies the RAM reader and
+bank at tables 95 and 97. On the compiled boot witness, the padded register reader has at
+most 32 rows. The padded RAM reader fits the native demand height of the public event
+limit plus the host-write byte limit divided by eight.
+[Typed channel balance](../ToClean/Air/PortBalance.lean) · [Physical channel participants](../SP1Clean/Export/BootSnapshotLedger.lean) · [Compiler capacity proof](../SP1Clean/Export/BootSnapshotCapacity.lean)
+
+Each physical row at table 95 pulls eight tagged RAM intervals, one per byte in the
+word. All eight pulls use the row's activity flag. A Clean assertion packs those
+pulls with the funded publications from table 97. Lean proves its verdict agrees with
+the complete outgoing RAM channel on any submitted witness whose rows and publications
+fit the chosen capacities. The sparse opening can split a signed count across several
+publications, even when the restored table collects them into one row.
+[RAM reader and channel equivalence](../SP1Clean/Export/BootRamBalance.lean)
+
+The outgoing balance assertion checks both ledgers together. It packs the
+eight RAM pulls from each original reader row alongside the register pulls. The residual
+verifier checks every local constraint, every channel occurrence bound and the other
+68 native balances. Lean proves this split recognizes the full bounded Sail/PolyFun boot
+language. At a guest-specific allocation, the same equivalence requires both readers to fit.
+[Joint assertion and boot equivalence](../SP1Clean/Export/BootSnapshotRelease.lean)
+
+The release assertion also checks the original local equations on every occupied register
+and RAM reader row. Each reader uses the private endpoint during witness generation. Lean
+proves that its physical width and arithmetic equations are independent of that endpoint,
+so the verifier can fix both blocks using the public image. The remaining native checker
+enforces 123 local table predicates, 68 channel balances and all 70 occurrence bounds.
+At the other five provider slots, structural assembly installs the cells materialized by the
+authenticated hint and RAM providers and the 32 serialized register rows. Their local
+constraints follow from these constructions. All five tables still contribute to height
+checks and the complete channel ledgers.
+The channel weight is the product of the slot's occupancy and the row's activity.
+An occupied padding row retains its original channel fields. A vacant slot contributes
+zero even if it contains a copy of a complete active row.
+[Provider certificates](../SP1Clean/Export/BootProviderRows.lean) · [Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Channel wiring](../SP1Clean/Export/BootReaderWiring.lean) · [Release equivalence](../SP1Clean/Export/BootReaderRelease.lean)
+
+One Clean registry checks 56 physical tables. Positions 7 through 54 contain the
+25 ordinary instruction families, six Byte providers and seventeen Range providers.
+Positions 55–58, 64–65 and 82–83 add register-memory refresh, CPU-state refresh,
+HALT padding, ECALL dispatch, the HALT receiver, the shared ENTER/VERIFY receiver and
+both HINT_LEN receivers. Each block opens the submitted cells at its installed width.
+
+The compiler derives the public heights from its row generators. An event can require
+three register refreshes and one state refresh. The two HALT tables each need at most
+one row. ECALL and ordinary instruction buckets fit the rounded event limit. ENTER/VERIFY
+and HINT_LEN buckets also satisfy their independent native height bound of 65,536.
+Byte and Range providers fit their operand domains. At these capacities, bounded
+Sail/PolyFun boot execution is equivalent to a satisfying ArkLib witness whose decoded
+fields open the remaining 67 local predicates, 68 channel balances and all 70 occurrence
+bounds on the same native submission. For each of the 68 native balances the verifier counts
+the physical messages it already collected for that balance. The outgoing register channel
+has 32 publications plus one pull per register reader row, at most 64 occurrences at the
+release allocation. The outgoing RAM channel has one publication for each row of the restored
+interval bank and eight pulls per RAM reader row. Both counts include disabled rows and
+zero-weight publications. [Physical count proofs](../SP1Clean/Export/BootSnapshotCounts.lean)
+
+The executable verifier takes that submission and one vector of private ArkLib signals.
+It checks the matrix, packs the native opening at the public capacities, and compares
+every packed field with the value decoded from those signals. It then runs the native
+checks on the restored physical rows. Lean proves that this verifier accepts some
+submission and witness exactly when the bounded boot claim has an execution.
+The adapter's `AssertionR1CS.checkWith` also works for other Clean assertions. A client
+supplies a Boolean check on the decoded typed input and may use its proved specification.
+[Combined boot assertion](../SP1Clean/Export/BootTableRelease.lean) · [ArkLib language theorem](../backends/arklib/BootR1CS.lean) · [Physical registry](../SP1Clean/Export/BootTableRows.lean) · [Instruction capacities](../SP1Clean/Export/BootInstructionCapacity.lean) · [Byte and Range capacities](../SP1Clean/Export/BootByteCapacity.lean) · [Refresh and control capacities](../SP1Clean/Export/BootControlRows.lean) · [Generic Clean registry theorem](../ToClean/Air/TableRegistry.lean)
+
+The register fixture uses eight physical register-reader rows on each guest path. With 32 reader slots and the
+fixture's hint and RAM capacities, the joint matrix has 637,430 constraints and 5,536
+private inputs. It rejects an extra pull, a missing pull, an incorrect word and a changed
+count on a genuine provider row. Reordering pulls or changing a disabled slot's word
+preserves balance.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-register-balance .lake/guest-register-balance
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-register-balance --lean-witnesses
+```
+
+The combined snapshot fixture uses the same 32 register slots and three RAM reader slots.
+The resulting R1CS has 671,256 constraints and 5,800 private inputs. Both guest paths
+exercise a wrong RAM count, offsetting errors on different channels, a
+missing byte pull, a changed eligibility tag and reordered pulls.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-snapshot-balance .lake/guest-snapshot-balance
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-snapshot-balance --lean-witnesses
+```
+
+The physical reader fixture has 684,578 constraints and 7,824 private inputs at the same
+capacities. Both guest paths keep the provider fields fixed and change a register address,
+a pulled register word, a RAM word and a register occupancy bit. Deactivating an occupied
+RAM reader leaves its eight pulls unpaid. The matrix rejects each change. Copying active
+register and RAM rows into vacant slots preserves acceptance.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-reader-rows .lake/guest-reader-rows
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-reader-rows --lean-witnesses
+```
+
+The ordinary instruction fixture uses both guest paths in the same public allocation. It
+checks mutations to the BEQ selector and ADDI activity field. Reordering valid ADDI rows
+preserves their local equations. The complete boot verifier also checks channel balances.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-instruction-rows .lake/guest-instruction-rows
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-instruction-rows --lean-witnesses
+```
+
+The combined release fixture uses one matrix of 698,447 constraints and 12,635
+private inputs on both guest paths. Each path exercises an honest submission, forged
+BEQ and ADDI selectors, an unpaid register read, a permutation of valid ADDI rows,
+a byte of 256, a 13-bit operand of 8192 and a changed Byte multiplicity. The
+permutation changes the packed input and preserves its row equations. A change to
+the multiplicity alone also satisfies the matrix. The compiled boot test checks that
+the retained native Byte balance rejects it. Oversized branch or range tables fail
+when packing the submission. The executable checker also tests a different native opening
+for an honest witness. Generated refresh rows crossing the 24-bit clock window satisfy
+their local equations. Inserting those rows into the short guest fails its native ledgers.
+
+The control-only fixture uses 2,853 constraints and 776 private inputs. On each guest
+path it exercises the genuine ECALL and HALT rows, both generated refreshes, a false
+timestamp comparison, a missing clock carry, active HALT padding, a changed HALT result
+and forged activity flags for ECALL, ENTER/VERIFY and both HINT_LEN receivers.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-table-release .lake/guest-table-release
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-table-release --lean-witnesses
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --check-guest-openings
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-control-rows .lake/guest-control-rows
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-control-rows --lean-witnesses
+```
+
+The provider fixture uses 2,152 private inputs and 6,051 constraints on both guest paths.
+It exercises a byte of 256, a 13-bit operand of 8192 and a nonzero operand in a newly
+occupied zero-bit row with multiplicity zero. Changing a multiplicity alone preserves
+the local equations. The full verifier also checks the corresponding Byte channel balance.
+
+```sh
+lake env lean --tstack=400000 --run scripts/exportRamEdges.lean --guest-byte-rows .lake/guest-byte-rows
+python3 backends/arklib/check_fixture.py --fixture .lake/guest-byte-rows --lean-witnesses
+```
+
+The three-provider fixture reserves three buffers, eight bytes per buffer and four publication
+slots on each channel. It includes the physical publications of both complete branching guests.
+Cases exercise empty and occupied buffers, repeated pointers, cancelling weights, altered
+suffix totals, and words from the other branch at the same public allocation. A second setup
+fixes two public buffers and checks exact input, unread suffixes, wrong order, altered values
+and an extra zero byte. An oversized public buffer is checked in a third setup. A two-unit
+budget exercises the exact combined boundary using one byte in one node or two empty nodes.
+The same fixed allocation rejects a third empty node and ignores bytes in vacant slots.
+For every case the checker compares the entire Lean assignment with the independently
+executed WASM assignment before checking the equations in ArkLib.
+
+```sh
+lake env lean --run scripts/exportHintProviders.lean .lake/boot-providers-r1cs
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs/public-prefix
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs/oversized-prefix
+python3 backends/arklib/check_fixture.py --fixture .lake/boot-providers-r1cs/two-unit-budget
+```
 
 ## Rust migration
 

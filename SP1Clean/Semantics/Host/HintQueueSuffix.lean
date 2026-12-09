@@ -27,4 +27,17 @@ theorem decode_suffix (consumed suffix : List Bytes) :
   rw [ofList_head] at suffixAt
   exact decode?_of_represents suffixAt
 
+/-- FIFO contents of the original store at an incoming pointer, in queue order. -/
+def suffixAt (xs : List Bytes) (i : Nat) : List Bytes := (xs.reverse.take i).reverse
+
+/-- Each in-range pointer denotes the corresponding suffix, including the empty root. -/
+theorem represents_suffixAt (xs : List Bytes) (i : Nat) (inside : i ≤ xs.length) :
+    Represents (ofList xs).1 i (suffixAt xs i) := by
+  let consumed := (xs.reverse.drop i).reverse
+  have split : consumed ++ suffixAt xs i = xs := by
+    rw [show consumed ++ suffixAt xs i = ((xs.reverse.take i) ++ xs.reverse.drop i).reverse from
+      (List.reverse_append ..).symm, List.take_append_drop, List.reverse_reverse]
+  have len : (suffixAt xs i).length = i := by simp [suffixAt,inside]
+  exact (decode?_eq_some_iff ..).mp (by simpa only [split,len] using decode_suffix consumed (suffixAt xs i))
+
 end SP1Clean.Semantics.HintQueue

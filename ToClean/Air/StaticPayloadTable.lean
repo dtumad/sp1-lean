@@ -85,7 +85,7 @@ theorem buildPayload_valid (t : StaticTable F Row) (target : Channel F Row) (val
   · apply Table.build_guarantees
     exact all
 
-private theorem payload_emits (t : StaticTable F Row) (target : Channel F Row) (valid : ∀ row, t.Spec row → ∀ data, target.Guarantees row data) (bounded : t.height < UInt64.size) (env : Environment F) :
+theorem payload_emits (t : StaticTable F Row) (target : Channel F Row) (valid : ∀ row, t.Spec row → ∀ data, target.Guarantees row data) (bounded : t.height < UInt64.size) (env : Environment F) :
     let c := t.payloadComponent target valid bounded
     c.operations.interactionValuesWith target.toRaw env =
       [target.emittedValue (c.rowInput env).2 (c.rowInput env).1.payload] := by

@@ -16,7 +16,7 @@ class PinTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain",
+        for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain", "backends/arklib/lake-manifest.json",
                      "scripts/provenance.json", "scripts/sail-config/sp1_rv64d_cfg.json",
                      "rust/sp1-comparison/Cargo.toml", "rust/sp1-comparison/Cargo.lock"):
             path = self.root / name
@@ -40,6 +40,11 @@ class PinTests(unittest.TestCase):
         content = json.loads(path.read_text())
         change(content)
         path.write_text(json.dumps(content))
+
+    def test_boot_and_standalone_arklib_agree(self):
+        self.edit_json("backends/arklib/lake-manifest.json", lambda data: next(
+            p for p in data["packages"] if p["name"] == "Arklib").update(rev="0" * 40))
+        self.assertIn("Arklib: boot and standalone ArkLib adapter revisions differ", check_pins.check(self.root))
 
     def test_no_documentation_required(self):
         self.assertEqual(check_pins.check(self.root), [])

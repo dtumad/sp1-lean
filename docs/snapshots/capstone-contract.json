@@ -764,11 +764,39 @@
       "typeFingerprint": "8652971"
     },
     {
+      "bodyFingerprint": "3526648573",
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.EnsembleCheck.checkChannel",
+      "typeFingerprint": "3711189183"
+    },
+    {
       "bodyFingerprint": "1481668684",
       "local": true,
       "module": "ToClean.Air.EnsembleCheck",
       "name": "Air.Flat.EnsembleCheck.checkRow",
       "typeFingerprint": "4141457565"
+    },
+    {
+      "bodyFingerprint": "861178643",
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.EnsembleCheck.checkSelected",
+      "typeFingerprint": "1011224969"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.EnsembleCheck.checkSelected._proof_1",
+      "typeFingerprint": "3184656536"
+    },
+    {
+      "bodyFingerprint": "3531009619",
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.EnsembleCheck.checkSelectedWithCounts",
+      "typeFingerprint": "2322510571"
     },
     {
       "bodyFingerprint": "337871047",
@@ -778,11 +806,18 @@
       "typeFingerprint": "1046904820"
     },
     {
-      "bodyFingerprint": "824317148",
+      "bodyFingerprint": "3907042413",
       "local": true,
       "module": "ToClean.Air.EnsembleCheck",
       "name": "Air.Flat.EnsembleCheck.checkWitness",
       "typeFingerprint": "3909380755"
+    },
+    {
+      "bodyFingerprint": "128526933",
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.EnsembleCheck.checkWitnessOn",
+      "typeFingerprint": "2540007625"
     },
     {
       "bodyFingerprint": "2859592669",
@@ -2479,6 +2514,13 @@
       "typeFingerprint": "49854409"
     },
     {
+      "bodyFingerprint": "2793386108",
+      "local": true,
+      "module": "ToClean.Air.EnsembleCheck",
+      "name": "Air.Flat.checkInteractionBalance",
+      "typeFingerprint": "1104851416"
+    },
+    {
       "bodyFingerprint": "3529996259",
       "local": true,
       "module": "ToClean.Air.EnsembleCheck",
@@ -3877,6 +3919,13 @@
       "module": "Clean.Utils.FiniteField",
       "name": "ComputableRingChar",
       "typeFingerprint": "3366486517"
+    },
+    {
+      "bodyFingerprint": "631178799",
+      "local": false,
+      "module": "Clean.Utils.FiniteField",
+      "name": "ComputableRingChar.char",
+      "typeFingerprint": "2231523625"
     },
     {
       "bodyFingerprint": "901877128",
@@ -20436,7 +20485,7 @@
     {
       "bodyFingerprint": "1902195986",
       "local": true,
-      "module": "ToMathlib.ListFirstIndex",
+      "module": "SP1ToMathlib.ListFirstIndex",
       "name": "List.firstIndex",
       "typeFingerprint": "870092281"
     },
@@ -145797,9 +145846,9 @@
       "typeFingerprint": "125817980"
     },
     {
-      "bodyFingerprint": "2589717550",
+      "bodyFingerprint": "1062289502",
       "local": true,
-      "module": "ToMathlib.ExtDHashMapOfFintype",
+      "module": "SP1ToMathlib.ExtDHashMapOfFintype",
       "name": "Std.ExtDHashMap.ofFintype",
       "typeFingerprint": "285117354"
     },
@@ -154346,22 +154395,22 @@
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "ToMathlib.ExtDHashMapOfFintype",
-      "name": "_private.ToMathlib.ExtDHashMapOfFintype.0.Std.ExtDHashMap.insertFunction_comm",
+      "module": "SP1ToMathlib.ExtDHashMapOfFintype",
+      "name": "_private.SP1ToMathlib.ExtDHashMapOfFintype.0.Std.ExtDHashMap.insertFunction_comm",
       "typeFingerprint": "3507810876"
     },
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "ToMathlib.ExtDHashMapOfFintype",
-      "name": "_private.ToMathlib.ExtDHashMapOfFintype.0.Std.ExtDHashMap.ofFintype._proof_1",
+      "module": "SP1ToMathlib.ExtDHashMapOfFintype",
+      "name": "_private.SP1ToMathlib.ExtDHashMapOfFintype.0.Std.ExtDHashMap.ofFintype._proof_1",
       "typeFingerprint": "3267780432"
     },
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "ToMathlib.ExtDHashMapOfFintype",
-      "name": "_private.ToMathlib.ExtDHashMapOfFintype.0.Std.ExtDHashMap.ofFintype._proof_2",
+      "module": "SP1ToMathlib.ExtDHashMapOfFintype",
+      "name": "_private.SP1ToMathlib.ExtDHashMapOfFintype.0.Std.ExtDHashMap.ofFintype._proof_2",
       "typeFingerprint": "1190008988"
     },
     {

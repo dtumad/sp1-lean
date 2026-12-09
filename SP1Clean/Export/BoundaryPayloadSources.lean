@@ -50,7 +50,8 @@ def publisher : Publisher → Component F
   | .inl f => RamSources.component f
   | .inr f => HostSources.component (HostResources.names ctx) f
 
-private theorem retains {i : ℕ} (small : i < 109) :
+/-- The two allocation decorations preserve each earlier host-resource component. -/
+theorem retains {i : ℕ} (small : i < 109) :
     (prior ctx).tables[i]? = (HostResources.assembly ctx).tables[i]? := by
   change ((((HostResources.assembly ctx).tables.set 109 _).set 114 _ ++ _)[i]?) = _
   rw [List.getElem?_append_left (by rw [List.length_set,List.length_set,HostResources.table_count]; omega),
