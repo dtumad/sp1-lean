@@ -46,6 +46,7 @@ import SP1Clean.Export.PrivateHintRead
 import SP1Clean.Export.PrivateHintSource
 import SP1Clean.Export.BootExecution
 import SP1Clean.Export.ElfBoot
+import SP1Clean.Export.ElfMachineKey
 import SP1Clean.Export.ElfPublicOutput
 import SP1Clean.Export.BoundaryPayloadSources
 import SP1Clean.Export.BoundaryPayloadSourceRecords

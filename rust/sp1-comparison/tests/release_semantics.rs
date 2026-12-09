@@ -957,3 +957,70 @@ fn elf_and_hint_global_inventory_matches_lean() {
     assert_eq!(emitted["init"], row["init"]);
     assert_eq!(emitted["fini"], row["fini"]);
 }
+
+#[path = "support/preprocessing.rs"]
+mod preprocessing;
+
+#[test]
+fn supervisor_key_and_basefold_openings_match_lean() {
+    let guest: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/public-output/core.json")).unwrap();
+    let elf: Vec<u8> = serde_json::from_value(guest["elf"].clone()).unwrap();
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/public-output/key.json")).unwrap();
+    assert_eq!(preprocessing::reference(&elf), expected);
+}
+
+#[test]
+fn supervisor_trap_symbol_selects_key_slots() {
+    use slop_algebra::PrimeField32;
+    use sp1_hypercube::air::MachineProgram;
+
+    let guest: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/public-output/core.json")).unwrap();
+    let mut elf: Vec<u8> = serde_json::from_value(guest["elf"].clone()).unwrap();
+    let symbol = b"__SUCCINCT_TRAP_CONTEXT\0";
+    // Reuse the first file symbol's longer name and its existing table entry.
+    assert_eq!(&elf[456..460], &1u32.to_le_bytes());
+    elf[714..714 + symbol.len()].copy_from_slice(symbol);
+    let address = 0x1234_5678_fff0u64;
+    elf[464..472].copy_from_slice(&address.to_le_bytes());
+    let program = Program::from(&elf).unwrap();
+    assert_eq!(program.trap_context, Some(address));
+    let config = <Program as MachineProgram<sp1_primitives::SP1Field>>::untrusted_config(&program);
+    assert_eq!(config.enable_untrusted_programs.as_canonical_u32(), 0);
+    #[cfg(feature = "mprotect")]
+    {
+        assert_eq!(config.enable_trap_handler.as_canonical_u32(), 1);
+        assert_eq!(
+            config
+                .trap_context
+                .map(|limbs| limbs.map(|f| f.as_canonical_u32())),
+            [
+                [0xfff0, 0x5678, 0x1234],
+                [0xfff8, 0x5678, 0x1234],
+                [0, 0x5679, 0x1234]
+            ]
+        );
+    }
+}
+
+#[test]
+fn unshaped_program_padding_repeats_the_first_row_through_row_96() {
+    use sp1_core_machine::program::ProgramChip;
+    use sp1_hypercube::air::MachineAir;
+    use sp1_primitives::SP1Field;
+
+    let code = vec![0x13; 65];
+    let program = Program::from(&elf_with_zero_fill(&code, &[], 0)).unwrap();
+    let table = <ProgramChip as MachineAir<SP1Field>>::generate_preprocessed_trace(
+        &ProgramChip::new(),
+        &program,
+    )
+    .unwrap();
+    assert_eq!(table.width, 16);
+    assert_eq!(table.values.len(), 96 * table.width);
+    let rows = table.values.chunks_exact(table.width).collect::<Vec<_>>();
+    assert_ne!(rows[64], rows[0]);
+    assert!(rows[65..].iter().all(|row| *row == rows[0]));
+}

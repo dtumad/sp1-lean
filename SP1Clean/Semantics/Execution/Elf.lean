@@ -49,11 +49,19 @@ def header? (file : ByteArray) (wide : Bool) (p : Nat) : Option Segment := do
     fileSize := ← uint? file (p + (if wide then 32 else 16)) w
     memSize := ← uint? file (p + (if wide then 40 else 20)) w }
 
-/-- Validate the section table used by the stock loader's symbol-table lookup, including
-extended section counts. The supervisor image has no profiling or trap-symbol fields. -/
-def sections? (file : ByteArray) (wide : Bool) (start entrySize count : Nat) : Option Unit := do
-  if start == 0 then return ()
+/-- File spans of the first ELF symbol table and its linked string table. -/
+structure SymbolTable where
+  symbols : ByteArray
+  strings : ByteArray
+
+/-- Resolve the same SHT_SYMTAB and linked string table as the released loader. -/
+def symbolTable? (file : ByteArray) (wide : Bool) : Option (Option SymbolTable) := do
   let w := if wide then 8 else 4
+  let start ← uint? file (24 + 2*w) w
+  if start == 0 then return none
+  let sizes := if wide then 54 else 42
+  let entrySize ← uint? file (sizes + 4) 2
+  let count ← uint? file (sizes + 6) 2
   let sizePos := if wide then 32 else 20
   let offsetPos := if wide then 24 else 16
   guard (entrySize == (if wide then 64 else 40))
@@ -63,15 +71,37 @@ def sections? (file : ByteArray) (wide : Bool) (start entrySize count : Nat) : O
   else some count
   guard (start + n * entrySize ≤ file.size)
   let some index := (List.range n).find? (fun i => uint? file (start + i * entrySize + 4) 4 == some 2)
-    | return ()
+    | return none
   let sym := start + index * entrySize
   let linked ← uint? file (sym + (if wide then 40 else 24)) 4
   guard (linked < n)
   guard ((← uint? file (sym + (if wide then 56 else 36)) w) == (if wide then 24 else 16))
-  for hdr in [sym, start + linked * entrySize] do
+  let sectionBytes := fun hdr => do
     let off ← uint? file (hdr + offsetPos) w
     let size ← uint? file (hdr + sizePos) w
     guard (off + size ≤ file.size)
+    return file.extract off (off + size)
+  return some ⟨← sectionBytes sym, ← sectionBytes (start + linked * entrySize)⟩
+
+/-- First exact, NUL-terminated trap-context symbol. Ignore invalid name offsets and
+trailing partial symbol entries as the released symbol iterator does. -/
+def SymbolTable.trapContext (table : SymbolTable) (wide : Bool) : Option Nat := Id.run do
+  let stride := if wide then 24 else 16
+  let name := "__SUCCINCT_TRAP_CONTEXT".toUTF8.push 0
+  for i in [:table.symbols.size / stride] do
+    let pos := i * stride
+    if let some off := uint? table.symbols pos 4 then
+      if table.strings.extract off (off + name.size) == name then
+        return uint? table.symbols (pos + (if wide then 8 else 4)) (if wide then 8 else 4)
+  return none
+
+/-- The key uses the optional trap symbol even on a file without an untrusted heap. -/
+def trapContext? (file : ByteArray) : Option (Option Nat) := do
+  let cls ← uint? file 4 1
+  guard (cls == 1 || cls == 2)
+  let wide := cls == 2
+  let table ← symbolTable? file wide
+  return table.bind (·.trapContext wide)
 
 /-- Decode the entry point and all program headers. Both ELF classes use the same segment
 semantics after decoding. -/
@@ -91,9 +121,7 @@ def headers? (file : ByteArray) : Option (Nat × List Segment) := do
   let sizes := if wide then 54 else 42
   let stride ← uint? file sizes 2
   let count ← uint? file (sizes + 2) 2
-  let shSize ← uint? file (sizes + 4) 2
-  let shCount ← uint? file (sizes + 6) 2
-  sections? file wide sh shSize shCount
+  let _ ← symbolTable? file wide
   let n ← if count == 0xffff then do
     guard (sh + (if wide then 64 else 40) ≤ file.size)
     uint? file (sh + (if wide then 44 else 28)) 4

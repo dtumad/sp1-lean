@@ -38,6 +38,12 @@ p3-merkle-tree = { git = "https://github.com/Plonky3/Plonky3", rev = "0571a85", 
 p3-symmetric = { git = "https://github.com/Plonky3/Plonky3", rev = "0571a85", optional = true }
 rand = { version = "0.10", optional = true }
 
+[dev-dependencies]
+slop-basefold-prover = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33" }
+slop-merkle-tree = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33" }
+slop-multilinear = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33" }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
 [features]
 default = ["inventory"]
 inventory = ["dep:enum-map", "dep:slop-air", "dep:slop-algebra", "dep:sp1-core-machine",

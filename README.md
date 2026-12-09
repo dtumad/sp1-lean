@@ -40,7 +40,9 @@ checks exactly when the file has a bounded execution with those observations. Th
 separate `checkElfBootCore` recomputes the initial digest in the SP1 machine key from the
 same file. It computes each supervisor shard’s Global count and curve contribution from
 the authenticated retirement tape and opened memory rows, then checks that the chain
-ends at the released curve offset. [ELF boot theorems](SP1Clean/Export/ElfBoot.lean) · [Program setup](SP1Clean/Export/KeyedBootCore.lean)
+ends at the released curve offset. `checkElfMachineCore` also derives the entire supervisor
+machine key from the ELF, including the commitment to Byte, Program and Range.
+[Machine key and execution theorem](SP1Clean/Export/ElfMachineKey.lean) · [ELF boot theorems](SP1Clean/Export/ElfBoot.lean) · [Program setup](SP1Clean/Export/KeyedBootCore.lean)
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot

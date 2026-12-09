@@ -120,9 +120,18 @@ point plus all receive points minus all send points. The field constructor repro
 both public fields of every record satisfying this relation.
 [Contribution and publication theorems](../SP1Clean/FormalModel/Contracts/StockGlobalInteraction.lean) · [Native shard projection](../SP1Clean/Export/ShardGlobalInteractions.lean)
 
-Binding the preprocessed ROM commitment, deriving user-mode page transitions
-and precompile traffic, and authenticating records through cryptographic shard
-proofs remain open.
+The supervisor key constructor reads the entry PC, loaded memory and optional trap symbol
+from the ELF. Stock setup commits to Byte, Program and Range, in that order. Program rounds
+to the next 32-row block and repeats the first instruction for padding. The constructor packs
+the columns at height 2²¹ and applies CompPoly’s proven KoalaBear transform on the 2²³-point
+domain. ArkLib’s Poseidon2 rounds hash bit-reversed rows and compress their Merkle tree.
+VCVio’s authentication-path theorem recovers the same root, including on multi-column inputs.
+The final two compressions bind the encoded dimensions and the jagged table shapes.
+`checkElfMachineCore_sound` relates that key to the same boot-to-HALT execution, public output
+and per-shard contributions. User-mode page transitions, precompile traffic and cryptographic
+authentication of the submitted shard records remain open.
+[Supervisor key](../SP1Clean/Export/ElfMachineKey.lean) · [Preprocessing](../SP1Clean/FormalModel/Contracts/StockPreprocessing.lean) · [BaseFold and Merkle opening](../SP1Clean/Math/StockBasefold.lean)
+
 [ELF boot theorems](../SP1Clean/Export/ElfBoot.lean) · [ArkLib matrix relation](../backends/arklib/BootR1CS.lean)
 
 ## Boot-to-halt execution with private hints

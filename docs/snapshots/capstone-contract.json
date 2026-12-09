@@ -2633,6 +2633,13 @@
       "typeFingerprint": "1240636247"
     },
     {
+      "bodyFingerprint": "4251281458",
+      "local": false,
+      "module": "Init.Data.Array.Basic",
+      "name": "Array.flatten",
+      "typeFingerprint": "195854153"
+    },
+    {
       "bodyFingerprint": "3234466296",
       "local": false,
       "module": "Init.Data.Array.Basic",
@@ -2645,6 +2652,13 @@
       "module": "Init.Data.Array.Basic",
       "name": "Array.foldr",
       "typeFingerprint": "4136763935"
+    },
+    {
+      "bodyFingerprint": "1130658492",
+      "local": false,
+      "module": "Init.Prelude",
+      "name": "Array.getD",
+      "typeFingerprint": "1823717738"
     },
     {
       "bodyFingerprint": "2255642495",
@@ -2694,6 +2708,13 @@
       "module": "Init.Prelude",
       "name": "Array.mk",
       "typeFingerprint": "2690323173"
+    },
+    {
+      "bodyFingerprint": "2321867624",
+      "local": false,
+      "module": "Init.Data.Array.Basic",
+      "name": "Array.ofFn",
+      "typeFingerprint": "402273581"
     },
     {
       "bodyFingerprint": "1525302504",
@@ -3102,6 +3123,13 @@
       "typeFingerprint": "183048209"
     },
     {
+      "bodyFingerprint": "1750783197",
+      "local": false,
+      "module": "Init.Control.Do",
+      "name": "Break.runK.match_1",
+      "typeFingerprint": "12790000"
+    },
+    {
       "bodyFingerprint": null,
       "local": false,
       "module": "Init.Prelude",
@@ -3123,6 +3151,13 @@
       "typeFingerprint": "296571678"
     },
     {
+      "bodyFingerprint": "370534356",
+      "local": false,
+      "module": "Init.Data.ByteArray.Basic",
+      "name": "ByteArray.instBEq",
+      "typeFingerprint": "3348065560"
+    },
+    {
       "bodyFingerprint": "1742375293",
       "local": false,
       "module": "Init.Data.ByteArray.Basic",
@@ -3135,6 +3170,13 @@
       "module": "Init.Prelude",
       "name": "ByteArray.mk",
       "typeFingerprint": "58508286"
+    },
+    {
+      "bodyFingerprint": "3442243958",
+      "local": false,
+      "module": "Init.Prelude",
+      "name": "ByteArray.push",
+      "typeFingerprint": "473648087"
     },
     {
       "bodyFingerprint": "4245345186",
@@ -3870,6 +3912,83 @@
       "module": "Mathlib.Algebra.Ring.Defs",
       "name": "CommSemiring.toSemiring",
       "typeFingerprint": "779250717"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "CompPoly.Univariate.NTT.Domain",
+      "name": "CompPoly.CPolynomial.NTT.Domain",
+      "typeFingerprint": "3786794960"
+    },
+    {
+      "bodyFingerprint": "3699696485",
+      "local": false,
+      "module": "CompPoly.Univariate.NTT.Domain",
+      "name": "CompPoly.CPolynomial.NTT.Domain.Idx",
+      "typeFingerprint": "3810941409"
+    },
+    {
+      "bodyFingerprint": "940922767",
+      "local": false,
+      "module": "CompPoly.Univariate.NTT.Domain",
+      "name": "CompPoly.CPolynomial.NTT.Domain.logN",
+      "typeFingerprint": "1443299629"
+    },
+    {
+      "bodyFingerprint": "2991151204",
+      "local": false,
+      "module": "CompPoly.Univariate.NTT.Domain",
+      "name": "CompPoly.CPolynomial.NTT.Domain.n",
+      "typeFingerprint": "3331966528"
+    },
+    {
+      "bodyFingerprint": "4071617923",
+      "local": false,
+      "module": "CompPoly.Univariate.NTT.Domain",
+      "name": "CompPoly.CPolynomial.NTT.Domain.node",
+      "typeFingerprint": "2253884400"
+    },
+    {
+      "bodyFingerprint": "266643880",
+      "local": false,
+      "module": "CompPoly.Univariate.NTT.Forward",
+      "name": "CompPoly.CPolynomial.NTT.Forward.forwardImpl",
+      "typeFingerprint": "2096055035"
+    },
+    {
+      "bodyFingerprint": "2537980821",
+      "local": false,
+      "module": "CompPoly.Univariate.NTT.KoalaBear",
+      "name": "CompPoly.CPolynomial.NTT.KoalaBear.domainOfLogN",
+      "typeFingerprint": "4241288925"
+    },
+    {
+      "bodyFingerprint": "2938357645",
+      "local": false,
+      "module": "CompPoly.Univariate.NTT.Transform",
+      "name": "CompPoly.CPolynomial.NTT.Transform.bitRevNat",
+      "typeFingerprint": "9906956"
+    },
+    {
+      "bodyFingerprint": "1623364919",
+      "local": false,
+      "module": "CompPoly.Univariate.Raw.Core",
+      "name": "CompPoly.CPolynomial.Raw",
+      "typeFingerprint": "1219222929"
+    },
+    {
+      "bodyFingerprint": "3405449915",
+      "local": false,
+      "module": "CompPoly.Univariate.Raw.Ops",
+      "name": "CompPoly.CPolynomial.Raw.evalHorner",
+      "typeFingerprint": "695421524"
+    },
+    {
+      "bodyFingerprint": "2998894977",
+      "local": false,
+      "module": "CompPoly.Univariate.ToPoly.Core",
+      "name": "CompPoly.CPolynomial.Raw.toPoly",
+      "typeFingerprint": "3057096091"
     },
     {
       "bodyFingerprint": null,
@@ -5205,6 +5324,13 @@
       "bodyFingerprint": null,
       "local": false,
       "module": "Init.Core",
+      "name": "ForInStep.done",
+      "typeFingerprint": "70736248"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Init.Core",
       "name": "ForInStep.yield",
       "typeFingerprint": "70736248"
     },
@@ -6147,6 +6273,13 @@
       "typeFingerprint": "1214674953"
     },
     {
+      "bodyFingerprint": "4014476281",
+      "local": false,
+      "module": "Init.Control.Id",
+      "name": "Id.run",
+      "typeFingerprint": "993443425"
+    },
+    {
       "bodyFingerprint": null,
       "local": false,
       "module": "Init.Core",
@@ -6369,6 +6502,13 @@
       "module": "CompPoly.Fields.KoalaBear.Basic",
       "name": "KoalaBear.instFieldField",
       "typeFingerprint": "455986233"
+    },
+    {
+      "bodyFingerprint": "39555484",
+      "local": false,
+      "module": "CompPoly.Fields.KoalaBear.Basic",
+      "name": "KoalaBear.twoAdicity",
+      "typeFingerprint": "421340980"
     },
     {
       "bodyFingerprint": "3524454254",
@@ -21619,6 +21759,13 @@
     {
       "bodyFingerprint": null,
       "local": false,
+      "module": "Init.Data.Nat.Basic",
+      "name": "Nat.zero_lt_one",
+      "typeFingerprint": "3489447070"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
       "module": "Init.Data.Cast",
       "name": "NatCast",
       "typeFingerprint": "3807510281"
@@ -22198,11 +22345,32 @@
       "typeFingerprint": "257314256"
     },
     {
+      "bodyFingerprint": "2012300336",
+      "local": false,
+      "module": "VCVio.CryptoFoundations.MerkleTree.Addressed.NatIndexed",
+      "name": "PerfectMerkleTree.authPath",
+      "typeFingerprint": "2967846250"
+    },
+    {
+      "bodyFingerprint": "401898323",
+      "local": false,
+      "module": "VCVio.CryptoFoundations.MerkleTree.Addressed.NatIndexed",
+      "name": "PerfectMerkleTree.climb",
+      "typeFingerprint": "482948114"
+    },
+    {
       "bodyFingerprint": null,
       "local": false,
       "module": "Mathlib.Algebra.Polynomial.Basic",
       "name": "Polynomial",
       "typeFingerprint": "1215045154"
+    },
+    {
+      "bodyFingerprint": "808139328",
+      "local": false,
+      "module": "Mathlib.Algebra.Polynomial.Degree.Defs",
+      "name": "Polynomial.natDegree",
+      "typeFingerprint": "3867485237"
     },
     {
       "bodyFingerprint": "3881742974",
@@ -45648,6 +45816,13 @@
       "typeFingerprint": "2465966573"
     },
     {
+      "bodyFingerprint": "1086426089",
+      "local": true,
+      "module": "SP1Clean.Export.ElfMachineKey",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.SupervisorKey",
+      "typeFingerprint": "3931117990"
+    },
+    {
       "bodyFingerprint": "245409351",
       "local": true,
       "module": "SP1Clean.Export.BoundaryPayloadCompiler",
@@ -45786,6 +45961,20 @@
       "module": "SP1Clean.Export.ElfBoot",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_sound",
       "typeFingerprint": "4165723275"
+    },
+    {
+      "bodyFingerprint": "348237335",
+      "local": true,
+      "module": "SP1Clean.Export.ElfMachineKey",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore",
+      "typeFingerprint": "2375258440"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ElfMachineKey",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore_sound",
+      "typeFingerprint": "2188939007"
     },
     {
       "bodyFingerprint": "3002422060",
@@ -46052,6 +46241,20 @@
       "module": "SP1Clean.Export.BoundaryPayloadTape",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.description",
       "typeFingerprint": "1245923105"
+    },
+    {
+      "bodyFingerprint": "2650548489",
+      "local": true,
+      "module": "SP1Clean.Export.ElfMachineKey",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.elfMachineKey?",
+      "typeFingerprint": "4065165638"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ElfMachineKey",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.elfMachineKey?_eq_some_iff",
+      "typeFingerprint": "367224616"
     },
     {
       "bodyFingerprint": null,
@@ -46556,6 +46759,27 @@
       "module": "SP1Clean.Export.ShardGlobalMemory",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.stockInventory",
       "typeFingerprint": "5929116"
+    },
+    {
+      "bodyFingerprint": "3863360980",
+      "local": true,
+      "module": "SP1Clean.Export.ElfMachineKey",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.supervisorConfig?",
+      "typeFingerprint": "1432691980"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ElfMachineKey",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.supervisorConfig?._proof_1",
+      "typeFingerprint": "3185709861"
+    },
+    {
+      "bodyFingerprint": "48142483",
+      "local": true,
+      "module": "SP1Clean.Export.ElfMachineKey",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.supervisorConfig?.match_1",
+      "typeFingerprint": "1694643381"
     },
     {
       "bodyFingerprint": "2718007705",
@@ -55922,6 +56146,160 @@
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
       "name": "SP1Clean.FormalModel.StockMemoryLedger.write",
       "typeFingerprint": "4216504460"
+    },
+    {
+      "bodyFingerprint": "2973214178",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.area",
+      "typeFingerprint": "2546708756"
+    },
+    {
+      "bodyFingerprint": "2061232417",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.byteRow",
+      "typeFingerprint": "3640208220"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.byteRow._proof_1",
+      "typeFingerprint": "1994659431"
+    },
+    {
+      "bodyFingerprint": "3342422681",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.coefficients",
+      "typeFingerprint": "4013333006"
+    },
+    {
+      "bodyFingerprint": "1129409205",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.commitment",
+      "typeFingerprint": "1015105130"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.commitment._proof_1",
+      "typeFingerprint": "507489047"
+    },
+    {
+      "bodyFingerprint": "2756078959",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.padding",
+      "typeFingerprint": "2546708756"
+    },
+    {
+      "bodyFingerprint": "2312119966",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.programHeight",
+      "typeFingerprint": "2546708756"
+    },
+    {
+      "bodyFingerprint": "3698994073",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.programRow",
+      "typeFingerprint": "3454151508"
+    },
+    {
+      "bodyFingerprint": "4190922582",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.programRows",
+      "typeFingerprint": "3162186690"
+    },
+    {
+      "bodyFingerprint": "3274268978",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.rangeRow",
+      "typeFingerprint": "3598444342"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.rangeRow._proof_1",
+      "typeFingerprint": "559382612"
+    },
+    {
+      "bodyFingerprint": "867375383",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.shapeDigest",
+      "typeFingerprint": "1782520184"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.shapeDigest._proof_1",
+      "typeFingerprint": "4027265778"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.shapeDigest._proof_2",
+      "typeFingerprint": "2271130875"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.shapeDigest._proof_3",
+      "typeFingerprint": "3028970522"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.shapeDigest._proof_4",
+      "typeFingerprint": "2547959801"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.shapeDigest._proof_5",
+      "typeFingerprint": "766731663"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.shapeDigest._proof_6",
+      "typeFingerprint": "3647752160"
+    },
+    {
+      "bodyFingerprint": "2532447395",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.stackedColumns",
+      "typeFingerprint": "3941590340"
+    },
+    {
+      "bodyFingerprint": "1021528042",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.tableColumns",
+      "typeFingerprint": "2990402433"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockPreprocessing",
+      "name": "SP1Clean.FormalModel.StockPreprocessing.tableColumns._proof_2",
+      "typeFingerprint": "1827880917"
     },
     {
       "bodyFingerprint": "3290996048",
@@ -82300,6 +82678,13 @@
       "typeFingerprint": "871185396"
     },
     {
+      "bodyFingerprint": "2912925044",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1MachineVerifyingKey.preprocessed_commit",
+      "typeFingerprint": "651006491"
+    },
+    {
       "bodyFingerprint": "2439922209",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
@@ -84190,6 +84575,41 @@
       "typeFingerprint": "4120558380"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.Elf",
+      "name": "SP1Clean.Semantics.Elf.SymbolTable",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.Elf",
+      "name": "SP1Clean.Semantics.Elf.SymbolTable.mk",
+      "typeFingerprint": "3729765079"
+    },
+    {
+      "bodyFingerprint": "755761731",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.Elf",
+      "name": "SP1Clean.Semantics.Elf.SymbolTable.strings",
+      "typeFingerprint": "3783051264"
+    },
+    {
+      "bodyFingerprint": "956527150",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.Elf",
+      "name": "SP1Clean.Semantics.Elf.SymbolTable.symbols",
+      "typeFingerprint": "3783051264"
+    },
+    {
+      "bodyFingerprint": "1466227597",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.Elf",
+      "name": "SP1Clean.Semantics.Elf.SymbolTable.trapContext",
+      "typeFingerprint": "1563115566"
+    },
+    {
       "bodyFingerprint": "2237280364",
       "local": true,
       "module": "SP1Clean.Semantics.Execution.Elf",
@@ -84211,7 +84631,7 @@
       "typeFingerprint": "1341190332"
     },
     {
-      "bodyFingerprint": "3505390852",
+      "bodyFingerprint": "526197038",
       "local": true,
       "module": "SP1Clean.Semantics.Execution.Elf",
       "name": "SP1Clean.Semantics.Elf.headers?",
@@ -84309,27 +84729,6 @@
       "typeFingerprint": "2168255723"
     },
     {
-      "bodyFingerprint": "1609032602",
-      "local": true,
-      "module": "SP1Clean.Semantics.Execution.Elf",
-      "name": "SP1Clean.Semantics.Elf.sections?",
-      "typeFingerprint": "420452162"
-    },
-    {
-      "bodyFingerprint": "1385501301",
-      "local": true,
-      "module": "SP1Clean.Semantics.Execution.Elf",
-      "name": "SP1Clean.Semantics.Elf.sections?._sparseCasesOn_1",
-      "typeFingerprint": "2334663261"
-    },
-    {
-      "bodyFingerprint": "260662588",
-      "local": true,
-      "module": "SP1Clean.Semantics.Execution.Elf",
-      "name": "SP1Clean.Semantics.Elf.sections?.match_1",
-      "typeFingerprint": "2556578507"
-    },
-    {
       "bodyFingerprint": "3397653054",
       "local": true,
       "module": "SP1Clean.Semantics.Execution.Elf",
@@ -84342,6 +84741,34 @@
       "module": "SP1Clean.Semantics.Execution.Elf",
       "name": "SP1Clean.Semantics.Elf.supervisor?_eq_some_iff",
       "typeFingerprint": "2942701439"
+    },
+    {
+      "bodyFingerprint": "606567292",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.Elf",
+      "name": "SP1Clean.Semantics.Elf.symbolTable?",
+      "typeFingerprint": "3625474097"
+    },
+    {
+      "bodyFingerprint": "1385501301",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.Elf",
+      "name": "SP1Clean.Semantics.Elf.symbolTable?._sparseCasesOn_1",
+      "typeFingerprint": "2334663261"
+    },
+    {
+      "bodyFingerprint": "2107940631",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.Elf",
+      "name": "SP1Clean.Semantics.Elf.symbolTable?.match_1",
+      "typeFingerprint": "2556578507"
+    },
+    {
+      "bodyFingerprint": "1402368629",
+      "local": true,
+      "module": "SP1Clean.Semantics.Execution.Elf",
+      "name": "SP1Clean.Semantics.Elf.trapContext?",
+      "typeFingerprint": "298990655"
     },
     {
       "bodyFingerprint": "3705860036",
@@ -118406,6 +118833,125 @@
       "typeFingerprint": "4223840833"
     },
     {
+      "bodyFingerprint": "2085859290",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.Digest",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "1332953234",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.F",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "1775610632",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.commit",
+      "typeFingerprint": "3061535914"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.commit_authPath",
+      "typeFingerprint": "44884686"
+    },
+    {
+      "bodyFingerprint": "298603717",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.compress",
+      "typeFingerprint": "3784993258"
+    },
+    {
+      "bodyFingerprint": "3649534942",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.encode",
+      "typeFingerprint": "2059710661"
+    },
+    {
+      "bodyFingerprint": "973670300",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.hash",
+      "typeFingerprint": "465758910"
+    },
+    {
+      "bodyFingerprint": "3144051711",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.leafDigest",
+      "typeFingerprint": "1414801038"
+    },
+    {
+      "bodyFingerprint": "3518875535",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.low",
+      "typeFingerprint": "3889308002"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.low._proof_2",
+      "typeFingerprint": "1760535493"
+    },
+    {
+      "bodyFingerprint": "1648467594",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.nodeHash",
+      "typeFingerprint": "1116361523"
+    },
+    {
+      "bodyFingerprint": "266382822",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.rootFold",
+      "typeFingerprint": "1887280560"
+    },
+    {
+      "bodyFingerprint": "2142245989",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.rootFold._f",
+      "typeFingerprint": "2554195848"
+    },
+    {
+      "bodyFingerprint": "1372243868",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.rootFold.match_1",
+      "typeFingerprint": "3515700703"
+    },
+    {
+      "bodyFingerprint": "2561079098",
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.symbol",
+      "typeFingerprint": "2974341893"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.symbol._proof_1",
+      "typeFingerprint": "664059488"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Math.StockBasefold",
+      "name": "SP1Clean.StockBasefold.symbol_eq_encoded",
+      "typeFingerprint": "3508446081"
+    },
+    {
       "bodyFingerprint": "3154032054",
       "local": true,
       "module": "SP1Clean.Math.StockPoseidon2",
@@ -149129,6 +149675,34 @@
       "typeFingerprint": "3306307798"
     },
     {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Init.Data.Range.Basic",
+      "name": "Std.Legacy.Range",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "1990063243",
+      "local": false,
+      "module": "Init.Data.Range.Basic",
+      "name": "Std.Legacy.Range.instForIn'NatInferInstanceMembershipOfMonad",
+      "typeFingerprint": "2170165028"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Init.Data.Range.Basic",
+      "name": "Std.Legacy.Range.mk",
+      "typeFingerprint": "1441116554"
+    },
+    {
+      "bodyFingerprint": "1393644302",
+      "local": false,
+      "module": "Init.Data.Range.Basic",
+      "name": "Std.Legacy.instMembershipNatRange",
+      "typeFingerprint": "2525613819"
+    },
+    {
       "bodyFingerprint": "2256039137",
       "local": false,
       "module": "Init.Data.Order.PackageFactories",
@@ -149274,6 +149848,13 @@
       "module": "Init.Prelude",
       "name": "String.toRawSubstring",
       "typeFingerprint": "1811507760"
+    },
+    {
+      "bodyFingerprint": "1872408450",
+      "local": false,
+      "module": "Init.Data.String.Defs",
+      "name": "String.toUTF8",
+      "typeFingerprint": "92661213"
     },
     {
       "bodyFingerprint": "3285076271",
@@ -149799,6 +150380,13 @@
       "module": "Init.Data.Vector.Basic",
       "name": "Vector.set",
       "typeFingerprint": "240397422"
+    },
+    {
+      "bodyFingerprint": "3253042911",
+      "local": false,
+      "module": "Init.Data.Vector.Basic",
+      "name": "Vector.setIfInBounds",
+      "typeFingerprint": "2491348412"
     },
     {
       "bodyFingerprint": "2462176403",
@@ -159480,6 +160068,10 @@
     "SP1Clean.Export.ElfBoot.language_iff",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_sound",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfPublicCore_sound",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.elfMachineKey?_eq_some_iff",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore_sound",
+    "SP1Clean.StockBasefold.symbol_eq_encoded",
+    "SP1Clean.StockBasefold.commit_authPath",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_boot_core",
     "SP1Clean.FormalModel.StockMemoryLedger.opensRecord_fields",
     "SP1Clean.FormalModel.StockMemoryLedger.Activity.mem_keys",

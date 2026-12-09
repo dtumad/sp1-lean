@@ -222,6 +222,8 @@ import SP1Clean.Math.ByteWord
 import SP1Clean.Math.SepticCertificate
 import SP1Clean.Math.SepticField
 import SP1Clean.Math.SepticRoot
+import SP1Clean.FormalModel.Contracts.StockPreprocessing
+import SP1Clean.Math.StockBasefold
 import SP1Clean.Math.StockPoseidon2
 import SP1Clean.Math.EvalVec
 import SP1Clean.Math.Gate

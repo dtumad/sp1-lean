@@ -1,3 +1,4 @@
+import SP1CleanTest.Alignment.Core.StockPreprocessing
 import SP1CleanTest.Alignment.Core.BootExecution
 import SP1CleanTest.Alignment.Core.LocalCore
 import SP1CleanTest.Alignment.Core.SparseBoundaryPayload
@@ -12,8 +13,19 @@ decisions as compiled code. It prints one line per check and exits with status 1
 -/
 
 /-- Run every suite, report each check with its time, and fail if any check fails. -/
-def main : IO UInt32 := do
-  let suites := [("LocalCore", SP1CleanTest.Core.LocalCore.checks),
+def main (args : List String) : IO UInt32 := do
+  if args == ["--full-elf-key"] then
+    let data ← IO.FS.readFile "rust/sp1-comparison/tests/fixtures/public-output/core.json"
+    let guest ← IO.ofExcept (Lean.Json.parse data)
+    let bytes ← IO.ofExcept (guest.getObjValAs? (Array Nat) "elf")
+    let ok := SP1CleanTest.Alignment.Core.StockPreprocessing.checkFullKey ⟨bytes.map UInt8.ofNat⟩
+    IO.println s!"{if ok then "PASS" else "FAIL"} StockPreprocessing.full_elf_key"
+    return if ok then 0 else 1
+  unless args.isEmpty do
+    IO.eprintln "usage: sp1Checks [--full-elf-key]"
+    return 2
+  let suites := [("StockPreprocessing", [("elf_key", SP1CleanTest.Alignment.Core.StockPreprocessing.check)]),
+    ("LocalCore", SP1CleanTest.Core.LocalCore.checks),
     ("BootExecution", SP1CleanTest.Core.BootExecution.checks),
     ("BoundaryPayload", [("partition", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checkPartition)]),
     ("StockExecutionChain", [("guest", SP1CleanTest.Alignment.Core.StockExecutionChain.checkGuest)]),
