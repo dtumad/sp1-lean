@@ -51,7 +51,9 @@ def header? (file : ByteArray) (wide : Bool) (p : Nat) : Option Segment := do
 
 /-- File spans of the first ELF symbol table and its linked string table. -/
 structure SymbolTable where
+  /-- Raw entries of the selected ELF symbol table, in file order. -/
   symbols : ByteArray
+  /-- Bytes of the linked string table used to resolve symbol names. -/
   strings : ByteArray
 
 /-- Resolve the same SHT_SYMTAB and linked string table as the released loader. -/

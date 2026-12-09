@@ -19,7 +19,10 @@ namespace SP1Clean.StockBasefold
 
 open CompPoly.CPolynomial.NTT
 
+/-- Coefficient and evaluation field for the Core preprocessing code. -/
 abbrev F := KoalaBear.Field
+
+/-- Eight KoalaBear elements transmitted for each commitment digest. -/
 abbrev Digest := Vector F 8
 
 /-- First eight coordinates of the KoalaBear permutation. -/

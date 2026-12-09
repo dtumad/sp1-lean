@@ -13,6 +13,7 @@ open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger
 open FormalModel
 open InstalledAssembly (Fp)
 
+/-- Core verifying key with the released KoalaBear preprocessing digest. -/
 abbrev SupervisorKey := SP1MachineVerifyingKey Fp StockBasefold.Digest
 
 /-- Stock key configuration of a supervisor file. The feature-enabled layout includes the
