@@ -184,6 +184,10 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
     let counts ← records.mapM (fun r => r.getObjValAs? Nat "events")
     unless counts == (if name == "packed" then [159] else [16,143]) do return false
     let some pieces := Payload.partition? ctx events counts.dropLast | return false
+    let some localRows := Payload.localMemoryRows? image pieces | return false
+    let actual := localRows.map (List.map fun (a,b) => [a.key, a.value, a.clock, b.value, b.clock])
+    let expected ← records.mapM (fun r => r.getObjValAs? (List (List Nat)) "local")
+    unless actual == expected do return false
     let some shards := pieces.mapM Payload.compileSubmitted? | return false
     let chunks ← records.mapM fun r => do
       let init ← (← r.getObjValAs? (List (List Nat)) "init").mapM row
@@ -202,6 +206,17 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
       let some last := wires.getLast? | return false
       -- The current committed digest follows the previous 32 bytes.
       if checks output (wires.dropLast ++ [last.set! 32 (last[32]! + 1)]) then return false
+      if hint == 0 && layout == .base then
+        if checks output (wires.dropLast ++ [last.set! 129 (last[129]! + 1)]) then return false
+        if let some [a,b] := wires.mapM (SP1PublicValues.decode? layout) then
+          -- Reordering curve contributions can still close the whole chain.
+          let swapped := [{a with global_cumulative_sum := b.global_cumulative_sum},
+                          {b with global_cumulative_sum := a.global_cumulative_sum}]
+          unless FormalModel.StockGlobalSum.check key swapped do return false
+          if Payload.opensShardInteractions image pieces chunks swapped then return false
+          let empty := fun v : SP1PublicValues F => {v with global_count := 0, global_cumulative_sum := ⟨.replicate 7 0,.replicate 7 0⟩}
+          let some [r,t] := Payload.publishShardInteractions? image pieces chunks [empty a,empty b] | return false
+          unless r.toBaseVector == a.toBaseVector && t.toBaseVector == b.toBaseVector do return false
   return true
 
 /-- A compiled Rust guest branches on private data, writes its public byte, and commits

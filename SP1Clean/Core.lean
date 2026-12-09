@@ -182,6 +182,7 @@ import SP1Clean.FormalModel.Contracts.StockMemoryLedger
 import SP1Clean.FormalModel.Contracts.StockMemoryInventory
 import SP1Clean.FormalModel.Contracts.StockGlobalSum
 import SP1Clean.FormalModel.Contracts.StockProgramSetup
+import SP1Clean.FormalModel.Contracts.StockGlobalInteraction
 import SP1Clean.FormalModel.Contracts.CoreProofValues
 import SP1Clean.FormalModel.Contracts.Readers
 import SP1Clean.FormalModel.Contracts.ResourceBoundary

@@ -525,7 +525,21 @@ fn global_record_json(record: &sp1_core_executor::ExecutionRecord) -> serde_json
     let mut fini = record.global_memory_finalize_events.clone();
     init.sort_by_key(|e| e.addr);
     fini.sort_by_key(|e| e.addr);
+    let mut local: Vec<_> = record
+        .get_local_mem_events()
+        .map(|e| {
+            [
+                e.addr,
+                e.initial_mem_access.value,
+                e.initial_mem_access.timestamp,
+                e.final_mem_access.value,
+                e.final_mem_access.timestamp,
+            ]
+        })
+        .collect();
+    local.sort_unstable();
     serde_json::json!({
+        "local": local,
         "wire": wire,
         "initialDigest": key,
         "init": init.iter().map(|e| [e.addr, e.value, e.timestamp]).collect::<Vec<_>>(),
@@ -673,6 +687,7 @@ fn compiled_elf_public_outputs_match_lean() {
                     row["events"].as_u64().unwrap() as u32
                 );
                 assert_eq!(actual["wire"], row[layout]);
+                assert_eq!(actual["local"], row["local"]);
                 assert_eq!(actual["init"], row["init"]);
                 assert_eq!(actual["fini"], row["fini"]);
                 assert_eq!(actual["initialDigest"], fixture["initialDigest"]);

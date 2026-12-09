@@ -47,11 +47,13 @@ theorem checkElfPublicCore_sound {D : Type} {file : ByteArray} {layout : SP1Publ
       ∃ records, raw.mapM (SP1PublicValues.decode? layout) = some records ∧ records.length < 2^24 ∧
         (FormalModel.StockProgramSetup.initial? (FormalModel.StockProgramSetup.messages image none)).bind
           (fun start => FormalModel.StockGlobalSum.scan start records) = some FormalModel.StockGlobalSum.offset ∧
-        StockPublicOutput.acceptsCore records output status experimental = true := by
+        StockPublicOutput.acceptsCore records output status experimental = true ∧
+        ∃ interactions, shardInteractions? image (ss.map fun s => (s.context,s.tape)) chunks = some interactions ∧
+          List.Forall₂ FormalModel.StockGlobalInteraction.Interactions.Realizes interactions records := by
   simp only [checkElfPublicCore,Bool.and_eq_true,beq_iff_eq] at ok
   obtain ⟨⟨bytes,publicOk⟩,chain⟩ := ok
-  obtain ⟨image,loaded,halt,trace,records,decoded,bound,scan⟩ := checkElfBootCore_sound chain
+  obtain ⟨image,loaded,halt,trace,records,decoded,bound,scan,interactions⟩ := checkElfBootCore_sound chain
   rw [decode_last _ decoded] at publicOk
-  exact ⟨bytes,image,loaded,halt,trace,records,decoded,bound,scan,publicOk⟩
+  exact ⟨bytes,image,loaded,halt,trace,records,decoded,bound,scan,publicOk,interactions⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

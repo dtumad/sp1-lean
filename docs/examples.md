@@ -21,7 +21,10 @@ as in the stock runtime. Both inputs retire 159 instructions. The fixture contai
 for a single execution shard and a cut after instruction 16, in both public-value layouts.
 The Rust oracle runs the released executor and tracer. The Lean regression takes the ELF
 and hint as input, compiles the native witnesses, and checks both the output bytes and
-the terminal SDK digest. [Guest and fixture](../rust/sp1-comparison/tests/fixtures/public-output)
+the terminal SDK digest. Each local memory endpoint pair also agrees with the released tracer.
+The packed shard has 88 Global interactions. The split has 68 and 124. Their signed
+curve contributions can change places and still close the whole-chain sum, while the
+per-shard opening rejects that change. [Guest and fixture](../rust/sp1-comparison/tests/fixtures/public-output)
 
 Run `lake exe sp1Checks` for the Lean regression. To rebuild the fixture's ELF with the
 SP1 `succinct` Rust toolchain (rustc 1.93.0-dev, LLVM 21.1.8), run from the repository root:

@@ -1,4 +1,5 @@
 import SP1Clean.Export.BootExecution
+import SP1Clean.Export.ShardGlobalInteractions
 import SP1Clean.Export.KeyedBootCore
 import SP1Clean.FormalModel.ElfBootClaim
 
@@ -83,7 +84,7 @@ def checkElfBootCore {D : Type} (file : ByteArray) (layout : SP1PublicValuesLayo
     (exit : BitVec 32) (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array Fp)) : Bool :=
   (Elf.supervisor? file).any fun image =>
     checkProgramBootCore layout key none experimental ⟨image,bootSource image input,target,banks,ResourceLimits.native SP1Prime⟩
-      input exit ss chunks raw
+      input exit ss chunks raw && (raw.mapM (SP1PublicValues.decode? layout)).any (opensShardInteractions image (ss.map fun s => (s.context,s.tape)) chunks)
 
 /-- Acceptance recovers an execution of the file's own ROM and a stock record scan
 starting at the recomputed digest of the same file's memory. -/
@@ -97,10 +98,15 @@ theorem checkElfBootCore_sound {D : Type} {file : ByteArray} {layout : SP1Public
       (sp1Machine SP1Prime image).Trace (image.executionBoot input) events target.realize ∧
       ∃ records, raw.mapM (SP1PublicValues.decode? layout) = some records ∧ records.length < 2^24 ∧
         (FormalModel.StockProgramSetup.initial? (FormalModel.StockProgramSetup.messages image none)).bind
-          (fun start => FormalModel.StockGlobalSum.scan start records) = some FormalModel.StockGlobalSum.offset := by
+          (fun start => FormalModel.StockGlobalSum.scan start records) = some FormalModel.StockGlobalSum.offset ∧
+        ∃ interactions, shardInteractions? image (ss.map fun s => (s.context,s.tape)) chunks = some interactions ∧
+          List.Forall₂ FormalModel.StockGlobalInteraction.Interactions.Realizes interactions records := by
   unfold checkElfBootCore at ok
   rw [Option.any_eq_true] at ok
   obtain ⟨image,loaded,checked⟩ := ok
-  exact ⟨image,loaded,checkProgramBootCore_sound checked⟩
+  obtain ⟨boot,opened⟩ := Bool.and_eq_true_iff.mp checked
+  obtain ⟨halt,trace,records,decoded,bound,scan⟩ := checkProgramBootCore_sound boot
+  rw [decoded,Option.any_some] at opened
+  exact ⟨image,loaded,halt,trace,records,decoded,bound,scan,(opensShardInteractions_iff ..).mp opened⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

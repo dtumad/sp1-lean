@@ -69,7 +69,7 @@ theorem checkProgramBootCore_iff {D : Type} (layout : SP1PublicValuesLayout) (ke
     (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array Fp)) :
     checkProgramBootCore layout key pages experimental ctx input exit ss chunks raw = true ↔
       (key.untrusted_config.enable_untrusted_programs = (if pages.isSome then 1 else 0) ∧
-        ∃ points, (FormalModel.StockProgramSetup.messages ctx.image pages).mapM FormalModel.StockProgramSetup.lift? = some points ∧
+        ∃ points, (FormalModel.StockProgramSetup.messages ctx.image pages).mapM FormalModel.StockGlobalInteraction.lift? = some points ∧
           FormalModel.StockGlobalSum.Represents (FormalModel.StockGlobalSum.coords key.initial_global_cumulative_sum)
             (FormalModel.StockGlobalSum.offsetPoint - points.sum)) ∧
         checkKeyedBootCore layout key experimental ctx input exit ss chunks raw = true := by

@@ -110,9 +110,19 @@ the actual bytes written by the guest against the SDK digest and exit status on 
 record in that chain. It takes the machine key, submitted native witnesses and records.
 [Public-output theorem](../SP1Clean/Export/ElfPublicOutput.lean)
 
-Binding the preprocessed ROM commitment, deriving each shard's digest and total
-global interaction count from the rows, grounding user-mode page permissions, and
-authenticating records through the cryptographic shard proofs remain open.
+For each supervisor shard, the authenticated retirement tape fixes the first and last
+local memory records at every touched address. Their clock history includes the
+32-register refresh at an execution cut and zero-clock initialization by HINT_READ.
+Each local pair contributes two Global interactions. Each global initializer or
+finalizer contributes one. The eight supported host codes have a zero syscall-send byte.
+Lean checks the resulting count as a natural number and the digest as an offset curve
+point plus all receive points minus all send points. The field constructor reproduces
+both public fields of every record satisfying this relation.
+[Contribution and publication theorems](../SP1Clean/FormalModel/Contracts/StockGlobalInteraction.lean) · [Native shard projection](../SP1Clean/Export/ShardGlobalInteractions.lean)
+
+Binding the preprocessed ROM commitment, deriving user-mode page transitions
+and precompile traffic, and authenticating records through cryptographic shard
+proofs remain open.
 [ELF boot theorems](../SP1Clean/Export/ElfBoot.lean) · [ArkLib matrix relation](../backends/arklib/BootR1CS.lean)
 
 ## Boot-to-halt execution with private hints
