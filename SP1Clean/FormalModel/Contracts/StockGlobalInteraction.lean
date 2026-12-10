@@ -217,6 +217,16 @@ theorem Interactions.publish?_sound (i : Interactions) {v w : SP1PublicValues F}
       simp [opens,h,coords,ZMod.val_natCast_of_lt size]
   · simp [size] at built
 
+/-- The Global contribution writer preserves every field outside its count and digest. -/
+theorem Interactions.publish?_fields (i : Interactions) {v w : SP1PublicValues F}
+    (built : i.publish? v = some w) :
+    w = { v with global_count := w.global_count, global_cumulative_sum := w.global_cumulative_sum } := by
+  by_cases size : i.count < SP1Prime
+  · cases h : i.digest? <;> simp [publish?,size,h] at built
+    subst w
+    rfl
+  · simp [publish?,size] at built
+
 /-- Recomputing the fields of any correctly opened record reproduces that record exactly. -/
 theorem Interactions.publish?_self_iff (i : Interactions) (v : SP1PublicValues F) :
     i.publish? v = some v ↔ i.Realizes v := by

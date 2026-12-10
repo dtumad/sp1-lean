@@ -642,6 +642,62 @@ fn assert_global_closure(records: &[sp1_core_executor::ExecutionRecord]) {
 }
 
 #[test]
+fn public_record_timestamp_witnesses_and_padding_match_released_air() {
+    use slop_algebra::AbstractField;
+    use sp1_core_executor::ExecutionRecord;
+    use sp1_hypercube::{DebugPublicValuesConstraintFolder, MachineRecord};
+    use sp1_primitives::SP1Field;
+
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/public-output/core.json")).unwrap();
+    let layout = if cfg!(feature = "mprotect") {
+        "mprotect"
+    } else {
+        "base"
+    };
+    let data: Vec<u32> =
+        serde_json::from_value(fixture["runs"][0]["packed"][0][layout].clone()).unwrap();
+    let original: Vec<_> = data.into_iter().map(SP1Field::from_canonical_u32).collect();
+    let folds_to_zero = |values: &[SP1Field]| {
+        [7, 37].into_iter().all(|challenge| {
+            let mut folder = DebugPublicValuesConstraintFolder::<SP1Field> {
+                perm_challenges: (&SP1Field::zero(), &[]),
+                alpha: SP1Field::from_canonical_u32(challenge),
+                accumulator: SP1Field::zero(),
+                public_values: values,
+                interactions: vec![],
+                _marker: Default::default(),
+            };
+            ExecutionRecord::eval_public_values(&mut folder);
+            folder.accumulator == SP1Field::zero()
+        })
+    };
+    assert_eq!(original.len(), 187);
+    assert!(folds_to_zero(&original));
+    let empty_start = if cfg!(feature = "mprotect") { 172 } else { 156 };
+    for (index, expected) in [
+        (121, false),
+        (122, true),
+        (123, false),
+        (124, false),
+        (148, true),
+        (149, false),
+        (empty_start, false),
+        (186, true),
+    ] {
+        let mut changed = original.clone();
+        changed[index] += SP1Field::one();
+        assert_eq!(folds_to_zero(&changed), expected, "public field {index}");
+    }
+    #[cfg(feature = "mprotect")]
+    {
+        let mut handler = original;
+        handler[152] = SP1Field::one();
+        assert!(!folds_to_zero(&handler));
+    }
+}
+
+#[test]
 fn compiled_elf_public_outputs_match_lean() {
     use sp1_core_executor::SP1CoreOpts;
     use sp1_core_machine::{io::SP1Stdin, utils::generate_records};

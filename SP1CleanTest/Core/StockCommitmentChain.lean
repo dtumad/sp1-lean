@@ -59,7 +59,13 @@ private def coordinates (layout : SP1PublicValuesLayout) : Bool := Id.run do
     FormalModel.StockExecutionChain.checkProofValues layout #v[0,30720,0] experimental banks [[],events,[]] rows
   let panicked := active.set! 87 9
   let carried := (last.set! 86 9).set! 87 9
+  -- The high half stays constant, and the low half changes on the executing shard.
+  let clocks := fun (i : Nat) => [first,active.set! i (active[i]! + 1),last]
   return check false raw && !check false [] && !check false [first,active.set! 80 4,last] &&
+    !check false (clocks 121) && check false (clocks 122) && !check false (clocks 123) &&
+    !check false (clocks 124) && check false (clocks 148) && !check false (clocks 149) &&
+    !check false (clocks (match layout with | .base => 156 | .mprotect => 172)) && check false (clocks 186) &&
+    check false [first,active,last.set! 149 77] &&
     !check false [first,active.set! 117 945,last] && !check false [first,active,last.set! 83 5] &&
     !check false [first.set! 150 1,active.set! 150 0,last] && !check false [first,active.set! 150 0,last] &&
     !check false [first,active,last.set! 150 1] && !check false [first,active,last.set! 150 2] &&

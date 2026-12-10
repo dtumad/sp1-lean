@@ -1,6 +1,7 @@
 import SP1Clean.Export.BoundaryPayloadPartition
 import SP1Clean.Export.ElfMachineKey
 import SP1Clean.Export.ShardMemoryAllocation
+import SP1Clean.Export.ShardCoreRecords
 import SP1Clean.Proofs.Completeness.SparseInstructionTables
 import SP1Clean.Proofs.Completeness.SparseHintWordInputs
 import SP1Clean.Proofs.Completeness.BatchBoundaryPayload
@@ -734,6 +735,11 @@ def roots : Array Name := #[
   ``SP1Clean.StockBasefold.commit_authPath,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_boot_core,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileGlobalMemory?_complete,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_of_execution,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_openings,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_native,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.coreRecordFields?_commitments,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.coreRecordFields?_timestamps,
   ``SP1Clean.FormalModel.StockMemoryLedger.Inventory.split_capacity,
   ``SP1Clean.FormalModel.StockMemoryLedger.opensRecord_fields,
   ``SP1Clean.FormalModel.StockMemoryLedger.Activity.mem_keys,
@@ -749,6 +755,9 @@ def roots : Array Name := #[
   ``SP1Clean.FormalModel.StockCommitmentChain.checked_banks_at,
   ``SP1Clean.FormalModel.StockCommitmentChain.rejects_inactive,
   ``SP1Clean.SP1PublicValues.namedFields_decode,
+  ``SP1Clean.SP1PublicValues.decode_encode,
+  ``SP1Clean.SP1PublicValues.encode_decode,
+  ``SP1Clean.FormalModel.StockExecutionChain.timestampAir_finalize,
   ``SP1Clean.TraceGen.SparseTape.memorySources?_of_release,
   ``SP1Clean.TraceGen.SparseTape.originalTables?_of_release,
   ``SP1Clean.TraceGen.SparseTape.fixedTables?_of_release,

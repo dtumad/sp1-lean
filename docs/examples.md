@@ -19,10 +19,10 @@ The freestanding Rust guest reads one private byte, selects `A` or `B`, writes i
 public-values descriptor and commits the eight SHA-256 digest words. It publishes the empty deferred-proof digest before HALT,
 as in the stock runtime. Both inputs retire 159 instructions. The fixture contains the executable bytes and the released Core records
 for a single execution shard and a cut after instruction 16, in both public-value layouts.
-The Rust oracle runs the released executor and tracer. The Lean regression takes the ELF
-and hint as input, compiles the native witnesses, and checks both the output bytes and
-the terminal SDK digest. Lean constructs the memory openings from the ELF execution and
-compares their complete contents and placement with the Rust records. A store/load fixture
+The Rust oracle runs the released executor and tracer. The Lean regression passes the ELF
+claim, hint, nonce and cuts to `compileElfCore?`. It compares every generated 187-field array
+and memory batch with the Rust records, then checks the output bytes and terminal SDK digest
+using the generated arrays. A store/load fixture
 also exercises deferred packing with four global events per record. Each local memory endpoint pair also agrees with the released tracer.
 The packed shard has 88 Global interactions. The split has 68 and 124. Their signed
 curve contributions can change places and still close the whole-chain sum, while the

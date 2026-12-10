@@ -75,6 +75,91 @@ private theorem valid_record {s : LocalStatement} {es : List ExecutionEvent} (fa
       simp [first, later, Ne.symm later, running, show s.context.source.realize.clock = 1 from first, coreClock]
     · simp [eq, first, running]
 
+private theorem timestampHalves (s : ExecutionSnapshot) (small : s.clock < 2^48) :
+    clockHalves (snapshotCoordinates s).timestamp =
+      (((s.clock / 2^24 : Nat) : Fp), ((s.clock % 2^24 : Nat) : Fp)) := by
+  let n := s.clock
+  change n < 2^48 at small
+  have hi : n / 2^24 % 2^8 + 2^8 * (n / 2^32 % 2^16) = n / 2^24 := by omega
+  have lo : n % 2^16 + 2^16 * (n / 2^16 % 2^8) = n % 2^24 := by omega
+  have h := congrArg (fun k : Nat => (k : Fp)) hi
+  have l := congrArg (fun k : Nat => (k : Fp)) lo
+  push_cast at h l
+  exact Prod.ext h l
+
+private theorem clockValues (s : ExecutionSnapshot) (small : s.clock < 2^48) :
+    let t := clockHalves (snapshotCoordinates s).timestamp
+    (t.1.val,t.2.val) = (s.clock/2^24,s.clock%2^24) := by
+  rw [timestampHalves s small]
+  have rb : 2^24 < SP1Prime := by decide
+  simp only [ZMod.val_natCast_of_lt (show s.clock/2^24 < SP1Prime by omega),
+    ZMod.val_natCast_of_lt (show s.clock%2^24 < SP1Prime by omega)]
+
+private theorem clockSumNeOne (s : ExecutionSnapshot) (small : s.clock < 2^48)
+    (phase : s.clock % 8 = 1) (later : 1 < s.clock) :
+    let t := clockHalves (snapshotCoordinates s).timestamp
+    t.1 + t.2 - 1 ≠ 0 := by
+  rw [timestampHalves s small]
+  change ((s.clock/2^24 : Nat) : Fp) + ((s.clock%2^24 : Nat) : Fp) - 1 ≠ 0
+  have total : s.clock / 2^24 + s.clock % 2^24 < SP1Prime := by
+    have : 2*2^24 < SP1Prime := by decide
+    omega
+  intro zero
+  have one := sub_eq_zero.mp zero
+  rw [← Nat.cast_add] at one
+  have val := congrArg ZMod.val one
+  rw [ZMod.val_natCast_of_lt total] at val
+  change s.clock / 2^24 + s.clock % 2^24 = 1 at val
+  omega
+
+private theorem ticks_multiple (es : List ExecutionEvent) : (es.map ExecutionEvent.duration).sum % 8 = 0 := by
+  induction es with
+  | nil => rfl
+  | cons e es ih =>
+    cases e <;> simp [Nat.add_mod,ExecutionEvent.duration,ExecutionEvent.schedule,ordinarySchedule,syscallSchedule,ih]
+
+/-- Every verified native execution shard supplies the timestamps and auxiliaries accepted by
+the released public-values AIR, including empty shards and crossings of a 24-bit boundary. -/
+theorem timestampAir_of_execution {s : LocalStatement} {es : List ExecutionEvent}
+    (facts : ExecutionFacts s.context s.header es) (base : LocalStatement → SP1PublicValues Fp) :
+    timestampAir (finalizeTimestamps (withExecutionBit (withCoordinates base) s)) = true := by
+  let src := s.context.source
+  let dst := s.context.target
+  have left : src.clock < 2^48 := facts.executes.1.2.2.1
+  have right : dst.clock < 2^48 := facts.resources.1.2.2.2.2.1
+  have equal : clockHalves (snapshotCoordinates dst).timestamp = clockHalves (snapshotCoordinates src).timestamp ↔
+      src.clock = dst.clock := by
+    constructor
+    · intro halves
+      have sizes := congrArg (fun t : Fp × Fp => (t.1.val,t.2.val)) halves
+      change ((_,_) : Nat × Nat) = (_,_) at sizes
+      rw [clockValues dst right,clockValues src left] at sizes
+      obtain ⟨hi,lo⟩ := Prod.mk.inj sizes
+      omega
+    · intro same
+      rw [timestampHalves src left,timestampHalves dst right,same]
+  have selection : s.header.is_execution_shard = if src.clock = dst.clock then 0 else 1 := by
+    rw [facts.header_eq]; rfl
+  apply timestampAir_finalize
+  · change s.header.is_execution_shard = if clockHalves (snapshotCoordinates dst).timestamp = clockHalves (snapshotCoordinates src).timestamp then 0 else 1
+    by_cases same : src.clock = dst.clock
+    · simp [equal.mpr same,selection,same]
+    · rw [ite_eq_right (mt equal.mp same),selection,ite_eq_right same]
+  · intro executes
+    change s.header.is_execution_shard = 1 at executes
+    have active : es ≠ [] := by
+      intro nil
+      have same : src.clock = dst.clock :=
+        (congrArg ExecutionState.clock (ExecutionPath.nil_iff.mp (nil ▸ facts.executes.2))).symm
+      simp [selection,same] at executes
+    obtain ⟨e,rest,rfl⟩ := List.exists_cons_of_ne_nil active
+    have phase : src.clock % 8 = 1 := (facts.encoded 0 _ e rfl rfl).1
+    have cost : dst.clock = src.clock + ((e::rest).map ExecutionEvent.duration).sum := facts.executes.2.clock
+    have count := facts.count
+    change 8*(e::rest).length ≤ dst.clock-src.clock at count
+    exact clockSumNeOne dst right (by rw [cost,Nat.add_mod,phase,ticks_multiple])
+      (by simp only [List.length_cons] at count; omega)
+
 private theorem scan_native {image : ProgramImage} {banks : CommitmentStatement} {source target : ExecutionSnapshot}
     {shards : List LocalStatement} (accepted : AcceptedChain image banks source shards target)
     (base : LocalStatement → SP1PublicValues Fp) (seen : Bool) :
@@ -158,7 +243,7 @@ def checkCoreOpenings (layout : SP1PublicValuesLayout) (entry : SP1Word48 Fp) (e
     (banks : CommitmentStatement) (shards : List LocalStatement) (tapes : List (List ExecutionEvent))
     (raw : List (Array Fp)) : Bool :=
   (raw.mapM (SP1PublicValues.decode? layout)).any fun records =>
-    opensCoordinates shards records && check entry experimental records && FormalModel.StockCommitmentChain.check banks tapes records
+    opensCoordinates shards records && checkRecords entry experimental records && FormalModel.StockCommitmentChain.check banks tapes records
 
 /-- An opening identifies both coordinates of each submitted record with that native shard's
 finite snapshots. The shared decoding fixes the order, lengths and commitment stream. -/
@@ -169,7 +254,7 @@ theorem checkCoreOpenings_iff (layout : SP1PublicValuesLayout) (entry : SP1Word4
       raw.mapM (SP1PublicValues.decode? layout) = some records ∧
       List.Forall₂ (fun (s : LocalStatement) v => snapshotCoordinates s.context.source = incoming v ∧
         snapshotCoordinates s.context.target = outgoing v) shards records ∧
-      check entry experimental records = true ∧ FormalModel.StockCommitmentChain.check banks tapes records = true := by
+      checkRecords entry experimental records = true ∧ FormalModel.StockCommitmentChain.check banks tapes records = true := by
   have opens (records : List (SP1PublicValues Fp)) : opensCoordinates shards records = true ↔
       List.Forall₂ (fun (s : LocalStatement) v => snapshotCoordinates s.context.source = incoming v ∧
         snapshotCoordinates s.context.target = outgoing v) shards records := by

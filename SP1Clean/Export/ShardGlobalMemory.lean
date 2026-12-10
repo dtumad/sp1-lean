@@ -173,7 +173,7 @@ def shardedInventory? (image : ProgramImage) (shards : List LocalStatement)
 def opensGlobalRecords (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
     (ctx : Context) (shards : List LocalStatement) (tapes : List (List ExecutionEvent)) (chunks : List Rows)
     (records : List (SP1PublicValues Fp)) : Bool :=
-  opensCoordinates shards records && FormalModel.StockExecutionChain.check (corePc ctx.image.entry) experimental records &&
+  opensCoordinates shards records && FormalModel.StockExecutionChain.checkRecords (corePc ctx.image.entry) experimental records &&
     FormalModel.StockCommitmentChain.check ctx.commitments tapes records && FormalModel.StockMemoryLedger.check layout config chunks records &&
     (shardedInventory? ctx.image shards tapes).any fun entries => opensInventory ctx.target entries chunks
 

@@ -72,10 +72,27 @@ register refreshes between execution shards. It can pack both tables into the te
 record or construct deferred records with the released splitter. Each deferred batch takes
 up to twice the memory split option, filling initializer slots first. Lean proves that
 every nonempty admitted tape within the preset compiles, its native witnesses check, and
-concatenating each lane recovers the complete ordered inventory. Final snapshot value
-agreement and construction of the serialized Core records are additional obligations.
+concatenating each lane recovers the complete ordered inventory. The remaining memory
+obligation is to derive every finalizer's value from the outgoing Sail snapshot.
 [Supervisor memory allocation](../SP1Clean/Export/ShardMemoryAllocation.lean)
 [Submitted witness and boot theorems](../SP1Clean/Export/ShardGlobalMemory.lean) · [Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
+
+`compileElfCore?` runs the ELF with a private hint suffix. Given CPU cuts, memory placement and a
+nonce, it constructs the final snapshot, the native shards, their global rows and all 187 public
+fields per record. It publishes both banks on the first shard containing a declaration or HALT.
+The base layout has 160 named fields and the protected layout has 176. Encoding zeroes the
+remaining slots. Lean proves that decoding recovers every named value and that the generated
+records open each shard's Global contribution in order. The four named `empty` fields must
+be zero. The verifier ignores the suffix beyond the named fields. The timestamp checker enforces the
+two equality gadgets and the active shard's final inverse. Lean proves that records produced
+from an accepted native chain satisfy these timestamp equations. Equal timestamp halves permit any
+value of their difference inverse in submitted records.
+
+For an admitted boot run within the preset, Lean constructs the native and memory witnesses at
+every requested cut. Completing the stock-facing equivalence also requires the memory value
+agreement above, valid physical batches and representable Global contributions that close at
+the key's curve offset, and agreement with the SDK's output and status policy.
+[ELF record constructor and theorems](../SP1Clean/Export/ShardCoreRecords.lean) · [Wire round trips](../SP1Clean/FormalModel/Contracts/CoreProofValues.lean) · [Released timestamp AIR](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/record.rs#L1046-L1088)
 
 `checkKeyedBootCore` takes SP1's machine verifying key. It checks the entry PC and
 untrusted-program configuration, starts the curve sum at the key's initial digest, and

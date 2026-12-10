@@ -1,5 +1,4 @@
-import SP1Clean.Export.ElfPublicOutput
-import SP1Clean.Export.ShardMemoryAllocation
+import SP1Clean.Export.ShardCoreRecords
 import SP1CleanTest.Alignment.Core.StockExecutionChain
 
 /-! # Released global memory records for a boot-to-HALT guest
@@ -91,6 +90,8 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
   if Payload.checkBootCore .base (config .base) false ctx {hints := [] :: hints} 0 shards baseChunks baseRaw then return false
   return [SP1PublicValuesLayout.base, .mprotect].all fun layout => Id.run do
     let .ok (_, chunks, raw) := fixture json layout packed | return false
+    let some fields := Payload.coreRecordFields? image banks (config layout) #v[3,5,7,11] shards generated | return false
+    unless fields.map (·.encode.toArray) == raw do return false
     let ok := fun cs words => Payload.checkGlobalOpenings layout (config layout) false ctx
       (shards.map (·.statement)) (shards.map (·.tape)) cs words
     let some last := raw.getLast? | return false
@@ -178,36 +179,33 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
   unless committed.size == 8 do return false
   let statement : CommitmentStatement := ⟨Vector.ofFn (fun i => BitVec.ofNat 32 committed[i.val]!),.replicate 8 0,true,true⟩
   let claim : FormalModel.ElfBootClaim := ⟨file,{},{InstalledAssembly.fixedProviderPreset with events := 256},0,output,statement⟩
-  let b := claim.withImage image
   let hints := [[hint]]
-  let some (events,target) := b.run? hints | return false
-  unless events.length == 159 && b.observes target.host events do return false
   let input : HostInputs := {hints}
-  let ctx : InstalledAssembly.Context := ⟨image,Payload.bootSource image input,target,statement,b.limits⟩
   for name in ["packed","split"] do
     let records ← run.getObjValAs? (List Lean.Json) name
     let counts ← records.mapM (fun r => r.getObjValAs? Nat "events")
     unless counts == (if name == "packed" then [159] else [16,143]) do return false
-    let some pieces := Payload.partition? ctx events counts.dropLast | return false
-    let some localRows := Payload.localMemoryRows? image pieces | return false
-    let actual := localRows.map (List.map fun (a,b) => [a.key, a.value, a.clock, b.value, b.clock])
     let expected ← records.mapM (fun r => r.getObjValAs? (List (List Nat)) "local")
-    unless actual == expected do return false
-    let some (shards,chunks) := Payload.compileGlobalMemory? ctx events counts.dropLast .packed | return false
     let expectedChunks ← records.mapM fun r => do
       let init ← (← r.getObjValAs? (List (List Nat)) "init").mapM row
       let fini ← (← r.getObjValAs? (List (List Nat)) "fini").mapM row
       let groups : Rows := fun lane => match lane with | .init => init | .finalize => fini | _ => []
       return groups
-    unless sameRows chunks expectedChunks do return false
     for layout in [SP1PublicValuesLayout.base, .mprotect] do
+      let cuts := if name == "packed" then [] else [16]
+      let some ⟨target,shards,chunks,generated⟩ := Payload.compileElfCore? claim layout hints cuts .packed #v[3,5,7,11] | return false
+      unless shards.map (·.tape.length) == counts && sameRows chunks expectedChunks do return false
+      let pieces := shards.map fun s => (s.context,s.tape)
+      let some localRows := Payload.localMemoryRows? image pieces | return false
+      let actual := localRows.map (List.map fun (a,b) => [a.key, a.value, a.clock, b.value, b.clock])
+      unless actual == expected do return false
       let key : SP1MachineVerifyingKey F Unit := ⟨Payload.corePc image.entry,initial,(),config layout⟩
       let wires ← records.mapM fun r => do
         let fields ← r.getObjValAs? (Array Nat) (match layout with | .base => "base" | .mprotect => "mprotect")
         return fields.map (fun v : Nat => (v : F))
       let checks := fun bytes raw => Payload.checkElfPublicCore file layout key false input target statement 0 bytes
         .success shards chunks raw
-      unless checks output wires do return false
+      unless generated == wires && checks output generated do return false
       if checks (output ++ [0]) wires then return false
       let some last := wires.getLast? | return false
       -- The current committed digest follows the previous 32 bytes.

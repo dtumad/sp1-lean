@@ -107,4 +107,30 @@ theorem publishShardInteractions?_self_iff (image : ProgramImage) (ss : List (Co
   rw [opensShardInteractions_iff]
   cases h : shardInteractions? image ss chunks <;> simp [publishShardInteractions?,h,publishRecords?_self_iff]
 
+private theorem publishRecords?_sound {interactions : List Interactions} {templates records : List (SP1PublicValues Fp)}
+    (built : publishRecords? interactions templates = some records) :
+    List.Forall₂ Interactions.Realizes interactions records ∧ List.Forall₂ (fun v w =>
+      w = { v with global_count := w.global_count, global_cumulative_sum := w.global_cumulative_sum }) templates records := by
+  induction interactions generalizing templates records with
+  | nil => cases templates <;> simp_all [publishRecords?]
+  | cons i rest ih =>
+    cases templates with
+    | nil => contradiction
+    | cons v vs =>
+      cases head : i.publish? v <;> cases tail : publishRecords? rest vs <;> simp [publishRecords?,head,tail] at built
+      subst records
+      obtain ⟨values,unchanged⟩ := ih tail
+      exact ⟨.cons (i.publish?_sound head) values,.cons (i.publish?_fields head) unchanged⟩
+
+/-- Each constructed contribution opens against the original physical rows, and the other
+fields survive publication in their original record positions. -/
+theorem publishShardInteractions?_sound {image : ProgramImage} {ss : List (Context × List ExecutionEvent)}
+    {chunks : List Rows} {templates records : List (SP1PublicValues Fp)}
+    (built : publishShardInteractions? image ss chunks templates = some records) :
+    opensShardInteractions image ss chunks records = true ∧ List.Forall₂ (fun v w =>
+      w = { v with global_count := w.global_count, global_cumulative_sum := w.global_cumulative_sum }) templates records := by
+  cases h : shardInteractions? image ss chunks <;> simp [publishShardInteractions?,h] at built
+  obtain ⟨realized,fields⟩ := publishRecords?_sound built
+  exact ⟨(opensShardInteractions_iff ..).mpr ⟨_,h,realized⟩,fields⟩
+
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

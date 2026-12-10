@@ -101,10 +101,15 @@ def namedFields (v : SP1PublicValues F) : Array F :=
   | some ext => v.toBaseVector.toArray.extract 0 152 ++ #[ext.enable_trap_handler] ++
       ext.trap_context.flatten.toArray ++ ext.untrusted_memory.flatten.toArray ++ v.proof_nonce.toArray ++ v.empty.toArray
 
+/-- The released base record uses 160 named fields and the feature-enabled layout uses 176. -/
+def namedWidth : SP1PublicValuesLayout → Nat
+  | .base => 160
+  | .mprotect => 176
+
 /-- Decoding retains all named field elements in order, including all sixteen optional
 memory-protection fields. The remaining elements are padding in the proof allocation. -/
 theorem namedFields_decode (layout : SP1PublicValuesLayout) (xs : Vector F 187) :
-    (decode layout xs).namedFields = xs.toArray.extract 0 (match layout with | .base => 160 | .mprotect => 176) := by
+    (decode layout xs).namedFields = xs.toArray.extract 0 (namedWidth layout) := by
   have handler : #[xs[152]] = xs.toArray.extract 152 153 := by
     apply Array.ext (by simp)
     intro i hi _
@@ -115,7 +120,7 @@ theorem namedFields_decode (layout : SP1PublicValuesLayout) (xs : Vector F 187) 
   | base =>
     change (decode .base xs).toBaseVector.toArray = _
     rw [decode_common]
-    simp (disch := decide) only [decode, Vector.toArray_extract, join_extracts]
+    simp (disch := decide) only [decode, Vector.toArray_extract, join_extracts, namedWidth]
   | mprotect =>
     let v := decode .mprotect xs
     have common : (v.toBaseVector.toArray.extract 0 152) = xs.toArray.extract 0 152 := by
@@ -123,6 +128,103 @@ theorem namedFields_decode (layout : SP1PublicValuesLayout) (xs : Vector F 187) 
       simp [Array.extract_append, Array.extract_extract]
     change v.toBaseVector.toArray.extract 0 152 ++ #[xs[152]] ++ ((xs.extract 153 162).toChunks (n := 3) 3).flatten.toArray ++
       ((xs.extract 162 168).toChunks (n := 2) 3).flatten.toArray ++ (xs.extract 168 172).toArray ++ (xs.extract 172 176).toArray = _
-    simp (disch := decide) only [common, Vector.toArray_extract, Vector.toChunks_flatten, handler, join_extracts]
+    simp (disch := decide) only [common, Vector.toArray_extract, Vector.toChunks_flatten, handler, join_extracts, namedWidth]
+
+private theorem append_eq {n m : Nat} {a c : Vector F n} {b d : Vector F m} :
+    a ++ b = c ++ d ↔ a = c ∧ b = d := ⟨Vector.append_inj, fun ⟨h,k⟩ => h ▸ k ▸ rfl⟩
+
+private theorem flatten_eq {n m : Nat} {a b : Vector (Vector F m) n} :
+    a.flatten = b.flatten ↔ a = b :=
+  ⟨fun h => by simpa only [Vector.flatten_toChunks] using congrArg (Vector.toChunks m) h, congrArg _⟩
+
+private theorem septic_eq {a b : SP1SepticDigest F} : a = b ↔ a.x = b.x ∧ a.y = b.y := by
+  cases a; cases b; simp
+
+private theorem eq_of_base {x y : SP1PublicValues F}
+    (base : x.toBaseVector = y.toBaseVector) (ext : x.mprotect = y.mprotect) : x = y := by
+  cases x; cases y
+  unfold toBaseVector at base
+  rw [append_eq] at base
+  simp only [append_eq,flatten_eq,Vector.mk.injEq] at base
+  simp only [SP1PublicValues.mk.injEq,septic_eq]
+  grind only
+
+
+/-- Feature layout carried by the named fields of a Core record. -/
+def recordLayout (v : SP1PublicValues F) : SP1PublicValuesLayout :=
+  if v.mprotect.isSome then .mprotect else .base
+
+private theorem append_array_eq {a b c d : Array F} (h : a.size = c.size) :
+    a ++ b = c ++ d ↔ a = c ∧ b = d := ⟨(Array.append_inj · h), fun ⟨x,y⟩ => x ▸ y ▸ rfl⟩
+
+private theorem rejoin_base (v : SP1PublicValues F) :
+    v.toBaseVector.toArray.extract 0 152 ++ v.proof_nonce.toArray ++ v.empty.toArray = v.toBaseVector.toArray := by
+  have parts (a : Vector F 152) (b c : Vector F 4) :
+      (a ++ b ++ c).toArray.extract 0 152 ++ b.toArray ++ c.toArray = (a ++ b ++ c).toArray := by
+    change ((a.toArray ++ b.toArray) ++ c.toArray).extract 0 152 ++ b.toArray ++ c.toArray =
+      (a.toArray ++ b.toArray) ++ c.toArray
+    have entire : a.toArray.extract 0 152 = a.toArray := by
+      simp
+    simp [Array.extract_append,entire]
+  exact parts _ _ _
+
+private theorem eq_of_named {v w : SP1PublicValues F} (layout : v.recordLayout = w.recordLayout)
+    (fields : v.namedFields = w.namedFields) : v = w := by
+  cases a : v.mprotect <;> cases b : w.mprotect <;> simp [recordLayout,a,b] at layout
+  · exact eq_of_base (Vector.toArray_inj.mp (by simpa [namedFields,a,b] using fields)) (a.trans b.symm)
+  · simp only [namedFields,a,b] at fields
+    simp (disch := simp) only [append_array_eq,Vector.toArray_inj,flatten_eq] at fields
+    apply eq_of_base
+    · apply Vector.toArray_inj.mp
+      rw [← rejoin_base v,← rejoin_base w]
+      grind only
+    · rw [a,b]
+      congr 1
+      rename_i left right
+      cases left
+      cases right
+      simp only [SP1MProtectPublicValues.mk.injEq]
+      grind only
+
+private theorem size_namedFields (v : SP1PublicValues F) : v.namedFields.size = namedWidth v.recordLayout := by
+  cases h : v.mprotect <;> simp [namedFields,recordLayout,h,namedWidth]
+
+/-- Write all named fields into the zero-initialized 187-element allocation used by stock Core. -/
+def encode [Zero F] (v : SP1PublicValues F) : Vector F 187 :=
+  ⟨v.namedFields ++ Array.replicate (187 - v.namedFields.size) 0, by
+    have bound : v.namedFields.size ≤ 187 := by rw [size_namedFields]; cases v.recordLayout <;> decide
+    simp; omega⟩
+
+/-- Reading the canonical encoding recovers every named field, including arbitrary nonce and trap values. -/
+theorem decode_encode [Zero F] (v : SP1PublicValues F) : decode v.recordLayout v.encode = v := by
+  apply eq_of_named
+  · cases v.recordLayout <;> simp [decode,recordLayout]
+  · rw [namedFields_decode]
+    rw [← size_namedFields]
+    simp [encode,Array.extract_append]
+
+/-- The Core verifier accepts the encoder's width and recovers the submitted record. -/
+theorem decode?_encode [Zero F] (v : SP1PublicValues F) :
+    decode? v.recordLayout v.encode.toArray = some v := by
+  rw [decode?,dite_eq_left v.encode.size_toArray]
+  exact congrArg some (decode_encode v)
+
+/-- A verifier configured for the common layout recovers an entire encoded chain in order. -/
+theorem decode?_encode_list [Zero F] (layout : SP1PublicValuesLayout) (records : List (SP1PublicValues F))
+    (same : ∀ v ∈ records, v.recordLayout = layout) :
+    (records.map (·.encode.toArray)).mapM (decode? layout) = some records := by
+  induction records with
+  | nil => rfl
+  | cons v vs ih =>
+    have head : decode? layout v.encode.toArray = some v := by
+      rw [← same v (.head _),decode?_encode]
+    simp [head,ih (fun w hw => same w (.tail _ hw))]
+
+/-- Canonicalizing an incoming proof record preserves its entire named prefix and zeroes its padding. -/
+theorem encode_decode [Zero F] (layout : SP1PublicValuesLayout) (xs : Vector F 187) :
+    (decode layout xs).encode.toArray = xs.toArray.extract 0 (namedWidth layout) ++
+      Array.replicate (187 - namedWidth layout) 0 := by
+  simp only [encode, namedFields_decode]
+  cases layout <;> simp [namedWidth]
 
 end SP1Clean.SP1PublicValues

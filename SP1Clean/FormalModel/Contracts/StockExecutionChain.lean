@@ -32,6 +32,51 @@ def outgoing (v : SP1PublicValues (ZMod p)) : Coordinates (ZMod p) :=
 /-- Boot coordinates at the program entry in the verifying key. -/
 def boot (entry : SP1Word48 (ZMod p)) : Coordinates (ZMod p) := ⟨entry, #v[0,0,0,1], 0⟩
 
+/-- Recombine the released big-endian timestamp limbs into two 24-bit field values. -/
+def clockHalves {F : Type} [Semiring F] (t : SP1Timestamp F) : F × F :=
+  (t[1] + 256 * t[0], t[3] + 65536 * t[2])
+
+/-- Fill the CPU finalizer's equality witnesses and inverses. Deferred records carry
+zero initial and final timestamp inverses. -/
+def finalizeTimestamps {F : Type} [Field F] [DecidableEq F] (v : SP1PublicValues F) : SP1PublicValues F :=
+  let (ih, il) := clockHalves v.initial_timestamp
+  let (fh, fl) := clockHalves v.last_timestamp
+  { v with is_timestamp_high_eq := if fh = ih then 1 else 0, inv_timestamp_high := (fh - ih)⁻¹
+           is_timestamp_low_eq := if fl = il then 1 else 0, inv_timestamp_low := (fl - il)⁻¹
+           initial_timestamp_inv := if v.is_execution_shard = 1 then (ih + il - 1)⁻¹ else 0
+           last_timestamp_inv := if v.is_execution_shard = 1 then (fh + fl - 1)⁻¹ else 0 }
+
+private def zeroWitness {F : Type} [Ring F] [DecidableEq F] (d flag inv : F) : Bool :=
+  (flag == 0 || flag == 1) && d * inv == 1 - flag && d * flag == 0
+
+/-- Check the two equality gadgets, their execution selector and the active shard's final
+timestamp inverse. The released AIR allows any inverse on a zero difference. -/
+def timestampAir {F : Type} [Ring F] [DecidableEq F] (v : SP1PublicValues F) : Bool :=
+  let (ih, il) := clockHalves v.initial_timestamp
+  let (fh, fl) := clockHalves v.last_timestamp
+  zeroWitness (fh - ih) v.is_timestamp_high_eq v.inv_timestamp_high &&
+    zeroWitness (fl - il) v.is_timestamp_low_eq v.inv_timestamp_low &&
+    (1 - v.is_execution_shard == v.is_timestamp_high_eq * v.is_timestamp_low_eq) &&
+    (v.is_execution_shard * ((fh + fl - 1) * v.last_timestamp_inv - 1) == 0)
+
+/-- Timestamp finalization satisfies the released AIR for a shard with the corresponding
+execution bit and, when active, a noninitial outgoing timestamp sum. -/
+theorem timestampAir_finalize {F : Type} [Field F] [DecidableEq F] (v : SP1PublicValues F)
+    (selector : v.is_execution_shard = if clockHalves v.last_timestamp = clockHalves v.initial_timestamp then 0 else 1)
+    (active : v.is_execution_shard = 1 → (clockHalves v.last_timestamp).1 + (clockHalves v.last_timestamp).2 - 1 ≠ 0) :
+    timestampAir (finalizeTimestamps v) = true := by
+  have zeroTest (x y : F) : zeroWitness (x-y) (if x = y then 1 else 0) (x-y)⁻¹ = true := by
+    by_cases h : x = y <;> simp [zeroWitness,h,sub_ne_zero.mpr]
+  let a := clockHalves v.initial_timestamp
+  let b := clockHalves v.last_timestamp
+  change v.is_execution_shard = (if b = a then 0 else 1) at selector
+  change v.is_execution_shard = 1 → b.1 + b.2 - 1 ≠ 0 at active
+  simp only [timestampAir,finalizeTimestamps,zeroTest,Bool.true_and]
+  change ((1-v.is_execution_shard == (if b.1=a.1 then 1 else 0) * (if b.2=a.2 then 1 else 0)) &&
+    (v.is_execution_shard * ((b.1+b.2-1) * (if v.is_execution_shard=1 then (b.1+b.2-1)⁻¹ else 0)-1) == 0)) = true
+  by_cases hh : b.1 = a.1 <;> by_cases hl : b.2 = a.2 <;>
+    simp_all [Prod.ext_iff]
+
 /-- Per-record coordinate checks from the Core verifier and the first-shard AIR gates. -/
 def localValid (v : SP1PublicValues (ZMod p)) : Bool :=
   v.is_execution_shard == (if v.initial_timestamp = v.last_timestamp then 0 else 1) &&
@@ -71,12 +116,16 @@ def check (entry : SP1Word48 (ZMod p)) (experimental : Bool) (records : List (SP
   firstCount records == 1 && (scan (boot entry) records).any fun final =>
     final.pc == #v[1,0,0] && (experimental || final.exitCode == 0)
 
+/-- Combine the Core coordinate loop, timestamp AIR and the four named zero fields. -/
+def checkRecords (entry : SP1Word48 (ZMod p)) (experimental : Bool) (records : List (SP1PublicValues (ZMod p))) : Bool :=
+  check entry experimental records && records.all fun v => timestampAir v && v.empty == Vector.replicate 4 0
+
 /-- Check commitments, declarations and execution coordinates on one decoding of the physical records. -/
 def checkProofValues [Fact p.Prime] (layout : SP1PublicValuesLayout) (entry : SP1Word48 (ZMod p))
     (experimental : Bool) (banks : Semantics.CommitmentStatement) (tapes : List (List Machine.ExecutionEvent))
     (raw : List (Array (ZMod p))) : Bool :=
   (raw.mapM (SP1PublicValues.decode? layout)).any fun records =>
-    check entry experimental records && StockCommitmentChain.check banks tapes records
+    checkRecords entry experimental records && StockCommitmentChain.check banks tapes records
 
 /-- Both openings use the same field elements from the submitted proof. -/
 theorem checkProofValues_iff [Fact p.Prime] (layout : SP1PublicValuesLayout) (entry : SP1Word48 (ZMod p))
@@ -84,7 +133,7 @@ theorem checkProofValues_iff [Fact p.Prime] (layout : SP1PublicValuesLayout) (en
     (raw : List (Array (ZMod p))) :
     checkProofValues layout entry experimental banks tapes raw = true ↔ ∃ records,
       raw.mapM (SP1PublicValues.decode? layout) = some records ∧
-      check entry experimental records = true ∧ StockCommitmentChain.check banks tapes records = true := by
+      checkRecords entry experimental records = true ∧ StockCommitmentChain.check banks tapes records = true := by
   unfold checkProofValues
   cases raw.mapM (SP1PublicValues.decode? layout) <;> simp
 

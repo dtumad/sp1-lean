@@ -44,6 +44,12 @@ ends at the released curve offset. `checkElfMachineCore` also derives the entire
 machine key from the ELF, including the commitment to Byte, Program and Range.
 [Machine key and execution theorem](SP1Clean/Export/ElfMachineKey.lean) · [ELF boot theorems](SP1Clean/Export/ElfBoot.lean) · [Program setup](SP1Clean/Export/KeyedBootCore.lean)
 
+`compileElfCore?` constructs all 187 public fields per shard from a supervisor ELF claim,
+private hints, shard cuts, memory placement and a proof nonce. Lean proves the wire round trip
+and the opening of every generated Global contribution. The remaining stock-facing completeness
+obligations include agreement of final memory values, closure of the global curve sum and the
+SDK's output policy. [Constructor and proofs](SP1Clean/Export/ShardCoreRecords.lean) · [Compiled guest](docs/examples.md)
+
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot
 and physical Memory history. The authenticated bytes determine what the shard appends to stdout,

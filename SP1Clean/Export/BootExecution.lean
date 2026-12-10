@@ -87,6 +87,21 @@ private theorem retarget {c : BootClaim} {hints : List Bytes} {t u : ExecutionSn
   unfold ReleaseStatementExecution ReleaseAdmissibleExecution AdmissibleExecution Executes nativeProfile at *
   simpa only [same, clock, pc] using run
 
+/-- A semantic boot claim has exactly the tape and realized endpoint discovered by the
+runner, even when its original endpoint used a different sparse representation of RAM. -/
+theorem executes_iff_run (c : BootClaim) (hints : List Bytes) : c.Executes hints ↔
+    ∃ events target, c.run? hints = some (events,target) ∧
+      ReleaseStatementExecution c.limits SP1Prime c.commitments c.image (c.boot hints) target events ∧
+      c.observes target.host events = true := by
+  constructor
+  · rintro ⟨target,events,run,obs⟩
+    obtain ⟨last,replay,same⟩ := TraceGen.SparseTape.of_admissible run.1.1
+    have host : last.host = target.host := congrArg ExecutionState.host same
+    refine ⟨events,last,(ExecutionSnapshot.runToHalt?_eq_some_iff ..).mpr
+      ⟨run.1.1.work.1,host ▸ BootClaim.observes_halted obs,replay⟩,retarget same.symm run,host ▸ obs⟩
+  · rintro ⟨events,target,_,run,obs⟩
+    exact ⟨target,events,run,obs⟩
+
 /-- Completeness quantifies over arbitrary semantic endpoints, including all representations
 of sparse RAM. The caller provides the public preset bound only. -/
 theorem compileOpened?_isSome_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset)
@@ -100,19 +115,14 @@ theorem compileOpened?_isSome_iff (c : BootClaim) (budget : c.limits.LE Installe
     | some pair =>
       obtain ⟨events, target⟩ := pair
       cases obs : c.observes target.host events <;> simp [compileOpened?, opened, found, obs]
-  rw [result]
+  rw [result,executes_iff_run]
   constructor
-  · rintro ⟨events, target, _, obs, compiled⟩
+  · rintro ⟨events, target, found, obs, compiled⟩
     have same := BootClaim.TargetOpening.snapshot_realize c target obs
-    exact ⟨target, events, retarget same ((compiled_iff _ events budget).mp compiled), obs⟩
-  · rintro ⟨target, events, run, obs⟩
-    obtain ⟨last, replay, same⟩ := TraceGen.SparseTape.of_admissible run.1.1
-    have host : last.host = target.host := congrArg ExecutionState.host same
-    have found : c.run? hints = some (events, last) :=
-      (ExecutionSnapshot.runToHalt?_eq_some_iff ..).mpr ⟨run.1.1.work.1, host ▸ BootClaim.observes_halted obs, replay⟩
-    have observed : c.observes last.host events = true := host ▸ obs
-    have restored := BootClaim.TargetOpening.snapshot_realize c last observed
-    exact ⟨events, last, found, observed, (compiled_iff _ events budget).mpr (retarget (restored.trans same).symm run)⟩
+    exact ⟨events,target,found,retarget same ((compiled_iff _ events budget).mp compiled),obs⟩
+  · rintro ⟨events,target,found,run,obs⟩
+    have restored := BootClaim.TargetOpening.snapshot_realize c target obs
+    exact ⟨events,target,found,obs,(compiled_iff _ events budget).mpr (retarget restored.symm run)⟩
 
 /-- The typed native witness compiler has the complete bounded boot domain. -/
 theorem compile?_isSome_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset)

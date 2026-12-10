@@ -85,6 +85,13 @@
       "typeFingerprint": "1447429634"
     },
     {
+      "bodyFingerprint": "375564040",
+      "local": false,
+      "module": "Mathlib.Data.Nat.Cast.Defs",
+      "name": "AddCommMonoidWithOne.toAddMonoidWithOne",
+      "typeFingerprint": "2129376137"
+    },
+    {
       "bodyFingerprint": "352613430",
       "local": false,
       "module": "Mathlib.Algebra.Group.Defs",
@@ -2724,6 +2731,13 @@
       "typeFingerprint": "1195675064"
     },
     {
+      "bodyFingerprint": "1119352780",
+      "local": false,
+      "module": "Init.Data.Array.Basic",
+      "name": "Array.replicate",
+      "typeFingerprint": "1775563468"
+    },
+    {
       "bodyFingerprint": "3779864838",
       "local": false,
       "module": "Init.Prelude",
@@ -3893,6 +3907,13 @@
       "typeFingerprint": "1208147282"
     },
     {
+      "bodyFingerprint": "2699197546",
+      "local": false,
+      "module": "Mathlib.Algebra.GroupWithZero.Units.Basic",
+      "name": "CommGroupWithZero.toDivisionCommMonoid",
+      "typeFingerprint": "3887436815"
+    },
+    {
       "bodyFingerprint": "2252309218",
       "local": false,
       "module": "Mathlib.Algebra.Ring.Defs",
@@ -4262,6 +4283,27 @@
       "module": "Mathlib.Algebra.Ring.Defs",
       "name": "Distrib.toMul",
       "typeFingerprint": "2308836805"
+    },
+    {
+      "bodyFingerprint": "2504218430",
+      "local": false,
+      "module": "Mathlib.Algebra.Group.DivInvMonoid",
+      "name": "DivInvOneMonoid.toInvOneClass",
+      "typeFingerprint": "269006770"
+    },
+    {
+      "bodyFingerprint": "2566896952",
+      "local": false,
+      "module": "Mathlib.Algebra.Group.DivInvMonoid",
+      "name": "DivisionCommMonoid.toDivisionMonoid",
+      "typeFingerprint": "13457123"
+    },
+    {
+      "bodyFingerprint": "535565183",
+      "local": false,
+      "module": "Mathlib.Algebra.Group.Basic",
+      "name": "DivisionMonoid.toDivInvOneMonoid",
+      "typeFingerprint": "1379145840"
     },
     {
       "bodyFingerprint": "2528702748",
@@ -6446,6 +6488,13 @@
       "module": "Init.Core",
       "name": "InvImage",
       "typeFingerprint": "2360414609"
+    },
+    {
+      "bodyFingerprint": "3649423855",
+      "local": false,
+      "module": "Mathlib.Algebra.Group.DivInvMonoid",
+      "name": "InvOneClass.toInv",
+      "typeFingerprint": "4203271454"
     },
     {
       "bodyFingerprint": null,
@@ -21827,6 +21876,13 @@
       "typeFingerprint": "1572181097"
     },
     {
+      "bodyFingerprint": "85429545",
+      "local": false,
+      "module": "Mathlib.Algebra.Ring.Defs",
+      "name": "NonAssocSemiring.toAddCommMonoidWithOne",
+      "typeFingerprint": "2313844642"
+    },
+    {
       "bodyFingerprint": null,
       "local": false,
       "module": "Init.Prelude",
@@ -22947,6 +23003,13 @@
       "typeFingerprint": "1844285883"
     },
     {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.Algebra.Ring.Defs",
+      "name": "Ring",
+      "typeFingerprint": "3807510281"
+    },
+    {
       "bodyFingerprint": "3910545340",
       "local": false,
       "module": "Mathlib.Algebra.Ring.Defs",
@@ -22959,6 +23022,13 @@
       "module": "Mathlib.Algebra.Ring.Defs",
       "name": "Ring.toAddGroupWithOne",
       "typeFingerprint": "2803691202"
+    },
+    {
+      "bodyFingerprint": "433832703",
+      "local": false,
+      "module": "Mathlib.Algebra.Ring.Defs",
+      "name": "Ring.toSemiring",
+      "typeFingerprint": "2172805569"
     },
     {
       "bodyFingerprint": null,
@@ -45706,6 +45776,48 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.ElfCoreWitness",
+      "typeFingerprint": "1772266319"
+    },
+    {
+      "bodyFingerprint": "4203844520",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.ElfCoreWitness.chunks",
+      "typeFingerprint": "881994694"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.ElfCoreWitness.mk",
+      "typeFingerprint": "2299680614"
+    },
+    {
+      "bodyFingerprint": "664086335",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.ElfCoreWitness.records",
+      "typeFingerprint": "3215403651"
+    },
+    {
+      "bodyFingerprint": "266402021",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.ElfCoreWitness.shards",
+      "typeFingerprint": "1227659064"
+    },
+    {
+      "bodyFingerprint": "985104466",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.ElfCoreWitness.target",
+      "typeFingerprint": "30389615"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Export.BoundaryPayloadCompiler",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.Inputs",
       "typeFingerprint": "3931117990"
@@ -45935,7 +46047,7 @@
       "typeFingerprint": "3710094321"
     },
     {
-      "bodyFingerprint": "698354846",
+      "bodyFingerprint": "1938084948",
       "local": true,
       "module": "SP1Clean.Export.ShardExecutionChain",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkCoreOpenings",
@@ -45946,7 +46058,7 @@
       "local": true,
       "module": "SP1Clean.Export.ShardExecutionChain",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkCoreOpenings_iff",
-      "typeFingerprint": "221110800"
+      "typeFingerprint": "2267642904"
     },
     {
       "bodyFingerprint": "3411378227",
@@ -46110,6 +46222,48 @@
       "typeFingerprint": "1986897463"
     },
     {
+      "bodyFingerprint": "1989048013",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?",
+      "typeFingerprint": "3963352837"
+    },
+    {
+      "bodyFingerprint": "285485932",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?.match_1",
+      "typeFingerprint": "3981273200"
+    },
+    {
+      "bodyFingerprint": "3662217814",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?.match_3",
+      "typeFingerprint": "2345243032"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_native",
+      "typeFingerprint": "3346130437"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_of_execution",
+      "typeFingerprint": "2842911104"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_openings",
+      "typeFingerprint": "3161749418"
+    },
+    {
       "bodyFingerprint": "2064088565",
       "local": true,
       "module": "SP1Clean.Export.ShardMemoryAllocation",
@@ -46248,6 +46402,27 @@
       "module": "SP1Clean.Export.ShardExecutionChain",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.corePc._proof_4",
       "typeFingerprint": "1978264394"
+    },
+    {
+      "bodyFingerprint": "2456379714",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.coreRecordFields?",
+      "typeFingerprint": "1703045028"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.coreRecordFields?_commitments",
+      "typeFingerprint": "1315452695"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.coreRecordFields?_timestamps",
+      "typeFingerprint": "1724253433"
     },
     {
       "bodyFingerprint": "3515066956",
@@ -46495,7 +46670,7 @@
       "typeFingerprint": "1568685275"
     },
     {
-      "bodyFingerprint": "1145331204",
+      "bodyFingerprint": "4139980546",
       "local": true,
       "module": "SP1Clean.Export.ShardGlobalMemory",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.opensGlobalRecords",
@@ -46598,6 +46773,20 @@
       "module": "SP1Clean.Export.BoundaryPayloadSources",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.prior",
       "typeFingerprint": "1612855289"
+    },
+    {
+      "bodyFingerprint": "2424254831",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.publicationEvent",
+      "typeFingerprint": "2898619917"
+    },
+    {
+      "bodyFingerprint": "2774585135",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.publicationEvent.match_1",
+      "typeFingerprint": "2819375395"
     },
     {
       "bodyFingerprint": "1363261940",
@@ -54888,7 +55077,7 @@
       "typeFingerprint": "3319477645"
     },
     {
-      "bodyFingerprint": "784386285",
+      "bodyFingerprint": "738616795",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
       "name": "SP1Clean.FormalModel.StockExecutionChain.checkProofValues",
@@ -54899,7 +55088,63 @@
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
       "name": "SP1Clean.FormalModel.StockExecutionChain.checkProofValues_iff",
-      "typeFingerprint": "740583624"
+      "typeFingerprint": "2941377441"
+    },
+    {
+      "bodyFingerprint": "3818267250",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "SP1Clean.FormalModel.StockExecutionChain.checkRecords",
+      "typeFingerprint": "3391781277"
+    },
+    {
+      "bodyFingerprint": "1102899161",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "SP1Clean.FormalModel.StockExecutionChain.clockHalves",
+      "typeFingerprint": "2580176902"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "SP1Clean.FormalModel.StockExecutionChain.clockHalves._proof_1",
+      "typeFingerprint": "918657465"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "SP1Clean.FormalModel.StockExecutionChain.clockHalves._proof_2",
+      "typeFingerprint": "1692152972"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "SP1Clean.FormalModel.StockExecutionChain.clockHalves._proof_3",
+      "typeFingerprint": "2573870304"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "SP1Clean.FormalModel.StockExecutionChain.clockHalves._proof_4",
+      "typeFingerprint": "3810659771"
+    },
+    {
+      "bodyFingerprint": "2896927614",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "SP1Clean.FormalModel.StockExecutionChain.finalizeTimestamps",
+      "typeFingerprint": "1052523478"
+    },
+    {
+      "bodyFingerprint": "1799301999",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "SP1Clean.FormalModel.StockExecutionChain.finalizeTimestamps.match_1",
+      "typeFingerprint": "1104304924"
     },
     {
       "bodyFingerprint": "59218596",
@@ -55005,6 +55250,20 @@
       "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
       "name": "SP1Clean.FormalModel.StockExecutionChain.scan_eq_some_iff",
       "typeFingerprint": "2402392129"
+    },
+    {
+      "bodyFingerprint": "2747728380",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "SP1Clean.FormalModel.StockExecutionChain.timestampAir",
+      "typeFingerprint": "1381878657"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "SP1Clean.FormalModel.StockExecutionChain.timestampAir_finalize",
+      "typeFingerprint": "3197657079"
     },
     {
       "bodyFingerprint": "1332953234",
@@ -83119,6 +83378,13 @@
       "typeFingerprint": "3022249556"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode_encode",
+      "typeFingerprint": "217862907"
+    },
+    {
       "bodyFingerprint": "2489879456",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
@@ -83131,6 +83397,27 @@
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.SP1PublicValues.empty",
       "typeFingerprint": "1680773159"
+    },
+    {
+      "bodyFingerprint": "3253497872",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.encode",
+      "typeFingerprint": "1603687594"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.encode._proof_2",
+      "typeFingerprint": "700517831"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.encode_decode",
+      "typeFingerprint": "1651970536"
     },
     {
       "bodyFingerprint": "586088849",
@@ -83319,7 +83606,14 @@
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
       "name": "SP1Clean.SP1PublicValues.namedFields_decode",
-      "typeFingerprint": "2915037435"
+      "typeFingerprint": "1593815326"
+    },
+    {
+      "bodyFingerprint": "3255164766",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.namedWidth",
+      "typeFingerprint": "2249480925"
     },
     {
       "bodyFingerprint": "376077288",
@@ -83404,6 +83698,13 @@
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.SP1PublicValues.proof_nonce",
       "typeFingerprint": "1680773159"
+    },
+    {
+      "bodyFingerprint": "117533795",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.recordLayout",
+      "typeFingerprint": "4285253731"
     },
     {
       "bodyFingerprint": "3719621539",
@@ -148954,11 +149255,25 @@
       "typeFingerprint": "499611649"
     },
     {
+      "bodyFingerprint": "2896004289",
+      "local": false,
+      "module": "Mathlib.Algebra.Field.Defs",
+      "name": "Semifield.toCommGroupWithZero",
+      "typeFingerprint": "3076335617"
+    },
+    {
       "bodyFingerprint": "1035948538",
       "local": false,
       "module": "Mathlib.Algebra.Field.Defs",
       "name": "Semifield.toCommSemiring",
       "typeFingerprint": "553448020"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Mathlib.Algebra.Ring.Defs",
+      "name": "Semiring",
+      "typeFingerprint": "3807510281"
     },
     {
       "bodyFingerprint": "3992257161",
@@ -152251,6 +152566,27 @@
       "typeFingerprint": "1512339598"
     },
     {
+      "bodyFingerprint": "421946999",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "_private.SP1Clean.Export.ShardCoreRecords.0.SP1Clean.Export.NativeShard.SpatialReads.Payload.coordinateRecords",
+      "typeFingerprint": "2390510347"
+    },
+    {
+      "bodyFingerprint": "887488364",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "_private.SP1Clean.Export.ShardCoreRecords.0.SP1Clean.Export.NativeShard.SpatialReads.Payload.coordinateRecords._f",
+      "typeFingerprint": "1928017645"
+    },
+    {
+      "bodyFingerprint": "860151144",
+      "local": true,
+      "module": "SP1Clean.Export.ShardCoreRecords",
+      "name": "_private.SP1Clean.Export.ShardCoreRecords.0.SP1Clean.Export.NativeShard.SpatialReads.Payload.coordinateRecords.match_1",
+      "typeFingerprint": "4107038733"
+    },
+    {
       "bodyFingerprint": "2664315449",
       "local": true,
       "module": "SP1Clean.Export.ShardExecutionChain",
@@ -154832,6 +155168,13 @@
       "module": "SP1Clean.FormalModel.Contracts.StockCommitmentChain",
       "name": "_private.SP1Clean.FormalModel.Contracts.StockCommitmentChain.0.SP1Clean.FormalModel.StockCommitmentChain.instDecidableSP1WordDigestZero",
       "typeFingerprint": "477186117"
+    },
+    {
+      "bodyFingerprint": "2111622679",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "name": "_private.SP1Clean.FormalModel.Contracts.StockExecutionChain.0.SP1Clean.FormalModel.StockExecutionChain.zeroWitness",
+      "typeFingerprint": "1110725692"
     },
     {
       "bodyFingerprint": "3158551757",
@@ -160257,6 +160600,11 @@
     "SP1Clean.StockBasefold.commit_authPath",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_boot_core",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileGlobalMemory?_complete",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_of_execution",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_openings",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_native",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.coreRecordFields?_commitments",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.coreRecordFields?_timestamps",
     "SP1Clean.FormalModel.StockMemoryLedger.Inventory.split_capacity",
     "SP1Clean.FormalModel.StockMemoryLedger.opensRecord_fields",
     "SP1Clean.FormalModel.StockMemoryLedger.Activity.mem_keys",
@@ -160272,6 +160620,9 @@
     "SP1Clean.FormalModel.StockCommitmentChain.checked_banks_at",
     "SP1Clean.FormalModel.StockCommitmentChain.rejects_inactive",
     "SP1Clean.SP1PublicValues.namedFields_decode",
+    "SP1Clean.SP1PublicValues.decode_encode",
+    "SP1Clean.SP1PublicValues.encode_decode",
+    "SP1Clean.FormalModel.StockExecutionChain.timestampAir_finalize",
     "SP1Clean.TraceGen.SparseTape.memorySources?_of_release",
     "SP1Clean.TraceGen.SparseTape.originalTables?_of_release",
     "SP1Clean.TraceGen.SparseTape.fixedTables?_of_release",
