@@ -95,6 +95,7 @@ import SP1Clean.Export.ShardCommitmentChain
 import SP1Clean.Export.ShardExecutionChain
 import SP1Clean.Export.ShardGlobalMemory
 import SP1Clean.Export.ShardMemoryAllocation
+import SP1Clean.Export.ShardMemoryOrigins
 import SP1Clean.Export.ShardMemoryValues
 import SP1Clean.Export.ShardCoreRecords
 import SP1Clean.Export.ShardGlobalInteractions

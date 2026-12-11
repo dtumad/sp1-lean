@@ -42,11 +42,14 @@ theorem stockActivity_hint_chunks (request : HintReadTransfers.Request) (frontie
   rw [Nat.min_eq_left bound]
   rfl
 
+/-- Preserve retirement order in each of the global worker's three input streams. -/
+def collectActivity (batches : List Activity) : Activity :=
+  ⟨batches.flatMap Activity.touched, batches.flatMap Activity.hints, batches.flatMap Activity.posts⟩
+
 /-- Construct one global inventory after concatenating the original event-local inputs.
 The address map persists across all native and released record cuts. -/
 def stockInventory (image : ProgramImage) (batches : List Activity) : Inventory :=
-  let all : Activity := ⟨batches.flatMap Activity.touched, batches.flatMap Activity.hints, batches.flatMap Activity.posts⟩
-  all.inventory image.loadedWordAddresses (fun k => (image.initialMemory.readWord k).toNat)
+  (collectActivity batches).inventory image.loadedWordAddresses (fun k => (image.initialMemory.readWord k).toNat)
 
 /-- Compute the complete two global streams from the native compiler's sparse traversal. -/
 def nativeInventory? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : Option Inventory :=
@@ -131,11 +134,15 @@ def stockBatch? (image : ProgramImage) (item : (Context × List ExecutionEvent) 
   if i = 0 then return rows
   return (← registerRefresh? ctx.source) :: rows
 
-/-- The released inventory uses each piece's actual source and the register refresh
-before each successive nonempty execution shard. Empty records add no activity. -/
-def piecesInventory? (image : ProgramImage) (pieces : List (Context × List ExecutionEvent)) : Option Inventory :=
+/-- Recover the chronological inputs to the global worker, including the register
+refresh before each successive nonempty execution shard. -/
+def stockBatches? (image : ProgramImage) (pieces : List (Context × List ExecutionEvent)) : Option (List (List Activity)) :=
   let active := pieces.filter fun p => !p.2.isEmpty
-  (active.zipIdx.mapM (stockBatch? image)).map fun batches => stockInventory image batches.flatten
+  active.zipIdx.mapM (stockBatch? image)
+
+/-- The released inventory uses each piece's actual source. Empty records add no activity. -/
+def piecesInventory? (image : ProgramImage) (pieces : List (Context × List ExecutionEvent)) : Option Inventory :=
+  (stockBatches? image pieces).map fun batches => stockInventory image batches.flatten
 
 private theorem registerRefresh?_isSome {image : ProgramImage} {source : ExecutionSnapshot}
     (valid : ExecutionSourceValid image source) : (registerRefresh? source).isSome := by

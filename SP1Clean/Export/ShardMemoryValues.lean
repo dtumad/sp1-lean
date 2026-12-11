@@ -276,7 +276,7 @@ theorem piecesInventory?_opens {image : ProgramImage} (valid : image.Valid) (inp
   refine ⟨lanes .init,lanes .finalize,?_⟩
   obtain ⟨batches,made,rfl⟩ := Option.map_eq_some_iff.mp found
   let acts := batches.flatten
-  let all : Activity := ⟨acts.flatMap Activity.touched,acts.flatMap Activity.hints,acts.flatMap Activity.posts⟩
+  let all := collectActivity acts
   have writes := chain_writes chain budget 0 made
   intro e member
   obtain ⟨key,last⟩ := (all.final_membership image.loadedWordAddresses (fun k => (image.initialMemory.readWord k).toNat) e).mp member

@@ -61,7 +61,8 @@ def compileGlobalMemory? (ctx : Context) (events : List ExecutionEvent) (cuts : 
   (pieces.mapM compileSubmitted?).bind fun ss =>
   (addDeferred? ctx ss (chunks.length - ss.length)).map fun all => (all,chunks)
 
-private abbrev SubmittedShard.piece (s : SubmittedShard) : Context × List ExecutionEvent := (s.context,s.tape)
+/-- Execution context and retirement tape carried by one submitted native shard. -/
+abbrev SubmittedShard.piece (s : SubmittedShard) : Context × List ExecutionEvent := (s.context,s.tape)
 
 private theorem compiled_piece {p : Context × List ExecutionEvent} {s : SubmittedShard}
     (built : compileSubmitted? p = some s) : s.piece = p := by
@@ -76,7 +77,8 @@ private theorem compiled_pieces {pieces : List (Context × List ExecutionEvent)}
   | nil => rfl
   | cons head _ ih => simp [compiled_piece head,ih]
 
-private theorem submitted_inventory (image : ProgramImage) (ss : List SubmittedShard) :
+/-- Opening submitted statements and tapes recovers the inventory of their original pieces. -/
+theorem submitted_inventory (image : ProgramImage) (ss : List SubmittedShard) :
     shardedInventory? image (ss.map SubmittedShard.statement) (ss.map SubmittedShard.tape) =
       piecesInventory? image (ss.map SubmittedShard.piece) := by
   have zipped : (((ss.map SubmittedShard.statement).zip (ss.map SubmittedShard.tape)).map
@@ -96,7 +98,7 @@ private theorem deferred_inventory {ctx : Context} {ss all : List SubmittedShard
   | succ n =>
     obtain ⟨idle,built,rfl⟩ := Option.map_eq_some_iff.mp formed
     have quiet : idle.tape = [] := congrArg Prod.snd (compiled_piece built)
-    simp [piecesInventory?,List.filter_append,quiet]
+    simp [piecesInventory?,stockBatches?,List.filter_append,quiet]
 
 private theorem admitted_local {image : ProgramImage} {banks : CommitmentStatement} {source target : ExecutionSnapshot}
     {pieces : List (Context × List ExecutionEvent)} (chain : AdmittedChain image banks source pieces target)

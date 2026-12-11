@@ -155,6 +155,15 @@ receive sum equals the sum of loaded-image and sent messages, the chain has fewe
 with multiplicity suffices for the sum equality.
 [Chain reduction](../SP1Clean/FormalModel/Contracts/StockProgramSetup.lean) · [ELF specialization](../SP1Clean/Export/ShardCoreRecords.lean)
 
+For every admitted ELF run that produces Core records, program setup and the
+physical initializer rows open each required address exactly once. The ELF bytes used
+in setup agree with the execution's boot memory at every address, including executable
+padding and BSS. Addresses with the same opening and closing word and timestamp
+cancel from the comparison. The remaining messages come from the actual shard-local
+endpoints and changed boundary records. A chronological handoff at each address
+suffices to pair them. Deriving those handoffs from all admitted runs remains open.
+[ELF memory agreement](../SP1Clean/Semantics/Execution/ElfMemory.lean) · [Global memory endpoints](../SP1Clean/Export/ShardMemoryOrigins.lean)
+
 The supervisor key constructor reads the entry PC, loaded memory and optional trap symbol
 from the ELF. With `mprotect`, a supervisor ELF declaring `__SUCCINCT_TRAP_CONTEXT`
 produces a key with an active handler, while the released public-values AIR requires

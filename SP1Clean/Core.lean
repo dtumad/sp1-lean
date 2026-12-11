@@ -322,6 +322,7 @@ import SP1Clean.Semantics.Memory.WordIntervals
 import SP1Clean.Semantics.Memory.WordIntervalTable
 import SP1Clean.Semantics.Memory.NativeLayout
 import SP1Clean.Semantics.Execution.Elf
+import SP1Clean.Semantics.Execution.ElfMemory
 import SP1Clean.Semantics.Execution.ProgramImage
 import SP1Clean.Semantics.Execution.LoadedWords
 import SP1Clean.Semantics.Execution.ProgramTable

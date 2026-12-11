@@ -1,4 +1,5 @@
 import SP1Clean.Export.ElfMachineKey
+import SP1Clean.Export.ShardMemoryOrigins
 import SP1Clean.Export.ShardMemoryValues
 
 /-! # Construct supervisor Core public records from a native ELF execution
@@ -322,5 +323,40 @@ theorem compileElfCore?_global_sum {claim : ElfBootClaim} {layout : SP1PublicVal
   obtain ⟨traffic,found,aligned⟩ := (opensShardInteractions_iff ..).mp opened
   exact ⟨image,fields,traffic,elf,decoded,found,
     StockProgramSetup.check_iff_message_sums key _ (coords ▸ initial) aligned⟩
+
+open StockGlobalInteraction in
+/-- For an admitted ELF run, the constructor's actual signed message lists pair exactly
+when its shard-local endpoints balance with the changed address records. The worker's
+retirements and the local endpoint pairs are both computed from the emitted native shards. -/
+theorem compileElfCore?_memory_balance {claim : ElfBootClaim} {hints : List Bytes} (run : claim.Executes hints)
+    (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset) {layout : SP1PublicValuesLayout}
+    {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4} {w : ElfCoreWitness}
+    (built : compileElfCore? claim layout hints cuts place nonce = some w) :
+    let pieces := w.shards.map SubmittedShard.piece
+    ∃ image batches locals traffic, Elf.supervisor? claim.file = some image ∧ stockBatches? image pieces = some batches ∧
+      localMemoryRows? image pieces = some locals ∧ shardInteractions? image pieces w.chunks = some traffic ∧
+      ((traffic.flatMap Interactions.received).Perm (StockProgramSetup.messages image none ++ traffic.flatMap Interactions.sent) ↔
+        memoryEndpointsBalance image (collectActivity batches.flatten) locals) := by
+  obtain ⟨boot,events,target,ss,chunks,inv,resolved,_,_,_,_,inventory,lanes,_,emits⟩ :=
+    compileElfCore?_of_execution run budget cuts place
+  rw [emits] at built
+  obtain ⟨cfg,_,built⟩ := Option.bind_eq_some_iff.mp built
+  split at built
+  · contradiction
+  obtain ⟨fields,made,rfl⟩ := Option.map_eq_some_iff.mp built
+  obtain ⟨image,elf,_⟩ := run
+  have eq : boot.image = image := by
+    simp only [ElfBootClaim.resolve?,elf,Option.map_some,Option.some.injEq] at resolved
+    exact congrArg BootClaim.image resolved.symm
+  subst image
+  rw [submitted_inventory] at inventory
+  obtain ⟨batches,activities,rfl⟩ := Option.map_eq_some_iff.mp inventory
+  obtain ⟨traffic,found,_⟩ := (opensShardInteractions_iff ..).mp (coreRecordFields?_sound made).1
+  obtain ⟨locals,rows,emitted⟩ := Option.bind_eq_some_iff.mp found
+  change (guard (locals.length = chunks.length) : Option Unit).bind _ = _ at emitted
+  obtain ⟨_,size,emitted⟩ := Option.bind_eq_some_iff.mp emitted
+  have lengths : locals.length = chunks.length := by simpa using size
+  cases Option.some.inj emitted
+  exact ⟨_,_,_,_,elf,activities,rows,found,supervisor_message_balance_iff elf _ lengths lanes⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

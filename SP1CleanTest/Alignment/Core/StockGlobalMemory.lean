@@ -184,6 +184,15 @@ def checkElfLoader (_ : Unit) : Bool := (do
   return cases.size == 2
   : Except String Bool).toOption.getD false
 
+private def checkMemoryHandoffs (image : ProgramImage) (activity : Activity)
+    (shards : List (List (Event × Event))) : Bool :=
+  let keys := activity.keys image.loadedWordAddresses
+  let rows := shards.flatten
+  rows.all (fun edge => keys.contains edge.1.key) && keys.all fun k =>
+    let edges := rows.filter fun edge => edge.1.key == k
+    edges.map Prod.fst ++ [Payload.memoryEnd image activity k] ==
+      Payload.memoryOrigin image activity k :: edges.map Prod.snd
+
 private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : SP1SepticDigest F)
     (run : Lean.Json) : Except String Bool := do
   let hint := BitVec.ofNat 8 (← run.getObjValAs? Nat "hint")
@@ -210,6 +219,10 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
       unless shards.map (·.tape.length) == counts && sameRows chunks expectedChunks do return false
       let pieces := shards.map fun s => (s.context,s.tape)
       let some localRows := Payload.localMemoryRows? image pieces | return false
+      let some batches := Payload.stockBatches? image pieces | return false
+      let activity := Payload.collectActivity batches.flatten
+      unless checkMemoryHandoffs image activity localRows do return false
+      if name == "split" && checkMemoryHandoffs image activity localRows.reverse then return false
       let actual := localRows.map (List.map fun (a,b) => [a.key, a.value, a.clock, b.value, b.clock])
       let traffic := List.zipWith FormalModel.StockGlobalInteraction.ofMemory localRows chunks
       unless actual == expected && checkMessageBalance image traffic do return false
