@@ -46247,14 +46247,14 @@
       "local": true,
       "module": "SP1Clean.Export.ShardCoreRecords",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_native",
-      "typeFingerprint": "3346130437"
+      "typeFingerprint": "3519361965"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.ShardCoreRecords",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_of_execution",
-      "typeFingerprint": "2842911104"
+      "typeFingerprint": "2569830064"
     },
     {
       "bodyFingerprint": null,
@@ -46646,14 +46646,7 @@
       "local": true,
       "module": "SP1Clean.Export.ShardGlobalMemory",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.nativeInventory?_of_admissible",
-      "typeFingerprint": "1001380531"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Export.ShardGlobalMemory",
-      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.nativeInventory?_of_admissible._proof_1",
-      "typeFingerprint": "940794699"
+      "typeFingerprint": "950127242"
     },
     {
       "bodyFingerprint": "1327458266",
@@ -46747,11 +46740,18 @@
       "typeFingerprint": "171869156"
     },
     {
-      "bodyFingerprint": "3334130306",
+      "bodyFingerprint": "3639370486",
       "local": true,
       "module": "SP1Clean.Export.ShardGlobalMemory",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.piecesInventory?",
       "typeFingerprint": "2797046335"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardMemoryValues",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.piecesInventory?_opens",
+      "typeFingerprint": "1716258801"
     },
     {
       "bodyFingerprint": "3228407378",
@@ -46950,6 +46950,13 @@
       "typeFingerprint": "3297223378"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ShardGlobalMemory",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.stockActivities_of_retirements._proof_1",
+      "typeFingerprint": "940794699"
+    },
+    {
       "bodyFingerprint": "142452839",
       "local": true,
       "module": "SP1Clean.Export.ShardGlobalMemory",
@@ -46976,6 +46983,20 @@
       "module": "SP1Clean.Export.ShardGlobalMemory",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.stockActivity_hint_chunks",
       "typeFingerprint": "2986141096"
+    },
+    {
+      "bodyFingerprint": "1681052267",
+      "local": true,
+      "module": "SP1Clean.Export.ShardGlobalMemory",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.stockBatch?",
+      "typeFingerprint": "1654918614"
+    },
+    {
+      "bodyFingerprint": "1555582387",
+      "local": true,
+      "module": "SP1Clean.Export.ShardGlobalMemory",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.stockBatch?.match_1",
+      "typeFingerprint": "1820693913"
     },
     {
       "bodyFingerprint": "1013509430",
@@ -152699,20 +152720,6 @@
       "typeFingerprint": "1598993687"
     },
     {
-      "bodyFingerprint": "1507822693",
-      "local": true,
-      "module": "SP1Clean.Export.ShardGlobalMemory",
-      "name": "_private.SP1Clean.Export.ShardGlobalMemory.0.SP1Clean.Export.NativeShard.SpatialReads.Payload.stockBatch?",
-      "typeFingerprint": "1654918614"
-    },
-    {
-      "bodyFingerprint": "1555582387",
-      "local": true,
-      "module": "SP1Clean.Export.ShardGlobalMemory",
-      "name": "_private.SP1Clean.Export.ShardGlobalMemory.0.SP1Clean.Export.NativeShard.SpatialReads.Payload.stockBatch?.match_1",
-      "typeFingerprint": "1820693913"
-    },
-    {
       "bodyFingerprint": "1755035203",
       "local": true,
       "module": "SP1Clean.Export.ShardMemoryAllocation",
@@ -160600,6 +160607,7 @@
     "SP1Clean.StockBasefold.commit_authPath",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_boot_core",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileGlobalMemory?_complete",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.piecesInventory?_opens",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_of_execution",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_openings",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_native",

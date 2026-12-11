@@ -46,9 +46,10 @@ machine key from the ELF, including the commitment to Byte, Program and Range.
 
 `compileElfCore?` constructs all 187 public fields per shard from a supervisor ELF claim,
 private hints, shard cuts, memory placement and a proof nonce. Lean proves the wire round trip
-and the opening of every generated Global contribution. The remaining stock-facing completeness
-obligations include agreement of final memory values, closure of the global curve sum and the
-SDK's output policy. [Constructor and proofs](SP1Clean/Export/ShardCoreRecords.lean) · [Compiled guest](docs/examples.md)
+and the opening of every generated Global contribution. At arbitrary CPU cuts, the finalizers
+from a bounded boot execution open the outgoing Sail register and RAM values. Remaining
+stock-facing obligations include physical batch validity, closure of the global curve sum
+and the SDK's output policy. [Constructor and proofs](SP1Clean/Export/ShardCoreRecords.lean) · [Compiled guest](docs/examples.md)
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot

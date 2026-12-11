@@ -1,5 +1,5 @@
 import SP1Clean.Export.ElfMachineKey
-import SP1Clean.Export.ShardMemoryAllocation
+import SP1Clean.Export.ShardMemoryValues
 
 /-! # Construct supervisor Core public records from a native ELF execution
 
@@ -150,7 +150,7 @@ theorem compileElfCore?_of_execution {claim : ElfBootClaim} {hints : List Bytes}
       ss.flatMap SubmittedShard.tape = events ∧ ss.length = chunks.length ∧
       checkSubmitted boot.image boot.commitments target (boot.boot hints) ss = true ∧
       shardedInventory? boot.image (ss.map SubmittedShard.statement) (ss.map SubmittedShard.tape) = some inv ∧
-      (∀ lane, chunks.flatMap (· lane) = inv.rows lane) ∧
+      (∀ lane, chunks.flatMap (· lane) = inv.rows lane) ∧ opensInventory target inv chunks = true ∧
       ∀ layout nonce, compileElfCore? claim layout hints cuts place nonce =
         (supervisorConfig? claim.file layout).bind fun cfg =>
           if !cfg.checkAir layout then none else
@@ -166,9 +166,11 @@ theorem compileElfCore?_of_execution {claim : ElfBootClaim} {hints : List Bytes}
     have same : boot.boot hints = target := Option.some.inj replayed
     subst target
     contradiction
-  obtain ⟨_,inv,ss,chunks,_,_,allocated,size,labels,checked,inventory,lanes⟩ :=
+  obtain ⟨_,inv,ss,chunks,partition,found,allocated,size,labels,checked,inventory,lanes⟩ :=
     compileGlobalMemory?_complete (BootExecution.context boot hints target) events cuts place admitted budget active
-  refine ⟨boot,events,target,ss,chunks,inv,resolved,ran,labels,size,checked,inventory,lanes,?_⟩
+  let input := {boot.publicInputs with hints := boot.publicInputs.hints ++ hints}
+  have opened := partition_opensInventory input rfl admitted budget partition found chunks lanes
+  refine ⟨boot,events,target,ss,chunks,inv,resolved,ran,labels,size,checked,inventory,lanes,opened,?_⟩
   intro layout nonce
   cases cfg : supervisorConfig? claim.file layout with
   | none => simp [compileElfCore?,resolved,cfg]
@@ -268,7 +270,8 @@ theorem coreRecordFields?_timestamps {image : ProgramImage} {banks : CommitmentS
 
 /-- For a true bounded ELF claim, every returned native chain checks on the exact boot
 tape. Decoding its wire records verifies the timestamp AIR, both rolling commitment banks
-and the individual Global contributions on that same chain. -/
+and the individual Global contributions on that same chain. All global finalizers open the
+outgoing Sail state. -/
 theorem compileElfCore?_native {claim : ElfBootClaim} {hints : List Bytes} (run : claim.Executes hints)
     (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset) {layout : SP1PublicValuesLayout}
     {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4} {w : ElfCoreWitness}
@@ -276,11 +279,13 @@ theorem compileElfCore?_native {claim : ElfBootClaim} {hints : List Bytes} (run 
     ∃ boot events fields, claim.resolve? = some boot ∧ boot.run? hints = some (events,w.target) ∧
       w.shards.flatMap SubmittedShard.tape = events ∧
       checkSubmitted boot.image boot.commitments w.target (boot.boot hints) w.shards = true ∧
+      (shardedInventory? boot.image (w.shards.map SubmittedShard.statement) (w.shards.map SubmittedShard.tape)).any
+        (fun inv => opensInventory w.target inv w.chunks) = true ∧
       w.records.mapM (SP1PublicValues.decode? layout) = some fields ∧ fields.all StockExecutionChain.timestampAir = true ∧
       StockCommitmentChain.scan StockCommitmentChain.initial fields =
         some (StockCommitmentChain.state boot.commitments (w.shards.any fun s => s.tape.any publicationEvent)) ∧
       opensShardInteractions boot.image (w.shards.map fun s => (s.context,s.tape)) w.chunks fields = true := by
-  obtain ⟨boot,events,target,ss,chunks,_,resolved,ran,labels,_,checked,_,_,emits⟩ :=
+  obtain ⟨boot,events,target,ss,chunks,_,resolved,ran,labels,_,checked,inventory,_,memory,emits⟩ :=
     compileElfCore?_of_execution run budget cuts place
   rw [emits layout nonce] at built
   obtain ⟨cfg,_,built⟩ := Option.bind_eq_some_iff.mp built
@@ -290,7 +295,7 @@ theorem compileElfCore?_native {claim : ElfBootClaim} {hints : List Bytes} (run 
   simp only [air,Bool.not_true,Bool.false_eq_true,ite_false] at built
   obtain ⟨fields,made,rfl⟩ := Option.map_eq_some_iff.mp built
   obtain ⟨opened,shared⟩ := coreRecordFields?_sound made
-  exact ⟨boot,events,fields,resolved,ran,labels,checked,
+  exact ⟨boot,events,fields,resolved,ran,labels,checked,by simpa only [inventory, Option.any_some] using memory,
     SP1PublicValues.decode?_encode_list layout fields (fun v hv => layout_of_config air (shared v hv).1),
     coreRecordFields?_timestamps (checkSubmitted_sound checked).1 made,coreRecordFields?_commitments made,opened⟩
 

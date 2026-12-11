@@ -53,18 +53,19 @@ def nativeInventory? (image : ProgramImage) (source : ExecutionSnapshot) (events
   (SparseTape.retirements? image source events).map fun (groups, _) =>
     stockInventory image (groups.map fun g => stockActivity g.instruction g.words)
 
-/-- Every admitted native tape produces exactly the inventory of its routed instructions
-and physical hint words at the same positions in the semantic history. -/
-theorem nativeInventory?_of_admissible {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) :
-    ∃ rows, routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows ∧
-      nativeInventory? image source events = some (stockInventory image ((List.finRange rows.length).map fun i =>
-        stockActivity rows[i] ((HintReadTransfers.rowsAt? image source events i.val).getD []))) := by
-  obtain ⟨rows, routed, len⟩ := admissibleExecution_routeMixedRows run
-  obtain ⟨groups, out, found, _, count, entries⟩ := SparseTape.retirements?_of_admissible run routed
-  refine ⟨rows,routed,?_⟩
-  simp only [nativeInventory?,found,Option.map_some,Option.some.injEq]
-  congr 1
+/-- The executable pass and the routed semantic history preserve the same retirement
+order, CPU accesses and padded hint words. -/
+theorem stockActivities_of_retirements {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
+    {rows : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
+    {groups out} (found : SparseTape.retirements? image source events = some (groups,out)) :
+    groups.map (fun g => stockActivity g.instruction g.words) = (List.finRange rows.length).map fun i =>
+      stockActivity rows[i] ((HintReadTransfers.rowsAt? image source events i.val).getD []) := by
+  obtain ⟨_,same,len⟩ := admissibleExecution_routeMixedRows run
+  cases Option.some.inj (routed.symm.trans same)
+  obtain ⟨_,_,computed,_,count,entries⟩ := SparseTape.retirements?_of_admissible run routed
+  cases Option.some.inj (found.symm.trans computed)
   apply List.ext_getElem (by simp [count,len])
   intro i left right
   have inside : i < groups.length := by simpa using left
@@ -76,6 +77,17 @@ theorem nativeInventory?_of_admissible {image : ProgramImage} {source target : E
   change stockActivity groups[i].instruction groups[i].words = stockActivity rows[i] ((HintReadTransfers.rowsAt? image source events i).getD [])
   rw [eq,inst,atRow.words]
   rfl
+
+/-- Every admitted native tape produces exactly the inventory of its routed instructions
+and physical hint words at the same positions in the semantic history. -/
+theorem nativeInventory?_of_admissible {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) :
+    ∃ rows, routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows ∧
+      nativeInventory? image source events = some (stockInventory image ((List.finRange rows.length).map fun i =>
+        stockActivity rows[i] ((HintReadTransfers.rowsAt? image source events i.val).getD []))) := by
+  obtain ⟨rows,routed,_⟩ := admissibleExecution_routeMixedRows run
+  obtain ⟨_,_,found,_⟩ := SparseTape.retirements?_of_admissible run routed
+  exact ⟨rows,routed,by simp [nativeInventory?, found, stockActivities_of_retirements run routed found]⟩
 
 /-- Register alias or aligned RAM word selected by a global byte address. -/
 def location (key : Nat) : MemLoc :=
@@ -111,8 +123,8 @@ def registerRefresh? (boundary : ExecutionSnapshot) : Option Activity := do
     return (k, value.toNat, boundary.clock - 1)
   return ⟨regs, [], posts⟩
 
-
-private def stockBatch? (image : ProgramImage) (item : (Context × List ExecutionEvent) × Nat) : Option (List Activity) := do
+/-- Released activity for one execution record, with the incoming register refresh after the first record. -/
+def stockBatch? (image : ProgramImage) (item : (Context × List ExecutionEvent) × Nat) : Option (List Activity) := do
   let ((ctx,tape),i) := item
   let (groups,_) ← SparseTape.retirements? image ctx.source tape
   let rows := groups.map fun g => stockActivity g.instruction g.words

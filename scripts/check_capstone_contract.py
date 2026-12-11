@@ -530,6 +530,7 @@ EXPECTED_ROOTS = {
     "SP1Clean.StockBasefold.commit_authPath",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compile_partition_boot_core",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileGlobalMemory?_complete",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.piecesInventory?_opens",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_of_execution",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_openings",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_native",

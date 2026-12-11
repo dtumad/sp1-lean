@@ -72,9 +72,11 @@ register refreshes between execution shards. It can pack both tables into the te
 record or construct deferred records with the released splitter. Each deferred batch takes
 up to twice the memory split option, filling initializer slots first. Lean proves that
 every nonempty admitted tape within the preset compiles, its native witnesses check, and
-concatenating each lane recovers the complete ordered inventory. The remaining memory
-obligation is to derive every finalizer's value from the outgoing Sail snapshot.
-[Supervisor memory allocation](../SP1Clean/Export/ShardMemoryAllocation.lean)
+concatenating each lane recovers the complete ordered inventory. From ELF boot, each
+finalizer opens the outgoing Sail word at its register or aligned RAM address. The proof
+follows CPU accesses and padded HINT_READ writes in retirement order, carries values across
+the 32-register refresh at each execution cut, and reads untouched words from the boot image.
+[Final memory theorem](../SP1Clean/Export/ShardMemoryValues.lean) · [Supervisor memory allocation](../SP1Clean/Export/ShardMemoryAllocation.lean)
 [Submitted witness and boot theorems](../SP1Clean/Export/ShardGlobalMemory.lean) · [Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
 
 `compileElfCore?` runs the ELF with a private hint suffix. Given CPU cuts, memory placement and a
@@ -89,9 +91,9 @@ from an accepted native chain satisfy these timestamp equations. Equal timestamp
 value of their difference inverse in submitted records.
 
 For an admitted boot run within the preset, Lean constructs the native and memory witnesses at
-every requested cut. Completing the stock-facing equivalence also requires the memory value
-agreement above, valid physical batches and representable Global contributions that close at
-the key's curve offset, and agreement with the SDK's output and status policy.
+every requested cut. The remaining stock-facing obligations include valid physical batches,
+representable Global contributions whose sum closes at the key's curve offset, and agreement
+with the SDK's output and status policy.
 [ELF record constructor and theorems](../SP1Clean/Export/ShardCoreRecords.lean) · [Wire round trips](../SP1Clean/FormalModel/Contracts/CoreProofValues.lean) · [Released timestamp AIR](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/record.rs#L1046-L1088)
 
 `checkKeyedBootCore` takes SP1's machine verifying key. It checks the entry PC and

@@ -125,10 +125,11 @@ private theorem schedule_in_layout {base : ℕ} {schedule : AccessSchedule}
   · cases List.mem_singleton.mp ordinary
     exact honest access.stamped (List.mem_map_of_mem occurs)
 
-private theorem hint_in_layout {request : HintReadTransfers.Request} {frontier : AccessFrontier} {sail : SailState}
+private theorem hint_address {request : HintReadTransfers.Request} {frontier : AccessFrontier} {sail : SailState}
     (span : HintReadSpan.Domain request.address request.bytes.length)
-    {entry : Bool × HintReadWordChip.RowInput F} (present : entry ∈ request.rows frontier sail) (requested : RamCell) (atRam : (hint entry.2).loc = .ram requested) :
-    NativeLayout.guestMemory.Contains (MemLoc.ram requested).busAddress := by
+    {entry : Bool × HintReadWordChip.RowInput F} (present : entry ∈ request.rows frontier sail) :
+    (hint entry.2).loc.busAddress = Address.toNat entry.2.1.address ∧
+    NativeLayout.guestMemory.Contains (hint entry.2).loc.busAddress := by
   have observed := List.mem_map_of_mem (f := fun pair : Bool × HintReadWordChip.RowInput F =>
     (Address.toNat pair.2.1.address, Word.toBitVec64 pair.2.1.ram.new_value)) present
   rw [request.writes frontier sail span] at observed
@@ -143,9 +144,27 @@ private theorem hint_in_layout {request : HintReadTransfers.Request} {frontier :
     simp only [cell, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : (request.address + index * 8) / 8 < 2 ^ 61)]
     omega
   have loc := hint_location (input := entry.2) (key.trans address.symm) (by omega) (by omega)
-  rw [MemLoc.ram.inj (atRam.symm.trans loc)]
-  change 2 ^ 16 ≤ cell.toNat * 8 ∧ cell.toNat * 8 < 2 ^ 48
-  omega
+  rw [loc]
+  exact ⟨address.trans key.symm, by
+    change 2 ^ 16 ≤ cell.toNat * 8 ∧ cell.toNat * 8 < 2 ^ 48
+    omega⟩
+
+/-- Every posted hint word, including padding, carries the address of its actual RAM transfer. -/
+theorem rowsAt_hint_address {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {cut : ℕ}
+    {entry : Bool × HintReadWordChip.RowInput F} (member : entry ∈ (HintReadTransfers.rowsAt? image source events cut).getD []) :
+    (hint entry.2).loc.busAddress = Address.toNat entry.2.1.address := by
+  cases present : events[cut]? with
+  | none => simp [HintReadTransfers.rowsAt?, present] at member
+  | some e =>
+    cases e with
+    | ordinary => simp [HintReadTransfers.rowsAt?, present] at member
+    | syscall call =>
+      by_cases read : call.rawCode = SyscallKind.hintRead.code
+      · obtain ⟨request, _, _, found, _, _, span⟩ := issued_hint run present read
+        rw [found, Option.getD_some] at member
+        exact (hint_address span member).1
+      · simp [HintReadTransfers.rowsAt?, present, read] at member
 
 /-- Every generated RAM transfer satisfies the actual native guest memory window.
 The enabled ordinary instruction's own guest-window bound covers RAM. The HINT_READ queue and
@@ -192,7 +211,8 @@ theorem addresses_in_layout {image : ProgramImage} {source target : ExecutionSna
       by_cases read : call.rawCode = SyscallKind.hintRead.code
       · obtain ⟨request, _, _, found, _, _, span⟩ := issued_hint run present read
         rw [found, Option.getD_some] at listed
-        exact hint_in_layout span listed
+        intro cell atRam
+        exact atRam ▸ (hint_address span listed).2
       · simp [HintReadTransfers.rowsAt?, present, read] at listed
 
 /-- The native guest range and disjoint register indices give canonical addresses on the whole compiled stream. -/
