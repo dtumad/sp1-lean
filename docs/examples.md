@@ -24,6 +24,7 @@ claim, hint, nonce and cuts to `compileElfCore?`. It compares every generated 18
 and memory batch with the Rust records, then checks the output bytes and terminal SDK digest
 using the generated arrays. A store/load fixture
 also exercises deferred packing with four global events per record. Each local memory endpoint pair also agrees with the released tracer.
+Both guest paths pair the exact receive messages with the sent messages and the 32 loaded words. Changing one send breaks that pairing.
 The packed shard has 88 Global interactions. The split has 68 and 124. Their signed
 curve contributions can change places and still close the whole-chain sum, while the
 per-shard opening rejects that change. [Guest and fixture](../rust/sp1-comparison/tests/fixtures/public-output)

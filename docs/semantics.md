@@ -69,15 +69,19 @@ hint and reply queues. Acceptance yields a PolyFun trace on the submitted event 
 ending in HALT with the claimed exit operand. For every bounded admitted boot execution,
 the compiler supplies passing native witnesses at arbitrary cuts. The supervisor memory compiler derives the initializers and finalizers from those cuts, including
 register refreshes between execution shards. It can pack both tables into the terminal CPU
-record or construct deferred records with the released splitter. Each deferred batch takes
-up to twice the memory split option, filling initializer slots first. Lean proves that
+record or construct deferred records with SP1's `ExecutionRecord::split`. Each deferred
+batch takes up to twice the memory split option, filling initializer slots first. Lean proves that
 every nonempty admitted tape within the preset compiles, its native witnesses check, and
 concatenating each lane recovers the complete ordered inventory. From ELF boot, each
 finalizer opens the outgoing Sail word at its register or aligned RAM address. The proof
 follows CPU accesses and padded HINT_READ writes in retirement order, carries values across
 the 32-register refresh at each execution cut, and reads untouched words from the boot image.
-[Final memory theorem](../SP1Clean/Export/ShardMemoryValues.lean) · [Supervisor memory allocation](../SP1Clean/Export/ShardMemoryAllocation.lean)
-[Submitted witness and boot theorems](../SP1Clean/Export/ShardGlobalMemory.lean) · [Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
+[Final memory theorem](../SP1Clean/Export/ShardMemoryValues.lean) · [Supervisor memory allocation](../SP1Clean/Export/ShardMemoryAllocation.lean) · [Submitted witness and boot theorems](../SP1Clean/Export/ShardGlobalMemory.lean)
+
+The distributed prover's global worker uses a second placement. It walks the ordered
+addresses and emits both buffers as soon as either reaches the memory threshold.
+Matching this placement remains open. [Record splitter](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/record.rs#L441) · [Distributed global worker](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/prover/src/worker/controller/global.rs#L170-L187)
+[Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
 
 `compileElfCore?` runs the ELF with a private hint suffix. Given CPU cuts, memory placement and a
 nonce, it constructs the final snapshot, the native shards, their global rows and all 187 public
@@ -142,8 +146,14 @@ Each local pair contributes two Global interactions. Each global initializer or
 finalizer contributes one. The eight supported host codes have a zero syscall-send byte.
 Lean checks the resulting count as a natural number and the digest as an offset curve
 point plus all receive points minus all send points. The field constructor reproduces
-both public fields of every record satisfying this relation.
+the count and digest of each record that opens to these interactions.
 [Contribution and publication theorems](../SP1Clean/FormalModel/Contracts/StockGlobalInteraction.lean) · [Native shard projection](../SP1Clean/Export/ShardGlobalInteractions.lean)
+
+For records built by the ELF constructor, the chain closes exactly when the lifted
+receive sum equals the sum of loaded-image and sent messages, the chain has fewer than
+2²⁴ records, and the ordered curve additions are defined. Pairing the original messages
+with multiplicity suffices for the sum equality.
+[Chain reduction](../SP1Clean/FormalModel/Contracts/StockProgramSetup.lean) · [ELF specialization](../SP1Clean/Export/ShardCoreRecords.lean)
 
 The supervisor key constructor reads the entry PC, loaded memory and optional trap symbol
 from the ELF. With `mprotect`, a supervisor ELF declaring `__SUCCINCT_TRAP_CONTEXT`

@@ -148,7 +148,7 @@ private theorem nonempty_lengths (inv : Inventory) (h : ¬ (inv.initial = [] ∧
   obtain ⟨xs,ys⟩ := inv
   cases xs <;> cases ys <;> simp_all
 
-/-- The released splitter first fills the record with initializers, then fills any
+/-- SP1's `ExecutionRecord::split` first fills the record with initializers, then fills any
 remaining slots with finalizers. A positive capacity guarantees progress. -/
 def Inventory.split (capacity : Nat) (positive : 0 < capacity) (inv : Inventory) : List Inventory :=
   if _empty : inv.initial = [] ∧ inv.final = [] then []
@@ -185,8 +185,8 @@ theorem Inventory.split_capacity (capacity : Nat) (positive : 0 < capacity) (inv
     have := nonempty_lengths inv nonempty
     omega
 
-/-- The supervisor worker either packs all memory events into the terminal CPU
-record or emits deferred records using twice the positive SP1 memory split option. -/
+/-- Pack memory events into the terminal CPU record or follow `ExecutionRecord::split`
+with twice the positive SP1 memory split option. -/
 inductive MemoryPlacement where
   | packed
   | deferred (memory : Nat) (positive : 0 < memory)

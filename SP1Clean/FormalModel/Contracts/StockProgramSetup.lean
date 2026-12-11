@@ -50,4 +50,57 @@ theorem opensSetup_iff {D : Type} (image : Semantics.ProgramImage) (pages : Prot
         Represents (coords key.initial_global_cumulative_sum) (offsetPoint - points.sum) := by
   simp only [opensSetup,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq,initial?_eq_some_iff]
 
+
+private theorem lifted_append {xs ys : List Message} {a b : curve.Point}
+    (left : liftedSum? xs = some a) (right : liftedSum? ys = some b) :
+    liftedSum? (xs ++ ys) = some (a + b) := by
+  obtain ⟨as,ha,rfl⟩ := Option.map_eq_some_iff.mp left
+  obtain ⟨bs,hb,rfl⟩ := Option.map_eq_some_iff.mp right
+  simp [liftedSum?, List.mapM_append, ha, hb]
+
+private theorem shard_points {shards : List Interactions} {records : List (SP1PublicValues F)}
+    (opened : List.Forall₂ Interactions.Realizes shards records) :
+    ∃ points incoming outgoing,
+      List.Forall₂ (fun v P => Represents (coords v.global_cumulative_sum) P) records points ∧
+      liftedSum? (shards.flatMap Interactions.received) = some incoming ∧
+      liftedSum? (shards.flatMap Interactions.sent) = some outgoing ∧
+      (points.map (· - offsetPoint)).sum = incoming - outgoing := by
+  induction opened with
+  | nil => exact ⟨[],0,0,.nil,rfl,rfl,by simp⟩
+  | @cons shard record _ _ head _ ih =>
+    obtain ⟨_,rs,ss,hr,hs,rep⟩ := head
+    obtain ⟨ps,r,s,aligned,rin,sout,total⟩ := ih
+    refine ⟨_ :: ps,rs.sum+r,ss.sum+s,.cons rep aligned,
+      lifted_append (by simp [liftedSum?,hr]) rin, lifted_append (by simp [liftedSum?,hs]) sout,?_⟩
+    simp only [List.map_cons, List.sum_cons, total]
+    abel
+
+/-- For an opened key and records, the released curve check is exactly equality of
+the lifted receive total and the combined setup and send total, subject to the record
+bound and its ordered addition gates. Both lifted totals exist by the openings. -/
+theorem check_iff_message_sums {D : Type} (key : SP1MachineVerifyingKey F D) (setup : List Message)
+    {shards : List Interactions} {records : List (SP1PublicValues F)}
+    (keyed : initial? setup = some (coords key.initial_global_cumulative_sum))
+    (opened : List.Forall₂ Interactions.Realizes shards records) :
+    check key records = true ↔ records.length < 2^24 ∧ (scan (coords key.initial_global_cumulative_sum) records).isSome ∧
+      liftedSum? (shards.flatMap Interactions.received) = liftedSum? (setup ++ shards.flatMap Interactions.sent) := by
+  obtain ⟨starts,hashed,initial⟩ := (initial?_eq_some_iff ..).mp keyed
+  obtain ⟨ps,r,s,aligned,rin,sout,total⟩ := shard_points opened
+  have joined := lifted_append (show liftedSum? setup = some starts.sum by simp [liftedSum?,hashed]) sout
+  rw [check_iff_group key initial aligned, total, rin, joined, Option.some.injEq]
+  have identity : offsetPoint - starts.sum + (r-s) = offsetPoint ↔ r = starts.sum+s := by
+    constructor <;> intro eq <;> linear_combination (norm := abel) eq
+  rw [identity]
+
+/-- Once every signed message is paired, the released Global check needs only its record
+bound and the defined ordered curve additions. The key accounts for each preprocessed
+word or page exactly once, even when different shards repeat a message. -/
+theorem check_of_balanced_messages {D : Type} (key : SP1MachineVerifyingKey F D) (setup : List Message)
+    {shards : List Interactions} {records : List (SP1PublicValues F)}
+    (keyed : initial? setup = some (coords key.initial_global_cumulative_sum))
+    (opened : List.Forall₂ Interactions.Realizes shards records)
+    (balance : (shards.flatMap Interactions.received).Perm (setup ++ shards.flatMap Interactions.sent)) :
+    check key records = true ↔ records.length < 2^24 ∧ (scan (coords key.initial_global_cumulative_sum) records).isSome := by
+  simp only [check_iff_message_sums key setup keyed opened, liftedSum?_perm balance, eq_self, and_true]
+
 end SP1Clean.FormalModel.StockProgramSetup

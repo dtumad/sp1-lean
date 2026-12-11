@@ -72,6 +72,18 @@ private def digest (doc : Lean.Json) (field : String) : Except String (SP1Septic
   return ⟨Vector.ofFn (fun (i : Fin 7) => (fields[i.val]! : F)),
     Vector.ofFn (fun (i : Fin 7) => (fields[7 + i.val]! : F))⟩
 
+open FormalModel.StockGlobalInteraction in
+/-- Exact signed-message cancellation includes the loaded words and every repeated
+local endpoint. Changing one sent message must break the balance at the same length. -/
+private def checkMessageBalance (image : ProgramImage) (traffic : List Interactions) : Bool :=
+  let received := traffic.flatMap Interactions.received
+  let setup := FormalModel.StockProgramSetup.messages image none
+  match traffic.flatMap Interactions.sent with
+  | [] => false
+  | first :: rest =>
+    decide (received.Perm (setup ++ first :: rest)) &&
+      !decide (received.Perm (setup ++ first.set 0 (first[0] + 1) :: rest))
+
 private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String) (packed : Bool)
     (address : Nat) (elf : Option ByteArray := none) : Bool := Id.run do
   let .ok (events, baseChunks, baseRaw) := fixture json .base packed | return false
@@ -84,7 +96,8 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
   let ctx : InstalledAssembly.Context := ⟨image,source,target,banks,InstalledAssembly.fixedProviderPreset⟩
   let placement := if packed then MemoryPlacement.packed else .deferred 2 (by decide)
   let some (shards, generated) := Payload.compileGlobalMemory? ctx events [] placement | return false
-  unless sameRows generated baseChunks do return false
+  let some traffic := Payload.shardInteractions? image (shards.map fun s => (s.context,s.tape)) generated | return false
+  unless sameRows generated baseChunks && checkMessageBalance image traffic do return false
   unless Payload.checkProgramBootCore .base (key .base) none false ctx input 0 shards generated baseRaw do return false
   if Payload.checkBootCore .base (config .base) false ctx input 1 shards baseChunks baseRaw then return false
   if Payload.checkBootCore .base (config .base) false ctx {hints := [] :: hints} 0 shards baseChunks baseRaw then return false
@@ -198,7 +211,8 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
       let pieces := shards.map fun s => (s.context,s.tape)
       let some localRows := Payload.localMemoryRows? image pieces | return false
       let actual := localRows.map (List.map fun (a,b) => [a.key, a.value, a.clock, b.value, b.clock])
-      unless actual == expected do return false
+      let traffic := List.zipWith FormalModel.StockGlobalInteraction.ofMemory localRows chunks
+      unless actual == expected && checkMessageBalance image traffic do return false
       let key : SP1MachineVerifyingKey F Unit := ⟨Payload.corePc image.entry,initial,(),config layout⟩
       let wires ← records.mapM fun r => do
         let fields ← r.getObjValAs? (Array Nat) (match layout with | .base => "base" | .mprotect => "mprotect")

@@ -299,4 +299,28 @@ theorem compileElfCore?_native {claim : ElfBootClaim} {hints : List Bytes} (run 
     SP1PublicValues.decode?_encode_list layout fields (fun v hv => layout_of_config air (shared v hv).1),
     coreRecordFields?_timestamps (checkSubmitted_sound checked).1 made,coreRecordFields?_commitments made,opened⟩
 
+open StockGlobalInteraction in
+/-- The ELF-derived key and the constructor's actual wire records close at the Global
+offset exactly when their lifted message totals balance and the released scan is defined
+within its record bound. The loaded image fixes the setup side of the equality. -/
+theorem compileElfCore?_global_sum {claim : ElfBootClaim} {layout : SP1PublicValuesLayout} {hints : List Bytes}
+    {cuts : List Nat} {placement : StockMemoryLedger.MemoryPlacement} {nonce : Vector Fp 4} {w : ElfCoreWitness}
+    (built : compileElfCore? claim layout hints cuts placement nonce = some w)
+    {key : SupervisorKey} (setup : elfMachineKey? claim.file layout = some key) :
+    ∃ image fields traffic, Elf.supervisor? claim.file = some image ∧ w.records.mapM (SP1PublicValues.decode? layout) = some fields ∧
+      shardInteractions? image (w.shards.map fun s => (s.context,s.tape)) w.chunks = some traffic ∧
+      (StockGlobalSum.check key fields = true ↔ fields.length < 2^24 ∧
+        (StockGlobalSum.scan (StockGlobalSum.coords key.initial_global_cumulative_sum) fields).isSome ∧
+        liftedSum? (traffic.flatMap Interactions.received) =
+          liftedSum? (StockProgramSetup.messages image none ++ traffic.flatMap Interactions.sent)) := by
+  obtain ⟨boot,_,_,fields,resolved,_,_,_,decoded,opened,_⟩ := compileElfCore?_openings built
+  obtain ⟨image,start,elf,initial,_,coords,_,_⟩ := (elfMachineKey?_eq_some_iff ..).mp setup
+  have imageEq : boot.image = image := by
+    simp only [ElfBootClaim.resolve?, elf, Option.map_some, Option.some.injEq] at resolved
+    exact congrArg BootClaim.image resolved.symm
+  rw [imageEq] at opened
+  obtain ⟨traffic,found,aligned⟩ := (opensShardInteractions_iff ..).mp opened
+  exact ⟨image,fields,traffic,elf,decoded,found,
+    StockProgramSetup.check_iff_message_sums key _ (coords ▸ initial) aligned⟩
+
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

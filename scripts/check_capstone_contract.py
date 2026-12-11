@@ -534,6 +534,7 @@ EXPECTED_ROOTS = {
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_of_execution",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_openings",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_native",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_global_sum",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.coreRecordFields?_commitments",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.coreRecordFields?_timestamps",
     "SP1Clean.FormalModel.StockMemoryLedger.Inventory.split_capacity",
