@@ -291,4 +291,32 @@ theorem memoryEndpointsBalance_of_handoffs (image : ProgramImage) (activity : Ac
   apply (cancel_unchanged keys first last _ _).mp
   simpa only [List.map_append,List.map_map,Function.comp_def] using raw.map (message .finalize)
 
+/-- Per-address physical occurrence counts, before hashing. Every local read has one
+post at the same address; setup and the worker's initializers supply one opening
+at each address with a finalizer. No word or clock handoff premise is used. -/
+theorem memoryAddressOccurrences {file : ByteArray} {image : ProgramImage} (loaded : Elf.supervisor? file = some image)
+    (activity : Activity) {inputs : List LocalMemoryInput} {locals : List (List (Event × Event))}
+    (history : LocalMemoryHistory inputs locals) (chunks : List Rows)
+    (lanes : ∀ lane, chunks.flatMap (· lane) =
+      (activity.inventory image.loadedWordAddresses (fun k => (image.initialMemory.readWord k).toNat)).rows lane) :
+    (locals.flatten.map (fun p => p.1.key) ++ (chunks.flatMap (· .finalize)).map Event.key).Perm
+      (image.loadedWordMap.map Prod.fst ++ locals.flatten.map (fun p => p.2.key) ++ (chunks.flatMap (· .init)).map Event.key) := by
+  have same : locals.flatten.map (fun p => p.1.key) = locals.flatten.map (fun p => p.2.key) := by
+    apply List.map_congr_left
+    intro p hp
+    obtain ⟨r,mem,hp⟩ := List.mem_flatten.mp hp
+    exact history.aligned r mem p hp
+  have grouped := (memoryOrigins_perm loaded activity).map Event.key
+  simp only [List.map_append,List.map_map,Function.comp_def,setupMemoryEvents,memoryOrigin] at grouped
+  simp only [List.map_id'] at grouped
+  change (image.loadedWordMap.map Prod.fst ++ (activity.inventory _ _).initial.map Event.key).Perm (activity.keys _) at grouped
+  rw [same,lanes .init,lanes .finalize]
+  change (_ ++ (activity.inventory _ _).final.map Event.key).Perm (_ ++ _ ++ (activity.inventory _ _).initial.map Event.key)
+  rw [activity.final_keys]
+  apply List.perm_iff_count.mpr
+  intro k
+  have paired := grouped.count_eq k
+  simp only [List.count_append] at paired ⊢
+  omega
+
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

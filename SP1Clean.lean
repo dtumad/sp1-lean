@@ -99,6 +99,7 @@ import SP1Clean.Export.ShardMemoryOrigins
 import SP1Clean.Export.ShardMemoryValues
 import SP1Clean.Export.ShardCoreRecords
 import SP1Clean.Export.ShardGlobalInteractions
+import SP1Clean.Export.ShardLocalMemory
 import SP1Clean.Export.KeyedBootCore
 import SP1Clean.Export.BoundaryPayloadSoundness
 import SP1Clean.Export.BoundaryPayloadSourceBound

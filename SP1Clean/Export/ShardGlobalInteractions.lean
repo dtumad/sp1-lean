@@ -1,4 +1,4 @@
-import SP1Clean.Export.ShardGlobalMemory
+import SP1Clean.Export.ShardLocalMemory
 import SP1Clean.FormalModel.Contracts.StockGlobalInteraction
 
 /-! # Global interactions of a native supervisor shard
@@ -18,42 +18,6 @@ open InstalledAssembly (Context Fp)
 
 theorem supervisor_syscall_send_byte (kind : SyscallKind) :
     kind.code.extractLsb' 8 8 = 0 := by cases kind <;> decide
-
-private abbrev Clocks := Std.TreeMap Nat Nat
-
-private structure LocalMemory where
-  clocks : Clocks
-  endpoints : Std.TreeMap Nat (Event × Event) := ∅
-
-/-- Select both extrema exactly as the released local access map does. A repeated
-address contributes one pair even when addressed in several roles of a retirement. -/
-private def LocalMemory.touch (localMem : LocalMemory) (key before after clk : Nat) : LocalMemory :=
-  let first : Event := ⟨key,before,localMem.clocks[key]?.getD 0⟩
-  let last : Event := ⟨key,after,clk⟩
-  let pair := match localMem.endpoints[key]? with
-    | none => (first,last)
-    | some (lo,hi) => (if first.clock < lo.clock then first else lo,
-                       if hi.clock < last.clock then last else hi)
-  ⟨localMem.clocks.insert key clk, localMem.endpoints.insert key pair⟩
-
-private def LocalMemory.retire (localMem : LocalMemory) (g : SparseTape.Retirement) : LocalMemory :=
-  let after := (MixedMemoryHistory.cpu g.instruction).foldl (fun m h =>
-    m.touch h.loc.busAddress h.pulled.toNat h.pushed.toNat h.current) localMem
-  { after with clocks := g.words.foldl (fun cs w => cs.insert (Address.toNat w.2.1.address) 0) after.clocks }
-
-/-- The released MemoryLocal endpoint pairs for each submitted shard, in address order.
-The terminal execution shard and any records with no CPU work have no register refresh. -/
-def localMemoryRows? (image : ProgramImage) (shards : List (Context × List ExecutionEvent)) : Option (List (List (Event × Event))) := do
-  let executionEnd := shards.length - (shards.reverse.takeWhile (·.2.isEmpty)).length
-  let (_, revRows) ← shards.zipIdx.foldlM (init := ((∅ : Clocks), [])) fun (clocks, acc) (s, i) => do
-    let (groups, _) ← SparseTape.retirements? image s.1.source s.2
-    let localMem := groups.foldl LocalMemory.retire ⟨clocks, ∅⟩
-    let final ← if !s.2.isEmpty && i + 1 < executionEnd then do
-      let refresh ← registerRefresh? s.1.target
-      pure (refresh.posts.foldl (fun m (k,v,t) => m.touch k v v t) localMem)
-    else pure localMem
-    return (final.clocks, final.endpoints.values :: acc)
-  return revRows.reverse
 
 /-- Use the independently opened global initializers and finalizers on exactly the
 same shards as their native MemoryLocal pairs. -/

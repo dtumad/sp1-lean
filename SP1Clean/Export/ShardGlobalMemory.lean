@@ -144,14 +144,15 @@ def stockBatches? (image : ProgramImage) (pieces : List (Context × List Executi
 def piecesInventory? (image : ProgramImage) (pieces : List (Context × List ExecutionEvent)) : Option Inventory :=
   (stockBatches? image pieces).map fun batches => stockInventory image batches.flatten
 
-private theorem registerRefresh?_isSome {image : ProgramImage} {source : ExecutionSnapshot}
-    (valid : ExecutionSourceValid image source) : (registerRefresh? source).isSome := by
+/-- An initialized register file supplies every value read by the stock refresh. -/
+theorem registerRefresh?_isSome {source : ExecutionSnapshot}
+    (initialized : source.sail.skeleton.isInitialized) : (registerRefresh? source).isSome := by
   unfold registerRefresh?
   dsimp only
   apply Option.isSome_iff_exists.mpr
   have ready (k : Nat) : (source.sail.locationValues (.reg (.ofNat 5 k))).isSome := by
     rw [SailSnapshot.locationValues_eq]
-    exact Option.isSome_iff_exists.mpr ⟨_, valid.memory.1 _⟩
+    exact Option.isSome_iff_exists.mpr ⟨_, (source.sail.memorySnapshot_realizes initialized).1 _⟩
   let fetch (k : Nat) : Option (Nat × Nat × Nat) := do
     let v ← source.sail.locationValues (.reg (.ofNat 5 k))
     return (k,v.toNat,source.clock - 1)
@@ -175,7 +176,7 @@ theorem piecesInventory?_isSome (image : ProgramImage) (pieces : List (Context �
     have run := admitted p (List.mem_filter.mp ha).1
     obtain ⟨_,routed,_⟩ := admissibleExecution_routeMixedRows run
     obtain ⟨_,_,found,_⟩ := SparseTape.retirements?_of_admissible run routed
-    obtain ⟨_,refresh⟩ := Option.isSome_iff_exists.mp (registerRefresh?_isSome run.1.1)
+    obtain ⟨_,refresh⟩ := Option.isSome_iff_exists.mp (registerRefresh?_isSome run.1.1.2.1.init)
     by_cases first : i = 0 <;> simp [stockBatch?,found,first,refresh]
   have all := List.mapM_option_eq_attach_map (stockBatch? image) active.zipIdx ready
   change ((active.zipIdx.mapM (stockBatch? image)).map _).isSome
