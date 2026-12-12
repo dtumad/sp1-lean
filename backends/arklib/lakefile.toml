@@ -6,7 +6,7 @@ testDriver = "CleanArkLibTest"
 [[require]]
 name = "Clean"
 git = "https://github.com/Verified-zkEVM/clean"
-rev = "6a2e7bb92df0a4407e398318150677375acb6d08"
+rev = "5b02ac505f63ce0a3e94dc0fcfbbd15b739d7bb3"
 
 [[require]]
 name = "Arklib"
