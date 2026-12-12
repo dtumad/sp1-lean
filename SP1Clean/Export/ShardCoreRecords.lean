@@ -1,4 +1,6 @@
+import SP1Clean.Export.BootExecution
 import SP1Clean.Export.ElfMachineKey
+import SP1Clean.FormalModel.ElfBootClaim
 import SP1Clean.Export.ShardMemoryOrigins
 import SP1Clean.Export.ShardMemoryValues
 

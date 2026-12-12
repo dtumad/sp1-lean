@@ -1,3 +1,4 @@
+import SP1Clean.Export.ElfBoot
 import SP1Clean.Export.ShardCoreRecords
 import SP1CleanTest.Alignment.Core.StockExecutionChain
 

@@ -46,6 +46,7 @@ import SP1Clean.Export.PrivateHintRead
 import SP1Clean.Export.PrivateHintSource
 import SP1Clean.Export.BootExecution
 import SP1Clean.Export.ElfBoot
+import SP1Clean.Export.ElfBootCore
 import SP1Clean.Export.ElfMachineKey
 import SP1Clean.Export.ElfPublicOutput
 import SP1Clean.Export.BoundaryPayloadSources
@@ -95,6 +96,7 @@ import SP1Clean.Export.ShardCommitmentChain
 import SP1Clean.Export.ShardExecutionChain
 import SP1Clean.Export.ShardGlobalMemory
 import SP1Clean.Export.ShardMemoryAllocation
+import SP1Clean.Export.ShardMemoryHistory
 import SP1Clean.Export.ShardMemoryOrigins
 import SP1Clean.Export.ShardMemoryValues
 import SP1Clean.Export.ShardCoreRecords

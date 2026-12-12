@@ -1,4 +1,4 @@
-import SP1Clean.Export.ElfBoot
+import SP1Clean.Export.ElfBootCore
 import SP1Clean.FormalModel.Contracts.StockPublicOutput
 
 /-! # Public bytes of an ELF-backed Core execution
