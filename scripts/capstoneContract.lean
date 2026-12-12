@@ -1,3 +1,6 @@
+import BootTables
+import SP1Clean.Export.ElfBoot
+import SP1Clean.Export.ShardMemoryHistory
 import SP1Clean.Export.BoundaryPayloadPartition
 import SP1Clean.Export.ElfMachineKey
 import SP1Clean.Export.ShardMemoryAllocation
@@ -726,6 +729,11 @@ def roots : Array Name := #[
   ``SP1Clean.Export.ElfBoot.compile?_isSome_iff,
   ``SP1Clean.Export.ElfBoot.compile?_accepted,
   ``SP1Clean.Export.ElfBoot.language_iff,
+  ``CleanArkLib.TableSystem.satisfies_iff_native,
+  ``SP1Clean.Export.BootTables.satisfies_iff,
+  ``SP1Clean.Export.BootTables.executes_iff,
+  ``SP1Clean.Export.BootTables.elf_satisfiable_iff,
+  ``SP1Clean.Export.BootTables.elf_executes_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_sound,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfPublicCore_sound,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.elfMachineKey?_eq_some_iff,
@@ -741,6 +749,7 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_native,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_global_sum,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_memory_balance,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileGlobalMemory?_history,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.memoryEndpointsBalance_of_handoffs,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.untouched_not_mem_changed,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.memoryOrigins_perm,
@@ -858,8 +867,8 @@ def moduleOf (env : Environment) (name : Name) : Name :=
 
 /-- Traverse repository definitions; pinned upstream declarations remain explicit boundary nodes. -/
 def localModule (name : Name) : Bool :=
-  ["SP1Clean", "SP1CleanTest", "ToClean", "SP1ToMathlib"].any
-    (fun rootName => name.toString.startsWith (rootName ++ "."))
+  ["SP1Clean", "SP1CleanTest", "ToClean", "SP1ToMathlib", "BootTables", "CleanArkLib"].any
+    (fun rootName => name.toString == rootName || name.toString.startsWith (rootName ++ "."))
 
 /-- Theorem bodies are kernel-checked implementation, rather than definition dependencies. -/
 def body? : ConstantInfo → Option Expr

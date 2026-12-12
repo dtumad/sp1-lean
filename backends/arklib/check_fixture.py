@@ -19,14 +19,18 @@ def check_modules():
     for root in ("CleanArkLib", "CleanArkLibTest"):
         sources = [PACKAGE / (root + ".lean"), *sorted((PACKAGE / root).glob("*.lean"))]
         for source in sources:
-            result = subprocess.run(
-                ["lake", "env", "lean", "--json", source], cwd=PACKAGE, capture_output=True, text=True,
-            )
-            if result.returncode or result.stdout or result.stderr:
-                raise RuntimeError(f"{source.name}: {result.stdout}{result.stderr}")
+            with tempfile.TemporaryDirectory() as directory:
+                output = Path(directory) / "probe.olean"
+                result = subprocess.run(
+                    ["lake", "env", "lean", "--json", "-o", output, source],
+                    cwd=PACKAGE, capture_output=True, text=True,
+                )
+                if result.returncode or result.stdout or result.stderr or not output.is_file() or not output.stat().st_size:
+                    raise RuntimeError(f"{source.name}: incomplete or noisy elaboration: {result.stdout}{result.stderr}")
 
     # Classic import exposes transitive proof bodies to the axiom inventory.
     audited = {
+        "CleanArkLib.Table": ["TableSystem.balance_iff", "TableSystem.satisfies_iff_native"],
         "CleanArkLib.Assertion": ["AssertionR1CS.checkWith_iff", "AssertionR1CS.check_of_spec", "AssertionR1CS.language_with_iff",
                                   "AssertionR1CS.private_language_with_iff", "AssertionR1CS.language_iff",
                                   "AssertionR1CS.spec_iff"],
@@ -46,19 +50,19 @@ def check_modules():
         "CleanArkLib.Spartan": ["relation_repartition", "spartanStatement_iff",
                                 "spartan_perfectCompleteness", "spartan_falseStatement"],
     }
-    for module, names in audited.items():
-        names = ["CleanArkLib." + name for name in names]
-        probe = "import " + module + "\n" + "".join("#print axioms " + name + "\n" for name in names)
-        result = subprocess.run(
-            ["lake", "env", "lean", "--stdin"], input=probe, cwd=PACKAGE, capture_output=True, text=True,
-        )
-        reports = result.stdout.splitlines()
-        if result.returncode or result.stderr or len(reports) != len(names):
-            raise RuntimeError(result.stdout + result.stderr)
-        for name, line in zip(names, reports):
-            match = re.fullmatch(r"'" + re.escape(name) + r"' depends on axioms: \[(.*)\]", line)
-            if not match or set(match[1].split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
-                raise RuntimeError(f"unexpected axiom report: {line}")
+    names = ["CleanArkLib." + name for group in audited.values() for name in group]
+    probe = "".join(f"import {module}\n" for module in audited)
+    probe += "".join(f"#print axioms {name}\n" for name in names)
+    result = subprocess.run(
+        ["lake", "env", "lean", "--stdin"], input=probe, cwd=PACKAGE, capture_output=True, text=True,
+    )
+    reports = result.stdout.splitlines()
+    if result.returncode or result.stderr or len(reports) != len(names):
+        raise RuntimeError(result.stdout + result.stderr)
+    for name, line in zip(names, reports):
+        match = re.fullmatch(r"'" + re.escape(name) + r"' depends on axioms: \[(.*)\]", line)
+        if not match or set(match[1].split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
+            raise RuntimeError(f"unexpected axiom report: {line}")
     print("PASS local adapter modules and transitive proof axioms")
 
 

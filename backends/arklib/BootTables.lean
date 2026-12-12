@@ -183,12 +183,69 @@ theorem language_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fix
   simp only [BootClaim.Language, executes_iff c budget]
   exact ⟨fun ⟨_, w, _, ok⟩ => ⟨w, ok⟩, fun ⟨w, ok⟩ => ⟨_, w, rfl, ok⟩⟩
 
-/-- A malformed file admits no witness. A valid file supplies the public boot image. -/
-theorem elf_language_iff (c : ElfBootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) :
-    c.Language ↔ ∃ b, c.resolve? = some b ∧ ∃ w, system.satisfies b () () w := by
-  rw [c.language_iff_resolve]
-  refine exists_congr fun b => and_congr_right fun decoded => language_iff b ?_
-  obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp decoded
-  exact budget
+/-- At the ELF interface the public loader determines the type of the private data.
+An invalid ELF has no assignment, even with arbitrary private hints. -/
+def Assignment : Option BootClaim → Type
+  | none => PEmpty
+  | some c => PhysicalWitness c
+
+/-- Evaluate the table relation at the public decoding. -/
+def accepts : (b : Option BootClaim) → Assignment b → Prop
+  | none, _ => False
+  | some c, w => Satisfies c w
+
+/-- The ELF file, public inputs, limits, exit code, output and commitments index
+the constraint system. No parsed image has to be sent with the assignment. -/
+def elfSystem : ConstraintSystem :=
+  ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
+    (W := fun c => Assignment c.resolve?) fun c _ => accepts c.resolve?
+
+/-- Project the private input suffix from the assignment. -/
+def suffix : (b : Option BootClaim) → Assignment b → List Bytes
+  | none, w => PEmpty.elim w
+  | some _, w => w.hints
+
+/-- The original bounded Sail/PolyFun execution relation as an ArkLib problem. -/
+def execution : ConstraintSystem :=
+  ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
+    (W := fun _ => List Bytes) fun c _ => c.Executes
+
+private theorem accepted_execution (c : ElfBootClaim) (b : Option BootClaim) (decoded : c.resolve? = b)
+    (w : Assignment b) (ok : accepts b w) : c.Executes (suffix b w) := by
+  cases b with
+  | none => cases w
+  | some b =>
+    obtain ⟨_, _, _, _, checked⟩ := (satisfies_iff b w).mp ok
+    obtain ⟨image, loaded, rfl⟩ := Option.map_eq_some_iff.mp decoded
+    exact ⟨image, loaded, checkRows_sound checked⟩
+
+/-- A satisfying assignment always recovers a private suffix executing this very
+file. This direction needs no capacity preset or auxiliary witness. -/
+def extract : ConstraintSystem.Hom elfSystem execution where
+  index c := c
+  stmt _ _ := ()
+  oStmt _ _ _ := ()
+  wit c _ _ := suffix c.resolve?
+  preserves c _ _ := accepted_execution c _ rfl
+
+/-- At each *particular* hint suffix, satisfiability is complete as well as sound.
+The statement includes the loader failure case. -/
+theorem elf_executes_iff (c : ElfBootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (hs : List Bytes) :
+    c.Executes hs ↔ ∃ w, extract.wit c () () w = hs ∧ elfSystem.satisfies c () () w := by
+  constructor
+  · rintro ⟨image, loaded, run⟩
+    obtain ⟨w, same, ok⟩ := (executes_iff (c.withImage image) budget hs).mp run
+    change ∃ w : Assignment c.resolve?, suffix c.resolve? w = hs ∧ accepts c.resolve? w
+    rw [show c.resolve? = some (c.withImage image) by simp [ElfBootClaim.resolve?, loaded]]
+    exact ⟨w, same, ok⟩
+  · rintro ⟨w, rfl, ok⟩
+    exact extract.preserves c () () w ok
+
+/-- Exact language equality with the single ArkLib relation indexed by ELF bytes. -/
+theorem elf_satisfiable_iff (c : ElfBootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) :
+    c.Language ↔ ∃ w, elfSystem.satisfies c () () w := by
+  simp only [ElfBootClaim.Language, elf_executes_iff c budget]
+  exact ⟨fun ⟨_, w, _, ok⟩ => ⟨w, ok⟩, fun ⟨w, ok⟩ => ⟨_, w, rfl, ok⟩⟩
 
 end SP1Clean.Export.BootTables

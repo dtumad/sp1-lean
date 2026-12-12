@@ -15,6 +15,21 @@ The generated LeanRV64D model and Sail runtime are a compatible pair. Updating o
 generated namespaces, memory result types and every symbolically reduced proof. Regenerate through
 [the owned pipeline](sail-model-provenance.md), never by editing generated Lean.
 
+## Clean update boundary
+
+Keep both Lake packages, the Rust backend lock and the generated gadget manifest on
+the same Clean revision. The current matrix adapter proves an ordered extension of
+the original signals through `flattenExpr` and `VarMap.init`. When advancing to the
+namespace and Circom changes, adapt [product layout](../../ToClean/Backends/Circom/ProductLayout.lean)
+and [the lowering proof](../../backends/arklib/CleanArkLib/Flatten.lean) to the upstream
+assertion lowering and signal allocation. Recheck both witness directions, including
+the public prefix and the exact signal count. The [table relation](../../backends/arklib/CleanArkLib/Table.lean)
+does not depend on Circom.
+
+A Clean-only pin change with the same Lean toolchain has no reason to change the
+ISA sources. Verify the existing Sail fingerprint and keep the runtime and generator
+paired until the Lean version or the generated interface needs to change.
+
 ## Temporary choices
 
 | Choice | Reason | Exit |
