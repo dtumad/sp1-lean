@@ -1,6 +1,8 @@
 """A partial or skipped validation graph must never satisfy the required CI check."""
 
 import copy
+import json
+import tempfile
 import importlib.util
 from pathlib import Path
 import re
@@ -14,12 +16,18 @@ from check_ensemble_export import RUST_TESTS, rust_groups
 spec = importlib.util.spec_from_file_location("full_validation", SCRIPTS / "ci/check_full_validation.py")
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
+import validation
 
 
 class FullValidationTests(unittest.TestCase):
     def setUp(self):
         self.jobs = {name: {"result": "success"} for name in gate.REQUIRED}
-        self.jobs["build"]["outputs"] = {"full-build": "true"}
+        plan = validation.exhaustive()
+        self.jobs["guards"]["outputs"] = {"plan": json.dumps(plan)}
+        self.jobs["build"]["outputs"] = {
+            "full-build": "true", "suites": " ".join(validation.native_suites(plan)), "full-key": "false",
+            "audit": "success", "fixtures": "success", "examples": "success", "gadgets": "success",
+        }
 
     def test_complete_graph_passes(self):
         gate.validate(self.jobs)
@@ -40,21 +48,62 @@ class FullValidationTests(unittest.TestCase):
     def test_core_build_is_not_full_validation(self):
         for outputs in [{}, {"full-build": "false"}]:
             self.jobs["build"]["outputs"] = outputs
-            with self.assertRaisesRegex(ValueError, "Core-only"):
+            with self.assertRaisesRegex(ValueError, "scope mismatch"):
                 gate.validate(self.jobs)
 
     def test_workflow_requires_all_jobs_and_every_rust_group(self):
         workflow = (SCRIPTS.parent / ".github/workflows/lean_action_ci.yml").read_text()
-        gate_job = workflow.split("  build-full:\n", 1)[1]
+        gate_job = workflow.split("  validate-pr:\n", 1)[1]
         needs = re.search(r"needs: \[([^]]+)\]", gate_job)[1]
         self.assertEqual(set(needs.split(", ")), gate.REQUIRED)
         self.assertIn("always()", gate_job)
-        rust_job = workflow.split("  export-rust:\n", 1)[1].split("  build-full:\n")[0]
+        rust_job = workflow.split("  export-rust:\n", 1)[1].split("  validate-pr:\n")[0]
         self.assertIn("configuration: [default, mprotect]", rust_job)
         groups = re.findall(r"^          - (\w+)$", rust_job, re.M)
         self.assertEqual(set(groups), set(rust_groups()))
         flattened = {name: count for group in rust_groups().values() for name, count in group.items()}
         self.assertEqual(flattened, RUST_TESTS)
+
+    def test_partial_selection_is_enforced(self):
+        plan = validation.scope("lean", "full", "stock")
+        jobs = {key: {"result": "skipped"} for key in gate.REQUIRED}
+        jobs["guards"] = {"result": "success", "outputs": {"plan": json.dumps(plan)}}
+        jobs["build"] = {"result": "success", "outputs": {
+            "full-build": "true", "suites": "smoke stock", "full-key": "false", "audit": "success",
+            "fixtures": "skipped", "examples": "skipped", "gadgets": "skipped",
+        }}
+        self.assertFalse(gate.validate(jobs)["exhaustive"])
+        jobs["build"]["outputs"]["suites"] = "smoke"
+        with self.assertRaises(ValueError):
+            gate.validate(jobs)
+        jobs["guards"]["outputs"]["plan"] = json.dumps({**plan, "exhaustive": True})
+        with self.assertRaises(ValueError):
+            gate.validate(jobs)
+
+    def test_release_needs_key_and_all_conditional_steps(self):
+        self.jobs["guards"]["outputs"]["plan"] = json.dumps(validation.exhaustive(release=True))
+        with self.assertRaisesRegex(ValueError, "release key"):
+            gate.validate(self.jobs)
+        self.jobs["build"]["outputs"]["full-key"] = "true"
+        self.assertTrue(gate.validate(self.jobs)["release"])
+        for step in ("fixtures", "examples", "gadgets", "audit"):
+            jobs = copy.deepcopy(self.jobs)
+            jobs["build"]["outputs"][step] = "skipped"
+            with self.assertRaisesRegex(ValueError, step):
+                gate.validate(jobs)
+
+    def test_matrix_receipts_require_both_configurations_on_this_sha(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for config in ("default", "mprotect"):
+                path = root / f"{config}-test"
+                path.write_text(f"head {path.name}\n")
+            gate.check_matrix(root, "head", ["test"])
+            with self.assertRaises(ValueError):
+                gate.check_matrix(root, "wrong", ["test"])
+            path.unlink()
+            with self.assertRaises(ValueError):
+                gate.check_matrix(root, "head", ["test"])
 
     def test_artifact_handoffs_survive_rerunning_only_failed_jobs(self):
         workflow = (SCRIPTS.parent / ".github/workflows/lean_action_ci.yml").read_text()

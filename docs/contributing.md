@@ -10,21 +10,56 @@ Prepare the generated Sail sources first; a cold checkout needs the
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
 lake exe cache get
-lake build --wfail --iofail
-lake test
-lake build --wfail --iofail SP1Clean BootR1CS SP1CleanTest ToClean SP1ToMathlib backendGadgets
-lake lint
-scripts/run_audit.sh
-python3 scripts/check_examples.py
-lake exe sp1Checks
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS SP1CleanTest sp1Checks backendGadgets ensembleExport
+python3 scripts/run_bounded.py run lake lint -- --no-build
+python3 scripts/run_bounded.py run scripts/run_audit.sh
+python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
+python3 scripts/run_bounded.py run python3 scripts/check_native.py --report .lake/native.json
 ```
 
-Lake links VCVio's native libraries into the executable targets. The submodule command checks out their source revisions recorded by the pinned VCVio package.
+Lake links VCVio's native libraries into the executable targets. The submodule command checks out
+the revisions recorded by the pinned VCVio package. The default build is the core. The full
+build adds the machine and alignment proofs and both boot backends. The test tree is the only
+home of native_decide. Warnings and stray info diagnostics fail the build.
 
-The default build is the core. The full build adds machine/alignment proofs; the separate test
-library is the only home of native_decide. Whole-assembly regression checks too large for Lean's
-interpreter run compiled in `lake exe sp1Checks`. PR CI runs both scopes automatically, with no
-alignment label required. Warnings and stray info diagnostics fail the build.
+## Choose a validation run
+
+On a shared machine, use the [bounded runner](../scripts/run_bounded.py) for one job at a time.
+It locks the common Git directory across worktrees and samples the child process group every
+200 ms. The default stop thresholds are 12 GiB and ten minutes for scratch proofs, 18 GiB and
+five hours for builds, and 18 GiB and thirty minutes for commands. A short spike can escape
+sampling. macOS reports physical footprint, while Linux sums RSS including shared mappings.
+A cold build uses one Lake thread. A second is allowed when the largest process sampled in prior
+builds leaves room for two such workers plus 1 GiB. The package controls Lean child threads.
+Records go to `.lake/bounded/runs.jsonl`. The runner never targets an editor or another session.
+
+```sh
+python3 scripts/run_bounded.py build ToClean.Air.EnsembleCheck
+python3 scripts/run_bounded.py --lib ToClean scratch .lake/dev/probe.lean
+python3 scripts/run_bounded.py build sp1Checks
+python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke boot
+python3 scripts/run_bounded.py run .lake/build/bin/sp1Checks --case BootExecution.zero-hint
+```
+
+Build imported modules before running a scratch file. A scratch run requires a fresh object
+file. Use `--expect` before `run` for a command that needs a completion marker. Build and
+native validation already check their expected outputs. The [case inventory](../scripts/native_checks.json)
+is reviewed separately from the compiled driver. A run with no suite arguments executes all four
+regular suites. The full ELF key is an explicit extra check.
+
+| Trigger | Required checks |
+|---|---|
+| Documentation only | Source guards, inventory and tooling tests |
+| Code PR or main push | Guards, all proof and test modules under strict flags, environment lint, compiled trust and contract audit, native smoke cases |
+| Affected imports on either revision | Corresponding boot, boundary and stock suites, examples, backend fixtures, ArkLib, Rust inventory and deterministic export comparisons |
+| Unknown scope, pins, workflows, weekly run or full dispatch | Every integration including the Rust matrix and Sail regeneration |
+| Release dispatch | Fresh project and native builds, exhaustive checks and full stock ELF key |
+| Default manual run or ci-testing push | Guards, core build, core tests and core lint |
+
+`validate-pr` checks job conclusions against the [selected scope](../scripts/ci/validation.py).
+A missing or unexpectedly skipped job fails. The Rust matrix also needs a receipt for every
+configuration and group at this revision. `build-full` certifies only exhaustive runs. The
+weekly run discards project outputs. A release rehearsal also skips native object restores.
 
 ## Change a circuit or proof
 

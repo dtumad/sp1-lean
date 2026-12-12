@@ -19,7 +19,7 @@ Generated axiom counter suffixes are normalized, but a new proof owner requires 
 
 ```sh
 python3 scripts/prepare_sail.py
-lake build --wfail --iofail SP1Clean BootR1CS SP1CleanTest ToClean SP1ToMathlib
+python3 scripts/run_bounded.py build SP1Clean BootTables BootR1CS SP1CleanTest ToClean SP1ToMathlib
 python3 scripts/check_trust.py
 lake env python3 scripts/test_trust_integration.py
 scripts/run_audit.sh
@@ -31,6 +31,11 @@ families. Source-discovered module coverage and root-index checks prevent omissi
 Incomplete output, missing modules and scanner failures reject; old reports cannot stand in for
 a current run. The scanner checks compiled environments, not anonymous examples or unused field
 defaults, and cannot make stale oleans current. Source guards and a fresh build remain necessary.
+
+Both boot clients are main-scope audit roots. The [CI policy](contributing.md#choose-a-validation-run)
+selects expensive executable comparisons by changed imports. Code changes always receive both
+compiled trust scans and the semantic contract check. Native suites require a complete, ordered
+list of named results against a reviewed inventory, including the final zero-failure summary.
 
 ## Semantic review
 

@@ -2,8 +2,8 @@
 # Explicit setup: npm ci --prefix tools/backend-gadgets. This checker never installs tools.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-if [[ $# != 0 ]]; then
-  echo 'usage: scripts/check_backend_gadgets.sh' >&2
+if [[ $# != 0 && ( $# != 1 || $1 != --no-build ) ]]; then
+  echo 'usage: scripts/check_backend_gadgets.sh [--no-build]' >&2
   exit 2
 fi
 for prerequisite in node python3 elan git; do
@@ -64,7 +64,7 @@ for package in manifest['packages']:
     if dirty:
         raise SystemExit(f"{package['name']}: dependency has tracked local edits")
 PY
-LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-2} elan run "$toolchain" lake --no-cache build --wfail --iofail backendGadgets
+LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-2} elan run "$toolchain" lake --no-cache "$@" build --wfail --iofail backendGadgets
 scratch=$(mktemp -d .lake/backend-gadgets.XXXXXX)
 trap 'rm -rf "$scratch"' EXIT
 .lake/build/bin/backendGadgets "$scratch/generated"

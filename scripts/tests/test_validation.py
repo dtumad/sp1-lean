@@ -1,0 +1,124 @@
+"""Exercise the validation boundaries without launching Lake or allocating large heaps."""
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(SCRIPTS / "ci"))
+import check_native
+import run_bounded
+import validation
+
+
+class Changes(unittest.TestCase):
+    def test_lean_headers(self):
+        header = """-- import Fake
+          /- nested /- import Fake -/ -/
+          module
+          public meta import
+            A.B
+          import all C
+          /-! import Nope -/
+          def test := 1"""
+        self.assertEqual(list(validation.imports(header)), ["A.B", "C"])
+        with self.assertRaises(ValueError):
+            list(validation.imports("import «A».B"))
+
+    def test_deletion_and_rename(self):
+        old, new = "SP1Clean/Old.lean", "SP1Clean/New.lean"
+        p = validation.classify({old, new}, [{"stock": {old}}, {"export": {new}}])
+        self.assertEqual(p, validation.scope("lean", "full", "stock", "export", "rust"))
+        self.assertEqual(validation.native_suites(p), ["smoke", "stock"])
+
+    def test_guard_and_unknown_scopes(self):
+        self.assertEqual(validation.classify({"docs/architecture.md"}, []), validation.scope())
+        self.assertEqual(validation.classify({"SP1Clean/Proofs/One.lean"}, []),
+                         validation.scope("full", "lean"))
+        for path in ("lakefile.toml", "lean-toolchain", "scripts/ci/validation.py",
+                     "new.file", ".github/workflows/lean_action_ci.yml"):
+            self.assertEqual(validation.classify({path}, []), validation.exhaustive())
+
+    def test_proof_with_index_and_contract_edits(self):
+        proof = "SP1Clean/Export/ElfBootCore.lean"
+        paths = {proof, "SP1Clean.lean", "docs/snapshots/capstone-contract.json",
+                 "scripts/check_capstone_contract.py", "scripts/capstoneContract.lean", "scripts/nolints.json"}
+        plan = validation.classify(paths, [{"stock": {proof}}])
+        self.assertEqual(plan, validation.scope("full", "lean", "stock", "rust"))
+        self.assertEqual(validation.classify(paths, [{"boot": {"SP1Clean.lean"}}]),
+                         validation.scope("full", "lean", "boot"))
+
+    def test_driver_scopes(self):
+        for path, lanes in [("scripts/sp1Checks.lean", ["boot", "boundary", "stock", "rust"]),
+                            ("scripts/check_backend_gadgets.py", ["gadgets", "ark"]),
+                            ("scripts/examples/Add.lean", ["examples"]),
+                            ("scripts/ensembleExportFixture.lean", ["export", "rust"]),
+                            ("scripts/exportBootHint.lean", ["fixtures", "ark"])]:
+            self.assertEqual(validation.classify({path}, []), validation.scope("lean", "full", *lanes))
+
+    def test_events(self):
+        for event, branch in [("workflow_dispatch", "main"), ("push", "ci-testing")]:
+            self.assertEqual(validation.select(event, f"refs/heads/{branch}", ""), validation.scope("lean"))
+        self.assertEqual(validation.select("schedule", "", ""), validation.exhaustive())
+        self.assertEqual(validation.select("workflow_dispatch", "", "", release=True),
+                         validation.exhaustive(True))
+        self.assertEqual(validation.select("pull_request", "", ""), validation.exhaustive())
+
+
+class Native(unittest.TestCase):
+    def test_empty_duplicate_missing_extra_and_failed(self):
+        listing = [f"{s} {c}" for s, c in check_native.cases()]
+        check_native.validate_listing(listing)
+        for malformed in ([], listing[:-1], listing + listing[:1]):
+            with self.assertRaises(ValueError):
+                check_native.validate_listing(malformed)
+        success = ["PASS x (1 ms)", "0 failed"]
+        self.assertEqual(check_native.validate_results(success, ["x"]), {"x": 1})
+        for lines in (success[:1], success[1:], success[:1] + success, [], ["FAIL x (2 ms)", "0 failed"]):
+            with self.assertRaises(ValueError):
+                check_native.validate_results(lines, ["x"])
+
+
+@unittest.skipUnless(sys.platform in ("darwin", "linux"), "requires a supported group counter")
+class Guard(unittest.TestCase):
+    def test_exclusive_lock(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with run_bounded.exclusive(Path(folder)):
+                with self.assertRaises(run_bounded.Stopped):
+                    with run_bounded.exclusive(Path(folder)):
+                        self.fail("double admission")
+
+    def test_group_measurement(self):
+        self.assertGreater(dict(run_bounded.monitor()(os.getpgrp()))[os.getpid()], 0)
+
+    def test_limits_and_failed_children(self):
+        def check(code, reader, message, timeout=2):
+            stats = dict(peak_bytes=0, peak_process_bytes=0)
+            with self.assertRaisesRegex(run_bounded.Stopped, message):
+                run_bounded.execute([sys.executable, "-c", code], os.environ, reader, 100, timeout,
+                                    b"complete", stats)
+        check("import time; time.sleep(5)", lambda pid: [(pid, 60), (pid+1, 50)], "process group used")
+        check("import time; time.sleep(5)", lambda pid: [(pid, 10)], "deadline", timeout=0.1)
+        check("raise SystemExit(2)", lambda pid: [(pid, 10)], "exited")
+        check("pass", lambda pid: [(pid, 10)], "missing output")
+
+    def test_crash_with_success_exit(self):
+        code = "import sys; sys.stdout.write('stack overflow')"
+        with tempfile.TemporaryDirectory() as directory:
+            stats = "dict(peak_bytes=0, peak_process_bytes=0)"
+            # Exercise output accounting against an actual pipe without competing for the project lock.
+            probe = ("import os,sys,run_bounded as r; "
+                     f"r.execute([sys.executable, '-c', {code!r}], os.environ, r.monitor(), "
+                     f"r.GIB, 10, b'', {stats})")
+            result = subprocess.run([sys.executable, "-c", probe], cwd=directory, capture_output=True,
+                                    env={**os.environ, "PYTHONPATH": str(SCRIPTS)})
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"fatal runtime diagnostic", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

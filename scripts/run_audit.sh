@@ -2,32 +2,33 @@
 # Reproduce the release audit against current built library oleans.
 # Pin/source/model gates run in the main scope. Compiled-library trust policy runs in
 # both scopes; detailed reports go only to .lake/build/trust/, never tracked snapshots.
-# Usage: scripts/run_audit.sh [--main-only|--test-only]
-# Build SP1Clean/To* before main, and SP1CleanTest before test. The no-flag default runs both.
+# Usage: scripts/run_audit.sh [--main-only|--test-only|--source-only|--compiled-only]
+# Full validation runs all stages. The two CI jobs split them at the build boundary.
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
 fail=0
-run_main=1
-run_test=1
-for arg in "$@"; do
-  case "$arg" in
-    --update)
-      echo "--update is retired: trust reports are build artifacts, not committed snapshots." >&2
-      echo "Review explicit trust-policy changes in scripts/trust_policy.json; no auto-approval is available." >&2
-      exit 2 ;;
-    --main-only) run_test=0 ;;
-    --test-only) run_main=0 ;;
-    *) echo "unknown flag: $arg (usage: run_audit.sh [--main-only|--test-only])"; exit 2 ;;
-  esac
-done
-if [ "$run_main" -eq 0 ] && [ "$run_test" -eq 0 ]; then
-  echo "--main-only and --test-only cannot be combined"
+
+if [ "$#" -gt 1 ]; then
+  echo "Choose one audit scope or omit the flag for all checks." >&2
   exit 2
 fi
+run_main=1
+run_test=1
+source_checks=1
+compiled=1
+label=AUDIT
+case "${1-}" in
+  "") ;;
+  --main-only) run_test=0; label="MAIN AUDIT" ;;
+  --test-only) run_main=0; source_checks=0; label="TEST AUDIT" ;;
+  --source-only) compiled=0; label="SOURCE AUDIT" ;;
+  --compiled-only) source_checks=0; label="COMPILED AUDIT" ;;
+  --update) echo "Trust reports are build artifacts. Automatic policy approval is retired." >&2; exit 2 ;;
+  *) echo "unknown audit scope: $1" >&2; exit 2 ;;
+esac
 
-if [ "$run_main" -eq 1 ]; then
-
+if [ "$compiled" -eq 1 ] && [ "$run_main" -eq 1 ]; then
 echo "== A0 pins =="
 echo "sp1-lean:  $(git rev-parse HEAD)"
 echo "toolchain: $(cat lean-toolchain)"
@@ -64,6 +65,24 @@ else
 fi
 
 echo
+echo "== A1 compiled capstone contract (gate) =="
+# This harness requires current library oleans. Trust-policy compliance does not establish
+# the intended theorem statement: review semantic-contract changes separately.
+if python3 scripts/check_capstone_contract.py --no-build; then
+  :
+else
+  echo "FAIL: capstone target type or definition dependencies changed"; fail=1
+fi
+
+echo
+fi
+
+if [ "$source_checks" -eq 1 ]; then
+if [ "$compiled" -eq 0 ]; then
+  python3 scripts/check_pins.py --source-only || fail=1
+  python3 scripts/check_trust.py --validate-policy-only || fail=1
+fi
+
 echo "== A1 root-index completeness (gate) =="
 if scripts/check_root_index.sh; then
   :
@@ -109,16 +128,6 @@ if python3 scripts/check_release_surface.py; then
   :
 else
   echo "FAIL: the instruction-chip audit inventory is incomplete (see above)"; fail=1
-fi
-
-echo
-echo "== A1 compiled capstone contract (gate) =="
-# This harness requires current library oleans. Trust-policy compliance does not establish
-# the intended theorem statement: review semantic-contract changes separately.
-if python3 scripts/check_capstone_contract.py --no-build; then
-  :
-else
-  echo "FAIL: capstone target type or definition dependencies changed"; fail=1
 fi
 
 echo
@@ -180,9 +189,9 @@ else
   echo "FAIL: unlisted or raised elaboration-budget override — fold instead (see above)"; fail=1
 fi
 
-fi  # run_main (A0-A2)
+fi
 
-echo
+if [ "$compiled" -eq 1 ]; then
 echo "== A3 compiled-library trust policy =="
 if [ "$run_main" -eq 1 ]; then
   python3 scripts/check_trust.py --scope main || fail=1
@@ -192,6 +201,8 @@ if [ "$run_test" -eq 1 ]; then
   python3 scripts/check_trust.py --scope test || fail=1
 fi
 
+fi
+
 echo
-[ "$fail" -eq 0 ] && echo "== AUDIT PASS ==" || echo "== AUDIT FAIL =="
+[ "$fail" -eq 0 ] && echo "== $label PASS ==" || echo "== $label FAIL =="
 exit "$fail"

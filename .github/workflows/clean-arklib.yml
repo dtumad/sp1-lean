@@ -1,18 +1,8 @@
 name: Clean–ArkLib R1CS
 
 on:
+  workflow_call:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - "backends/arklib/**"
-      - "ToClean/Backends/Circom/**"
-      - "export/backend-gadgets/channel-balance/**"
-      - "export/backend-gadgets/finite-lookup/**"
-      - "export/boot-branch-r1cs/**"
-      - "export/boot-join-r1cs/**"
-      - "export/boot-hint-r1cs/**"
-      - "lake-manifest.json"
-      - ".github/workflows/clean-arklib.yml"
 
 permissions:
   contents: read

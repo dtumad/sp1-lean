@@ -82,13 +82,11 @@ Read the pinned Clean documentation before nontrivial proof work:
 ```sh
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
-lake build --wfail --iofail
-lake build --wfail --iofail SP1Clean BootR1CS SP1CleanTest ToClean SP1ToMathlib
-lake test
-lake lint
-scripts/run_audit.sh
-python3 scripts/check_examples.py
-lake exe sp1Checks
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS SP1CleanTest sp1Checks
+python3 scripts/run_bounded.py run lake lint -- --no-build
+python3 scripts/run_bounded.py run scripts/run_audit.sh
+python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
+python3 scripts/run_bounded.py run python3 scripts/check_native.py
 ```
 
 The default target is the core; the full target includes alignment/machine proofs. New modules
@@ -103,7 +101,10 @@ changed dependency closure first and finish a Lean phase with the strict full bu
 runners must check complete expected output as well as exit status. Inspect both main and test
 compiled trust scopes; public/private visibility must not hide transitive dependencies.
 
-Check running builds before starting another. Never switch branches or overwrite sources read by
+Use `python3 scripts/run_bounded.py --lib LIB scratch .lake/dev/probe.lean` for isolated probes.
+The guard samples process-group usage and serializes cooperating worktrees. It cannot see
+unrelated jobs. Check running builds before starting another. See the
+[validation policy](docs/contributing.md#choose-a-validation-run) for thresholds and CI gates. Never switch branches or overwrite sources read by
 an active build. Avoid concurrent heavy builds; LEAN_NUM_THREADS controls Lake's pool (there is no
 Lake -j option). Preserve the measured child-lean settings in lakefile.toml. Never kill lean --server
 or lake serve; stale lean --worker processes are distinct from build workers.

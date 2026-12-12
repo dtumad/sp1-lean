@@ -28,7 +28,8 @@ name: Lean Action CI
 # One runner builds Lean and runs lint/backend/trust gates once. Two export jobs use its
 # compiled driver; a comparison job verifies their source/pin identity and every artifact hash.
 # Rust fixture families then compile on separate runners. `build-full` requires every stage.
-# Full checks run on every PR, main push, weekly schedule and alignment/clean dispatch.
+# Every code PR builds the proof and test roots. Integrations follow the changed imports.
+# Unknown changes, weekly runs and explicit full dispatches exercise the complete graph.
 # A core-only dispatch or ci-testing push still builds/tests/lints just the core.
 #
 # PR caches are invisible to main. After all full checks pass, the runner uploads the completed
@@ -37,7 +38,7 @@ name: Lean Action CI
 # to lineage. The archive includes alignment and full tests, the most expensive outputs.
 #
 # A second, pin-keyed cache retains native dependency objects missing from Mathlib's download.
-# Only a successful full build saves it, after building backendGadgets and ensembleExport. Weekly/manual clean
+# Only a successful full build saves it. Weekly/manual clean
 # builds discard project outputs once; core and full then share the fresh build directory.
 # Every build uses --wfail --iofail. Measurement: docs/agents/build-profiling.md.
 
@@ -50,6 +51,10 @@ on:
     - cron: "17 3 * * 1"
   workflow_dispatch:
     inputs:
+      release:
+        description: "Fresh release rehearsal including the full ELF key"
+        type: boolean
+        default: false
       clean_build:
         description: "Discard project build outputs and run all checks (reuse dependencies)"
         type: boolean
@@ -94,38 +99,27 @@ env:
 
 jobs:
   guards:
-    # Lightweight source-policy gates — run on a standard runner in parallel with the
-    # heavy build so a forbidden pattern blocks the PR in seconds without a Lean build.
+    outputs:
+      plan: ${{ steps.selection.outputs.plan }}
+      suites: ${{ steps.selection.outputs.suites }}
+    # The cheap source checks and scope selection gate every expensive job.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: No skipKernelTC in source
-        run: scripts/check_no_skipkerneltc.sh
-      - name: No native_decide in the main SP1Clean library
-        run: scripts/check_no_native_decide.sh
-      - name: Elaboration-budget escape hatches confined to the measured allowlist
-        run: scripts/check_option_escapes.sh
-      - name: Witness-generation escape hatches (enforced — the witgen cutover is complete)
-        run: scripts/check_no_witness_native.sh --enforce
-      - name: Recorded pins match the build graph
-        run: scripts/check_pins.py --source-only
-      - name: Trust policy is well-formed
-        run: python3 scripts/check_trust.py --validate-policy-only
+        with:
+          fetch-depth: 0
+      - name: Select affected checks on both revisions
+        id: selection
+        run: python3 scripts/ci/validation.py >> "$GITHUB_OUTPUT"
+      - name: Audit source, model coverage and trust policy
+        run: scripts/run_audit.sh --source-only
       - name: Audit tooling regressions
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
-      - name: Root index imports every module
-        run: scripts/check_root_index.sh
-      - name: SP1 field has one Lean owner
-        run: scripts/check_sp1_field_singleton.sh
-      - name: Shared shard vocabulary has one owner
-        run: scripts/check_shared_vocabulary.sh
-      - name: Documentation links and module docstrings
-        run: python3 scripts/check_current_docs.py
-      - name: Layering contract holds
-        run: scripts/check_layering.sh
 
   build:
+    needs: guards
+    if: fromJSON(needs.guards.outputs.plan).lean
     runs-on: ubuntu-latest
     # Below GitHub's 6-hour job limit; individual builds have a 5-hour timeout. Cache saving
     # runs after ordinary build failures, but a cancelled/timed-out job is never saved.
@@ -136,13 +130,22 @@ jobs:
       pull-requests: read
     env:
       GH_TOKEN: ${{ github.token }}
-      CLEAN_BUILD: ${{ github.event_name == 'schedule' || inputs.clean_build == true }}
-      FULL_BUILD: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.alignment || inputs.clean_build)) || github.event_name == 'pull_request' }}
+      CLEAN_BUILD: ${{ github.event_name == 'schedule' || inputs.clean_build || inputs.release }}
+      FULL_BUILD: ${{ fromJSON(needs.guards.outputs.plan).full }}
+      DO_EXPORT: ${{ fromJSON(needs.guards.outputs.plan).export }}
+      DO_GADGETS: ${{ fromJSON(needs.guards.outputs.plan).gadgets }}
+      RELEASE: ${{ fromJSON(needs.guards.outputs.plan).release }}
       # Three concurrent `lean` processes (each `-j2` from the lakefile): the 2026-09-21 matrix on
       # this runner (fork issue #39) — 4 × 4 threads 32.4 min cold, 3 × 2 threads 26.9 min.
       LEAN_NUM_THREADS: "3"
     outputs:
       full-build: ${{ env.FULL_BUILD }}
+      suites: ${{ steps.native.outputs.suites }}
+      full-key: ${{ steps.native.outputs.full-key }}
+      fixtures: ${{ steps.fixtures.outcome }}
+      examples: ${{ steps.examples.outcome }}
+      gadgets: ${{ steps.gadgets.outcome }}
+      audit: ${{ steps.audit.outcome }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -194,7 +197,7 @@ jobs:
           fi
           if [ -d .lake/build ]; then du -sh .lake/build; fi
       - name: Restore the project build cache (by lineage)
-        if: steps.handoff.outputs.restored != 'true'
+        if: env.RELEASE != 'true' && steps.handoff.outputs.restored != 'true'
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.CACHE_PATHS }}
@@ -215,6 +218,7 @@ jobs:
           use-mathlib-cache: "true"
           use-github-cache: "false"
       - name: Restore native dependency objects
+        if: env.FULL_BUILD == 'true' && env.RELEASE != 'true'
         id: native-cache
         uses: actions/cache/restore@v4
         with:
@@ -232,13 +236,20 @@ jobs:
         # running at every boundary, and the exporter's native objects compile during elaboration.
         # Test modules are the ONLY place `native_decide` is allowed; the strict flags gate them too.
         run: |
-          targets="SP1Core ToClean SP1ToMathlib SP1CoreTest ensembleExport"
-          if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean BootR1CS backendGadgets SP1CleanTest sp1Checks"; fi
+          set -o pipefail
+          targets="SP1Core ToClean SP1ToMathlib SP1CoreTest"
+          if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean BootTables BootR1CS SP1CleanTest sp1Checks"; fi
+          if [ "$DO_EXPORT" = "true" ]; then targets="$targets ensembleExport"; fi
+          if [ "$DO_GADGETS" = "true" ]; then targets="$targets backendGadgets"; fi
           # shellcheck disable=SC2086
-          timeout 5h lake --no-cache build --wfail --iofail $targets
-      - name: Build and authenticate the ensemble exporter
-        run: python3 scripts/check_ensemble_export.py prepare --output .lake/ensemble-export/driver
+          timeout 5h lake --no-cache build --wfail --iofail $targets 2>&1 | tee .lake/ci/build.log
+          grep -q 'Build completed successfully' .lake/ci/build.log
+          if grep -Ei 'stack overflow|memory_exception|internal panic' .lake/ci/build.log; then exit 1; fi
+      - name: Authenticate the compiled ensemble exporter
+        if: env.DO_EXPORT == 'true'
+        run: python3 scripts/check_ensemble_export.py prepare --no-build --output .lake/ensemble-export/driver
       - name: Upload compiled exporter
+        if: env.DO_EXPORT == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ensemble-driver-${{ github.run_id }}
@@ -247,7 +258,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Save native dependency objects
-        if: success() && env.FULL_BUILD == 'true' && steps.native-cache.outputs.cache-hit != 'true'
+        if: success() && env.FULL_BUILD == 'true' && env.RELEASE != 'true' && steps.native-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ env.NATIVE_CACHE_PATHS }}
@@ -264,12 +275,31 @@ jobs:
       - name: Environment linters (core-only runs)
         if: env.FULL_BUILD != 'true'
         run: lake exe runLinter --no-build SP1Clean.Core ToClean SP1ToMathlib
-      - name: Compiled whole-assembly checks
-        # Checks too large for Lean's interpreter (`SP1CleanTest/Alignment/Core/LocalCore.lean`).
+      - name: Compiled native checks
+        id: native
         if: env.FULL_BUILD == 'true'
-        run: timeout 30m lake exe sp1Checks
+        env:
+          SUITES: ${{ needs.guards.outputs.suites }}
+        run: |
+          read -ra suites <<< "$SUITES"
+          duration=30m
+          if [ "$RELEASE" = "true" ]; then
+            duration=90m
+            suites+=(--full-elf-key)
+          fi
+          timeout "$duration" python3 scripts/check_native.py "${suites[@]}" --report .lake/ci/native.json
+          echo "suites=$SUITES" >> "$GITHUB_OUTPUT"
+          echo "full-key=$(jq -r .fullKey .lake/ci/native.json)" >> "$GITHUB_OUTPUT"
+      - name: Save native timings
+        if: env.FULL_BUILD == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .lake/ci/native.json
+          if-no-files-found: error
       - name: Regenerate the KoalaBear fixtures from native boot traces
-        if: env.FULL_BUILD == 'true'
+        id: fixtures
+        if: fromJSON(needs.guards.outputs.plan).fixtures
         run: |
           lake env lean --run scripts/exportBootBranch.lean .lake/boot-branch-r1cs
           diff -qr export/boot-branch-r1cs .lake/boot-branch-r1cs
@@ -278,11 +308,11 @@ jobs:
           lake env lean --run scripts/exportBootHint.lean .lake/boot-hint-r1cs
           diff -qr export/boot-hint-r1cs .lake/boot-hint-r1cs
       - name: Library examples and adversarial witnesses
-        if: env.FULL_BUILD == 'true'
+        if: fromJSON(needs.guards.outputs.plan).examples
         id: examples
         env:
           SP1_PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: python3 scripts/check_examples.py
+        run: python3 scripts/check_examples.py --no-build
       - name: Upload example evidence
         if: always() && env.FULL_BUILD == 'true' && steps.examples.outcome != 'skipped'
         uses: actions/upload-artifact@v4
@@ -292,24 +322,26 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Pinned Node for backend conformance
-        if: env.FULL_BUILD == 'true'
+        if: fromJSON(needs.guards.outputs.plan).gadgets
         uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
           cache: npm
           cache-dependency-path: tools/backend-gadgets/package-lock.json
       - name: Install pinned backend checker
-        if: env.FULL_BUILD == 'true'
+        if: fromJSON(needs.guards.outputs.plan).gadgets
         run: npm ci --prefix tools/backend-gadgets
       - name: Clean WASM and R1CS gadget conformance
-        if: env.FULL_BUILD == 'true'
-        run: scripts/check_backend_gadgets.sh
+        id: gadgets
+        if: fromJSON(needs.guards.outputs.plan).gadgets
+        run: scripts/check_backend_gadgets.sh --no-build
       - name: Compiled trust-checker regression fixtures
         if: env.FULL_BUILD == 'true'
         run: lake env python3 scripts/test_trust_integration.py
       - name: Release audit and compiled-library trust policy
+        id: audit
         if: env.FULL_BUILD == 'true'
-        run: scripts/run_audit.sh
+        run: scripts/run_audit.sh --compiled-only
       - name: Upload trust diagnostics
         if: always() && env.FULL_BUILD == 'true'
         uses: actions/upload-artifact@v4
@@ -330,12 +362,15 @@ jobs:
           done
           # shellcheck disable=SC2086
           tar --zstd -cf lake-build.tar.zst $dirs
+          sha256sum lean-toolchain lake-manifest.json lakefile.toml scripts/provenance.json > lake-inputs.sha256
       - name: Hand off the completed PR build
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: lake-full-build-${{ github.event.pull_request.head.sha }}
-          path: lake-build.tar.zst
+          path: |
+            lake-build.tar.zst
+            lake-inputs.sha256
           overwrite: true
           if-no-files-found: error
           retention-days: 3
@@ -352,7 +387,8 @@ jobs:
   # Hand-off names are stable across attempts: rerunning only failed jobs must be able
   # to consume successful producers from an earlier attempt of this same source revision.
   export-generate:
-    needs: build
+    needs: [guards, build]
+    if: fromJSON(needs.guards.outputs.plan).export
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -457,6 +493,19 @@ jobs:
           python3 scripts/check_ensemble_export.py rust
           --inputs .lake/ensemble-export/verified --output .lake/ensemble-export/results
           --group ${{ matrix.group }} --configuration ${{ matrix.configuration }}
+      - name: Record the completed matrix entry
+        env:
+          ENTRY: ${{ matrix.configuration }}-${{ matrix.group }}
+        run: |
+          mkdir -p .lake/ci/receipts
+          echo "$GITHUB_SHA $ENTRY" > ".lake/ci/receipts/$ENTRY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: receipt-${{ github.run_id }}-${{ matrix.configuration }}-${{ matrix.group }}
+          path: .lake/ci/receipts/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
       - name: Preserve comparison and resource evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -466,21 +515,48 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  ark:
+    needs: guards
+    if: fromJSON(needs.guards.outputs.plan).ark
+    uses: ./.github/workflows/clean-arklib.yml
+
+  sail:
+    needs: guards
+    if: fromJSON(needs.guards.outputs.plan).sail
+    uses: ./.github/workflows/sail-regen.yml
+
+  rust:
+    needs: guards
+    if: fromJSON(needs.guards.outputs.plan).rust
+    uses: ./.github/workflows/rust-comparison.yml
+
+  validate-pr:
+    needs: [guards, build, export-generate, export-verify, export-rust, ark, rust, sail]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect matrix receipts
+        if: needs.export-rust.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: receipt-${{ github.run_id }}-*
+          merge-multiple: true
+          path: .lake/ci/receipts
+      - name: Check all selected jobs and cases
+        env:
+          REQUIRED_JOBS: ${{ toJSON(needs) }}
+        run: python3 scripts/ci/check_full_validation.py
+
   build-full:
-    # Missing, failed, cancelled and skipped prerequisite jobs must all fail this gate.
-    needs: [guards, build, export-generate, export-verify, export-rust]
-    if: >-
-      always() && (
-        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-        github.event_name == 'schedule' ||
-        (github.event_name == 'workflow_dispatch' && (inputs.alignment || inputs.clean_build)) ||
-        github.event_name == 'pull_request')
+    needs: [guards, validate-pr]
+    if: always() && needs.guards.result == 'success' && fromJSON(needs.guards.outputs.plan).exhaustive
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: actions/checkout@v4
-      - name: Full validation passed
-        env:
-          REQUIRED_JOBS: ${{ toJSON(needs) }}
-        run: python3 scripts/ci/check_full_validation.py
+      - name: Require the exhaustive validation graph
+        run: test "${{ needs.validate-pr.result }}" = success

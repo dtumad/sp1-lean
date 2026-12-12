@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 import subprocess
 import sys
 import time
@@ -47,10 +48,14 @@ def wanted_sha(mode: str, base_ref: str | None, parents: list[str]) -> str | Non
     return None
 
 
-def decide(artifacts: list[dict], runs: list[dict]) -> tuple[str, int | None]:
+def decide(artifacts: list[dict], runs: list[dict], repo: str, sha: str) -> tuple[str, int | None]:
     """What to do now: ("restore", artifact id), ("wait", None) while a run for the head is still
     going, or ("fallback", None). Pure."""
-    live = [a for a in artifacts if not a.get("expired")]
+    succeeded = {r["id"] for r in runs if r.get("id") and r.get("event") == "pull_request"
+                 and r.get("status") == "completed" and r.get("conclusion") == "success"
+                 and r.get("head_sha") == sha and (r.get("head_repository") or {}).get("full_name") == repo}
+    live = [a for a in artifacts if not a.get("expired") and a.get("name") == ARTIFACT_PREFIX + sha
+            and (a.get("workflow_run") or {}).get("id") in succeeded]
     if live:
         return "restore", max(live, key=lambda a: a.get("created_at", ""))["id"]
     if any(r.get("status") in WAITING for r in runs):
@@ -68,12 +73,22 @@ def lookup(repo: str, sha: str) -> tuple[list[dict], list[dict]]:
     return artifacts.get("artifacts", []), runs.get("workflow_runs", [])
 
 
+INPUTS = ["lean-toolchain", "lake-manifest.json", "lakefile.toml", "scripts/provenance.json"]
+
+
+def check_inputs(manifest: Path) -> None:
+    # Require the whole list, including file names and order. An archive cannot choose its own inputs.
+    if manifest.read_bytes() != subprocess.check_output(["sha256sum", *INPUTS]):
+        raise OSError("hand-off input manifest does not match this checkout")
+
+
 def restore(repo: str, artifact_id: int) -> None:
     with open("handoff.zip", "wb") as out:
         subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{artifact_id}/zip"], check=True, stdout=out)
-    subprocess.run(["unzip", "-q", "handoff.zip"], check=True)
+    subprocess.run(["unzip", "-q", "handoff.zip", "lake-build.tar.zst", "lake-inputs.sha256"], check=True)
+    check_inputs(Path("lake-inputs.sha256"))
     subprocess.run(["tar", "--zstd", "-xf", "lake-build.tar.zst"], check=True)
-    subprocess.run(["rm", "-f", "handoff.zip", "lake-build.tar.zst"], check=True)
+    subprocess.run(["rm", "-f", "handoff.zip", "lake-build.tar.zst", "lake-inputs.sha256"], check=True)
 
 
 def main() -> None:
@@ -95,7 +110,7 @@ def main() -> None:
     try:
         while True:
             artifacts, runs = lookup(args.repo, sha)
-            action, artifact_id = decide(artifacts, runs if args.mode == "pr" else [])
+            action, artifact_id = decide(artifacts, runs, args.repo, sha)
             if action == "restore":
                 restore(args.repo, artifact_id)
                 if args.mode == "main":
@@ -104,7 +119,7 @@ def main() -> None:
                 print(f"restored the hand-off of {sha}", file=sys.stderr)
                 print("restored=true")
                 return
-            if action == "wait" and time.monotonic() < deadline:
+            if args.mode == "pr" and action == "wait" and time.monotonic() < deadline:
                 print(f"the run for {sha} is still going; waiting", file=sys.stderr)
                 time.sleep(args.poll)
                 continue

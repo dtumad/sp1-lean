@@ -42,12 +42,21 @@ same file. It computes each supervisor shard’s Global count and curve contribu
 the authenticated retirement tape and opened memory rows, then checks that the chain
 ends at the released curve offset. `checkElfMachineCore` also derives the entire supervisor
 machine key from the ELF, including the commitment to Byte, Program and Range.
-[Machine key and execution theorem](SP1Clean/Export/ElfMachineKey.lean) · [ELF boot theorems](SP1Clean/Export/ElfBoot.lean) · [Program setup](SP1Clean/Export/KeyedBootCore.lean)
+[Machine key and execution theorem](SP1Clean/Export/ElfMachineKey.lean) · [ELF boot theorems](SP1Clean/Export/ElfBoot.lean) · [Core openings](SP1Clean/Export/ElfBootCore.lean) · [Program setup](SP1Clean/Export/KeyedBootCore.lean)
+
+The [ArkLib boot relation](backends/arklib/BootTables.lean) checks the same bounded
+language on one assignment. [Table equations](backends/arklib/CleanArkLib/Table.lean)
+use Clean polynomials, finite lookups and exact signed balance over all 70 channels.
+The installation still specializes providers from the private hints and endpoint.
+A fixed public layout for those openings and cryptographic verifier soundness remain open.
 
 `compileElfCore?` constructs all 187 public fields per shard from a supervisor ELF claim,
 private hints, shard cuts, memory placement and a proof nonce. Lean proves the wire round trip
 and the opening of every generated Global contribution. At arbitrary CPU cuts, the finalizers
-from a bounded boot execution open the outgoing Sail register and RAM values. Remaining
+from a bounded boot execution open the outgoing Sail register and RAM values. The
+[local memory history](SP1Clean/Export/ShardMemoryHistory.lean) accounts for every address
+and carries the previous posts’ clocks through the cuts. Matching each local word and
+timestamp to the next shard’s opening remains open. Other
 stock-facing obligations include physical batch validity, closure of the global curve sum
 and the SDK's output policy. [Constructor and proofs](SP1Clean/Export/ShardCoreRecords.lean) · [Compiled guest](docs/examples.md)
 
@@ -75,10 +84,9 @@ heights. [Canonical runs](SP1Clean/Semantics/Memory/MemoryIntervals.lean) · [Ch
 ```sh
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
-lake build --wfail --iofail
-lake test
-lake build --wfail --iofail SP1Clean SP1CleanTest
-python3 scripts/check_examples.py
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean SP1CleanTest BootTables BootR1CS sp1Checks
+python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
+python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke
 ```
 
 The examples check an ADD assembly, a compiler-derived taken branch, and a verified LoadByte

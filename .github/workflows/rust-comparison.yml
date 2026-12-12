@@ -1,21 +1,7 @@
 name: Released SP1 inventory
 
 on:
-  pull_request:
-    paths:
-      - 'rust/sp1-comparison/**'
-      - 'scripts/provenance.json'
-      - 'scripts/check_pins.py'
-      - 'scripts/check_release_surface.py'
-      - '.github/workflows/rust-comparison.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'rust/sp1-comparison/**'
-      - 'scripts/provenance.json'
-      - 'scripts/check_pins.py'
-      - 'scripts/check_release_surface.py'
-      - '.github/workflows/rust-comparison.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

@@ -5,23 +5,11 @@ name: Sail Model Regeneration
 # regenerates, including the stock-config comparison, and can publish the verified source cache.
 
 on:
+  workflow_call:
   workflow_dispatch:
-  schedule:
-    - cron: "41 4 1 * *"
-  pull_request:
-    paths:
-      - "scripts/sail-config/**"
-      - "scripts/provenance.json"
-      - "scripts/prepare_sail.py"
-      - "scripts/check_pins.py"
-      - "scripts/check_sail_regeneration.py"
-      - "lakefile.toml"
-      - ".github/actions/prepare-sail/**"
-      - "lake-manifest.json"
-      - ".github/workflows/sail-regen.yml"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: sail-regeneration-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

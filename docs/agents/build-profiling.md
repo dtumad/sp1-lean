@@ -148,13 +148,12 @@ Clean's `doc/performance-problems.md` (the *why* of slow elaboration) — this f
 - Separate `lake build` calls per target left one job running at every boundary (233 s on a PR
   run, 736 s on the clean build); the runner builds every Lean target and the exporter in one
   invocation so native objects compile during elaboration.
-- The `build` runner performs core and full builds on every PR, then full-tree `lake lint`,
-  backend checks and both compiled trust scopes. Setup and cache restore/save happen once,
-  and full lint covers the core. Fresh export generations use the compiled driver on separate
-  runners; their verified inventory feeds Rust fixture-family jobs. Each stage preserves timing
-  and Linux resource reports. `build-full` requires the complete dependency graph to succeed,
-  rejects skipped or missing jobs and core-only validation, and performs no build.
-  Core-only dispatches and `ci-testing` pushes still run core lint. No label controls PR coverage.
+- Every code PR builds both Lean scopes once, with full lint and both compiled trust scans.
+  [Validation policy](../contributing.md#choose-a-validation-run) specifies when integration
+  jobs run. Native timings name each executed case. A selected export uses two fresh
+  generations of the compiled driver and compares their inventory before running Rust.
+  `validate-pr` checks the selected graph and matrix receipts. `build-full` only runs for an
+  exhaustive graph. Core-only dispatches and `ci-testing` pushes still run core lint.
 - Production, cache cleanup and build experiments must agree on the cache version; production
   and experiments also need identical path lists, since paths participate in the cache identity.
   Tooling regressions check this contract. Changing only the producer can make cleanup delete
