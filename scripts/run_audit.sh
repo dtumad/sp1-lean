@@ -130,7 +130,7 @@ echo "== A2 proof-deferral inventory (gate: none) =="
 # stop as a command unless its next nonblank token is the field's colon.
 sorry_re='(^[[:space:]]*sorry[[:space:]]*$)|(:=[[:space:]]*sorry)|(=>[[:space:]]*sorry)|(^[[:space:]]*stop([[:space:]]+[^[:space:]:]|[[:space:]]*$))|([[:space:]]by[[:space:]]+stop([[:space:]]|$))'
 proof_sources=(SP1Clean ToClean SP1ToMathlib SP1CleanTest
-  backends/arklib/BootR1CS.lean backends/arklib/CleanArkLib.lean backends/arklib/CleanArkLib)
+  backends/arklib/BootR1CS.lean backends/arklib/BootTables.lean backends/arklib/CleanArkLib.lean backends/arklib/CleanArkLib)
 actual=$(grep -rlE "$sorry_re" "${proof_sources[@]}" --include='*.lean' | sort)
 grep -rnE "$sorry_re" "${proof_sources[@]}" --include='*.lean'
 if [ -z "$actual" ]; then

@@ -78,7 +78,7 @@ linter.mathlibStandardSet = true
 
 # Every dependency is an immutable published pin, so a clean clone builds this project. Toolchain is
 # Lean v4.35.0 (see `lean-toolchain`); each pin below is at or compatible with it.
-# The optional BootR1CS target uses ArkLib's matrix relation. Clean continues to
+# The boot targets use ArkLib's table and matrix relations. Clean continues to
 # determine its shared dependencies, including CompPoly.
 [[require]]
 name = "Arklib"
@@ -238,7 +238,7 @@ root = "scripts.ensembleExportFixture"
 allowNonModules = true
 
 # The generic adapter also builds as its own package under backends/arklib.
-# The boot client uses the matrix relation and the native proof in one environment.
+# The two clients have independent dependency closures.
 [[lean_lib]]
 name = "CleanArkLib"
 srcDir = "backends/arklib"
@@ -246,5 +246,10 @@ requiresModuleSystem = true
 
 [[lean_lib]]
 name = "BootR1CS"
+srcDir = "backends/arklib"
+allowNonModules = true
+
+[[lean_lib]]
+name = "BootTables"
 srcDir = "backends/arklib"
 allowNonModules = true

@@ -19,7 +19,9 @@ variable {F : Type} [FiniteField F]
 
 /-- One channel's physical count and signed field total at each distinct payload. -/
 structure ChannelTotals (F : Type) [FiniteField F] where
+  /-- Number of physical occurrences, including zero weights. -/
   count : ℕ := 0
+  /-- Signed field sum per full payload. An absent key has weight zero. -/
   totals : Std.HashMap (Array F) F := ∅
 
 namespace ChannelTotals

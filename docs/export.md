@@ -157,7 +157,20 @@ python3 scripts/check_ensemble_export.py
 scripts/check_backend_gadgets.sh
 ```
 
-For a single channel of fixed arity and capacity, the arithmetic balance assertion checks all
+The [native checker](../ToClean/Air/BalanceIndex.lean) folds the ledger into a hash map
+by registered channel name and complete field-array message. A kernel-checked identity
+relates each bucket to the original field sum. Every occurrence increments its physical
+count, including zero weights and exact cancellation. The strict field bound is unchanged.
+
+The [ArkLib table relation](../backends/arklib/CleanArkLib/Table.lean) evaluates Clean's
+multivariate polynomials on the original rows. Fixed cells and finite lookups use those
+same cells. For every channel the signed numerator must vanish as a formal polynomial.
+The soundness and completeness theorem preserves the exact header, heights and raw arrays.
+The [boot client](../backends/arklib/BootTables.lean) binds both declaration flags to ECALL
+cells. Its provider installation still depends on the private hints and restored endpoint.
+The public claim alone does not yet determine all the provider wiring.
+
+For a single channel of fixed arity and capacity, the reference R1CS assertion checks all
 pairs of complete messages. The executable adapter gathers every physical and verifier occurrence
 for a registered channel, rejects overflow and pads to the public slot count. Lean proves the
 assertion accepts this encoding exactly for Clean's `LogUpBalanced` predicate within that capacity. The field occurrence bound remains a separate condition on the
@@ -226,7 +239,9 @@ hints and outgoing snapshot.
 
 The branching guest commits 619,898 physical fields and uses 35 coefficients per
 round on both paths. With private hint 0, its 70 channels have 48,416 slots and the
-exact check enumerates 669,771,412 message pairs. Compiling the standalone scans
+reference all-pairs circuit would compare 669,771,412 message pairs. The single
+25,004-slot SP1Byte channel contributes 625,200,016 of those pairs. This projection
+does not measure native work or the size of the exact table relation. Compiling the standalone scans
 gives 968,504 R1CS constraints in one round, including 325,055 for SP1Byte. With
 hint 1, the same public claim and capacities give 48,419 slots and 968,549 scan
 constraints. The difference is confined to `SP1FinalMemoryChange`. The installation

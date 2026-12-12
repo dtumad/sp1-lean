@@ -7,7 +7,7 @@
 # (see `SP1Clean/Proofs/Chips/ShiftRightChip/Math.lean`, the `2^64` isolation).
 # This gate keeps it out for good.
 #
-# Scope includes the native libraries and the BootR1CS and CleanArkLib backend sources.
+# Scope includes the native libraries and both boot clients and the CleanArkLib backend sources.
 # Files under `docs/` legitimately mention the token
 # ("…NOT `skipKernelTC`"), so scanning the source tree avoids those false positives.
 # There are zero legitimate uses in source, so any case-insensitive hit fails the gate.
@@ -20,7 +20,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-if grep -rniE 'skipKernelTC' SP1Clean ToClean SP1ToMathlib backends/arklib/BootR1CS.lean backends/arklib/CleanArkLib.lean backends/arklib/CleanArkLib --include='*.lean' 2>/dev/null; then
+if grep -rniE 'skipKernelTC' SP1Clean ToClean SP1ToMathlib backends/arklib/BootR1CS.lean backends/arklib/BootTables.lean backends/arklib/CleanArkLib.lean backends/arklib/CleanArkLib --include='*.lean' 2>/dev/null; then
   echo "FAIL: skipKernelTC found in a released main source library (see lines above)." >&2
   echo "      Fix the kernel error by factoring the expensive compute into an abstract-BitVec" >&2
   echo "      helper proved once over variables (the srl_toNat/sra_toNat pattern) — do NOT" >&2

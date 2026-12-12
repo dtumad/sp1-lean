@@ -3,6 +3,7 @@ module
 import CleanArkLibTest.CommittedCheck
 import CleanArkLibTest.Lowered
 import CleanArkLib.AssertionSpartan
+import CleanArkLib.Table
 import Clean.Gadgets.Equality
 import Mathlib.Algebra.Field.ZMod
 meta import CleanArkLibTest.Lowered
