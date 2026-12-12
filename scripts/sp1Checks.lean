@@ -12,19 +12,8 @@ ran in Lean's interpreter, which spent 173 of `LocalCore`'s 180 s on them; this 
 decisions as compiled code. It prints one line per check and exits with status 1 if any fails.
 -/
 
-/-- Run every suite, report each check with its time, and fail if any check fails. -/
-def main (args : List String) : IO UInt32 := do
-  if args == ["--full-elf-key"] then
-    let data ← IO.FS.readFile "rust/sp1-comparison/tests/fixtures/public-output/core.json"
-    let guest ← IO.ofExcept (Lean.Json.parse data)
-    let bytes ← IO.ofExcept (guest.getObjValAs? (Array Nat) "elf")
-    let ok := SP1CleanTest.Alignment.Core.StockPreprocessing.checkFullKey ⟨bytes.map UInt8.ofNat⟩
-    IO.println s!"{if ok then "PASS" else "FAIL"} StockPreprocessing.full_elf_key"
-    return if ok then 0 else 1
-  unless args.isEmpty do
-    IO.eprintln "usage: sp1Checks [--full-elf-key]"
-    return 2
-  let suites := [("StockPreprocessing", [("elf_key", SP1CleanTest.Alignment.Core.StockPreprocessing.check)]),
+private def inventory : List (String × List (String × (Unit → Bool))) :=
+  [("StockPreprocessing", [("elf_key", SP1CleanTest.Alignment.Core.StockPreprocessing.check)]),
     ("LocalCore", SP1CleanTest.Core.LocalCore.checks),
     ("BootExecution", SP1CleanTest.Core.BootExecution.checks),
     ("BoundaryPayload", [("partition", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checkPartition)]),
@@ -38,13 +27,48 @@ def main (args : List String) : IO UInt32 := do
       ("program_setup", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkProgramSetup),
       ("pages", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkPages),
       ("exceptional_digest", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkExceptional)])]
+
+private def tier (suite : String) : String :=
+  match suite with
+  | "LocalCore" | "StockPreprocessing" => "smoke"
+  | "BootExecution" => "boot"
+  | "BoundaryPayload" => "boundary"
+  | _ => "stock"
+
+private def fullKey : IO Bool := do
+  let data ← IO.FS.readFile "rust/sp1-comparison/tests/fixtures/public-output/core.json"
+  let guest ← IO.ofExcept (Lean.Json.parse data)
+  let bytes ← IO.ofExcept (guest.getObjValAs? (Array Nat) "elf")
+  return SP1CleanTest.Alignment.Core.StockPreprocessing.checkFullKey ⟨bytes.map UInt8.ofNat⟩
+
+/-- Run a named suite or case. No arguments run every regular regression. -/
+def main (args : List String) : IO UInt32 := do
+  if args == ["--full-elf-key"] then
+    let ok ← fullKey
+    IO.println s!"{if ok then "PASS" else "FAIL"} StockPreprocessing.full_elf_key"
+    return if ok then 0 else 1
   let mut failed := 0
-  for (suite, checks) in suites do
+  let mut names : List String := []
+  for (suite, checks) in inventory do
     for (name, run) in checks do
+      let key := s!"{suite}.{name}"
+      if args == ["--list"] then
+        IO.println s!"{tier suite} {key}"
+      else unless args.isEmpty || args == ["--suite", tier suite] || args == ["--case", key] do
+        continue
+      if names.contains key then
+        IO.eprintln s!"duplicate test: {key}"
+        return 2
+      names := key :: names
+      if args == ["--list"] then continue
       let start ← IO.monoMsNow
       let passed := run ()
       let stop ← IO.monoMsNow
-      IO.println s!"{if passed then "PASS" else "FAIL"} {suite}.{name} ({stop - start} ms)"
+      IO.println s!"{if passed then "PASS" else "FAIL"} {key} ({stop - start} ms)"
+      (← IO.getStdout).flush
       unless passed do failed := failed + 1
-  IO.println s!"{failed} failed"
+  if names.isEmpty then
+    IO.eprintln "usage: sp1Checks [--list | --suite smoke|boot|boundary|stock | --case NAME | --full-elf-key]"
+    return 2
+  unless args == ["--list"] do IO.println s!"{failed} failed"
   return if failed == 0 then 0 else 1
