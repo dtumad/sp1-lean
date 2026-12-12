@@ -127,10 +127,23 @@ theorem below_capacity : checkInteractionBalance 3 [disabled, disabled] = true :
 /-- Multiplicity zero does not bypass the strict characteristic limit. -/
 theorem at_capacity : checkInteractionBalance 3 [disabled, disabled, disabled] = false := by native_decide
 
+/-- Equal messages cancel in the field. Distinct payloads or channels cannot cancel. -/
+example :
+    let a := { disabled with mult := 2 }
+    let b := { disabled with mult := 1 }
+    let other := { tinyChannel with name := "other" }
+    let cross := { b with channel := other.toRaw }
+    let key := { b with msg := #[1] }
+    let check := fun xs => EnsembleCheck.checkChannel (ChannelTotals.index xs) tinyChannel.toRaw
+      (fun _ => true) (fun _ => 0)
+    check [a,b] = true ∧ check [a,cross] = false ∧ check [a,key] = false ∧
+      check [b,{ b with direction := .pull }] = true ∧ check [] = true := by
+  native_decide
+
 /-- Native balance uses its complete physical list even if the fallback gives a different count.
 Delegating the balance uses the supplied count with the same strict field limit. -/
 theorem selected_capacity :
-    let check := Air.Flat.EnsembleCheck.checkChannel (List.replicate 3 disabled) tinyChannel.toRaw
+    let check := Air.Flat.EnsembleCheck.checkChannel (Air.Flat.ChannelTotals.index (List.replicate 3 disabled)) tinyChannel.toRaw
     check (fun _ => true) (fun _ => 0) = false ∧
       check (fun _ => false) (fun _ => 3) = false ∧ check (fun _ => false) (fun _ => 2) = true := by
   native_decide

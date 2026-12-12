@@ -30,6 +30,7 @@ srcDir = "../.."
 requiresModuleSystem = true
 roots = [
   "ToClean.Air.AssembleCells",
+  "ToClean.Air.BalanceIndex",
   "ToClean.Air.BalancePolynomial",
   "ToClean.Air.BalanceScan",
   "ToClean.Air.ChannelScan",

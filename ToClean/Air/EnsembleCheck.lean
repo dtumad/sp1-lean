@@ -1,5 +1,6 @@
 module
 
+public import ToClean.Air.BalanceIndex
 public import ToClean.Air.EnsembleBuild
 public import ToClean.Air.FiniteLookup
 public import ToClean.Air.LookupFree
@@ -36,24 +37,12 @@ structure EnsembleCheck (ens : Ensemble F PublicIO) where
 
 /-- Check signed field balance on every message in the finite physical ledger. -/
 def checkLogUpBalance (interactions : List (Interaction F)) : Bool :=
-  interactions.all (fun interaction => balanceOf interactions interaction.msg == 0)
+  (interactions.foldl ChannelTotals.add {}).balanced
 
-/-- Messages outside the enumerated support have zero balance as well. -/
+/-- The complete-payload index enforces precisely the field-sum specification. -/
 theorem checkLogUpBalance_iff (interactions : List (Interaction F)) :
-    checkLogUpBalance interactions = true ↔ LogUpBalanced interactions := by
-  simp only [checkLogUpBalance, List.all_eq_true, beq_iff_eq, LogUpBalanced]
-  constructor
-  · intro checked message
-    by_cases present : ∃ interaction ∈ interactions, interaction.msg = message
-    · obtain ⟨interaction, member, rfl⟩ := present
-      exact checked interaction member
-    · have empty : interactions.filter (fun i => decide (i.msg = message)) = [] := by
-        simp only [List.filter_eq_nil_iff, decide_eq_true_eq]
-        intro i hi same
-        exact present ⟨i, hi, same⟩
-      simp [balanceOf, empty]
-  · intro checked interaction _
-    exact checked interaction.msg
+    checkLogUpBalance interactions = true ↔ LogUpBalanced interactions :=
+  ChannelTotals.balanced_fold_iff interactions
 
 /-- Check field balance and its complete physical occurrence bound, including disabled rows. -/
 def checkInteractionBalance (characteristic : ℕ) (interactions : List (Interaction F)) : Bool :=
@@ -141,10 +130,11 @@ variable [ComputableRingChar F]
 
 /-- Check the occurrence bound on the same physical interactions used to check the balance.
 Only a channel whose balance is delegated needs a separate count. -/
-def checkChannel (ledger : List (Interaction F)) (ch : RawChannel F)
+def checkChannel (ledger : ChannelTotals.Index F) (ch : RawChannel F)
     (channels : String → Bool) (count : String → Nat) : Bool :=
   if channels ch.name then
-    checkInteractionBalance (ComputableRingChar.char F) (ledger.filter fun i => i.channel.name == ch.name)
+    let s := ledger[ch.name]?.getD {}
+    decide (s.count < ComputableRingChar.char F) && s.balanced
   else (Balance.logUp (F := F)).fits (count ch.name)
 
 /-- Check selected rows and balances. A channel whose balance is delegated uses the supplied
@@ -152,7 +142,7 @@ physical count. The caller proves agreement with the complete ledger on those ch
 def checkSelectedWithCounts (description : EnsembleCheck ens) (w : EnsembleWitness ens)
     (tables channels : String → Bool) (count : String → Nat)
     (_counts : ∀ ch ∈ ens.channels, channels ch.name = false → count ch.name = (w.interactionsWith ch).length) : Bool :=
-  let ledger := w.interactions
+  let ledger := ChannelTotals.index w.interactions
   w.tables.all (fun t => if tables t.component.circuit.name then description.checkTable t else true) &&
     ens.channels.all (fun ch => checkChannel ledger ch channels count)
 
@@ -171,13 +161,15 @@ theorem checkSelectedWithCounts_iff (description : EnsembleCheck ens) (w : Ensem
     by_cases on : tables t.component.circuit.name = true <;>
       simp [on, description.checkTable_iff (EnsembleWitness.component_mem_tables_of_mem member)]
   have check (ch : RawChannel F) (member : ch ∈ ens.channels) :
-      checkChannel w.interactions ch channels count = true ↔
+      checkChannel (ChannelTotals.index w.interactions) ch channels count = true ↔
         (Balance.logUp (F := F)).fits (ens.interactionCount ch.name w.heights) = true ∧
         (channels ch.name = true → LogUpBalanced (w.interactionsWith ch)) := by
     rw [← w.length_interactionsWith member]
     cases on : channels ch.name with
     | false => simp [checkChannel,on,counts ch member on]
-    | true => simp [checkChannel,on,description.interactionsNamed_eq w member,checkInteractionBalance_iff,Balance.logUp]
+    | true =>
+      simpa [checkChannel, on, Balance.logUp, description.interactionsNamed_eq w member] using
+        ChannelTotals.check_index_iff w.interactions ch.name (ComputableRingChar.char F)
   simp only [checkSelectedWithCounts,Bool.and_eq_true,rows,List.all_eq_true,Ensemble.interactionsFit]
   constructor
   · rintro ⟨locals,checked⟩
