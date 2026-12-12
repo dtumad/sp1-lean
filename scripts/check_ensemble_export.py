@@ -224,13 +224,20 @@ def timed_run(command, log, env):
         write_json(log.with_suffix(".timing.json"), {"seconds": monotonic() - started})
 
 
+def build_complete(output, no_build):
+    """Lake reports a different final status when rebuilding is forbidden."""
+    status = "All targets up-to-date" if no_build else "Build completed successfully"
+    last_line = output.rstrip().rpartition("\n")[2]
+    return re.fullmatch(re.escape(status) + r" \([1-9][0-9]* jobs?\)\.", last_line) is not None
+
+
 def prepare(driver, env, no_build=False):
     driver.mkdir(parents=True, exist_ok=True)
     identity = source_identity()
     opts = ["--no-build"] if no_build else []
     build = timed_run(["lake", "--no-cache", *opts, "build", "--wfail", "--iofail", "ensembleExport"],
                       driver / "build.log", env)
-    if "Build completed successfully" not in build:
+    if not build_complete(build, no_build):
         raise RuntimeError(f"Incomplete dependency build; see {driver}/build.log")
     manifest = json.loads((ROOT / "lake-manifest.json").read_text())
     directory = ROOT / manifest["packagesDir"] / "Clean"
