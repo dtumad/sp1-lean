@@ -57,10 +57,10 @@ are hashed at each hand-off. Local runs preserve identical `compile-inputs/` fil
 reuse them; a lock prevents overlapping runs from replacing those inputs.
 
 CI uses the same `prepare`, `generate`, `verify` and `rust` stages. Two generation jobs share the
-compiled driver. Verified artifacts are uploaded before compilation, then fixture families run
-on separate runners with bounded concurrency. Each subprocess has timing evidence; Linux also
-records peak memory through GNU time. `build-full` requires every stage, including both Cargo
-configurations, to pass. For a partial Rust rerun against an already verified inventory:
+compiled driver. Each Cargo configuration runs the component tests and three assembly batches
+in parallel. Each batch reuses the shared generated library across three fixture families.
+Every family needs its own successful log and receipt at the current revision. Linux records
+peak memory and timing through GNU time. To repeat one family against a verified inventory, supply its group and configuration.
 
 ```sh
 python3 scripts/check_ensemble_export.py rust \

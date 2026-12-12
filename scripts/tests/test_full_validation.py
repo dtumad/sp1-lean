@@ -59,8 +59,11 @@ class FullValidationTests(unittest.TestCase):
         self.assertIn("always()", gate_job)
         rust_job = workflow.split("  export-rust:\n", 1)[1].split("  validate-pr:\n")[0]
         self.assertIn("configuration: [default, mprotect]", rust_job)
-        groups = re.findall(r"^          - (\w+)$", rust_job, re.M)
-        self.assertEqual(set(groups), set(rust_groups()))
+        batches = re.findall(r"^          - name: (\w+)\n            groups: ([\w ]+)$", rust_job, re.M)
+        self.assertEqual(len({name for name, _ in batches}), len(batches))
+        self.assertCountEqual([group for _, members in batches for group in members.split()], list(rust_groups()))
+        self.assertIn("FAMILIES: ${{ matrix.batch.groups }}", rust_job)
+        self.assertIn('entry="$CONFIGURATION-$group"', rust_job)
         flattened = {name: count for group in rust_groups().values() for name, count in group.items()}
         self.assertEqual(flattened, RUST_TESTS)
 

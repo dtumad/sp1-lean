@@ -451,6 +451,7 @@ jobs:
           retention-days: 14
 
   export-rust:
+    name: export-rust (${{ matrix.configuration }}, ${{ matrix.batch.name }})
     needs: export-verify
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -458,21 +459,19 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
-      # One job per fixture family and configuration: the stage is bounded by its slowest job,
-      # not by queueing behind a fixed cap.
+      # Each assembly batch compiles the same large generated library once. Keep
+      # the slow families on different runners and certify every family separately.
       matrix:
         configuration: [default, mprotect]
-        group:
-          - components
-          - assembly_boundaries_export
-          - assembly_stopped_export
-          - assembly_hint_read_export
-          - assembly_halt_export
-          - assembly_commitments_export
-          - assembly_ordinary_export
-          - assembly_payload_export
-          - assembly_hints_export
-          - assembly_enter_export
+        batch:
+          - name: components
+            groups: components
+          - name: boundaries
+            groups: assembly_boundaries_export assembly_stopped_export assembly_hints_export
+          - name: execution
+            groups: assembly_ordinary_export assembly_payload_export assembly_hint_read_export
+          - name: commitments
+            groups: assembly_commitments_export assembly_enter_export assembly_halt_export
     env:
       CARGO_BUILD_JOBS: "2"
     steps:
@@ -487,21 +486,26 @@ jobs:
           workspaces: rust/sp1-comparison
           # Dependencies share a cache; only the component job writes each feature key.
           key: clean-export-${{ matrix.configuration }}
-          save-if: ${{ matrix.group == 'components' }}
-      - name: Compile and compare one fixture family
-        run: >-
-          python3 scripts/check_ensemble_export.py rust
-          --inputs .lake/ensemble-export/verified --output .lake/ensemble-export/results
-          --group ${{ matrix.group }} --configuration ${{ matrix.configuration }}
-      - name: Record the completed matrix entry
+          save-if: ${{ matrix.batch.name == 'components' }}
+      - name: Compile and compare the selected families
         env:
-          ENTRY: ${{ matrix.configuration }}-${{ matrix.group }}
+          CONFIGURATION: ${{ matrix.configuration }}
+          FAMILIES: ${{ matrix.batch.groups }}
+        shell: bash
         run: |
+          set -euo pipefail
+          read -r -a families <<< "$FAMILIES"
           mkdir -p .lake/ci/receipts
-          echo "$GITHUB_SHA $ENTRY" > ".lake/ci/receipts/$ENTRY"
+          for group in "${families[@]}"; do
+            python3 scripts/check_ensemble_export.py rust \
+              --inputs .lake/ensemble-export/verified --output ".lake/ensemble-export/results/$group" \
+              --group "$group" --configuration "$CONFIGURATION"
+            entry="$CONFIGURATION-$group"
+            echo "$GITHUB_SHA $entry" > ".lake/ci/receipts/$entry"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: receipt-${{ github.run_id }}-${{ matrix.configuration }}-${{ matrix.group }}
+          name: receipt-${{ github.run_id }}-${{ matrix.configuration }}-${{ matrix.batch.name }}
           path: .lake/ci/receipts/
           if-no-files-found: error
           overwrite: true
@@ -510,7 +514,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ensemble-rust-${{ matrix.group }}-${{ matrix.configuration }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ensemble-rust-${{ matrix.batch.name }}-${{ matrix.configuration }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: .lake/ensemble-export/results/
           if-no-files-found: error
           retention-days: 14
