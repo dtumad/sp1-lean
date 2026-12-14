@@ -1,9 +1,9 @@
-import SP1CleanTest.Alignment.Core.StockPreprocessing
+import SP1CleanTest.Integration.StockPreprocessing
 import SP1CleanTest.Alignment.Core.BootExecution
 import SP1CleanTest.Alignment.Core.LocalCore
 import SP1CleanTest.Alignment.Core.SparseBoundaryPayload
-import SP1CleanTest.Alignment.Core.StockExecutionChain
-import SP1CleanTest.Alignment.Core.StockGlobalMemory
+import SP1CleanTest.Integration.StockExecutionChain
+import SP1CleanTest.Integration.StockGlobalMemory
 
 /-! # Compiled whole-assembly regression checks
 
@@ -13,20 +13,20 @@ decisions as compiled code. It prints one line per check and exits with status 1
 -/
 
 private def inventory : List (String × List (String × (Unit → Bool))) :=
-  [("StockPreprocessing", [("elf_key", SP1CleanTest.Alignment.Core.StockPreprocessing.check)]),
+  [("StockPreprocessing", [("elf_key", SP1CleanTest.Integration.StockPreprocessing.check)]),
     ("LocalCore", SP1CleanTest.Core.LocalCore.checks),
     ("BootExecution", SP1CleanTest.Core.BootExecution.checks),
     ("BoundaryPayload", [("partition", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checkPartition)]),
-    ("StockExecutionChain", [("guest", SP1CleanTest.Alignment.Core.StockExecutionChain.checkGuest)]),
-    ("StockGlobalMemory", [("packed", fun _ => SP1CleanTest.Alignment.Core.StockGlobalMemory.checkGuest true),
-      ("split", fun _ => SP1CleanTest.Alignment.Core.StockGlobalMemory.checkGuest false),
-      ("hint", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkHint),
-      ("elf_inventory", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkElf),
-      ("elf_loader", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkElfLoader),
-      ("elf_public_output", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkElfPublicOutput),
-      ("program_setup", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkProgramSetup),
-      ("pages", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkPages),
-      ("exceptional_digest", SP1CleanTest.Alignment.Core.StockGlobalMemory.checkExceptional)])]
+    ("StockExecutionChain", [("guest", SP1CleanTest.Integration.StockExecutionChain.checkGuest)]),
+    ("StockGlobalMemory", [("packed", fun _ => SP1CleanTest.Integration.StockGlobalMemory.checkGuest true),
+      ("split", fun _ => SP1CleanTest.Integration.StockGlobalMemory.checkGuest false),
+      ("hint", SP1CleanTest.Integration.StockGlobalMemory.checkHint),
+      ("elf_inventory", SP1CleanTest.Integration.StockGlobalMemory.checkElf),
+      ("elf_loader", SP1CleanTest.Integration.StockGlobalMemory.checkElfLoader),
+      ("elf_public_output", SP1CleanTest.Integration.StockGlobalMemory.checkElfPublicOutput),
+      ("program_setup", SP1CleanTest.Integration.StockGlobalMemory.checkProgramSetup),
+      ("pages", SP1CleanTest.Integration.StockGlobalMemory.checkPages),
+      ("exceptional_digest", SP1CleanTest.Integration.StockGlobalMemory.checkExceptional)])]
 
 private def tier (suite : String) : String :=
   match suite with
@@ -39,7 +39,7 @@ private def fullKey : IO Bool := do
   let data ← IO.FS.readFile "rust/sp1-comparison/tests/fixtures/public-output/core.json"
   let guest ← IO.ofExcept (Lean.Json.parse data)
   let bytes ← IO.ofExcept (guest.getObjValAs? (Array Nat) "elf")
-  return SP1CleanTest.Alignment.Core.StockPreprocessing.checkFullKey ⟨bytes.map UInt8.ofNat⟩
+  return SP1CleanTest.Integration.StockPreprocessing.checkFullKey ⟨bytes.map UInt8.ofNat⟩
 
 /-- Run a named suite or case. No arguments run every regular regression. -/
 def main (args : List String) : IO UInt32 := do

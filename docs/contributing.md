@@ -1,6 +1,24 @@
 # Contributing
 
-Install the Lean toolchain named in [lean-toolchain](../lean-toolchain), Git and Python 3.9 or newer.
+Install the Lean toolchain named in [lean-toolchain](../lean-toolchain) and Git.
+`lake build` builds the Lean-only libraries and `lake test` runs the corresponding Lean checks.
+
+| Entry point | Inputs beyond Lean packages |
+|---|---|
+| `SP1Lean`, `ToClean`, `SP1ToMathlib`, `SP1LeanTest` | None |
+| `SP1Core`, `SP1Clean`, `BootTables`, `BootR1CS` | Fingerprinted generated LeanRV64D sources |
+| `SP1CleanTest`, `sp1Checks` | The model and checked-in Rust comparison data |
+| Rust, WASM and generator comparisons | The corresponding external toolchains |
+
+The [default index check](../scripts/check_lean_default.py) follows transitive imports.
+After changing dependencies, run `python3 scripts/check_lean_default.py --write` and review
+the changes. Only the highest modules in each independent branch need a direct import.
+Keep fixture readers in `SP1CleanTest/Integration`. Lean proofs about backend mathematics
+belong with the proofs even when external executables also exercise those backends.
+
+### Full validation
+
+Install Python 3.9 or newer for the scripts.
 Lake resolves the checked-in dependency graph. The example runners require prepared dependency
 checkouts and never download or update them implicitly.
 Prepare the generated Sail sources first; a cold checkout needs the
@@ -18,8 +36,8 @@ python3 scripts/run_bounded.py run python3 scripts/check_native.py --report .lak
 ```
 
 Lake links VCVio's native libraries into the executable targets. The submodule command checks out
-the revisions recorded by the pinned VCVio package. The default build is the core. The full
-build adds the machine and alignment proofs and both boot backends. The test tree is the only
+the revisions recorded by the pinned VCVio package. The full build adds the machine
+and alignment proofs and both boot backends. The test tree is the only
 home of native_decide. Warnings and stray info diagnostics fail the build.
 
 ## Choose a validation run

@@ -14,8 +14,9 @@ import sys
 ROOTS = {
     "boot": ["SP1CleanTest/Alignment/Core/BootExecution.lean"],
     "boundary": ["SP1CleanTest/Alignment/Core/SparseBoundaryPayload.lean"],
-    "stock": ["SP1CleanTest/Alignment/Core/StockGlobalMemory.lean",
-              "SP1CleanTest/Alignment/Core/StockExecutionChain.lean"],
+    "stock": ["SP1CleanTest/Integration/StockGlobalMemory.lean",
+              "SP1CleanTest/Integration/StockPreprocessing.lean",
+              "SP1CleanTest/Integration/StockExecutionChain.lean"],
     "export": ["scripts/ensembleExportFixture.lean"],
     "gadgets": ["scripts/backendGadgets.lean"],
     "fixtures": [f"scripts/exportBoot{name}.lean" for name in ("Branch", "Join", "Hint")],
@@ -30,7 +31,7 @@ AUDIT_INPUTS = {
     "scripts/check_capstone_contract.py", "scripts/nolints.json", "scripts/check_layering.sh",
     "scripts/layering.txt", "scripts/layering_allowlist.txt",
 }
-LIBRARY_INDICES = {"SP1Clean.lean", "ToClean.lean", "SP1ToMathlib.lean"}
+LIBRARY_INDICES = {"SP1Lean.lean", "SP1LeanTest.lean", "SP1Clean.lean", "ToClean.lean", "SP1ToMathlib.lean"}
 DRIVERS = {path: lane for lane, roots in ROOTS.items() for path in roots if path.startswith("scripts/")}
 DRIVERS.update({
     "scripts/check_ensemble_export.py": "export",

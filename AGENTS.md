@@ -89,7 +89,10 @@ python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
 python3 scripts/run_bounded.py run python3 scripts/check_native.py
 ```
 
-The default target is the core; the full target includes alignment/machine proofs. New modules
+The defaults `lake build` and `lake test` need only the pinned Lean dependencies. Run
+`python3 scripts/check_lean_default.py --write` after import changes to refresh the independent
+indices. Keep external fixture readers under `SP1CleanTest/Integration`. SP1Core and the full
+SP1Clean proof tree also require the fingerprinted Sail model. New modules
 must be indexed by SP1Clean.lean and, if core, SP1Clean/Core.lean. Root coverage and import
 boundaries are checked by scripts/check_root_index.sh and scripts/check_layering.sh.
 Use the same package options locally and in CI. Passing means no errors, warnings or stray info

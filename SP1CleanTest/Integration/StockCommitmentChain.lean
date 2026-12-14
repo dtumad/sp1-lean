@@ -9,7 +9,7 @@ non-execution record constructors. The Rust release suite regenerates its three 
 records in both configurations. The middle shard executes COMMIT, COMMIT_DEFERRED and HALT.
 -/
 
-namespace SP1CleanTest.Core.StockCommitmentChain
+namespace SP1CleanTest.Integration.StockCommitmentChain
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.StockCommitmentChain
 
 private abbrev F := ZMod SP1Prime
@@ -107,4 +107,4 @@ example :
     base.proof_nonce = #v[152,153,154,155] ∧ prot.proof_nonce = #v[168,169,170,171] ∧
     (prot.mprotect.map (·.trap_context)) = some #v[#v[153,154,155], #v[156,157,158], #v[159,160,161]] := by native_decide
 
-end SP1CleanTest.Core.StockCommitmentChain
+end SP1CleanTest.Integration.StockCommitmentChain

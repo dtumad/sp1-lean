@@ -84,6 +84,7 @@ if [ "$compiled" -eq 0 ]; then
 fi
 
 echo "== A1 root-index completeness (gate) =="
+python3 scripts/check_lean_default.py || fail=1
 if scripts/check_root_index.sh; then
   :
 else

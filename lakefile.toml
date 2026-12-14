@@ -1,11 +1,7 @@
 name = "sp1-clean-native"
-# The default build is the CORE: strata 0–6 of `scripts/layering.txt` (the generic/semantic layers
-# and the chip circuits with their proofs), reached through the gated root index
-# `SP1Clean/Core.lean` (library `SP1Core`), plus the two upstream-destined libraries. The
-# SP1-alignment strata 7–11 are built through the umbrella `SP1Clean` by the full CI job
-# on every PR, main update and scheduled run. Measurement behind the split:
-# docs/agents/compile-profile-2026-09.md.
-defaultTargets = ["SP1Core", "ToClean", "SP1ToMathlib"]
+# Lean-only entry points. scripts/check_lean_default.py checks their import closures.
+# SP1Core and SP1Clean additionally cover the generated RISC-V semantics.
+defaultTargets = ["SP1Lean", "ToClean", "SP1ToMathlib"]
 
 # `-j2`: two elaboration threads per `lean` process. Lake runs one `lean` per core (its pool is
 # `LEAN_NUM_THREADS`, default = cores) and each child would otherwise also take every core for
@@ -28,9 +24,8 @@ moreLeanArgs = ["--tstack=400000", "-j2"]
 lintDriver = "batteries/runLinter"
 lintDriverArgs = ["SP1Clean", "ToClean", "SP1ToMathlib"]
 
-# `lake test` driver — builds the core test set (`SP1CoreTest`, below). The full `SP1CleanTest`
-# library (alignment-only anchors included) is built by the full CI job on every PR.
-testDriver = "SP1CoreTest"
+# Lean-only regressions. CI also builds the full test library and integration drivers.
+testDriver = "SP1LeanTest"
 
 # Package-wide options. Lake applies `buildType ++ package ++ library` (the library's win), records
 # them in every module's trace, and feeds them to the language server — editing a line here
@@ -177,6 +172,15 @@ leanOptions.backward.do.legacy = true
 leanOptions.weak.linter.style.nameCheck = false
 moreLeancArgs = ["-fbracket-depth=500"]
 
+# These indices contain imports only. SP1Clean and SP1CleanTest own the imported modules.
+[[lean_lib]]
+name = "SP1Lean"
+allowNonModules = true
+
+[[lean_lib]]
+name = "SP1LeanTest"
+allowNonModules = true
+
 # The core: the root index `SP1Clean/Core.lean` imports every hand-written module of strata 0–6 of
 # `scripts/layering.txt`; `scripts/check_layering.sh` fails if the index and the stratum map
 # disagree. `lake build SP1Core` is the core build. Declared before the umbrella, which therefore
@@ -194,8 +198,8 @@ allowNonModules = true
 name = "SP1Clean"
 allowNonModules = true
 
-# Test libraries (glob libraries, no root index). `SP1CoreTest` (the `lake test` driver) is the
-# subset whose import closure stays inside the core; `SP1CleanTest` is the whole tree, alignment
+# Test libraries (glob libraries, no root index). `SP1CoreTest` is the
+# subset whose import closure stays inside the Sail-backed core; `SP1CleanTest` is the whole tree, alignment
 # anchors included (`SP1CleanTest/Alignment/`, moved there by import closure, not by topic). They
 # import `SP1Clean` and are never imported by it, so the default build stays `native_decide`-free
 # (`scripts/check_no_native_decide.sh`); they are the ONLY place `native_decide` is allowed. Both

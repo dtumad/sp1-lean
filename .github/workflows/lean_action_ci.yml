@@ -228,6 +228,13 @@ jobs:
           key: sp1-native-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
           restore-keys: |
             sp1-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+      - name: Check the Lean-only defaults before preparing the model
+        if: env.CLEAN_BUILD == 'true'
+        run: |
+          lake build --wfail --iofail
+          lake test
+          test -s .lake/build/lib/lean/SP1Lean.olean
+          test -s .lake/build/lib/lean/SP1LeanTest.olean
       - uses: ./.github/actions/prepare-sail
       - name: Prepare pinned native libraries for Lake executables
         run: lake env git -C .lake/packages/VCVio submodule update --init --depth 1
@@ -237,7 +244,7 @@ jobs:
         # Test modules are the ONLY place `native_decide` is allowed; the strict flags gate them too.
         run: |
           set -o pipefail
-          targets="SP1Core ToClean SP1ToMathlib SP1CoreTest"
+          targets="SP1Lean SP1LeanTest SP1Core ToClean SP1ToMathlib SP1CoreTest"
           if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean BootTables BootR1CS SP1CleanTest sp1Checks"; fi
           if [ "$DO_EXPORT" = "true" ]; then targets="$targets ensembleExport"; fi
           if [ "$DO_GADGETS" = "true" ]; then targets="$targets backendGadgets"; fi

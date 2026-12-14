@@ -81,6 +81,17 @@ heights. [Canonical runs](SP1Clean/Semantics/Memory/MemoryIntervals.lean) · [Ch
 
 ## Use and explore
 
+With Lean and Git, build the reusable libraries and the SP1 chips independent of the
+generated ISA model. These targets need no Rust, Node, Sail generator or external fixtures.
+
+```sh
+lake build
+lake test
+```
+
+For the configured RISC-V proofs and integration checks, see the
+[build guide](docs/contributing.md) for prerequisites.
+
 ```sh
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1

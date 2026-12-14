@@ -3,7 +3,7 @@ import Lean.Data.Json.FromToJson.Basic
 
 /-! # Released supervisor key, polynomial evaluations and Merkle openings -/
 
-namespace SP1CleanTest.Alignment.Core.StockPreprocessing
+namespace SP1CleanTest.Integration.StockPreprocessing
 
 open SP1Clean SP1Clean.Semantics SP1Clean.FormalModel
 open SP1Clean.StockBasefold SP1Clean.FormalModel.StockPreprocessing
@@ -63,11 +63,11 @@ private def trapSlots (file : ByteArray) : Bool := Id.run do
       #v[#v[0xfff0,0x5678,0x1234], #v[0xfff8,0x5678,0x1234], #v[0,0x5679,0x1234]]
 
 private def guestFile : Except String ByteArray := do
-  let guest ← Lean.Json.parse (include_str "../../../rust/sp1-comparison/tests/fixtures/public-output/core.json")
+  let guest ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/public-output/core.json")
   return ⟨(← guest.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
 
 private def reference : Except String Lean.Json :=
-  Lean.Json.parse (include_str "../../../rust/sp1-comparison/tests/fixtures/public-output/key.json")
+  Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/public-output/key.json")
 
 /-- Full compact BaseFold computation, and sampled authenticated symbols of the actual
 eight-million-leaf Core commitment. The two file mutations exercise separate setup inputs. -/
@@ -93,4 +93,4 @@ def checkFullKey (file : ByteArray) : Bool := (do
     key.initial_global_cumulative_sum.x ++ key.initial_global_cumulative_sum.y == initial
   : Except String Bool).toOption.getD false
 
-end SP1CleanTest.Alignment.Core.StockPreprocessing
+end SP1CleanTest.Integration.StockPreprocessing

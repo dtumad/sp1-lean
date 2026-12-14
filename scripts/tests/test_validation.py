@@ -10,9 +10,31 @@ import unittest
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(SCRIPTS / "ci"))
+import check_lean_default
 import check_native
 import run_bounded
 import validation
+
+
+class LeanOnly(unittest.TestCase):
+    def setUp(self):
+        self.sources = {"ToClean": "", "SP1ToMathlib": "", "SP1Clean.Base": "",
+                        "SP1Clean.Chip": "import SP1Clean.Base",
+                        "SP1Clean.Isa": "import LeanRV64D.Fns",
+                        "SP1Clean.Dependent": "import SP1Clean.Isa",
+                        "SP1CleanTest.Small": "import SP1Clean.Chip",
+                        "SP1CleanTest.Export": "import Clean.Backends.Program",
+                        "SP1CleanTest.Integration.Data": 'def x := include_str "data"',
+                        "SP1CleanTest.Other": "import SP1CleanTest.Integration.Data"}
+
+    def test_transitive_boundary_and_minimal_roots(self):
+        self.assertEqual(list(check_lean_default.indices(self.sources)), [
+            ("SP1Lean", ["SP1Clean.Chip"], 2), ("SP1LeanTest", ["SP1CleanTest.Small"], 1)])
+
+    def test_foreign_proof_inputs_and_unknown_modules_fail(self):
+        for body in ('def x := include_str "some.json"', "import SP1Clean.Missing"):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                list(check_lean_default.indices({**self.sources, "SP1Clean.Bad": body}))
 
 
 class Changes(unittest.TestCase):

@@ -1,11 +1,11 @@
 import SP1Clean.Export.ShardExecutionChain
-import SP1CleanTest.Core.StockCommitmentChain
+import SP1CleanTest.Integration.StockCommitmentChain
 
 /-! # Opening released Core records with a native boot-to-HALT guest -/
 
-namespace SP1CleanTest.Alignment.Core.StockExecutionChain
+namespace SP1CleanTest.Integration.StockExecutionChain
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Export
-open SP1CleanTest.Core.StockCommitmentChain (fixture banks)
+open SP1CleanTest.Integration.StockCommitmentChain (fixture banks)
 open SP1Clean.Export.NativeShard.SpatialReads
 
 /-- The common Rust commitment guest with an optional instruction prefix at its entry. -/
@@ -42,4 +42,4 @@ def checkGuest (_ : Unit) : Bool := Id.run do
     let check := Payload.checkCoreOpenings layout #v[0,30720,0] true banks shards.toList (pieces.map Prod.snd)
     check raw && !check wrongClock && !check wrongExit
 
-end SP1CleanTest.Alignment.Core.StockExecutionChain
+end SP1CleanTest.Integration.StockExecutionChain

@@ -1,6 +1,6 @@
 import SP1Clean.Export.ElfBoot
 import SP1Clean.Export.ShardCoreRecords
-import SP1CleanTest.Alignment.Core.StockExecutionChain
+import SP1CleanTest.Integration.StockExecutionChain
 
 /-! # Released global memory records for a boot-to-HALT guest
 
@@ -8,11 +8,11 @@ The guest writes 90 to 0x123400 and loads it into x3 before declaring its digest
 The same Rust events arrive in one packed proof record or in five separate records.
 -/
 
-namespace SP1CleanTest.Alignment.Core.StockGlobalMemory
+namespace SP1CleanTest.Integration.StockGlobalMemory
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Export SP1Clean.FormalModel.StockMemoryLedger
 open SP1Clean.Export.NativeShard.SpatialReads
-open SP1CleanTest.Core.StockCommitmentChain (banks label)
-open SP1CleanTest.Alignment.Core.StockExecutionChain (guestImage)
+open SP1CleanTest.Integration.StockCommitmentChain (banks label)
+open SP1CleanTest.Integration.StockExecutionChain (guestImage)
 
 private abbrev F := ZMod SP1Prime
 
@@ -138,18 +138,18 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
 
 /-- Verify all native arrays and both wire layouts against packed or deferred store/load records. -/
 def checkGuest (packed : Bool) : Bool :=
-  checkCase image [] (include_str "../../../rust/sp1-comparison/tests/fixtures/global-memory-chain.json") packed 0x123400
+  checkCase image [] (include_str "../../rust/sp1-comparison/tests/fixtures/global-memory-chain.json") packed 0x123400
 
 /-- HINT_READ seeds two words. A later LD stamps only the second. Compare the two final
 clocks and the exact values against both layouts of the released proof record. -/
 def checkHint (_ : Unit) : Bool :=
   let program := guestImage [0x00120537, 0x00900593, 0x0f100293, 0x73, 0x00853183]
-  checkCase program [[1,2,3,4,5,6,7,8,9]] (include_str "../../../rust/sp1-comparison/tests/fixtures/global-hint-chain.json") true 0x120000
+  checkCase program [[1,2,3,4,5,6,7,8,9]] (include_str "../../rust/sp1-comparison/tests/fixtures/global-hint-chain.json") true 0x120000
 
 /-- Compare the loaded executable words, file bytes, zero-filled BSS and hinted memory
 against the actual Rust loader and global records, including untouched zero-clock words. -/
 def checkElf (_ : Unit) : Bool := (do
-  let json := include_str "../../../rust/sp1-comparison/tests/fixtures/global-elf-inventory.json"
+  let json := include_str "../../rust/sp1-comparison/tests/fixtures/global-elf-inventory.json"
   let doc ← Lean.Json.parse json
   let file : ByteArray := ⟨(← doc.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
   let some program := Elf.supervisor? file | return false
@@ -165,7 +165,7 @@ def checkElf (_ : Unit) : Bool := (do
 /-- Compare both ELF classes with the released loader, including partial chunks, shared
 pages, untrusted code and a note after an unrelated padded note. -/
 def checkElfLoader (_ : Unit) : Bool := (do
-  let cases ← (← Lean.Json.parse (include_str "../../../rust/sp1-comparison/tests/fixtures/elf-loader.json")).getArr?
+  let cases ← (← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/elf-loader.json")).getArr?
   for c in cases do
     let file : ByteArray := ⟨(← c.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
     let some p := Elf.load? file | return false
@@ -254,7 +254,7 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
 /-- A compiled Rust guest branches on private data, writes its public byte, and commits
 its SHA-256 digest. Stock and native records agree across two nonempty execution shards. -/
 def checkElfPublicOutput (_ : Unit) : Bool := (do
-  let doc ← Lean.Json.parse (include_str "../../../rust/sp1-comparison/tests/fixtures/public-output/core.json")
+  let doc ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/public-output/core.json")
   let file : ByteArray := ⟨(← doc.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
   let some image := Elf.supervisor? file | return false
   let initial ← digest doc "initialDigest"
@@ -265,7 +265,7 @@ def checkElfPublicOutput (_ : Unit) : Bool := (do
 /-- The same program has distinct keys with its page map enabled and disabled.
 Both coordinates are compared with released setup, including all high address and word limbs. -/
 def checkProgramSetup (_ : Unit) : Bool := (do
-  let doc ← Lean.Json.parse (include_str "../../../rust/sp1-comparison/tests/fixtures/program-setup.json")
+  let doc ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/program-setup.json")
   let address ← doc.getObjValAs? Nat "address"
   let word := BitVec.ofNat 64 (← doc.getObjValAs? Nat "word")
   let page := BitVec.ofNat 36 (← doc.getObjValAs? Nat "page")
@@ -291,7 +291,7 @@ example :
 /-- Open the two page-only records produced by the released splitter and page chips.
 Both page indices exercise all three address limbs. -/
 def checkPages (_ : Unit) : Bool := (do
-  let doc ← Lean.Json.parse (include_str "../../../rust/sp1-comparison/tests/fixtures/global-page-records.json")
+  let doc ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/global-page-records.json")
   let [a,b] ← Lean.fromJson? (α := List Lean.Json) doc | throw "expected two page records"
   let parse := fun (j : Lean.Json) => do
     let init ← (← j.getObjValAs? (List (List Nat)) "init").mapM row
@@ -315,4 +315,4 @@ def checkPages (_ : Unit) : Bool := (do
     !validBatch .mprotect 0 .pageFinalize 0 (right .pageFinalize)
   : Except String Bool).toOption.getD false
 
-end SP1CleanTest.Alignment.Core.StockGlobalMemory
+end SP1CleanTest.Integration.StockGlobalMemory
