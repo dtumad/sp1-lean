@@ -22,6 +22,7 @@ import os
 from pathlib import Path
 import re
 import selectors
+import shutil
 import signal
 import subprocess
 import sys
@@ -211,7 +212,11 @@ def main():
         env = dict(os.environ, LEAN_NUM_THREADS=str(jobs), CARGO_BUILD_JOBS=str(jobs))
         command, expect = args.args, args.expect
         if args.mode == "build":
-            command = ["lake", "build", "--wfail", "--iofail", *args.args]
+            # VCVio invokes cc by name. Match CI without changing the user's toolchain.
+            if sys.platform == "linux" and (clang := shutil.which("clang")):
+                (Path(tmp) / "cc").symlink_to(clang)
+                env["PATH"] = os.pathsep.join((tmp, env["PATH"]))
+            command = ["lake", "--no-cache", "build", "--wfail", "--iofail", *args.args]
             expect = "Build completed successfully"
         elif scratch:
             flags = flags_for(load_lakefile(str(ROOT / "lakefile.toml")), args.lib)

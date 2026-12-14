@@ -37,7 +37,9 @@ python3 scripts/run_bounded.py run python3 scripts/check_native.py --report .lak
 ```
 
 Lake links VCVio's native libraries into the executable targets. The submodule command checks out
-the revisions recorded by the pinned VCVio package. The full build adds the machine
+the revisions recorded by the pinned VCVio package. On Linux, install Clang for these targets.
+CI and the bounded build put Clang on the build path as `cc` because GCC diagnoses the explicit
+void casts in VCVio's ML-KEM and ML-DSA wrappers. The full build adds the machine
 and alignment proofs and both boot backends. The test tree is the only
 home of native_decide. Warnings and stray info diagnostics fail the build.
 

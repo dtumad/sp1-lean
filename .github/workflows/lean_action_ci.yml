@@ -237,7 +237,7 @@ jobs:
           test -s .lake/build/lib/lean/SP1LeanTest.olean
       - uses: ./.github/actions/prepare-sail
       - name: Prepare pinned native libraries for Lake executables
-        run: lake env git -C .lake/packages/VCVio submodule update --init --depth 1
+        run: bash scripts/ci/prepare_native.sh
       - name: Build every Lean target (resumable — a cold cache may need one re-run)
         # One invocation keeps Lake's job pool full: separate builds per target left a single job
         # running at every boundary, and the exporter's native objects compile during elaboration.
