@@ -13,6 +13,8 @@ import SP1Clean.Machine.Ledger.BalanceBridge
 import SP1Clean.Machine.Ledger.CleanLedger
 import SP1Clean.Math.SepticRoot
 import SP1Clean.Math.StockBasefold
+import SP1Clean.Native.Chips.Keccak.Balance
+import SP1Clean.Native.Chips.Keccak.Controller
 import SP1Clean.Native.Operations.BoundaryPayloadWord
 import SP1Clean.Native.Operations.HostHintTarget
 import SP1Clean.Native.Operations.InstructionReceipt

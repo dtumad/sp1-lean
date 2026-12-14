@@ -788,6 +788,8 @@ import SP1Clean.Proofs.Completeness.MutableHintTables
 import SP1Clean.Proofs.Completeness.SparseQueueInputs
 import SP1Clean.Proofs.Completeness.SparseQueueRows
 import SP1Clean.Proofs.Completeness.SparseRows
+import SP1Clean.Proofs.Completeness.KeccakRows
+import SP1Clean.Proofs.Completeness.KeccakCertified
 import SP1Clean.Proofs.Completeness.SparseRetirements
 import SP1Clean.Export.SparseMemoryBlock
 import SP1Clean.Export.SparseHostBlock
@@ -805,6 +807,7 @@ import SP1Clean.Export.SparseObservedWitness
 import SP1Clean.Export.SparseNativeCells
 import SP1Clean.Export.SparseOrderedSnapshots
 import SP1Clean.Proofs.Completeness.SparseTape
+import SP1Clean.Proofs.Completeness.KeccakTape
 import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.Proofs.Completeness.UntouchedMemory
 import SP1Clean.Proofs.Completeness.MixedCompiledRows
@@ -1118,6 +1121,7 @@ import SP1Clean.Soundness.SupportedMachine
 import SP1Clean.Soundness.SyscallGrounding
 import SP1Clean.Soundness.SyscallInputs
 import SP1Clean.Soundness.SyscallRowSemantics
+import SP1Clean.Soundness.KeccakDispatch
 import SP1Clean.Soundness.SyscallWiring
 import SP1Clean.Soundness.SystemMemoryRows
 import SP1Clean.Soundness.SystemStateRows

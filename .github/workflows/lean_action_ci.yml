@@ -472,7 +472,7 @@ jobs:
         configuration: [default, mprotect]
         batch:
           - name: components
-            groups: components
+            groups: components keccak_export
           - name: boundaries
             groups: assembly_boundaries_export assembly_stopped_export assembly_hints_export
           - name: execution

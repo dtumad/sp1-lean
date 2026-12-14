@@ -83,6 +83,19 @@ provider. The wider native preset also admits an empty shard whose alternating b
 least $2^{31}$ rows. For that execution the 100-table assembly has no witness at any header or
 heights. [Canonical runs](SP1Clean/Semantics/Memory/MemoryIntervals.lean) · [Checked capacity examples](SP1CleanTest/Alignment/Core/FixedRamCapacity.lean)
 
+## Supervisor Keccak
+
+A separate supervisor profile supports `KECCAK_PERMUTE` alongside ordinary instructions
+and the eight inline calls. The [mixed-trace compiler](SP1Clean/Proofs/Completeness/KeccakCertified.lean)
+certifies the CPU and controller rows for each call. The
+[permutation theorem](SP1Clean/Native/Chips/Keccak/PhysicalRounds.lean) characterizes
+Keccak-f[1600] on 25 words and constructs a 32-row table for its 24 rounds.
+
+The [remaining integration work](docs/semantics.md#supervisor-keccak) includes authenticating
+the 50 memory accesses per call in the shard history. The 130-table shard and ArkLib ELF
+theorems still cover the eight-call profile. Message padding and hashing arbitrary byte
+strings lie outside the permutation theorem.
+
 ## Use and explore
 
 With Lean and Git, build the reusable libraries and the SP1 chips independent of the

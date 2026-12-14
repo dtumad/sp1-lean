@@ -1,6 +1,8 @@
 module
 
 public import ToClean.Circuit.AssertionList
+public import ToClean.Specs.Keccak256BitVec
+public import ToClean.Gadgets.PackLimbs
 public import ToClean.Circuit.ExpressionSum
 public import ToClean.Circuit.StructEvalLemmas
 public import ToClean.Circuit.SubcircuitProjection
