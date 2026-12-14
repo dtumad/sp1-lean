@@ -30,13 +30,21 @@ def check_modules():
 
     # Classic import exposes transitive proof bodies to the axiom inventory.
     audited = {
+        "CleanArkLib.Machine": ["TableSystem.satisfies_iff_valid", "TableSystem.compiled_satisfies",
+                                "TableSystem.exists_satisfies_iff_statement", "TableSystem.language_iff"],
+        "CleanArkLib.Counter": ["Counter.compiled", "Counter.language_iff", "Counter.endpoints"],
+        "CleanArkLib.CommittedTables": ["CommittedTables.passes_of_valid", "CommittedTables.fixed_falseAcceptance",
+                                        "CommittedTables.falseAcceptance_le", "CommittedTables.falseStatement",
+                                        "CommittedTables.perfectCompleteness"],
+        "CleanArkLib.CommittedCounter": ["Counter.degree_eq", "Counter.degree_le", "Counter.falseStatement",
+                                         "Counter.perfectCompleteness"],
         "CleanArkLib.Table": ["TableSystem.balance_iff", "TableSystem.satisfies_iff_native"],
         "CleanArkLib.Assertion": ["AssertionR1CS.checkWith_iff", "AssertionR1CS.check_of_spec", "AssertionR1CS.language_with_iff",
                                   "AssertionR1CS.private_language_with_iff", "AssertionR1CS.language_iff",
                                   "AssertionR1CS.spec_iff"],
         "CleanArkLib.AssertionSpartan": ["AssertionR1CS.spartan_language_iff", "AssertionR1CS.perfectCompleteness",
                                          "AssertionR1CS.falseAcceptance"],
-        "CleanArkLib.ChannelBalance": ["channel_perfectCompleteness", "channel_falseAcceptance",
+        "CleanArkLib.ChannelBalance": ["repeatedChannelBound", "channel_perfectCompleteness", "channel_falseAcceptance",
                                       "channel_repeatedFalseAcceptance", "channel_sampledLedger"],
         "CleanArkLib.CommittedCheck": ["CommittedCheck.honest_perfectCompleteness",
                                        "CommittedCheck.falseAcceptance_sq_le", "CommittedCheck.falseAcceptance_le",

@@ -47,6 +47,27 @@ def indices(sources):
         yield root, sorted(tips), len(selected)
 
 
+def check_counter(sources, root="CleanArkLibTest.Counter"):
+    """Keep the standalone example independent of SP1, Sail and exporter code."""
+    local = {"SP1ToMathlib", "ToClean", "CleanArkLib", "CleanArkLibTest"}
+    seen = set()
+    todo = [root]
+    while todo:
+        name = todo.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        if name.startswith(("Clean.Backends.", "Clean.Circuit.WitnessExport", "ToClean.Backends.")):
+            raise ValueError(f"{root} imports an exporter via {name}")
+        if name.split(".")[0] not in local:
+            if name.split(".")[0] not in {"Lean", "Std", "Mathlib", "Clean", "PolyFun", "VCVio", "ArkLib"}:
+                raise ValueError(f"{root} imports {name} outside the standalone proof dependencies")
+            continue
+        if name not in sources or FOREIGN.search(sources[name]):
+            raise ValueError(f"{root} has missing or external input in {name}")
+        todo.extend(imports(sources[name]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="refresh the two import-only roots")
@@ -70,6 +91,10 @@ def main():
         elif not path.exists() or path.read_text() != body:
             stale.append(name)
         print(f"{name} covers {count} modules")
+    adapter = ROOT / "backends/arklib"
+    sources.update({".".join(p.relative_to(adapter).with_suffix("").parts): p.read_text()
+                    for tree in ("CleanArkLib", "CleanArkLibTest") for p in (adapter / tree).rglob("*.lean")})
+    check_counter(sources)
     if stale:
         raise SystemExit(f"Stale indices {stale}. Run python3 scripts/check_lean_default.py --write")
 

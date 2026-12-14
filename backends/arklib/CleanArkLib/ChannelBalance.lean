@@ -51,6 +51,17 @@ theorem repeatedPolynomialBound {d degree : Nat} {p : MvPolynomial (Fin d) F}
   simp only [roots, Finset.mem_filter, Finset.mem_univ, true_and] at amplified
   exact amplified.le.trans (pow_le_pow_left' count rounds)
 
+/-- A channel may read a prefix of a wider challenge shared by the registry. Injectivity
+keeps a nonzero polynomial nonzero. One failed channel suffices, with no union bound. -/
+theorem repeatedChannelBound {d degree : Nat} {x : Input width slots F}
+    (f : Fin (width + 1) → Fin d) (inj : Function.Injective f) (bad : polynomial x ≠ 0)
+    (bound : slots - 1 ≤ degree) (rounds : Nat) :
+    Pr{let rs ← $ᵗ (Fin rounds → Fin d → F)}[∀ i, MvPolynomial.eval (rs i ∘ f) (polynomial x) = 0] ≤
+      ((degree : ℝ≥0∞) / Fintype.card F) ^ rounds := by
+  have nz := mt (MvPolynomial.rename_eq_zero_iff_of_injective (polynomial x) inj).mp bad
+  have deg := (MvPolynomial.totalDegree_rename_le f (polynomial x)).trans ((degree_polynomial x).trans bound)
+  simpa only [MvPolynomial.eval_rename] using repeatedPolynomialBound nz deg rounds
+
 /-- Independent uniform challenges amplify the bound for the same fixed ledger.
 The private scan opening for each round may depend on every challenge. -/
 theorem channel_repeatedFalseAcceptance {x : Input width slots F} (bad : ¬ Balanced x) (rounds : Nat) :

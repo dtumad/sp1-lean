@@ -79,16 +79,11 @@ theorem fixed_falseAcceptance {cells : Vector F (width ens caps)} (bad : ¬ Vali
   · have broken : ¬ ∀ ch : {c // c ∈ ens.channels}, Fingerprint.polynomial (channelInput ens caps ch cells) = 0 :=
       fun h => bad ⟨localChecks.1, (accepts_iff_polynomials ens caps setup cells).mpr ⟨localChecks.2, h⟩⟩
     obtain ⟨ch, nonzero⟩ := not_forall.mp broken
-    let p := Fingerprint.polynomial (channelInput ens caps ch cells)
-    let f := challengeIndex ens ch
-    have inj : Function.Injective f := Fin.castLE_injective _
-    have deg : (p.rename f).totalDegree ≤ degreeBound ens caps :=
-      (MvPolynomial.totalDegree_rename_le f p).trans ((Fingerprint.degree_polynomial _).trans
-        (le_channelMaximum ens (fun c => (channelSlots ens caps c).length - 1) ch))
-    refine (prEvent_mono _ _ _ ?_).trans (repeatedPolynomialBound
-      (mt (MvPolynomial.rename_eq_zero_iff_of_injective p inj).mp nonzero) deg rounds)
+    refine (prEvent_mono _ _ _ ?_).trans (repeatedChannelBound
+      (challengeIndex ens ch) (Fin.castLE_injective _) nonzero
+      (le_channelMaximum ens (fun c => (channelSlots ens caps c).length - 1) ch) rounds)
     intro rs passes i
-    simpa only [MvPolynomial.eval_rename] using (roundScan_iff ens caps cells (rs i)).mp (passes.2.2 i) ch
+    exact (roundScan_iff ens caps cells (rs i)).mp (passes.2.2 i) ch
   · exact (prEvent_eq_zero_of_forall_not _ _ (fun _ h => localChecks ⟨h.1, h.2.1⟩)).le.trans zero_le
 
 variable {PP C D S : Type} (cs : CommitmentScheme PP (Vector F (width ens caps)) C D) (rounds : Nat)

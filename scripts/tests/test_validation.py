@@ -36,6 +36,16 @@ class LeanOnly(unittest.TestCase):
             with self.subTest(body=body), self.assertRaises(ValueError):
                 list(check_lean_default.indices({**self.sources, "SP1Clean.Bad": body}))
 
+    def test_standalone_counter_imports(self):
+        sources = {"CleanArkLibTest.Counter": "import CleanArkLib.Counter",
+                   "CleanArkLib.Counter": "public import ToClean.Counter",
+                   "ToClean.Counter": "import Clean.Air.FlatEnsemble"}
+        check_lean_default.check_counter(sources)
+        for body in ("import SP1Clean.Core", "import Clean.Backends.Circom", "import Sail",
+                     "import ToClean.Missing", 'def x := include_bytes "elf"'):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                check_lean_default.check_counter({**sources, "ToClean.Counter": body})
+
 
 class Changes(unittest.TestCase):
     def test_lean_headers(self):
