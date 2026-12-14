@@ -11,6 +11,10 @@ jobs:
   r1cs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Clean and CompPoly prefer release archives that may be absent at our pins.
+      # Build from source so a missing optional archive cannot trip --wfail.
+      LAKE_NO_CACHE: "true"
     steps:
       - uses: actions/checkout@v4
       - name: Check the Clean pin used to produce the fixture

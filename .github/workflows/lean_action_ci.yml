@@ -231,7 +231,7 @@ jobs:
       - name: Check the Lean-only defaults before preparing the model
         if: env.CLEAN_BUILD == 'true'
         run: |
-          lake build --wfail --iofail
+          lake --no-cache build --wfail --iofail
           lake test
           test -s .lake/build/lib/lean/SP1Lean.olean
           test -s .lake/build/lib/lean/SP1LeanTest.olean
