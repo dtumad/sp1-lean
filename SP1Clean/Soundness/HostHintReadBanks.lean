@@ -255,7 +255,7 @@ theorem ordered_history (deferred : Bool)
     (policy : HostPolicy) (characteristic : policy.characteristic = p) (context : HostReadContext) :
     ∃ path : List (Row (p := p)),
       path.Perm (TransitionView.readIndexedActiveRows indices (view deferred) (bankTables deferred witness)) ∧
-      Walk.IsWalk (edge deferred)
+      Multiset.Walk.IsWalk (edge deferred)
         (HostCommitBoundary.start (HostCommitEnsemble.sourceValues deferred source.host))
         (HostCommitBoundary.final (HostCommitEnsemble.sourceValues deferred bankFinal)) path ∧
       path.foldlM (execute deferred policy context) source.host =

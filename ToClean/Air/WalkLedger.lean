@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.RankedGrounding
-import ToClean.Air.UnitBalance
-import ToClean.Air.MessageFilter
+module
+
+public import SP1ToMathlib.RankedGrounding
+public import ToClean.Air.UnitBalance
+public import ToClean.Air.MessageFilter
 
 /-! # Signed physical ledgers of chronological walks
 
@@ -9,7 +11,9 @@ Guarded rows contribute the same signed sum after their zero sites are removed.
 Physical occurrence bounds are checked on the original ledger.
 -/
 
-namespace SP1Clean.Soundness.Walk
+@[expose] public section
+
+namespace Multiset.Walk
 open Circuit
 variable {F : Type} [FiniteField F] {Message : TypeMap} [ProvableType Message]
     {Row : Type*} (ch : Channel F Message) {start finish : Message F}
@@ -17,9 +21,9 @@ variable {F : Type} [FiniteField F] {Message : TypeMap} [ProvableType Message]
 
 /-- A sequence of honest local transitions closes the signed ledger against its two actual endpoints. -/
 theorem transition_logUp (walk : IsWalk edge start finish rows) : LogUpBalanced (ch.transitionLedger start finish rows edge) := by
-  have perm := RankedGrounding.endpointBalanced_of_isWalk edge walk
+  have perm := Multiset.RankedGrounding.endpointBalanced_of_isWalk edge walk
   have msgs : (start :: rows.map (fun r => (edge r).2)).Perm (finish :: rows.map (fun r => (edge r).1)) := by
-    simpa only [RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe] using perm
+    simpa only [Multiset.RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe] using perm
   apply ((ch.transitionLedger_balanced_iff start finish rows edge).mpr msgs).logUp_of_isBool
   intro i used
   have actual := (ch.transitionLedger_perm start finish rows edge).mem_iff.mp used
@@ -37,4 +41,4 @@ theorem gatedTransition_logUp (gate : Row → F) (binary : ∀ r ∈ rows, gate 
   rw [← balanceOf_filter_nonzero, ch.gatedTransitionLedger_filter_nonzero start finish rows gate edge binary]
   exact transition_logUp ch edge walk msg
 
-end SP1Clean.Soundness.Walk
+end Multiset.Walk

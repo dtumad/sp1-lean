@@ -17,7 +17,7 @@ private abbrev Msg (p : ℕ) := MemoryMsg (ZMod p)
 
 private theorem read_before_write (loc : MemLoc) : readWindow loc < writeOffset loc := by cases loc <;> simp
 
-private theorem earlier_records [Fact p.Prime] {first last : Msg p} {path : List (Pair p)} (walk : Walk.IsWalk id first last path)
+private theorem earlier_records [Fact p.Prime] {first last : Msg p} {path : List (Pair p)} (walk : Multiset.Walk.IsWalk id first last path)
     {bound : ℕ} (seed : MemoryMsg.timeNat first ≤ bound → MemoryMsg.isU64 first)
     (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2)
     (step : ∀ e ∈ path, MemoryMsg.timeNat e.2 ≤ bound → MemoryMsg.isU64 e.1 → MemoryMsg.isU64 e.2) :

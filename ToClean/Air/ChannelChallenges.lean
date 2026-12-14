@@ -1,0 +1,65 @@
+module
+
+public import ToClean.Air.EnsembleWiring
+
+/-! # One public challenge vector for a registry of channels
+
+Clean counts physical interactions per channel. This module identifies those counts
+with the lengths of the fixed wiring, before any messages or weights are evaluated.
+A shared challenge has enough coordinates for every registered channel.
+-/
+
+@[expose] public section
+
+namespace Air.Flat
+variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
+
+/-- Maximum of a public per-channel parameter, including an empty registry. -/
+def channelMaximum (ens : Ensemble F P) (f : RawChannel F → Nat) :=
+  (0 :: ens.channels.map f).max (by simp)
+
+theorem le_channelMaximum (ens : Ensemble F P) (f : RawChannel F → Nat) (ch : {c // c ∈ ens.channels}) :
+    f ch.val ≤ channelMaximum ens f :=
+  List.le_max_of_mem (List.mem_cons_of_mem 0 (List.mem_map_of_mem ch.property))
+
+/-- One public challenge vector supplies a prefix of coefficients to each channel. -/
+abbrev challengeWidth (ens : Ensemble F P) := channelMaximum ens (fun c => c.arity + 1)
+
+/-- Include a channel coefficient in the verifier’s common challenge vector. -/
+def challengeIndex (ens : Ensemble F P) (ch : {c // c ∈ ens.channels}) :
+    Fin (ch.val.arity + 1) → Fin (challengeWidth ens) :=
+  Fin.castLE (le_channelMaximum ens (fun c => c.arity + 1) ch)
+
+namespace EnsembleWiring
+
+private theorem count_table (ops : Operations F) (width h off : Nat) (name : String) :
+    (table ops width h off).countP (·.channel.name == name) =
+      h * ops.interactions.countP (·.channel.name == name) := by
+  induction h generalizing off with
+  | zero => simp [table]
+  | succ h ih =>
+    rw [table, List.countP_append, ih, Nat.succ_mul, Nat.add_comm]
+    simp [ChannelWiring.row, List.countP_map, Function.comp_def, ChannelWiring.onCells]
+
+private theorem count_tables (cs : List (Component F)) (hs : List Nat) (off : Nat) (name : String) :
+    (tables off (cs.zip hs)).countP (·.channel.name == name) =
+      (List.zipWith (fun c h => h * c.operations.interactions.countP (·.channel.name == name)) cs hs).sum := by
+  induction cs generalizing hs off with
+  | nil => simp [tables]
+  | cons c cs ih =>
+    cases hs with
+    | nil => simp [tables]
+    | cons h hs =>
+      simp only [List.zip_cons_cons, tables, List.countP_append, count_table, ih, List.zipWith_cons_cons,
+        List.sum_cons]
+
+/-- The degree budget can be computed by Clean's public interaction count.
+The identity counts repeated messages and disabled interactions. -/
+theorem ledger_count (ens : Ensemble F P) (hs : Vector Nat ens.tables.length) (name : String) :
+    ((ledger ens hs).filter (·.channel.name == name)).length = ens.interactionCount name hs.toList := by
+  rw [← List.countP_eq_length_filter, ledger, List.countP_append, count_tables]
+  simp [Ensemble.interactionCount, ChannelWiring.row, List.countP_map, Function.comp_def,
+    ChannelWiring.onCells]
+
+end EnsembleWiring
+end Air.Flat

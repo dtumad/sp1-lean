@@ -1009,6 +1009,13 @@
       "typeFingerprint": "3151324389"
     },
     {
+      "bodyFingerprint": "1106065497",
+      "local": true,
+      "module": "ToClean.Air.CompleteEnsemble",
+      "name": "Air.Flat.EnsembleCompiler.compile",
+      "typeFingerprint": "2665726210"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "ToClean.Air.CompleteEnsemble",
@@ -4285,6 +4292,13 @@
       "typeFingerprint": "279126222"
     },
     {
+      "bodyFingerprint": "3944568320",
+      "local": true,
+      "module": "CleanArkLib.Table",
+      "name": "CleanArkLib.TableSystem.Local",
+      "typeFingerprint": "2170500008"
+    },
+    {
       "bodyFingerprint": "807310116",
       "local": true,
       "module": "CleanArkLib.Table",
@@ -4306,11 +4320,18 @@
       "typeFingerprint": "985530335"
     },
     {
-      "bodyFingerprint": "85901979",
+      "bodyFingerprint": "1913750990",
       "local": true,
       "module": "CleanArkLib.Table",
       "name": "CleanArkLib.TableSystem.Satisfies",
       "typeFingerprint": "2170500008"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "CleanArkLib.Machine",
+      "name": "CleanArkLib.TableSystem.compiled_satisfies",
+      "typeFingerprint": "4117418153"
     },
     {
       "bodyFingerprint": "72830692",
@@ -4332,6 +4353,13 @@
       "module": "CleanArkLib.Table",
       "name": "CleanArkLib.TableSystem.inputs._proof_3",
       "typeFingerprint": "242940178"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "CleanArkLib.Machine",
+      "name": "CleanArkLib.TableSystem.language_iff",
+      "typeFingerprint": "3574835614"
     },
     {
       "bodyFingerprint": null,
@@ -22091,6 +22119,27 @@
       "module": "Mathlib.Data.Multiset.Defs",
       "name": "Multiset",
       "typeFingerprint": "3807510281"
+    },
+    {
+      "bodyFingerprint": "4289591586",
+      "local": true,
+      "module": "SP1ToMathlib.MultisetWalk",
+      "name": "Multiset.Walk.IsWalk",
+      "typeFingerprint": "3101779356"
+    },
+    {
+      "bodyFingerprint": "1393899119",
+      "local": true,
+      "module": "SP1ToMathlib.MultisetWalk",
+      "name": "Multiset.Walk.IsWalk._f",
+      "typeFingerprint": "1960974094"
+    },
+    {
+      "bodyFingerprint": "593762440",
+      "local": true,
+      "module": "SP1ToMathlib.MultisetWalk",
+      "name": "Multiset.Walk.IsWalk.match_1",
+      "typeFingerprint": "1331773137"
     },
     {
       "bodyFingerprint": "1573192874",
@@ -43723,6 +43772,13 @@
       "typeFingerprint": "3306434467"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.shard_iff",
+      "typeFingerprint": "3773070795"
+    },
+    {
       "bodyFingerprint": "1769962762",
       "local": true,
       "module": "BootTables",
@@ -51927,7 +51983,7 @@
       "typeFingerprint": "1631428951"
     },
     {
-      "bodyFingerprint": "1882068092",
+      "bodyFingerprint": "2755211743",
       "local": true,
       "module": "SP1Clean.Export.WriteRealizedReplay",
       "name": "SP1Clean.Export.WriteObservationAssembly.FrontierPath",
@@ -52298,7 +52354,7 @@
       "typeFingerprint": "2938251382"
     },
     {
-      "bodyFingerprint": "1812361962",
+      "bodyFingerprint": "1780647161",
       "local": true,
       "module": "SP1Clean.Export.WriteHookCallBuffers",
       "name": "SP1Clean.Export.WriteObservationAssembly.ReturnedBatchAt",
@@ -52869,14 +52925,14 @@
       "local": true,
       "module": "SP1Clean.Export.WriteAllocationWalks",
       "name": "SP1Clean.Export.WriteObservationAssembly.native_allocation_walks",
-      "typeFingerprint": "166210474"
+      "typeFingerprint": "1399359248"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.WriteAllocationPersistentQueue",
       "name": "SP1Clean.Export.WriteObservationAssembly.native_allocation_word_walks",
-      "typeFingerprint": "2939998419"
+      "typeFingerprint": "2565254100"
     },
     {
       "bodyFingerprint": null,
@@ -52911,7 +52967,7 @@
       "local": true,
       "module": "SP1Clean.Export.HintSnapshotWalk",
       "name": "SP1Clean.Export.WriteObservationAssembly.native_hint_walk",
-      "typeFingerprint": "3125617941"
+      "typeFingerprint": "3908878067"
     },
     {
       "bodyFingerprint": null,
@@ -52939,7 +52995,7 @@
       "local": true,
       "module": "SP1Clean.Export.WriteAllocationOrder",
       "name": "SP1Clean.Export.WriteObservationAssembly.native_ordered_queue",
-      "typeFingerprint": "4190731088"
+      "typeFingerprint": "2202247051"
     },
     {
       "bodyFingerprint": null,
@@ -53425,7 +53481,7 @@
       "typeFingerprint": "1666256481"
     },
     {
-      "bodyFingerprint": "3562622051",
+      "bodyFingerprint": "4160455485",
       "local": true,
       "module": "SP1Clean.Export.WritePhysicalCuts",
       "name": "SP1Clean.Export.WriteSourceRegistry.CutHistory",
@@ -53660,7 +53716,7 @@
       "local": true,
       "module": "SP1Clean.Export.WritePhysicalRouting",
       "name": "SP1Clean.Export.WriteSourceRegistry.routable_physical_cuts",
-      "typeFingerprint": "3496770532"
+      "typeFingerprint": "3722716268"
     },
     {
       "bodyFingerprint": null,
@@ -116618,7 +116674,7 @@
       "local": true,
       "module": "SP1Clean.Soundness.CoreRowTransport",
       "name": "SP1Clean.Soundness.NativeCore.ExecutionCarrier.mk",
-      "typeFingerprint": "3993637226"
+      "typeFingerprint": "4184591448"
     },
     {
       "bodyFingerprint": "810599673",
@@ -119104,27 +119160,6 @@
       "module": "SP1Clean.Soundness.TypedInteractions",
       "name": "SP1Clean.Soundness.TypedInteraction.raw",
       "typeFingerprint": "2597888644"
-    },
-    {
-      "bodyFingerprint": "3517304261",
-      "local": true,
-      "module": "SP1Clean.Soundness.Walk",
-      "name": "SP1Clean.Soundness.Walk.IsWalk",
-      "typeFingerprint": "3101779356"
-    },
-    {
-      "bodyFingerprint": "1378464012",
-      "local": true,
-      "module": "SP1Clean.Soundness.Walk",
-      "name": "SP1Clean.Soundness.Walk.IsWalk._f",
-      "typeFingerprint": "1960974094"
-    },
-    {
-      "bodyFingerprint": "593762440",
-      "local": true,
-      "module": "SP1Clean.Soundness.Walk",
-      "name": "SP1Clean.Soundness.Walk.IsWalk.match_1",
-      "typeFingerprint": "1331773137"
     },
     {
       "bodyFingerprint": null,
@@ -140530,7 +140565,7 @@
       "local": true,
       "module": "SP1Clean.Proofs.Completeness.WriteBufferTables",
       "name": "SP1Clean.WriteBuffer.tables_cursor_closed",
-      "typeFingerprint": "3273856598"
+      "typeFingerprint": "136435524"
     },
     {
       "bodyFingerprint": "840807088",
@@ -161831,6 +161866,9 @@
     "SP1Clean.Export.ElfBoot.compile?_accepted",
     "SP1Clean.Export.ElfBoot.language_iff",
     "CleanArkLib.TableSystem.satisfies_iff_native",
+    "CleanArkLib.TableSystem.compiled_satisfies",
+    "CleanArkLib.TableSystem.language_iff",
+    "SP1Clean.Export.BootTables.shard_iff",
     "SP1Clean.Export.BootTables.satisfies_iff",
     "SP1Clean.Export.BootTables.executes_iff",
     "SP1Clean.Export.BootTables.elf_satisfiable_iff",

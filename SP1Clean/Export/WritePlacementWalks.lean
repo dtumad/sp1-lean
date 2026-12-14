@@ -158,7 +158,7 @@ theorem native_placement_walks (w : EnsembleWitness (assembly image source targe
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let seen := observed w
     ∃ paths : List (List (WriteEffects.Group F) × Placement F),
-      List.Forall₂ (fun d path => Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) path.2 path.1)
+      List.Forall₂ (fun d path => Multiset.Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) path.2 path.1)
         (physicalDispatches seen) paths ∧ (paths.map Prod.snd).Perm ((physicalDispatches seen).map fun d => d.finish d.flags) ∧
         (paths.flatMap Prod.fst).Perm (placementSteps seen) := by
   let seen := observed w
@@ -172,7 +172,7 @@ theorem native_placement_walks (w : EnsembleWitness (assembly image source targe
     obtain ⟨present,flag⟩ := placement_step_active seen checks g m
     obtain ⟨v,f,s,o,_,bound,_,plan⟩ := native_group_plan w ok fit raw g present
     exact increased g v plan bound flag
-  obtain ⟨paths,walk,term,used⟩ := Walk.partition_ranked edge (fun p => Address.toNat p.position) starts stops rows
+  obtain ⟨paths,walk,term,used⟩ := Multiset.Walk.partition_ranked edge (fun p => Address.toNat p.position) starts stops rows
     (by simpa only [Multiset.map_coe,Multiset.coe_add,Multiset.coe_eq_coe] using paired) grows
   exact ⟨paths,List.forall₂_map_left_iff.mp walk,Multiset.coe_eq_coe.mp term,Multiset.coe_eq_coe.mp used⟩
 

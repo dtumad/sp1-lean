@@ -174,7 +174,7 @@ theorem ordered_aligned_rows {image : ProgramImage} {source : ExecutionSnapshot}
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
     ∃ (ordered : List (ExecutionRow p)) (rows : List (RowFacts p)),
       ordered.Perm (executionRows witness) ∧
-      Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+      Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered ∧
       List.Forall₂ AlignedFacts rows (ordered.map (ExecutionRow.facts witness.data)) ∧
       ∀ loc, optMS (memoryInitialFrontier witness loc) + pushesAt rows loc +

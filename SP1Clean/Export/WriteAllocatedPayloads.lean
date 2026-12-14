@@ -19,7 +19,7 @@ with no returned hints. -/
 theorem native_allocated_payloads (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ path : List (Dispatch F), path.Perm (physicalDispatches (observed w)) ∧
-      (∃ prior : fields 3 F, Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
+      (∃ prior : fields 3 F, Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
         ({finalCursor target.clock (.fromEndpoints source.host target.host) with clock := prior}) path) ∧
       (path.map (fun d => Address.toNat d.request.header.clock)).Pairwise (· < ·) ∧
       path.countP (fun d => decide (d.flags.hook = 1)) = (WriteStreams.fromEndpoints source.host target.host).hooks.length ∧

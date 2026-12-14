@@ -93,15 +93,20 @@ theorem balance_iff {width : Nat} (ch : RawChannel F) (events : List (AbstractIn
 
 variable [ComputableRingChar F] {P : TypeMap} [ProvableType P] {ens : Ensemble F P}
 
-/-- Public heights are exact. Capacity bounds count occurrences before multiplying
-by any signed weight. No padded suffix or omitted table is accepted implicitly. -/
-def Satisfies (d : EnsembleCheck ens) (hs : Vector Nat ens.tables.length)
+/-- Exact public shape, occurrence bounds, fixed cells, row equations and finite lookups.
+Both the deterministic relation and the challenged verifier check these on the same cells. -/
+def Local (d : EnsembleCheck ens) (hs : Vector Nat ens.tables.length)
     (header : P F) (arrays : List (List (Array F))) : Prop :=
   List.Forall₂ (fun c rs => rs.length ≤ UInt64.size ∧ (∀ r ∈ rs, r.size = c.width) ∧ Fixed c rs)
     ens.tables arrays ∧
   arrays.map List.length = hs.toList ∧ ens.interactionsFit .logUp hs.toList ∧
   List.Forall₂ (fun c rs => ∀ r ∈ rs, Row d.lookups c r) ens.tables arrays ∧
-  (pack header arrays).size = width ens hs ∧
+  (pack header arrays).size = width ens hs
+
+/-- Every registered channel must balance as a formal polynomial. -/
+def Satisfies (d : EnsembleCheck ens) (hs : Vector Nat ens.tables.length)
+    (header : P F) (arrays : List (List (Array F))) : Prop :=
+  Local d hs header arrays ∧
   ∀ ch ∈ ens.channels, Balance ch (ledger ens hs) (pack header arrays)
 
 /-- The statement is the public header. The index fixes the installation and shape. -/
@@ -116,7 +121,7 @@ theorem satisfies_iff (d : EnsembleCheck ens) (hs : Vector Nat ens.tables.length
       Row d.lookups c r ↔ RowConstraints.Holds d c (width := r.size) ⟨r, rfl⟩ := by
     simp only [Row, RowConstraints.Holds, value_eq, member_iff]
     rfl
-  simp only [Satisfies, AcceptsArrays, fixed_iff, row]
+  simp only [Satisfies, Local, AcceptsArrays, fixed_iff, row, and_assoc]
   refine and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ =>
     and_congr_right fun _ => ?_
   constructor

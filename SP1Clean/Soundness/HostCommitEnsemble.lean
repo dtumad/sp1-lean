@@ -182,7 +182,7 @@ theorem sound
     (context : HostReadContext) :
     ∃ path : List (Row (p := p)),
       path.Perm (TransitionView.readIndexedActiveRows indices (view deferred) (bankTables witness)) ∧
-      Walk.IsWalk (edge deferred) (HostCommitBoundary.start (sourceValues deferred source)) (HostCommitBoundary.final witness.publicInput) path ∧
+      Multiset.Walk.IsWalk (edge deferred) (HostCommitBoundary.start (sourceValues deferred source)) (HostCommitBoundary.final witness.publicInput) path ∧
       path.foldlM (execute deferred policy context) source =
         some ((HostCommitBoundary.final witness.publicInput).apply deferred source) := by
   have inTables (table : Table (ZMod p)) (member : table ∈ bankTables witness) : table ∈ witness.tables :=

@@ -23,6 +23,7 @@ public import ToClean.Air.BalanceScan
 public import ToClean.Air.FixedCellConstraints
 public import ToClean.Air.ChannelWiring
 public import ToClean.Air.ChannelScan
+public import ToClean.Air.ChannelChallenges
 public import ToClean.Air.SlotChannelScan
 public import ToClean.Air.EnsembleWiring
 public import ToClean.Air.RowConstraints
@@ -127,5 +128,8 @@ public import ToClean.Air.WeightedCounterTable
 
 public import ToClean.Gadgets.Equality
 public import ToClean.Specs.BLAKE3
+public import ToClean.Air.WalkLedger
+public import ToClean.Examples.StateBalance
+public import ToClean.Examples.Counter
 
 import ToClean.Circuit.ComputableWitnesses

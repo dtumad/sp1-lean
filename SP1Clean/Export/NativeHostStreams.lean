@@ -77,7 +77,7 @@ private theorem folded_streams {valid : image.Valid} {c : GroundingCarrier (cpuB
   have inside d (m : d ∈ ds) : stamp d < c.ordered.length := by
     obtain ⟨n,hn,rfl⟩ := List.mem_iff_getElem.mp m
     exact (ranked ⟨n,hn⟩).symm ▸ (position ⟨n,hn⟩).isLt
-  have full := Walk.synchronize_fold (fun (s : WriteStreams) d => s.append (dispatchDelta paths image source d)) stamp ds
+  have full := Multiset.Walk.synchronize_fold (fun (s : WriteStreams) d => s.append (dispatchDelta paths image source d)) stamp ds
     {} c.ordered.length inc inside inv (by
       intro current atStart
       obtain rfl : source.realize = current := Option.some.inj atStart

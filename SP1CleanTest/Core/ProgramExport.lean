@@ -152,9 +152,9 @@ private def slotScanChecks : Bool := Id.run do
   let cells : Vector Fp (SlotEnsemble.width ens caps) := ⟨_, SlotEnsemble.assignment_size w caps⟩
   let count := size (Requests 3) + 33 + size t.component.Input - 1
   let some mult := cells[count]? | return false
-  let r : Fin (SlotEnsemble.challengeWidth ens) → Fp := fun i => if i.val = 0 then 1 else 0
+  let r : Fin (challengeWidth ens) → Fp := fun i => if i.val = 0 then 1 else 0
   let c := SlotEnsemble.roundScan ens caps
-  let inputType := ProvablePair (ProvablePair (fields (SlotEnsemble.challengeWidth ens)) (fields (SlotEnsemble.width ens caps)))
+  let inputType := ProvablePair (ProvablePair (fields (challengeWidth ens)) (fields (SlotEnsemble.width ens caps)))
     (FormalAssertion.registryInputs (SlotEnsemble.channelPrefixes ens caps) ens.channels.attach).type
   let program := c.main (varFromOffset inputType 0)
   let pack (a : Vector Fp (SlotEnsemble.width ens caps)) :=
@@ -165,7 +165,7 @@ private def slotScanChecks : Bool := Id.run do
   let checks (a : Array Fp) :=
     let env := Environment.fromArray (program.witgen (.empty _) (.empty _) a) (.empty _)
     constraints.all fun e => e.eval env == 0
-  let firstPrefix := SlotEnsemble.challengeWidth ens + cells.size
+  let firstPrefix := challengeWidth ens + cells.size
   return firstPrefix < input.size && checks input && !checks (input.setIfInBounds firstPrefix 1) &&
     !checks (pack (cells.setIfInBounds count (mult + 1)))
 

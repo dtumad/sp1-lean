@@ -17,7 +17,7 @@ open TraceGen.MemoryHistoryAccess (ofRecords heldAt)
 private abbrev Fp := ZMod SP1Prime
 private abbrev Pair := MemoryRecordChain.Pair SP1Prime
 
-private theorem first_le_sources (first last : MemoryMsg Fp) (path : List Pair) (walk : Walk.IsWalk id first last path)
+private theorem first_le_sources (first last : MemoryMsg Fp) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
     (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2) :
     ∀ e ∈ path, MemoryMsg.timeNat first ≤ MemoryMsg.timeNat e.1 := by
   induction path generalizing first with
@@ -30,7 +30,7 @@ private theorem first_le_sources (first last : MemoryMsg Fp) (path : List Pair) 
     · exact (strict head (List.mem_cons_self ..)).le.trans
         (ih _ rest (fun other h => strict other (List.mem_cons_of_mem _ h)) e inside)
 
-private theorem heldAt_start (first last : MemoryMsg Fp) (path : List Pair) (walk : Walk.IsWalk id first last path)
+private theorem heldAt_start (first last : MemoryMsg Fp) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
     (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2) (time : ℕ) (early : time ≤ MemoryMsg.timeNat first) :
     heldAt first.value.toBitVec64 time (path.map ofRecords) = first.value.toBitVec64 := by
   cases path with
@@ -39,7 +39,7 @@ private theorem heldAt_start (first last : MemoryMsg Fp) (path : List Pair) (wal
     have earlier := early.trans_lt (walk.1 ▸ strict e (List.mem_cons_self ..))
     simpa only [List.map_cons, heldAt, ofRecords] using ite_eq_left (α := BitVec 64) earlier
 
-private theorem heldAt_edge (first last : MemoryMsg Fp) (path : List Pair) (walk : Walk.IsWalk id first last path)
+private theorem heldAt_edge (first last : MemoryMsg Fp) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
     (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2) (edge : Pair) (inside : edge ∈ path)
     (time : ℕ) (after : MemoryMsg.timeNat edge.1 ≤ time) (before : time ≤ MemoryMsg.timeNat edge.2)
     (exactTime : time = MemoryMsg.timeNat edge.2 → edge.2.value = edge.1.value) :
@@ -60,7 +60,7 @@ private theorem heldAt_edge (first last : MemoryMsg Fp) (path : List Pair) (walk
       rw [ite_eq_right (by omega)]
       exact ih _ tail later remaining
 
-private theorem heldAt_suffix (first last : MemoryMsg Fp) (path : List Pair) (walk : Walk.IsWalk id first last path)
+private theorem heldAt_suffix (first last : MemoryMsg Fp) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
     (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2) (time : ℕ) (after : MemoryMsg.timeNat last ≤ time) :
     heldAt first.value.toBitVec64 time (path.map ofRecords) = last.value.toBitVec64 := by
   induction path generalizing first with
@@ -147,7 +147,7 @@ def CutHistory (entries : List Pair) (initial final : Option (MemoryMsg Fp)) (co
     (query : ℕ → Word Fp → Prop) : Prop :=
   (initial = none ∧ final = none ∧ entries = [] ∧ ∀ time value, ¬query time value) ∨
     ∃ first last path, initial = some first ∧ final = some last ∧ content = some first.value.toBitVec64 ∧
-      path.Perm entries ∧ Walk.IsWalk id first last path ∧ (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·) ∧
+      path.Perm entries ∧ Multiset.Walk.IsWalk id first last path ∧ (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·) ∧
       ∀ time value, query time value → heldAt first.value.toBitVec64 time (path.map ofRecords) = value.toBitVec64
 
 private def HasProvider (entries : List Pair) (final : Option (MemoryMsg Fp)) (time : ℕ) (value : Word Fp) :=

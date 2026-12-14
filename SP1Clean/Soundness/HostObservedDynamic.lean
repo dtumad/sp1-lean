@@ -82,7 +82,7 @@ theorem dynamicMatch_of_channels (witness : EnsembleWitness (ensemble image sour
     (HostHintQueueBoundary.projected_publicInput projected)
   have header : core.publicInput = witness.publicInput := lowerHeader.trans
     ((HostFinalMemory.baseWitness_publicInput memory).trans (baseWitness_publicInput witness))
-  have localWalk : Walk.IsWalk (ExecutionRow.canonEdge core.data) (initialBoundaryStateMessage core.publicInput)
+  have localWalk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge core.data) (initialBoundaryStateMessage core.publicInput)
       (finalBoundaryStateMessage core.publicInput) cpu := by rwa [edge, lowerHeader]
   let messages := history.path.map (fun row : Inputs (ZMod p) => row.receipt)
   have matched := active_receipts witness checked receipts consumer

@@ -1,5 +1,5 @@
 import SP1Clean.Soundness.AllocationWordBytes
-import SP1Clean.Soundness.Walk
+import SP1ToMathlib.MultisetWalk
 
 /-! # The byte semantics of a complete immutable allocation-word walk -/
 
@@ -27,7 +27,7 @@ private theorem step_remaining (rem base next i : Nat) (h : rem = next - (8 * i)
     rem = base - (8 * (i+1)) := by omega
 
 private theorem at_cursor {rows : List (Row F)} {initial : Cursor F}
-    (walk : Walk.IsWalk wordEdge (some initial) none rows) (checked : ∀ r ∈ rows, r.Valid) :
+    (walk : Multiset.Walk.IsWalk wordEdge (some initial) none rows) (checked : ∀ r ∈ rows, r.Valid) :
     rows.length = Address.toNat initial.remaining / 8 + 1 ∧
     ∀ i : Fin rows.length, let r := rows[i.val]
       r.Valid ∧ r.prior.contents = initial.contents ∧
@@ -42,7 +42,7 @@ private theorem at_cursor {rows : List (Row F)} {initial : Cursor F}
     have v := checked r List.mem_cons_self
     have bounds := v.bounds
     by_cases more : r.payload.more = 1
-    · have nextWalk : Walk.IsWalk wordEdge (some r.next) none rs := by simpa only [wordEdge,more,ite_true] using walk
+    · have nextWalk : Multiset.Walk.IsWalk wordEdge (some r.next) none rs := by simpa only [wordEdge,more,ite_true] using walk
       obtain ⟨count,positions⟩ := ih nextWalk (fun x m => checked x (List.mem_cons_of_mem r m))
       have enough := bounds.2.2.1.mp more
       have less : Address.toNat r.next.remaining = Address.toNat r.prior.remaining - 8 := bounds.2.1
@@ -59,7 +59,7 @@ private theorem at_cursor {rows : List (Row F)} {initial : Cursor F}
         change Address.toNat rs[i].prior.index = Address.toNat r.next.index + i at idx
         change Address.toNat rs[i].prior.remaining = Address.toNat r.next.remaining - (8 * i) at remains
         exact ⟨valid,owner,step_index _ _ _ i idx increment,step_remaining _ _ _ i remains less⟩
-    · have stopped : Walk.IsWalk wordEdge none none rs := by simpa only [wordEdge,ite_eq_right more] using walk
+    · have stopped : Multiset.Walk.IsWalk wordEdge none none rs := by simpa only [wordEdge,ite_eq_right more] using walk
       have short := mt bounds.2.2.1.mpr more
       cases rs with
       | nil =>
@@ -74,7 +74,7 @@ private theorem at_cursor {rows : List (Row F)} {initial : Cursor F}
 
 /-- Every word beginning at a genuine seed retains its full source authorization, has its
 canonical word index, and consumes the exact outstanding byte count. -/
-theorem walk_positions (c : Contents F) (rows : List (Row F)) (walk : Walk.IsWalk wordEdge (some (start c)) none rows)
+theorem walk_positions (c : Contents F) (rows : List (Row F)) (walk : Multiset.Walk.IsWalk wordEdge (some (start c)) none rows)
     (checked : ∀ r ∈ rows, r.Valid) : rows.length = Address.toNat c.length / 8 + 1 ∧
     ∀ i : Fin rows.length, let r := rows[i.val]
       r.Valid ∧ r.prior.contents = c ∧ Address.toNat r.prior.index = i.val ∧
@@ -89,7 +89,7 @@ theorem walk_positions (c : Contents F) (rows : List (Row F)) (walk : Walk.IsWal
 /-- An exhaustive walk from a node's physical seed determines its full byte buffer and the
 canonical record backed by every participating word row. -/
 theorem decode_walk (c : Contents F) (rows : List (Row F))
-    (walk : Walk.IsWalk wordEdge (some (start c)) none rows) (checked : ∀ r ∈ rows, r.Valid) :
+    (walk : Multiset.Walk.IsWalk wordEdge (some (start c)) none rows) (checked : ∀ r ∈ rows, r.Valid) :
     (decodedBytes c rows).length = Address.toNat c.length ∧
     ∀ r ∈ rows, r.word ∈ nodeWordRows (p := SP1Prime) (Address.toNat c.pointer) (decodedBytes c rows) := by
   obtain ⟨size,pos⟩ := walk_positions c rows walk checked
@@ -100,7 +100,7 @@ private theorem final_short (length : Nat) : ¬ 8 ≤ length - (8 * (length / 8)
 /-- Every word position occurs at its physical index and pointer. The final position has a
 unit last marker, including when it is the empty word of an aligned or empty buffer. -/
 theorem walk_inventory (c : Contents F) (rows : List (Row F))
-    (walk : Walk.IsWalk wordEdge (some (start c)) none rows) (checked : ∀ r ∈ rows, r.Valid) :
+    (walk : Multiset.Walk.IsWalk wordEdge (some (start c)) none rows) (checked : ∀ r ∈ rows, r.Valid) :
     (∀ i : Fin rows.length, let r := rows[i.val]
       r.word.pointer = c.pointer ∧ Address.toNat r.word.index = i.val) ∧
     ∃ last ∈ rows, last.word.pointer = c.pointer ∧ Address.toNat last.word.index + 1 = rows.length ∧
@@ -154,7 +154,7 @@ private theorem words_eq {rows : List (Row F)} {pointer : fields 3 F} {a b : Sto
 /-- Any two stores authenticating one metadata row and its entire physical word walk agree
 on the actual node. The terminal word bounds the true lengths before four-limb comparison. -/
 theorem walk_determines_node (c : Contents F) (metadata : NodeRecord F) (linked : c.pointer = metadata.pointer)
-    {rows : List (Row F)} (walk : Walk.IsWalk wordEdge (some (start c)) none rows)
+    {rows : List (Row F)} (walk : Multiset.Walk.IsWalk wordEdge (some (start c)) none rows)
     (checked : ∀ r ∈ rows, r.Valid) {a b : Store} (ma : metadata.Binds a) (mb : metadata.Binds b)
     (words : ∀ r ∈ rows, r.word.Binds a ∧ r.word.Binds b) :
     node? a (Address.toNat metadata.pointer) = node? b (Address.toNat metadata.pointer) := by

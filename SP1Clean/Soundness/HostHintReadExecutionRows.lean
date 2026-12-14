@@ -475,7 +475,7 @@ theorem source_ordered_aligned_rows (valid : image.Valid)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) :
     ∃ (ordered : List (ExecutionRow p)) (rows : List (RowFacts p)),
       ordered.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))) ∧
-      Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+      Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered ∧
       List.Forall₂ AlignedFacts rows (ordered.map (eventFacts witness.data
         (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view

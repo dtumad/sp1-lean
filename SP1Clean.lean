@@ -294,7 +294,6 @@ import SP1Clean.Export.OrdinaryMemoryTransfers
 import SP1Clean.Proofs.Completeness.MixedMemoryHandoffLedger
 import SP1Clean.Proofs.Completeness.MixedFinalChangeLedger
 import SP1Clean.Export.SpatialFinalMemoryLedgers
-import SP1Clean.Soundness.Walk.Indexed
 import SP1Clean.Proofs.Completeness.OrdinaryReceiptBuckets
 import SP1Clean.Export.WriteOrdinaryObservationLedger
 import SP1Clean.Export.WriteOrdinaryReceipts
@@ -302,7 +301,6 @@ import SP1Clean.Export.SpatialOrdinaryObservationFunding
 import SP1Clean.Proofs.Completeness.WriteCursorWalk
 import SP1Clean.Proofs.Completeness.WriteCursorLedger
 import SP1Clean.Proofs.Completeness.PacketPlacementWalk
-import SP1Clean.Proofs.Completeness.WalkLedger
 import SP1Clean.Proofs.Completeness.WritePlacementLedger
 import SP1Clean.Export.SpatialMemoryOrder
 import SP1Clean.Export.SpatialWriteCursorFunding
@@ -418,13 +416,11 @@ import SP1Clean.Export.WriteReplayEffects
 import SP1Clean.Export.WriteReplayWindows
 import SP1Clean.Soundness.MemorySnapshotRealization
 import SP1Clean.Soundness.SyscallRunEvent
-import SP1Clean.Soundness.WalkSynchronization
 import SP1Clean.Export.WriteObserverSlotLedger
 import SP1Clean.Proofs.Completeness.WriteCollectedEffects
 import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 import SP1Clean.Proofs.Completeness.WriteEffectTables
 import SP1Clean.Proofs.Completeness.WriteQueueTickets
-import SP1Clean.Soundness.AllocationWalks
 import SP1Clean.Proofs.Completeness.WriteAllocationSix
 import SP1Clean.Proofs.Completeness.WriteSlicePlans
 import SP1Clean.Proofs.Completeness.WriteStreamTerminal
@@ -917,9 +913,7 @@ import SP1Clean.Soundness.CoreTouches
 import SP1Clean.Soundness.Coverage
 import SP1Clean.Soundness.EnsembleChannels
 import SP1Clean.Soundness.EnsembleLookups
-import SP1Clean.Soundness.Examples.Counter
 import SP1Clean.Proofs.Completeness.LoadByteStatic
-import SP1Clean.Soundness.Examples.StateBalance
 import SP1Clean.Soundness.ExitAccounting
 import SP1Clean.Soundness.FetchDiscriminant
 import SP1Clean.Soundness.FinalMemoryEnsemble
@@ -1095,10 +1089,8 @@ import SP1Clean.Soundness.ProtectedLocalCoreProjection
 import SP1Clean.Soundness.ProtectedLocalCoreRom
 import SP1Clean.Soundness.ProtectedStoreFootprints
 import SP1Clean.Soundness.ProtectedStorePermissions
-import SP1Clean.Soundness.RankedCoverage
 import SP1Clean.Soundness.HintSnapshotOrder
 import SP1Clean.Soundness.HintSnapshotDecode
-import SP1Clean.Soundness.RankedGrounding
 import SP1Clean.Soundness.RefreshElimination
 import SP1Clean.Soundness.RefreshWiring
 import SP1Clean.Soundness.ResourceEnsemble
@@ -1142,7 +1134,6 @@ import SP1Clean.Soundness.TypedSelectors
 import SP1Clean.Soundness.TypedState
 import SP1Clean.Soundness.TypedTime
 import SP1Clean.Soundness.TypedTimeContracts
-import SP1Clean.Soundness.Walk
 import SP1Clean.Soundness.WalkTimeline
 import SP1Clean.Soundness.WitnessDecode
 import SP1Clean.Soundness.WritePermissionBalance

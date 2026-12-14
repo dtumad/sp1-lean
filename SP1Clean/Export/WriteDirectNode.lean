@@ -34,7 +34,7 @@ theorem native_direct_node (w : EnsembleWitness (native image source target)) (o
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
     (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w)) (direct : d.flags.direct = 1) :
     ∃ c ∈ (allocationInputs (observed w)).1, c.ticket = d.ticket d.flags ∧
-      ∃ n ∈ (allocationInputs (observed w)).2, Walk.IsWalk (fun n : Step F => (n.before,n.after)) c.first c.last [n] ∧
+      ∃ n ∈ (allocationInputs (observed w)).2, Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) c.first c.last [n] ∧
         n.direct = 1 ∧ n.node.node.pointer = d.pointer ∧ n.length = d.length ∧
         ∃ node, node? store (Address.toNat d.pointer) = some node ∧
           node.bytes.length = Address.toNat d.length ∧ node.tail = Address.toNat n.node.node.tail := by

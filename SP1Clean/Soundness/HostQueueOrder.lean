@@ -13,7 +13,7 @@ must be connected by the enclosing execution argument.
 
 namespace SP1Clean.Soundness.HostQueueOrder
 
-open Circuit Air.Flat HostHintQueue RankedGrounding
+open Circuit Air.Flat HostHintQueue Multiset.RankedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
@@ -178,7 +178,7 @@ theorem ordered (tables : List (Table (ZMod p)))
     (valid : ∀ table ∈ tables, table.Spec) (initial final : State (ZMod p))
     (balanced : BalancedInteractions ([stateChannel.pushedValue initial, stateChannel.pulledValue final] ++
       tables.flatMap (·.interactionsWith stateChannel.toRaw))) :
-    ∃ path : List (Row (p := p)), path.Perm (activeRows tables) ∧ Walk.IsWalk edge initial final path := by
+    ∃ path : List (Row (p := p)), path.Perm (activeRows tables) ∧ Multiset.Walk.IsWalk edge initial final path := by
   classical
   have endpoints := TransitionView.active_endpoints_perm indices view tables initial final
     (by simpa only [List.forall₂_map_left_iff] using aligned) valid balanced

@@ -27,7 +27,7 @@ def main (args : List String) : IO Unit := do
   let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
   let caps := Export.BootExecution.capacities ctx slotBudget
   let verifierSlots := ens.verifierOperations.interactions
-  IO.println s!"hint={hint.toNat} committedFields={SlotEnsemble.width ens caps} coefficientsPerRound={SlotEnsemble.challengeWidth ens}"
+  IO.println s!"hint={hint.toNat} committedFields={SlotEnsemble.width ens caps} coefficientsPerRound={challengeWidth ens}"
   let mut slots := 0
   let mut pairs := 0
   let mut constraints := 0

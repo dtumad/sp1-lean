@@ -57,19 +57,19 @@ theorem native_ordered_queue (w : EnsembleWitness (native image source target)) 
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let seen := observed w
     let start := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) source.host.io.hints
-    ∃ path, path.Perm (queueOperations seen) ∧ Walk.IsWalk queueEdge start (finalQueue seen) path ∧
+    ∃ path, path.Perm (queueOperations seen) ∧ Multiset.Walk.IsWalk queueEdge start (finalQueue seen) path ∧
       (path.map fun row => HostQueueOrder.time (queueEdge row).2).Pairwise (· < ·) := by
   classical
   let seen := observed w
   let start := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) source.host.io.hints
-  have balanced : RankedGrounding.EndpointBalanced (↑(queueOperations seen)) queueEdge start (finalQueue seen) := by
-    simpa only [RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe] using
+  have balanced : Multiset.RankedGrounding.EndpointBalanced (↑(queueOperations seen)) queueEdge start (finalQueue seen) := by
+    simpa only [Multiset.RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe] using
       native_queue_endpoints w checked fit raw
-  obtain ⟨path,walk,exhaustive⟩ := RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced
+  obtain ⟨path,walk,exhaustive⟩ := Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced
     (↑(queueOperations seen)) queueEdge HostQueueOrder.time start (finalQueue seen) balanced
     (advances seen ((observed_constraints w).mp checked))
   have ordered := Multiset.coe_eq_coe.mp exhaustive
-  exact ⟨path,ordered,walk,RankedGrounding.targetRanks_pairwise_of_isWalk queueEdge HostQueueOrder.time walk
+  exact ⟨path,ordered,walk,Multiset.RankedGrounding.targetRanks_pairwise_of_isWalk queueEdge HostQueueOrder.time walk
     (fun r m => advances seen ((observed_constraints w).mp checked) r (ordered.mem_iff.mp m))⟩
 
 /-- Two allocating headers can never share the outgoing timestamp on the physical global
@@ -89,7 +89,7 @@ theorem native_matched_allocations (w : EnsembleWitness (native image source tar
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let ins := allocationInputs (observed w)
     ∃ batches : List (List (Step F)), List.Forall₂ (fun (call : Open F) batch =>
-        Walk.IsWalk (fun r : Step F => (r.before,r.after)) call.first call.last batch ∧
+        Multiset.Walk.IsWalk (fun r : Step F => (r.before,r.after)) call.first call.last batch ∧
         batch.length = Address.toNat call.count) ins.1 batches ∧ batches.flatten.Perm ins.2 := by
   let ins := allocationInputs (observed w)
   have calls := native_allocation_clock_unique w checked fit raw

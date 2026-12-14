@@ -1,13 +1,17 @@
-import SP1Clean.Soundness.RankedGrounding
+module
+
+public import SP1ToMathlib.RankedGrounding
 
 /-! # Consecutive row indices from a balanced ranked trail -/
 
-namespace SP1Clean.Soundness.RankedGrounding
+@[expose] public section
+
+namespace Multiset.RankedGrounding
 
 open scoped Classical
 
 private theorem indices_of_walk {R V : Type*} (edge : R → V × V) (index : V → ℕ)
-    (initial final : V) (path : List R) (walk : Walk.IsWalk edge initial final path)
+    (initial final : V) (path : List R) (walk : Multiset.Walk.IsWalk edge initial final path)
     (step : ∀ row ∈ path, index (edge row).2 = index (edge row).1 + 1) :
     index final = index initial + path.length ∧
       path.map (fun row => index (edge row).1) = List.range' (index initial) path.length := by
@@ -25,7 +29,7 @@ private theorem indices_of_walk {R V : Type*} (edge : R → V × V) (index : V �
     rw [List.map_cons, source, result.2, successor, List.length_cons, List.range'_succ]
 
 private theorem context_of_walk {R V C : Type*} (edge : R → V × V) (context : V → C)
-    (initial final : V) (path : List R) (walk : Walk.IsWalk edge initial final path)
+    (initial final : V) (path : List R) (walk : Multiset.Walk.IsWalk edge initial final path)
     (preserve : ∀ row ∈ path, context (edge row).2 = context (edge row).1) :
     context final = context initial ∧ ∀ row ∈ path, context (edge row).1 = context initial := by
   induction path generalizing initial with
@@ -49,7 +53,7 @@ theorem consecutive_coverage {R V C : Type*} (edge : R → V × V) (index : V �
     (rows : List R) (initial final : V) (balance : EndpointBalanced (↑rows) edge initial final)
     (successors : ∀ row ∈ rows, index (edge row).2 = index (edge row).1 + 1)
     (preserve : ∀ row ∈ rows, context (edge row).2 = context (edge row).1) :
-    ∃ path : List R, path.Perm rows ∧ Walk.IsWalk edge initial final path ∧
+    ∃ path : List R, path.Perm rows ∧ Multiset.Walk.IsWalk edge initial final path ∧
       index final = index initial + path.length ∧
       path.map (fun row => index (edge row).1) = List.range' (index initial) path.length ∧
       context final = context initial ∧ ∀ row ∈ path, context (edge row).1 = context initial := by
@@ -80,4 +84,4 @@ theorem nil_of_closed {R V : Type*} (edge : R → V × V) (index : V → ℕ) (r
       (fun current member => by rw [successors current (Multiset.mem_coe.mp member)]; omega) balanced
     simp at empty
 
-end SP1Clean.Soundness.RankedGrounding
+end Multiset.RankedGrounding

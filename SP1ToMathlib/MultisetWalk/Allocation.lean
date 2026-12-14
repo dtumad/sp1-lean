@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.RankedGrounding
+module
+
+public import SP1ToMathlib.RankedGrounding
 
 /-! # Exhaustive walks for a ranked transition ledger with several callers
 
@@ -6,7 +8,9 @@ Each actual opening occurrence receives its own path, possibly empty. Ending sta
 transition rows are used with their exact physical multiplicities.
 -/
 
-namespace SP1Clean.Soundness.Walk
+@[expose] public section
+
+namespace Multiset.Walk
 
 variable {Row Vertex : Type*}
 
@@ -33,7 +37,7 @@ theorem partition_ranked (edge : Row → Vertex × Vertex) (rank : Vertex → �
       by_contra nonempty
       obtain ⟨r, mem⟩ := Multiset.exists_mem_of_ne_zero nonempty
       apply nonempty
-      apply RankedGrounding.eq_zero_of_endpointBalanced_self edges edge rank (initial := (edge r).1) grows
+      apply Multiset.RankedGrounding.eq_zero_of_endpointBalanced_self edges edge rank (initial := (edge r).1) grows
       exact congrArg (Multiset.cons _) (by simpa using balanced)
     exact ⟨[], .nil, rfl, zero.symm⟩
   | cons start rest =>
@@ -72,4 +76,4 @@ decreasing_by
     have := Multiset.card_pos_iff_exists_mem.mpr ⟨r, mem⟩
     simp [startsEq, Multiset.card_erase_of_mem mem]; omega
 
-end SP1Clean.Soundness.Walk
+end Multiset.Walk

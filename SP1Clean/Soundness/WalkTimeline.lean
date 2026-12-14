@@ -45,7 +45,7 @@ private theorem duration_step {rows : List (RowFacts p)}
 /-- A row at a known list position starts at that position's prefix-summed clock. -/
 theorem rowTimeline_pullTime_of_getElem? [Fact p.Prime]
     {initial final : StateMsg (ZMod p)} {rows : List (RowFacts p)}
-    (walk : Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) initial final rows)
+    (walk : Multiset.Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) initial final rows)
     (gap : ∀ row ∈ rows, StateMsg.timeNat row.statePull + 8 ≤ StateMsg.timeNat row.statePush)
     {row : RowFacts p} {n : ℕ} (atIndex : rows[n]? = some row) :
     StateMsg.timeNat row.statePull = (rowTimeline (StateMsg.timeNat initial) rows gap).start n := by
@@ -61,7 +61,7 @@ theorem rowTimeline_pullTime_of_getElem? [Fact p.Prime]
 /-- Every row's State successor is the next index of the constructed timeline. -/
 theorem rowTimeline_step_of_walk [Fact p.Prime]
     {initial final : StateMsg (ZMod p)} {rows : List (RowFacts p)}
-    (walk : Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) initial final rows)
+    (walk : Multiset.Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) initial final rows)
     (gap : ∀ row ∈ rows, StateMsg.timeNat row.statePull + 8 ≤ StateMsg.timeNat row.statePush) :
     ∀ row ∈ rows, ∀ n, StateMsg.timeNat row.statePull = (rowTimeline (StateMsg.timeNat initial) rows gap).start n →
       StateMsg.timeNat row.statePush = (rowTimeline (StateMsg.timeNat initial) rows gap).start (n + 1) := by
@@ -96,7 +96,7 @@ theorem rowTimeline_step_of_walk [Fact p.Prime]
 /-- The timeline's last covered index is exactly the public final State clock. -/
 theorem rowTimeline_end_of_walk [Fact p.Prime]
     {initial final : StateMsg (ZMod p)} {rows : List (RowFacts p)}
-    (walk : Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) initial final rows)
+    (walk : Multiset.Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) initial final rows)
     (gap : ∀ row ∈ rows, StateMsg.timeNat row.statePull + 8 ≤ StateMsg.timeNat row.statePush) :
     (rowTimeline (StateMsg.timeNat initial) rows gap).start rows.length = StateMsg.timeNat final := by
   have count := clockCount_of_stateWalk_durations _ rowDuration walk (duration_step gap)

@@ -13,7 +13,7 @@ all active rows, including zero-reader nodes and the empty last word of aligned 
 theorem native_allocation_word_walks (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃ paths : List (List (Words.Row F)),
-      List.Forall₂ (fun r rs => Walk.IsWalk Words.wordEdge (some (Words.start r.contents)) none rs)
+      List.Forall₂ (fun r rs => Multiset.Walk.IsWalk Words.wordEdge (some (Words.start r.contents)) none rs)
         (allocationInputs (observed w)).2 paths ∧ paths.flatten.Perm (allocationWords (observed w)) := by
   obtain ⟨ends,valid⟩ := native_word_endpoints w checked fit raw
   obtain ⟨paths,walking,used⟩ := Words.partition _ _ ends valid
@@ -21,7 +21,7 @@ theorem native_allocation_word_walks (w : EnsembleWitness (native image source t
   exact ⟨ordered,List.forall₂_map_left_iff.mp correct,reordered.flatten.trans used⟩
 
 private theorem attach_bytes {nodes : List (Step F)} {paths : List (List (Words.Row F))}
-    (walks : List.Forall₂ (fun r rs => Walk.IsWalk Words.wordEdge (some (Words.start r.contents)) none rs) nodes paths)
+    (walks : List.Forall₂ (fun r rs => Multiset.Walk.IsWalk Words.wordEdge (some (Words.start r.contents)) none rs) nodes paths)
     (unique : nodes.Nodup) (valid : ∀ r ∈ paths.flatten, r.Valid) :
     ∃ bytes : Step F → Bytes, (∀ r ∈ nodes, (bytes r).length = Address.toNat r.length) ∧
       ∀ word ∈ paths.flatten, ∃ r ∈ nodes,

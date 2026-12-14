@@ -183,11 +183,11 @@ theorem cpu_projection
     (specs : ∀ table ∈ queueTables witness, table.Spec)
     {cpu : List (ExecutionRow p)}
     (cpuExhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness witness)))
-    (cpuWalk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (cpuWalk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     {path : List (Row (p := p))} {initial final : HostHintQueue.State (ZMod p)}
     (queueExhaustive : path.Perm (HostQueueOrder.activeRows (queueTables witness)))
-    (queueWalk : Walk.IsWalk edge initial final path) :
+    (queueWalk : Multiset.Walk.IsWalk edge initial final path) :
     cpu.filterMap (stampedCPU witness.data) = path.map fun row => (eventTime row, HostQueueHistory.event row) := by
   have handoff := HostLocalHandoff.calls_perm_of_balancedChannel witness (resources_hostCall_silent interface)
     constraints calls

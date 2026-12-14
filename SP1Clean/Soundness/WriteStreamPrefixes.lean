@@ -1,5 +1,5 @@
 import SP1Clean.Proofs.Operations.WriteClassifiedRoute
-import SP1Clean.Soundness.Walk
+import SP1ToMathlib.MultisetWalk
 
 /-! # Semantic byte and reply prefixes on a physical WRITE tape -/
 
@@ -13,7 +13,7 @@ def dispatchCounts (rows : List (Dispatch F)) (start : StreamCounts := ⟨0,0,0,
   rows.foldl (fun s d => s.record d.route d.request.header.length.toNat) start
 
 private theorem fold_walk {R V S : Type} (edge : R → V × V) (read : V → S) (step : S → R → S)
-    {a b : V} {rs : List R} (walk : Walk.IsWalk edge a b rs)
+    {a b : V} {rs : List R} (walk : Multiset.Walk.IsWalk edge a b rs)
     (valid : ∀ r ∈ rs, read (edge r).2 = step (read (edge r).1) r) :
     read b = rs.foldl step (read a) ∧ ∀ i : Fin rs.length, read (edge rs[i.val]).1 = (rs.take i.val).foldl step (read a) := by
   induction rs generalizing a with
@@ -32,7 +32,7 @@ private theorem fold_walk {R V S : Type} (edge : R → V × V) (read : V → S) 
 /-- Both the terminal cursor and every incoming cursor equal their chronological
 semantic prefixes. This preserves all repeated occurrences and all empty writes. -/
 theorem dispatch_walk_counts {start stop : StreamCursor F} {path : List (Dispatch F)}
-    (walk : Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) start stop path)
+    (walk : Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) start stop path)
     (valid : ∀ d ∈ path, d.Valid ∧ d.request.Valid) :
     StreamCounts.ofCursor stop = dispatchCounts path (StreamCounts.ofCursor start) ∧
       ∀ i : Fin path.length, StreamCounts.ofCursor path[i.val].previous = dispatchCounts (path.take i.val) (StreamCounts.ofCursor start) := by

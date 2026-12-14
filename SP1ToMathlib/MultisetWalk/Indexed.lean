@@ -1,8 +1,12 @@
-import SP1Clean.Soundness.Walk
+module
+
+public import SP1ToMathlib.MultisetWalk
 
 /-! # Walks on a selected subsequence of indexed events -/
 
-namespace SP1Clean.Soundness.Walk
+@[expose] public section
+
+namespace Multiset.Walk
 
 /-- Selecting edges at indexed cuts yields a walk when the omitted cuts preserve the vertex. -/
 theorem of_filterMap_zipIdx {E R V : Type} (edge : R → V × V) (select : E × Nat → Option R)
@@ -28,4 +32,4 @@ theorem of_filterMap_zipIdx {E R V : Type} (edge : R → V × V) (select : E × 
       rw [chosen] at first
       exact ⟨congrArg Prod.fst first,(congrArg Prod.snd first).symm ▸ tail⟩
 
-end SP1Clean.Soundness.Walk
+end Multiset.Walk

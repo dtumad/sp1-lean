@@ -137,7 +137,7 @@ theorem executionRows_ordered_of_orderingChannels {image : ProgramImage} {source
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (channels : OrderingChannels witness) :
     ∃ ordered : List (ExecutionRow p), ordered.Perm (executionRows witness) ∧
-      Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+      Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered := by
   have bounds := (public_contract_of_byte witness channels.sourceChecks channels.verifierByte).1
   have initial := initialBoundaryStateMessage_bounds witness.publicInput bounds
@@ -156,7 +156,7 @@ theorem ordered_rows_timing_of_orderingChannels {image : ProgramImage} {source :
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (channels : OrderingChannels witness)
     (ordered : List (ExecutionRow p)) (exhaustive : ordered.Perm (executionRows witness))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered) :
     ∀ row ∈ ordered,
       StateMsg.timeNat (row.edge witness.data).1 % 8 =
@@ -204,7 +204,7 @@ theorem executionRows_ordered {image : ProgramImage} {source : ExecutionSnapshot
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
     ∃ ordered : List (ExecutionRow p), ordered.Perm (executionRows witness) ∧
-      Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+      Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered :=
   executionRows_ordered_of_orderingChannels witness constraints
     (orderingChannels_of_balanced witness constraints balanced)
@@ -214,7 +214,7 @@ theorem ordered_rows_timing {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels)
     (ordered : List (ExecutionRow p)) (exhaustive : ordered.Perm (executionRows witness))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered) :
     ∀ row ∈ ordered,
       StateMsg.timeNat (row.edge witness.data).1 % 8 =

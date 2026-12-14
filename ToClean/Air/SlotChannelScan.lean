@@ -1,6 +1,7 @@
 module
 
 public import ToClean.Air.ChannelScan
+public import ToClean.Air.ChannelChallenges
 public import ToClean.Air.SlotCircuit
 
 /-! # Fixed-ledger channel challenges for a flat ensemble
@@ -58,22 +59,6 @@ theorem accepts_iff_polynomials [ComputableRingChar F] (ens : Ensemble F P) (cap
     Fingerprint.polynomial_eq_zero_iff, ChannelWiring.balanced_inputValues, channelSlots, List.filter_map,
     Function.comp_def, AbstractInteraction.eval_channel]
   exact forall₂_congr fun ch reg => and_iff_right (channel_shape ens caps ch reg)
-
-/-- Maximum of a public per-channel parameter, including an empty registry. -/
-def channelMaximum (ens : Ensemble F P) (f : RawChannel F → Nat) :=
-  (0 :: ens.channels.map f).max (by simp)
-
-theorem le_channelMaximum (ens : Ensemble F P) (f : RawChannel F → Nat) (ch : {c // c ∈ ens.channels}) :
-    f ch.val ≤ channelMaximum ens f :=
-  List.le_max_of_mem (List.mem_cons_of_mem 0 (List.mem_map_of_mem ch.property))
-
-/-- One public challenge vector supplies a prefix of coefficients to each channel. -/
-abbrev challengeWidth (ens : Ensemble F P) := channelMaximum ens (fun c => c.arity + 1)
-
-/-- Include a channel coefficient in the verifier’s common challenge vector. -/
-def challengeIndex (ens : Ensemble F P) (ch : {c // c ∈ ens.channels}) :
-    Fin (ch.val.arity + 1) → Fin (challengeWidth ens) :=
-  Fin.castLE (le_channelMaximum ens (fun c => c.arity + 1) ch)
 
 /-- A channel gets one private prefix opening, with exactly its installed length. -/
 def channelPrefixes (ens : Ensemble F P) (caps : Vector Nat ens.tables.length)

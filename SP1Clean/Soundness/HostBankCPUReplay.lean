@@ -335,7 +335,7 @@ private theorem cpu_ordered (deferred : Bool)
     (specs : ∀ table ∈ queueTables witness, table.Spec)
     {cpu : List (ExecutionRow p)}
     (exhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness witness)))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     {calls : List (HostCallChip.Message (ZMod p))}
     (bankExhaustive : calls.Perm
@@ -368,7 +368,7 @@ theorem cpu_projection_of_channels (deferred : Bool)
         ((HostLocalHandoff.calls host).filterMap (stamped deferred)))
     {cpu : List (ExecutionRow p)}
     (exhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     {calls : List (HostCallChip.Message (ZMod p))}
     (bankExhaustive : calls.Perm ((TransitionView.readIndexedActiveRows HostCommitBank.indices (HostCommitBank.view deferred)
@@ -391,7 +391,7 @@ theorem cpu_projection (deferred : Bool)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     {cpu : List (ExecutionRow p)}
     (exhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     {calls : List (HostCallChip.Message (ZMod p))}
     (bankExhaustive : calls.Perm ((TransitionView.readIndexedActiveRows HostCommitBank.indices (HostCommitBank.view deferred)
@@ -468,7 +468,7 @@ theorem replay_bank (deferred : Bool)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     {cpu : List (ExecutionRow p)}
     (exhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     (policy : HostPolicy) (characteristic : policy.characteristic = p) (program : Target.GuestProgram)
     (target : ExecutionState)

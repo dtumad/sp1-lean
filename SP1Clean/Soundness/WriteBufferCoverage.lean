@@ -1,5 +1,5 @@
 import SP1Clean.Proofs.Operations.WriteBufferLedger
-import SP1Clean.Soundness.RankedCoverage
+import SP1ToMathlib.RankedCoverage
 import ToClean.Air.MessageFilter
 
 /-! # Every aligned WRITE buffer word is demanded once
@@ -10,7 +10,7 @@ disconnected additional word rows cannot survive. No word verifier supplies that
 -/
 
 namespace SP1Clean.WriteBuffer
-open Circuit Air.Flat Soundness Soundness.RankedGrounding
+open Circuit Air.Flat Soundness Multiset.RankedGrounding
 open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -106,7 +106,7 @@ theorem ordered_words (s : Span (ZMod p)) (span : s.Valid) (words : List (WordRo
     (checked : ∀ r ∈ words, IsBool r.2 ∧ (r.2 = 1 → r.1.Valid))
     (balanced : BalancedInteractions (spanCursors (s, 1) ++ words.flatMap wordCursors)) :
     ∃ path, path.Perm (words.filter (fun r => @decide (r.2 = 1) (FiniteField.instDecidableEq r.2 1))) ∧
-      Walk.IsWalk (fun r : WordRow (ZMod p) => (r.1.source, r.1.target)) s.source s.target path ∧
+      Multiset.Walk.IsWalk (fun r : WordRow (ZMod p) => (r.1.source, r.1.target)) s.source s.target path ∧
       path.map (fun r => Address.toNat r.1.index) =
         List.range' (s.header.address.toNat / 8) ((s.header.address.toNat % 8 + s.header.length.toNat + 7) / 8) ∧
       ∀ r ∈ path, r.1.read.clock = s.header.clock ∧ Address.toNat r.1.read.key = 8 * Address.toNat r.1.index := by

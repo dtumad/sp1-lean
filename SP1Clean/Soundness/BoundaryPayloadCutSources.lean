@@ -9,7 +9,7 @@ list at every cut of an accepting history.
 -/
 
 namespace SP1Clean.BoundaryPayload
-open Circuit Soundness.RankedGrounding
+open Circuit Multiset.RankedGrounding
 private abbrev F := ZMod SP1Prime
 
 /-- Observe the signed byte total of a prefix only when its retirement has occurred. -/

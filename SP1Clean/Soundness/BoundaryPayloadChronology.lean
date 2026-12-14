@@ -1,6 +1,6 @@
 import SP1Clean.Math.SP1Field
 import SP1Clean.Native.Operations.BoundaryPayloadClock
-import SP1Clean.Soundness.RankedGrounding
+import SP1ToMathlib.RankedGrounding
 
 /-! # Payload at every cut of the signed retirement history
 
@@ -10,7 +10,7 @@ before that clock. The result is bounded even when no receipt occurs at the cuto
 -/
 
 namespace SP1Clean.BoundaryPayload
-open Circuit Soundness Soundness.RankedGrounding
+open Circuit Multiset.RankedGrounding
 private abbrev F := ZMod SP1Prime
 
 /-- The two private cut messages emitted by the original physical retirement row. -/
@@ -34,7 +34,7 @@ attribute [local irreducible] Address.toNat
 
 private theorem sum_before {E V : Type*} (edge : E → V × V) (rank : V → ℕ)
     (time : E → ℕ) (work : E → ℤ) (cut : ℕ) {path : List E} {start finish : V}
-    (walk : Walk.IsWalk edge start finish path)
+    (walk : Multiset.Walk.IsWalk edge start finish path)
     (ordered : ∀ r ∈ path, rank (edge r).1 ≤ time r ∧ time r < rank (edge r).2)
     (late : cut ≤ rank start) : (path.map (fun r => if time r < cut then work r else 0)).sum = 0 := by
   induction path generalizing start with
@@ -47,7 +47,7 @@ private theorem sum_before {E V : Type*} (edge : E → V × V) (rank : V → ℕ
 
 private theorem bounded_walk {E V : Type*} (edge : E → V × V) (rank : V → ℕ) (value : V → ℤ)
     (time : E → ℕ) (work : E → ℤ) (cut : ℕ) (limit : ℤ) {path : List E} {start finish : V}
-    (walk : Walk.IsWalk edge start finish path)
+    (walk : Multiset.Walk.IsWalk edge start finish path)
     (ordered : ∀ r ∈ path, rank (edge r).1 ≤ time r ∧ time r < rank (edge r).2)
     (steps : ∀ r ∈ path, value (edge r).2 - value (edge r).1 = work r ∧ value (edge r).2 ≤ limit)
     (bounded : value start ≤ limit) :

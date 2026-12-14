@@ -23,7 +23,7 @@ private theorem later_of_head {e : Pair} {xs : List Pair} (ordered : ((e :: xs).
 every physical edge in that half-open interval preserves its value. The inclusive upper
 bound permits read-backs at the exact incoming clock of the next CPU row. -/
 theorem memory_window_stable {xs : List Pair} {first last : MemoryMsg F}
-    (walk : Walk.IsWalk id first last xs) (ordered : (xs.map fun q => MemoryMsg.timeNat q.2).Pairwise (· < ·))
+    (walk : Multiset.Walk.IsWalk id first last xs) (ordered : (xs.map fun q => MemoryMsg.timeNat q.2).Pairwise (· < ·))
     {lo hi : Nat} (within : lo ≤ hi)
     (preserved : ∀ e ∈ xs, lo < MemoryMsg.timeNat e.2 → MemoryMsg.timeNat e.2 ≤ hi → e.2.value = e.1.value) :
     heldAt first.value.toBitVec64 hi (xs.map ofRecords) = heldAt first.value.toBitVec64 lo (xs.map ofRecords) := by

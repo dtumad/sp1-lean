@@ -1,5 +1,5 @@
 import SP1Clean.Soundness.TimedGrounding
-import SP1Clean.Soundness.Walk
+import SP1ToMathlib.MultisetWalk
 import SP1Clean.Semantics.Transition.GenericTruth
 import SP1Clean.Semantics.Transition.EventTime
 
@@ -542,7 +542,7 @@ variable {p : ℕ}
 
 /-! ## Telescoping a State walk
 
-Pure `Walk.IsWalk` arithmetic over an arbitrary row type — no grounding content, no instruction
+Pure `Multiset.Walk.IsWalk` arithmetic over an arbitrary row type — no grounding content, no instruction
 class, no fixed divisor. -/
 
 /-- A State-message walk with a row-dependent positive-width schedule has the expected endpoint
@@ -553,7 +553,7 @@ theorem clockCount_of_stateWalk_durations {α : Type*}
     (duration : α → ℕ) :
     ∀ {initial final : Channels.StateMsg (ZMod p)}
       {rows : List α},
-      Walk.IsWalk edge initial final rows →
+      Multiset.Walk.IsWalk edge initial final rows →
       (∀ decoded ∈ rows,
         Semantics.StateMsg.timeNat (edge decoded).2 =
           Semantics.StateMsg.timeNat (edge decoded).1 + duration decoded) →
@@ -576,14 +576,14 @@ theorem clockCount_of_stateWalk_durations {α : Type*}
 
 /-- The telescoping endpoint-multiset balance of a State walk: the head plus each row's push equals the
 final plus each row's pull, as multisets.  The `List`-level companion of
-`RankedGrounding.endpointBalanced_of_balanced`, derived directly from `IsWalk` so it carries the
+`Multiset.RankedGrounding.endpointBalanced_of_balanced`, derived directly from `IsWalk` so it carries the
 `statement.publicValues` endpoints natively — the exact State-balance hypothesis `TimedGrounding.walk`
 consumes (after mapping the canonicalized edge onto the walk carrier's `statePush`/`statePull`). -/
 theorem endpointBalance_of_stateWalk {α : Type*}
     (edge : α → Channels.StateMsg (ZMod p) × Channels.StateMsg (ZMod p)) :
     ∀ {initial final : Channels.StateMsg (ZMod p)}
       {rows : List α},
-      Walk.IsWalk edge initial final rows →
+      Multiset.Walk.IsWalk edge initial final rows →
       initial ::ₘ (↑(rows.map (fun d => (edge d).2)) :
           Multiset (Channels.StateMsg (ZMod p)))
         = final ::ₘ ↑(rows.map (fun d => (edge d).1)) := by
@@ -606,7 +606,7 @@ theorem statePullTime_of_stateWalk_durations {α : Type*}
     (duration : α → ℕ) :
     ∀ {initial final : Channels.StateMsg (ZMod p)}
       {rows : List α},
-      Walk.IsWalk edge initial final rows →
+      Multiset.Walk.IsWalk edge initial final rows →
       (∀ decoded ∈ rows,
         Semantics.StateMsg.timeNat (edge decoded).2 =
           Semantics.StateMsg.timeNat (edge decoded).1 + duration decoded) →
@@ -647,7 +647,7 @@ theorem statePullAlign8_of_durations {α : Type*}
     (duration : α → ℕ) :
     ∀ {initial final : Channels.StateMsg (ZMod p)}
       {rows : List α},
-      Walk.IsWalk edge initial final rows →
+      Multiset.Walk.IsWalk edge initial final rows →
       (∀ row ∈ rows, 8 ∣ duration row) →
       (∀ row ∈ rows,
         Semantics.StateMsg.timeNat (edge row).2 =

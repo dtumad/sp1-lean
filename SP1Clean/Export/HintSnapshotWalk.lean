@@ -67,7 +67,7 @@ theorem native_hint_walk (w : EnsembleWitness (native image source target)) (che
     let reader := (slot image source target endQueue 10).table seen
     let terminal := slot image source target endQueue 11
     let state := Seal.physicalState target.host.io.hints (terminal.table seen) (terminal.table_component seen)
-    Walk.IsWalk (physicalEdge reader) (endpoint 0 state.head) (endpoint (wordRows target.host.io.hints) 0)
+    Multiset.Walk.IsWalk (physicalEdge reader) (endpoint 0 state.head) (endpoint (wordRows target.host.io.hints) 0)
       ((List.finRange reader.table.length).take (wordRows target.host.io.hints)) := by
   let seen := observed w
   let endQueue := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) target.host.io.hints

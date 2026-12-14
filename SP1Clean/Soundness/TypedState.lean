@@ -1,6 +1,6 @@
 import SP1Clean.Soundness.SP1Ensemble
 import SP1Clean.Soundness.BumpDecode
-import SP1Clean.Soundness.RankedGrounding
+import SP1ToMathlib.RankedGrounding
 import SP1Clean.Soundness.TypedSelectors
 import SP1Clean.Semantics.Transition.MicroTime
 
@@ -1324,7 +1324,7 @@ theorem realState_endpointBalanced_withBump
     (syscallBinary : ∀ row ∈ (syscallInstrsTable witness).table,
       (syscallInstrsRow witness.data row).is_real = 0 ∨
         (syscallInstrsRow witness.data row).is_real = 1) :
-    RankedGrounding.EndpointBalanced
+    Multiset.RankedGrounding.EndpointBalanced
       ((↑((realDecodedInstructionRows witness.data witness.tables).map
           (decodedStateEdge witness.data)) +
         (↑((realStateBumpRows witness).map
@@ -1394,7 +1394,7 @@ theorem realState_endpointBalanced_withBump_of_constraints
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (constraints : witness.Constraints)
     (balanced : witness.BalancedChannels) :
-    RankedGrounding.EndpointBalanced
+    Multiset.RankedGrounding.EndpointBalanced
       ((↑((realDecodedInstructionRows witness.data witness.tables).map
           (decodedStateEdge witness.data)) +
         (↑((realStateBumpRows witness).map

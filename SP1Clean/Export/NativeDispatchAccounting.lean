@@ -77,7 +77,7 @@ theorem NativeRealizedExecution.dispatch_sum {valid : image.Valid} {c : Groundin
       obtain ⟨k,eq,_⟩ := (writes.covers i).mp ⟨row,rowEq,yes⟩
       exact missing _ (List.getElem_mem k.isLt) ((ranked k).trans (congrArg Fin.val eq))
   have zero : meter 0 = 0 := by cases kind <;> rfl
-  have total := Walk.sum_charges stamp charge ds c.ordered.length meter sorted inside zero active gap
+  have total := Multiset.Walk.sum_charges stamp charge ds c.ordered.length meter sorted inside zero active gap
   have covered : c.events.length ≤ c.ordered.length := by simp only [ExecutionCarrier.events,List.length_map,le_refl]
   simpa only [meter,List.take_of_length_le covered] using total.trans ((tape.exhaustive.map charge).sum_eq)
 

@@ -1,5 +1,5 @@
 import SP1Clean.Proofs.Operations.OrdinaryObservation
-import SP1Clean.Soundness.RankedGrounding
+import SP1ToMathlib.RankedGrounding
 import SP1Clean.Soundness.OrdinaryStateReceipt
 import SP1Clean.Semantics.Execution.SailBookkeeping
 import ToClean.Air.TransitionView
@@ -16,7 +16,7 @@ authenticate the initial/final observation states. No second execution relation 
 
 namespace SP1Clean.Soundness.OrdinaryObservation
 
-open Circuit Air.Flat SP1Clean.OrdinaryObservation RankedGrounding
+open Circuit Air.Flat SP1Clean.OrdinaryObservation Multiset.RankedGrounding
 open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
@@ -378,7 +378,7 @@ omit [Fact (2 ^ 25 < p)] in
 once per active row, modulo 64 bits. -/
 theorem counter_of_walk (initial final : State (ZMod p))
     (path : List (Inputs (ZMod p))) (valid : ∀ input ∈ path, Spec input)
-    (walk : Walk.IsWalk edge initial final path) :
+    (walk : Multiset.Walk.IsWalk edge initial final path) :
     final.enabled = initial.enabled ∧
       Word.toBitVec64 final.counter =
         Word.toBitVec64 initial.counter + BitVec.ofNat 64 (path.length * initial.enabled.val) := by
@@ -400,7 +400,7 @@ theorem counter_of_walk (initial final : State (ZMod p))
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem pc_of_walk (initial final : State (ZMod p)) (path : List (Inputs (ZMod p)))
-    (walk : Walk.IsWalk edge initial final path) :
+    (walk : Multiset.Walk.IsWalk edge initial final path) :
     final.pc = path.foldl (fun _ input => input.next.pc) initial.pc := by
   induction path generalizing initial with
   | nil => exact congrArg State.pc walk.symm
@@ -416,7 +416,7 @@ theorem ordered_history (table : Table (ZMod p)) (data : ProverData (ZMod p))
       ([stateChannel.pushedValue initial, stateChannel.pulledValue final] ++
         table.interactionsWith stateChannel.toRaw)) :
     ∃ path : List (Inputs (ZMod p)), path.Perm (activeRows table data) ∧
-      Walk.IsWalk edge initial final path ∧
+      Multiset.Walk.IsWalk edge initial final path ∧
       (path.map (fun input => rank input.next)).Pairwise (· < ·) ∧
       final.enabled = initial.enabled ∧
       Word.toBitVec64 final.counter =
@@ -451,7 +451,7 @@ omit [Fact (2 ^ 25 < p)] in
 when the chain's flag denotes the semantic retirement flag. An empty ordinary history leaves the
 supplied incoming increment flag untouched. -/
 theorem retirement_fold (initial final : State (ZMod p)) (path : List (Inputs (ZMod p)))
-    (flag : Option Bool) (valid : ∀ input ∈ path, Spec input) (walk : Walk.IsWalk edge initial final path)
+    (flag : Option Bool) (valid : ∀ input ∈ path, Spec input) (walk : Multiset.Walk.IsWalk edge initial final path)
     (enabled : Bool) (denotes : initial.enabled.val = if enabled then 1 else 0) :
     path.foldl (fun values _ => Semantics.retirementTick values true)
       (enabled, flag, some (Word.toBitVec64 initial.counter)) =

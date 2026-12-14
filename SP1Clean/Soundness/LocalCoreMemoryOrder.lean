@@ -25,7 +25,7 @@ theorem ordered_rows_window_bound_of_orderingChannels {image : ProgramImage} {so
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (ordering : OrderingChannels witness)
     (ordered : List (ExecutionRow p)) (exhaustive : ordered.Perm (executionRows witness))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered) :
     ∀ row ∈ ordered, StateMsg.timeNat (row.facts witness.data).statePull + 8 ≤
       StateMsg.timeNat (finalBoundaryStateMessage witness.publicInput) := by
@@ -51,7 +51,7 @@ theorem ordered_rows_window_bound {image : ProgramImage} {source : ExecutionSnap
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels)
     (ordered : List (ExecutionRow p)) (exhaustive : ordered.Perm (executionRows witness))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered) :
     ∀ row ∈ ordered, StateMsg.timeNat (row.facts witness.data).statePull + 8 ≤
       StateMsg.timeNat (finalBoundaryStateMessage witness.publicInput) :=
@@ -128,7 +128,7 @@ private theorem aligned_push_bounds {image : ProgramImage} {source : ExecutionSn
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels)
     (ordered : List (ExecutionRow p)) (exhaustive : ordered.Perm (executionRows witness))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered)
     (rows : List (RowFacts p))
     (alignment : List.Forall₂ AlignedFacts rows (ordered.map (ExecutionRow.facts witness.data))) :
@@ -151,7 +151,7 @@ theorem memory_consumed_bounds {image : ProgramImage} {source : ExecutionSnapsho
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels)
     (ordered : List (ExecutionRow p)) (exhaustive : ordered.Perm (executionRows witness))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered)
     (rows : List (RowFacts p))
     (alignment : List.Forall₂ AlignedFacts rows (ordered.map (ExecutionRow.facts witness.data))) :
@@ -220,7 +220,7 @@ theorem ordered_rows_chronology {image : ProgramImage} {source : ExecutionSnapsh
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels)
     (ordered : List (ExecutionRow p)) (exhaustive : ordered.Perm (executionRows witness))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered)
     (rows : List (RowFacts p))
     (alignment : List.Forall₂ AlignedFacts rows (ordered.map (ExecutionRow.facts witness.data))) :
@@ -256,7 +256,7 @@ theorem ordered_memory_rows {image : ProgramImage} {source : ExecutionSnapshot} 
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
     ∃ (ordered : List (ExecutionRow p)) (rows : List (RowFacts p)),
       ordered.Perm (executionRows witness) ∧
-      Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+      Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered ∧
       List.Forall₂ AlignedFacts rows (ordered.map (ExecutionRow.facts witness.data)) ∧
       MemoryChronology witness rows := by
@@ -297,7 +297,7 @@ theorem memory_refresh_free {image : ProgramImage} {source : ExecutionSnapshot} 
     ∃ (ordered : List (ExecutionRow p)) (rows : List (RowFacts p))
       (touches : List (List (Touch p))) (final : MemLoc → Option (MemoryMsg (ZMod p))),
       ordered.Perm (executionRows witness) ∧
-      Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+      Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered ∧
       List.Forall₂ AlignedFacts rows (ordered.map (ExecutionRow.facts witness.data)) ∧
       MemoryChronology witness rows ∧

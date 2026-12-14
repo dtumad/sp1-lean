@@ -81,11 +81,11 @@ theorem of_prefix
     (specs : ∀ table ∈ queueTables witness, table.Spec)
     {cpu : List (ExecutionRow p)}
     (cpuExhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness witness)))
-    (cpuWalk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (cpuWalk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     {path : List (Row (p := p))} {initial final : HostHintQueue.State (ZMod p)} {upper : HintQueue.Store}
     (queueExhaustive : path.Perm (HostQueueOrder.activeRows (queueTables witness)))
-    (queueWalk : Walk.IsWalk edge initial final path)
+    (queueWalk : Multiset.Walk.IsWalk edge initial final path)
     (history : HostHintQueueHistory.History source.host.io.hints final upper path)
     (prior rest : List (ExecutionRow p)) (event : ExecutionRow p) (split : cpu = prior ++ event :: rest)
     (row : Row (p := p)) (member : row ∈ path)
@@ -129,7 +129,7 @@ theorem source_current {final : HostHintQueue.State (ZMod p)} {bankFinal : HostS
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     {cpu : List (ExecutionRow p)}
     (cpuExhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
-    (cpuWalk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (cpuWalk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     (prior rest : List (ExecutionRow p)) (event : ExecutionRow p) (split : cpu = prior ++ event :: rest)
     (row : Row (p := p))
@@ -231,7 +231,7 @@ private theorem registers_of_prefix (valid : image.Valid)
     (ordering : LocalCore.OrderingChannels (HostLocalCore.localWitness witness))
     {cpu : List (ExecutionRow p)}
     (cpuExhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness witness)))
-    (cpuWalk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (cpuWalk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     (prior rest : List (ExecutionRow p)) (event : ExecutionRow p) (split : cpu = prior ++ event :: rest)
     (env : Environment (ZMod p))
@@ -274,7 +274,7 @@ theorem run_of_source_prefix {final : HostHintQueue.State (ZMod p)} {bankFinal :
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     {cpu : List (ExecutionRow p)}
     (cpuExhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
-    (cpuWalk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (cpuWalk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     (prior rest : List (ExecutionRow p)) (event : ExecutionRow p) (split : cpu = prior ++ event :: rest)
     (env : Environment (ZMod p))
@@ -347,7 +347,7 @@ theorem length_of_source_prefix {final : HostHintQueue.State (ZMod p)} {bankFina
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     {cpu : List (ExecutionRow p)}
     (cpuExhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
-    (cpuWalk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (cpuWalk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     (prior rest : List (ExecutionRow p)) (event : ExecutionRow p) (split : cpu = prior ++ event :: rest)
     (empty : Bool) (env : Environment (ZMod p))

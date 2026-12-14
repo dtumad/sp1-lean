@@ -1,4 +1,5 @@
-import CleanArkLib.Table
+import CleanArkLib.Machine
+import SP1Clean.Export.NativeShardRealization
 import SP1Clean.Export.BootExecution
 import SP1Clean.FormalModel.ElfBootClaim
 
@@ -20,6 +21,17 @@ attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 private abbrev F := ZMod SP1Prime
+
+/-- At a fixed installation the generic table adapter recovers a complete released
+execution and its public header. The boot relation below also binds the call sequence. -/
+theorem shard_iff (ctx : InstalledAssembly.Context)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (header : SP1PublicIO F) :
+    (∃ hs arrays, (TableSystem.system (description ctx)).satisfies hs header () arrays) ↔
+      ∃ events, header = SP1StateBoundary.ofExecution ctx.source ctx.target ctx.commitments ∧
+        FormalModel.Shard.ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments
+          ctx.image ctx.source ctx.target events := by
+  rw [TableSystem.language_iff (description ctx) (realizes ctx preset)]
+  exact exists_congr fun _ => Soundness.Shard.interpretation_iff
 
 /-- The declaration opcodes are positive 16-bit constants. This fixed lookup covers
 the low limb even before any canonical-limb assumption about the physical cells. -/

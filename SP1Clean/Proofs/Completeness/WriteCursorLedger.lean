@@ -2,7 +2,7 @@ import SP1Clean.Proofs.Completeness.WriteCursorWalk
 import SP1Clean.Proofs.Completeness.WriteStreamTerminal
 import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 import SP1Clean.Proofs.Operations.WriteChronologyRows
-import SP1Clean.Proofs.Completeness.WalkLedger
+import ToClean.Air.WalkLedger
 
 /-! # Exact physical funding of the chronological WRITE cursor
 
@@ -73,13 +73,13 @@ theorem compiled_cursor (run : AdmissibleExecution (.native SP1Prime) SP1Prime i
   refine ⟨count,?_,?_⟩
   · rw [count]
     exact (Nat.add_le_add_left (Nat.mul_le_mul_left 2 bound) 2).trans_lt (by decide)
-  have walk : Walk.IsWalk edge start last rows := generated.symm ▸ dispatchInputs_walk run
+  have walk : Multiset.Walk.IsWalk edge start last rows := generated.symm ▸ dispatchInputs_walk run
   intro msg
   have padding := WitnessGeneration.guardedRows_balanceOf rows dispatchCursors msg (by
     simp only [dispatchCursors,balanceOf_cons]
     simp [Channel.pulledIfValue,Channel.pushedIfValue,Interaction.signedMult,balanceOf]
     exact ite_self 0)
-  have joined := Walk.transition_logUp ch edge walk msg
+  have joined := Multiset.Walk.transition_logUp ch edge walk msg
   change balanceOf ([ch.pushedValue start] ++ [ch.pulledValue last] ++ rows.flatMap (fun r => dispatchCursors (r,1))) msg = 0 at joined
   rw [ledger,balanceOf_append,balanceOf_append,padding,add_right_comm]
   simpa only [balanceOf_append,add_assoc] using joined

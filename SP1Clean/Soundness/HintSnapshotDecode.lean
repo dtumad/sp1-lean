@@ -14,13 +14,13 @@ open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Soundness.Target
 variable {p : ℕ} [Fact p.Prime]
 
 private theorem first_cursor {R V : Type*} {edge : R → V × V} {start stop : V} {rows : List R}
-    (walk : Walk.IsWalk edge start stop rows) (live : 0 < rows.length) : (edge rows[0]).1 = start := by
+    (walk : Multiset.Walk.IsWalk edge start stop rows) (live : 0 < rows.length) : (edge rows[0]).1 = start := by
   cases rows with
   | nil => contradiction
   | cons => exact walk.1
 
 private theorem next_cursor {R V : Type*} {edge : R → V × V} {start stop : V} {rows : List R}
-    (walk : Walk.IsWalk edge start stop rows) (i : ℕ) (live : i < rows.length) :
+    (walk : Multiset.Walk.IsWalk edge start stop rows) (i : ℕ) (live : i < rows.length) :
     (edge rows[i]).2 = if more : i + 1 < rows.length then (edge rows[i+1]).1 else stop := by
   induction rows generalizing start i with
   | nil => contradiction
@@ -45,7 +45,7 @@ def BoundReads (store : Store) (r : Inputs (ZMod p)) : Prop :=
 private theorem buffer_reads [Fact (2 ^ 17 < p)] (store : Store) (start : ℕ) (bytes : Bytes)
     (rows : List (Inputs (ZMod p))) (init stop : Cursor (ZMod p))
     (scheduled : rows.map Prod.fst = bufferShapes start bytes)
-    (walk : Walk.IsWalk inputEdge init stop rows) (auth : ∀ r ∈ rows, BoundReads store r) :
+    (walk : Multiset.Walk.IsWalk inputEdge init stop rows) (auth : ∀ r ∈ rows, BoundReads store r) :
     let head := Address.toNat init.head
     let tail := Address.toNat stop.head
     head < 2 ^ 48 ∧ tail < head ∧ ReadsNode p store head tail bytes := by
@@ -118,7 +118,7 @@ outgoing queue, including the empty-queue case and the last padded word of each 
 theorem walk_reads_snapshot [Fact (2 ^ 17 < p)] (store : Store) (start : ℕ) (hints : List Bytes)
     (rows : List (Inputs (ZMod p))) (init stop : Cursor (ZMod p))
     (scheduled : rows.map Prod.fst = shapesFrom start hints)
-    (walk : Walk.IsWalk inputEdge init stop rows) (auth : ∀ r ∈ rows, BoundReads store r)
+    (walk : Multiset.Walk.IsWalk inputEdge init stop rows) (auth : ∀ r ∈ rows, BoundReads store r)
     (width : wordRows hints < 2 ^ 48) (nul : stop.head = 0) :
     ∃ tails, ReadsSnapshot p store (Address.toNat init.head) hints tails := by
   induction hints generalizing start rows init with
@@ -137,7 +137,7 @@ theorem walk_reads_snapshot [Fact (2 ^ 17 < p)] (store : Store) (start : ℕ) (h
       rw [List.map_take, scheduled, ← firstLength, List.take_left]
     have right : (rows.drop n).map Prod.fst = shapesFrom (start + n) rest := by
       rw [List.map_drop, scheduled, ← firstLength, List.drop_left, firstLength]
-    obtain ⟨middle, firstWalk, suffix⟩ := (Walk.isWalk_append inputEdge (rows.take n) (rows.drop n) init stop).mp
+    obtain ⟨middle, firstWalk, suffix⟩ := (Multiset.Walk.isWalk_append inputEdge (rows.take n) (rows.drop n) init stop).mp
       (by simpa only [List.take_append_drop] using walk)
     have node := buffer_reads store start bytes _ _ _ left firstWalk (fun r m => auth r (List.mem_of_mem_take m))
     have size : wordCount bytes + wordRows rest < 2 ^ 48 := width
@@ -169,14 +169,14 @@ private theorem public_shapes (hints : List Bytes) (t : Table (ZMod p)) (same : 
 store authenticating its actual node and word requests. -/
 theorem reads_snapshot_of_walk [Fact (2 ^ 17 < p)] (store : Store) (hints : List Bytes)
     (t : Table (ZMod p)) (same : t.component = component hints) (checked : t.Constraints) (head : fields 3 (ZMod p))
-    (walk : Walk.IsWalk (physicalEdge t) (endpoint 0 head) (endpoint (wordRows hints) 0)
+    (walk : Multiset.Walk.IsWalk (physicalEdge t) (endpoint 0 head) (endpoint (wordRows hints) 0)
       ((List.finRange t.table.length).take (wordRows hints)))
     (reads : ∀ i : Fin t.table.length, i.val < wordRows hints → BoundReads store (physicalInput t i)) :
     ∃ tails, ReadsSnapshot p store (Address.toNat head) hints tails := by
   have positive : 0 < t.table.length := physical_height hints t same ▸ (inventory (p := p) hints).height_pos
   have fit := (count_of_constraints hints _ (same ▸ checked _ (List.getElem_mem positive))).1
   apply walk_reads_snapshot store 0 hints _ _ _ (public_shapes hints t same fit)
-    ((Walk.isWalk_map inputEdge (physicalInput t) _ _ _).mpr walk) _ (of_decide_eq_true fit) rfl
+    ((Multiset.Walk.isWalk_map inputEdge (physicalInput t) _ _ _).mpr walk) _ (of_decide_eq_true fit) rfl
   intro r member
   obtain ⟨i, inPrefix, rfl⟩ := List.mem_map.mp member
   apply reads i

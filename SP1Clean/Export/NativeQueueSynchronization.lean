@@ -1,5 +1,5 @@
 import SP1Clean.Export.NativeQueueGaps
-import SP1Clean.Soundness.WalkSynchronization
+import SP1ToMathlib.MultisetWalk.Synchronization
 
 /-! # The actual pending hint queue at every matched CPU cut and the terminal seal -/
 
@@ -65,7 +65,7 @@ theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cp
       apply missing op (allOps.mem_iff.mpr m)
       change c.timeline.stepOf _ = _
       rw [same,atStart])
-  have result := Walk.synchronize queueEdge stamp ops walk chronological limit (QueueStateAt store c valid) start step stay
+  have result := Multiset.Walk.synchronize queueEdge stamp ops walk chronological limit (QueueStateAt store c valid) start step stay
   refine ⟨?_,?_,result.2.2⟩
   · intro i before row atRow q matched
     have m : Sum.inl q ∈ ops := allOps.mem_iff.mpr (List.mem_append_left _ (List.mem_map_of_mem (f := Sum.inl) matched.1))

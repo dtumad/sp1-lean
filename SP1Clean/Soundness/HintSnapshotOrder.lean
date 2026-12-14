@@ -1,5 +1,5 @@
 import SP1Clean.Proofs.Operations.HintQueueSnapshot
-import SP1Clean.Soundness.RankedCoverage
+import SP1ToMathlib.RankedCoverage
 import ToClean.Air.UnitBalance
 
 /-! # Public ordinals force the physical order of the outgoing queue walk
@@ -9,7 +9,7 @@ the unique order compatible with the signed cursor ledger, including on empty ta
 -/
 
 namespace SP1Clean.HostHintSnapshot
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Soundness.RankedGrounding
+open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Multiset.RankedGrounding
 open scoped Classical
 variable {p : ℕ} [Fact p.Prime]
 
@@ -75,7 +75,7 @@ theorem physical_walk [Fact (2 ^ 17 < p)] (hints : List Bytes) (t : Table (ZMod 
     (same : t.component = component hints) (checked : t.Constraints) (head : fields 3 (ZMod p))
     (balanced : BalancedInteractions ([channel.pushedValue (endpoint 0 head),
       channel.pulledValue (endpoint (wordRows hints) 0)] ++ t.interactionsWith channel.toRaw)) :
-    Walk.IsWalk (physicalEdge t) (endpoint 0 head) (endpoint (wordRows hints) 0)
+    Multiset.Walk.IsWalk (physicalEdge t) (endpoint 0 head) (endpoint (wordRows hints) 0)
       ((List.finRange t.table.length).take (wordRows hints)) := by
   let rows := List.finRange t.table.length
   let gate := fun i => (physicalInput t i).1.active

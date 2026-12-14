@@ -1,0 +1,68 @@
+module
+
+public import CleanArkLib.Table
+public import ToClean.Air.Realizes
+
+/-! # From a realized machine to exact ArkLib tables
+
+A realization supplies the semantic directions. The adapter preserves the public header,
+height vector and every physical cell, including row order. Only the language corollary
+forgets the heights.
+-/
+
+public section
+
+namespace CleanArkLib.TableSystem
+open Air.Flat EnsembleWiring PFunctor PFunctor.DynSystem
+
+universe uA uB
+
+variable {F : Type} [FiniteField F] [ComputableRingChar F] {P : TypeMap} [ProvableType P]
+  {ens : Ensemble F P} (d : EnsembleCheck ens)
+
+/-- A satisfying assignment is exactly the projection of a valid native witness. -/
+theorem satisfies_iff_valid (hs : Vector Nat ens.tables.length) (header : P F)
+    (arrays : List (List (Array F))) :
+    (system d).satisfies hs header () arrays ↔
+      ∃ w : EnsembleWitness ens, w.Valid .logUp header ∧ heights w = hs ∧
+        w.tables.map Table.table = arrays := by
+  rw [satisfies_iff_native]
+  apply exists_congr
+  intro w
+  rw [WitnessGeneration.assembleCells?_eq_some_iff, d.checkWitness_iff]
+  unfold EnsembleWitness.Valid
+  tauto
+
+/-- The compiler supplies the very cells that satisfy the table constraints. -/
+theorem compiled_satisfies {E : Type} {executes : P F → E → Prop}
+    (compiler : EnsembleCompiler ens .logUp E executes) {header : P F} {events : E}
+    {w : EnsembleWitness ens} (compiled : compiler.compile header events = some w) :
+    executes header events ∧ (system d).satisfies (heights w) header () (w.tables.map Table.table) := by
+  obtain ⟨run, valid⟩ := compiler.sound header events w compiled
+  exact ⟨run, (satisfies_iff_valid d ..).mpr ⟨w, valid, rfl, rfl⟩⟩
+
+/-- The public height vector is retained in both directions. -/
+theorem exists_satisfies_iff_statement (hs : Vector Nat ens.tables.length) (header : P F) :
+    (∃ arrays, (system d).satisfies hs header () arrays) ↔ ens.Statement .logUp header hs.toList := by
+  constructor
+  · rintro ⟨arrays, sat⟩
+    obtain ⟨w, valid, rfl, _⟩ := (satisfies_iff_valid d ..).mp sat
+    exact valid.statement
+  · rintro ⟨fit, w, input, shape, rows, ledgers⟩
+    have same : heights w = hs := Vector.toList_inj.mp shape
+    exact ⟨_, (satisfies_iff_valid d ..).mpr ⟨w, ⟨shape.symm ▸ fit, input, rows, ledgers⟩, same, rfl⟩⟩
+
+/-- With heights existentially quantified the tables recognize the realized machine's language. -/
+theorem language_iff {p : PFunctor.{uA, uB}} {m : Labeled.{0, uA, uB, 0} p}
+    {boundary : P F → m.State × m.State} {admissible : P F → List m.Event → Prop}
+    (r : Realizes m ens .logUp boundary admissible) (header : P F) :
+    (∃ hs arrays, (system d).satisfies hs header () arrays) ↔
+      ∃ events, Interpretation m boundary admissible header events := by
+  constructor
+  · rintro ⟨hs, sat⟩
+    exact r.sound header _ trivial ((exists_satisfies_iff_statement d hs header).mp sat)
+  · rintro ⟨events, run⟩
+    obtain ⟨w, compiled⟩ := r.compiler.complete header events run
+    exact ⟨_, _, (compiled_satisfies d r.compiler compiled).2⟩
+
+end CleanArkLib.TableSystem

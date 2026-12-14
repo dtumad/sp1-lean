@@ -1,8 +1,11 @@
-import ToClean.Air.Realizes
-import ToClean.Air.PublicVerifier
-import SP1Clean.Soundness.RankedGrounding
-import Clean.Utils.Tactics.CircuitProofStart
-import Mathlib.Data.ZMod.Basic
+module
+
+public import ToClean.Air.Realizes
+public import ToClean.Air.EnsembleCheck
+public import ToClean.Air.PublicVerifier
+public import SP1ToMathlib.RankedGrounding
+public import Clean.Utils.Tactics.CircuitProofStart
+public import Mathlib.Data.ZMod.Basic
 
 /-! # A complete, executable counter arithmetization
 
@@ -12,7 +15,9 @@ event increments a natural number below 15. A fixed lookup prevents modular wrap
 State balance and a strict rank recover every physical transition occurrence.
 -/
 
-namespace SP1Clean.Soundness.CounterExample
+@[expose] public section
+
+namespace Air.Flat.CounterExample
 
 open Air.Flat Circuit PFunctor PFunctor.DynSystem
 open scoped BigOperators
@@ -109,7 +114,8 @@ private theorem field_increment {previous next : F} (equation : next.val = previ
   have cast := congrArg (fun n : ℕ => (n : F)) equation
   simpa only [Nat.cast_add, Nat.cast_one, ZMod.natCast_zmod_val] using cast
 
-private def transitionMain (input : Var fieldPair F) : Circuit F Unit := do
+/-- Check the successor equation, range and two State messages of one transition. -/
+def transitionMain (input : Var fieldPair F) : Circuit F Unit := do
   lookup (rangeTable 15 (by decide)).toTable input.1
   assertZero (input.2 - (input.1 + 1))
   state.pull input.1
@@ -132,14 +138,15 @@ def transition : GeneralFormalCircuit F fieldPair unit where
 
 /-- The counter's demand route computes the natural successor directly. The semantic compiler
 below constructs exact, unpadded tables; it does not assert scheduler completeness. -/
-private def generation : WitnessGeneration.Generation F fieldPair := .demand {
+def generation : WitnessGeneration.Generation F fieldPair := .demand {
   channel := state
   trigger := .push
   guard previous := .lt previous.val 15
   input previous := pure (.witness (.expr previous), .witness (.expr previous + 1))
 }
 
-private def rangeExpression (value : Expression F) : ℕ → Expression F
+/-- A product with roots at the natural values strictly below the given bound. -/
+def rangeExpression (value : Expression F) : ℕ → Expression F
   | 0 => 1
   | count + 1 => rangeExpression value count * (value - (count : F))
 
@@ -163,7 +170,8 @@ private theorem rangeProduct_zero (value : F) :
     refine ⟨value.val, Finset.mem_range.mpr (by omega), ?_⟩
     rw [ZMod.natCast_zmod_val, sub_self]
 
-private def verifierMain (input : Var fieldPair F) : Circuit F Unit := do
+/-- Check both public endpoints, even for an empty transition table. -/
+def verifierMain (input : Var fieldPair F) : Circuit F Unit := do
   assertZero (rangeExpression input.1 16)
   assertZero (rangeExpression input.2 16)
 
@@ -189,14 +197,16 @@ def boundaryChecks : PublicVerifier F fieldPair where
   lookups := by intros; simp [verifier, verifierMain, circuit_norm]
   interactions := by intros; simp [verifier, verifierMain, circuit_norm]
 
-private def boundaryProgram : Verifier.Program F fieldPair where
+/-- Produce the initial state and consume the final state on the State channel. -/
+def boundaryProgram : Verifier.Program F fieldPair where
   main input := do
     Verifier.push state input.1
     Verifier.pull state input.2
   Spec _ _ := True
   soundness := by intros; trivial
 
-private def baseEnsemble : Ensemble F fieldPair where
+/-- The transition table and State ledger before installing the public range checks. -/
+def baseEnsemble : Ensemble F fieldPair where
   tables := [{ circuit := transition, generation, Assumptions := (transition).Assumptions }]
   unique_names := List.nodup_singleton _
   channels := [state.toRaw]
@@ -214,6 +224,17 @@ private def baseEnsemble : Ensemble F fieldPair where
 
 /-- One physical transition table; the separate verifier enforces public bounds and state endpoints. -/
 abbrev ensemble : Ensemble F fieldPair := boundaryChecks.install baseEnsemble
+
+/-- The counter has exactly one static lookup, on the source of each increment. -/
+def description : EnsembleCheck ensemble where
+  lookups := [FiniteLookup.ofStatic (rangeTable 15 (by decide))]
+  lookups_unique := List.nodup_singleton _
+  lookups_complete := by
+    intro component member query used
+    obtain rfl := List.mem_singleton.mp member
+    simp only [Component.lookups_eq, Component.rowOperations, transition, transitionMain, circuit_norm] at used
+    obtain rfl := used
+    exact ⟨_, List.mem_singleton_self _, rfl⟩
 
 private theorem check_channel_ne_state : boundaryChecks.channel baseEnsemble ≠ state.toRaw := by
   intro equal
@@ -316,7 +337,7 @@ private theorem witness_ledger (witness : EnsembleWitness ensemble) (table : Tab
   rfl
 
 private theorem walk_length {rows : List (Array F)} {initial final : ℕ}
-    (walk : Walk.IsWalk (fun row => ((decodeRow row).1.val, (decodeRow row).2.val))
+    (walk : Multiset.Walk.IsWalk (fun row => ((decodeRow row).1.val, (decodeRow row).2.val))
       initial final rows)
     (increments : ∀ row ∈ rows, (decodeRow row).2.val = (decodeRow row).1.val + 1) :
     final = initial + rows.length := by
@@ -330,10 +351,11 @@ private theorem walk_length {rows : List (Array F)} {initial final : ℕ}
     dsimp only at source last
     omega
 
-/-- Raw AIR acceptance recovers a semantic trace; ranked grounding consumes every physical row. -/
-theorem soundness : ensemble.Soundness Balance.logUp (fun _ _ => True)
-    (fun input => ∃ events, Interpretation machine boundary admissible input events) := by
-  rintro input heights _ ⟨fit, witness, rfl, rfl, constraints, logUp⟩
+/-- Every accepted physical transition occurs exactly once in the recovered execution. -/
+theorem trace_of_statement {input : fieldPair F} {hs : List ℕ}
+    (statement : ensemble.Statement Balance.logUp input hs) :
+    ∃ events, Interpretation machine boundary admissible input events ∧ hs = [events.length] := by
+  obtain ⟨fit, witness, rfl, rfl, constraints, logUp⟩ := statement
   have balanced := EnsembleWitness.balancedChannels_of_balanced
     (EnsembleWitness.interactionsFit_of_heights fit) logUp
   obtain ⟨table, tables, component⟩ := one_table witness
@@ -344,13 +366,13 @@ theorem soundness : ensemble.Soundness Balance.logUp (fun _ _ => True)
   change BalancedInteractions (witness.interactionsWith state.toRaw) at stateBalance
   rw [witness_ledger witness table tables component] at stateBalance
   have permutation := (state.transitionLedger_balanced_iff _ _ _ _).mp stateBalance
-  have endpointBalance : RankedGrounding.EndpointBalanced (table.table : Multiset (Array F))
+  have endpointBalance : Multiset.RankedGrounding.EndpointBalanced (table.table : Multiset (Array F))
       (fun row => ((decodeRow row).1.val, (decodeRow row).2.val))
       witness.publicInput.1.val witness.publicInput.2.val := by
     have projected := permutation.map ZMod.val
-    simpa only [RankedGrounding.EndpointBalanced, Multiset.map_coe, List.map_cons,
+    simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, List.map_cons,
       List.map_map, Function.comp_def, Multiset.cons_coe] using Multiset.coe_eq_coe.mpr projected
-  obtain ⟨path, walk, exhaustive⟩ := RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced
+  obtain ⟨path, walk, exhaustive⟩ := Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced
     (table.table : Multiset (Array F))
     (fun row => ((decodeRow row).1.val, (decodeRow row).2.val)) id
     witness.publicInput.1.val witness.publicInput.2.val endpointBalance
@@ -362,11 +384,21 @@ theorem soundness : ensemble.Soundness Balance.logUp (fun _ _ => True)
   have length := walk_length walk (fun row member => (rows row (pathRows row member)).2)
   let events := List.replicate path.length Event.increment
   have eventLength : events.length = path.length := List.length_replicate
-  refine ⟨events, ?_, ?_⟩
+  refine ⟨events, ⟨?_, ?_⟩, ?_⟩
   · change machine.Trace witness.publicInput.1.val events witness.publicInput.2.val
     rw [length, ← eventLength]
     exact trace_of_length _ _ (by rw [eventLength, ← length]; exact endpoints.2)
   · exact ⟨endpoints.1, endpoints.2, by rw [eventLength]; omega⟩
+  · have perm := Multiset.coe_eq_coe.mp exhaustive
+    simp only [EnsembleWitness.heights, tables, List.map_cons, List.map_nil, eventLength,
+      perm.length_eq]
+
+/-- Raw AIR acceptance recovers a semantic trace. -/
+theorem soundness : ensemble.Soundness Balance.logUp (fun _ _ => True)
+    (fun input => ∃ events, Interpretation machine boundary admissible input events) := by
+  intro input heights _ statement
+  obtain ⟨events, interpreted, _⟩ := trace_of_statement statement
+  exact ⟨events, interpreted⟩
 
 /-- Consecutive rows, with no padding. The zero-event case has no transition rows. -/
 def consecutiveRows (initial : ℕ) : ℕ → List (fieldPair F)
@@ -394,7 +426,7 @@ private theorem consecutiveRows_spec (initial count : ℕ) (bound : initial + co
     · exact ih (initial + 1) (by omega) row tail
 
 private theorem consecutiveRows_walk (initial count : ℕ) :
-    Walk.IsWalk (fun row : fieldPair F => row) (initial : F) ((initial + count : ℕ) : F)
+    Multiset.Walk.IsWalk (fun row : fieldPair F => row) (initial : F) ((initial + count : ℕ) : F)
       (consecutiveRows initial count) := by
   induction count generalizing initial with
   | zero => rfl
@@ -452,9 +484,9 @@ private theorem consecutiveRows_valid (input : fieldPair F) (count : ℕ)
     rw [witnessOfRows_ledger, Channel.transitionLedger_balanced_iff]
     have walk := consecutiveRows_walk input.1.val count
     rw [← length, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val] at walk
-    have endpoints := RankedGrounding.endpointBalanced_of_isWalk (fun row : fieldPair F => row) walk
+    have endpoints := Multiset.RankedGrounding.endpointBalanced_of_isWalk (fun row : fieldPair F => row) walk
     exact Multiset.coe_eq_coe.mp (by
-      simpa only [RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, id_eq] using endpoints)
+      simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, id_eq] using endpoints)
   have fits : witness.InteractionsFit Balance.logUp := by
     intro channel member
     change channel ∈ [state.toRaw] ++ [boundaryChecks.channel baseEnsemble] at member
@@ -544,4 +576,4 @@ theorem compiled_interaction_bound (input : fieldPair F) (events : List Event)
   rw [witnessOfRows_interaction_count, consecutiveRows_length]
   exact ⟨rfl, by have bound := admitted.2.2; omega, by decide⟩
 
-end SP1Clean.Soundness.CounterExample
+end Air.Flat.CounterExample

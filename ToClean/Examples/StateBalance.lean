@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.RankedGrounding
+module
+
+public import SP1ToMathlib.RankedGrounding
 
 /-! # A balanced State ledger with a disconnected cycle
 
@@ -8,9 +10,11 @@ the cycle. This is a counterexample to State balance alone, not an accepted SP1 
 The production ranked-grounding theorem supplies the missing exhaustiveness argument.
 -/
 
-namespace SP1Clean.Soundness.StateBalanceExample
+@[expose] public section
 
-open RankedGrounding
+namespace Air.Flat.StateBalanceExample
+
+open Multiset.RankedGrounding
 
 /-- A path from 0 to 2 together with a disconnected two-edge cycle. -/
 def edges : List (ℕ × ℕ) := [(0, 1), (1, 2), (10, 11), (11, 10)]
@@ -21,8 +25,8 @@ theorem endpointBalanced : EndpointBalanced (↑edges) id 0 2 := by
   decide
 
 /-- The visible path reaches the final endpoint without visiting the disconnected cycle. -/
-theorem visiblePath : Walk.IsWalk id 0 2 [(0, 1), (1, 2)] := by
-  simp [Walk.IsWalk]
+theorem visiblePath : Multiset.Walk.IsWalk id 0 2 [(0, 1), (1, 2)] := by
+  simp [Multiset.Walk.IsWalk]
 
 /-- Strict increase on both cycle edges would require each rank to be smaller than the other. -/
 theorem noIncreasingRank :
@@ -34,7 +38,7 @@ theorem noIncreasingRank :
 
 private theorem walkSourcesSmall (path : List (ℕ × ℕ)) (initial final : ℕ)
     (small : initial < 3) (member : ∀ edge ∈ path, edge ∈ edges)
-    (walk : Walk.IsWalk id initial final path) : ∀ edge ∈ path, edge.1 < 3 := by
+    (walk : Multiset.Walk.IsWalk id initial final path) : ∀ edge ∈ path, edge.1 < 3 := by
   induction path generalizing initial with
   | nil => simp
   | cons first rest ih =>
@@ -63,4 +67,4 @@ theorem noExhaustiveTrail : ¬ ExhaustiveTrail (↑edges) id 0 2 := by
   have impossible := small (10, 11) cyclePresent
   omega
 
-end SP1Clean.Soundness.StateBalanceExample
+end Air.Flat.StateBalanceExample

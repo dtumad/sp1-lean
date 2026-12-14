@@ -29,12 +29,16 @@ name = "CleanVerifierSources"
 srcDir = "../.."
 requiresModuleSystem = true
 roots = [
+  "SP1ToMathlib.MultisetWalk",
+  "SP1ToMathlib.RankedGrounding",
   "ToClean.Air.AssembleCells",
   "ToClean.Air.BalanceIndex",
   "ToClean.Air.BalancePolynomial",
   "ToClean.Air.BalanceScan",
+  "ToClean.Air.ChannelChallenges",
   "ToClean.Air.ChannelScan",
   "ToClean.Air.ChannelWiring",
+  "ToClean.Air.CompleteEnsemble",
   "ToClean.Air.EnsembleBuild",
   "ToClean.Air.EnsembleCells",
   "ToClean.Air.EnsembleCheck",
@@ -48,6 +52,7 @@ roots = [
   "ToClean.Air.MessageFilter",
   "ToClean.Air.PhysicalAssignment",
   "ToClean.Air.PublicVerifier",
+  "ToClean.Air.Realizes",
   "ToClean.Air.RowConstraints",
   "ToClean.Air.SlotAssignment",
   "ToClean.Air.SlotChannelScan",
@@ -70,5 +75,7 @@ roots = [
   "ToClean.Circuit.VerifierAssertions",
   "ToClean.Circuit.VerifierInteractions",
   "ToClean.Circuit.WitnessGeneration",
+  "ToClean.Examples.Counter",
+  "ToClean.Examples.StateBalance",
   "ToClean.Gadgets.PrefixMask",
 ]

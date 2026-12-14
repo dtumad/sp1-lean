@@ -1,5 +1,5 @@
 import SP1Clean.Proofs.Operations.WriteMetadataRows
-import SP1Clean.Soundness.RankedGrounding
+import SP1ToMathlib.RankedGrounding
 
 /-! # Absolute reply ordinals of a chronological WRITE dispatcher walk -/
 
@@ -56,11 +56,11 @@ theorem Dispatch.Valid.reply_step {d : Dispatch F} (v : d.Valid) :
 /-- The incoming clock increases along the entire walk, including calls with an empty
 payload and all nonallocating descriptors. -/
 theorem dispatch_walk_order {start stop : StreamCursor F} {path : List (Dispatch F)}
-    (walk : Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) start stop path)
+    (walk : Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) start stop path)
     (valid : ∀ d ∈ path,d.Valid) :
     (path.map (fun d => Address.toNat d.request.header.clock)).Pairwise (· < ·) := by
   let edge := fun d : Dispatch F => (d.previous,d.next d.flags)
-  have later := RankedGrounding.targetRanks_pairwise_of_isWalk edge (fun c : StreamCursor F => Address.toNat c.clock) walk (by
+  have later := Multiset.RankedGrounding.targetRanks_pairwise_of_isWalk edge (fun c : StreamCursor F => Address.toNat c.clock) walk (by
     intro d m
     obtain ⟨before,after⟩ := (valid d m).stream_time
     change Address.toNat d.previous.clock < Address.toNat (d.next d.flags).clock
@@ -75,7 +75,7 @@ theorem dispatch_walk_order {start stop : StreamCursor F} {path : List (Dispatch
 
 /-- The terminal cursor counts every hook in this walk. -/
 theorem dispatch_walk_total {start stop : StreamCursor F} {path : List (Dispatch F)}
-    (walk : Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) start stop path)
+    (walk : Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) start stop path)
     (valid : ∀ d ∈ path,d.Valid) :
     Address.toNat stop.replies = Address.toNat start.replies + path.countP (fun d => decide (d.flags.hook = 1)) := by
   induction path generalizing start with
@@ -91,7 +91,7 @@ theorem dispatch_walk_total {start stop : StreamCursor F} {path : List (Dispatch
 
 /-- The reply cursor before every occurrence counts all and only earlier hook calls. -/
 theorem dispatch_walk_ordinals {start stop : StreamCursor F} {path : List (Dispatch F)}
-    (walk : Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) start stop path)
+    (walk : Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) start stop path)
     (valid : ∀ d ∈ path,d.Valid) (i : Fin path.length) :
     Address.toNat path[i.val].previous.replies = Address.toNat start.replies +
       (path.take i.val).countP (fun d => decide (d.flags.hook = 1)) := by

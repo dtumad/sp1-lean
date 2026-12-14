@@ -1,4 +1,4 @@
-import SP1Clean.Soundness.RankedGrounding
+import SP1ToMathlib.RankedGrounding
 
 /-! # Refresh elimination: a balanced touch multiset can drop its refresh edges (W3 D3)
 

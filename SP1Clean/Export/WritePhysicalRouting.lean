@@ -40,7 +40,7 @@ theorem routable_physical_cuts (valid : image.Valid) (witness : EnsembleWitness 
         let entries := MemoryRecordChain.atLocation loc (MemoryRecordChain.pairs aligned additional (LocalCore.memoryRefreshes core))
         (LocalCore.memoryInitialFrontier core loc = none ∧ LocalCore.memoryFinalFrontier core loc = none ∧ entries = []) ∨
           ∃ first last path, LocalCore.memoryInitialFrontier core loc = some first ∧ LocalCore.memoryFinalFrontier core loc = some last ∧
-            locContent source.sail.realize loc = some first.value.toBitVec64 ∧ path.Perm entries ∧ Walk.IsWalk id first last path ∧
+            locContent source.sail.realize loc = some first.value.toBitVec64 ∧ path.Perm entries ∧ Multiset.Walk.IsWalk id first last path ∧
             (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·) ∧
             ∀ event ∈ cpu, ValidKey loc.busAddress →
               let time := StateMsg.timeNat (event.edge boundary.data).1

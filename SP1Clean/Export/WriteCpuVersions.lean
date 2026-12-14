@@ -47,7 +47,7 @@ private theorem absent_effect {row : RowFacts SP1Prime} {loc : MemLoc} (absent :
   apply List.find?_eq_none.mp absent msg inside
   exact decide_eq_true ⟨key,time⟩
 
-private theorem held_initial {xs : List Pair} {first last : MemoryMsg F} (walk : Walk.IsWalk id first last xs)
+private theorem held_initial {xs : List Pair} {first last : MemoryMsg F} (walk : Multiset.Walk.IsWalk id first last xs)
     {t : Nat} (fixed : ∀ e ∈ xs, MemoryMsg.timeNat e.2 ≤ t → e.2.value = e.1.value) :
     heldAt first.value.toBitVec64 t (xs.map ofRecords) = first.value.toBitVec64 := by
   induction xs generalizing first with

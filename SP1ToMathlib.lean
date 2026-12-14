@@ -11,3 +11,10 @@ public import SP1ToMathlib.ListChronology
 public import SP1ToMathlib.ListCountPositions
 public import SP1ToMathlib.BitVec
 public import SP1ToMathlib.DeriveDecidableEq
+public import SP1ToMathlib.MultisetWalk
+public import SP1ToMathlib.MultisetWalk.Indexed
+public import SP1ToMathlib.RankedGrounding
+public import SP1ToMathlib.RankedCoverage
+public import SP1ToMathlib.MultisetWalk.Synchronization
+public import SP1ToMathlib.MultisetWalk.Charges
+public import SP1ToMathlib.MultisetWalk.Allocation

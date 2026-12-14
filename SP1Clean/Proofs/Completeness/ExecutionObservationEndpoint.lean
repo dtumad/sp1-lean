@@ -17,7 +17,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 omit [Fact (2 ^ 25 < p)] in
 private theorem history_walk (initial : State (ZMod p)) (rows : List RoutedEvent) :
     let result := history initial rows
-    Soundness.Walk.IsWalk Soundness.OrdinaryObservation.edge initial result.2 result.1 := by
+    Multiset.Walk.IsWalk Soundness.OrdinaryObservation.edge initial result.2 result.1 := by
   induction rows generalizing initial with
   | nil => rfl
   | cons row rest ih =>

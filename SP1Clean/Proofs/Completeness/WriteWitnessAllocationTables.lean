@@ -98,7 +98,7 @@ theorem Batch.rows_tables (batch : Batch) (previous clock : Nat) (before after :
     contents_balanced _ data hn hs,?_⟩
   · have chain := batch.steps_walk clock before after.1 issued readers.nodes
     rw [← first,← last] at chain
-    change Soundness.Walk.IsWalk _ rows.opening.first rows.opening.last steps at chain
+    change Multiset.Walk.IsWalk _ rows.opening.first rows.opening.last steps at chain
     rw [← eqSteps] at chain
     have raw := batch_cursor [rows] BatchRows.opening (fun a => a.nodes.map NodeRows.step)
       (fun a member => List.mem_singleton.mp member ▸ chain) data hc (by simpa only [List.flatMap_singleton] using hn)

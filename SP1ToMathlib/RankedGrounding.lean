@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.Walk
-import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Multiset
+module
+
+public import SP1ToMathlib.MultisetWalk
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 
 /-! # Ranked balance gives an exhaustive trail
 
@@ -18,9 +20,11 @@ The production grounding engine must prove the two premises from the actual witn
 It then receives an exhaustive ordered trace.  Operand currency and the per-chip step theorem are a
 separate induction over that trace. -/
 
-namespace SP1Clean.Soundness.RankedGrounding
+@[expose] public section
 
-open SP1Clean.Soundness.Walk
+namespace Multiset.RankedGrounding
+
+open Multiset.Walk
 
 universe u v
 
@@ -314,4 +318,4 @@ theorem targetRanks_pairwise_of_isWalk (edge : Edge → Vertex × Vertex) (rank 
   simpa only [List.pairwise_map] using
     (targets_pairwise_of_isWalk edge rank walk increases).2
 
-end SP1Clean.Soundness.RankedGrounding
+end Multiset.RankedGrounding

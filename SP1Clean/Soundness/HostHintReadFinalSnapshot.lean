@@ -117,7 +117,7 @@ theorem GroundingCarrier.checkFinal_iff (valid : image.Valid)
 def PhysicalEventOrder (data : ProverData (ZMod p)) (header : SP1PublicIO (ZMod p))
     (inventory : List (ExecutionRow p)) (events : List Machine.ExecutionEvent) : Prop :=
   ∃ ordered : List (ExecutionRow p), ordered.Perm inventory ∧
-    Walk.IsWalk (ExecutionRow.canonEdge data) (initialBoundaryStateMessage header)
+    Multiset.Walk.IsWalk (ExecutionRow.canonEdge data) (initialBoundaryStateMessage header)
       (finalBoundaryStateMessage header) ordered ∧ ordered.map ExecutionRow.event = events
 
 /-- Erasing the row order recovers the exact event multiset of the physical inventory. -/

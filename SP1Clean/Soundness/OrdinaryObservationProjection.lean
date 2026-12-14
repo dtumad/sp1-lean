@@ -66,14 +66,14 @@ theorem ordered_receipts (data : ProverData (ZMod p)) (cpu : List (ExecutionRow 
 supplied initial register when the tape is all host calls or empty. -/
 theorem cpuReceipt_nextPC (data : ProverData (ZMod p)) (cpu : List (ExecutionRow p))
     (initial : Option (BitVec 64)) (first last : StateMsg (ZMod p))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge data) first last cpu)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge data) first last cpu)
     (good : ∀ row ∈ cpu, StateChronology.Good (row.edge data).1 ∧ StateChronology.Good (row.edge data).2) :
     nextPcAfter (cpu.map ExecutionRow.event) initial (some (StateMsg.pcBits last)) =
       (cpu.filterMap (cpuReceipt data)).foldl (fun _ message => some (StateMsg.pcBits message)) initial := by
   induction cpu using List.reverseRecOn generalizing last with
   | nil => rfl
   | append_singleton before row ih =>
-    obtain ⟨middle, partialWalk, left, right⟩ := (Walk.isWalk_append _ before [row] first last).mp walk
+    obtain ⟨middle, partialWalk, left, right⟩ := (Multiset.Walk.isWalk_append _ before [row] first last).mp walk
     change (row.canonEdge data).1 = middle at left
     change (row.canonEdge data).2 = last at right
     have bounds := good row (by simp)
@@ -112,7 +112,7 @@ theorem cpu_agreement {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (LocalCore.ensemble (p := p) image source))
     (constraints : witness.Constraints) (channels : LocalCore.OrderingChannels witness)
     {cpu : List (ExecutionRow p)} (exhaustive : cpu.Perm (LocalCore.executionRows witness))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data) (initialBoundaryStateMessage witness.publicInput)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data) (initialBoundaryStateMessage witness.publicInput)
       (finalBoundaryStateMessage witness.publicInput) cpu)
     (receipts : List (StateMsg (ZMod p)))
     (matched : ((LocalCore.activeInstructionRows witness).map

@@ -1,6 +1,6 @@
 import SP1Clean.Export.WriteHintRecordOrigins
 import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
-import SP1Clean.Soundness.AllocationWalks
+import SP1ToMathlib.MultisetWalk.Allocation
 import ToClean.Air.UnitBalance
 
 /-! # Allocation walks in an arbitrary accepted native ensemble
@@ -136,7 +136,7 @@ theorem allocation_endpoints (w : EnsembleWitness (assembly image source target 
 /-- The number of nodes along a checked cursor walk is the decrease in its outstanding
 count and the increase in its permanent allocation frontier. The source and clock persist. -/
 theorem allocation_walk_progress {rows : List (Step F)} {start finish : Cursor F}
-    (walk : Soundness.Walk.IsWalk (fun r : Step F => (r.before, r.after)) start finish rows)
+    (walk : Multiset.Walk.IsWalk (fun r : Step F => (r.before, r.after)) start finish rows)
     (valid : ∀ r ∈ rows, r.Valid) :
     Address.toNat start.remaining = Address.toNat finish.remaining + rows.length ∧
     Address.toNat finish.state.allocated = Address.toNat start.state.allocated + rows.length ∧
@@ -173,7 +173,7 @@ theorem native_allocation_walks (w : EnsembleWitness (assembly image source targ
     let ins := allocationInputs (observed w)
     ∃ paths : List (List (Step F) × Cursor F),
       List.Forall₂ (fun (call : Open F) path =>
-        Soundness.Walk.IsWalk (fun r : Step F => (r.before, r.after)) call.first path.2 path.1 ∧
+        Multiset.Walk.IsWalk (fun r : Step F => (r.before, r.after)) call.first path.2 path.1 ∧
         path.1.length = Address.toNat call.count ∧
         Address.toNat path.2.state.allocated = Address.toNat call.previous.allocated + path.1.length ∧
         path.2.source = call.source ∧ path.2.state.clk_high = call.outgoing.clk_high ∧
@@ -187,7 +187,7 @@ theorem native_allocation_walks (w : EnsembleWitness (assembly image source targ
     have succ : Address.toNat r.after.state.allocated = Address.toNat r.before.state.allocated + 1 :=
       (valid r member).2.1.2.2.2.2.2
     omega
-  obtain ⟨paths, walking, ends, used⟩ := Soundness.Walk.partition_ranked edge
+  obtain ⟨paths, walking, ends, used⟩ := Multiset.Walk.partition_ranked edge
     (fun v => Address.toNat v.state.allocated) (ins.1.map Open.first) (ins.1.map Open.last) ins.2
     (by simpa only [Multiset.map_coe,Multiset.coe_add,Multiset.coe_eq_coe,edge] using matching) grows
   have terminals := Multiset.coe_eq_coe.mp ends

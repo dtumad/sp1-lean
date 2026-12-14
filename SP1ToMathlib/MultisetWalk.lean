@@ -1,13 +1,15 @@
-import Mathlib.Data.Multiset.Basic
-import Mathlib.Data.Multiset.Filter
-import Mathlib.Data.Multiset.AddSub
-import Mathlib.Tactic.Linarith
+module
+
+public import Mathlib.Data.Multiset.Basic
+public import Mathlib.Data.Multiset.Filter
+public import Mathlib.Data.Multiset.AddSub
+public import Mathlib.Tactic.Linarith
 
 /-! # Walks and balance ⇒ trail: the abstract multigraph core
 
 The shared graph substrate of the whole-machine soundness layer, stated abstractly over a directed
 multigraph and **independent of SP1 / channels / fields**. `IsWalk` is the walk predicate of the
-local and host grounding chains, and `exists_trail` powers `RankedGrounding.exists_exhaustiveTrail`.
+local and host grounding chains, and `exists_trail` powers `Multiset.RankedGrounding.exists_exhaustiveTrail`.
 
 Model the state bus as a directed multigraph: each real row is an edge
 `current_state → next_state` (`edge a = (current, next)` for `a` ranging over a multiset `E` of row
@@ -24,9 +26,9 @@ conditions: the whole-program transition path is forced by balance alone. The pr
 strong induction on the edge multiset: take an out-edge of the source, erase it, observe the
 remainder is balanced with the source shifted one step along, recurse. -/
 
-namespace SP1Clean.Soundness
+@[expose] public section
 
-namespace Walk
+namespace Multiset.Walk
 
 universe u v
 
@@ -156,6 +158,4 @@ theorem isWalk_append (edge : α → V × V) :
       · rintro ⟨c, ⟨h1, h2⟩, h3⟩
         exact ⟨h1, c, h2, h3⟩
 
-end Walk
-
-end SP1Clean.Soundness
+end Multiset.Walk

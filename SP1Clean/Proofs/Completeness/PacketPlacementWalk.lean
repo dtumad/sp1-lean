@@ -1,5 +1,5 @@
 import SP1Clean.Proofs.Completeness.WriteWindowTape
-import SP1Clean.Soundness.Walk.Indexed
+import SP1ToMathlib.MultisetWalk.Indexed
 
 /-! # Byte-position continuity across a single WRITE buffer
 
@@ -24,7 +24,7 @@ private def consumed (address length i : Nat) := min length (8 * (address / 8 + 
 theorem packetGroups_walk (clk address length : Nat) (sink : F) (owner : fields 3 F)
     (buffer : List (BitVec 64)) (start : Nat) (dest : Bytes) (positive : 0 < address)
     (top : address + length ≤ 2^48) (count : buffer.length = wordCount address length) :
-    Walk.IsWalk (fun r : Group F => (r.previous,r.next))
+    Multiset.Walk.IsWalk (fun r : Group F => (r.previous,r.next))
       (placementAt clk sink owner address start 0) (placementAt clk sink owner address start length)
       ((packetGroups clk address length sink owner buffer start dest).filter (fun r => decide (r.plan.nonempty = 1))) := by
   let point := fun i => placementAt clk sink owner address start (consumed address length i)
@@ -68,16 +68,16 @@ theorem packetGroups_walk (clk address length : Nat) (sink : F) (owner : fields 
       rw [lo,hi]
       dsimp only [point,placementAt]
       congr 3 <;> omega
-  have walk := Walk.of_filterMap_zipIdx (fun g : Group F => (g.previous,g.next)) select point buffer 0
+  have walk := Multiset.Walk.of_filterMap_zipIdx (fun g : Group F => (g.previous,g.next)) select point buffer 0
     (by
       intro i x used
       simp only [Nat.zero_add]
       have step := steps i x used
       cases pick : select (x,i) <;> simpa only [pick] using step)
-  change Walk.IsWalk _ (placementAt _ _ _ _ _ (consumed address length 0))
+  change Multiset.Walk.IsWalk _ (placementAt _ _ _ _ _ (consumed address length 0))
     (placementAt _ _ _ _ _ (consumed address length (0+buffer.length))) _ at walk
   rw [Nat.zero_add,first,last] at walk
-  change Walk.IsWalk _ _ _ ((buffer.zipIdx.map make).filter _)
+  change Multiset.Walk.IsWalk _ _ _ ((buffer.zipIdx.map make).filter _)
   rw [← List.filterMap_eq_filter,List.filterMap_map]
   simpa only [Function.comp_def,Option.guard,decide_eq_true_eq,select] using walk
 

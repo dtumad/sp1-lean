@@ -1,6 +1,6 @@
 import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
 import SP1Clean.Proofs.Chips.HostCommitChip.Bridge
-import SP1Clean.Soundness.RankedGrounding
+import SP1ToMathlib.RankedGrounding
 import ToClean.Air.TransitionView
 
 /-! # Ordered mutable commitment histories from physical bank tables
@@ -14,7 +14,7 @@ and balance the instruction handoffs; these are not conclusions of this subsyste
 
 namespace SP1Clean.Soundness.HostCommitHistory
 
-open Circuit Air.Flat SP1Clean.HostCommitChip SP1Clean.Semantics RankedGrounding
+open Circuit Air.Flat SP1Clean.HostCommitChip SP1Clean.Semantics Multiset.RankedGrounding
 open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
@@ -85,7 +85,7 @@ private theorem fold_of_walk (deferred : Bool) (policy : HostPolicy)
     (characteristic : policy.characteristic = p) (context : HostReadContext) (host : HostState)
     (initial final : State (ZMod p)) (path : List (Row (p := p)))
     (valid : ∀ row ∈ path, Spec deferred row.1 (rowInput row))
-    (walk : Walk.IsWalk edge initial final path) :
+    (walk : Multiset.Walk.IsWalk edge initial final path) :
     path.foldlM (execute deferred policy context) (initial.apply deferred host) =
       some (final.apply deferred host) := by
   induction path generalizing initial with
@@ -141,7 +141,7 @@ private theorem history_of_balance (deferred : Bool) (rows : List (Row (p := p))
     (balanced : EndpointBalanced (↑rows) edge initial final)
     (policy : HostPolicy) (characteristic : policy.characteristic = p)
     (context : HostReadContext) (host : HostState) :
-    ∃ path : List (Row (p := p)), path.Perm rows ∧ Walk.IsWalk edge initial final path ∧
+    ∃ path : List (Row (p := p)), path.Perm rows ∧ Multiset.Walk.IsWalk edge initial final path ∧
       path.foldlM (execute deferred policy context) (initial.apply deferred host) =
         some (final.apply deferred host) := by
   obtain ⟨path, walk, exhaustive⟩ := exists_exhaustiveTrail_of_endpointBalanced (↑rows) edge
@@ -170,7 +170,7 @@ theorem ordered_history (deferred : Bool) (tables : List (Table (ZMod p)))
     (context : HostReadContext) (host : HostState) :
     ∃ path : List (Row (p := p)),
       path.Perm (TransitionView.readIndexedActiveRows (List.finRange 8) (view deferred) tables) ∧
-      Walk.IsWalk edge initial final path ∧
+      Multiset.Walk.IsWalk edge initial final path ∧
       path.foldlM (execute deferred policy context) (initial.apply deferred host) =
         some (final.apply deferred host) := by
   exact history_of_balance deferred _ initial final (rows_spec deferred tables aligned valid)

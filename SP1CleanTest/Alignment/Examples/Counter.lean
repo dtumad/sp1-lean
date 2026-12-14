@@ -1,6 +1,4 @@
-import SP1Clean.Soundness.Examples.Counter
-import ToClean.Air.FiniteLookup
-import Clean.Circuit.WitnessExport
+import ToClean.Examples.Counter
 
 /-! # Executable checks of the complete counter example
 
@@ -11,37 +9,15 @@ finite regression checks use the separate test/compiler trust boundary.
 
 namespace SP1CleanTest.Alignment.Examples.Counter
 
-open Air.Flat Circuit SP1Clean.Soundness.CounterExample
+open Air.Flat Circuit Air.Flat.CounterExample
 
-/-- The fixed range table used by physical transitions. Public bounds use verifier assertions. -/
-def fixedLookups : List (FiniteLookup F) :=
-  [FiniteLookup.ofStatic (rangeTable 15 (by decide))]
-
-/-- Evaluate every actual assertion and lookup against a supplied physical row. -/
-def rowChecks (component : Component F) (data : ProverData F) (row : Array F) : Bool :=
-  let env := Environment.fromArray row data
-  component.rowOperations.toFlat.all fun operation =>
-    match operation with
-    | .assert expression => env expression == 0
-    | .lookup lookup => fixedLookups.any fun table =>
-        lookup.table.name == table.table.name && table.rows.any fun fixed =>
-          fixed.toArray == (lookup.entry.map env).toArray
-    | .witness .. | .interact .. => true
-
-/-- Check the real raw witness, including channel membership and the characteristic bound. -/
-def validates (witness : EnsembleWitness ensemble) : Bool :=
-  let ledger := witness.interactions
-  (witness.tables.all fun table =>
-    table.table.all (rowChecks table.component witness.data)) &&
-    decide (ledger.length < 97) &&
-    ledger.all fun key =>
-      (ensemble.channels.map RawChannel.name).contains key.channel.name &&
-        ((ledger.filter fun entry => entry.channel.name == key.channel.name &&
-          entry.msg == key.msg).map Interaction.signedMult).sum == 0
+/-- Evaluate the actual physical row in isolation, including its fixed lookup. -/
+def checkTransition (row : Array F) : Bool :=
+  description.checkRow ensemble.tables[0] (Environment.fromArray row (.empty F))
 
 /-- Compile data-only increment events and check the returned physical AIR witness. -/
 def compiledAccepted (initial final count : ℕ) : Bool :=
-  (compile (initial, final) (List.replicate count Event.increment)).any validates
+  (compile (initial, final) (List.replicate count Event.increment)).any description.checkWitness
 
 /-- Return State and complete interaction counts, including the four public-check occurrences. -/
 def compiledCount (initial final count : ℕ) : Option (ℕ × ℕ) :=
@@ -57,20 +33,20 @@ def results : List (String × Bool × Bool) :=
    ("empty-15-to-15", true, compiledAccepted 15 15 0),
    ("maximum-0-to-15", true, compiledAccepted 0 15 15),
    ("shuffled-physical-rows", true,
-     validates (witnessOfRows (2, 5) [(4, 5), (2, 3), (3, 4)] (by decide))),
-   ("missing-transition", false, validates (witnessOfRows (2, 5) [(2, 3), (4, 5)] (by decide))),
+     description.checkWitness (witnessOfRows (2, 5) [(4, 5), (2, 3), (3, 4)] (by decide))),
+   ("missing-transition", false, description.checkWitness (witnessOfRows (2, 5) [(2, 3), (4, 5)] (by decide))),
    ("duplicate-transition", false,
-     validates (witnessOfRows (2, 5) [(2, 3), (3, 4), (3, 4), (4, 5)] (by decide))),
+     description.checkWitness (witnessOfRows (2, 5) [(2, 3), (3, 4), (3, 4), (4, 5)] (by decide))),
    ("wrong-public-endpoint", false,
-     validates (witnessOfRows (2, 6) [(2, 3), (3, 4), (4, 5)] (by decide))),
+     description.checkWitness (witnessOfRows (2, 6) [(2, 3), (3, 4), (4, 5)] (by decide))),
    ("wrong-event-count", false, (compile (2, 5) (List.replicate 2 Event.increment)).isSome),
    ("endpoint-16", false, (compile (15, 16) [Event.increment]).isSome),
-   ("raw-empty-endpoint-16", false, validates (witnessOfRows (16, 16) [] (by decide))),
-   ("raw-empty-endpoint-96", false, validates (witnessOfRows (96, 96) [] (by decide))),
+   ("raw-empty-endpoint-16", false, description.checkWitness (witnessOfRows (16, 16) [] (by decide))),
+   ("raw-empty-endpoint-96", false, description.checkWitness (witnessOfRows (96, 96) [] (by decide))),
    ("decreasing-boundary", false, (compile (5, 2) []).isSome),
    ("empty-unequal-boundaries", false, (compile (2, 3) []).isSome),
    ("modular-wrap-row", false,
-     rowChecks (ensemble.tables[0]) (witnessOfRows (0, 0) [] (by decide)).data #[96, 0])]
+     checkTransition #[96, 0])]
 
 /-- Both successful compilation and physical mutations have the stated executable outcomes. -/
 theorem casesMatch : results.all (fun (_, expected, actual) => expected == actual) = true := by
@@ -90,7 +66,7 @@ theorem physicalData :
 /-- The wrap row satisfies the field equation but fails the actual row's fixed lookup. -/
 theorem wrapNeedsLookup :
     (0 : F) = (96 : F) + 1 ∧
-      rowChecks (ensemble.tables[0]) (witnessOfRows (0, 0) [] (by decide)).data #[96, 0] = false := by
+      checkTransition #[96, 0] = false := by
   native_decide
 
 /-- Print actual compiled rows and the complete positive/negative regression results. -/
@@ -108,13 +84,5 @@ def main : IO Unit := do
     let ledger := witness.interactions
     let stateCount := (ledger.filter (fun interaction => interaction.channel.name == state.name)).length
     IO.println s!"Compiled 2 -> 5: rows {reprStr rows}; State interactions {stateCount}; total interactions {ledger.length}"
-
-/-- info: exportable ✓ (0 witness cells) -/
-#guard_msgs in
-#assert_exportable transition
-
-/-- info: exportable ✓ (0 witness cells) -/
-#guard_msgs in
-#assert_exportable verifier
 
 end SP1CleanTest.Alignment.Examples.Counter

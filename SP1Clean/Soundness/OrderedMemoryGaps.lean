@@ -12,7 +12,7 @@ namespace SP1Clean.Soundness.OrderedMemoryEnsemble
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 
 private theorem walk_separates {E V : Type*} (edge : E → V × V) (rank : V → ℕ)
-    {initial final : V} {path : List E} (walk : Walk.IsWalk edge initial final path)
+    {initial final : V} {path : List E} (walk : Multiset.Walk.IsWalk edge initial final path)
     (strict : ∀ e ∈ path, rank (edge e).1 < rank (edge e).2) :
     (∀ e ∈ path, rank initial ≤ rank (edge e).1) ∧
     ∀ e ∈ path, ∀ other ∈ path, rank (edge other).2 ≤ rank (edge e).1 ∨ rank (edge e).2 ≤ rank (edge other).2 := by

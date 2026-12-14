@@ -39,7 +39,7 @@ theorem PhysicalEventOrder.grounded (witness : EnsembleWitness (Installed image 
   change HostHintReadCPU.PhysicalEventOrder projected.data projected.publicInput (LocalCore.executionRows core) events at order
   obtain ⟨ordered, exhaust, walk, rfl⟩ := order
   have sorted (rows : List (ExecutionRow p)) (inventory : rows.Perm (LocalCore.executionRows core))
-      (cpu : Walk.IsWalk (ExecutionRow.canonEdge projected.data) (initialBoundaryStateMessage projected.publicInput)
+      (cpu : Multiset.Walk.IsWalk (ExecutionRow.canonEdge projected.data) (initialBoundaryStateMessage projected.publicInput)
         (finalBoundaryStateMessage projected.publicInput) rows) :
       (rows.map fun row => StateMsg.timeNat (row.edge core.data).1).Pairwise (· < ·) := by
     apply LocalCore.ordered_times_pairwise core coreChecked channels inventory

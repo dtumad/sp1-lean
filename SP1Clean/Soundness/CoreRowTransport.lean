@@ -134,9 +134,9 @@ structure ExecutionCarrier (facts : ExecutionRow p → RowFacts p) (events : Lis
   exhaustive : ordered.Perm events
   aligned : List.Forall₂ WindowAligned rows (ordered.map facts)
   rowOK : ∀ row ∈ rows, RowOKCore (StateMsg.timeNat incoming) row
-  stateWalk : Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush))
+  stateWalk : Multiset.Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush))
     incoming outgoing rows
-  eventWalk : Walk.IsWalk (fun event =>
+  eventWalk : Multiset.Walk.IsWalk (fun event =>
     (canonState (facts event).statePull, canonState (facts event).statePush)) incoming outgoing ordered
   memoryBalance : ∀ loc, optMS (initialFrontier loc) + pushesAt rows loc =
     optMS (final loc) + pullsAt rows loc

@@ -27,7 +27,7 @@ theorem executionRows_times_nodup_of_orderingChannels {image : ProgramImage} {so
       StateMsg.timeNat (row.canonEdge witness.data).2 = StateMsg.timeNat (row.edge witness.data).2 := by
     have good := executionRows_good_of_orderingChannels witness constraints channels (exhaustive.mem_iff.mp member)
     exact ⟨timeNat_canonState good.1.1, timeNat_canonState good.2.1⟩
-  have unique := RankedGrounding.sourceRanks_nodup_of_isWalk
+  have unique := Multiset.RankedGrounding.sourceRanks_nodup_of_isWalk
     (ExecutionRow.canonEdge witness.data) StateMsg.timeNat walk (fun row member => by
       rw [(times row member).1, (times row member).2]
       exact (executionRows_advancing_of_orderingChannels witness constraints channels (exhaustive.mem_iff.mp member)).1.1)
@@ -62,7 +62,7 @@ theorem ordered_times_pairwise {image : ProgramImage} {source : ExecutionSnapsho
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (channels : OrderingChannels witness)
     {ordered : List (ExecutionRow p)} (exhaustive : ordered.Perm (executionRows witness))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered) :
     (ordered.map fun row => StateMsg.timeNat (row.edge witness.data).1).Pairwise (· < ·) := by
   have times (row : ExecutionRow p) (member : row ∈ ordered) :
@@ -70,7 +70,7 @@ theorem ordered_times_pairwise {image : ProgramImage} {source : ExecutionSnapsho
       StateMsg.timeNat (row.canonEdge witness.data).2 = StateMsg.timeNat (row.edge witness.data).2 := by
     have good := executionRows_good_of_orderingChannels witness constraints channels (exhaustive.mem_iff.mp member)
     exact ⟨timeNat_canonState good.1.1, timeNat_canonState good.2.1⟩
-  have sorted := RankedGrounding.sourceRanks_pairwise_of_isWalk
+  have sorted := Multiset.RankedGrounding.sourceRanks_pairwise_of_isWalk
     (ExecutionRow.canonEdge witness.data) StateMsg.timeNat walk (fun row member => by
       rw [(times row member).1, (times row member).2]
       exact (executionRows_advancing_of_orderingChannels witness constraints channels (exhaustive.mem_iff.mp member)).1.1)

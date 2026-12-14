@@ -89,7 +89,7 @@ private theorem local_executionRow_time
     (constraints : witness.Constraints) (ordering : LocalCore.OrderingChannels witness)
     {cpu : List (NativeCore.ExecutionRow p)}
     (exhaustive : cpu.Perm (LocalCore.executionRows witness))
-    (walk : Walk.IsWalk (NativeCore.ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (NativeCore.ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     (prior rest : List (NativeCore.ExecutionRow p)) (event : NativeCore.ExecutionRow p)
     (split : cpu = prior ++ event :: rest) :
@@ -118,7 +118,7 @@ theorem executionRow_time
     (constraints : witness.Constraints) (ordering : LocalCore.OrderingChannels (localWitness witness))
     {cpu : List (NativeCore.ExecutionRow p)}
     (exhaustive : cpu.Perm (LocalCore.executionRows (localWitness witness)))
-    (walk : Walk.IsWalk (NativeCore.ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (NativeCore.ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
     (prior rest : List (NativeCore.ExecutionRow p)) (event : NativeCore.ExecutionRow p)
     (split : cpu = prior ++ event :: rest) :

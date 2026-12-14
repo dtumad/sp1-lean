@@ -98,7 +98,7 @@ theorem wordTable_values (steps : List (Step (ZMod p))) (data : ProverData (ZMod
 /-- A constructed walk closes the original signed channel of its two physical tables,
 including all disabled rows at their actual allocated heights. -/
 theorem tables_cursor_closed (span : Span (ZMod p)) (steps : List (Step (ZMod p)))
-    (walk : Soundness.Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) span.source span.target steps)
+    (walk : Multiset.Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) span.source span.target steps)
     (data : ProverData (ZMod p)) (hs hw) :
     BalancedInteractions ((spanTable [span] data hs).interactionsWith channel.toRaw ++
       (wordTable steps data hw).interactionsWith channel.toRaw) := by
@@ -109,9 +109,9 @@ theorem tables_cursor_closed (span : Span (ZMod p)) (steps : List (Step (ZMod p)
     (WitnessGeneration.guardedRows_all (F := ZMod p) (fun _ => True) (fun _ _ => trivial) r m).1
   change BalancedInteractions (channel.gatedTransitionLedger span.source span.target rows Prod.snd edge)
   apply (channel.gatedTransitionLedger_balanced_iff _ _ _ _ _ binary).mpr
-  have ends := Soundness.RankedGrounding.endpointBalanced_of_isWalk _ walk
+  have ends := Multiset.RankedGrounding.endpointBalanced_of_isWalk _ walk
   have hp : (span.source :: steps.map Step.target).Perm (span.target :: steps.map Step.source) := by
-    simpa only [Soundness.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, Multiset.coe_eq_coe] using ends
+    simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, Multiset.coe_eq_coe] using ends
   have active : rows.filter (fun r => @decide (r.2 = 1) (FiniteField.instDecidableEq r.2 1)) =
       steps.map (fun s => (s, 1)) := by
     simp [rows, WitnessGeneration.guardedRows, List.filter_map, Function.comp_def]

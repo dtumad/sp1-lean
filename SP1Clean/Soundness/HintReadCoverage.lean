@@ -1,5 +1,5 @@
 import SP1Clean.Proofs.Chips.HintReadWordChip.Ledger
-import SP1Clean.Soundness.RankedCoverage
+import SP1ToMathlib.RankedCoverage
 import ToClean.Air.TransitionView
 import ToClean.Air.MessageFilter
 
@@ -13,7 +13,7 @@ binding, and installation in the mixed ensemble are separate integration obligat
 
 namespace SP1Clean.Soundness.HintReadCoverage
 
-open Circuit Air.Flat HintReadWordChip RankedGrounding
+open Circuit Air.Flat HintReadWordChip Multiset.RankedGrounding
 open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
@@ -278,7 +278,7 @@ theorem ordered_cover (rows : List (Row (p := p))) (initial final : State (ZMod 
       (stateChannel.gatedTransitionLedger initial final rows rowActivity edge)) :
     ∃ path : List (Row (p := p)),
       path.Perm (activeRows rows) ∧
-      Walk.IsWalk edge initial final path ∧
+      Multiset.Walk.IsWalk edge initial final path ∧
       Address.toNat final.index = Address.toNat initial.index + path.length ∧
       path.map (fun row => Address.toNat (rowInput row).index) =
         List.range' (Address.toNat initial.index) path.length ∧
@@ -294,7 +294,7 @@ theorem ordered_cover (rows : List (Row (p := p))) (initial final : State (ZMod 
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 private theorem lower_of_walk {R V : Type*} (edge : R → V × V) (address : V → ℕ)
-    (initial final : V) (path : List R) (walk : Walk.IsWalk edge initial final path)
+    (initial final : V) (path : List R) (walk : Multiset.Walk.IsWalk edge initial final path)
     (steps : ∀ row ∈ path, address (edge row).1 ≤ address (edge row).2) :
     ∀ row ∈ path, address initial ≤ address (edge row).1 := by
   induction path generalizing initial with
@@ -346,7 +346,7 @@ omit [Fact (2 ^ 25 < p)] in
 theorem balanced_of_walk (rows : List (Row (p := p))) (initial final : State (ZMod p))
     (binary : ∀ row ∈ rows, rowActivity row = 0 ∨ rowActivity row = 1)
     (path : List (Row (p := p))) (perm : path.Perm (activeRows rows))
-    (walk : Walk.IsWalk edge initial final path) :
+    (walk : Multiset.Walk.IsWalk edge initial final path) :
     BalancedInteractions (stateChannel.gatedTransitionLedger initial final rows rowActivity edge) := by
   apply (stateChannel.gatedTransitionLedger_balanced_iff _ _ _ _ _ binary).mpr
   have endpoints := endpointBalanced_of_isWalk edge walk

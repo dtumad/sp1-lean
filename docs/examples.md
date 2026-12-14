@@ -114,7 +114,7 @@ own full balance premises.
 
 ## A small complete machine
 
-[Counter](../SP1Clean/Soundness/Examples/Counter.lean) proves both directions for an actual Clean
+[Counter](../ToClean/Examples/Counter.lean) proves both directions for an actual Clean
 ensemble over ZMod 97: natural endpoints in 0..15 and at most 15 increments. The transition
 checks its predecessor in 0..14 and successor = predecessor + 1. The separate verifier enforces
 each endpoint's 0..15 range through polynomial assertions and supplies the State endpoints.
@@ -128,12 +128,11 @@ an empty 16-to-16 trace; the verifier's public checks reject it. A trace of `n` 
 `2*n + 2` State occurrences and four additional public-check occurrences, including for `n = 0`.
 
 ```sh
-python3 scripts/prepare_sail.py
 lake build --wfail --iofail SP1CleanTest.Alignment.Examples.Counter
 lake env lean scripts/counterExample.lean
 ```
 
-[StateBalance](../SP1Clean/Soundness/Examples/StateBalance.lean) separately shows why balance
+[StateBalance](../ToClean/Examples/StateBalance.lean) separately shows why balance
 alone is insufficient: a disconnected cycle can balance without an exhaustive ranked trail.
 It is a graph counterexample, not a full SP1 AIR exploit. The
 [independent backend gadgets](../tools/backend-gadgets/README.md) exercise another boundary,

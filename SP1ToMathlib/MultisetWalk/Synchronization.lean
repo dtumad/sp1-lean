@@ -1,8 +1,12 @@
-import SP1Clean.Soundness.Walk
+module
+
+public import SP1ToMathlib.MultisetWalk
 
 /-! # Synchronizing a sparse physical walk with consecutive execution cut positions -/
 
-namespace SP1Clean.Soundness.Walk
+@[expose] public section
+
+namespace Multiset.Walk
 
 /-- A strictly ordered sparse walk carries an invariant through every cut of a dense
 execution. The caller advances it at the actual edge and preserves it across gaps.
@@ -118,4 +122,4 @@ theorem synchronize_fold {α σ : Type*} (update : σ → α → σ) (stamp : α
     obtain ⟨edge,live,rfl⟩ := List.mem_map.mp (show r ∈ (foldEdges update start rows).map Prod.fst by rwa [projection])
     exact absent _ live
 
-end SP1Clean.Soundness.Walk
+end Multiset.Walk
