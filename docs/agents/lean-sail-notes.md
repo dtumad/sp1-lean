@@ -26,6 +26,19 @@ assertion lowering and signal allocation. Recheck both witness directions, inclu
 the public prefix and the exact signal count. The [table relation](../../backends/arklib/CleanArkLib/Table.lean)
 does not depend on Circom.
 
+The [machine example](../machine-tables.md) is a narrow compatibility check for flat
+ensembles, the compiler and the table verifier. For the
+[Clean namespace change](https://github.com/Verified-zkEVM/clean/tree/5555f218821b9c0555d63a8710a03141282a87de),
+keep `Verifier` at the root. Qualify circuit operations as `Clean.Operations`, the
+constant constructor as `Clean.const`, witness contexts as `Clean.Ctx` and the affected
+evaluation lemmas under `ProvableType.Clean`. The counter has no dependency on RISC-V
+sources. Treat a successful counter build as evidence about this interface only.
+
+Clean's [generator correctness proposal](https://github.com/Verified-zkEVM/clean/pull/480)
+uses prover assumptions to establish generation. To use that result in a semantic compiler,
+derive those assumptions from admissible traces and prove agreement with the requested events.
+The counter and SP1 currently construct their witnesses directly.
+
 A Clean-only pin change with the same Lean toolchain has no reason to change the
 ISA sources. Verify the existing Sail fingerprint and keep the runtime and generator
 paired until the Lean version or the generated interface needs to change.

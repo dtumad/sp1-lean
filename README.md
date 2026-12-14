@@ -11,6 +11,10 @@ soundness and completeness proofs, and bridges to the generated RISC-V Sail mode
 contains the execution model, authenticated memory/host boundaries, and whole-machine proof
 infrastructure needed to assemble those chips.
 
+For a small, standalone example, start with [the counter](docs/machine-tables.md).
+It connects a PolyFun trace to Clean constraints, an exact ArkLib table relation and
+a VCVio bound for a verifier that opens all rows.
+
 ## Native shard completeness
 
 For a fixed guest image, complete source and target snapshots, commitments and limits within
@@ -102,7 +106,7 @@ python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke
 
 The examples check an ADD assembly, a compiler-derived taken branch, and a verified LoadByte
 fixed-table replacement, with malformed witnesses that must reject. A small
-[counter machine](SP1CleanTest/Alignment/Examples/Counter.lean) illustrates a closed semantics-to-AIR
+[counter machine](ToClean/Examples/Counter.lean) illustrates a closed semantics-to-AIR
 equivalence without the full SP1 proof stack. See [contributing](docs/contributing.md) for setup
 and full validation, and [examples](docs/examples.md) for the precise claims.
 
@@ -110,6 +114,7 @@ and full validation, and [examples](docs/examples.md) for the precise claims.
 
 | Document | Purpose |
 |---|---|
+| [Machine to tables](docs/machine-tables.md) | Standalone counter, shared interfaces and commitment assumptions |
 | [Semantics and scope](docs/semantics.md) | Execution contract, supported domain, proved results and limitations |
 | [Architecture](docs/architecture.md) | Module ownership, public boundaries and consolidation direction |
 | [Contributing](docs/contributing.md) | Build, tests, proof workflow and dependency changes |

@@ -132,6 +132,10 @@ lake build --wfail --iofail SP1CleanTest.Alignment.Examples.Counter
 lake env lean scripts/counterExample.lean
 ```
 
+The [standalone table example](machine-tables.md) takes the same counter through the
+ArkLib relation and the adaptive commitment experiment. The executable cases above use
+the same `EnsembleCheck` inventory as those proofs.
+
 [StateBalance](../ToClean/Examples/StateBalance.lean) separately shows why balance
 alone is insufficient: a disconnected cycle can balance without an exhaustive ranked trail.
 It is a graph counterexample, not a full SP1 AIR exploit. The

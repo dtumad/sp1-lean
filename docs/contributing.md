@@ -6,6 +6,7 @@ Install the Lean toolchain named in [lean-toolchain](../lean-toolchain) and Git.
 | Entry point | Inputs beyond Lean packages |
 |---|---|
 | `SP1Lean`, `ToClean`, `SP1ToMathlib`, `SP1LeanTest` | None |
+| `CleanArkLibTest.Counter` in `backends/arklib` | None |
 | `SP1Core`, `SP1Clean`, `BootTables`, `BootR1CS` | Fingerprinted generated LeanRV64D sources |
 | `SP1CleanTest`, `sp1Checks` | The model and checked-in Rust comparison data |
 | Rust, WASM and generator comparisons | The corresponding external toolchains |
@@ -16,7 +17,7 @@ the changes. Only the highest modules in each independent branch need a direct i
 Keep fixture readers in `SP1CleanTest/Integration`. Lean proofs about backend mathematics
 belong with the proofs even when external executables also exercise those backends.
 
-### Full validation
+## Full validation
 
 Install Python 3.9 or newer for the scripts.
 Lake resolves the checked-in dependency graph. The example runners require prepared dependency
@@ -53,6 +54,8 @@ Records go to `.lake/bounded/runs.jsonl`. The runner never targets an editor or 
 
 ```sh
 python3 scripts/run_bounded.py build ToClean.Air.EnsembleCheck
+python3 scripts/run_bounded.py --expect "Build completed successfully" run \
+  bash -ec 'cd backends/arklib && lake build --wfail CleanArkLibTest.Counter'
 python3 scripts/run_bounded.py --lib ToClean scratch .lake/dev/probe.lean
 python3 scripts/run_bounded.py build sp1Checks
 python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke boot
