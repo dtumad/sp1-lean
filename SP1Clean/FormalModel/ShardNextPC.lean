@@ -57,7 +57,8 @@ private theorem nextPcAfter_bounded (events : List ExecutionEvent) (incoming : O
         exact hosts other (List.mem_append_left _ member)
       · simpa [List.countP_append, List.countP_cons] using nonempty
 
-private theorem fetched_bound {program : GuestProgram} {pc : BitVec 64} {word : BitVec 32}
+/-- A successful ROM fetch fixes a 48-bit program address. -/
+theorem fetched_bound {program : GuestProgram} {pc : BitVec 64} {word : BitVec 32}
     (fetched : program.fetchWord pc = some word) : pc.toNat < 2 ^ 48 := by
   obtain ⟨entry, found, _⟩ := Option.map_eq_some_iff.mp fetched
   have address : entry.1 = pc := by simpa only [beq_iff_eq] using List.find?_some found

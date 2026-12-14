@@ -18,7 +18,8 @@ def syscallRegisterPlan (event : CoreSyscallEvent) : InstructionAccessPlan :=
    ⟨.opB, .reg 10, event.arg1, event.arg1⟩,
    ⟨.opA, .reg 5, event.rawCode, event.result⟩]
 
-private theorem syscallRegisterPlan_wellFormed (event : CoreSyscallEvent) :
+/-- The three scheduled ECALL register accesses use distinct operand slots and lawful read-backs. -/
+theorem syscallRegisterPlan_wellFormed (event : CoreSyscallEvent) :
     (syscallRegisterPlan event).WellFormed := by
   constructor
   · simp [syscallRegisterPlan]

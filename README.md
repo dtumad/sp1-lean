@@ -22,6 +22,11 @@ configured Sail semantics. An actual JAL or JALR link written to a nonzero regis
 the released 48-bit encoding.
 [Formal ensemble and exact-tape equivalence](SP1Clean/Export/NativeShardRealization.lean) · [Release domain](SP1Clean/FormalModel/ShardRelease.lean)
 
+A separate supervisor profile adds `KECCAK_PERMUTE`. Its chronological compiler is
+verified for mixed guest traces. Each Keccak call has certified CPU and controller
+rows and an accepted physical permutation table. Whole-shard integration is still open.
+[Keccak coverage and remaining obligations](docs/semantics.md#supervisor-keccak)
+
 The executable compiler takes the public context and event labels and builds all 130 tables.
 Lean proves that the resulting rows satisfy the constraints and that all 70 registered
 channels balance and fit the field at the generated heights. In the reverse direction,

@@ -181,18 +181,16 @@ the channel, not by this `Spec`).
 Both branches of `compare_low` are proved. Same window: the compared gap is
 `clk % 2^24 - prevTs % 2^24`, which is 24-bit because both sides are. Different windows: it is
 `clk >>> 24 - prevTs >>> 24 - 1`, which is 24-bit because `clk < 2^48`. -/
-theorem memoryAccess_spec {value prevTs clk pc : ℕ} {addr0 addr1 addr2 is_real : ZMod p}
-    {new_value : Word (ZMod p)} (hclk : clk % 8 = 1) (hclk48 : clk < 2 ^ 48)
+theorem memoryAccess_spec_of_window {value prevTs clk : ℕ} {addr0 addr1 addr2 is_real : ZMod p}
+    {new_value : Word (ZMod p)} (hwin : clk % 2 ^ 24 + 1 < 2 ^ 24) (hclk48 : clk < 2 ^ 48)
     (hprev : prevTs < clk + 1) :
     Readers.MemoryAccess.Spec
       { mem := memoryAccessCols value prevTs (clk + 1),
-        clk_high := (cpuStateCols (p := p) clk pc).clk_high,
-        clk_low := (cpuStateCols (p := p) clk pc).clk_0_16
-          + (cpuStateCols (p := p) clk pc).clk_16_24 * 65536,
+        clk_high := ((clk >>> 24 : ℕ) : ZMod p),
+        clk_low := ((clk % 2 ^ 24 : ℕ) : ZMod p),
         addr0 := addr0, addr1 := addr1, addr2 := addr2,
         new_value := new_value, is_real := is_real } := by
   have hp : 2 ^ 24 < p := Fact.out
-  have hwin : clk % 2 ^ 24 + 4 < 2 ^ 24 := clk_window_of_mod hclk
   have hprevSR : prevTs >>> 24 = prevTs / 2 ^ 24 := Nat.shiftRight_eq_div_pow prevTs 24
   have hclkSR : clk >>> 24 = clk / 2 ^ 24 := Nat.shiftRight_eq_div_pow clk 24
   have hcurrSR : (clk + 1) >>> 24 = clk >>> 24 := by rw [Nat.shiftRight_eq_div_pow, hclkSR]; omega
@@ -202,8 +200,7 @@ theorem memoryAccess_spec {value prevTs clk pc : ℕ} {addr0 addr1 addr2 is_real
   -- residues, so neither the row nor the state block is normalized again.
   simp only [Readers.MemoryAccess.selCur, Readers.MemoryAccess.selPrev,
     memoryAccessCols_compare_low, memoryAccessCols_prev_high, memoryAccessCols_prev_low,
-    memoryAccessCols_prev_value, memoryAccessCols_diff_low_limb, memoryAccessCols_diff_high_limb,
-    cpuStateCols_clk_high, clkLow_eq]
+    memoryAccessCols_prev_value, memoryAccessCols_diff_low_limb, memoryAccessCols_diff_high_limb]
   by_cases hsame : prevTs >>> 24 = (clk + 1) >>> 24
   · -- same 24-bit window: the low halves are compared, and their gap is 24-bit because both are
     have hle : prevTs % 2 ^ 24 ≤ clk % 2 ^ 24 := by
@@ -248,5 +245,19 @@ theorem memoryAccess_spec {value prevTs clk pc : ℕ} {addr0 addr1 addr2 is_real
     · rw [ZMod.val_natCast_of_lt (by omega)]; omega
     · rw [ZMod.val_natCast_of_lt (by omega)]; omega
     · rw [ZMod.val_natCast_of_lt (by omega)]; omega
+
+/-- The ordinary load/store specialization at the RAM effect slot. -/
+theorem memoryAccess_spec {value prevTs clk pc : ℕ} {addr0 addr1 addr2 is_real : ZMod p}
+    {new_value : Word (ZMod p)} (hclk : clk % 8 = 1) (hclk48 : clk < 2 ^ 48)
+    (hprev : prevTs < clk + 1) :
+    Readers.MemoryAccess.Spec
+      { mem := memoryAccessCols value prevTs (clk + 1),
+        clk_high := (cpuStateCols (p := p) clk pc).clk_high,
+        clk_low := (cpuStateCols (p := p) clk pc).clk_0_16
+          + (cpuStateCols (p := p) clk pc).clk_16_24 * 65536,
+        addr0 := addr0, addr1 := addr1, addr2 := addr2,
+        new_value := new_value, is_real := is_real } := by
+  rw [cpuStateCols_clk_high, clkLow_eq]
+  exact memoryAccess_spec_of_window (by have := clk_window_of_mod hclk; omega) hclk48 hprev
 
 end SP1Clean.TraceGen
