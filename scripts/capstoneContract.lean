@@ -1,3 +1,9 @@
+import CleanArkLib.CommittedCounter
+import CleanArkLib.CommittedSlots
+import SP1Clean.Native.Chips.Keccak.PhysicalRounds
+import SP1Clean.Proofs.Completeness.KeccakCertified
+import SP1Clean.Soundness.KeccakDispatch
+import SP1Clean.Export.BootChangePorts
 import BootTables
 import SP1Clean.Export.ElfBoot
 import SP1Clean.Export.ShardMemoryHistory
@@ -729,6 +735,31 @@ def roots : Array Name := #[
   ``SP1Clean.Export.ElfBoot.compile?_isSome_iff,
   ``SP1Clean.Export.ElfBoot.compile?_accepted,
   ``SP1Clean.Export.ElfBoot.language_iff,
+  ``SP1Clean.Semantics.Keccak.permute_eq,
+  ``SP1Clean.Soundness.KeccakDispatch.routes,
+  ``SP1Clean.TraceGen.SparseTape.Supervisor.certified_compile_iff_execution,
+  ``SP1Clean.Native.Keccak.Permute.raw_iff,
+  ``SP1Clean.Export.BootChangePorts.Matches.ledger_iff,
+  ``SP1Clean.Export.BootChangePorts.populated,
+  ``CleanArkLib.Counter.compiled,
+  ``CleanArkLib.Counter.language_iff,
+  ``CleanArkLib.Counter.endpoints,
+  ``CleanArkLib.Counter.falseStatement,
+  ``CleanArkLib.Counter.perfectCompleteness,
+  ``CleanArkLib.CommittedTables.falseStatement,
+  ``CleanArkLib.CommittedTables.perfectCompleteness,
+  ``CleanArkLib.CommittedSlots.valid_iff_system,
+  ``CleanArkLib.CommittedSlots.falseAcceptance_le,
+  ``CleanArkLib.CommittedSlots.perfectCompleteness,
+  ``CleanArkLib.TableSystem.Slots.satisfies_iff_native,
+  ``CleanArkLib.TableSystem.Slots.packed_iff,
+  ``CleanArkLib.TableSystem.Slots.check_iff,
+  ``SP1Clean.Export.BootTables.checkAssignment_iff,
+  ``SP1Clean.Export.BootTables.compileAssignment?_isSome_iff,
+  ``SP1Clean.Export.BootTables.compileAssignment?_accepted,
+  ``SP1Clean.Export.BootTables.slot_check_iff,
+  ``SP1Clean.Export.BootTables.compiled_slots,
+  ``CleanArkLib.TableSystem.Slots.language_iff,
   ``CleanArkLib.TableSystem.satisfies_iff_native,
   ``CleanArkLib.TableSystem.compiled_satisfies,
   ``CleanArkLib.TableSystem.language_iff,
