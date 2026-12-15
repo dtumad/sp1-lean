@@ -20,6 +20,14 @@ variable [Fact (2 ^ 25 < p)]
 local instance divRemContractFieldBound : Fact (2 ^ 24 < p) :=
   ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
+-- Check the destination guard while the view is abstract, before substituting
+-- the division circuit's full physical output.
+private theorem routed {view : Trace.RowView (ZMod p)} {prog : GuestProgram}
+    (decoded : decodedInROM prog (programAccess view).toRow)
+    (flag : view.adapter.op_a_0 = 0) :
+    RdGuardFact (divRemChipDescriptor (p := p)) view :=
+  decoded.op_a_ne_zero_of_op_a_0_eq_zero flag
+
 /-- DivRem's chip-specific residue for the common R-type grounding constructor.  Its two operand
 range assumptions are recovered from the active source pulls and the finished Memory channel. -/
 theorem divRemChip_rtypeGroundingData :
@@ -37,17 +45,20 @@ theorem divRemChip_rtypeGroundingData :
       decoded proverData hchip real memory
     chip_subst divRemChipDescriptor (p := p)
     let env := Environment.fromArray physical proverData
-    have adapter := DivRemChip.inputOutputAdapter env
-    change Word.isU64
-        (({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowInput env).adapter.op_b_memory.prev_value ∧
-      Word.isU64
-        (({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowInput env).adapter.op_c_memory.prev_value
-    rw [adapter]
-    simpa only [env, DecodedInstructionRow.toChipRow, divRemViewOf_decodeRow, divRemViewOf,
-      DivRemChip.rowView, Circuits.Types.RTypeReader.toAdapterView] using operands
+    -- Project the input adapter directly. Reducing the output of the whole
+    -- division circuit here would also expand its arithmetic witnesses.
+    have input := eval_varFromOffset_valueFromOffset DivRemChip.Inputs 0 env
+    simp only [DecodedInstructionRow.toChipRow, divRemViewOf_decodeRow,
+      divRemViewOf_adapter, Circuits.Types.RTypeReader.toAdapterView] at operands
+    rw [input] at operands
+    exact operands
   routingLocal := by
-    chip_routing_rowViewOpA0 DivRemChip.rowViewOpA0_eq_zero_of_constraints,
-      divRemChipDescriptor (p := p)
+    intro proverData decoded hchip constraints _ program decode
+    apply routed decode
+    chip_subst divRemChipDescriptor (p := p)
+    rw [DecodedInstructionRow.toChipRow, divRemViewOf_decodeRow]
+    exact DivRemChip.rowViewOpA0_eq_zero_of_constraints
+      (Environment.fromArray physical proverData) constraints
   readinessLocal := by
     intro proverData decoded hchip staticInputs real guard program decode
       _openInputs state _operands _sourceA _pulls
