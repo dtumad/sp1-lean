@@ -45,7 +45,10 @@ import SP1Clean.Export.BootSnapshotCounts
 import SP1Clean.Export.BootSnapshotLedger
 import SP1Clean.Export.BootProviders
 import SP1Clean.Export.BootRamBalance
+import SP1Clean.Export.BootRamEdges
+import SP1Clean.Export.BootRamIntervals
 import SP1Clean.Export.BootRamLedger
+import SP1Clean.Export.BootRamPadding
 import SP1Clean.Export.BootRamPublications
 import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.PrivateRamBatch
