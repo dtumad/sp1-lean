@@ -2,6 +2,7 @@ module
 
 import CleanArkLibTest.CommittedCheck
 import CleanArkLibTest.Counter
+import CleanArkLibTest.Memory
 import CleanArkLibTest.Lowered
 import CleanArkLib.AssertionSpartan
 import CleanArkLib.Table

@@ -70,7 +70,7 @@ open SlotEnsemble
 
 /-- A compiler covers a public budget if every returned witness for that header
 fits. This is a property of the implementation. It never restricts admissibility. -/
-def Covers {E : Type} {executes : P F → E → Prop}
+@[expose] def Covers {E : Type} {executes : P F → E → Prop}
     (compiler : EnsembleCompiler ens .logUp E executes) (caps : Vector Nat ens.tables.length)
     (header : P F) : Prop :=
   ∀ events w, compiler.compile header events = some w → Fits w caps
