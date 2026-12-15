@@ -238,22 +238,32 @@ Both executions publish byte 42. They take 17 and 18 events, use 8 and 16 ADDI r
 and change zero and one RAM word respectively. A 17-event limit or an eight-slot
 ADDI budget admits only the shorter path. The test reopens both packed assignments
 and checks the eight symbolic final-memory pulls against the physical producers.
-Both branches share eight edit slots. They occupy two and five slots respectively,
+Both branches share 4,896 physical row slots and eight edit slots. They occupy two and five slots respectively,
 including the changed registers. Dropping an occupied pull breaks balance.
-Duplicate edits and a write to register x0 fail on either branch.
+Duplicate edits, writes to x0 and mutations to the final PC or clock fail on either branch.
 
 **The verifier installation still depends on the witness.** The public layout
 fixes sizes. Private hints and the outgoing boundary still determine some provider
-values, header checks and verifier expressions. The [memory edit checks](../SP1Clean/Export/BootChangeCheck.lean)
+values and verifier expressions. The [memory edit checks](../SP1Clean/Export/BootChangeCheck.lean)
 authenticate a sparse patch with a sorted copy and weighted source reads.
 The [packed submission](../SP1Clean/Export/BootEditWitness.lean) decodes those
 same cells into the target and uses them as the verifier's final-memory pulls.
 `Packed.satisfies_iff` proves this preserves the full padded relation on a valid
 opening. The [joint polynomial](../backends/arklib/CleanArkLib/SlotDemand.lean)
 reads disjoint ranges for edits and table cells. The proof preserves the exact
-signed message totals and the natural count separately. A public installation also needs the remaining boundary checks wired
-to those same cells, including the hint queue, WRITE streams, resource counters,
-Sail observations and declaration flags.
+signed message totals and the natural count separately.
+
+The [declaration check](../backends/arklib/BootTables/Declarations.lean) uses two
+products over the public ECALL slots. Each vacancy and padding row contributes one.
+An occupied real row contributes its low syscall limb minus the requested code.
+The installed full-code guard bounds that limb and restricts the entire register
+to the supported calls. A product vanishes exactly when that call occurs. This
+also handles repeated declarations without reducing a count modulo the field.
+
+A public installation still needs fixed wiring for the hint queue, WRITE streams,
+resource counters, Sail observations, clock decoding and remaining providers.
+In particular, the packed assignment carries a private suffix as a Lean list and
+an open host boundary. The full verifier still builds its assembly from both.
 
 ### Endpoint openings
 
@@ -262,18 +272,27 @@ registers, cycle count and simulator output from the public boot state. The raw
 [opening](../SP1Clean/FormalModel/BootTarget.lean) carries x1 through x31, PC,
 nextPC, the retirement counter and a Boolean retirement flag. The packed assignment
 uses [one edit list](../SP1Clean/FormalModel/BootEditFrame.lean) for the integer
-registers and RAM. Only PC, nextPC, the counter and its flag remain as separate
-register data. [One quadratic constraint per slot](../SP1Clean/Export/BootChangeZero.lean)
+registers and RAM. Only nextPC, the retirement counter and its flag remain as
+separate register data. The [header proof](../SP1Clean/Export/BootHeader.lean)
+derives the final PC from HALT and reads the clock from the physical header.
+A bounded cursor in the public reply list determines both the hook requests and
+the unconsumed replies. The remaining hint queue can include host-generated data. [One quadratic constraint per slot](../SP1Clean/Export/BootChangeZero.lean)
 prevents a write to x0 while permitting RAM address zero. The compiler uses the
 original interpreter snapshot to create the edits and discards that snapshot
 before submission. The reconstructed endpoint agrees with the complete realized
 state, including its host and clock.
 
-The boot opening carries a single FIFO, its intermediate byte totals, and three fixed-capacity
-vectors of signed publications. They replace physical slots 86 (nodes), 87 (words) and 123
-(suffix occupancies). The two outgoing membership providers at slots 96 and 97 supply one field per row,
-the signed count. The decoder restores the complete register or RAM interval payload and
-its eligibility tag from the same endpoint. The other 125 native arrays retain their registry order. One Clean assertion checks the public FIFO prefix as well as every funded
+### Separate native FIFO opening
+
+The native `HintOpening` carries a single FIFO, its intermediate byte totals and three
+fixed-capacity vectors of signed publications. They replace physical slots 86
+(nodes), 87 (words) and 123 (suffix occupancies). At slot 96 the decoder restores
+the register payloads from the endpoint and takes 32 signed counts. For slot 97
+it accepts [interval publications](../SP1Clean/Export/BootRamLedger.lean) with
+payloads, eligibility tags and weights. The other 125 native arrays retain their
+registry order. The packed ArkLib relation above still uses all 130 arrays.
+
+One Clean assertion checks the public FIFO prefix as well as every funded
 payload on the three channels. Adjacent occupancy bits locate each public buffer from
 the private queue head. Its byte mask distinguishes an empty buffer from a zero byte.
 The scan binds its final total to the exact number of occupied bytes. The remaining
