@@ -1,0 +1,124 @@
+import SP1Clean.Export.BootRamPadding
+import SP1Clean.Export.PrivateRamCut
+import SP1Clean.Native.Operations.WordOrder
+import SP1Clean.Native.Operations.WordRangeCheck
+import SP1Clean.Math.SP1Field
+
+/-! # A public shape check for a maximal byte partition
+
+One local check per row and a link check at each boundary force every byte
+interval, independent of the lookup multiplicities. Two fixed sentinels handle
+empty padding and tables whose last real row exactly fills the capacity.
+-/
+
+namespace SP1Clean.Export.BootRamShape
+open Circuit Semantics Soundness.Target PrivateRamByte
+private abbrev Fp := ZMod SP1Prime
+
+/-- One eligibility bit and the full interval payload. -/
+abbrev Mark := ProvablePair field MemoryIntervalRow
+
+/-- The eligible row of a native interval. -/
+def active (r : MemoryInterval) : Mark Fp := (1, r.encode)
+
+/-- All padding and unoccupied positions use the zero encoding. -/
+def blank : Mark Fp := (0, ⟨pointWord 0, pointWord 0, 0⟩)
+
+/-- A virtual predecessor at zero whose value is distinct from all bytes. -/
+def first : Mark Fp := (1, ⟨pointWord 0, pointWord 0, 256⟩)
+
+/-- Physical row constraints. Eligibility itself is checked by a shared prefix mask. -/
+def Proper (e : Mark Fp) : Prop :=
+  Word.isU64 e.2.lower ∧ Word.isU64 e.2.upper ∧
+  Word.toNat e.2.lower ≤ Word.toNat e.2.upper ∧ e.2.value.val < 256 ∧
+  (e.1 ≠ 0 → e.2.lower ≠ e.2.upper) ∧ (e.1 ≠ 1 → e.2 = blank.2)
+
+private theorem require (tag : Fp) (P : Prop) [Decidable P] :
+    tag * (1 - if P then 1 else 0) = 0 ↔ (tag ≠ 0 → P) := by
+  by_cases h : P <;> simp [h]
+
+private theorem forbid (tag : Fp) (P : Prop) [Decidable P] :
+    tag * (if P then 1 else 0) = 0 ↔ (tag ≠ 0 → ¬P) := by
+  by_cases h : P <;> simp [h]
+
+private theorem off (tag : Fp) : 1 - tag ≠ 0 ↔ tag ≠ 1 := sub_ne_zero.trans ne_comm
+
+private theorem gates (e : Mark Fp) (same zero : Fp)
+    (eq : same = if e.2.lower = e.2.upper then 1 else 0)
+    (empty : zero = if e.2 = blank.2 then 1 else 0) :
+    e.1 * same = 0 ∧ (1 - e.1) * (1 - zero) = 0 ↔
+    (e.1 ≠ 0 → e.2.lower ≠ e.2.upper) ∧ (e.1 ≠ 1 → e.2 = blank.2) := by
+  rw [eq, empty, forbid, require, off]
+
+private theorem eval_blank (env : Environment Fp) :
+    ProvableStruct.eval env (const (M := MemoryIntervalRow) blank.2) = blank.2 := by
+  rw [← ProvableStruct.eval_eq_eval, ProvableType.eval_const]
+
+/-- A strict interval on real rows and a fixed payload on all other rows. -/
+def row : FormalAssertion Fp Mark where
+  main e := do
+    assertion WordRangeCheck.circuit e.2.lower
+    assertion WordRangeCheck.circuit e.2.upper
+    assertion (WordOrder.circuit false) (e.2.lower, e.2.upper)
+    assertion (Gadgets.ToBits.rangeCheck 8 (by decide)) e.2.value
+    let same ← Gadgets.IsEqual.circuit (α := Word) (e.2.lower, e.2.upper)
+    let zero ← Gadgets.IsEqual.circuit (α := MemoryIntervalRow) (e.2, const (M := MemoryIntervalRow) blank.2)
+    assertZero (e.1 * same)
+    assertZero ((1 - e.1) * (1 - zero))
+  Spec := Proper
+  computableWitnesses := by computable_witnesses [eval_blank]
+  soundness := by
+    circuit_proof_start [WordRangeCheck.circuit, WordRangeCheck.Spec, WordRangeCheck.Assumptions,
+      WordOrder.circuit, Gadgets.ToBits.rangeCheck, Gadgets.IsEqual.circuit,
+      Gadgets.IsEqual.Spec, Gadgets.IsEqual.Assumptions, eval_blank]
+    subst input
+    obtain ⟨l, u, le, b, eq, zero, ok⟩ := h_holds
+    exact ⟨l, u, le ⟨l, u⟩, b, (gates _ _ _ eq zero).mp ok⟩
+  completeness := by
+    circuit_proof_start [WordRangeCheck.circuit, WordRangeCheck.Spec, WordRangeCheck.Assumptions,
+      WordOrder.circuit, Gadgets.ToBits.rangeCheck, Gadgets.IsEqual.circuit,
+      Gadgets.IsEqual.Spec, Gadgets.IsEqual.Assumptions, eval_blank]
+    subst input
+    obtain ⟨l, u, le, b, ok⟩ := h_spec
+    exact ⟨l, u, ⟨⟨l, u⟩, le⟩, b, (gates _ _ _ h_env.1 h_env.2).mpr ok⟩
+
+/-- Adjacent real rows abut and disagree. The last real row ends at the RAM bound. -/
+def Link (a b : Mark Fp) : Prop :=
+  (b.1 ≠ 0 → a.2.upper = b.2.lower) ∧ (b.1 ≠ 0 → a.2.value ≠ b.2.value) ∧
+  (a.1 ≠ 0 → b.1 ≠ 1 → a.2.upper = pointWord (2^48))
+
+private theorem links (a b : Mark Fp) (touch same stop : Fp)
+    (adj : touch = if a.2.upper = b.2.lower then 1 else 0)
+    (eq : same = if a.2.value - b.2.value = 0 then 1 else 0)
+    (last : stop = if a.2.upper = pointWord (2^48) then 1 else 0) :
+    b.1 * (1 - touch) = 0 ∧ b.1 * same = 0 ∧ a.1 * (1 - b.1) * (1 - stop) = 0 ↔ Link a b := by
+  have different : same = if a.2.value = b.2.value then 1 else 0 := by
+    simpa only [sub_eq_zero] using eq
+  rw [adj, different, last, Link, require, forbid, require, mul_ne_zero_iff, off, and_imp]
+
+/-- This assertion also applies at the two virtual boundaries. -/
+def link : FormalAssertion Fp (ProvablePair Mark Mark) where
+  main x := do
+    let a := x.1
+    let b := x.2
+    let touch ← Gadgets.IsEqual.circuit (α := Word) (a.2.upper, b.2.lower)
+    let same ← Gadgets.IsZeroField.circuit (a.2.value - b.2.value)
+    let stop ← Gadgets.IsEqual.circuit (α := Word) (a.2.upper, const (M := Word) (pointWord (2^48)))
+    assertZero (b.1 * (1 - touch))
+    assertZero (b.1 * same)
+    assertZero (a.1 * (1 - b.1) * (1 - stop))
+  Spec x := Link x.1 x.2
+  computableWitnesses := by computable_witnesses
+  soundness := by
+    circuit_proof_start [Gadgets.IsZeroField.circuit, Gadgets.IsEqual.circuit, Gadgets.IsEqual.Spec,
+      Gadgets.IsEqual.Assumptions, ProvableType.eval_const, Vector.map_id_fun', id_eq]
+    subst input
+    obtain ⟨adj, eq, last, ok⟩ := h_holds
+    exact (links _ _ _ _ _ adj eq last).mp ok
+  completeness := by
+    circuit_proof_start [Gadgets.IsZeroField.circuit, Gadgets.IsEqual.circuit, Gadgets.IsEqual.Spec,
+      Gadgets.IsEqual.Assumptions, ProvableType.eval_const, Vector.map_id_fun', id_eq]
+    subst input
+    exact (links _ _ _ _ _ h_env.1 h_env.2.1 h_env.2.2).mpr h_spec
+
+end SP1Clean.Export.BootRamShape
