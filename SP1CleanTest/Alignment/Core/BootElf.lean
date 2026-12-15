@@ -84,7 +84,7 @@ private def checkDemand {c : BootClaim} (w : Export.BootExecution.Witness c)
     !Air.Flat.checkLogUpBalance (pulls.tail ++ producers)
 
 /-- All physical and edit slots are chosen before reading either private hint. -/
-def layout : Export.BootExecution.Layout := ⟨BootExecution.slotBudget, 8⟩
+def layout : Export.BootExecution.Layout := ⟨BootExecution.slotBudget, 8, ⟨2, 1⟩⟩
 
 -- Use the actual public-input layout so that the mutations follow any
 -- future field reordering.
@@ -114,6 +114,11 @@ private def checkPath (c : BootClaim) (width : Nat) (hint : BitVec 8) (events he
     (changes : List (RamCell × BitVec 64)) : Bool := Id.run do
   let some (target, w) := Export.BootExecution.compileTrace? c [[hint]] | return false
   let some encoded := Export.BootExecution.packEdits? layout target w | return false
+  let broken := { encoded with advice := { encoded.advice with
+    source := (encoded.advice.source.1, encoded.advice.source.2.setIfInBounds 0 1) } }
+  let short := { layout with advice.queue := 1 }
+  unless !broken.check && encoded.hints == [[hint]] &&
+      (Export.BootExecution.packEdits? short target w).isNone do return false
   let raw := w.physical
   let truncated := {raw with tables := raw.tables.dropLast}
   let wrongHeights := {raw with heights := raw.heights.setIfInBounds 0 UInt64.size}
