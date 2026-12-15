@@ -32,10 +32,11 @@ name: Lean Action CI
 # Unknown changes, weekly runs and explicit full dispatches exercise the complete graph.
 # A core-only dispatch or ci-testing push still builds/tests/lints just the core.
 #
-# PR caches are invisible to main. After all full checks pass, the runner uploads the completed
-# build as an artifact named by the PR head; main finds it through the merge's second parent.
-# Lake still checks the merged tree's content hashes. Squash merges/missing artifacts fall back
-# to lineage. The archive includes alignment and full tests, the most expensive outputs.
+# PR caches are invisible to main. The build job uploads the archive under the PR head SHA
+# after its own checks and before any downstream export and Rust jobs. We restore only
+# builds from same-repository PRs once the entire workflow succeeds.
+# Main uses the merge's second parent. Lake still checks the merged tree's content hashes.
+# Squash merges and missing artifacts fall back to lineage.
 #
 # A second, pin-keyed cache retains native dependency objects missing from Mathlib's download.
 # Only a successful full build saves it. Weekly/manual clean
@@ -183,9 +184,9 @@ jobs:
           fi
           cat "$GITHUB_OUTPUT"
       - name: Hand-off from a completed PR build
-        # A merge to main restores the merged PR's build (HEAD^2). A stacked PR, whose base is
-        # another PR's branch, restores that parent's build (HEAD^1), waiting for it if the parent's
-        # run is still going: the lineage cache only offers main, which may predate the stack.
+        # A merge to main restores the merged PR's build (HEAD^2). A stacked PR may wait
+        # for a same-repository PR run at its parent's head (HEAD^1), since the lineage
+        # cache only offers main and may predate the stack.
         id: handoff
         if: env.CLEAN_BUILD != 'true' && (github.event_name == 'push' || github.event_name == 'pull_request')
         run: |
