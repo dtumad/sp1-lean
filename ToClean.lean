@@ -74,6 +74,7 @@ public import ToClean.Gadgets.OneHot
 public import ToClean.Gadgets.PrefixMask
 public import ToClean.Gadgets.PrefixLookup
 public import ToClean.Gadgets.ByteBuffer
+public import ToClean.Gadgets.ByteChunks
 public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry
