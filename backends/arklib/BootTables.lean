@@ -1,3 +1,4 @@
+import BootTables.Controls
 import BootTables.Declarations
 import BootTables.Registers
 import BootTables.Ram
@@ -396,7 +397,7 @@ def Satisfies (c : BootClaim) (w : EditWitness c (layout c)) : Prop :=
   let ctx := context c v.hints v.target
   let header := SlotEnsemble.header SP1PublicIO
     (Environment.fromArray w.cells.toArray (.empty F))
-  w.Controls ∧ WithChanges ctx (layout c).tables v.installed w.edits c header ∧
+  Controls w ∧ WithChanges ctx (layout c).tables v.installed w.edits c header ∧
     Declarations.Installed c (layout c).tables w.cells.toArray
 
 /-- The full relation with symbolic change pulls and a decoded target projects
@@ -419,9 +420,9 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
     exact physical_header_iff ctx (layout c).tables v.installed
   constructor
   · rintro ⟨controls, changes, decls⟩
-    exact ⟨⟨WithChanges.accepts _ _ _ _ changes, controls⟩, changes, decls⟩
+    exact ⟨⟨WithChanges.accepts _ _ _ _ changes, (controls_iff w).mp controls⟩, changes, decls⟩
   · rintro ⟨good, rest⟩
-    exact ⟨good.2, rest⟩
+    exact ⟨(controls_iff w).mpr good.2, rest⟩
 
 /-- An invalid file has no assignment. -/
 def Assignment : Option BootClaim → Type
