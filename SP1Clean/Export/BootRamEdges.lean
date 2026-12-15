@@ -27,20 +27,31 @@ def channel : Channel (ZMod p) Word where
   name := "sp1.boot.ram_edges"
   Guarantees _ _ := True
 
-/-- Both ends of every interval are present, even when the weight vanishes.
-The destination reverses the direction of both edges. -/
+/-- Both endpoints are emissions, with opposite field weights. A byte
+difference may be any signed weight, while Clean requires a pull to be
+binary. The destination swaps the two endpoints. -/
 def ports (reverse : Bool) (rows : List (Var MemoryIntervalRow (ZMod p))) :
     List (AbstractInteraction (ZMod p)) :=
   rows.flatMap fun r =>
     [(channel.emitted r.value (if reverse then r.upper else r.lower)).toRaw,
-     (channel.pulledIf r.value (if reverse then r.lower else r.upper)).toRaw]
+     (channel.emitted (-r.value) (if reverse then r.lower else r.upper)).toRaw]
+
+/-- No value, range or balance hypothesis is needed to discharge the local
+Clean channel obligations, including for negative or zero differences. -/
+theorem ports_legal (reverse : Bool) (rows : List (Var MemoryIntervalRow (ZMod p))) :
+    ∀ i ∈ ports reverse rows, i.channel = channel.toRaw ∧ i.direction = .push ∧
+      ∀ env, i.Requirements env := by
+  intro i mem
+  obtain ⟨r, _, edge⟩ := List.mem_flatMap.mp mem
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at edge
+  rcases edge with rfl | rfl <;> exact ⟨rfl, rfl, fun _ _ => trivial⟩
 
 /-- The evaluated edge inventory for one side of the comparison. -/
 def ledger (reverse : Bool) (rows : List (MemoryIntervalRow (ZMod p))) :
     List (Interaction (ZMod p)) :=
   rows.flatMap fun r =>
     [channel.emittedValue r.value (if reverse then r.upper else r.lower),
-     channel.pulledIfValue r.value (if reverse then r.lower else r.upper)]
+     channel.emittedValue (-r.value) (if reverse then r.lower else r.upper)]
 
 theorem eval_ports (env : Environment (ZMod p)) (reverse : Bool)
     (rows : List (Var MemoryIntervalRow (ZMod p))) :
@@ -51,7 +62,7 @@ theorem eval_ports (env : Environment (ZMod p)) (reverse : Bool)
   | cons r rs ih =>
     simp only [ports, ledger, List.flatMap_cons, List.map_append, List.map_cons, List.map_nil] at ih ⊢
     rw [ih]
-    cases reverse <;> simp only [Bool.false_eq_true, ↓reduceIte, Channel.eval_emitted, Channel.eval_pulledIf]
+    cases reverse <;> simp only [Bool.false_eq_true, ↓reduceIte, Channel.eval_emitted]
     all_goals simp only [circuit_norm]
 
 theorem ports_length (reverse : Bool) (rows : List (Var MemoryIntervalRow (ZMod p))) :
@@ -111,7 +122,7 @@ private theorem derivative (rs : List (MemoryIntervalRow (ZMod p))) (reverse : B
     unfold ledger
     rw [List.flatMap_cons, List.cons_append, List.cons_append, List.nil_append,
       balanceOf_cons, balanceOf_cons]
-    cases reverse <;> simp only [Channel.emittedValue, Channel.pulledIfValue, Interaction.signedMult,
+    cases reverse <;> simp only [Channel.emittedValue, Interaction.signedMult,
       Bool.false_eq_true, ↓reduceIte, test _ good.1, test _ good.2.1, one_mul, neg_mul]
     all_goals split_ifs <;> ring
 
@@ -127,7 +138,7 @@ private theorem absent (rs : List (MemoryIntervalRow (ZMod p))) (reverse : Bool)
     unfold ledger at *
     rw [List.flatMap_cons, List.cons_append, List.cons_append, List.nil_append,
       balanceOf_cons, balanceOf_cons, rest]
-    cases reverse <;> simp [Channel.emittedValue, Channel.pulledIfValue, off _ good.1, off _ good.2.1]
+    cases reverse <;> simp [Channel.emittedValue, off _ good.1, off _ good.2.1]
 
 variable [Fact (2^17 < p)]
 
