@@ -35,7 +35,7 @@ theorem AcceptedChain.soundness {image : ProgramImage} {commitments : Commitment
   induction shards generalizing source with
   | nil =>
     have same := (ExecutionSnapshot.equivalent_iff source target).mp accepted
-    exact ⟨[],.nil,trace_iff_executionPath.mpr (ExecutionPath.nil_iff.mpr same.symm),
+    exact ⟨[],.nil,ExecutionPath.nil_iff.mpr same.symm,
       ExecutionPath.encoded_nil,ExecutionPath.releaseLinks_nil,commitments.matches_nil⟩
   | cons s tail ih =>
     obtain ⟨imageEq,banksEq,joined,raw,rest⟩ := accepted
@@ -47,7 +47,7 @@ theorem AcceptedChain.soundness {image : ProgramImage} {commitments : Commitment
     have encoded := release.1.1.2.1
     have linked := release.1.2
     rw [← same] at left encoded linked
-    exact ⟨es :: tapes,.cons ⟨facts,release⟩ pieces,trace_iff_executionPath.mpr (left.append (trace_iff_executionPath.mp right)),
+    exact ⟨es :: tapes,.cons ⟨facts,release⟩ pieces,left.append right,
       (ExecutionPath.encoded_append_iff left).mpr ⟨encoded,enc⟩,
       (ExecutionPath.releaseLinks_append_iff left).mpr ⟨linked,links⟩,
       (commitments.matches_append _ _).mpr ⟨release.2.2,banks⟩⟩
@@ -65,9 +65,8 @@ theorem AcceptedChain.boot_to_halt {image : ProgramImage} {commitments : Commitm
       List.Forall₂ (fun (s : LocalStatement) es => ExecutionFacts s.context s.header es ∧
         ReleaseStatementExecution s.context.limits SP1Prime commitments image s.context.source s.context.target es) shards tapes := by
   obtain ⟨tapes,pieces,trace,_,_,declared⟩ := accepted.soundness
-  have path := trace_iff_executionPath.mp trace
-  rw [image.executionBootSnapshot_realize] at path
-  obtain ⟨beforeHalt,_,halt,ending,_,_,code,operand⟩ := path.ends_in_halt (image.executionBoot_running input) stopped
+  rw [image.executionBootSnapshot_realize] at trace
+  obtain ⟨beforeHalt,_,halt,ending,_,_,code,operand⟩ := ExecutionPath.ends_in_halt trace (image.executionBoot_running input) stopped
   have valid : image.Valid := by
     cases shards with
     | nil =>
@@ -81,6 +80,6 @@ theorem AcceptedChain.boot_to_halt {image : ProgramImage} {commitments : Commitm
       cases pieces with
       | cons localFacts _ => exact sameImage ▸ localFacts.1.executes.1.1.1
   exact ⟨valid,tapes,beforeHalt,halt,ending,code,operand,
-    ⟨⟨_,rfl,by rwa [← image.program_eq valid]⟩,stopped⟩,trace_iff_executionPath.mpr path,declared,pieces⟩
+    BootToHalt.of_path valid trace stopped,trace,declared,pieces⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

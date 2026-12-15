@@ -250,7 +250,7 @@ theorem checkSubmitted_sound {image : ProgramImage} {banks : CommitmentStatement
       (sp1Machine SP1Prime image).Trace source.realize (ss.flatMap SubmittedShard.tape) target.realize := by
   induction ss generalizing source with
   | nil =>
-    exact ⟨ok,trace_iff_executionPath.mpr (ExecutionPath.nil_iff.mpr ((ExecutionSnapshot.equivalent_iff ..).mp ok).symm)⟩
+    exact ⟨ok,ExecutionPath.nil_iff.mpr ((ExecutionSnapshot.equivalent_iff ..).mp ok).symm⟩
   | cons s rest ih =>
     simp only [checkSubmitted, Bool.and_eq_true, beq_iff_eq] at ok
     obtain ⟨⟨⟨⟨imageEq,banksEq⟩,join⟩,localOk⟩,suffix⟩ := ok
@@ -258,7 +258,7 @@ theorem checkSubmitted_sound {image : ProgramImage} {banks : CommitmentStatement
     obtain ⟨accepted,trace⟩ := ih suffix
     rw [imageEq, ← (ExecutionSnapshot.equivalent_iff ..).mp join] at path
     exact ⟨⟨imageEq,banksEq,join,⟨fit,s.witness,rfl,rfl,checked,balanced⟩,accepted⟩,
-      trace_iff_executionPath.mpr (path.append (trace_iff_executionPath.mp trace))⟩
+      path.append trace⟩
 
 /-- Preserve the actual installed arrays produced for each local event tape. -/
 def compileSubmitted? (p : Context × List ExecutionEvent) : Option SubmittedShard :=
@@ -358,15 +358,14 @@ theorem checkBootCore_sound {layout : SP1PublicValuesLayout} {config : SP1Untrus
   rw [bootSource_eq, ctx.image.executionBootSnapshot_realize] at begins
   obtain ⟨chain,trace,_⟩ := checkSubmittedCore_sound checked
   rw [begins] at trace
-  have path := trace_iff_executionPath.mp trace
-  obtain ⟨pre,_,halt,ending,_,_,code,operand⟩ := path.ends_in_halt (ctx.image.executionBoot_running input) stopped
+  obtain ⟨pre,_,halt,ending,_,_,code,operand⟩ := ExecutionPath.ends_in_halt trace (ctx.image.executionBoot_running input) stopped
   have valid := valid_of_joined_execution chain (by
     intro eq
     have host := congrArg (fun s : ExecutionState => s.host.exitCode) (eq.symm.trans begins)
     change ctx.target.host.exitCode = none at host
     rw [stopped] at host
     contradiction)
-  exact ⟨⟨valid,⟨_,rfl,by rwa [← ctx.image.program_eq valid]⟩,stopped⟩,trace,⟨pre,halt,ending,code,operand⟩,checked⟩
+  exact ⟨⟨valid,BootToHalt.of_path valid trace stopped⟩,trace,⟨pre,halt,ending,code,operand⟩,checked⟩
 
 /-- Compile a bounded boot-to-HALT execution at arbitrary cuts. Its native witnesses and
 boot endpoints pass by construction, leaving exactly the checks on the supplied Core records. -/

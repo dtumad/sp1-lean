@@ -116,8 +116,8 @@ to the physical header, occupancy mask, memory edits and an unread register.
 
 ### Which implication to inspect
 
-1. [`trace_iff_executionPath`](../SP1Clean/FormalModel/ShardMachine.lean) relates PolyFun
-   traces to the mixed ordinary-instruction and syscall semantics.
+1. [`ExecutionPath`](../SP1Clean/Semantics/Execution/ExecutionPath.lean) is a PolyFun trace.
+   Each direction carries a valid ordinary instruction or syscall and its successor state.
    [`ElfBootClaim.Executes`](../SP1Clean/FormalModel/ElfBootClaim.lean) fixes the
    file, hint suffix and observations. The program comes from loading the file.
 2. [`formalEnsemble`](../SP1Clean/Export/NativeShardRealization.lean) gives the

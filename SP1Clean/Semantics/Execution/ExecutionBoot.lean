@@ -38,17 +38,26 @@ noncomputable def ProgramImage.executionBoot (image : ProgramImage) (input : Hos
 /-- A boot-to-HALT run is a local segment with the two distinguished endpoint conditions. -/
 def BootToHalt (policy : HostPolicy) (image : ProgramImage) (valid : image.Valid)
     (input : HostInputs) (steps : ℕ) (target : ExecutionState) (exit : BitVec 32) : Prop :=
-  ExecutionSegment policy (image.toGuestProgram valid) (image.executionBoot input) steps target ∧
+  (executionSystem policy (image.toGuestProgram valid)).ReachableIn steps (image.executionBoot input) target ∧
     target.host.exitCode = some exit
+
+/-- Forget the labels of an actual trace without changing the committed program or endpoint. -/
+theorem BootToHalt.of_path {policy : HostPolicy} {image : ProgramImage} (valid : image.Valid)
+    {input : HostInputs} {events : List ExecutionEvent} {target : ExecutionState} {exit : BitVec 32}
+    (path : ExecutionPath policy image.program (image.executionBoot input) events target)
+    (halted : target.host.exitCode = some exit) :
+    BootToHalt policy image valid input events.length target exit := by
+  rw [image.program_eq valid] at path
+  exact ⟨path.reachableIn, halted⟩
 
 /-- Shard composition gives boot-to-HALT by selecting endpoints; no shard-local boot premise is
 introduced for the continuation. The combined run need not fit inside a single shard. -/
 theorem BootToHalt.of_segments {policy : HostPolicy} {image : ProgramImage} {valid : image.Valid}
     {input : HostInputs} {m n : ℕ} {middle target : ExecutionState} {exit : BitVec 32}
-    (first : ExecutionSegment policy (image.toGuestProgram valid) (image.executionBoot input) m middle)
-    (last : ExecutionSegment policy (image.toGuestProgram valid) middle n target)
+    (first : (executionSystem policy (image.toGuestProgram valid)).ReachableIn m (image.executionBoot input) middle)
+    (last : (executionSystem policy (image.toGuestProgram valid)).ReachableIn n middle target)
     (halted : target.host.exitCode = some exit) :
     BootToHalt policy image valid input (m + n) target exit :=
-  ⟨first.append last, halted⟩
+  ⟨first.add last, halted⟩
 
 end SP1Clean.Semantics

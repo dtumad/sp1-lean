@@ -22,7 +22,7 @@ theorem ExecutionFacts.prefix_resources (facts : ExecutionFacts context header e
       ExecutionPath policy context.image.program middle (events.drop cut) context.target.realize ∧
       HostReceiptProfile.ResourceFacts context.limits context.source.realize middle (events.take cut)
         (executionResources policy context.image.program context.source.realize (events.take cut)) := by
-  have path := FormalModel.Shard.trace_iff_executionPath.mp facts.path
+  have path := facts.path
   obtain ⟨middle, left, right⟩ := path.split cut
   refine ⟨middle, left, right, HostReceiptProfile.resourceFacts left
     (fun e mem => facts.handlers e ((List.take_sublist cut events).subset mem)) ?_ ?_⟩
@@ -76,7 +76,7 @@ theorem ExecutionFacts.release_iff_fits (facts : ExecutionFacts context header e
   obtain ⟨incoming, outgoing, _, _, time, pc⟩ := facts.resources.1
   rw [← context.source.resources_realize] at incoming
   rw [← context.target.resources_realize] at outgoing
-  exact ⟨⟨⟨⟨valid, trace_iff_executionPath.mp facts.path⟩, facts.encoded, fits, incoming, outgoing, time, pc⟩,
+  exact ⟨⟨⟨⟨valid, facts.path⟩, facts.encoded, fits, incoming, outgoing, time, pc⟩,
     facts.releaseLinks⟩, commitments, facts.commitments⟩
 
 /-- At independently chosen public ceilings, the accepted tape meets the complete release
@@ -92,7 +92,7 @@ theorem release_statement_iff_of_statement (context : Context) {header : SP1Publ
   obtain ⟨valid, _, _, commitments, events, facts⟩ := execution_of_statement context accepted
   have incoming := facts.resources.1.1
   rw [← context.source.resources_realize] at incoming
-  have charges := HostReceiptProfile.resourceFacts (trace_iff_executionPath.mp facts.path) facts.handlers incoming facts.ticks
+  have charges := HostReceiptProfile.resourceFacts facts.path facts.handlers incoming facts.ticks
   refine ⟨events, facts, (facts.release_iff_fits valid commitments.1).trans ?_⟩
   constructor
   · intro fits
@@ -116,7 +116,7 @@ theorem native_release_statement_iff_peak (context : Context) {header : SP1Publi
   obtain ⟨events, facts, characterization⟩ := release_statement_iff_of_statement context accepted
   obtain ⟨_, _, _, charges⟩ := facts.native_prefix_resources native events.length
   simp only [List.take_length] at charges
-  have count := (trace_iff_executionPath.mp facts.path).resources_events
+  have count := facts.path.resources_events
   refine ⟨events, facts, characterization.trans ⟨fun h => h.2.2, fun peak => ?_⟩⟩
   exact ⟨count ▸ (charges .events (by decide)).1, (charges .writeBytes (by decide)).1, peak⟩
 

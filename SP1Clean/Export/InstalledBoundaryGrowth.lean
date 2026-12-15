@@ -26,7 +26,7 @@ theorem ExecutionFacts.prefix_boundary_growth (facts : ExecutionFacts context he
       middle.boundaryPayload ≤ budget ∧
       executionResources (policy SP1Prime context.image) context.image.program context.source.realize initialEvents
         .boundaryBytes ≤ budget := by
-  obtain ⟨middle, left, right⟩ := (trace_iff_executionPath.mp facts.path).split cut
+  obtain ⟨middle, left, right⟩ := facts.path.split cut
   refine ⟨middle, left, right, ?_⟩
   rw [context.image.program_eq valid.1.1] at left ⊢
   rw [← context.source.resources_realize]
@@ -48,7 +48,7 @@ private theorem native_release_of_budget (facts : ExecutionFacts context header 
   have targetFits := outgoing.mono smaller
   rw [← context.source.resources_realize] at sourceFits
   rw [← context.target.resources_realize] at targetFits
-  have path := trace_iff_executionPath.mp facts.path
+  have path := facts.path
   have charges := HostReceiptProfile.resourceFacts path facts.handlers sourceFits (facts.ticks.trans smaller.2.1)
   refine ⟨⟨⟨⟨valid, path⟩, facts.encoded, ?_, sourceFits, targetFits, time, pc⟩, facts.releaseLinks⟩,
     committed, facts.commitments⟩

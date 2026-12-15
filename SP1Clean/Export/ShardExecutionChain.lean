@@ -274,13 +274,12 @@ theorem AcceptedChain.check_boot_coordinates {image : ProgramImage} {banks : Com
     check (corePc image.entry) experimental (coreCommitments banks shards (withCoordinates base)) =
       (experimental || exit.toNat == 0) := by
   obtain ⟨tapes, _, trace, _⟩ := accepted.soundness
-  have path := trace_iff_executionPath.mp trace
-  rw [begins] at path
+  rw [begins] at trace
   have halted : target.realize.host.exitCode ≠ none := by
     change target.host.exitCode ≠ none
     simp [stopped]
-  have parked := replayEvents?_terminal_pc (fun h => (h (image.executionBoot_running input)).elim) path.replay halted
-  obtain ⟨pre, _, call, ending, _, step, zero, operand⟩ := path.ends_in_halt (image.executionBoot_running input) stopped
+  have parked := replayEvents?_terminal_pc (fun h => (h (image.executionBoot_running input)).elim) (ExecutionPath.replay trace) halted
+  obtain ⟨pre, _, call, ending, _, step, zero, operand⟩ := ExecutionPath.ends_in_halt trace (image.executionBoot_running input) stopped
   have bound := step.halt_bounds zero
   have small : exit.toNat < SP1Prime := by
     rw [← operand, BitVec.toNat_setWidth, Nat.mod_eq_of_lt bound.2]
@@ -290,7 +289,7 @@ theorem AcceptedChain.check_boot_coordinates {image : ProgramImage} {banks : Com
     simpa [ZMod.val_natCast_of_lt small] using congrArg ZMod.val eq
   have startClk : source.clock = 1 := congrArg ExecutionState.clock begins
   have later : target.clock ≠ 1 := by
-    have clock := path.clock
+    have clock := ExecutionPath.clock trace
     rw [ending, List.map_append, List.sum_append] at clock
     change target.clock = 1 + ((pre.map ExecutionEvent.duration).sum + 264) at clock
     omega
@@ -330,7 +329,7 @@ theorem compile_partition_core_execution (ctx : Context) (events : List Executio
     compile_partition_commitments ctx events cuts run preset (withCoordinates base)
   have nonempty : events ≠ [] := by
     rintro rfl
-    have same := ExecutionPath.nil_iff.mp (trace_iff_executionPath.mp trace)
+    have same := ExecutionPath.nil_iff.mp trace
     have hostEq := congrArg (fun s : ExecutionState => s.host.exitCode) (same.trans begins)
     change ctx.target.host.exitCode = none at hostEq
     rw [stopped] at hostEq

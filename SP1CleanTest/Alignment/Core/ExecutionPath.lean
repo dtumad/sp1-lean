@@ -15,7 +15,7 @@ same two-step execution. These test the semantic interface, not an AIR witness.
 namespace SP1CleanTest.Core.ExecutionPath
 
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Soundness.Target
-  LeanRV64D LeanRV64D
+  LeanRV64D
 
 private def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
 
@@ -64,26 +64,21 @@ private theorem halt_step : ExecutionStep policy program middle
     (.syscall (halt.toEvent middle.clock 65540)) target := by
   exact .syscall (HostState.step_of_run (by native_decide) (by native_decide) halt_run _)
 
-/-- A continuing shard need not start at boot or end at HALT. -/
-theorem continuingShard : ExecutionSegment policy program source 1 middle :=
-  ⟨_, rfl, .cons enter_step (.nil _)⟩
+-- The two single-event traces must compose and split at the same complete state.
+private theorem continuingShard : ExecutionPath policy program source
+    [.syscall (enter.toEvent source.clock 65536)] middle :=
+  .cons enter_step (.nil _)
 
-/-- The terminal syscall is a single real step in the same local relation. -/
-theorem terminalShard : ExecutionSegment policy program middle 1 target :=
-  ⟨_, rfl, .cons halt_step (.nil _)⟩
+private theorem terminalShard : ExecutionPath policy program middle
+    [.syscall (halt.toEvent middle.clock 65540)] target :=
+  .cons halt_step (.nil _)
 
-theorem joinedShards : ExecutionSegment policy program source 2 target :=
-  continuingShard.append terminalShard
+theorem joinedShards : (executionSystem policy program).ReachableIn 2 source target :=
+  (continuingShard.append terminalShard).reachableIn
 
-theorem splitJoinedShards : ∃ boundary, ExecutionSegment policy program source 1 boundary ∧
-    ExecutionSegment policy program boundary 1 target :=
-  ExecutionSegment.add_iff.mp joinedShards
-
-theorem polyFunPath : (executionSystem policy program).ReachableIn 2 source target :=
-  ExecutionSegment.iff_reachableIn.mp joinedShards
-
-/-- Identity at a terminal state adds no instruction and preserves every state component. -/
-theorem terminalIdentity : ExecutionSegment policy program target 0 target := .refl target
+theorem splitJoinedShards : ∃ boundary, (executionSystem policy program).ReachableIn 1 source boundary ∧
+    (executionSystem policy program).ReachableIn 1 boundary target :=
+  PFunctor.DynSystem.ReachableIn.split (m := 1) (n := 1) joinedShards
 
 private theorem target_halted : target.host.exitCode ≠ none := by native_decide
 
@@ -92,26 +87,26 @@ theorem rejectsAfterHalt (event : ExecutionEvent) (next : ExecutionState) :
   ExecutionStep.not_of_halted target_halted
 
 theorem rejectsPositiveTerminalSegment (steps : ℕ) (positive : 0 < steps)
-    (next : ExecutionState) : ¬ ExecutionSegment policy program target steps next := by
+    (next : ExecutionState) : ¬ (executionSystem policy program).ReachableIn steps target next := by
   intro segment
-  have stopped := segment.of_halted target_halted
+  have stopped := executionSystem.of_halted segment target_halted
   omega
 
 /-- Host continuity cannot be replaced by equality of the PC and clock. -/
-theorem rejectsForgedHost : ¬ ExecutionSegment policy program source 2
+theorem rejectsForgedHost : ¬ (executionSystem policy program).ReachableIn 2 source
     { target with host := { target.host with io := ⟨[], [99]⟩ } } := by
   intro forged
   have equal := congrArg (fun state : ExecutionState => state.host.io.publicOutput)
-    (joinedShards.deterministic forged)
+    (executionSystem.deterministic joinedShards forged)
   have wrong : target.host.io.publicOutput ≠ [99] := by native_decide
   exact wrong equal
 
 /-- Even a zero-step shard cannot alter an unaccessed RAM location. -/
-theorem rejectsForgedMemory : ¬ ExecutionSegment policy program target 0
+theorem rejectsForgedMemory : ¬ (executionSystem policy program).ReachableIn 0 target
     { target with sail := { target.sail with mem := target.sail.mem.insert 65552 99 } } := by
   intro forged
   have equal := congrArg (fun state : ExecutionState => state.sail.mem.get? 65552)
-    (ExecutionSegment.zero_iff.mp forged)
+    (PFunctor.DynSystem.reachableIn_zero_iff.mp forged)
   have wrong : (target.sail.mem.insert 65552 99).get? 65552 ≠ target.sail.mem.get? 65552 := by
     native_decide
   exact wrong equal

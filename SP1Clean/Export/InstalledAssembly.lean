@@ -127,7 +127,8 @@ theorem trace_of_statement (context : Context) {header : SP1PublicIO Fp} {height
 the native clock phase, complete memory access spans and released jump-link checks at replayed sources. -/
 structure ExecutionFacts (context : Context) (header : SP1PublicIO Fp)
     (events : List Machine.ExecutionEvent) : Prop where
-  path : (FormalModel.Shard.sp1Machine SP1Prime context.image).Trace context.source.realize events context.target.realize
+  path : ExecutionPath (FormalModel.Shard.policy SP1Prime context.image) context.image.program
+    context.source.realize events context.target.realize
   endpoint : Shard.Endpoint context.source context.target (publicCursor context) header events context.target.realize
   handlers : ∀ event ∈ events, HostReceiptProfile.event true event
   commitments : context.commitments.Matches events
@@ -151,8 +152,7 @@ theorem execution_of_statement (context : Context) {header : SP1PublicIO Fp} {he
   obtain ⟨⟨valid, sourceFor, sail, declared, events, actual, path, agrees, handlers, encoded, links, dynamic, endpoint⟩, checked⟩ :=
     trace_of_statement context accepted
   obtain rfl := (endpoint.realize_eq sail dynamic checked.host).symm
-  have execution := FormalModel.Shard.trace_iff_executionPath.mp path
-  obtain ⟨clock, ticks, count⟩ := checked.resources.path_work execution endpoint.clock
+  obtain ⟨clock, ticks, count⟩ := checked.resources.path_work path endpoint.clock
   refine ⟨valid, sourceFor, sail, declared, events,
     ⟨path, endpoint, handlers, agrees, encoded, links, ticks, count, checked.resources, ?_⟩⟩
   rw [sail.2.2]
@@ -161,7 +161,7 @@ theorem execution_of_statement (context : Context) {header : SP1PublicIO Fp} {he
     simp only [SailBoundary.executionShardFlag, ite_eq_left same, List.length_eq_zero_iff.mp noEvents]
   · simp only [SailBoundary.executionShardFlag, ite_eq_right same, one_ne_zero, false_iff]
     rintro rfl
-    have identity := ExecutionPath.nil_iff.mp execution
+    have identity := ExecutionPath.nil_iff.mp path
     exact same ((congrArg ExecutionState.clock identity).symm.trans clock)
 
 
@@ -196,7 +196,7 @@ theorem executionFlag_iff_identity (context : Context) {header : SP1PublicIO Fp}
     obtain ⟨incoming, outgoing, _, _, time, pc⟩ := facts.resources.1
     rw [← context.source.resources_realize] at incoming
     rw [← context.target.resources_realize] at outgoing
-    exact ⟨⟨⟨valid, FormalModel.Shard.trace_iff_executionPath.mp facts.path⟩,
+    exact ⟨⟨⟨valid, facts.path⟩,
       ExecutionPath.encoded_nil, ResourceUsage.zero_fits _, incoming, outgoing, time, pc⟩,
       fixed.1, facts.commitments⟩
   · intro empty
@@ -218,7 +218,7 @@ theorem ExecutionFacts.prefix_host_bounds {context : Context} {header : SP1Publi
         executionResources policy context.image.program context.source.realize (events.take cut) kind ≤
           context.limits.ceiling kind ∧ middle.resources kind ≤ context.limits.ceiling kind := by
   obtain ⟨middle, left, right, bounds⟩ := HostReceiptProfile.prefix_host_bounds
-    (FormalModel.Shard.trace_iff_executionPath.mp facts.path) facts.handlers cut
+    facts.path facts.handlers cut
   refine ⟨middle, left, right, fun kind member => ?_⟩
   have ceiling := facts.resources.1.1 kind
   rw [← context.source.resources_realize] at ceiling
@@ -229,7 +229,7 @@ theorem ExecutionFacts.of_stopped {context : Context} {header : SP1PublicIO Fp}
     {events : List Machine.ExecutionEvent}
     (facts : ExecutionFacts context header events) (stopped : context.source.host.exitCode ≠ none) :
     events = [] ∧ context.target.realize = context.source.realize :=
-  (FormalModel.Shard.trace_iff_executionPath.mp facts.path).of_halted stopped
+  facts.path.of_halted stopped
 
 /-- For a running-to-stopped segment, an actual final HALT supplies the public exit code.
 The released default exit policy can then be checked on its public field. -/
@@ -240,7 +240,7 @@ theorem ExecutionFacts.halted {context : Context} {header : SP1PublicIO Fp}
     (∃ beforeEvents call, events = beforeEvents ++ [.syscall call] ∧ call.rawCode = 0 ∧ call.arg1.setWidth 32 = code) ∧
       code.toNat = header.exit_code.val ∧ (ReleasePolicy.acceptsExit code = true ↔ header.exit_code = 0) := by
   obtain ⟨beforeEvents, _, call, last, _, _, halt, operand⟩ :=
-    (FormalModel.Shard.trace_iff_executionPath.mp facts.path).ends_in_halt running stopped
+    facts.path.ends_in_halt running stopped
   have exitCode : code.toNat = header.exit_code.val := by
     simpa only [SP1StateBoundary.haltCode, running, ↓reduceIte, stopped, Option.getD_some] using facts.endpoint.exit.symm
   refine ⟨⟨beforeEvents, call, last, halt, operand⟩, exitCode, ?_⟩

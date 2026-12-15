@@ -49,7 +49,7 @@ theorem ExecutionFacts.release_of_length_le_one {context : Context} {header : SP
     obtain ⟨incoming, outgoing, _⟩ := facts.resources.1
     rw [← context.source.resources_realize] at incoming
     rw [← context.target.resources_realize] at outgoing
-    exact boundaryBytes_of_one (trace_iff_executionPath.mp facts.path) few (incoming _) (outgoing _)
+    exact boundaryBytes_of_one facts.path few (incoming _) (outgoing _)
   · obtain ⟨_, _, _, bounds⟩ := facts.native_prefix_resources native events.length
     simpa only [List.take_length] using (bounds kind payload).1
 
@@ -74,7 +74,7 @@ theorem native_release_of_short_statement (context : Context) {header : SP1Publi
     cases event with
     | ordinary => exact Or.inr rfl
     | syscall call =>
-      have duration := (trace_iff_executionPath.mp facts.path).clock
+      have duration := facts.path.clock
       change context.target.clock = context.source.clock + _ at duration
       simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero,
         ExecutionEvent.duration_syscall] at duration
@@ -95,7 +95,7 @@ theorem native_release_of_short_halt (context : Context) {header : SP1PublicIO F
   obtain ⟨valid, sourceFor, _, committed, events, facts⟩ := execution_of_statement context accepted
   rw [facts.resources.2.clock facts.resources.1.2.2.2.2.1, sourceFor.clock valid.2.2.1] at short
   obtain ⟨⟨before, call, rfl, halt, argument⟩, publicExit, _⟩ := facts.halted running stopped
-  have clock := (trace_iff_executionPath.mp facts.path).clock
+  have clock := facts.path.clock
   change context.target.clock = context.source.clock + _ at clock
   simp only [List.map_append, List.sum_append, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     Nat.add_zero, ExecutionEvent.duration_syscall] at clock

@@ -33,7 +33,7 @@ theorem AdmittedChain.complete {image : ProgramImage} {commitments : CommitmentS
   induction pieces generalizing source with
   | nil =>
     have same := (ExecutionSnapshot.equivalent_iff source target).mp run
-    exact ⟨[],⟨rfl,.nil⟩,run,trace_iff_executionPath.mpr (ExecutionPath.nil_iff.mpr same.symm)⟩
+    exact ⟨[],⟨rfl,.nil⟩,run,ExecutionPath.nil_iff.mpr same.symm⟩
   | cons piece tail ih =>
     obtain ⟨imageEq,banksEq,joined,release,rest⟩ := run
     obtain ⟨w,made,head,checked⟩ := Payload.complete piece.1 release (preset piece List.mem_cons_self)
@@ -45,7 +45,7 @@ theorem AdmittedChain.complete {image : ProgramImage} {commitments : CommitmentS
     have step := native.2.2.2
     rw [imageEq,← (ExecutionSnapshot.equivalent_iff ..).mp joined] at step
     refine ⟨s :: shards,⟨?_,.cons ⟨rfl,w,made,rfl,rfl,checked⟩ pairs⟩,
-      ⟨imageEq,banksEq,joined,raw,tailAccepted⟩,trace_iff_executionPath.mpr (step.append (trace_iff_executionPath.mp tailPath))⟩
+      ⟨imageEq,banksEq,joined,raw,tailAccepted⟩,step.append tailPath⟩
     simp only [List.mapM_cons,localDone,tailDone]
     rfl
 
@@ -99,7 +99,7 @@ theorem AdmittedChain.compile_boot_to_halt {image : ProgramImage} {commitments :
   obtain ⟨shards,made,accepted,trace⟩ := run.complete preset
   rw [image.executionBootSnapshot_realize] at trace
   obtain ⟨valid,tapes,before,halt,ending,code,value,boot,other,declared,_⟩ := accepted.boot_to_halt stopped
-  have same := ((trace_iff_executionPath.mp trace).deterministic_of_final_clock (trace_iff_executionPath.mp other) rfl).1
+  have same := (ExecutionPath.deterministic_of_final_clock trace other rfl).1
   rw [← same] at ending boot declared
   exact ⟨shards,valid,before,halt,made,accepted,ending,code,value,boot,trace,declared⟩
 

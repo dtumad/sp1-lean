@@ -127,7 +127,9 @@ theorem trace_of_witness
   obtain ⟨events, actual, hints, path, clock, pc, registers, ram, runtime, nextPC,
     ⟨increment, retired⟩, ⟨interrupts, eventIndex⟩, preserved, decoded, host, exit, profile, order, declared⟩ :=
     HostFinalMemory.source_execution valid witness constraints balanced
-  exact ⟨contract.2.1, contract.2.2.1, events, actual, trace_iff_executionPath.mpr (by rwa [image.program_eq valid]),
+  have stepTrace := path
+  rw [← image.program_eq valid] at stepTrace
+  exact ⟨contract.2.1, contract.2.2.1, events, actual, stepTrace,
     { clock, pc, nextPC, increment, retired, interrupts, eventIndex, preserved, runtime, registers, ram
       host := ⟨hints, decoded, host⟩
       limbs := contract.1
