@@ -60,13 +60,14 @@ def WithChanges (c : BootClaim) (header : SP1PublicIO F) : Prop :=
 
 /-- The verifier pays for live edits once. No equality of the changed addresses
 with an externally supplied inventory is required. -/
-theorem checked_changes_iff (c : BootClaim) (events : c.limits.events = ctx.limits.events)
+theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
+    (events : c.limits.events = ctx.limits.events)
     (source : ctx.source.sail.memorySnapshot = c.image.memorySnapshot)
     (good : BootChangeCheck.Accepts c.image.memorySnapshot words)
     (decoded : ctx.target.sail.memorySnapshot =
       c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
-    WithChanges ctx caps cells words c ctx.header ↔
-      (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) ctx.header () cells := by
+    WithChanges ctx caps cells words c header ↔
+      (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) header () cells := by
   let wires : Var (Opening n) F := varFromOffset (Opening n) 0
   let x := toElements (M := Opening n) words
   let env := Environment.fromArray x.toArray (.empty F)
@@ -88,11 +89,31 @@ theorem checked_changes_iff (c : BootClaim) (events : c.limits.events = ctx.limi
         ctx.target.sail.memorySnapshot).operations.interactionValuesWith FinalMemoryChange.channel.toRaw native := by
     rw [verifierValues, ChannelWiring.eval_row _ _ _ (.empty F),
       Ensemble.verifier_filter_name _ _ _ (change_registered ctx), change_verifier]
-  apply replace_external_iff _ _ _ _ x cells (Registers.installed_iff c caps ctx events ctx.header
+  apply replace_external_iff _ _ _ _ x cells (Registers.installed_iff c caps ctx events header
     words cells good decoded) (change_registered ctx)
   exact ⟨(BootChangePorts.layout wires).2,
     ((congrArg BootChangePorts.count read.symm).trans (same native).1).trans (congrArg List.length eq.symm),
     fun key => ((same native).2 key).trans (congrArg (fun xs => balanceOf xs key) eq.symm)⟩
+
+/-- The physical header suffices. Arbitrary accepted cells recover the entire
+public input from the LogUp statement, even outside the compiler preset. -/
+theorem physical_header_iff :
+    let ens := assembly ctx
+    let hs := capacities ctx caps
+    let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray cells.toArray (.empty F))
+    (TableSystem.Slots.system ens).satisfies hs header () cells ↔
+      (TableSystem.Slots.system ens).satisfies hs ctx.header () cells := by
+  intro ens hs header
+  constructor
+  · intro ok
+    obtain ⟨_, statement⟩ := statement_of_satisfies ens hs ok
+    obtain ⟨_, facts, _⟩ := NativeShard.SpatialReads.Payload.soundness ctx statement
+    have same : header = ctx.header := facts.header_eq
+    rwa [same] at ok
+  · intro ok
+    have sat : TableSystem.Slots.Satisfies ens hs ctx.header cells := ok
+    have same : header = ctx.header := sat.1.2.2.1
+    rwa [same]
 
 end Changes
 
@@ -357,7 +378,9 @@ RAM observations use that vector, including the symbolic change pulls. -/
 def Satisfies (c : BootClaim) (w : EditWitness c (layout c)) : Prop :=
   let v := w.packed
   let ctx := context c v.hints v.target
-  w.Valid ∧ WithChanges ctx (layout c).tables v.installed w.edits c (bootHeader c w.cells.toArray) ∧
+  let header := SlotEnsemble.header SP1PublicIO
+    (Environment.fromArray w.cells.toArray (.empty F))
+  w.Valid ∧ WithChanges ctx (layout c).tables v.installed w.edits c header ∧
     Declarations.Installed c (layout c).tables w.cells.toArray
 
 /-- The full relation with symbolic change pulls and a decoded target projects
@@ -368,8 +391,11 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
   let ctx := context c v.hints v.target
   refine and_congr_right fun good => and_congr ?_ Iff.rfl
   have src : ctx.source.sail.memorySnapshot = c.image.memorySnapshot := source_memory c v.hints
-  rw [← w.header_eq]
-  exact checked_changes_iff ctx (layout c).tables v.installed w.edits c rfl src good.1 (w.memory good)
+  refine (checked_changes_iff ctx (layout c).tables v.installed w.edits c _ rfl src good.1
+    (w.memory good)).trans ?_
+  have same : v.installed.toArray = w.cells.toArray := fields_eq v
+  rw [← same]
+  exact physical_header_iff ctx (layout c).tables v.installed
 
 /-- An invalid file has no assignment. -/
 def Assignment : Option BootClaim → Type
