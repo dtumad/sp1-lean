@@ -3,6 +3,7 @@ import SP1Clean.Machine.Assembly.Extension
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BootSlots
 import SP1Clean.Export.BootHeader
+import SP1Clean.Export.BootAdvice
 import SP1Clean.Export.BootEditWitness
 import SP1Clean.Export.BootChangeZero
 import SP1Clean.Export.BootEditCapacity
@@ -50,6 +51,11 @@ import SP1Clean.Export.BootRamIntervals
 import SP1Clean.Export.BootRamLedger
 import SP1Clean.Export.BootRamPadding
 import SP1Clean.Export.BootRamPatch
+import SP1Clean.Export.BootRamShape
+import SP1Clean.Export.BootRamPartition
+import SP1Clean.Export.BootRamBytes
+import SP1Clean.Export.BootRamTarget
+import SP1Clean.Export.BootRamCells
 import SP1Clean.Export.BootRamPublications
 import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.PrivateRamBatch
@@ -124,6 +130,7 @@ import SP1Clean.Export.ShardMemoryAllocation
 import SP1Clean.Export.ShardMemoryHandoffs
 import SP1Clean.Export.ShardMemoryHistory
 import SP1Clean.Export.ShardMemoryInitialization
+import SP1Clean.Export.ShardMemoryFreshness
 import SP1Clean.Export.ShardMemoryOrigins
 import SP1Clean.Export.ShardMemoryValues
 import SP1Clean.Export.ShardCoreRecords

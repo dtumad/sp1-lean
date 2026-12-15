@@ -1,4 +1,5 @@
 import SP1Clean.Export.BootEditCapacity
+import SP1Clean.Export.BootAdvice
 import SP1Clean.Export.BootChangeZero
 import SP1Clean.FormalModel.BootEditFrame
 import SP1Clean.Export.BootHeader
@@ -18,29 +19,37 @@ open NativeShard.SpatialReads.Payload
 private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] assembly
 
-/-- The physical row budget and the independent number of edit slots. -/
+/-- Public capacities for physical rows, edits and private streams. -/
 structure Layout where
   /-- Row capacities in the native registry order. -/
   tables : Vector Nat 130
   /-- Number of changed register or RAM words. -/
   words : Nat
+  /-- Independent space for each queue and each output stream. -/
+  advice : AdviceCapacity
 
 /-- Cover all runs in the original preset, using only public data. -/
 def releaseLayout (c : BootClaim) : Layout :=
-  ⟨releaseSlotBudget c, (BootProviders.releaseCapacity c).words⟩
+  ⟨releaseSlotBudget c, (BootProviders.releaseCapacity c).words,
+    ⟨c.limits.liveHints + c.limits.liveHintBytes, c.limits.outputBytes⟩⟩
 
 /-- The complete assignment. Only `edits` carries final memory advice. -/
 structure EditWitness (c : BootClaim) (layout : Layout) where
-  /-- The same private suffix that the boot extractor returns. -/
-  hints : List Bytes
-  /-- Private control and host fields. -/
-  endpoint : EndpointData c
+  /-- Source suffix, endpoint streams and control data in bounded fields. -/
+  advice : Advice layout.advice c.publicInputs.replies.length Fp
   /-- Shared by the endpoint decoder and the verifier's final-memory ports. -/
   edits : FinalMemoryChange.Opening layout.words Fp
   /-- Every physical row and its private occupancy bit. -/
   cells : Vector Fp (cellCount c layout.tables)
 
 variable {c : BootClaim} {layout : Layout}
+
+/-- The suffix belongs to the actual opening, including any unread entries. -/
+def EditWitness.hints (w : EditWitness c layout) : List Bytes :=
+  Gadgets.ByteChunks.opened w.advice.source
+
+/-- Decode the target's non-memory controls without a second host transcript. -/
+def EditWitness.endpoint (w : EditWitness c layout) : EndpointData c := w.advice.endpoint c
 
 /-- Reconstruct the complete private provider boundary from the submitted fields. -/
 def EditWitness.packed (w : EditWitness c layout) : SlotWitness c layout.tables :=
@@ -83,37 +92,40 @@ theorem source_memory (c : BootClaim) (hs : List Bytes) :
     (c.boot hs).sail.memorySnapshot = c.image.memorySnapshot :=
   capture_zero _ c.image.initialMemory (Soundness.Target.registersZero_configuredState c.image.entry)
 
-/-- Both arithmetic checks refer to this same vector. -/
+/-- The two memory checks refer to the same vector. All host checks use one opening. -/
 def EditWitness.Valid (w : EditWitness c layout) : Prop :=
-  BootChangeCheck.Accepts c.image.memorySnapshot w.edits ∧ (BootChangeZero.circuit layout.words).Spec w.edits
+  BootChangeCheck.Accepts c.image.memorySnapshot w.edits ∧
+  (BootChangeZero.circuit layout.words).Spec w.edits ∧ Advice.Valid (c := c) w.advice
 
 /-- Every checked assignment determines the endpoint memory. No independent
 opening or assumption about the executed path is needed. -/
 theorem EditWitness.memory (w : EditWitness c layout) (ok : w.Valid) :
     w.packed.target.sail.memorySnapshot =
       c.image.memorySnapshot.applyPatch (BootChangeCheck.entries w.edits) :=
-  w.endpoint.snapshot_memory _ _ _ (BootChangeZero.valid c.image.memorySnapshot_realizes.valid ok.1 ok.2)
+  w.endpoint.snapshot_memory _ _ _ (BootChangeZero.valid c.image.memorySnapshot_realizes.valid ok.1 ok.2.1)
 
 /-- Execute the structural checks directly on the submitted fields. -/
 def EditWitness.check (w : EditWitness c layout) : Bool :=
   BootChangeCheck.check c.image.memorySnapshot w.edits &&
     decide ((c.image.memorySnapshot.applyPatch (BootChangeCheck.entries w.edits)).registers[0] = 0) &&
-    w.packed.check
+    w.advice.check c && w.packed.check
 
 theorem EditWitness.check_iff (w : EditWitness c layout) :
     w.check = true ↔ w.Valid ∧ w.packed.check = true := by
-  rw [check, Bool.and_eq_true, Bool.and_eq_true, BootChangeCheck.check_iff, decide_eq_true_eq, Valid]
-  refine and_congr (and_congr_right fun ok => ?_) Iff.rfl
+  rw [check, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, BootChangeCheck.check_iff,
+    decide_eq_true_eq, Advice.check_iff, Valid]
+  refine and_congr (and_assoc.trans (and_congr_right fun ok => and_congr ?_ Iff.rfl)) Iff.rfl
   exact (BootChangeZero.iff_valid c.image.memorySnapshot_realizes.valid ok).symm
 
 /-- Pack the temporary interpreter output before discarding it. Neither the
 interpreter snapshot nor a second GPR vector enters the submission. -/
 def packEdits? (layout : Layout) (t : ExecutionSnapshot) (w : OpenedWitness c) :
     Option (EditWitness c layout) :=
-  if layout.words < SP1Prime then
+  if layout.words < SP1Prime ∧ Advice.Fits layout.advice w.hints (EndpointData.ofOpening c w.endpoint) then
     if fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) layout.tables) then
       (c.image.memorySnapshot.openPatch? t.sail.memorySnapshot layout.words).map fun slots =>
-        ⟨w.hints, EndpointData.ofOpening c w.endpoint, slots.map FinalMemoryChange.encodeSlot,
+        ⟨Advice.pack layout.advice w.hints (EndpointData.ofOpening c w.endpoint),
+          slots.map FinalMemoryChange.encodeSlot,
           (w.toSlots layout.tables fit).cells⟩
     else none
   else none
@@ -151,7 +163,8 @@ theorem compileEdits?_source {hs : List Bytes} {w : EditWitness c layout}
   have generated : compileOpened? c hs = some native := by rw [compileOpened?, built]; rfl
   unfold packEdits? at packed
   split at packed
-  next small =>
+  next room =>
+    obtain ⟨small, capacity⟩ := room
     split at packed
     next fit =>
       obtain ⟨slots, opened, rfl⟩ := Option.map_eq_some_iff.mp packed
@@ -160,7 +173,7 @@ theorem compileEdits?_source {hs : List Bytes} {w : EditWitness c layout}
         refine (BootChangeCheck.accepts_iff ..).mpr ⟨small, slots, rfl, ?_⟩
         rw [MemorySnapshot.openPatch?_entries opened, MemorySnapshot.minimalPatch_patch]
       refine ⟨⟨accepts, BootChangeZero.of_opened c.image.memorySnapshot_realizes.valid
-        t.sail.memorySnapshot_valid opened⟩, ?_⟩
+        t.sail.memorySnapshot_valid opened, Advice.valid_pack capacity⟩, ?_⟩
       let cells := (native.toSlots layout.tables fit).cells.toArray
       have equal : (EndpointData.ofOpening c native.endpoint).opening haltPc (endpointClock cells)
           (BootChangeCheck.entries (slots.map FinalMemoryChange.encodeSlot)) = native.endpoint := by
@@ -170,14 +183,35 @@ theorem compileEdits?_source {hs : List Bytes} {w : EditWitness c layout}
         rw [pc, clock, BootChangeCheck.entries_encode, MemorySnapshot.openPatch?_entries opened, endpoint]
         exact EndpointData.opening_ofSnapshot c t used replies requests
       rw [compileSlots?, generated]
-      dsimp only [EditWitness.packed]
-      rw [equal]
+      dsimp only [EditWitness.packed, EditWitness.hints, EditWitness.endpoint]
+      rw [(Advice.unpack capacity).1, (Advice.unpack capacity).2, equal]
       have fits : SlotEnsemble.Fits native.rows
           (capacities (context c native.hints (native.endpoint.snapshot c)) layout.tables) := fit
       rw [dite_eq_left fits]
       rfl
     next => contradiction
   next => contradiction
+
+/-- The two FIFO bounds account for every start marker and every data byte.
+Each diagnostic stream fits by the terminal sum bound, even when all output
+is sent to just one file descriptor. -/
+theorem compiled_advice_fits {hs : List Bytes} {w : OpenedWitness c}
+    (made : compileOpened? c hs = some w) :
+    Advice.Fits (releaseLayout c).advice w.hints (EndpointData.ofOpening c w.endpoint) := by
+  have run := (w.native.execution_of_check (compileOpened?_accepted made).2).1.1.1
+  have incoming := run.boundaryBounds.1
+  have outgoing := run.boundaryBounds.2.1
+  have nodes : (c.publicInputs.hints ++ w.hints).length ≤ c.limits.liveHints := incoming .liveHints
+  have bytes : ((c.publicInputs.hints ++ w.hints).map List.length).sum ≤ c.limits.liveHintBytes :=
+    incoming .liveHintBytes
+  have retained : w.endpoint.remaining.hints.length ≤ c.limits.liveHints := outgoing .liveHints
+  have payload : (w.endpoint.remaining.hints.map List.length).sum ≤ c.limits.liveHintBytes :=
+    outgoing .liveHintBytes
+  have output : c.output.length + w.endpoint.stdout.length + w.endpoint.stderr.length ≤
+      c.limits.outputBytes := outgoing .outputBytes
+  simp only [List.length_append, List.map_append, List.sum_append] at nodes bytes
+  simp only [Advice.Fits, Gadgets.ByteChunks.cost, releaseLayout, EndpointData.ofOpening]
+  omega
 
 /-- The independent public bounds suffice for every executing suffix. -/
 theorem compileEdits?_release_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
@@ -196,7 +230,7 @@ theorem compileEdits?_release_iff (c : BootClaim) (preset : c.limits.LE Installe
       compiled_slots_fit preset opened
     rw [opened, compileEdits?, made, Option.bind_some]
     change (packEdits? (releaseLayout c) t w).isSome = true ↔ _
-    rw [packEdits?, ite_eq_left small, dite_eq_left fit, Option.isSome_map, fits]
+    rw [packEdits?, ite_eq_left ⟨small, compiled_advice_fits opened⟩, dite_eq_left fit, Option.isSome_map, fits]
     rfl
 
 end SP1Clean.Export.BootExecution
