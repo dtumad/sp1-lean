@@ -37,6 +37,7 @@ import ToClean.Air.AppendedTables
 import ToClean.Air.AppendedAuthentication
 import ToClean.Air.AppendedBuild
 public import ToClean.Air.ExpressionScope
+public import ToClean.Air.TableExtension
 public import ToClean.Air.TableSlot
 public import ToClean.Air.TableSlotEvaluation
 public import ToClean.Air.FixedPrefix

@@ -170,6 +170,15 @@ raw constraints, complete balance, authenticated boundaries and ranked chronolog
 smuggled into a channel payload. Keep occurrence lists through transformations: equal keys do
 not identify occurrences, and disabled interactions still affect characteristic bounds.
 
+[TableExtension](../ToClean/Air/TableExtension.lean) tracks a contiguous block of physical
+tables through a larger registry. The local assembly places Core after the three header
+tables. Four protected stores preserve the old rows and add permission requests. The host
+assembly widens the syscall row and projects its old columns. Each step proves which channels
+retain the ordered list of occurrences. Composition adds the offsets and intersects those
+channel sets. Prefix projection derives the original witness data from the retained cells.
+The assembly proofs still have to account for any new providers, changed channels and
+verifier interactions before they can transfer balance.
+
 Direction and multiplicity are separate in Clean. Signed ledgers apply the direction to the field
 count. A dedicated multiplicity input is a provider choice: demand generation can emit one row per
 request, or reuse a row and accumulate its count when a counter is declared. Instruction activity

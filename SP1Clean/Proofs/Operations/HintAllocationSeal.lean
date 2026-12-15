@@ -72,7 +72,7 @@ theorem strengthening (hints : List Bytes) (limit : ℕ) :
     have original : (Seal.component hints).operations.ConstraintsHold (Environment.fromArray row data) :=
       ⟨fun x m => valid.1 x (original_assertions hints limit m), by simp [noLookup]⟩
     exact Backends.constraints_extract row data data' noLookup (assertion_scope hints) original
-  interactions ch row data data' _ := by
+  interactions ch _ row data data' _ := by
     simp only [Operations.interactionValuesWith,Operations.interactionsWith,interactions]
     apply List.map_congr_left
     intro i used

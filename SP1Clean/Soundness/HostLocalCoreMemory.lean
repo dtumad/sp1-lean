@@ -115,7 +115,7 @@ private theorem interior_component_binary
   · rw [core_component image source auxiliary ⟨6 + index, core⟩]
     split
     · exact wrapper_memoryBinary
-    · have projection := ProtectedLocalCore.component_projection (p := p) image source ⟨6 + index, core⟩
+    · have projection := ProtectedLocalCore.decoration (p := p) image source ⟨6 + index, core⟩
       have retained : ((LocalCore.tables (p := p) image source).drop 6)[index]'(by
           rw [List.length_drop, LocalCore.tables_length]; omega) ∈
           (LocalCore.tables (p := p) image source).drop 6 := List.getElem_mem _
@@ -126,8 +126,8 @@ private theorem interior_component_binary
           exact retained)
       intro data physical constraints interaction emitted
       apply old data physical (by
-        simpa only [Operations.ConstraintsHold, projection.1, projection.2.1] using constraints) interaction
-      simpa only [Operations.interactionValuesWith, projection.2.2 memoryChannel.toRaw (by
+        simpa only [Operations.ConstraintsHold, ← projection.constraints, ← projection.lookups] using constraints) interaction
+      simpa only [Operations.interactionValuesWith, ← projection.interactions memoryChannel.toRaw (by
         simp [memoryChannel, WritePermissionProvider.channel, Channel.toRaw])] using emitted
   · by_cases last : 6 + index = 61
     · have equal : index = 55 := by omega

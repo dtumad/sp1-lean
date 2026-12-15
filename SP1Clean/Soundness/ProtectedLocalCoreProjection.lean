@@ -6,7 +6,7 @@ import ToClean.Air.ComponentReplacement
 
 The first 61 protected tables are the local core's components, with the four store chips replaced
 by their permission wrappers; the permission request and fixed membership tables follow. The host
-assembly reads its original components through `component_projection`/`component_layout`, and the
+assembly reads its original components through `decoration`, and the
 two permission channels are fresh for every local-core channel.
 -/
 
@@ -30,57 +30,57 @@ theorem tables_getElem (image : ProgramImage) (source : ExecutionSnapshot)
     simpa only [List.length_set, LocalCore.tables_length] using bound)]
   simp only [List.getElem_set]
 
-/-- Each retained component preserves its original local algebra and old channel ledgers. -/
-theorem component_projection (image : ProgramImage) (source : ExecutionSnapshot)
-    (index : Fin 61) :
-    let extended := (tables (p := p) image source)[index.val]'(by rw [tables_length]; omega)
-    let original := (LocalCore.tables (p := p) image source)[index.val]'(by
-      rw [LocalCore.tables_length]; exact index.isLt)
-    extended.operations.constraints = original.operations.constraints ∧
-    extended.operations.lookups = original.operations.lookups ∧
-    ∀ channel, channel ≠ WritePermissionProvider.channel.toRaw →
-      extended.operations.interactionsWith channel = original.operations.interactionsWith channel := by
-  dsimp only
+/-- All four permission wrappers are row-preserving decorations. In particular,
+the name, fixed-row contract and all old interaction occurrences survive together. -/
+theorem decoration (image : ProgramImage) (source : ExecutionSnapshot) (index : Fin 61) :
+    Component.SameRows (fun ch => ch ≠ WritePermissionProvider.channel.toRaw)
+      ((LocalCore.tables (p := p) image source)[index.val]'(by rw [LocalCore.tables_length]; exact index.isLt))
+      ((tables image source)[index.val]'(by rw [tables_length]; omega)) := by
   rw [tables_getElem image source index.val index.isLt]
   rcases index with ⟨index, bound⟩
   dsimp only
-  by_cases double : 28 = index
-  · subst index
-    simp only [↓reduceIte]
-    exact ⟨ProtectedStore.double_constraints, ProtectedStore.double_lookups, ProtectedStore.double_interactions⟩
-  by_cases word : 27 = index
-  · subst index
-    simp only [↓reduceIte]
-    exact ⟨ProtectedStore.word_constraints, ProtectedStore.word_lookups, ProtectedStore.word_interactions⟩
-  by_cases half : 26 = index
-  · subst index
-    simp only [↓reduceIte]
-    exact ⟨ProtectedStore.half_constraints, ProtectedStore.half_lookups, ProtectedStore.half_interactions⟩
-  by_cases byte : 25 = index
-  · subst index
-    simp only [↓reduceIte]
-    exact ⟨ProtectedStore.byte_constraints, ProtectedStore.byte_lookups, ProtectedStore.byte_interactions⟩
-  simp [double, word, half, byte]
-
-/-- Permission interactions preserve physical widths and fixed-row contracts. -/
-theorem component_layout (image : ProgramImage) (source : ExecutionSnapshot) (index : Fin 61) :
-    let original := (LocalCore.tables (p := p) image source)[index.val]'(by
-      rw [LocalCore.tables_length]; exact index.isLt)
-    let extended := (tables (p := p) image source)[index.val]'(by rw [tables_length]; omega)
-    original.width = extended.width ∧ original.FixedRowsMatch = extended.FixedRowsMatch := by
-  -- Keep the predicate folded while rewriting the dependent component and its instances.
-  let layout (original extended : Component (ZMod p)) : Prop :=
-    original.width = extended.width ∧ original.FixedRowsMatch = extended.FixedRowsMatch
-  change layout _ _
-  rw [tables_getElem image source index.val index.isLt]
-  rcases index with ⟨index, bound⟩
-  dsimp only
+  apply Component.SameRows.symm
   split_ifs with double word half byte
-  · subst index; exact ⟨ProtectedStore.double_width.symm, rfl⟩
-  · subst index; exact ⟨ProtectedStore.word_width.symm, rfl⟩
-  · subst index; exact ⟨ProtectedStore.half_width.symm, rfl⟩
-  · subst index; exact ⟨ProtectedStore.byte_width.symm, rfl⟩
-  · exact ⟨rfl, rfl⟩
+  · subst index
+    exact ⟨rfl, ProtectedStore.double_width, rfl, ProtectedStore.double_constraints,
+      ProtectedStore.double_lookups, ProtectedStore.double_interactions⟩
+  · subst index
+    exact ⟨rfl, ProtectedStore.word_width, rfl, ProtectedStore.word_constraints,
+      ProtectedStore.word_lookups, ProtectedStore.word_interactions⟩
+  · subst index
+    exact ⟨rfl, ProtectedStore.half_width, rfl, ProtectedStore.half_constraints,
+      ProtectedStore.half_lookups, ProtectedStore.half_interactions⟩
+  · subst index
+    exact ⟨rfl, ProtectedStore.byte_width, rfl, ProtectedStore.byte_constraints,
+      ProtectedStore.byte_lookups, ProtectedStore.byte_interactions⟩
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
+
+/-- The store replacements preserve the local prefix and its previous channels. -/
+theorem localExtension (image : ProgramImage) (source : ExecutionSnapshot) :
+    TableExtension (fun ch => ch ≠ WritePermissionProvider.channel.toRaw)
+      (LocalCore.tables (p := p) image source) (tables image source) := by
+  refine ⟨by rw [LocalCore.tables_length, tables_length]; decide, ?_⟩
+  intro i
+  have bound : i.val < 61 := by simpa only [LocalCore.tables_length] using i.isLt
+  exact (decoration image source ⟨i.val, bound⟩).strengthening
+    (LocalCore.tables_lookupFree image source _ (List.getElem_mem i.isLt))
+
+/-- The added permission provider and fixed membership also use no lookups. -/
+theorem tables_lookupFree (image : ProgramImage) (source : ExecutionSnapshot) :
+    LookupFree (tables (p := p) image source) := by
+  intro component member
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp member
+  have bound : i < 63 := by simpa only [tables_length] using hi
+  by_cases core : i < 61
+  · rw [← (decoration (p := p) image source ⟨i, core⟩).lookups]
+    exact LocalCore.tables_lookupFree image source _ (List.getElem_mem _)
+  rcases (show i = 61 ∨ i = 62 by omega) with rfl | rfl
+  · change (WritePermissionProvider.component (p := p) image).operations.lookups = []
+    rw [Component.lookups_eq]
+    exact WritePermissionProvider.circuit_lookups _ _ _
+  · change (WritePermissionProvider.membershipComponent (p := p) image).operations.lookups = []
+    simp [WritePermissionProvider.membershipComponent, StaticTable.component, StaticTable.provider,
+      Component.lookups_eq, Component.rowOperations, circuit_norm]
 
 theorem old_channel_ne_permission {image : ProgramImage} {source : ExecutionSnapshot}
     (channel : RawChannel (ZMod p)) (member : channel ∈ (LocalCore.ensemble image source).channels) :

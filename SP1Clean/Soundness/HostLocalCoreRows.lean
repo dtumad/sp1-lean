@@ -56,8 +56,8 @@ private theorem table_memory_original (witness : EnsembleWitness (ensemble image
     (witness.same_circuits index.val (by change index.val < (tables image source auxiliary).length; rw [tables_length]; omega)).symm
   rw [localComponent, hostComponent]
   rw [core_component image source auxiliary index, ite_eq_right (Ne.symm notWrapper)]
-  exact ((ProtectedLocalCore.component_projection (p := p) image source index).2.2 memoryChannel.toRaw
-    (by simp [memoryChannel, WritePermissionProvider.channel, Channel.toRaw])).symm
+  exact (ProtectedLocalCore.decoration (p := p) image source index).interactions memoryChannel.toRaw
+    (by simp [memoryChannel, WritePermissionProvider.channel, Channel.toRaw])
 
 
 
