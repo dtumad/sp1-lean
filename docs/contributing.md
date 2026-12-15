@@ -24,6 +24,8 @@ Lake resolves the checked-in dependency graph. The example runners require prepa
 checkouts and never download or update them implicitly.
 Prepare the generated Sail sources first; a cold checkout needs the
 [Sail generator prerequisites](agents/sail-model-provenance.md), while a verified cache avoids regeneration.
+Lake does not check freshness after a provenance change. Use `python3 scripts/prepare_sail.py --check`
+to verify an existing tree offline, then rerun preparation if the check fails.
 
 ```sh
 python3 scripts/prepare_sail.py

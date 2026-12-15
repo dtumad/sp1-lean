@@ -3,7 +3,8 @@
 
 A valid existing tree or --from tree is reused only after checking every byte against
 provenance. Otherwise build the pinned generator and regenerate. --force exercises that
-fallback even with a warm cache; --check never downloads or generates anything.
+fallback even with a warm cache. --check never downloads or generates anything and
+exits nonzero for either an absent tree or an invalid one.
 """
 
 import argparse
@@ -53,9 +54,12 @@ def main():
     with (destination.parent / "sail.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if args.check:
+            if not destination.exists() and not destination.is_symlink():
+                print("MISS: no prepared Sail sources. Run python3 scripts/prepare_sail.py")
+                return 1
             validate(destination, pins)
         elif args.source:
-            install(args.source.resolve(), destination, pins)
+            install(args.source.absolute(), destination, pins)
         else:
             try:
                 validate(destination, pins)
@@ -70,11 +74,12 @@ def main():
                 subprocess.run([str(generator), "--sp1"], env=environment, check=True)
                 install(work / "sail-riscv/build/model/Lean_RV64D", destination, pins)
         print(f"PASS: prepared {pins['generatedFiles']} Sail modules ({pins['generatedTreeSha256']})")
+    return 0
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"FAIL: Sail preparation: {error}", file=sys.stderr)
         sys.exit(1)
