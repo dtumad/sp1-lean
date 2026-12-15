@@ -119,19 +119,21 @@ theorem withExternalDemand_iff (x : Vector F m) (cells : Vector F n)
     selected, same.totals, verifierValues]
 
 /-- Retain the local tests and each channel other than the replaced one. -/
-def Remaining (pub : P F) (cells : Vector F (width ens caps)) : Prop :=
-  Local ens caps pub cells ∧ ∀ k ∈ ens.channels, k ≠ ch →
+def Remaining (pub : P F) (cells : Vector F (width ens caps)) (fixed : Prop) : Prop :=
+  LocalWith ens caps pub cells fixed ∧ ∀ k ∈ ens.channels, k ≠ ch →
     (_root_.Balance.logUp (F := F)).fits (ens.interactionCount k.name (heights ens caps cells.toArray)) = true ∧
     Balance k (ledger ens caps) cells.toArray
 
-/-- A single substitution preserves the complete table system in both directions. -/
+/-- A demand substitution can share its opening with the local fixed-column checks.
+Both substitutions must preserve the same physical assignment. -/
 theorem replace_external_iff (pub : P F) (x : Vector F m) (cells : Vector F (width ens caps))
     {ports : List (AbstractInteraction F)} {count : Nat}
+    {fixed : Prop} (preserves : LocalWith ens caps pub cells fixed ↔ Local ens caps pub cells)
     (registered : ch ∈ ens.channels) (same : ReplacesFrom ens ch ports count x cells) :
-    Remaining ens caps ch pub cells ∧ WithExternalDemand ens caps ch ports count x cells ↔
+    Remaining ens caps ch pub cells fixed ∧ WithExternalDemand ens caps ch ports count x cells ↔
       (system ens).satisfies caps pub () cells := by
   change _ ↔ Satisfies ens caps pub cells
-  rw [withExternalDemand_iff ens caps ch x cells registered same, Remaining, Satisfies,
+  rw [withExternalDemand_iff ens caps ch x cells registered same, Remaining, preserves, Satisfies,
     Ensemble.interactionsFit, List.all_eq_true]
   constructor
   · rintro ⟨⟨gates, rest⟩, checked⟩

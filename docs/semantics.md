@@ -253,6 +253,14 @@ opening. The [joint polynomial](../backends/arklib/CleanArkLib/SlotDemand.lean)
 reads disjoint ranges for edits and table cells. The proof preserves the exact
 signed message totals and the natural count separately.
 
+At the [register bank](../backends/arklib/BootTables/Registers.lean), the packed
+verifier replaces the fixed equations at position 96. It reads 32 words from
+the same edits, with the public boot registers as fallback. Each register
+index and eligibility tag follows from the physical row number. Every count
+stays on that row for the original channel ledger. A zero count removes the
+word from the balance sum, so the guest test also mutates a word on an
+occupied row with count zero. The register check rejects it.
+
 The [declaration check](../backends/arklib/BootTables/Declarations.lean) uses two
 products over the public ECALL slots. Each vacancy and padding row contributes one.
 An occupied real row contributes its low syscall limb minus the requested code.
@@ -261,7 +269,8 @@ to the supported calls. A product vanishes exactly when that call occurs. This
 also handles repeated declarations without reducing a count modulo the field.
 
 A public installation still needs fixed wiring for the hint queue, WRITE streams,
-resource counters, Sail observations, clock decoding and remaining providers.
+resource counters, Sail observations, clock decoding and remaining providers,
+including the final RAM intervals at position 97.
 In particular, the packed assignment carries a private suffix as a Lean list and
 an open host boundary. The full verifier still builds its assembly from both.
 

@@ -107,7 +107,7 @@ python3 scripts/run_bounded.py --expect "0 failed" run .lake/build/bin/sp1Checks
 ```
 
 The case checks both rows of this table, reopens the fields, and rejects mutations
-to the physical header, occupancy mask and memory edits.
+to the physical header, occupancy mask, memory edits and an unread register.
 
 | Private suffix | Execution events | Padded ADDI rows | Changed registers and RAM words |
 |---|---:|---:|---:|
@@ -130,7 +130,10 @@ to the physical header, occupancy mask and memory edits.
    give sufficient public storage for every execution in the preset. These
    worst-case bounds can reach 2³⁰ rows in one table. The small example checks
    its own fit and never allocates those worst-case vectors.
-4. In [`BootTables.Packed`](../backends/arklib/BootTables.lean), `check_iff`
+4. [`Registers.installed_iff`](../backends/arklib/BootTables/Registers.lean)
+   replaces the final register provider’s fixed cells with 32 reads from the
+   same memory edits. The original table still carries the signed counts.
+5. In [`BootTables.Packed`](../backends/arklib/BootTables.lean), `check_iff`
    relates the executable Boolean to the ArkLib constraint system for **any**
    assignment at the chosen layout. `extract.preserves` gives the execution
    for its recovered suffix. `elf_executes_iff` gives both implications for

@@ -89,12 +89,52 @@ variable (ens : Ensemble F P) (caps : Vector Nat ens.tables.length)
 def heights (cells : Array F) : List Nat :=
   (blocks ens caps).map fun b => TableSlots.height (eval (Environment.fromArray cells (.empty F)) b.input)
 
-/-- Check every local gate, fixed column, prefix mask and header entry. -/
-def Local (pub : P F) (cells : Vector F (width ens caps)) : Prop :=
+/-- The header, masks and row constraints have the same meaning when a
+provider obtains its fixed columns from a shared opening. -/
+def LocalWith (pub : P F) (cells : Vector F (width ens caps)) (fixed : Prop) : Prop :=
   LookupFree ens.tables ∧ (∀ n ∈ caps.toList, n ≤ UInt64.size) ∧
   header P (Environment.fromArray cells.toArray (.empty F)) = pub ∧
-  (∀ b ∈ blocks ens caps, Mask b cells.toArray ∧ Gated b cells.toArray) ∧
-  ∀ b ∈ blocks ens caps, ∀ e ∈ b.fixed, value cells.toArray e = 0
+  (∀ b ∈ blocks ens caps, Mask b cells.toArray ∧ Gated b cells.toArray) ∧ fixed
+
+/-- Check every local gate, fixed column, prefix mask and header entry. -/
+def Local (pub : P F) (cells : Vector F (width ens caps)) : Prop :=
+  LocalWith ens caps pub cells (∀ b ∈ blocks ens caps, ∀ e ∈ b.fixed, value cells.toArray e = 0)
+
+/-- At one public registry position, substitute a check on the original cells.
+Keep every other fixed equation, even at another occurrence of the same component. -/
+def ReplaceFixed (pos : Nat) (cells : Array F) (check : Prop) : Prop :=
+  check ∧ ∀ i b, (blocks ens caps)[i]? = some b → i ≠ pos → ∀ e ∈ b.fixed, value cells e = 0
+
+omit [ComputableRingChar F] in
+/-- A substitution needs only the prefix mask of its own block. It must check
+the native height and fixed cells for all submissions at that position. -/
+theorem replace_fixed_iff (pub : P F) (cells : Vector F (width ens caps))
+    {pos : Nat} {b : Block F} {check : Prop} (found : (blocks ens caps)[pos]? = some b)
+    (same : b.capacity ≤ UInt64.size →
+      (Gadgets.PrefixMask.circuit b.capacity).Spec
+        (eval (Environment.fromArray cells.toArray (.empty F)) b.input).1 →
+      (check ↔ WitnessGeneration.Fits b.component
+        (b.rows (Environment.fromArray cells.toArray (.empty F))))) :
+    LocalWith ens caps pub cells (ReplaceFixed ens caps pos cells.toArray check) ↔ Local ens caps pub cells := by
+  refine and_congr_right fun _ => and_congr_right fun bound =>
+    and_congr_right fun _ => and_congr_right fun gates => ?_
+  have mem := List.mem_of_getElem? found
+  have cap := bound b.capacity (blocks_capacities ens caps ▸ List.mem_map_of_mem mem)
+  have mask : (Gadgets.PrefixMask.circuit b.capacity).Spec
+      (eval (Environment.fromArray cells.toArray (.empty F)) b.input).1 := by
+    simpa only [circuit_norm] using (mask_iff b _).mp (gates b mem).1
+  have equiv : check ↔ ∀ e ∈ b.fixed, value cells.toArray e = 0 := by
+    simp only [value_eq]
+    exact (same cap mask).trans (b.fixed_iff _ cap mask).symm
+  constructor
+  · rintro ⟨valid, rest⟩ a ha
+    obtain ⟨i, atIndex⟩ := List.mem_iff_getElem?.mp ha
+    by_cases h : i = pos
+    · rw [h, found, Option.some.injEq] at atIndex
+      exact atIndex ▸ equiv.mp valid
+    · exact rest i a atIndex h
+  · intro fixed
+    exact ⟨equiv.mpr (fixed b mem), fun _ a hit _ => fixed a (List.mem_of_getElem? hit)⟩
 
 /-- There is one field assignment, shared by header, masks, fixed columns,
 local polynomial tests, occurrence bounds and exact channel balance. -/
@@ -131,7 +171,7 @@ theorem satisfies_iff (free : LookupFree ens.tables) (bounded : ∀ n ∈ caps.t
       header P (Environment.fromArray cells.toArray (.empty F)) = pub ∧ Accepts ens caps cells := by
   let env := Environment.fromArray cells.toArray (.empty F)
   change Satisfies ens caps pub cells ↔ _
-  simp only [Satisfies, Local, and_assoc, and_iff_right free, and_iff_right bounded, checked_iff, balance_iff, value_eq, Accepts, channel?]
+  simp only [Satisfies, Local, LocalWith, and_assoc, and_iff_right free, and_iff_right bounded, checked_iff, balance_iff, value_eq, Accepts, channel?]
   apply and_congr_right
   intro _
   have bridge (checked : ∀ b ∈ blocks ens caps, b.Checked env) :=
