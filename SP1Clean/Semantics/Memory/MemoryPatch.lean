@@ -17,7 +17,8 @@ namespace SP1Clean.Semantics.MemorySnapshot
 def wordBytes (word : BitVec 64) : Vector (BitVec 8) 8 :=
   Vector.ofFn fun i => word.extractLsb' (8 * i.val) 8
 
-private theorem bytes_value (word : BitVec 64) : Word.bytesValue (wordBytes word) = word := by
+/-- Decoding the eight little-endian bytes of a word recovers the original word. -/
+theorem wordBytes_roundtrip (word : BitVec 64) : Word.bytesValue (wordBytes word) = word := by
   apply BitVec.eq_of_getLsbD_eq
   intro n hn
   let i : Fin 8 := ⟨n / 8, by omega⟩
@@ -51,7 +52,7 @@ theorem read_setWord (s : MemorySnapshot) (key query : MemLoc) (word : BitVec 64
       by_cases eq : i = j
       · subst j
         simp only [ite_true, setWord, read, ByteMemory.readWord]
-        conv_rhs => rw [← bytes_value word]
+        conv_rhs => rw [← wordBytes_roundtrip word]
         congr 1
         apply Vector.ext
         intro n hn
