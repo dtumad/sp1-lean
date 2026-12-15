@@ -45,7 +45,7 @@ def SlotWitness.AcceptedUsing {c : BootClaim} {caps : Vector Nat 130} (w : SlotW
   let env := Environment.fromArray w.cells.toArray (.empty _)
   c.image.memorySnapshot.minimalPatch w.endpoint.entries = true ∧
     SlotEnsemble.header SP1PublicIO env = ctx.header ∧
-    check w.cells ∧ ∃ calls, (SlotEnsemble.rows (assembly ctx) hs env)[58]? = some calls ∧
+    check w.cells ∧ ∃ calls, (SlotEnsemble.rows (assembly ctx) hs env)[ecallPosition]? = some calls ∧
       c.observesCalls w.target.host (NativeShard.SpatialReads.callsOfRows calls) = true
 
 /-- Check the complete native slot layout and its public boot observations. -/
@@ -71,8 +71,8 @@ theorem SlotWitness.sound {c : BootClaim} {caps : Vector Nat 130} {w : SlotWitne
   obtain ⟨_, header, ok, calls, located, obs⟩ := accepted
   obtain ⟨_, rows, built, native⟩ := (SlotEnsemble.accepts_iff (assembly ctx) (lookupFree ctx) hs w.cells).mp ok
   obtain ⟨head, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
-  have inside : 58 < rows.tables.length := by rw [← rows.same_length, table_count]; decide
-  change (SlotEnsemble.rows (assembly ctx) hs env)[58]? = some calls at located
+  have inside : ecallPosition < rows.tables.length := by rw [← rows.same_length, table_count]; decide
+  change (SlotEnsemble.rows (assembly ctx) hs env)[ecallPosition]? = some calls at located
   rw [← cells, List.getElem?_map, List.getElem?_eq_getElem inside] at located
   cases Option.some.inj located
   have checked : checkRows c w.hints w.target rows = true := by
@@ -96,7 +96,7 @@ theorem OpenedWitness.toSlots_iff {c : BootClaim} (w : OpenedWitness c) (caps : 
   let hs := capacities ctx caps
   obtain ⟨header, cells, _⟩ := SlotEnsemble.opens_assignment w.rows hs fit
   have ok := SlotEnsemble.accepts_assignment_iff w.rows (lookupFree ctx) hs fit
-  have inside : 58 < w.rows.tables.length := by rw [← w.rows.same_length, table_count]; decide
+  have inside : ecallPosition < w.rows.tables.length := by rw [← w.rows.same_length, table_count]; decide
   simp only [OpenedWitness.toSlots, SlotWitness.target, SlotWitness.Accepted, SlotWitness.AcceptedUsing]
   rw [header, cells, ok, List.getElem?_map, List.getElem?_eq_getElem inside]
   simp only [Option.map_some, Option.some.injEq, exists_eq_left', checkRows, checkRowsOn, checkHeader, Bool.and_eq_true,
