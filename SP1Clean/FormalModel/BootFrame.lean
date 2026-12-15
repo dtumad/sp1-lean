@@ -29,10 +29,20 @@ namespace BootRegisters
 
 private def index (i : Fin 31) := BitVec.ofNat 5 (i.val + 1)
 
+private theorem index_ne_zero (i : Fin 31) : index i ≠ 0 := by
+  have val : (index i).toNat = i.val + 1 := Nat.mod_eq_of_lt (by omega)
+  intro eq
+  rw [eq] at val
+  change 0 = i.val + 1 at val
+  omega
+
+/-- The 31 mutable integer words of a native snapshot, in Sail register order. -/
+def writable (m : MemorySnapshot) : Vector (BitVec 64) 31 :=
+  Vector.ofFn fun i => m.registers[i.val + 1]
+
 /-- Project values without materializing the dense Sail memory. -/
 def capture (t : SailSnapshot) : BootRegisters :=
-  { gprs := Vector.ofFn fun i =>
-      ((t.registers.get? (reg_idx_to_Register (index i))).map (cast (reg_idx_must_64 (index i)))).getD 0
+  { gprs := writable t.memorySnapshot
     pc := (t.registers.get? .PC).getD 0
     nextPC := (t.registers.get? .nextPC).getD 0
     retired := (t.registers.get? .minstret).getD 0
@@ -40,9 +50,12 @@ def capture (t : SailSnapshot) : BootRegisters :=
 
 private abbrev Write := (r : Register) × RegisterType r
 
+private def integer (o : BootRegisters) (i : Fin 31) : Write :=
+  ⟨reg_idx_to_Register (index i), bitVecToRegidxVal (index i) o.gprs[i]⟩
+
 private def writes (o : BootRegisters) : List Write :=
   ⟨.PC, o.pc⟩ :: ⟨.nextPC, o.nextPC⟩ :: ⟨.minstret, o.retired⟩ :: ⟨.minstret_increment, o.increment⟩ ::
-    List.ofFn fun i : Fin 31 => ⟨reg_idx_to_Register (index i), bitVecToRegidxVal (index i) o.gprs[i]⟩
+    List.ofFn o.integer
 
 /-- Update just the writable slots in the public boot register file. -/
 def restore (o : BootRegisters) (c : BootClaim) : SailRegisterFile.Map :=
@@ -67,7 +80,7 @@ private theorem insert_eq (src dst : SailRegisterFile.Map) (xs : List Write)
       exact unchanged r (by simp [Ne.symm same, other])
 
 private theorem cast_back {α : Type} (h : α = BitVec 64) (v : α) :
-    (h ▸ ((some v).map (cast h)).getD 0 : α) = v := by
+    (h ▸ (h ▸ some v : Option (BitVec 64)).getD 0 : α) = v := by
   cases h
   rfl
 
@@ -82,7 +95,12 @@ private theorem values (t : SailSnapshot) (init : t.skeleton.isInitialized) :
   · simp only [capture, present, Option.getD_some]
   · simp only [capture, present, Option.getD_some]
   · simp only [capture, present, Option.getD_some]
-  · simp only [capture, Vector.getElem_ofFn, Fin.getElem_fin, present, bitVecToRegidxVal]
+  · simp only [integer, capture, writable, Vector.getElem_ofFn, Fin.getElem_fin,
+      SailSnapshot.memorySnapshot]
+    change t.registers.get? (reg_idx_to_Register (index i)) =
+      some (bitVecToRegidxVal (index i) ((t.skeleton.get_reg? (index i)).getD 0))
+    rw [SailState.get_reg?, ite_eq_right (index_ne_zero i)]
+    simp only [SailSnapshot.skeleton, present, bitVecToRegidxVal]
     exact congrArg some (cast_back _ _).symm
 
 private theorem gpr_present (o : BootRegisters) (i : BitVec 5) (nz : i ≠ 0) :
@@ -93,10 +111,52 @@ private theorem gpr_present (o : BootRegisters) (i : BitVec 5) (nz : i ≠ 0) :
     unfold index
     rw [show j.val + 1 = i.toNat by dsimp [j]; omega]
     simp
-  refine List.mem_map.mpr ⟨⟨reg_idx_to_Register (index j), bitVecToRegidxVal (index j) o.gprs[j]⟩, ?_, ?_⟩
+  refine List.mem_map.mpr ⟨o.integer j, ?_, ?_⟩
   · simp only [writes, List.mem_cons]
     exact Or.inr (Or.inr (Or.inr (Or.inr (List.mem_ofFn.mpr ⟨j, rfl⟩))))
   · exact congrArg reg_idx_to_Register idx
+
+private theorem distinct (o : BootRegisters) :
+    (List.ofFn o.integer).Pairwise (fun a b => (a.1 == b.1) = false) := by
+  apply List.pairwise_ofFn.mpr
+  intro i j lt
+  apply beq_eq_false_iff_ne.mpr
+  change reg_idx_to_Register (index i) ≠ reg_idx_to_Register (index j)
+  rw [ne_eq, regidxToRegister_inj]
+  have val (k : Fin 31) : (index k).toNat = k.val + 1 := Nat.mod_eq_of_lt (by omega)
+  rintro (eq | ⟨zero, _⟩ | ⟨_, zero⟩)
+  · have same := congrArg BitVec.toNat eq
+    rw [val, val] at same
+    omega
+  · exact index_ne_zero i zero
+  · exact index_ne_zero j zero
+
+private theorem get_integer (o : BootRegisters) (c : BootClaim) (i : Fin 31) :
+    (o.restore c).get? (reg_idx_to_Register (index i)) = some (bitVecToRegidxVal (index i) o.gprs[i]) := by
+  have get (m : SailRegisterFile.Map) :
+      (m.insertMany (List.ofFn o.integer)).get? (o.integer i).1 = some (o.integer i).2 :=
+    Std.ExtDHashMap.get?_insertMany_list_of_mem (k := (o.integer i).1) (v := (o.integer i).2)
+      (beq_self_eq_true _) (distinct o) (List.mem_ofFn.mpr ⟨i, rfl⟩)
+  rw [restore, writes, Std.ExtDHashMap.insertMany_cons, Std.ExtDHashMap.insertMany_cons,
+    Std.ExtDHashMap.insertMany_cons, Std.ExtDHashMap.insertMany_cons]
+  exact get _
+
+private theorem read_back {α : Type} (h : α = BitVec 64) (v : BitVec 64) :
+    (h ▸ some (h ▸ v : α) : Option (BitVec 64)) = some v := by
+  cases h
+  rfl
+
+/-- Reading back the writable GPRs recovers all 31 supplied words, even on an
+arbitrary submitted endpoint with no execution or initialization premise. -/
+theorem writable_restore (o : BootRegisters) (c : BootClaim) (s : SailSnapshot)
+    (regs : s.registers = o.restore c) : writable s.memorySnapshot = o.gprs := by
+  apply Vector.ext
+  intro i hi
+  let j : Fin 31 := ⟨i, hi⟩
+  simp only [writable, Vector.getElem_ofFn, SailSnapshot.memorySnapshot]
+  change (s.skeleton.get_reg? (index j)).getD 0 = o.gprs[j]
+  rw [SailState.get_reg?, ite_eq_right (index_ne_zero j)]
+  simp only [SailSnapshot.skeleton, regs, get_integer, bitVecToRegidxVal, read_back, Option.getD_some]
 
 private theorem initial_marker (pc : BitVec 64) :
     (configuredState pc).regs.get? .written_event_index = some none := by

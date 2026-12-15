@@ -45,6 +45,7 @@ import SP1Clean.FormalModel.BootClaim
 import SP1Clean.FormalModel.ElfBootClaim
 import SP1Clean.FormalModel.BootFrame
 import SP1Clean.FormalModel.BootTarget
+import SP1Clean.FormalModel.BootEditFrame
 import SP1Clean.FormalModel.Contracts.AddressDiv8
 import SP1Clean.FormalModel.Contracts.AddressOrder
 import SP1Clean.FormalModel.Contracts.AddressSuccessor

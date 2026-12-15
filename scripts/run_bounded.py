@@ -176,18 +176,29 @@ def execute(command, env, read, limit, timeout, expect, stats):
         stats["seconds"] = round(time.monotonic() - start, 3)
 
 
+def memory_limits(mode: str, platform: str) -> tuple[int, int]:
+    """Default and maximum requested group footprint in GiB."""
+    ceiling = 12 if mode == "scratch" else 18
+    # On macOS the charge is physical memory. Leave room for independent
+    # checkouts. Rust comparisons and environment-wide lint need more than
+    # Lean compilation. Linux counts shared pages once per mapping.
+    if platform == "darwin":
+        return (12 if mode == "run" else 4), ceiling
+    return ceiling, ceiling
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--timeout", type=int, help="seconds, defaults to 600 scratch, 18000 build, 1800 run")
-    parser.add_argument("--gib", type=float, help="lower the group limit")
+    parser.add_argument("--gib", type=float, help="set a group limit in GiB (max 12 scratch, 18 build/run)")
     parser.add_argument("--expect", default="", help="required terminal output from a custom command")
     parser.add_argument("--lib", help="apply library options to a scratch file")
     parser.add_argument("mode", choices=["build", "scratch", "run"])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     scratch = args.mode == "scratch"
-    budget = 12 if scratch else 18
-    gib = args.gib if args.gib is not None else budget
+    default, budget = memory_limits(args.mode, sys.platform)
+    gib = args.gib if args.gib is not None else default
     if not math.isfinite(gib) or not 0 < gib <= budget:
         parser.error(f"--gib must be in (0, {budget}]")
     if args.timeout is not None and args.timeout <= 0:
@@ -222,7 +233,8 @@ def main():
             flags = flags_for(load_lakefile(str(ROOT / "lakefile.toml")), args.lib)
             obj = Path(tmp) / "probe.olean"
             command = ["lake", "env", "lean", *flags, "-o", str(obj), str(Path(args.args[0]).resolve())]
-        stats = dict(mode=args.mode, jobs=jobs, peak_bytes=0, peak_process_bytes=0, passed=False,
+        stats = dict(mode=args.mode, jobs=jobs, limit_bytes=int(gib * GIB),
+                     peak_bytes=0, peak_process_bytes=0, passed=False,
                      revision=subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"],
                                                       text=True).strip())
         try:

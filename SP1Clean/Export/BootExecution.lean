@@ -54,15 +54,20 @@ def OpenedWitness.native {c : BootClaim} (w : OpenedWitness c) : Witness c :=
 
 /-- Execute once, then generate the physical rows against the same reconstructed endpoint
 that the raw verifier will use. Equal Sail memories can have different native sparse histories. -/
-def compileOpened? (c : BootClaim) (hints : List Bytes) : Option (OpenedWitness c) :=
+def compileTrace? (c : BootClaim) (hints : List Bytes) : Option (ExecutionSnapshot × OpenedWitness c) :=
   match c.run? hints with
   | none => none
   | some (events, target) =>
     if c.observes target.host events then
       let endpoint := BootClaim.TargetOpening.ofSnapshot c target
       let ctx := context c hints (endpoint.snapshot c)
-      (checkedCompiler ctx ctx.header events).map fun rows => ⟨hints, events, endpoint, rows⟩
+      (checkedCompiler ctx ctx.header events).map fun rows => (target, ⟨hints, events, endpoint, rows⟩)
     else none
+
+/-- Discard the interpreter's temporary snapshot. The submission contains only
+the opening and the native physical rows generated from it. -/
+def compileOpened? (c : BootClaim) (hints : List Bytes) : Option (OpenedWitness c) :=
+  (compileTrace? c hints).map Prod.snd
 
 /-- Compile the native AIR witness and its retirement labels from external inputs. -/
 def compile? (c : BootClaim) (hints : List Bytes) : Option (Witness c) :=
@@ -111,10 +116,10 @@ theorem compileOpened?_isSome_iff (c : BootClaim) (budget : c.limits.LE Installe
       ∃ events target, c.run? hints = some (events, target) ∧ c.observes target.host events = true ∧
         (checkedCompiler (context c hints (opened target)) (context c hints (opened target)).header events).isSome = true := by
     cases found : c.run? hints with
-    | none => simp [compileOpened?, found]
+    | none => simp [compileOpened?, compileTrace?, found]
     | some pair =>
       obtain ⟨events, target⟩ := pair
-      cases obs : c.observes target.host events <;> simp [compileOpened?, opened, found, obs]
+      cases obs : c.observes target.host events <;> simp [compileOpened?, compileTrace?, opened, found, obs]
   rw [result]
   constructor
   · rintro ⟨events, target, _, obs, compiled⟩
@@ -224,21 +229,33 @@ theorem checkRows_sound {c : BootClaim} {hs : List Bytes} {t : ExecutionSnapshot
   obtain ⟨es,valid⟩ := (checkRows_iff ..).mp ok
   exact Witness.sound (Witness.mk hs es t rows) valid
 
+/-- The original interpreter endpoint is available for packing without replaying
+the guest. It is never supplied to the verifier. -/
+theorem compileTrace?_source {c : BootClaim} {hs : List Bytes} {t : ExecutionSnapshot} {w : OpenedWitness c}
+    (built : compileTrace? c hs = some (t, w)) :
+    w.hints = hs ∧ c.run? hs = some (w.events, t) ∧ c.observes t.host w.events = true ∧
+      w.endpoint = BootClaim.TargetOpening.ofSnapshot c t ∧
+      checkedCompiler (context c w.hints w.native.target) (context c w.hints w.native.target).header w.events = some w.rows := by
+  unfold compileTrace? at built
+  split at built
+  next => contradiction
+  next events target run =>
+    split at built
+    next obs =>
+      obtain ⟨rows, made, same⟩ := Option.map_eq_some_iff.mp built
+      cases same
+      exact ⟨rfl, run, obs, rfl, made⟩
+    next => contradiction
+
 /-- Recover the inputs and the exact checked rows of a successful compilation. -/
 theorem compileOpened?_source {c : BootClaim} {hs : List Bytes} {w : OpenedWitness c}
     (built : compileOpened? c hs = some w) :
     w.hints = hs ∧ (∃ t, c.run? hs = some (w.events, t) ∧ c.observes t.host w.events = true ∧
       w.endpoint = BootClaim.TargetOpening.ofSnapshot c t) ∧
     checkedCompiler (context c w.hints w.native.target) (context c w.hints w.native.target).header w.events = some w.rows := by
-  unfold compileOpened? at built
-  split at built
-  next => contradiction
-  next events target run =>
-    split at built
-    next obs =>
-      obtain ⟨rows, made, rfl⟩ := Option.map_eq_some_iff.mp built
-      exact ⟨rfl, ⟨target, run, obs, rfl⟩, made⟩
-    next => contradiction
+  obtain ⟨⟨t, native⟩, made, rfl⟩ := Option.map_eq_some_iff.mp built
+  obtain ⟨suffix, run, obs, endpoint, rows⟩ := compileTrace?_source made
+  exact ⟨suffix, ⟨t, run, obs, endpoint⟩, rows⟩
 
 /-- Honest compilation gives a minimal RAM opening and checks the native witness
 against the reconstructed endpoint and the public boot observations. -/

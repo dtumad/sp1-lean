@@ -49,9 +49,20 @@ home of native_decide. Warnings and stray info diagnostics fail the build.
 
 On a shared machine, use the [bounded runner](../scripts/run_bounded.py) for one job at a time.
 It locks the common Git directory across worktrees and samples the child process group every
-200 ms. The default stop thresholds are 12 GiB and ten minutes for scratch proofs, 18 GiB and
-five hours for builds, and 18 GiB and thirty minutes for commands. A short spike can escape
-sampling. macOS reports physical footprint, while Linux sums RSS including shared mappings.
+200 ms. A short spike can escape sampling.
+
+| Mode | macOS physical footprint | Linux summed RSS | Timeout |
+|---|---:|---:|---:|
+| Scratch proof | 4 GiB | 12 GiB | 10 minutes |
+| Lake build | 4 GiB | 18 GiB | 5 hours |
+| Other commands, including lint and Rust | 12 GiB | 18 GiB | 30 minutes |
+
+Linux counts shared mappings in each process. The macOS defaults leave space for
+other sessions. Environment lint and paired Rust builds need a larger budget than
+individual Lean targets. Set `--gib` before the mode to override the default up to
+12 GiB for scratch or 18 GiB for build and run. Investigate runaway elaboration
+before increasing a limit. The history records both the chosen limit and sampled peak.
+
 A cold build uses one Lake thread. A second is allowed when the largest process sampled in prior
 builds leaves room for two such workers plus 1 GiB. The package controls Lean child threads.
 Records go to `.lake/bounded/runs.jsonl`. The runner never targets an editor or another session.

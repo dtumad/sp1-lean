@@ -117,6 +117,15 @@ class Native(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform in ("darwin", "linux"), "requires a supported group counter")
 class Guard(unittest.TestCase):
+    def test_physical_footprint_limits(self):
+        self.assertEqual(run_bounded.memory_limits("scratch", "darwin"), (4, 12))
+        self.assertEqual(run_bounded.memory_limits("build", "darwin"), (4, 18))
+        self.assertEqual(run_bounded.memory_limits("run", "darwin"), (12, 18))
+
+    def test_linux_counts_shared_mappings(self):
+        for mode, cap in (("scratch", 12), ("build", 18), ("run", 18)):
+            self.assertEqual(run_bounded.memory_limits(mode, "linux"), (cap, cap))
+
     def test_exclusive_lock(self):
         with tempfile.TemporaryDirectory() as folder:
             with run_bounded.exclusive(Path(folder)):

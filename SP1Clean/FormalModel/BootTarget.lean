@@ -33,7 +33,8 @@ structure TargetOpening where
 
 namespace TargetOpening
 
-private def ramWord : MemLoc × BitVec 64 → Option (RamCell × BitVec 64)
+/-- Keep the cell index and value of a tagged RAM edit, discarding register edits. -/
+def ramWord : MemLoc × BitVec 64 → Option (RamCell × BitVec 64)
   | (.ram cell, word) => some (cell, word)
   | (.reg _, _) => none
 
@@ -59,7 +60,8 @@ def ofSnapshot (c : BootClaim) (t : ExecutionSnapshot) : TargetOpening :=
     remaining := ⟨t.host.io.hints, t.host.replies⟩, requests := t.host.requests,
     stdout := t.host.stdout, stderr := t.host.stderr }
 
-private theorem ramOnly (es : List (MemLoc × BitVec 64)) :
+/-- Retagging the projected list keeps exactly the RAM subsequence in its original order. -/
+theorem ramOnly (es : List (MemLoc × BitVec 64)) :
     (es.filterMap ramWord).map (fun e => (MemLoc.ram e.1, e.2)) =
       es.filter (fun e => match e.1 with | .ram _ => true | .reg _ => false) := by
   induction es with
@@ -74,7 +76,8 @@ theorem minimal (c : BootClaim) (t : ExecutionSnapshot) :
     decide_eq_true_eq, List.all_eq_true] at source ⊢
   exact ⟨source.1.sublist ((List.filter_sublist ..).map _), fun e he => source.2 e (List.mem_of_mem_filter he)⟩
 
-private theorem ramMemory (s : MemorySnapshot) (es : List (MemLoc × BitVec 64)) :
+/-- Applying just the RAM subsequence preserves the entire sparse byte history. -/
+theorem ramMemory (s : MemorySnapshot) (es : List (MemLoc × BitVec 64)) :
     (s.applyPatch ((es.filterMap ramWord).map fun e => (.ram e.1, e.2))).memory = (s.applyPatch es).memory := by
   induction es with
   | nil => rfl
