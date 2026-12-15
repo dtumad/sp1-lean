@@ -6,21 +6,32 @@ mod assembly;
 #[allow(dead_code)]
 #[path = "support/backend.rs"]
 mod backend;
+#[allow(dead_code)]
+#[path = "support/execution.rs"]
+mod execution;
+#[allow(dead_code)]
+#[path = "support/export.rs"]
+mod export_support;
 #[path = "support/fixture.rs"]
 mod fixture;
+#[path = "support/host.rs"]
+mod host;
 
 use assembly::{fields, physical_balance};
 use clean_backend::{
-    witness_generation::{Program, WitnessData},
+    witness_generation::{Direction, Program, WitnessData},
     GeneratedAirSpec,
 };
 use fixture::fixture;
 use p3_field::PrimeCharacteristicRing;
 use p3_koala_bear::KoalaBear as F;
 use p3_matrix::dense::RowMajorMatrix;
+use sp1_core_executor::{ExecutionRecord, Instruction, Opcode, Program as Sp1Program, SyscallCode};
+use sp1_primitives::consts::fd::FD_PUBLIC_VALUES;
 
 fixture!(mixed, installed_complete_payload);
 fixture!(empty, installed_complete_payload_empty);
+fixture!(handlers, installed_complete_handlers);
 
 // Fixed columns are provided by the verifier. These are the independently generated
 // native witness's remaining columns, in the order of the emitted committed trace.
@@ -42,10 +53,13 @@ fn committed_traces<P: GeneratedAirSpec>(tables: &[Vec<Vec<F>>]) -> Vec<RowMajor
         .collect()
 }
 
-fn check<P: Program<F> + GeneratedAirSpec>(reference: &serde_json::Value, suffix: &[usize]) {
+fn checked<P: Program<F> + GeneratedAirSpec>(
+    reference: &serde_json::Value,
+    suffix: &[usize],
+) -> (Vec<F>, Vec<Vec<Vec<F>>>) {
     let public = fields(&reference["publicInput"]);
     let expected = &reference["witness"];
-    let mut tables: Vec<Vec<Vec<F>>> = expected["tables"]
+    let tables: Vec<Vec<Vec<F>>> = expected["tables"]
         .as_array()
         .unwrap()
         .iter()
@@ -98,6 +112,14 @@ fn check<P: Program<F> + GeneratedAirSpec>(reference: &serde_json::Value, suffix
     assert!(physical_balance::<P>(&public, &tables));
     assembly::accept_traces::<P>(&public, committed_traces::<P>(&tables));
 
+    (public, tables)
+}
+
+fn check_changed_rank<P: Program<F> + GeneratedAirSpec>(
+    reference: &serde_json::Value,
+    suffix: &[usize],
+) {
+    let (public, mut tables) = checked::<P>(reference, suffix);
     // The private terminal clock can change to another well-formed rank. Its original
     // predecessor still names the authentic last contributing retirement.
     let data = WitnessData::from_entries(vec![]);
@@ -117,12 +139,12 @@ fn check<P: Program<F> + GeneratedAirSpec>(reference: &serde_json::Value, suffix
 
 #[test]
 fn mixed_native_compiler_rows_satisfy_all_emitted_airs_and_original_ledgers() {
-    check::<mixed::Ensemble>(&mixed::reference(), &[1, 4, 8, 4, 1]);
+    check_changed_rank::<mixed::Ensemble>(&mixed::reference(), &[1, 4, 8, 4, 1]);
 }
 
 #[test]
 fn empty_native_compiler_rows_close_only_the_zero_rank_payload_endpoint() {
-    check::<empty::Ensemble>(&empty::reference(), &[0, 0, 0, 0, 1]);
+    check_changed_rank::<empty::Ensemble>(&empty::reference(), &[0, 0, 0, 0, 1]);
 }
 
 #[test]
@@ -162,4 +184,163 @@ fn released_default_hook_rejects_the_supplied_policy_request() {
         .collect();
     assert_eq!(bytes, [9, 7]);
     let _ = hook_ecrecover(HookEnv {}, &bytes);
+}
+// This code is decoded independently of the raw RV64 words supplied to Lean. Only
+// the unconstrained path reaches EXIT. The recorded path reads its own hint length
+// into a1, then passes the same byte count and buffer to WRITE.
+fn released_guest() -> Sp1Program {
+    let addi = |rd, rs, imm| Instruction::new(Opcode::ADDI, rd, rs, imm, false, true);
+    let set = |code: SyscallCode| addi(5, 0, code as u64);
+    let ecall = || Instruction::new(Opcode::ECALL, 5, 10, 11, false, false);
+    let code = vec![
+        set(SyscallCode::ENTER_UNCONSTRAINED),
+        ecall(),
+        Instruction::new(Opcode::BEQ, 5, 0, 12, false, true),
+        set(SyscallCode::EXIT_UNCONSTRAINED),
+        ecall(),
+        set(SyscallCode::VERIFY_SP1_PROOF),
+        ecall(),
+        set(SyscallCode::HINT_LEN),
+        ecall(),
+        addi(11, 5, 0),
+        Instruction::new(Opcode::LUI, 10, 131072, 0, true, true),
+        set(SyscallCode::HINT_READ),
+        ecall(),
+        addi(12, 11, 0),
+        addi(11, 10, 0),
+        addi(10, 0, u64::from(FD_PUBLIC_VALUES)),
+        set(SyscallCode::WRITE),
+        ecall(),
+        addi(10, 0, 0),
+        addi(11, 0, 42),
+        set(SyscallCode::COMMIT),
+        ecall(),
+        addi(10, 0, 1),
+        addi(11, 0, 7),
+        set(SyscallCode::COMMIT_DEFERRED_PROOFS),
+        ecall(),
+        addi(10, 0, 0),
+        set(SyscallCode::HALT),
+        ecall(),
+    ];
+    Sp1Program::new(code, 65536, 65536)
+}
+
+fn limbs(value: u64) -> [F; 4] {
+    core::array::from_fn(|i| F::from_u64((value >> (16 * i)) & 65535))
+}
+
+fn check_receipts(record: &ExecutionRecord, public: &[F], tables: &mut [Vec<Vec<F>>]) {
+    // Slot 65 receives two different calls. The declaration slots are selected by a0.
+    let receivers = [
+        (SyscallCode::ENTER_UNCONSTRAINED, 65, 0),
+        (SyscallCode::VERIFY_SP1_PROOF, 65, 1),
+        (SyscallCode::HINT_LEN, 82, 0),
+        (SyscallCode::HINT_READ, 63, 0),
+        (SyscallCode::WRITE, 100, 0),
+        (SyscallCode::COMMIT, 66, 0),
+        (SyscallCode::COMMIT_DEFERRED_PROOFS, 75, 0),
+        (SyscallCode::HALT, 64, 0),
+    ];
+    assert_eq!(record.syscall_events.len(), receivers.len());
+    assert_eq!(tables[58].len(), receivers.len());
+    for (i, (code, slot, position)) in receivers.into_iter().enumerate() {
+        let (event, access) = &record.syscall_events[i];
+        assert_eq!(event.syscall_code, code);
+        let mut message = vec![
+            F::from_u64(event.clk >> 24),
+            F::from_u64(event.clk & 0xffffff),
+        ];
+        for word in [
+            code as u64,
+            event.arg1,
+            event.arg2,
+            access.a.current_record().value,
+        ] {
+            message.extend(limbs(word));
+        }
+        for (table, row, direction) in [(58, i, Direction::Push), (slot, position, Direction::Pull)]
+        {
+            let active: Vec<_> =
+                <handlers::Ensemble as Program<F>>::interactions(table, &tables[table][row])
+                    .into_iter()
+                    .filter(|entry| {
+                        entry.channel == "sp1.native.host_call" && entry.multiplicity != F::ZERO
+                    })
+                    .collect();
+            assert_eq!(active.len(), 1, "{code:?} at table {table}");
+            assert_eq!(active[0].direction, direction);
+            assert_eq!(active[0].multiplicity, F::ONE);
+            assert_eq!(active[0].message, message, "{code:?} at table {table}");
+        }
+        let omitted = tables[slot].remove(position);
+        assert!(
+            !physical_balance::<handlers::Ensemble>(public, tables),
+            "omitted {code:?}"
+        );
+        tables[slot].insert(position, omitted);
+    }
+}
+
+#[test]
+fn released_guest_matches_all_eight_handlers_in_the_complete_assembly() {
+    let (executor, records) = execution::run(released_guest(), &[vec![42, 7]]);
+    assert_eq!(records.len(), 1);
+    let record = &records[0];
+    assert_eq!(record.cpu_event_count, 27);
+    assert_eq!(record.branch_events.len(), 1);
+    assert_eq!(record.branch_events[0].0.next_pc, 65556);
+    let pv = &record.public_values;
+    let (public, mut tables) =
+        checked::<handlers::Ensemble>(&handlers::reference(), &[1, 2, 4, 2, 1]);
+    assert_eq!(tables[120].len(), 1);
+    assert_eq!(tables[120][0][0], F::from_u32(record.cpu_event_count));
+    assembly::check_endpoints(
+        &public,
+        (pv.initial_timestamp, pv.pc_start),
+        (pv.last_timestamp, pv.next_pc),
+    );
+    host::check_host_instructions(record, (pv.initial_timestamp, 1), 8, &tables[58]);
+    check_receipts(record, &public, &mut tables);
+
+    // Check both declarations, including every unused slot, against the released shard.
+    assert_eq!(public[14], F::from_u64(u64::from(pv.exit_code)));
+    assert_eq!(
+        public[15],
+        F::from_bool(pv.initial_timestamp != pv.last_timestamp)
+    );
+    for slot in 0..8 {
+        let bytes = pv.committed_value_digest[slot]
+            .to_le_bytes()
+            .map(F::from_u8);
+        assert_eq!(&public[16 + 4 * slot..20 + 4 * slot], &bytes);
+        assert_eq!(
+            public[48 + slot],
+            F::from_u32(pv.deferred_proofs_digest[slot])
+        );
+    }
+    assert_eq!(public[56], F::from_u32(pv.commit_syscall));
+    assert_eq!(public[57], F::from_u32(pv.commit_deferred_syscall));
+
+    // A two-byte read changes one RAM word. The public stream consumes exactly that prefix.
+    let value = executor.get_memory_value(131072).value;
+    assert_eq!(value, 0x072a);
+    assert_eq!(tables[95].len(), 1);
+    assert_eq!(&tables[95][0][2..5], &limbs(131072)[..3]);
+    assert_eq!(&tables[95][0][5..9], &limbs(value));
+    assert_eq!(tables[96].len(), 32);
+    for (register, row) in tables[96].iter().enumerate() {
+        assert_eq!(row[0], F::from_usize(register));
+        assert_eq!(&row[1..5], &limbs(executor.registers()[register]));
+    }
+    let bytes = executor.public_values_stream();
+    assert_eq!(bytes, &[42, 7]);
+    assert_eq!(tables[110].len(), 1);
+    let block = &tables[110][0];
+    assert_eq!(block[0], F::from_u32(FD_PUBLIC_VALUES));
+    assert_eq!(block[10], F::from_usize(bytes.len()));
+    assert_eq!(
+        &block[11..11 + bytes.len()],
+        bytes.iter().copied().map(F::from_u8).collect::<Vec<_>>()
+    );
 }

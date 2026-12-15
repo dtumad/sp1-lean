@@ -168,17 +168,28 @@ complete balance. Fresh backend proofs test public mutations, missing terminals,
 receipts, changed provider counts and non-Boolean or activated padding. Fixed declaration columns
 are reconstructed independently from released shard public values; they are not mutable trace cells.
 
-The complete 130-component verifier also has a mixed WRITE and HINT_READ fixture and an empty
-fixture with carried host state. Clean lowers all 130 AIRs, their generation modes and the verifier.
-Lean constructs the witness from the event tape. Rust evaluates each generated constraint and
-fixed column against those rows and reproduces all signed physical interactions. With its FRI
-test parameters, the pinned Plonky3 backend proves and verifies both fixtures and rejects a
-fresh proof attempt on a modified terminal rank. The mixed fixture uses an explicit host transcript. The pinned SP1 minimal
-executor dispatches descriptor 15 to ecrecover, whose 65-byte length check rejects the fixture's
-two-byte request. A Rust test runs that released hook on the authenticated request bytes.
+The [complete 130-component verifier](tests/assembly_payload_export.rs) has three fixtures.
+Lean constructs physical rows from each event tape. Rust evaluates every generated constraint
+and fixed column and reproduces all signed interactions. With test FRI parameters, the pinned
+Plonky3 backend proves and verifies all three fixtures.
+
+- A 27-retirement boot program exercises all eight host calls on one constrained path. Lean
+  decodes RV64 words and discovers the tape. A separately written Rust instruction list runs
+  on the pinned SP1 supervisor executor with the same two-byte hint. The comparison checks
+  syscall AIR rows and both ends of each host receipt, including the full code, arguments and
+  x5 result. It checks the endpoint clocks and PCs, declaration banks and flags, exit status,
+  final registers, the HINT_READ memory word and the bytes written to descriptor 13. Removing
+  any one receiver breaks channel balance. VERIFY exercises the constrained call interface.
+  This test makes no claim about recursive proof verification or digest computation.
+- A mixed tape sends a two-byte request to descriptor 15 with a supplied hook reply. The
+  default SP1 ecrecover hook rejects these authenticated bytes at its 65-byte length check.
+  A separate test preserves this policy difference.
+- An empty tape carries the mixed fixture's incoming memory and host state unchanged. For
+  both this case and the mixed tape the backend rejects a fresh proof attempt after changing
+  the terminal rank.
+
 Exporting the execution-to-row compiler and supplying the private-input schema for
 the Rust witness scheduler remain separate integration work.
-[Full payload fixtures](tests/assembly_payload_export.rs)
 
 The immutable commitment statement supplies a sixteen-row fixed provider and public assertions.
 The 58-cell header preserves the previous 48 positions and appends deferred words and flags.
