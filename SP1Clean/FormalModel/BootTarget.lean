@@ -1,13 +1,14 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.FormalModel.BootClaim
+import SP1Clean.FormalModel.BootFrame
 import SP1Clean.Semantics.Memory.MemoryPatch
 
 /-! # Opening a boot endpoint over its public RAM image
 
-Only changed RAM words travel with the final Sail register file and private host streams.
-The boot claim supplies the exit status, public output and both commitment banks.
+The endpoint contains writable register values, changed RAM words, the execution clock
+and private host streams. Boot supplies the preserved Sail state, exit status, public
+output and both commitment banks.
 -/
 
 namespace SP1Clean.FormalModel.BootClaim
@@ -15,14 +16,10 @@ open Semantics Machine
 
 /-- Private endpoint data for a boot claim. RAM cell indices address aligned eight-byte words. -/
 structure TargetOpening where
-  /-- The complete final Sail register file, including non-GPR registers. -/
-  registers : SailRegisterFile.Map
+  /-- Final writable integer registers, program counters and retirement values. -/
+  registers : BootRegisters
   /-- Distinct aligned RAM cells whose final values differ from the boot image. -/
   ram : List (RamCell × BitVec 64)
-  /-- Final Sail cycle count. -/
-  cycleCount : Nat
-  /-- Diagnostic output accumulated by Sail. -/
-  sailOutput : Array String
   /-- Final native execution clock. -/
   clock : Nat
   /-- Unconsumed hint buffers and external hook replies. -/
@@ -46,16 +43,19 @@ def entries (o : TargetOpening) : List (MemLoc × BitVec 64) :=
 
 /-- Rebuild every endpoint field before installing its physical providers. -/
 def snapshot (o : TargetOpening) (c : BootClaim) : ExecutionSnapshot :=
-  { sail := ⟨o.registers, (c.image.memorySnapshot.applyPatch o.entries).memory, o.cycleCount, o.sailOutput⟩
+  { sail := { (c.boot []).sail with
+        registers := o.registers.restore c
+        memory := (c.image.memorySnapshot.applyPatch o.entries).memory }
     host := { io := ⟨o.remaining.hints, c.output⟩, replies := o.remaining.replies, requests := o.requests,
               stdout := o.stdout, stderr := o.stderr, exitCode := some c.exitCode,
               committed := c.commitments.committed, deferred := c.commitments.deferred }
     clock := o.clock }
 
-/-- Open each changed RAM word once. The full Sail register file preserves optional and non-GPR registers. -/
+/-- Open each changed RAM word once and project the writable Sail registers. -/
 def ofSnapshot (c : BootClaim) (t : ExecutionSnapshot) : TargetOpening :=
-  { registers := t.sail.registers, ram := (c.image.memorySnapshot.patch t.sail.memorySnapshot).filterMap ramWord
-    cycleCount := t.sail.cycleCount, sailOutput := t.sail.output, clock := t.clock
+  { registers := BootRegisters.capture t.sail
+    ram := (c.image.memorySnapshot.patch t.sail.memorySnapshot).filterMap ramWord
+    clock := t.clock
     remaining := ⟨t.host.io.hints, t.host.replies⟩, requests := t.host.requests,
     stdout := t.host.stdout, stderr := t.host.stderr }
 
@@ -85,26 +85,44 @@ private theorem ramMemory (s : MemorySnapshot) (es : List (MemLoc × BitVec 64))
     · rw [List.filterMap_cons_some (b := (cell, word)) (by rfl)]
       exact congrArg (fun m : ByteMemory => m.writeBytes (cell.toNat * 8) (MemorySnapshot.wordBytes word).toList) ih
 
-private theorem restored_sail (c : BootClaim) (t : ExecutionSnapshot) :
-    ((ofSnapshot c t).snapshot c).sail.realize = t.sail.realize := by
-  rw [SailSnapshot.realize_eq_iff]
-  simp only [snapshot, ofSnapshot, entries, ramMemory, true_and, and_true, eq_self]
-  let s := c.image.memorySnapshot
-  let dst := t.sail.memorySnapshot
-  change ∀ a < 2 ^ 48, (s.applyPatch (s.patch dst)).memory.read a = dst.memory.read a
-  exact (MemorySnapshot.patch_roundtrip s dst).2
-
-/-- Restore the complete realized execution state, even if the supplied sparse byte history
-contains shadowed writes or out-of-window addresses. -/
-theorem snapshot_realize (c : BootClaim) (t : ExecutionSnapshot) {events : List ExecutionEvent}
-    (obs : c.observes t.host events = true) : ((ofSnapshot c t).snapshot c).realize = t.realize := by
+/-- Host observations can be restored before proving anything about the Sail path. -/
+theorem snapshot_host (c : BootClaim) (t : ExecutionSnapshot) {events : List ExecutionEvent}
+    (obs : c.observes t.host events = true) : ((ofSnapshot c t).snapshot c).host = t.host := by
   simp only [observes, observesCalls, Bool.and_eq_true, beq_iff_eq] at obs
   obtain ⟨⟨⟨⟨⟨ex, out⟩, committed⟩, deferred⟩, _⟩, _⟩ := obs
-  have host : ((ofSnapshot c t).snapshot c).host = t.host := by
-    change HostState.mk ⟨t.host.io.hints, c.output⟩ t.host.replies _ _ t.host.requests t.host.stdout t.host.stderr _ = t.host
-    simp only [← ex, ← out, ← committed, ← deferred]
-  have clock : ((ofSnapshot c t).snapshot c).clock = t.clock := by simp only [snapshot, ofSnapshot]
-  simp only [ExecutionSnapshot.realize, restored_sail, host, clock]
+  change HostState.mk ⟨t.host.io.hints, c.output⟩ t.host.replies _ _ t.host.requests t.host.stdout t.host.stderr _ = t.host
+  simp only [← ex, ← out, ← committed, ← deferred]
+
+private theorem restored_memory (c : BootClaim) (t : ExecutionSnapshot) :
+    ∀ a < 2^48, (c.image.memorySnapshot.applyPatch (ofSnapshot c t).entries).memory.read a =
+      t.sail.memory.read a := by
+  simp only [ofSnapshot, entries, ramMemory]
+  let s := c.image.memorySnapshot
+  let dst := t.sail.memorySnapshot
+  change ∀ a < 2^48, (s.applyPatch (s.patch dst)).memory.read a = dst.memory.read a
+  exact (MemorySnapshot.patch_roundtrip s dst).2
+
+-- Keep the register insertion fold abstract when projecting the assembled state.
+private theorem restore_fields (boot t : SailSnapshot) (regs : SailRegisterFile.Map) (ram : ByteMemory)
+    (frame : regs = t.registers ∧ boot.cycleCount = t.cycleCount ∧ boot.output = t.output)
+    (memory : ∀ a < 2^48, ram.read a = t.memory.read a) :
+    ({boot with registers := regs, memory := ram} : SailSnapshot).realize = t.realize :=
+  (SailSnapshot.realize_eq_iff ..).mpr ⟨frame.1, memory, frame.2⟩
+
+private theorem restored_sail (c : BootClaim) (t : ExecutionSnapshot) {hints : List Bytes} {events : List ExecutionEvent}
+    (run : Shard.ReleaseStatementExecution c.limits SP1Prime c.commitments c.image (c.boot hints) t events) :
+    ((ofSnapshot c t).snapshot c).sail.realize = t.sail.realize :=
+  restore_fields (c.boot []).sail t.sail ((BootRegisters.capture t.sail).restore c)
+    (c.image.memorySnapshot.applyPatch (ofSnapshot c t).entries).memory
+    (BootRegisters.restore_frame c t run) (restored_memory c t)
+
+/-- Restore the complete realized execution state from an honest release path.
+Shadowed writes and out-of-window addresses in the sparse history remain immaterial. -/
+theorem snapshot_realize (c : BootClaim) (t : ExecutionSnapshot) {hints : List Bytes} {events : List ExecutionEvent}
+    (run : Shard.ReleaseStatementExecution c.limits SP1Prime c.commitments c.image (c.boot hints) t events)
+    (obs : c.observes t.host events = true) : ((ofSnapshot c t).snapshot c).realize = t.realize := by
+  have clock : ((ofSnapshot c t).snapshot c).clock = t.clock := rfl
+  simp only [ExecutionSnapshot.realize, restored_sail c t run, snapshot_host c t obs, clock]
 
 end TargetOpening
 end SP1Clean.FormalModel.BootClaim
