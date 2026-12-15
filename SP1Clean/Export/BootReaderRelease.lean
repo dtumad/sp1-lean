@@ -130,13 +130,6 @@ private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (h : 
   · rintro ⟨⟨fit,slots,opened,fields,ok,other⟩,checked⟩
     exact ⟨fit,slots,opened,fields,ok,(restored_iff c r h bank regs rows regRoom ramRoom fit opened fields ok).mpr ⟨other,checked⟩⟩
 
-/-- The native opening binds the provider inputs and the two physical blocks to its submission.
-All outgoing reader projections are calculated by the circuit. -/
-def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
-    (x : Input c (hintCapacity n b k) r regs rows Fp) : Prop :=
-  ∃ s : BootProviders.Submission c n b k r,
-    input? c r regs rows s.opening s.bank = some x ∧ BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening)
-
 /-- Transfer a particular provider submission from the snapshot verifier to its physical
 reader representation. The same submission supplies every field and the residual rows. -/
 theorem accepts_iff (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
@@ -164,22 +157,5 @@ theorem accepts_iff (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows :
       cases packed
       exact ⟨_,made,spec,(native_iff c r s.opening s.bank regs rows fits.1 fits.2.2).mpr ⟨other,checked⟩⟩
     · contradiction
-
-/-- The full bounded boot language with both physical readers verified by the public
-arithmetic circuit at the capacities provided by the release compiler. -/
-theorem assignment_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) :
-    let r := BootProviders.releaseCapacity c
-    let rows := targetReaderCapacity c.limits true
-    let hc := hintCapacity c.limits.liveHints c.limits.liveHintBytes (BootProviders.releaseHintWords c)
-    c.Language ↔ ∃ x, Opens c (n := c.limits.liveHints) (b := c.limits.liveHintBytes)
-      (k := BootProviders.releaseHintWords c) r 32 rows x ∧ (circuit c hc r 32 rows).Spec x := by
-  dsimp only
-  rw [BootSnapshotRelease.boot_language_iff c preset]
-  constructor
-  · rintro ⟨s,pass⟩
-    obtain ⟨x,packed,spec,native⟩ := (accepts_iff c _ _ _ s).mp pass
-    exact ⟨x,⟨s,packed,native⟩,spec⟩
-  · rintro ⟨x,⟨s,packed,native⟩,spec⟩
-    exact ⟨s,(accepts_iff c _ _ _ s).mpr ⟨x,packed,spec,native⟩⟩
 
 end SP1Clean.Export.BootReaderRelease
