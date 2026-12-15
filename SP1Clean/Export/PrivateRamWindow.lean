@@ -86,6 +86,12 @@ theorem window_point {x : Window (ZMod p)} (ok : windowCircuit.Spec x) (i : Fin 
   walk (fun j => Word.toNat x.2[j.val]) _ (congrArg Word.toNat ((window_spec x).mp ok).1.symm)
     (fun j => (((window_spec x).mp ok).2 j).2.2.2) i
 
+/-- Both ends of a lane have canonical limbs, including the one-past-RAM sentinel. -/
+theorem window_canonical {x : Window (ZMod p)} (ok : windowCircuit.Spec x) (i : Fin 8) :
+    Word.isU64 x.2[i.val] ∧ Word.isU64 x.2[i.val+1] :=
+  let step := ((window_spec x).mp ok).2 i
+  ⟨step.1, step.2.2.1⟩
+
 /-- Populate every point, including candidates for keys shared by several slots. -/
 def populateWindow (a : Nat) : ProvableVector Word 9 (ZMod p) := Vector.ofFn (fun i : Fin 9 => pointWord (a + i.val))
 
