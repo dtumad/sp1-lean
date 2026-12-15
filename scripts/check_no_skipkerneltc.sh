@@ -20,8 +20,9 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-if grep -rniE 'skipKernelTC' SP1Clean ToClean SP1ToMathlib backends/arklib/BootR1CS.lean backends/arklib/BootTables.lean backends/arklib/CleanArkLib.lean backends/arklib/CleanArkLib --include='*.lean' 2>/dev/null; then
-  echo "FAIL: skipKernelTC found in a released main source library (see lines above)." >&2
+source scripts/audit_sources.sh || exit 1
+if ! no_lean_matches -i 'skipKernelTC' "${proof_sources[@]}"; then
+  echo "FAIL: skipKernelTC found in a proof or test library (see lines above)." >&2
   echo "      Fix the kernel error by factoring the expensive compute into an abstract-BitVec" >&2
   echo "      helper proved once over variables (the srl_toNat/sra_toNat pattern) — do NOT" >&2
   echo "      bypass the kernel. See docs/agents/proof-patterns.md." >&2

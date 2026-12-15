@@ -139,11 +139,8 @@ echo "== A2 proof-deferral inventory (gate: none) =="
 # A field declaration such as `stop : fields 3 F` is a Lean identifier. Treat a leading
 # stop as a command unless its next nonblank token is the field's colon.
 sorry_re='(^[[:space:]]*sorry[[:space:]]*$)|(:=[[:space:]]*sorry)|(=>[[:space:]]*sorry)|(^[[:space:]]*stop([[:space:]]+[^[:space:]:]|[[:space:]]*$))|([[:space:]]by[[:space:]]+stop([[:space:]]|$))'
-proof_sources=(SP1Clean ToClean SP1ToMathlib SP1CleanTest
-  backends/arklib/BootR1CS.lean backends/arklib/BootTables.lean backends/arklib/CleanArkLib.lean backends/arklib/CleanArkLib)
-actual=$(grep -rlE "$sorry_re" "${proof_sources[@]}" --include='*.lean' | sort)
-grep -rnE "$sorry_re" "${proof_sources[@]}" --include='*.lean'
-if [ -z "$actual" ]; then
+source scripts/audit_sources.sh || exit 1
+if no_lean_matches "$sorry_re" "${proof_sources[@]}"; then
   echo "PASS: no proof deferrals"
 else
   echo "FAIL: proof deferral(s) found"; fail=1
@@ -151,14 +148,14 @@ fi
 
 echo
 echo "== A2 axiom declarations (gate: none in project proof/test libraries) =="
-if grep -rnE '^[[:space:]]*axiom[[:space:]]' "${proof_sources[@]}" --include='*.lean'; then
+if ! no_lean_matches '^[[:space:]]*axiom[[:space:]]' "${proof_sources[@]}"; then
   echo "FAIL: unexpected axiom declaration(s) above"; fail=1
 else
   echo "PASS: no axiom declarations"
 fi
 
 echo
-echo "== A2 skipKernelTC guard (gate: none in SP1Clean/) =="
+echo "== A2 skipKernelTC guard (proof and test libraries) =="
 if scripts/check_no_skipkerneltc.sh; then
   echo "PASS: no skipKernelTC usage"
 else
@@ -166,11 +163,11 @@ else
 fi
 
 echo
-echo "== A2 native_decide guard (gate: none in SP1Clean/) =="
+echo "== A2 native_decide guard (production libraries) =="
 if scripts/check_no_native_decide.sh; then
   echo "PASS: no native_decide in the main library"
 else
-  echo "FAIL: native_decide in SP1Clean/ (see above)"; fail=1
+  echo "FAIL: native_decide in production libraries (see above)"; fail=1
 fi
 
 echo

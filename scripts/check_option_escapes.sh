@@ -2,7 +2,7 @@
 # Gate: elaboration-budget escape hatches are PROHIBITED except on an explicit measured allowlist.
 #
 # Covers `set_option maxHeartbeats`, `set_option maxRecDepth` and the v4.33 unifier escape
-# `set_option backward.isDefEq.respectTransparency` under `SP1Clean/` and `SP1CleanTest/`.
+# `set_option backward.isDefEq.respectTransparency` in proof and test libraries.
 #
 # Hand-written Lean in this repo carries **zero** `maxHeartbeats`, matching upstream Clean, which has
 # none in 44,603 lines and enforces that in review. The allowlisted sites are generated definitions and
@@ -41,23 +41,30 @@ fi
 status=0
 tmp_actual=$(mktemp)
 tmp_allow=$(mktemp)
-trap 'rm -f "$tmp_actual" "$tmp_allow"' EXIT
+tmp_diff=$(mktemp)
+trap 'rm -f "$tmp_actual" "$tmp_allow" "$tmp_diff"' EXIT
+source scripts/audit_sources.sh || exit 1
 
 # Actual sites: one "<option> <path> <value>" line per occurrence, aggregated to counts.
-for opt in maxHeartbeats maxRecDepth backward.isDefEq.respectTransparency; do
-  grep -rn "set_option $opt " SP1Clean SP1CleanTest ToClean SP1ToMathlib --include='*.lean' 2>/dev/null \
-    | sed -E "s|^([^:]+):[0-9]+:.*set_option $opt ([A-Za-z0-9]+).*|$opt \1 \2|"
-done | sort | uniq -c | awk '{print $2, $3, $4, $1}' | sort > "$tmp_actual"
+if ! (
+  for opt in maxHeartbeats maxRecDepth backward.isDefEq.respectTransparency; do
+    { grep -rnF --include='*.lean' "set_option $opt " "${proof_sources[@]}" || [[ $? == 1 ]]; } |
+      sed -E "s|^([^:]+):[0-9]+:.*set_option $opt ([A-Za-z0-9]+).*|$opt \1 \2|" || exit 1
+  done
+) | sort | uniq -c | awk '{print $2, $3, $4, $1}' | sort > "$tmp_actual"; then
+  echo "FAIL: unable to scan Lean options" >&2
+  exit 1
+fi
 
 # Allowlist: strip comments/blank lines, keep the first four fields.
 grep -vE '^\s*(#|$)' "$allow" | awk '{print $1, $2, $3, $4}' | sort > "$tmp_allow"
 
-if ! diff -u "$tmp_allow" "$tmp_actual" > /tmp/.option_escapes_diff 2>&1; then
+if ! diff -u "$tmp_allow" "$tmp_actual" > "$tmp_diff" 2>&1; then
   echo "FAIL: elaboration-budget escape hatches do not match the allowlist." >&2
   echo "      '-' = allowlisted but absent — the site is gone; delete its allowlist entry." >&2
   echo "      '+' = present but NOT allowlisted (a new or raised ceiling — this is the failure)." >&2
   echo >&2
-  sed -n '3,$p' /tmp/.option_escapes_diff >&2
+  sed -n '3,$p' "$tmp_diff" >&2
   echo >&2
   echo "      Fix the cause instead of adding an entry — docs/agents/proof-patterns.md:" >&2
   echo "      extract over OPAQUE arguments, and check what the extraction can still see." >&2

@@ -22,7 +22,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-if grep -rniE 'native_decide' SP1Clean ToClean SP1ToMathlib backends/arklib/BootR1CS.lean backends/arklib/BootTables.lean backends/arklib/CleanArkLib.lean backends/arklib/CleanArkLib --include='*.lean' 2>/dev/null; then
+source scripts/audit_sources.sh || exit 1
+if ! no_lean_matches -i 'native_decide' "${main_sources[@]}"; then
   echo "FAIL: native_decide found in a released main source library (see lines above)." >&2
   echo "      native_decide trusts the whole compiler (generated ._native compiler-trust constants) — it must not appear" >&2
   echo "      in the main library. Move the check into the SP1CleanTest test library (run by" >&2
