@@ -1,4 +1,5 @@
-import SP1Clean.Export.BootSlots
+import SP1Clean.Export.BootExecution
+import ToClean.Air.SlotEnsemble
 
 /-! # Public field layout of the installed boot tables
 
@@ -11,6 +12,14 @@ total length of the assignment. The result concerns layout alone.
 namespace SP1Clean.Export.BootExecution
 open Air.Flat Machine Soundness Semantics
 open NativeShard.SpatialReads NativeShard.SpatialReads.Payload
+
+/-- Transport the public registry's capacities to the installed table indices. -/
+def capacities (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
+    Vector Nat (Payload.assembly ctx).tables.length := caps.cast (Payload.table_count ctx).symm
+
+/-- Field layout for one installation at the public physical capacities. -/
+abbrev SlotInput (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :=
+  fields (SlotEnsemble.width (Payload.assembly ctx) (capacities ctx caps))
 
 private theorem same_widths {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
     {keep : RawChannel F → Prop} {a b : Ensemble F P} (same : Ensemble.SameRows keep a b) :
@@ -198,11 +207,18 @@ theorem slot_width_eq (ctx other : InstalledAssembly.Context)
   simp only [List.map_map, Function.comp_def] at lengths
   rw [SlotEnsemble.width, SlotEnsemble.width, lengths]
 
-open FormalModel FormalModel.Shard in
-/-- At one public claim the assignment type is independent of both private inputs. -/
-theorem slot_input_eq (claim : BootClaim) (caps : Vector Nat 130) (hints otherHints : List Bytes)
-    (target otherTarget : ExecutionSnapshot) :
-    SlotInput (context claim hints target) caps = SlotInput (context claim otherHints otherTarget) caps :=
-  congrArg fields (slot_width_eq (context claim hints target) (context claim otherHints otherTarget) caps rfl)
+open FormalModel FormalModel.Shard
+
+/-- A verifier can compute the vector length before receiving either private input.
+The boot snapshot serves only to read the row widths. -/
+def cellCount (c : BootClaim) (caps : Vector Nat 130) : Nat :=
+  let ctx := context c [] (c.boot [])
+  SlotEnsemble.width (Payload.assembly ctx) (capacities ctx caps)
+
+/-- Moving to an actual endpoint changes no field offsets or array bounds. -/
+theorem cellCount_eq (c : BootClaim) (caps : Vector Nat 130) (hints : List Bytes) (t : ExecutionSnapshot) :
+    cellCount c caps =
+      SlotEnsemble.width (Payload.assembly (context c hints t)) (capacities (context c hints t) caps) :=
+  slot_width_eq (context c [] (c.boot [])) (context c hints t) caps rfl
 
 end SP1Clean.Export.BootExecution

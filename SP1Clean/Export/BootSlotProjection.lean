@@ -20,7 +20,7 @@ def SlotWitness.physical (w : SlotWitness c caps) : PhysicalWitness c :=
   let ctx := context c w.hints w.target
   let ens := assembly ctx
   let hs := capacities ctx caps
-  let env := Environment.fromArray w.cells.toArray (.empty _)
+  let env := Environment.fromArray w.installed.toArray (.empty _)
   let rows := SlotEnsemble.rows ens hs env
   let heights : Vector Nat ens.tables.length := ⟨(rows.map List.length).toArray, by
     have len := congrArg List.length (SlotEnsemble.blocks_components ens hs)
@@ -36,7 +36,7 @@ private theorem SlotWitness.heights (w : SlotWitness c caps) :
 /-- These are the only checks lost by forgetting the padded representation. -/
 def SlotWitness.Frame (w : SlotWitness c caps) : Prop :=
   let ctx := context c w.hints w.target
-  let env := Environment.fromArray w.cells.toArray (.empty _)
+  let env := Environment.fromArray w.installed.toArray (.empty _)
   SlotEnsemble.header SP1PublicIO env = ctx.header ∧
     ∀ b ∈ SlotEnsemble.blocks (assembly ctx) (capacities ctx caps),
       (Gadgets.PrefixMask.circuit b.capacity).Spec (eval env b.input.1)

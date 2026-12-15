@@ -253,8 +253,8 @@ def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c cap
   let ctx := context c w.hints w.target
   let ens := assembly ctx
   let hs := capacities ctx caps
-  let env := Environment.fromArray w.cells.toArray (.empty F)
-  (TableSystem.Slots.system ens).satisfies hs ctx.header () w.cells ∧
+  let env := Environment.fromArray w.installed.toArray (.empty F)
+  (TableSystem.Slots.system ens).satisfies hs ctx.header () w.installed ∧
     ∃ calls, (SlotEnsemble.rows ens hs env)[ecallPosition]? = some calls ∧ Flags c calls
 
 /-- The index fixes the claim and all 130 row capacities. The endpoint and
@@ -272,7 +272,7 @@ theorem slot_check_iff (c : BootClaim) (caps : Vector Nat 130)
   let hs := capacities ctx caps
   have bounds : ∀ n ∈ hs.toList, n ≤ UInt64.size := by
     simpa only [hs, capacities, Vector.toList_cast] using bounded
-  have eqv := TableSystem.Slots.satisfies_iff (assembly ctx) hs (lookupFree ctx) bounds ctx.header w.cells
+  have eqv := TableSystem.Slots.satisfies_iff (assembly ctx) hs (lookupFree ctx) bounds ctx.header w.installed
   exact (w.check_iff (Flags c) (flags_iff c w.hints w.endpoint)).trans
     (and_assoc.symm.trans (and_congr eqv.symm Iff.rfl))
 
