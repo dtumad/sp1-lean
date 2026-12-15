@@ -86,10 +86,8 @@ theorem language_iff {p : PFunctor.{uA, uB}} {m : Labeled.{0, uA, uB, 0} p}
       ∃ events, Interpretation m boundary admissible header events := by
   constructor
   · rintro ⟨cells, accepted⟩
-    obtain ⟨same, _, w, built, checked⟩ := (satisfies_iff_native ens caps free bounded header cells).mp accepted
-    have input := ((WitnessGeneration.assembleCells?_eq_some_iff ..).mp built).1.trans same
-    obtain ⟨counts, rows, channels⟩ := (EnsembleCheck.checkWitness_iff ..).mp checked
-    exact r.sound header _ trivial ⟨counts, w, input, rfl, rows, channels⟩
+    obtain ⟨_, statement⟩ := statement_of_satisfies ens caps accepted
+    exact r.sound header _ trivial statement
   · rintro ⟨events, run⟩
     obtain ⟨w, compiled⟩ := r.compiler.complete header events run
     obtain ⟨counts, input, rows, channels⟩ := (r.compiler.sound header events w compiled).2

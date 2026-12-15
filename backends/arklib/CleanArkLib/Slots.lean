@@ -198,6 +198,19 @@ theorem satisfies_iff_native (free : LookupFree ens.tables)
   intro env
   exact (satisfies_iff ens caps free bounded pub cells).trans (and_congr_right fun _ => accepts_iff ens free caps cells)
 
+/-- Recover the complete LogUp statement, including the bound on the actual
+occurrence counts. Acceptance already gives the public capacity bounds and
+lookup-freedom. No compiler or completeness hypothesis enters this direction. -/
+theorem statement_of_satisfies {pub : P F} {cells : Vector F (width ens caps)}
+    (ok : (system ens).satisfies caps pub () cells) :
+    ∃ heights, ens.Statement .logUp pub heights := by
+  change Satisfies ens caps pub cells at ok
+  obtain ⟨same, _, w, built, checked⟩ :=
+    (satisfies_iff_native ens caps ok.1.1 ok.1.2.1 pub cells).mp ok
+  have input := ((WitnessGeneration.assembleCells?_eq_some_iff ..).mp built).1.trans same
+  obtain ⟨counts, rows, channels⟩ := (EnsembleCheck.checkWitness_iff ..).mp checked
+  exact ⟨w.heights, counts, w, input, rfl, rows, channels⟩
+
 /-- Packing any native witness preserves and reflects acceptance. -/
 theorem packed_iff (free : LookupFree ens.tables)
     (bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size)
