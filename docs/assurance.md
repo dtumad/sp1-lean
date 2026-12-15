@@ -19,7 +19,7 @@ Generated axiom counter suffixes are normalized, but a new proof owner requires 
 
 ```sh
 python3 scripts/prepare_sail.py
-python3 scripts/run_bounded.py build SP1Clean BootTables BootR1CS SP1CleanTest ToClean SP1ToMathlib
+python3 scripts/run_bounded.py build SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots SP1CleanTest ToClean SP1ToMathlib
 python3 scripts/check_trust.py
 lake env python3 scripts/test_trust_integration.py
 scripts/run_audit.sh
@@ -34,7 +34,10 @@ defaults, and cannot make stale oleans current. Source guards and a fresh build 
 
 Both boot clients are main-scope audit roots. The [CI policy](contributing.md#choose-a-validation-run)
 selects expensive executable comparisons by changed imports. Code changes always receive both
-compiled trust scans and the semantic contract check. Native suites require a complete, ordered
+compiled trust scans and the semantic contract check. The [standalone adapter workflow](../.github/workflows/clean-arklib.yml)
+also scans every module in `CleanArkLib` and `CleanArkLibTest`, including private
+declarations. It permits only the three standard logical axioms. That scope has no Sail or
+native decision exception. Native suites require a complete, ordered
 list of named results against a reviewed inventory, including the final zero-failure summary.
 
 ## Semantic review
@@ -49,9 +52,13 @@ quantifiers at these boundaries:
 | [Jump-link row soundness](../SP1Clean/Proofs/Chips/JumpLinkBound.lean) | Does an arbitrary assignment satisfying the enabled physical addition and its high-limb constraint imply the same bound? |
 | [Commitment statement](../SP1Clean/Semantics/Execution/CommitmentStatement.lean) | Every actual declaration agrees with one immutable digest; raw host overwrites remain operational and flags imply no coverage? |
 | [Native Sail trace](../SP1Clean/Soundness/Shard/Trace.lean) | Raw committed acceptance yields the complete machine trace, with full RAM/register endpoints, clock and host obligations; no additional readiness premise? |
-| [Production export](../SP1Clean/Export/InstalledAssembly.lean) | Does raw acceptance give one trace between the supplied complete states, with their commitments and the seven installed handlers? Do consecutive statements compose across equal realized boundaries? Does adding private generation inputs preserve acceptance for every header and height vector? |
-| [Registered host calls](../SP1Clean/Soundness/HostRegisteredCalls.lean) | In the production seven-call assembly, do ENTER and VERIFY share one physical receiver, with one receipt per row and distinct instruction clocks? Does every instruction-produced call have an admitted full code and either an authenticated HINT_READ row or a successful host dispatch with the observed result? |
+| [Seven-call subassembly](../SP1Clean/Export/InstalledAssembly.lean) | Does raw acceptance give one trace between the supplied complete states, with their commitments and the seven installed handlers? Do consecutive statements compose across equal realized boundaries? Does adding private generation inputs preserve acceptance for every header and height vector? |
+| [Registered host calls](../SP1Clean/Soundness/HostRegisteredCalls.lean) | In the seven-call subassembly, do ENTER and VERIFY share one physical receiver, with one receipt per row and distinct instruction clocks? Does every instruction-produced call have an admitted full code and either an authenticated HINT_READ row or a successful host dispatch with the observed result? |
 | [130-table native equivalence](../SP1Clean/Export/NativeShardRealization.lean) | Does acceptance at an arbitrary header and physical heights recover the release execution? Within the installed shard preset, does the data-only compiler generate rows accepted on the exact submitted tape? |
+| [ArkLib boot](../backends/arklib/BootTables.lean) | Do accepted field assignments recover the same private suffix? Which provider constants still depend on the submitted endpoint? |
+| [Public capacity relation](../backends/arklib/CleanArkLib/Slots.lean) | Are the prefix flags, fixed cells and channel polynomials evaluated on the same fields? Does each occupied site count even at zero weight? |
+| [Committed counter](../backends/arklib/CleanArkLib/CommittedCounter.lean) | Which challenge degree, loss and opening assumptions appear in the false-statement theorem? |
+| [Keccak rows](../SP1Clean/Native/Chips/Keccak/PhysicalRounds.lean) | Does the permutation use exactly the physical round ledger? What still needs to connect the precompile to the supervisor assembly? |
 | [Complete-boundary accounting](../SP1Clean/Export/BoundaryPayloadCuts.lean) | Does the signed change from the original RAM and host publishers equal the payload of the complete reached state at every cut, including an empty segment? |
 | [Constructive shard chains](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean) | Are local witnesses independently generated at their own heights, joined at equal realized states, and tied to the exact concatenated labels through the final HALT? |
 | [Shard composition](../SP1Clean/Export/ShardChain.lean) | Is each local statement checked at its own header and physical heights? Does the boot-to-HALT conclusion identify the last call on the same trace? |

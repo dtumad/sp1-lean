@@ -26,6 +26,13 @@ assertion lowering and signal allocation. Recheck both witness directions, inclu
 the public prefix and the exact signal count. The [table relation](../../backends/arklib/CleanArkLib/Table.lean)
 does not depend on Circom.
 
+The newer lowering maps a variable to a checked signal index. Its
+`compileConstraintsFromPlan_sound` theorem recovers flat constraint satisfaction
+from an accepted matrix. For the converse, transfer the entire upstream witness
+to the finite ArkLib signal vector, prove all references fit `nVars`, and check
+agreement with the generated witness on the original coordinates. An existential
+assignment of type `Nat → F` alone does not establish the finite-vector result.
+
 The [machine example](../machine-tables.md) is a narrow compatibility check for flat
 ensembles, the compiler and the table verifier. For the
 [Clean namespace change](https://github.com/Verified-zkEVM/clean/tree/5555f218821b9c0555d63a8710a03141282a87de),

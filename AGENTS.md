@@ -8,14 +8,14 @@ independent released Rust sources; do not add another extraction IR or interpret
 
 ## Current work and scope
 
-The post-talk consolidation takes priority over finishing the mixed-execution capstone.
-Complete migrations may change APIs: there are no downstream users requiring compatibility
-wrappers. Migrate all in-repository consumers and delete superseded implementations.
+Preserve the native execution contract while moving verifier setup to public inputs.
+Migrate all in-repository consumers and delete superseded implementations. Keep distinct
+results and checked counterexamples.
 
 - [Architecture campaign #16](https://github.com/dtumad/sp1-lean/issues/16) owns module boundaries
   and model consolidation; [#33](https://github.com/dtumad/sp1-lean/issues/33) owns module mode.
-- [Capstone #12](https://github.com/dtumad/sp1-lean/issues/12) owns remaining semantic obligations.
-  Cleanup does not close them. Its complete Sail/host/clock contract stays explicit.
+- Preserve the complete Sail, host and clock contract of the [native capstone](docs/semantics.md).
+  Released Core chain and SDK correspondence are tracked in #29.
 - [Export #28](https://github.com/dtumad/sp1-lean/issues/28) and
   [Rust comparison #29](https://github.com/dtumad/sp1-lean/issues/29) own integration.
 - [#6](https://github.com/dtumad/sp1-lean/issues/6) owns the generated Sail workaround;
@@ -82,7 +82,7 @@ Read the pinned Clean documentation before nontrivial proof work:
 ```sh
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
-python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS SP1CleanTest sp1Checks
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots SP1CleanTest sp1Checks
 python3 scripts/run_bounded.py run lake lint -- --no-build
 python3 scripts/run_bounded.py run scripts/run_audit.sh
 python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
