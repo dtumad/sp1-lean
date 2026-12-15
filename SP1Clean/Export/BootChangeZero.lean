@@ -116,10 +116,7 @@ theorem iff_valid {s : MemorySnapshot} {words : Opening n Fp} (sourceValid : s.V
     (ok : BootChangeCheck.Accepts s words) :
     (circuit n).Spec words ↔ (s.applyPatch (words.toList.filterMap decodeSlot)).Valid := by
   obtain ⟨_, slots, rfl, minimal⟩ := (BootChangeCheck.accepts_iff ..).mp ok
-  have decode_one (x : Option Edit) : decodeSlot (encodeSlot (p := SP1Prime) x) = x := by
-    cases x <;> simp [encodeSlot, live, decodeSlot, decode_encode, Soundness.Target.toBitVec64_bitVecToWord]
-  rw [encoded_iff, Vector.toList_map, List.filterMap_map,
-    show decodeSlot ∘ encodeSlot (p := SP1Prime) = id from funext decode_one,
+  rw [encoded_iff, ← BootChangeCheck.entries, BootChangeCheck.entries_encode,
     (MemorySnapshot.keys_perm_changes minimal).mem_iff, unchanged_iff sourceValid]
 
 /-- The two arithmetic checks together preserve the source snapshot's x0 invariant. -/

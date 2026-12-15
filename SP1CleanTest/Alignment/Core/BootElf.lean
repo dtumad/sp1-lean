@@ -2,7 +2,7 @@
 Authors: Devon Tuma
 -/
 import SP1Clean.Export.ElfBoot
-import SP1Clean.Export.BootChangePorts
+import SP1Clean.Export.BootEditWitness
 import SP1CleanTest.Alignment.Core.BootExecution
 
 /-! # Two private paths through one supervisor ELF
@@ -70,44 +70,51 @@ private def checkBudget (_ : Unit) : Bool :=
 
 -- Supply the same eight symbolic pulls for both paths. Only their active
 -- entries count toward the guard. Removing the first demand breaks balance.
-private def checkDemand {c : BootClaim} (w : Export.BootExecution.Witness c) : Bool := Id.run do
+private def checkDemand {c : BootClaim} (w : Export.BootExecution.Witness c)
+    (values : FinalMemoryChange.Opening 8 (ZMod SP1Prime)) (expected : Nat) : Bool := Id.run do
   let src := c.image.memorySnapshot
-  let some patch := src.openPatch? w.target.sail.memorySnapshot 8 | return false
-  let values := patch.map (FinalMemoryChange.encodeSlot (p := SP1Prime))
   let wires : Var (FinalMemoryChange.Opening 8) (ZMod SP1Prime) := varFromOffset (FinalMemoryChange.Opening 8) 0
   let env := Environment.fromArray (toElements (M := FinalMemoryChange.Opening 8) values).toArray (.empty _)
   let pulls := (Export.BootChangePorts.ports wires).map (AbstractInteraction.eval env)
   let producers := w.finalMemoryProducers
   let live := Export.BootChangePorts.count values
-  return pulls.length == 8 && live == (src.changes w.target.sail.memorySnapshot).length &&
+  return pulls.length == 8 && live == expected && live == (src.changes w.target.sail.memorySnapshot).length &&
     decide (live + producers.length < SP1Prime) && Air.Flat.checkLogUpBalance (pulls ++ producers) &&
     !Air.Flat.checkLogUpBalance (pulls.tail ++ producers)
 
-private def checkPath (c : BootClaim) (width : Nat) (hint : BitVec 8) (events height : Nat)
+/-- All physical and edit slots are chosen before reading either private hint. -/
+def layout : Export.BootExecution.Layout := ⟨BootExecution.slotBudget, 8⟩
+
+private def checkPath (c : BootClaim) (width : Nat) (hint : BitVec 8) (events height edits : Nat)
     (changes : List (RamCell × BitVec 64)) : Bool := Id.run do
-  let some w := Export.BootExecution.compileOpened? c [[hint]] | return false
+  let some (target, w) := Export.BootExecution.compileTrace? c [[hint]] | return false
+  let some encoded := Export.BootExecution.packEdits? layout target w | return false
   let raw := w.physical
   let truncated := {raw with tables := raw.tables.dropLast}
   let wrongHeights := {raw with heights := raw.heights.setIfInBounds 0 UInt64.size}
   unless w.hints == [[hint]] && w.events.length == events && w.endpoint.ram == changes &&
       w.native.check && raw.check && !truncated.check && !wrongHeights.check do return false
-  return checkDemand w.native && BootExecution.opensAtBudget w height fun slots => Id.run do
-    let ctx := Export.BootExecution.context c slots.hints slots.target
-    let caps := Export.BootExecution.capacities ctx BootExecution.slotBudget
-    let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
-    let some first := (Air.Flat.SlotEnsemble.blocks ens caps).head? | return false
-    let badMask := {slots with cells := slots.cells.setIfInBounds first.offset 2}
-    let some x := slots.cells[0]? | return false
-    let badHeader := {slots with cells := slots.cells.setIfInBounds 0 (x + 1)}
-    return slots.cells.toArray.size == width && slots.check && !badMask.check && !badHeader.check
+  let slots := encoded.packed
+  let ctx := Export.BootExecution.context c slots.hints slots.target
+  let caps := Export.BootExecution.capacities ctx BootExecution.slotBudget
+  let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
+  let some first := (Air.Flat.SlotEnsemble.blocks ens caps).head? | return false
+  let badMask := {encoded with cells := encoded.cells.setIfInBounds first.offset 2}
+  let some x := encoded.cells[0]? | return false
+  let badHeader := {encoded with cells := encoded.cells.setIfInBounds 0 (x + 1)}
+  let badZero := {encoded with edits := encoded.edits.setIfInBounds 7 (FinalMemoryChange.live (.reg 0, 9))}
+  let duplicate := {encoded with edits := encoded.edits.setIfInBounds 7 encoded.edits[0]}
+  return slots.cells.toArray.size == width && encoded.check && !badMask.check && !badHeader.check &&
+    !badZero.check && !duplicate.check && slots.endpoint.ram == changes &&
+    checkDemand w.native encoded.edits edits && BootExecution.checkAtBudget w height slots
 
 -- Resolve once. Ignoring the private suffix would collapse the event counts,
 -- padded ADDI heights and distinct sparse RAM patches checked here.
 private def checkBranches (_ : Unit) : Bool := Id.run do
   let some c := claim.resolve? | return false
   let width := Export.BootExecution.cellCount c BootExecution.slotBudget
-  return checkPath c width 0 17 8 [] &&
-    checkPath c width 1 18 16 [(BitVec.ofNat 61 (0x78020000 / 8), 1)]
+  return checkPath c width 0 17 8 2 [] &&
+    checkPath c width 1 18 16 5 [(BitVec.ofNat 61 (0x78020000 / 8), 1)]
 
 /-- Check loader failures, the exact event bound and both physical witnesses. -/
 def checks : List (String × (Unit → Bool)) :=

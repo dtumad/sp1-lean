@@ -180,9 +180,8 @@ private def checkPhysicalMemory {c : BootClaim} (w : Export.BootExecution.Witnes
 
 /-- Reopen the whole native assignment for either guest image. An eight-slot ADDI
 budget must reject the longer path before packing any of its rows. -/
-def opensAtBudget {c : BootClaim} (opened : Export.BootExecution.OpenedWitness c)
-    (addiHeight : Nat) (extra : Export.BootExecution.SlotWitness c slotBudget → Bool := fun _ => true) :
-    Bool := Id.run do
+def checkAtBudget {c : BootClaim} (opened : Export.BootExecution.OpenedWitness c)
+    (addiHeight : Nat) (submitted : Export.BootExecution.SlotWitness c slotBudget) : Bool := Id.run do
   let w := opened.native
   let ctx := Export.BootExecution.context c w.hints w.target
   let cap := Export.BootExecution.capacities ctx slotBudget
@@ -194,16 +193,20 @@ def opensAtBudget {c : BootClaim} (opened : Export.BootExecution.OpenedWitness c
     let smaller := Export.BootExecution.capacities ctx (slotBudget.set index 8)
     if decide (Air.Flat.SlotEnsemble.Fits w.rows smaller) != (addiHeight ≤ 8) then return false
   else return false
-  if h : Air.Flat.SlotEnsemble.Fits w.rows cap then
-    let submitted := opened.toSlots slotBudget h
-    let env := Environment.fromArray submitted.cells.toArray (.empty _)
-    let decoded := submitted.physical
-    let raw := opened.physical
-    return addis.table.length == addiHeight && decoded.tables == raw.tables &&
-      decoded.heights.toList == raw.heights.toList &&
-      toElements (Air.Flat.SlotEnsemble.header SP1PublicIO env) == toElements w.rows.publicInput &&
-      checkPhysicalMemory w submitted.cells.toArray && extra submitted
-  return false
+  let env := Environment.fromArray submitted.cells.toArray (.empty _)
+  let decoded := submitted.physical
+  let raw := opened.physical
+  return addis.table.length == addiHeight && decoded.tables == raw.tables &&
+    decoded.heights.toList == raw.heights.toList &&
+    toElements (Air.Flat.SlotEnsemble.header SP1PublicIO env) == toElements w.rows.publicInput &&
+    checkPhysicalMemory w submitted.cells.toArray
+
+private def opensAtBudget (opened : Export.BootExecution.OpenedWitness claim) (addiHeight : Nat) : Bool :=
+  let ctx := Export.BootExecution.context claim opened.hints (opened.endpoint.snapshot claim)
+  let cap := Export.BootExecution.capacities ctx slotBudget
+  if fit : Air.Flat.SlotEnsemble.Fits opened.rows cap then
+    checkAtBudget opened addiHeight (opened.toSlots slotBudget fit)
+  else false
 
 /-- An empty occupied buffer and a single zero byte publish the same padded word.
 The installed metadata lookup still distinguishes the two lengths and the tail. -/

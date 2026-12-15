@@ -238,26 +238,36 @@ Both executions publish byte 42. They take 17 and 18 events, use 8 and 16 ADDI r
 and change zero and one RAM word respectively. A 17-event limit or an eight-slot
 ADDI budget admits only the shorter path. The test reopens both packed assignments
 and checks the eight symbolic final-memory pulls against the physical producers.
-Dropping an occupied pull breaks balance.
+Both branches share eight edit slots. They occupy two and five slots respectively,
+including the changed registers. Dropping an occupied pull breaks balance.
+Duplicate edits and a write to register x0 fail on either branch.
 
 **The verifier installation still depends on the witness.** The public layout
 fixes sizes. Private hints and the outgoing boundary still determine some provider
 values, header checks and verifier expressions. The [memory edit checks](../SP1Clean/Export/BootChangeCheck.lean)
 authenticate a sparse patch with a sorted copy and weighted source reads.
-`checked_changes_iff` replaces the verifier's final-memory pulls once the endpoint
-uses that decoded patch. [The substitution proof](../backends/arklib/CleanArkLib/SlotDemand.lean)
-preserves both the natural occurrence count and the polynomial balance of the whole
-table system. A public installation also needs the remaining boundary checks wired
+The [packed submission](../SP1Clean/Export/BootEditWitness.lean) decodes those
+same cells into the target and uses them as the verifier's final-memory pulls.
+`Packed.satisfies_iff` proves this preserves the full padded relation on a valid
+opening. The [joint polynomial](../backends/arklib/CleanArkLib/SlotDemand.lean)
+reads disjoint ranges for edits and table cells. The proof preserves the exact
+signed message totals and the natural count separately. A public installation also needs the remaining boundary checks wired
 to those same cells, including the hint queue, WRITE streams, resource counters,
 Sail observations and declaration flags.
 
 ### Endpoint openings
 
 The [Sail frame proof](../SP1Clean/FormalModel/BootFrame.lean) restores the unmodified
-registers, cycle count and simulator output from the public boot state. The submitted
-register data consists of x1 through x31, PC, nextPC, the retirement counter and a
-Boolean retirement flag. [Reconstruction](../SP1Clean/FormalModel/BootTarget.lean)
-recovers the complete realized state of a release execution, including its host and clock.
+registers, cycle count and simulator output from the public boot state. The raw
+[opening](../SP1Clean/FormalModel/BootTarget.lean) carries x1 through x31, PC,
+nextPC, the retirement counter and a Boolean retirement flag. The packed assignment
+uses [one edit list](../SP1Clean/FormalModel/BootEditFrame.lean) for the integer
+registers and RAM. Only PC, nextPC, the counter and its flag remain as separate
+register data. [One quadratic constraint per slot](../SP1Clean/Export/BootChangeZero.lean)
+prevents a write to x0 while permitting RAM address zero. The compiler uses the
+original interpreter snapshot to create the edits and discards that snapshot
+before submission. The reconstructed endpoint agrees with the complete realized
+state, including its host and clock.
 
 The boot opening carries a single FIFO, its intermediate byte totals, and three fixed-capacity
 vectors of signed publications. They replace physical slots 86 (nodes), 87 (words) and 123
