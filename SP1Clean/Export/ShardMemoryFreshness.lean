@@ -136,14 +136,11 @@ private theorem group_credits {image : ProgramImage} {source target : ExecutionS
     cases Option.some.inj ((List.getElem?_eq_getElem inside).symm.trans hit)
     exact ⟨rfl,word_credit run routed present atCut w mem⟩
 
-private theorem input_credits {image : ProgramImage} {ss : List SubmittedShard} {inputs}
-    (admitted : ∀ s ∈ ss, AdmissibleExecution (.native SP1Prime) SP1Prime image s.context.source s.context.target s.tape)
+private theorem local_retirements {image : ProgramImage} {ss : List SubmittedShard} {inputs}
     (read : (localMemorySchedule (ss.map SubmittedShard.piece)).mapM
-      (fun p => localMemoryInput? image p.1 p.2) = some inputs) :
-    Credits (inputs.flatMap (fun input => input.groups.flatMap fun g => (stockActivity g.instruction g.words).hints))
-      (inputs.flatMap LocalMemoryInput.touches) := by
-  apply credits_flatMap
-  intro input occurs
+      (fun p => localMemoryInput? image p.1 p.2) = some inputs)
+    {input : LocalMemoryInput} (occurs : input ∈ inputs) :
+    ∃ s ∈ ss, ∃ out, SparseTape.retirements? image s.context.source s.tape = some (input.groups,out) := by
   obtain ⟨i,bound,atInput⟩ := List.getElem_of_mem occurs
   obtain ⟨len,pairs⟩ := List.forall₂_iff_get.mp ((List.mapM_option_eq_some_iff ..).mp read)
   have one := pairs i (len ▸ bound) bound
@@ -161,14 +158,73 @@ private theorem input_credits {image : ProgramImage} {ss : List SubmittedShard} 
       rfl
     · cases Option.some.inj produced
       rfl
+  exact ⟨s,member,out,by rwa [same]⟩
+
+private theorem input_credits {image : ProgramImage} {ss : List SubmittedShard} {inputs}
+    (admitted : ∀ s ∈ ss, AdmissibleExecution (.native SP1Prime) SP1Prime image s.context.source s.context.target s.tape)
+    (read : (localMemorySchedule (ss.map SubmittedShard.piece)).mapM
+      (fun p => localMemoryInput? image p.1 p.2) = some inputs) :
+    Credits (inputs.flatMap (fun input => input.groups.flatMap fun g => (stockActivity g.instruction g.words).hints))
+      (inputs.flatMap LocalMemoryInput.touches) := by
+  apply credits_flatMap
+  intro input occurs
+  obtain ⟨s,member,_,found⟩ := local_retirements read occurs
   have given := group_credits (admitted s member) found
-  rw [LocalMemoryInput.touches,same]
+  rw [LocalMemoryInput.touches]
   refine ⟨fun k v h => List.mem_append_left _ (given.1 k v h),?_⟩
   intro op h init
   rcases List.mem_append.mp h with a | b
   · exact given.2 op a init
   · obtain ⟨_,_,rfl⟩ := List.mem_map.mp b
     contradiction
+
+/-- A tape with no HINT_READ trivially satisfies the address discipline, even
+if it contains arbitrary other syscalls, CPU accesses, and register refreshes. -/
+theorem freshHintDestinations_of_no_hintRead {image : ProgramImage} {ss : List SubmittedShard} {inputs}
+    (admitted : ∀ s ∈ ss, AdmissibleExecution (.native SP1Prime) SP1Prime image s.context.source s.context.target s.tape)
+    (read : (localMemorySchedule (ss.map SubmittedShard.piece)).mapM
+      (fun p => localMemoryInput? image p.1 p.2) = some inputs)
+    (quiet : ∀ call, ExecutionEvent.syscall call ∈ ss.flatMap SubmittedShard.tape →
+      call.rawCode ≠ SyscallKind.hintRead.code) :
+    freshHintDestinations image inputs = true := by
+  have regular (op) (member : op ∈ inputs.flatMap LocalMemoryInput.touches) : op.pulled.isSome := by
+    obtain ⟨input,occurs,inRow⟩ := List.mem_flatMap.mp member
+    rcases List.mem_append.mp inRow with access | refresh
+    · obtain ⟨g,atGroup,entry⟩ := List.mem_flatMap.mp access
+      rcases List.mem_append.mp entry with cpu | hint
+      · obtain ⟨_,_,rfl⟩ := List.mem_map.mp cpu
+        rfl
+      obtain ⟨_,inWords,rfl⟩ := List.mem_map.mp hint
+      obtain ⟨s,inShards,_,found⟩ := local_retirements read occurs
+      have run := admitted s inShards
+      obtain ⟨_,routed,_⟩ := admissibleExecution_routeMixedRows run
+      obtain ⟨_,_,got,_,count,entries⟩ := SparseTape.retirements?_of_admissible run routed
+      cases Option.some.inj (found.symm.trans got)
+      obtain ⟨i,inside,rfl⟩ := List.mem_iff_getElem.mp atGroup
+      have present := List.getElem?_eq_getElem (l := s.tape) (inside.trans_eq count)
+      generalize s.tape[i] = event at present
+      obtain ⟨_,hit,atCut⟩ := entries i _ present
+      cases Option.some.inj ((List.getElem?_eq_getElem inside).symm.trans hit)
+      have impossible : HintReadTransfers.rowsAt? image s.context.source s.tape i = some [] := by
+        cases event with
+        | ordinary => simp [HintReadTransfers.rowsAt?,present]
+        | syscall call =>
+          have skip := quiet call (List.mem_flatMap.mpr ⟨s,inShards,List.mem_of_getElem? present⟩)
+          simp [HintReadTransfers.rowsAt?,present,skip]
+      rw [Option.some.inj (atCut.words.symm.trans impossible)] at inWords
+      contradiction
+    · obtain ⟨_,_,rfl⟩ := List.mem_map.mp refresh
+      rfl
+  unfold freshHintDestinations
+  generalize inputs.flatMap LocalMemoryInput.touches = ops at regular ⊢
+  generalize Std.TreeSet.ofList image.loadedWordAddresses = seen
+  induction ops generalizing seen with
+  | nil => rfl
+  | cons op ops ih =>
+    have pull := regular op List.mem_cons_self
+    rw [List.foldlM_cons,show reserve seen op = Option.some (seen.insert op.posted.key) by
+      cases h : op.pulled <;> simp_all [reserve]]
+    exact ih (fun t h => regular t (List.mem_cons_of_mem op h)) _
 
 private theorem unallocated_word {file : ByteArray} {image : ProgramImage}
     (loaded : Elf.supervisor? file = some image) {k : Nat}
@@ -345,5 +401,24 @@ theorem compileElfCore?_global_sum_of_fresh {claim : ElfBootClaim} {hints : List
   obtain ⟨ctx,_,host,loaded,admitted,limits,source,made,active⟩ := compileElfCore?_memory_run run budget built
   cases Option.some.inj (loaded.symm.trans elf)
   exact checkInitializers_of_fresh loaded admitted limits host source made active acts read fresh
+
+open FormalModel in
+/-- For a boot with no HINT_READ the Global criterion requires no memory
+hypotheses at all. All other syscalls and arbitrary CPU cuts remain available. -/
+theorem compileElfCore?_global_sum_of_no_hintRead {claim : ElfBootClaim} {hints : List Bytes}
+    (run : claim.Executes hints) (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset)
+    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4}
+    {w : ElfCoreWitness} (built : compileElfCore? claim layout hints cuts place nonce = some w)
+    {key : SupervisorKey} (setup : elfMachineKey? claim.file layout = some key)
+    (quiet : ∀ call, ExecutionEvent.syscall call ∈ w.shards.flatMap SubmittedShard.tape →
+      call.rawCode ≠ SyscallKind.hintRead.code) :
+    ∃ fields, w.records.mapM (SP1PublicValues.decode? layout) = some fields ∧
+      (StockGlobalSum.check key fields = true ↔ fields.length < 2^24 ∧
+        (StockGlobalSum.scan (StockGlobalSum.coords key.initial_global_cumulative_sum) fields).isSome) := by
+  obtain ⟨_,_,fields,elf,read,decoded,close⟩ := compileElfCore?_global_sum_of_fresh run budget built setup
+  obtain ⟨ctx,_,_,loaded,admitted,limits,_,made,_⟩ := compileElfCore?_memory_run run budget built
+  cases Option.some.inj (loaded.symm.trans elf)
+  exact ⟨fields,decoded,close (freshHintDestinations_of_no_hintRead
+    (compileGlobalMemory?_admitted admitted limits made) read quiet)⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload
