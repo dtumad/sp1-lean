@@ -184,4 +184,35 @@ theorem compileGlobalMemory?_complete (ctx : Context) (events : List ExecutionEv
   exact ⟨pieces,inv,all,chunks,partition,found,by simp [compileGlobalMemory?,partition,found,placed,compiled,extended],
     by omega,emitted.trans labels,checked,(deferred_inventory extended).trans (by rw [compiled_pieces compiled,found]),lanes⟩
 
+/-- Every submitted retirement schedule is generated from an admitted local execution,
+including each identity witness added after the last active CPU shard. -/
+theorem compileGlobalMemory?_admitted {ctx : Context} {events : List ExecutionEvent}
+    {cuts : List Nat} {place : MemoryPlacement} {shards chunks}
+    (run : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
+    (made : compileGlobalMemory? ctx events cuts place = some (shards,chunks)) :
+    ∀ s ∈ shards, AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image s.context.source s.context.target s.tape := by
+  obtain ⟨pieces,partition,_,_,limits,chain⟩ := partition_admitted ctx events cuts run
+  have admitted := admitted_local chain (fun p hp => (limits p hp).symm ▸ preset)
+  simp only [compileGlobalMemory?,partition,Option.bind_some] at made
+  obtain ⟨_,_,more⟩ := Option.bind_eq_some_iff.mp made
+  obtain ⟨_,_,later⟩ := Option.bind_eq_some_iff.mp more
+  obtain ⟨ss,submitted,added⟩ := Option.bind_eq_some_iff.mp later
+  obtain ⟨_,deferred,h⟩ := Option.map_eq_some_iff.mp added
+  cases h
+  have actual (s) (hs : s ∈ ss) := admitted s.piece (by rw [← compiled_pieces submitted]; exact List.mem_map_of_mem hs)
+  generalize _ - ss.length = n at deferred
+  cases n with
+  | zero =>
+    cases Option.some.inj deferred
+    exact actual
+  | succ n =>
+    obtain ⟨idle,built,rfl⟩ := Option.map_eq_some_iff.mp deferred
+    intro s member
+    rcases List.mem_append.mp member with original | extra
+    · exact actual s original
+    · cases (List.mem_replicate.mp extra).2
+      obtain ⟨_,_,rfl⟩ := Option.map_eq_some_iff.mp built
+      exact (SparseTape.identity_after run).1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

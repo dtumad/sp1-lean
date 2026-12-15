@@ -281,7 +281,8 @@ structure MemoryTouch where
   /-- The CPU predecessor value, absent for an initialization. -/
   pulled : Option Nat
 
-private def groupTouches (g : SparseTape.Retirement) : List MemoryTouch :=
+/-- One retirement contributes ordered CPU accesses, then any initialized words. -/
+def retirementTouches (g : SparseTape.Retirement) : List MemoryTouch :=
   (MixedMemoryHistory.cpu g.instruction).map (fun h =>
     ⟨⟨h.loc.busAddress,h.pushed.toNat,h.current⟩,some h.pulled.toNat⟩) ++
     g.words.map (fun w => ⟨⟨Address.toNat w.2.1.address,(Word.toBitVec64 w.2.1.ram.new_value).toNat,0⟩,none⟩)
@@ -289,7 +290,7 @@ private def groupTouches (g : SparseTape.Retirement) : List MemoryTouch :=
 /-- Original uncompressed operations in retirement order, before any minimum
 or maximum timestamp is selected. Include all padding words and final refreshes. -/
 def LocalMemoryInput.touches (input : LocalMemoryInput) : List MemoryTouch :=
-  input.groups.flatMap groupTouches ++ input.refresh.map (fun (k,v,t) => ⟨⟨k,v,t⟩,some v⟩)
+  input.groups.flatMap retirementTouches ++ input.refresh.map (fun (k,v,t) => ⟨⟨k,v,t⟩,some v⟩)
 
 /-- A CPU operation must read the value held and strictly advance its clock.
 An initializer has no MemoryLocal edge, so its full posted event must already
@@ -307,7 +308,7 @@ private def LocalMemory.step (m : LocalMemory) (op : MemoryTouch) : LocalMemory 
   | some v => m.touch e.key v e.value e.clock
 
 private theorem LocalMemory.retire_eq (m : LocalMemory) (g : SparseTape.Retirement) :
-    m.retire g = (groupTouches g).foldl LocalMemory.step m := by
+    m.retire g = (retirementTouches g).foldl LocalMemory.step m := by
   have words (xs : List (Bool × HintReadWordChip.RowInput Fp)) (m : LocalMemory) :
       { m with clocks := xs.foldl (fun cs w => cs.insert (Address.toNat w.2.1.address) 0) m.clocks } =
         xs.foldl (fun mem w => mem.step ⟨⟨Address.toNat w.2.1.address,
@@ -315,7 +316,7 @@ private theorem LocalMemory.retire_eq (m : LocalMemory) (g : SparseTape.Retireme
     induction xs generalizing m with
     | nil => rfl
     | cons w xs ih => rw [List.foldl_cons,List.foldl_cons,← ih]; rfl
-  simp only [groupTouches, List.foldl_append, List.foldl_map, retire, words]
+  simp only [retirementTouches, List.foldl_append, List.foldl_map, retire, words]
   rfl
 
 private theorem LocalMemoryInput.compile_eq (input : LocalMemoryInput) (before : MemoryClocks) :
@@ -323,7 +324,7 @@ private theorem LocalMemoryInput.compile_eq (input : LocalMemoryInput) (before :
       let m := input.touches.foldl LocalMemory.step ⟨before,∅⟩
       (m.rows,m.clocks) := by
   have runs (gs : List SparseTape.Retirement) (m : LocalMemory) :
-      gs.foldl LocalMemory.retire m = (gs.flatMap groupTouches).foldl LocalMemory.step m := by
+      gs.foldl LocalMemory.retire m = (gs.flatMap retirementTouches).foldl LocalMemory.step m := by
     induction gs generalizing m with
     | nil => rfl
     | cons g gs ih => rw [List.foldl_cons,ih,LocalMemory.retire_eq,List.flatMap_cons,List.foldl_append]
@@ -477,7 +478,7 @@ private def MemoryTouch.post (op : MemoryTouch) : Nat × Nat × Nat :=
 
 private theorem LocalMemoryInput.post_eq (input : LocalMemoryInput) :
     input.touches.map MemoryTouch.post = input.posts := by
-  simp only [touches,posts,List.map_append,List.map_flatMap,groupTouches,List.map_map,
+  simp only [touches,posts,List.map_append,List.map_flatMap,retirementTouches,List.map_map,
     stockActivity,MemoryTouch.post,Function.comp_def]
   congr 1
   exact List.map_id input.refresh
