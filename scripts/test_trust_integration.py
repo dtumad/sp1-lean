@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Executable adversarial fixtures, kept outside every released library.
 
-Run with `lake env python3 scripts/test_trust_integration.py`. Temporary Lean modules
-deliberately contain admissions/axioms; neither they nor their oleans enter the project roots.
+Run with `lake env python3 scripts/test_trust_integration.py` at the root. For the
+standalone scanner run `lake env python3 ../../scripts/test_trust_integration.py --scope arklib`
+under backends/arklib. The temporary modules deliberately contain admissions and axioms.
+Their source and compiled output stay outside the project roots.
 """
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -15,8 +18,11 @@ import check_trust as trust
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scope", choices=["main", "arklib"], default="main")
+    scope = parser.parse_args().scope
     policy = trust.load_policy()
-    scanner = trust.scanner_path()
+    scanner = trust.scanner_path(scope)
     fixtures = {
         "Clean": """import Lean
 namespace NamesDoNotOwnModules
@@ -102,21 +108,24 @@ end ModuleTrustFixture
         assert any(v["declaration"] == "TrustFixture.fakeNative"
                    for v in trust.evaluate(entries, "test", policy)[1])
         clean = [e for e in entries if e["module"] == "TrustFixtures.Clean"]
-        assert len(clean) >= 2 and not trust.evaluate(clean, "main", policy)[1]
+        assert len(clean) >= 2 and not trust.evaluate(clean, scope, policy)[1]
         for name in ("TrustFixture.computed", "TrustFixtureAgain.computed",
                      "ModuleTrustFixture.computed"):
             native = [by_name[name]]
             owner = ("_private.TrustFixtures.ModulePrivate.0." + name
                      if name == "ModuleTrustFixture.computed" else name)
             assert native[0]["axioms"] == [owner + "._native.native_decide"], native
-            assert trust.evaluate(native, "main", policy)[1]
+            assert trust.evaluate(native, scope, policy)[1]
             assert not trust.evaluate(native, "test", policy)[1]
         hidden = [e for e in entries if e["name"].endswith("ModuleTrustFixture.hiddenAxiom")]
         assert len(hidden) == 1
         hidden_name = hidden[0]["name"]
         assert hidden_name in by_name["ModuleTrustFixture.inherited"]["axioms"]
-        assert any(e["name"].endswith("ModuleTrustFixture.unreferenced")
-                   and "sorryAx" in e["axioms"] for e in entries)
+        violations = trust.evaluate(entries, scope, policy)[1]
+        assert any(v["declaration"].endswith("ModuleTrustFixture.unreferenced")
+                   and v["axiom"] == "sorryAx" for v in violations)
+        assert any(v["declaration"] == "ModuleTrustFixture.inherited"
+                   and v["axiom"] == hidden_name for v in violations)
         # Import only the facade: its non-public dependency and hidden proof body must
         # still be traversed. This uses the pinned upstream scanner unchanged.
         facade = ["TrustFixtures.ModuleFacade"]
