@@ -55,6 +55,7 @@ roots = [
   "ToClean.Air.Realizes",
   "ToClean.Air.RowConstraints",
   "ToClean.Air.SlotAssignment",
+  "ToClean.Air.SlotCheck",
   "ToClean.Air.SlotChannelScan",
   "ToClean.Air.SlotCircuit",
   "ToClean.Air.SlotEnsemble",

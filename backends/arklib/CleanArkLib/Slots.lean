@@ -1,0 +1,176 @@
+module
+
+public import CleanArkLib.Table
+public import ToClean.Air.SlotCheck
+public import ToClean.Air.SlotStructure
+
+/-! # Exact table constraints at verifier-chosen capacities
+
+The verifier installs one prefix mask and one gated row equation per potential
+row. The same flags determine the natural occurrence count and guard the
+multiplicities in the formal channel polynomials. A vacant slot costs no
+occurrence. An occupied row costs every one of its sites, including padding,
+repeated messages and sites whose own weight vanishes.
+
+The maxima of different tables need not be simultaneously attainable. Charging
+every vacant slot to the field bound would lose completeness in that case.
+-/
+
+@[expose] public section
+
+namespace CleanArkLib.TableSystem.Slots
+open Circuit Air.Flat Air.Flat.SlotEnsemble
+
+variable {F : Type} [FiniteField F]
+
+/-- Arithmetic tests for a binary prefix, including the empty vector. -/
+def Mask (b : Block F) (cells : Array F) : Prop :=
+  let flag (i : Fin b.capacity) := value cells b.input.1[i]
+  (∀ i, flag i * (flag i - 1) = 0) ∧
+    ∀ i : Fin (b.capacity - 1), flag ⟨i.val + 1, by omega⟩ * (1 - flag ⟨i.val, by omega⟩) = 0
+
+private theorem mask_iff (b : Block F) (cells : Array F) :
+    Mask b cells ↔ (Gadgets.PrefixMask.circuit b.capacity).Spec
+      (eval (Environment.fromArray cells (.empty F)) b.input.1) := by
+  let flags := eval (Environment.fromArray cells (.empty F)) b.input.1
+  have atFlag (i : Fin b.capacity) : value cells b.input.1[i] = flags[i] := by
+    rw [value_eq]
+    exact ProvableType.getElem_eval_fields _ _ _ _
+  simp only [Mask, atFlag]
+  constructor
+  · rintro ⟨binary, step⟩
+    exact Gadgets.PrefixMask.of_constraints (fun i => flags[i])
+      (fun i => IsBool.iff_mul_sub_one.mpr (binary i)) step
+  · rintro ⟨k, _, occupied⟩
+    change ∀ i : Fin b.capacity, flags[i] = if i.val < k then 1 else 0 at occupied
+    constructor
+    · intro i
+      rw [occupied]
+      split <;> simp
+    · intro i
+      rw [occupied, occupied]
+      split <;> split <;> simp_all
+      omega
+
+/-- Every installed row has exactly the same gates, irrespective of occupancy. -/
+def Gated (b : Block F) (cells : Array F) : Prop :=
+  ∀ i : Fin b.capacity, ∀ e ∈ b.component.operations.constraints,
+    value cells b.input.1[i] * value cells (RowConstraints.onRow b.input.2[i] e) = 0
+
+private theorem checked_iff (b : Block F) (cells : Array F) :
+    Mask b cells ∧ Gated b cells ↔ b.Checked (Environment.fromArray cells (.empty F)) := by
+  let env := Environment.fromArray cells (.empty F)
+  rw [mask_iff, b.checked_iff]
+  refine and_congr_right fun prefixMask => ?_
+  have gate (i : Fin b.capacity) (e : Expression F) :
+      value cells b.input.1[i] * value cells (RowConstraints.onRow b.input.2[i] e) =
+        (eval env b.input.1)[i] *
+          e.eval (Environment.fromArray ((eval env b.input.2)[i]).toArray (.empty F)) := by
+    simp only [env, value_eq, RowConstraints.eval_onRow, Fin.getElem_fin, ProvableType.getElem_eval_fields, getElem_eval_vector]
+  simp only [Gated, gate]
+  constructor
+  · intro valid r mem e he
+    obtain ⟨i, flag, rfl⟩ := (b.mem_rows env r).mp mem
+    simpa only [Fin.getElem_fin, flag, one_mul] using valid i e he
+  · intro valid i e he
+    obtain ⟨k, _, flags⟩ := prefixMask
+    rw [flags i]
+    split
+    next active =>
+      rw [one_mul]
+      exact valid _ ((b.mem_rows env _).mpr
+        ⟨i, by simpa only [Fin.getElem_fin, active, ↓reduceIte] using flags i, rfl⟩) e he
+    next => exact zero_mul _
+
+variable [ComputableRingChar F] {P : TypeMap} [ProvableType P]
+variable (ens : Ensemble F P) (caps : Vector Nat ens.tables.length)
+
+/-- Count the flags as natural numbers. A field sum could wrap before the bound check. -/
+def heights (cells : Array F) : List Nat :=
+  (blocks ens caps).map fun b => TableSlots.height (eval (Environment.fromArray cells (.empty F)) b.input)
+
+/-- There is one field assignment, shared by header, masks, fixed columns,
+local polynomial tests, occurrence bounds and exact channel balance. -/
+def Satisfies (pub : P F) (cells : Vector F (width ens caps)) : Prop :=
+  LookupFree ens.tables ∧ (∀ n ∈ caps.toList, n ≤ UInt64.size) ∧
+  header P (Environment.fromArray cells.toArray (.empty F)) = pub ∧
+  (∀ b ∈ blocks ens caps, Mask b cells.toArray ∧ Gated b cells.toArray) ∧
+  (∀ b ∈ blocks ens caps, ∀ e ∈ b.fixed, value cells.toArray e = 0) ∧
+  ens.interactionsFit .logUp (heights ens caps cells.toArray) ∧
+  ∀ ch ∈ ens.channels, Balance ch (ledger ens caps) cells.toArray
+
+/-- Only the public ensemble and capacities enter the index and layout. -/
+def system (ens : Ensemble F P) : ConstraintSystem :=
+  ConstraintSystem.ofRelation (Idx := Vector Nat ens.tables.length) (S := fun _ => P F)
+    (W := fun caps => Vector F (width ens caps)) (Satisfies ens)
+
+omit [ComputableRingChar F] in
+private theorem heights_eq (cells : Array F)
+    (valid : ∀ b ∈ blocks ens caps, b.Checked (Environment.fromArray cells (.empty F))) :
+    heights ens caps cells = (rows ens caps (Environment.fromArray cells (.empty F))).map List.length := by
+  let env := Environment.fromArray cells (.empty F)
+  rw [heights, rows, List.map_map]
+  apply List.map_congr_left
+  intro b hb
+  have mask := ((b.checked_iff env).mp (valid b hb)).1
+  have prefixMask : (Gadgets.PrefixMask.circuit b.capacity).Spec (eval env b.input).1 := by
+    simpa only [circuit_norm] using mask
+  obtain ⟨k, room, flags⟩ := prefixMask
+  change TableSlots.height (eval env b.input) = (b.rows env).length
+  rw [b.rows_eq_opened env ⟨k, room, flags⟩, TableSlots.opened, TableSlots.height_eq _ room flags]
+  simp [room]
+
+/-- Validity at the exact occupied counts, without any field bound on vacant sites. -/
+theorem satisfies_iff (free : LookupFree ens.tables) (bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size)
+    (pub : P F) (cells : Vector F (width ens caps)) :
+    (system ens).satisfies caps pub () cells ↔
+      header P (Environment.fromArray cells.toArray (.empty F)) = pub ∧ Accepts ens caps cells := by
+  let env := Environment.fromArray cells.toArray (.empty F)
+  change Satisfies ens caps pub cells ↔ _
+  simp only [Satisfies, and_iff_right free, and_iff_right bounded, checked_iff, balance_iff, value_eq, Accepts, channel?]
+  apply and_congr_right
+  intro _
+  have bridge (checked : ∀ b ∈ blocks ens caps, b.Checked env) :=
+    fixedTables_iff ens caps env bounded (fun b hb => by
+      simpa only [circuit_norm] using ((b.checked_iff env).mp (checked b hb)).1)
+  constructor
+  · rintro ⟨checked, fixed, counts, balances⟩
+    rw [heights_eq ens caps _ checked] at counts
+    exact ⟨(bridge checked).mp fixed, counts, checked, balances⟩
+  · rintro ⟨fixed, counts, checked, balances⟩
+    rw [← heights_eq ens caps _ checked] at counts
+    exact ⟨checked, (bridge checked).mpr fixed, counts, balances⟩
+
+/-- Recover precisely the occupied rows, in order, from an arbitrary assignment. -/
+theorem satisfies_iff_native (free : LookupFree ens.tables)
+    (bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size)
+    (pub : P F) (cells : Vector F (width ens caps)) :
+    let env := Environment.fromArray cells.toArray (.empty F)
+    (system ens).satisfies caps pub () cells ↔
+      header P env = pub ∧
+      (∀ b ∈ blocks ens caps, (Gadgets.PrefixMask.circuit b.capacity).Spec (eval env b.input.1)) ∧
+      ∃ w, WitnessGeneration.assembleCells? ens (header P env) (rows ens caps env) = some w ∧
+        (EnsembleCheck.ofLookupFree free).checkWitness w = true := by
+  intro env
+  exact (satisfies_iff ens caps free bounded pub cells).trans (and_congr_right fun _ => accepts_iff ens free caps cells)
+
+/-- Packing any native witness preserves and reflects acceptance. -/
+theorem packed_iff (free : LookupFree ens.tables)
+    (bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size)
+    (w : EnsembleWitness ens) (fit : Fits w caps) (pub : P F) :
+    (system ens).satisfies caps pub () ⟨assignment w caps, assignment_size w caps⟩ ↔
+      w.publicInput = pub ∧ (EnsembleCheck.ofLookupFree free).checkWitness w = true := by
+  rw [satisfies_iff ens caps free bounded, accepts_assignment_iff w free caps fit, (opens_assignment w caps fit).1]
+
+/-- Executable evaluation uses the Clean ledger index and checks the claimed header. -/
+def check (free : LookupFree ens.tables) (pub : P F) (cells : Vector F (width ens caps)) : Bool :=
+  let env := Environment.fromArray cells.toArray (.empty F)
+  (toElements (header P env) == toElements pub) && SlotEnsemble.check ens caps free cells
+
+theorem check_iff (free : LookupFree ens.tables) (bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size)
+    (pub : P F) (cells : Vector F (width ens caps)) :
+    check ens caps free pub cells = true ↔ (system ens).satisfies caps pub () cells := by
+  rw [satisfies_iff ens caps free bounded]
+  simp only [check, Bool.and_eq_true, beq_iff_eq, ProvableType.toElements_inj_iff, SlotEnsemble.check_iff]
+
+end CleanArkLib.TableSystem.Slots

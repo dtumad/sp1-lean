@@ -104,6 +104,7 @@ public import ToClean.Air.GuardedOutput
 public import ToClean.Air.GuardedLedger
 public import ToClean.Circuit.StaticTable
 public import ToClean.Air.SlotAssignment
+public import ToClean.Air.SlotCheck
 public import ToClean.Air.SlotCircuit
 public import ToClean.Air.SlotStructure
 public import ToClean.Air.SlotEnsemble
