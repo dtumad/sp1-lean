@@ -273,4 +273,242 @@ theorem LocalMemoryHistory.aligned {inputs rows} (history : LocalMemoryHistory i
   cases Option.some.inj (found.symm.trans atRow)
   exact aligned
 
+/-- A physical retirement or register refresh reads a word before posting its
+successor. HINT_READ only posts a word, at timestamp zero. -/
+structure MemoryTouch where
+  /-- The actual posted address, value and released timestamp. -/
+  posted : Event
+  /-- The CPU predecessor value, absent for an initialization. -/
+  pulled : Option Nat
+
+private def groupTouches (g : SparseTape.Retirement) : List MemoryTouch :=
+  (MixedMemoryHistory.cpu g.instruction).map (fun h =>
+    ⟨⟨h.loc.busAddress,h.pushed.toNat,h.current⟩,some h.pulled.toNat⟩) ++
+    g.words.map (fun w => ⟨⟨Address.toNat w.2.1.address,(Word.toBitVec64 w.2.1.ram.new_value).toNat,0⟩,none⟩)
+
+/-- Original uncompressed operations in retirement order, before any minimum
+or maximum timestamp is selected. Include all padding words and final refreshes. -/
+def LocalMemoryInput.touches (input : LocalMemoryInput) : List MemoryTouch :=
+  input.groups.flatMap groupTouches ++ input.refresh.map (fun (k,v,t) => ⟨⟨k,v,t⟩,some v⟩)
+
+/-- A CPU operation must read the value held and strictly advance its clock.
+An initializer has no MemoryLocal edge, so its full posted event must already
+be the event credited to this address. Other addresses leave it alone. -/
+def MemoryTouch.step? (held : Event) (op : MemoryTouch) : Option Event :=
+  if op.posted.key ≠ held.key then some held else
+    match op.pulled with
+    | none => if op.posted = held then some held else none
+    | some v => if v = held.value ∧ held.clock < op.posted.clock then some op.posted else none
+
+private def LocalMemory.step (m : LocalMemory) (op : MemoryTouch) : LocalMemory :=
+  let e := op.posted
+  match op.pulled with
+  | none => { m with clocks := m.clocks.insert e.key e.clock }
+  | some v => m.touch e.key v e.value e.clock
+
+private theorem LocalMemory.retire_eq (m : LocalMemory) (g : SparseTape.Retirement) :
+    m.retire g = (groupTouches g).foldl LocalMemory.step m := by
+  have words (xs : List (Bool × HintReadWordChip.RowInput Fp)) (m : LocalMemory) :
+      { m with clocks := xs.foldl (fun cs w => cs.insert (Address.toNat w.2.1.address) 0) m.clocks } =
+        xs.foldl (fun mem w => mem.step ⟨⟨Address.toNat w.2.1.address,
+          (Word.toBitVec64 w.2.1.ram.new_value).toNat,0⟩,none⟩) m := by
+    induction xs generalizing m with
+    | nil => rfl
+    | cons w xs ih => rw [List.foldl_cons,List.foldl_cons,← ih]; rfl
+  simp only [groupTouches, List.foldl_append, List.foldl_map, retire, words]
+  rfl
+
+private theorem LocalMemoryInput.compile_eq (input : LocalMemoryInput) (before : MemoryClocks) :
+    input.compile before =
+      let m := input.touches.foldl LocalMemory.step ⟨before,∅⟩
+      (m.rows,m.clocks) := by
+  have runs (gs : List SparseTape.Retirement) (m : LocalMemory) :
+      gs.foldl LocalMemory.retire m = (gs.flatMap groupTouches).foldl LocalMemory.step m := by
+    induction gs generalizing m with
+    | nil => rfl
+    | cons g gs ih => rw [List.foldl_cons,ih,LocalMemory.retire_eq,List.flatMap_cons,List.foldl_append]
+  simp only [compile,runs,touches,List.foldl_append,List.foldl_map]
+  rfl
+
+/-- The local tracer either has had no CPU access at this key or has kept
+precisely its original pull and its current post. -/
+private structure LocalMemory.Carries (m : LocalMemory) (start held : Event) : Prop where
+  key : held.key = start.key
+  clock : m.clocks[start.key]?.getD 0 = held.clock
+  pair : m.endpoints[start.key]? = none ∧ held = start ∨
+    m.endpoints[start.key]? = some (⟨start.value,start.clock⟩,⟨held.value,held.clock⟩) ∧ start.clock < held.clock
+
+private theorem LocalMemory.Carries.step {m : LocalMemory} {start held next : Event} {op : MemoryTouch}
+    (current : m.Carries start held) (valid : MemoryTouch.step? held op = some next) :
+    (m.step op).Carries start next := by
+  obtain ⟨⟨k,v,t⟩,read⟩ := op
+  obtain ⟨key,clock,pair⟩ := current
+  by_cases same : k = start.key
+  · subst k
+    cases read with
+    | none =>
+      simp only [MemoryTouch.step?,key,ne_eq,not_true_eq_false,↓reduceIte] at valid
+      split at valid
+      · next h =>
+        cases Option.some.inj valid
+        exact ⟨key,by simpa [LocalMemory.step] using congrArg Event.clock h,pair⟩
+      · contradiction
+    | some prior =>
+      simp only [MemoryTouch.step?,key,ne_eq,not_true_eq_false,↓reduceIte] at valid
+      split at valid
+      · next h =>
+        cases Option.some.inj valid
+        refine ⟨rfl,by simp [LocalMemory.step,LocalMemory.touch],Or.inr ?_⟩
+        rcases pair with ⟨empty,rfl⟩ | ⟨found,ordered⟩
+        · simp [LocalMemory.step,LocalMemory.touch,empty,clock,h.1,h.2]
+        · simp [LocalMemory.step,LocalMemory.touch,found,clock,Nat.not_lt.mpr ordered.le,h.2,ordered.trans h.2]
+      · contradiction
+  · simp only [MemoryTouch.step?,key,ne_eq,same,not_false_eq_true,↓reduceIte] at valid
+    cases Option.some.inj valid
+    cases read <;> refine ⟨key,?_,?_⟩ <;>
+      simp only [LocalMemory.step,LocalMemory.touch,Std.TreeMap.getElem?_insert,compare_eq_iff_eq,same,↓reduceIte] <;>
+      assumption
+
+private theorem LocalMemory.Carries.run {m : LocalMemory} {start held last : Event} {steps : List MemoryTouch}
+    (current : m.Carries start held) (valid : steps.foldlM MemoryTouch.step? held = some last) :
+    (steps.foldl LocalMemory.step m).Carries start last := by
+  induction steps generalizing held m with
+  | nil => cases valid; exact current
+  | cons t ts ih =>
+    rw [List.foldlM_cons] at valid
+    obtain ⟨next,step,tail⟩ := Option.bind_eq_some_iff.mp valid
+    exact ih (current.step step) tail
+
+private theorem LocalMemory.Carries.handoff {m : LocalMemory} {start held : Event}
+    (current : m.Carries start held) : LookupAccessList.IsHandoffChain start
+      (m.rows.filter fun e => decide (e.1.key = start.key)) held := by
+  rcases current.pair with ⟨empty,ident⟩ | ⟨found,_⟩
+  · have noRows : m.rows.filter (fun e => decide (e.1.key = start.key)) = [] := by
+      apply List.filter_eq_nil_iff.mpr
+      rintro e mem
+      obtain ⟨⟨k,v⟩,inList,rfl⟩ := List.mem_map.mp mem
+      intro hit
+      change decide (k = start.key) = true at hit
+      have same := of_decide_eq_true hit
+      subst k
+      cases (empty.symm.trans (Std.TreeMap.mem_toList_iff_getElem?_eq_some.mp inList))
+    rw [noRows]
+    exact ident.symm
+  · have distinct : m.rows.Nodup :=
+      List.Nodup.of_map (fun e => e.1.key) (by rw [m.row_keys]; exact Std.TreeMap.nodup_keys)
+    have restore := congrArg (fun n => (start, Event.mk n held.value held.clock)) current.key.symm
+    have one : m.rows.filter (fun e => decide (e.1.key = start.key)) = [(start,held)] := by
+      apply List.perm_singleton.mp
+      apply (List.perm_ext_iff_of_nodup (distinct.filter _) (List.nodup_singleton _)).mpr
+      intro e
+      rw [List.mem_filter,List.mem_singleton]
+      constructor
+      · rintro ⟨mem,hit⟩
+        obtain ⟨⟨k,v⟩,inList,rfl⟩ := List.mem_map.mp mem
+        change decide (k = start.key) = true at hit
+        have eq := of_decide_eq_true hit
+        subst k
+        cases Option.some.inj ((Std.TreeMap.mem_toList_iff_getElem?_eq_some.mp inList).symm.trans found)
+        exact restore
+      · rintro rfl
+        exact ⟨List.mem_map.mpr ⟨_,Std.TreeMap.mem_toList_iff_getElem?_eq_some.mpr found, restore⟩,by simp⟩
+    rw [one]
+    exact ⟨rfl,rfl⟩
+
+/-- Compression into one physical pair per address retains both chronological
+endpoints and the timestamp carried to the next shard. -/
+theorem LocalMemoryInput.compile_handoff {input : LocalMemoryInput} {before : MemoryClocks}
+    {start last : Event} (clock : before[start.key]?.getD 0 = start.clock)
+    (flow : input.touches.foldlM MemoryTouch.step? start = some last) :
+    last.key = start.key ∧ (input.compile before).2[last.key]?.getD 0 = last.clock ∧
+      LookupAccessList.IsHandoffChain start
+        ((input.compile before).1.filter fun e => decide (e.1.key = start.key)) last := by
+  have initial : LocalMemory.Carries ⟨before,∅⟩ start start := ⟨rfl,clock,.inl ⟨rfl,rfl⟩⟩
+  have done := initial.run flow
+  rw [compile_eq]
+  exact ⟨done.key,by rw [done.key]; exact done.clock,done.handoff⟩
+
+/-- A successful retirement-level scan gives genuine handoffs across the
+original local rows, including empty records and cuts through repeated CPU accesses. -/
+theorem localMemoryRows?_handoff {image : ProgramImage} {pieces} {inputs : List LocalMemoryInput}
+    {rows : List (List (Event × Event))} {start last : Event}
+    (made : (localMemorySchedule pieces).mapM (fun item => localMemoryInput? image item.1 item.2) = some inputs)
+    (built : localMemoryRows? image pieces = some rows)
+    (zero : start.clock = 0)
+    (flow : (inputs.flatMap LocalMemoryInput.touches).foldlM MemoryTouch.step? start = some last) :
+    LookupAccessList.IsHandoffChain start (rows.flatten.filter fun e => decide (e.1.key = start.key)) last := by
+  have visit (schedule : List ((Context × List ExecutionEvent) × Bool)) {before after : MemoryClocks}
+      (clock : before[start.key]?.getD 0 = start.clock)
+      (got : schedule.mapM (fun item => localMemoryInput? image item.1 item.2) = some inputs)
+      (emit : (schedule.mapM (localMemoryRecord? image)).run before = some (rows,after))
+      (valid : (inputs.flatMap LocalMemoryInput.touches).foldlM MemoryTouch.step? start = some last) :
+      LookupAccessList.IsHandoffChain start (rows.flatten.filter fun e => decide (e.1.key = start.key)) last := by
+    clear made built zero flow
+    induction schedule generalizing inputs rows start before with
+    | nil =>
+      cases got
+      cases emit
+      exact Option.some.inj valid
+    | cons item rest ih =>
+      rw [List.mapM_cons] at got emit
+      obtain ⟨input,read,tail⟩ := Option.bind_eq_some_iff.mp got
+      obtain ⟨later,more,h⟩ := Option.bind_eq_some_iff.mp tail
+      cases Option.some.inj h
+      rw [List.flatMap_cons,List.foldlM_append] at valid
+      obtain ⟨mid,first,final⟩ := Option.bind_eq_some_iff.mp valid
+      obtain ⟨key,next,pair⟩ := input.compile_handoff clock first
+      change ((localMemoryRecord? image item).run before).bind (fun p =>
+        ((rest.mapM (localMemoryRecord? image)).run p.2).bind fun q => some (p.1 :: q.1,q.2)) = _ at emit
+      have one : (localMemoryRecord? image item).run before = some (input.compile before) := by
+        simp [StateT.run,localMemoryRecord?,read]
+      rw [one, Option.bind_some] at emit
+      obtain ⟨⟨rs,out⟩,run,joined⟩ := Option.bind_eq_some_iff.mp emit
+      cases Option.some.inj joined
+      have following := ih next more run final
+      rw [key] at following
+      rw [List.flatten_cons,List.filter_append]
+      exact pair.append following
+  obtain ⟨⟨rs,out⟩,run,h⟩ := Option.map_eq_some_iff.mp built
+  cases h
+  exact visit _ (before := ∅) zero.symm made run flow
+
+private def MemoryTouch.post (op : MemoryTouch) : Nat × Nat × Nat :=
+  (op.posted.key,op.posted.value,op.posted.clock)
+
+private theorem LocalMemoryInput.post_eq (input : LocalMemoryInput) :
+    input.touches.map MemoryTouch.post = input.posts := by
+  simp only [touches,posts,List.map_append,List.map_flatMap,groupTouches,List.map_map,
+    stockActivity,MemoryTouch.post,Function.comp_def]
+  congr 1
+  exact List.map_id input.refresh
+
+private theorem MemoryTouch.last {steps : List MemoryTouch} {start last : Event}
+    (flow : steps.foldlM MemoryTouch.step? start = some last) :
+    last = let p := ((steps.map MemoryTouch.post).reverse.lookup start.key).getD (start.value,start.clock)
+           (⟨start.key,p.1,p.2⟩ : Event) := by
+  induction steps generalizing start with
+  | nil => cases flow; rfl
+  | cons t ts ih =>
+    rw [List.foldlM_cons] at flow
+    obtain ⟨mid,first,more⟩ := Option.bind_eq_some_iff.mp flow
+    rw [ih more]
+    simp only [List.map_cons,List.reverse_cons,List.lookup_append]
+    by_cases same : t.posted.key = start.key
+    · have eq : mid = t.posted := by
+        simp only [MemoryTouch.step?,same,ne_eq,not_true_eq_false,↓reduceIte] at first
+        split at first <;> split at first <;> grind
+      rw [eq,same]
+      simp [MemoryTouch.post,same]
+    · have eq : mid = start := by simpa [MemoryTouch.step?,same,eq_comm] using first.symm
+      rw [eq]
+      simp [MemoryTouch.post,List.lookup_cons,beq_eq_false_iff_ne.mpr (Ne.symm same)]
+
+/-- The last value and clock come from the actual worker posts, even when
+the most recent operation is a zero-clock initialization. -/
+theorem LocalMemoryInput.last_post {inputs : List LocalMemoryInput} {start last : Event}
+    (flow : (inputs.flatMap LocalMemoryInput.touches).foldlM MemoryTouch.step? start = some last) :
+    last = let p := ((inputs.flatMap LocalMemoryInput.posts).reverse.lookup start.key).getD (start.value,start.clock)
+           (⟨start.key,p.1,p.2⟩ : Event) := by
+  simpa only [List.map_flatMap,LocalMemoryInput.post_eq] using MemoryTouch.last flow
+
 end SP1Clean.Export.NativeShard.SpatialReads.Payload
