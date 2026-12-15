@@ -14,15 +14,16 @@ namespace SP1CleanTest.Core.BootExecution
 
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel SP1Clean.Export
 
-private def words : List (BitVec 32) := [
-  0x00020537, -- lui a0, 0x20 (hint destination)
+/-- Relocate the two LUI addresses by a page-aligned base for the ELF fixture. -/
+def guestWords (base : BitVec 32) : List (BitVec 32) := [
+  base + 0x00020537, -- lui a0, base + 0x20000 (hint destination)
   0x00100593, -- addi a1, zero, 1
   0x0f100293, -- addi t0, zero, HINT_READ
   0x00000073, -- ecall
   0x00054303, -- lbu t1, 0(a0)
   0x00030463, -- beq t1, zero, +8
   0x04d00393, -- addi t2, zero, 77
-  0x000305b7, -- lui a1, 0x30 (output source)
+  base + 0x000305b7, -- lui a1, base + 0x30000 (output source)
   0x00d00513, -- addi a0, zero, 13
   0x00100613, -- addi a2, zero, 1
   0x00200293, -- addi t0, zero, WRITE
@@ -33,6 +34,8 @@ private def words : List (BitVec 32) := [
   0x00000073, -- ecall
   0x000002b7, -- lui t0, 0 (HALT); the optional ADDI crosses the eight-row boundary
   0x00000073] -- ecall
+
+private def words := guestWords 0
 
 /-- Public claim shared by each path through the branching guest. -/
 def claim : BootClaim where
@@ -158,24 +161,28 @@ def memoryCases? (regs ram : Air.Flat.SlotEnsemble.Block (ZMod SP1Prime))
     ⟨"changed-register-cell",opening,regCells,false⟩,
     ⟨"changed-ram-cell",opening,ramCells,false⟩]
 
-private def checkPhysicalMemory (w : Export.BootExecution.Witness claim) (cells : Array (ZMod SP1Prime)) : Bool := Id.run do
-  let s := claim.image.memorySnapshot
+private def checkPhysicalMemory {c : BootClaim} (w : Export.BootExecution.Witness c)
+    (cells : Array (ZMod SP1Prime)) : Bool := Id.run do
+  let s := c.image.memorySnapshot
   let some slots := s.openPatch? w.target.sail.memorySnapshot 8 | return false
   let bs := PrivateFinalMemory.bootLayout s slotBudget
   let some regs := bs[3]? | return false
   let some ram := bs[4]? | return false
   let some wires := PrivateFinalMemory.wires? regs ram | return false
   let some cases := memoryCases? regs ram (slots.map FinalMemoryChange.encodeSlot) cells | return false
-  if (PrivateFinalMemory.bootCircuit? claim slotBudget 8 cells.size).isNone ||
-      (PrivateFinalMemory.bootCircuit? claim slotBudget 8 (PrivateFinalMemory.blockEnd ram - 1)).isSome then return false
+  if (PrivateFinalMemory.bootCircuit? c slotBudget 8 cells.size).isNone ||
+      (PrivateFinalMemory.bootCircuit? c slotBudget 8 (PrivateFinalMemory.blockEnd ram - 1)).isSome then return false
   let observed (xs : Array (ZMod SP1Prime)) :=
     (eval (Environment.fromArray xs (.empty _)) wires).toList
   return s.checkFinal w.target.sail.memorySnapshot (FinalMemoryChange.nativeRecords (observed cells)) &&
     cases.all (fun c => FinalMemoryChange.checkAgreement s c.opening.toList (observed c.cells) == c.accepted)
 
-private def opensAtBudget (opened : Export.BootExecution.OpenedWitness claim) (addiHeight : Nat) : Bool := Id.run do
+/-- Reopen the whole native assignment for either guest image. An eight-slot ADDI
+budget must reject the longer path before packing any of its rows. -/
+def opensAtBudget {c : BootClaim} (opened : Export.BootExecution.OpenedWitness c)
+    (addiHeight : Nat) : Bool := Id.run do
   let w := opened.native
-  let ctx := Export.BootExecution.context claim w.hints w.target
+  let ctx := Export.BootExecution.context c w.hints w.target
   let cap := Export.BootExecution.capacities ctx slotBudget
   let some addis := w.rows.tables.find? (·.component.circuit.name == "sp1.native.addi") | return false
   let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx

@@ -213,9 +213,12 @@ select the original rows in order. Commitment declaration presence comes from ta
 Lean proves soundness for every capacity vector and exact agreement with the native checker
 when an honest witness fits. A uniform ceiling of `UInt64.size` gives a language equivalence
 under the original shard preset. That ceiling expresses the row-index domain and is
-impractical for circuit generation. The branching regression uses a smaller shared budget.
-Its 17- and 18-event runs generate 8 and 16 physical ADDI rows respectively, publish the
-same byte 42 and reopen to their complete native tables. Making hints and outgoing boundary
+impractical for circuit generation. The [branching ELF regression](../SP1CleanTest/Alignment/Core/BootElf.lean)
+resolves one supervisor file and compiles private hints `[[0]]` and `[[1]]` at a smaller
+shared budget. The two runs publish byte 42 and reopen to their complete native tables.
+They take 17 and 18 events, use 8 and 16 physical ADDI rows, and change zero and one RAM
+word respectively. A 17-event limit or an eight-slot ADDI budget admits only the short path.
+Making hints and outgoing boundary
 values private in a whole-boot proof still requires provider wiring determined solely by the public claim and budget and
 arithmetic checks for the remaining boot observations.
 [Capacity-indexed boot witness](../SP1Clean/Export/BootSlots.lean) · [Packing and readback](../ToClean/Air/SlotAssignment.lean)

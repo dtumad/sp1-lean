@@ -1,5 +1,6 @@
 import SP1CleanTest.Integration.StockPreprocessing
 import SP1CleanTest.Alignment.Core.BootExecution
+import SP1CleanTest.Alignment.Core.BootElf
 import SP1CleanTest.Alignment.Core.LocalCore
 import SP1CleanTest.Alignment.Core.SparseBoundaryPayload
 import SP1CleanTest.Integration.StockExecutionChain
@@ -16,6 +17,7 @@ private def inventory : List (String × List (String × (Unit → Bool))) :=
   [("StockPreprocessing", [("elf_key", SP1CleanTest.Integration.StockPreprocessing.check)]),
     ("LocalCore", SP1CleanTest.Core.LocalCore.checks),
     ("BootExecution", SP1CleanTest.Core.BootExecution.checks),
+    ("BootElf", SP1CleanTest.Core.BootElf.checks),
     ("BoundaryPayload", [("partition", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checkPartition)]),
     ("StockExecutionChain", [("guest", SP1CleanTest.Integration.StockExecutionChain.checkGuest)]),
     ("StockGlobalMemory", [("packed", fun _ => SP1CleanTest.Integration.StockGlobalMemory.checkGuest true),
@@ -31,7 +33,7 @@ private def inventory : List (String × List (String × (Unit → Bool))) :=
 private def tier (suite : String) : String :=
   match suite with
   | "LocalCore" | "StockPreprocessing" => "smoke"
-  | "BootExecution" => "boot"
+  | "BootExecution" | "BootElf" => "boot"
   | "BoundaryPayload" => "boundary"
   | _ => "stock"
 

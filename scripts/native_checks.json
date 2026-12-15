@@ -42,7 +42,10 @@
   ],
   "boot": [
     "BootExecution.zero-hint",
-    "BootExecution.nonzero-hint"
+    "BootExecution.nonzero-hint",
+    "BootElf.loader",
+    "BootElf.budget",
+    "BootElf.branches"
   ],
   "boundary": [
     "BoundaryPayload.partition"
