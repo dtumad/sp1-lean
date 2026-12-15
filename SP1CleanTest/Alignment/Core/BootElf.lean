@@ -2,6 +2,7 @@
 Authors: Devon Tuma
 -/
 import SP1Clean.Export.ElfBoot
+import SP1Clean.Export.ShardCoreRecords
 import SP1Clean.Export.BootEditWitness
 import SP1CleanTest.Alignment.Core.BootExecution
 
@@ -24,14 +25,14 @@ private def words := BootExecution.guestWords 0x78000000
 
 /-- ELF64 RISC-V executable with two PT_LOAD segments and no section table.
 The scratch word at 0x78020000 stays unallocated until HINT_READ. -/
-private def file (entry : Nat) : ByteArray :=
+private def file (entry : Nat) (codeWords : List (BitVec 32) := words) : ByteArray :=
   let header := [0x7f, 0x45, 0x4c, 0x46, 2, 1, 1] ++ List.replicate 9 0 ++
     little 2 2 ++ little 2 0xf3 ++ little 4 1 ++ little 8 entry ++ little 8 64 ++
     little 8 0 ++ little 4 0 ++ little 2 64 ++ little 2 56 ++ little 2 2 ++ little 6 0
   let load := fun flags offset address size =>
     little 4 1 ++ little 4 flags ++ little 8 offset ++ little 8 address ++
       little 8 address ++ little 8 size ++ little 8 size ++ little 8 4
-  let code := words.flatMap fun word => little 4 word.toNat
+  let code := codeWords.flatMap fun word => little 4 word.toNat
   let start := 64 + 2 * 56
   let text := load 5 start entry code.length
   let data := load 4 (start + code.length) 0x78030000 1
@@ -150,8 +151,40 @@ private def checkBranches (_ : Unit) : Bool := Id.run do
   return checkPath c width 0 17 8 2 [] &&
     checkPath c width 1 18 16 5 [(BitVec.ofNat 61 (0x78020000 / 8), 1)]
 
+open Export.NativeShard.SpatialReads.Payload StockGlobalInteraction in
+-- All three checks use the same image, hint suffix and execution. The released
+-- tracer posts no local edge for the hint itself. Its first CPU load therefore
+-- requests (1,0) where program setup supplied (42,0). The curve scan succeeds
+-- as a sequence of additions, yet ends away from the required offset.
+private def loadedHintMismatch (guest : ElfBootClaim) : Bool := Id.run do
+  let hints := [[(1 : BitVec 8)]]
+  let some c := guest.resolve? | return false
+  unless (Export.ElfBoot.compile? guest hints).isSome do return false
+  let some w := compileElfCore? guest .base hints [] .packed #v[3,5,7,11] | return false
+  unless checkSubmitted c.image c.commitments w.target (c.boot hints) w.shards do return false
+  let pieces := w.shards.map SubmittedShard.piece
+  let some batches := stockBatches? c.image pieces | return false
+  let some rows := localMemoryRows? c.image pieces | return false
+  let key := 0x78030000
+  let origin := memoryOrigin c.image (collectActivity batches.flatten) key
+  let some pair := rows.flatten.find? (fun edge => edge.1.key == key) | return false
+  let setup := StockProgramSetup.messages c.image none
+  let traffic := List.zipWith ofMemory rows w.chunks
+  let received := traffic.flatMap Interactions.received
+  let sent := traffic.flatMap Interactions.sent
+  let some start := StockProgramSetup.initial? setup | return false
+  let some records := w.records.mapM (SP1PublicValues.decode? .base) | return false
+  let some finish := StockGlobalSum.scan start records | return false
+  return rows.length == 1 && w.chunks.length == 1 && origin == ⟨key,42,0⟩ &&
+    pair.1 == ⟨key,1,0⟩ && !decide (received.Perm (setup ++ sent)) && finish != StockGlobalSum.offset
+
+-- Relocate the first LUI from fresh scratch space to the ELF's data word.
+-- The guest now publishes the hint byte while still committing the literal 42.
+private def checkLoadedHint (_ : Unit) : Bool :=
+  loadedHintMismatch {claim with file := file 0x78000000 (words.set 0 0x78030537), output := [1]}
+
 /-- Check loader failures, the exact event bound and both physical witnesses. -/
 def checks : List (String × (Unit → Bool)) :=
-  [("loader", checkLoader), ("budget", checkBudget), ("branches", checkBranches)]
+  [("loader", checkLoader), ("budget", checkBudget), ("branches", checkBranches), ("loaded-hint", checkLoadedHint)]
 
 end SP1CleanTest.Core.BootElf
