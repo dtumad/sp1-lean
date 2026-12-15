@@ -115,13 +115,14 @@ theorem compileOpened?_isSome_iff (c : BootClaim) (budget : c.limits.LE Installe
     | some pair =>
       obtain ⟨events, target⟩ := pair
       cases obs : c.observes target.host events <;> simp [compileOpened?, opened, found, obs]
-  rw [result,executes_iff_run]
+  rw [result]
   constructor
-  · rintro ⟨events, target, found, obs, compiled⟩
-    have same := BootClaim.TargetOpening.snapshot_realize c target obs
-    exact ⟨events,target,found,retarget same ((compiled_iff _ events budget).mp compiled),obs⟩
-  · rintro ⟨events,target,found,run,obs⟩
-    have restored := BootClaim.TargetOpening.snapshot_realize c target obs
+  · rintro ⟨events, target, _, obs, compiled⟩
+    refine ⟨opened target, events, (compiled_iff _ events budget).mp compiled, ?_⟩
+    exact (congrArg (fun h => c.observes h events) (BootClaim.TargetOpening.snapshot_host c target obs)).trans obs
+  · intro exec
+    obtain ⟨events,target,found,run,obs⟩ := (executes_iff_run c hints).mp exec
+    have restored := BootClaim.TargetOpening.snapshot_realize c target run obs
     exact ⟨events,target,found,obs,(compiled_iff _ events budget).mpr (retarget restored.symm run)⟩
 
 /-- The typed native witness compiler has the complete bounded boot domain. -/
@@ -248,7 +249,7 @@ theorem compileOpened?_accepted {c : BootClaim} {hints : List Bytes} {w : Opened
   have host : w.native.target.host = target.host := by
     change (w.endpoint.snapshot c).host = target.host
     rw [endpoint]
-    exact congrArg ExecutionState.host (BootClaim.TargetOpening.snapshot_realize c target obs)
+    exact BootClaim.TargetOpening.snapshot_host c target obs
   unfold checkedCompiler at made
   obtain ⟨rows, _, test⟩ := Option.bind_eq_some_iff.mp made
   split at test

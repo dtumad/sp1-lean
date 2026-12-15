@@ -76,7 +76,7 @@ private def checkDemand {c : BootClaim} (w : Export.BootExecution.Witness c) : B
   let some patch := src.openPatch? w.target.sail.memorySnapshot 8 | return false
   let values := patch.map (FinalMemoryChange.encodeSlot (p := SP1Prime))
   let wires : Var (FinalMemoryChange.Opening 8) (ZMod SP1Prime) := varFromOffset (FinalMemoryChange.Opening 8) 0
-  let env := Environment.fromArray (toElements values).toArray (.empty _)
+  let env := Environment.fromArray (toElements (M := FinalMemoryChange.Opening 8) values).toArray (.empty _)
   let pulls := (Export.BootChangePorts.ports wires).map (AbstractInteraction.eval env)
   let producers := w.finalMemoryProducers
   let live := Export.BootChangePorts.count values
