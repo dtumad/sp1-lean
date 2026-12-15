@@ -16,8 +16,8 @@ private def reserve (seen : Std.TreeSet Nat) (op : MemoryTouch) : Option (Std.Tr
   if op.pulled.isNone && seen.contains op.posted.key then none else some (seen.insert op.posted.key)
 
 /-- Check in a single pass that each destination of HINT_READ, including padding,
-is outside program setup and has had no earlier CPU or hint access. The result is
-independent of word values, clock assignments, and local or global row contents. -/
+is outside program setup and has had no earlier CPU or hint access. Only the
+address and the distinction between a pull and an initializer matter. -/
 def freshHintDestinations (image : ProgramImage) (inputs : List LocalMemoryInput) : Bool :=
   ((inputs.flatMap LocalMemoryInput.touches).foldlM reserve (Std.TreeSet.ofList image.loadedWordAddresses)).isSome
 
@@ -61,7 +61,8 @@ private theorem padding_zero (bytes : Bytes) (i : Nat) (beyond : (bytes.length +
   have empty : HintQueue.wordBytes bytes i = Vector.replicate 8 0 := by
     apply Vector.ext
     intro j hj
-    simp only [HintQueue.wordBytes,Vector.getElem_ofFn,Vector.getElem_replicate,List.getElem?_eq_none (by omega : bytes.length ≤ i*8+j)]
+    simp only [HintQueue.wordBytes,Vector.getElem_ofFn,Vector.getElem_replicate,
+      List.getElem?_eq_none (by omega : bytes.length ≤ i * 8 + j)]
     rfl
   rw [HintQueue.wordValue,empty]
   rfl

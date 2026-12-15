@@ -44,23 +44,23 @@ private theorem firstUse_after {held : Event} {ops : List MemoryTouch}
 
 private theorem firstUse_step {op : MemoryTouch} {ops : List MemoryTouch}
     {held : Event} {source : Option Nat}
-    (admit : firstUseMatchesOrigin held source (op :: ops) = true)
+    (compatible : firstUseMatchesOrigin held source (op :: ops) = true)
     (key : op.posted.key = held.key)
     (read : ∀ v, op.pulled = some v → source = some v ∧ held.clock < op.posted.clock) :
     MemoryTouch.step? held op = some op.posted ∧ firstUseMatchesOrigin op.posted (some op.posted.value) ops = true := by
-  simp only [firstUseMatchesOrigin,key,↓reduceIte,Bool.and_eq_true] at admit
+  simp only [firstUseMatchesOrigin,key,↓reduceIte,Bool.and_eq_true] at compatible
   constructor
   · cases h : op.pulled with
     | none =>
-      have eq : op.posted = held := by simpa [h] using admit.1
+      have eq : op.posted = held := by simpa [h] using compatible.1
       simp [MemoryTouch.step?,h,eq]
     | some v =>
       obtain ⟨val,time⟩ := read _ h
-      have eq : held.value = v := by simpa [h,val] using admit.1
+      have eq : held.value = v := by simpa [h,val] using compatible.1
       simp [MemoryTouch.step?,h,key,eq,time]
   · apply firstUse_after
     intro later mem same
-    simpa [same,key] using List.all_eq_true.mp admit.2 later mem
+    simpa [same,key] using List.all_eq_true.mp compatible.2 later mem
 
 private theorem cpu_window {image : ProgramImage} {source target : ExecutionSnapshot}
     {events : List ExecutionEvent}

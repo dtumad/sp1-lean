@@ -2,7 +2,7 @@
 Authors: Devon Tuma
 -/
 import SP1Clean.Export.ElfBoot
-import SP1Clean.Export.ShardMemoryInitialization
+import SP1Clean.Export.ShardMemoryFreshness
 import SP1Clean.Export.BootEditWitness
 import SP1CleanTest.Alignment.Core.BootExecution
 
@@ -153,10 +153,11 @@ private def checkBranches (_ : Unit) : Bool := Id.run do
 
 open Export.NativeShard.SpatialReads.Payload in
 -- Place an empty record before execution and between HINT_READ and LBU,
--- then skip beyond HALT. The unmodified records satisfy both checks. Mutating
--- one refresh timestamp leaves first use intact and breaks raw chronology.
-private def freshHintHandoffs (hint : BitVec 8) : Bool := Id.run do
-  let some c := claim.resolve? | return false
+-- then skip beyond HALT. Reversing the shards puts LBU before HINT_READ.
+-- Repeating the first active group writes the hint twice before LBU. A
+-- zero refresh timestamp preserves freshness and breaks raw chronology.
+private def checkHintHandoffs (guest : ElfBootClaim) (hint : BitVec 8) (fresh : Bool) : Bool := Id.run do
+  let some c := guest.resolve? | return false
   let some (events,target) := c.run? [[hint]] | return false
   let ctx := Export.BootExecution.context c [[hint]] target
   let some pieces := partition? ctx events [0,4,0,3,100,0] | return false
@@ -164,9 +165,12 @@ private def freshHintHandoffs (hint : BitVec 8) : Bool := Id.run do
   let some inputs := (localMemorySchedule pieces).mapM
     (fun p => localMemoryInput? c.image p.1 p.2) | return false
   let activity := collectActivity batches.flatten
+  let repeated := inputs.modify 1 fun row => {row with groups := row.groups ++ row.groups}
   let mutated := inputs.modify 1 fun row =>
     {row with refresh := row.refresh.modify 0 fun (k,v,_) => (k,v,0)}
-  return checkInitializers c.image activity inputs && checkRetirementHistory c.image activity inputs &&
+  return freshHintDestinations c.image inputs == fresh && !freshHintDestinations c.image inputs.reverse &&
+    !freshHintDestinations c.image repeated && freshHintDestinations c.image mutated == fresh &&
+    checkInitializers c.image activity inputs && checkRetirementHistory c.image activity inputs &&
     !checkInitializers c.image activity inputs.reverse &&
     checkInitializers c.image activity mutated && !checkRetirementHistory c.image activity mutated
 
@@ -197,15 +201,18 @@ private def loadedHintMismatch (guest : ElfBootClaim) : Bool := Id.run do
   let some start := StockProgramSetup.initial? setup | return false
   let some records := w.records.mapM (SP1PublicValues.decode? .base) | return false
   let some finish := StockGlobalSum.scan start records | return false
-  return !checkInitializers c.image activity inputs && !checkRetirementHistory c.image activity inputs &&
+  return !freshHintDestinations c.image inputs &&
+    !checkInitializers c.image activity inputs && !checkRetirementHistory c.image activity inputs &&
     rows.length == 1 && w.chunks.length == 1 && origin == ⟨key,42,0⟩ &&
     pair.1 == ⟨key,1,0⟩ && !decide (received.Perm (setup ++ sent)) && finish != StockGlobalSum.offset
 
 -- Relocate the first LUI from fresh scratch space to the ELF's data word.
--- The guest now publishes the hint byte while still committing the literal 42.
+-- This is never fresh. A first write of the loaded 42 still agrees with
+-- program setup. Overwriting it with 1 breaks the Global sum.
 private def checkLoadedHint (_ : Unit) : Bool :=
-  freshHintHandoffs 0 && freshHintHandoffs 1 &&
-    loadedHintMismatch {claim with file := file 0x78000000 (words.set 0 0x78030537), output := [1]}
+  let overlap := {claim with file := file 0x78000000 (words.set 0 0x78030537)}
+  checkHintHandoffs claim 0 true && checkHintHandoffs claim 1 true &&
+    checkHintHandoffs overlap 42 false && loadedHintMismatch {overlap with output := [1]}
 
 /-- Check loader failures, the exact event bound and both physical witnesses. -/
 def checks : List (String × (Unit → Bool)) :=
