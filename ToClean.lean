@@ -135,5 +135,6 @@ public import ToClean.Specs.BLAKE3
 public import ToClean.Air.WalkLedger
 public import ToClean.Examples.StateBalance
 public import ToClean.Examples.Counter
+public import ToClean.Examples.Memory
 
 import ToClean.Circuit.ComputableWitnesses

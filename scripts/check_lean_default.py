@@ -47,7 +47,7 @@ def indices(sources):
         yield root, sorted(tips), len(selected)
 
 
-def check_counter(sources, root="CleanArkLibTest.Counter"):
+def check_example(sources, root):
     """Keep the standalone example independent of SP1, Sail and exporter code."""
     local = {"SP1ToMathlib", "ToClean", "CleanArkLib", "CleanArkLibTest"}
     seen = set()
@@ -94,7 +94,8 @@ def main():
     adapter = ROOT / "backends/arklib"
     sources.update({".".join(p.relative_to(adapter).with_suffix("").parts): p.read_text()
                     for tree in ("CleanArkLib", "CleanArkLibTest") for p in (adapter / tree).rglob("*.lean")})
-    check_counter(sources)
+    for root in ("CleanArkLibTest.Counter", "CleanArkLibTest.Memory"):
+        check_example(sources, root)
     if stale:
         raise SystemExit(f"Stale indices {stale}. Run python3 scripts/check_lean_default.py --write")
 

@@ -36,15 +36,17 @@ class LeanOnly(unittest.TestCase):
             with self.subTest(body=body), self.assertRaises(ValueError):
                 list(check_lean_default.indices({**self.sources, "SP1Clean.Bad": body}))
 
-    def test_standalone_counter_imports(self):
-        sources = {"CleanArkLibTest.Counter": "import CleanArkLib.Counter",
-                   "CleanArkLib.Counter": "public import ToClean.Counter",
-                   "ToClean.Counter": "import Clean.Air.FlatEnsemble"}
-        check_lean_default.check_counter(sources)
-        for body in ("import SP1Clean.Core", "import Clean.Backends.Circom", "import Sail",
-                     "import ToClean.Missing", 'def x := include_bytes "elf"'):
-            with self.subTest(body=body), self.assertRaises(ValueError):
-                check_lean_default.check_counter({**sources, "ToClean.Counter": body})
+    def test_standalone_example_imports(self):
+        for example in ("Counter", "Memory"):
+            root = f"CleanArkLibTest.{example}"
+            sources = {root: f"import CleanArkLib.{example}",
+                       f"CleanArkLib.{example}": "public import ToClean.Example",
+                       "ToClean.Example": "import Clean.Air.FlatEnsemble"}
+            check_lean_default.check_example(sources, root)
+            for body in ("import SP1Clean.Core", "import Clean.Backends.Circom", "import Sail",
+                         "import ToClean.Missing", 'def x := include_bytes "elf"'):
+                with self.subTest(root=root, body=body), self.assertRaises(ValueError):
+                    check_lean_default.check_example({**sources, "ToClean.Example": body}, root)
 
 
 class Changes(unittest.TestCase):

@@ -1,6 +1,10 @@
 # From a machine trace to committed tables
 
-The counter gives a small test of the interfaces used by the SP1 shard. Its states
+A counter and a two-cell memory illustrate how a PolyFun trace becomes a Clean table
+witness and an ArkLib constraint system. Both examples run independently of SP1.
+The [ELF walkthrough](#from-a-file-to-two-witnesses) shows which steps carry over to the full shard.
+
+The counter’s states
 are natural numbers, its field is `ZMod 97`, and it has a single increment event.
 The public input fixes the initial and final values. The table verifier additionally
 fixes the number of rows.
@@ -11,7 +15,7 @@ SP1, Sail, the Circom adapter or the Rust comparison suite.
 
 ```sh
 cd backends/arklib
-lake build --wfail CleanArkLibTest.Counter
+lake build --wfail CleanArkLibTest.Counter CleanArkLibTest.Memory
 ```
 
 For the deterministic statement alone, build `CleanArkLib.Counter`. On a shared
@@ -60,6 +64,34 @@ installed SP1 shard. It recovers a canonical header and a release execution. The
 context includes the two complete endpoints. In the ELF boot relation some provider
 wiring still depends on private data. Applying the public verifier theorem below to the
 whole boot claim would require resolving that dependence.
+
+## Two cells and a private sequence of accesses
+
+Start the memory at `(1, 2)`. A write of 7 to the left cell, a read of 7 on the left
+and a read of 2 on the right finish at `(7, 2)`. Reading the right cell first gives
+the same public header. The verifier sees the endpoints and length. How can we
+recover which sequence a particular witness describes?
+
+1. In [the PolyFun machine](../ToClean/Examples/Memory.lean), a direction is an
+   enabled read or write. A read has to return the current value. A write updates
+   just the addressed cell.
+2. Each Clean row contains the incoming clock, both cells and the three access
+   fields. The State channel connects the incoming and outgoing states. The
+   four-step bound keeps the clock strictly increasing in `ZMod 17`, so the
+   balanced edges form one walk. Physical row order can differ from clock order.
+3. [The ArkLib installation](../backends/arklib/CleanArkLib/Memory.lean) fixes
+   four slots for every trace. Five header fields, four occupancy flags and
+   four six-field rows use 33 field elements. Only the compiler receives the
+   private sequence. `check_iff` relates the Boolean verifier to satisfaction
+   for arbitrary cells. `trace_iff` proves both directions for **each sequence**
+   recovered by `extract`, including traces with identical public headers.
+
+The [executable cases](../backends/arklib/CleanArkLibTest/Memory.lean) construct
+both sequences. They also submit rows directly, bypassing compilation. Reordering
+intact rows preserves the recovered trace. A stale read can satisfy its local
+equation and still fail because its incoming memory disagrees with the preceding
+write. A hole in the occupancy mask fails even when compaction would produce
+a valid table.
 
 ## VCVio and the opening game
 
