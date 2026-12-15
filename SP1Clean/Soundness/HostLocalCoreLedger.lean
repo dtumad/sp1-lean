@@ -25,15 +25,6 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
   {channelNames : ((registry (p := p) image source channels).map (·.name)).Nodup}
   {tableChannels : ∀ component ∈ auxiliary, component.circuit.channels ⊆ registry image source channels}
 
-def auxiliaryTables (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :=
-  witness.tables.drop 63
-
-/-- Auxiliary tables retain the exact registered component inventory and order. -/
-theorem auxiliaryTables_components (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
-    (auxiliaryTables witness).map (·.component) = auxiliary := by
-  simp only [auxiliaryTables, List.map_drop, witness.tables_map_component, ensemble, PublicVerifier.install, baseEnsemble, tables]
-  rw [List.drop_left' (by simp only [List.length_set, ProtectedLocalCore.tables_length])]
-
 private theorem prefix_length (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
     63 ≤ witness.tables.length := by
   rw [← witness.same_length]

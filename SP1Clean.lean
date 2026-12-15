@@ -1081,7 +1081,6 @@ import SP1Clean.Soundness.HostLocalCoreMemoryBounds
 import SP1Clean.Soundness.HostLocalCorePermissions
 import SP1Clean.Soundness.HostLocalCoreProgram
 import SP1Clean.Soundness.HostLocalCoreRom
-import SP1Clean.Soundness.HostLocalCoreRows
 import SP1Clean.Soundness.HostLocalHandoff
 import SP1Clean.Soundness.HostQueueCPUOrder
 import SP1Clean.Soundness.HostQueueCPUReplay

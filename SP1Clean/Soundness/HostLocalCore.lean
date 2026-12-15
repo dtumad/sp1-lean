@@ -242,6 +242,18 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
   {channelNames : ((registry (p := p) image source channels).map (·.name)).Nodup}
   {registered : ∀ component ∈ auxiliary, component.circuit.channels ⊆ registry image source channels}
 
+variable {tableChannels : ∀ component ∈ auxiliary, component.circuit.channels ⊆ registry image source channels}
+
+/-- The actual host tables after the local and permission components. -/
+def auxiliaryTables (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :=
+  witness.tables.drop 63
+
+/-- Auxiliary tables retain the exact registered component inventory and order. -/
+theorem auxiliaryTables_components (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
+    (auxiliaryTables witness).map (·.component) = auxiliary := by
+  simp only [auxiliaryTables, List.map_drop, witness.tables_map_component, ensemble, PublicVerifier.install, baseEnsemble, tables]
+  rw [List.drop_left' (by simp only [List.length_set, ProtectedLocalCore.tables_length])]
+
 /-- A physical witness for the installed host inventory and its public source-check verifier. -/
 abbrev Witness := EnsembleWitness (ensemble image source auxiliary channels names channelNames registered)
 
@@ -316,45 +328,64 @@ theorem localWitness_verifier_interactions (channel : RawChannel (ZMod p))
     PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ (base_channel_registered channel member)]
   exact Operations.interactionValuesWith_congr rfl
 
-/-- Channels unaffected by the wrappers retain their complete registered ledger. -/
-theorem localWitness_other (channel : RawChannel (ZMod p))
+private theorem permission_tables_silent (channel : RawChannel (ZMod p))
+    (notMembership : channel ≠ image.writePermissionTable.channel.toRaw)
+    (notPermission : channel ≠ WritePermissionProvider.channel.toRaw) :
+    ((witness.tables.drop 61).take 2).flatMap (·.interactionsWith channel) = [] := by
+  apply List.flatMap_eq_nil_iff.mpr
+  intro table member
+  have mapped := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
+  rw [List.map_take, List.map_drop, witness.tables_map_component] at mapped
+  change table.component ∈ ((tables image source auxiliary).drop 61).take 2 at mapped
+  rw [suffix_components] at mapped
+  change table.component ∈ [WritePermissionProvider.component image,
+    WritePermissionProvider.membershipComponent image] at mapped
+  apply table.interactionsWith_nil_of_channel_not_mem
+  rcases List.mem_cons.mp mapped with same | extra
+  · rw [same]
+    change channel ∉ [image.writePermissionTable.channel.toRaw, WritePermissionProvider.channel.toRaw]
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+    exact ⟨notMembership, notPermission⟩
+  · rw [List.mem_singleton.mp extra]
+    change channel ∉ [image.writePermissionTable.channel.toRaw]
+    simpa only [List.mem_singleton] using notMembership
+
+/-- The complete ledger on an original channel consists of the projected local
+ledger followed by all actual host occurrences, including disabled rows. -/
+theorem localWitness_interactions (channel : RawChannel (ZMod p))
     (channelRegistered : channel ∈ (LocalCore.baseEnsemble image source).channels)
-    (notCall : channel ≠ HostCallChip.channel.toRaw) (notPermission : channel ≠ WritePermissionProvider.channel.toRaw)
-    (silent : ∀ component ∈ auxiliary, channel ∉ component.circuit.channels) :
-    (localWitness witness).interactionsWith channel = witness.interactionsWith channel := by
+    (notCall : channel ≠ HostCallChip.channel.toRaw) (notPermission : channel ≠ WritePermissionProvider.channel.toRaw) :
+    witness.interactionsWith channel = (localWitness witness).interactionsWith channel ++
+      (auxiliaryTables witness).flatMap (·.interactionsWith channel) := by
   have notMembership := ProtectedLocalCore.old_channel_ne_membership channel
     (List.mem_append_left _ channelRegistered)
   have physical := TableExtension.ledger (old := LocalCore.ensemble image source)
     localExtension witness channel ⟨notPermission, notCall⟩
   change (localWitness witness).tables.flatMap (·.interactionsWith channel) =
-    (witness.tables.take (LocalCore.ensemble (p := p) image source).tables.length).flatMap (·.interactionsWith channel) at physical
+    (witness.tables.take (LocalCore.tables image source).length).flatMap (·.interactionsWith channel) at physical
+  rw [LocalCore.tables_length] at physical
+  have split := congrArg (List.flatMap (fun table : Table (ZMod p) => table.interactionsWith channel))
+    (List.take_append_drop (61 + 2) witness.tables)
+  rw [List.take_add, List.flatMap_append, List.flatMap_append,
+    permission_tables_silent witness channel notMembership notPermission, List.append_nil] at split
   simp only [EnsembleWitness.interactionsWith, EnsembleWitness.toTables, Tables.interactionsWith]
-  rw [localWitness_verifier_interactions witness channel channelRegistered, physical]
-  congr 1
-  conv_rhs => rw [← List.take_append_drop (LocalCore.ensemble (p := p) image source).tables.length witness.tables]
-  rw [List.flatMap_append]
-  have empty : (witness.tables.drop (LocalCore.ensemble (p := p) image source).tables.length).flatMap
-      (·.interactionsWith channel) = [] := by
-    change (witness.tables.drop (LocalCore.tables image source).length).flatMap _ = []
-    rw [LocalCore.tables_length]
+  rw [localWitness_verifier_interactions witness channel channelRegistered, physical, List.append_assoc]
+  exact congrArg (witness.verifierInteractionsWith channel ++ ·) split.symm
+
+/-- Channels unaffected by the wrappers and host tables retain the local ledger. -/
+theorem localWitness_other (channel : RawChannel (ZMod p))
+    (channelRegistered : channel ∈ (LocalCore.baseEnsemble image source).channels)
+    (notCall : channel ≠ HostCallChip.channel.toRaw) (notPermission : channel ≠ WritePermissionProvider.channel.toRaw)
+    (silent : ∀ component ∈ auxiliary, channel ∉ component.circuit.channels) :
+    (localWitness witness).interactionsWith channel = witness.interactionsWith channel := by
+  have empty : (auxiliaryTables witness).flatMap (·.interactionsWith channel) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
     intro table member
-    have mapped := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
-    rw [List.map_drop, witness.tables_map_component] at mapped
-    change table.component ∈ (tables image source auxiliary).drop 61 at mapped
-    rw [suffix_components] at mapped
     apply table.interactionsWith_nil_of_channel_not_mem
-    rcases List.mem_cons.mp mapped with same | extra
-    · rw [same]
-      change channel ∉ [image.writePermissionTable.channel.toRaw, WritePermissionProvider.channel.toRaw]
-      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨notMembership, notPermission⟩
-    · rcases List.mem_cons.mp extra with same | extra
-      · rw [same]
-        change channel ∉ [image.writePermissionTable.channel.toRaw]
-        simpa only [List.mem_singleton] using notMembership
-      · exact silent table.component extra
-  rw [empty, List.append_nil]
+    apply silent table.component
+    rw [← auxiliaryTables_components witness]
+    exact List.mem_map_of_mem member
+  rw [localWitness_interactions witness channel channelRegistered notCall notPermission, empty, List.append_nil]
 
 /-- Host effects preserve the complete State ledger, including every repeated or disabled edge. -/
 theorem localWitness_state (interface : AuxiliaryInterface auxiliary) :

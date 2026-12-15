@@ -1,4 +1,4 @@
-import SP1Clean.Soundness.HostLocalCoreRows
+import SP1Clean.Soundness.HostLocalCoreMemory
 import SP1Clean.Soundness.HostHintReadCPUMemory
 import SP1Clean.Soundness.HostQueueCallProjection
 import SP1Clean.Soundness.HostLocalCoreProgram

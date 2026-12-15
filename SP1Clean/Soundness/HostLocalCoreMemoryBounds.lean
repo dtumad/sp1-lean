@@ -1,4 +1,4 @@
-import SP1Clean.Soundness.HostLocalCoreRows
+import SP1Clean.Soundness.HostLocalCoreMemory
 import SP1Clean.Soundness.LocalCoreTouches
 
 /-! # Low-clock bounds from the full host Memory ledger

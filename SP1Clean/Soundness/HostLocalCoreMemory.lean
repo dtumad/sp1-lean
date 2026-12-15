@@ -29,21 +29,9 @@ private theorem boundary_components (index : Fin 6) :
       (LocalCore.tables image source)[index.val]'(by rw [LocalCore.tables_length]; omega) := by
   have bound := index.isLt
   rw [core_component image source auxiliary ⟨index.val, by omega⟩,
-    ite_eq_right (show ¬58 = index.val by omega)]
-  simp only [ProtectedLocalCore.tables]
-  rw [List.getElem_append_left (by simp only [List.length_set, LocalCore.tables_length]; omega)]
-  simp only [List.getElem_set_ne (show 28 ≠ index.val by omega),
-    List.getElem_set_ne (show 27 ≠ index.val by omega),
-    List.getElem_set_ne (show 26 ≠ index.val by omega),
-    List.getElem_set_ne (show 25 ≠ index.val by omega)]
-
-/-- The instruction handoff preserves every typed Memory record at the same clock. -/
-theorem wrapper_memory_interactions (env : Environment (ZMod p)) :
-    typedInteractionValuesWith HostCallLedger.producer.operations memoryChannel env =
-      typedInteractionValuesWith HostCallProjection.original.operations memoryChannel env := by
-  apply List.map_injective_iff.mpr TypedInteraction.raw_injective
-  simp only [typedInteractionValuesWith_raw]
-  exact HostCallProjection.memory_values env
+    ite_eq_right (show ¬58 = index.val by omega),
+    ProtectedLocalCore.tables_getElem image source index.val (by omega)]
+  split_ifs <;> first | omega | rfl
 
 /-- Both boundary inventories retain their components and complete physical row arrays. -/
 theorem boundary_tables (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
@@ -100,61 +88,27 @@ theorem memory_interactions (witness : EnsembleWitness (ensemble image source au
     exact LocalCore.verifier_memory_silent image source _
   rw [silent, List.nil_append, ← List.flatMap_append, List.take_append_drop]
 
-private theorem wrapper_memoryBinary : NativeCore.MemoryBinary (HostCallLedger.producer (p := p)) := by
-  intro data physical constraints
-  rw [HostCallProjection.memory_values]
-  exact NativeCore.syscall_memoryBinary data physical (HostCallProjection.constraints_original _ constraints)
+/-- The actual appended component ledgers, without imposing a particular handler registry. -/
+noncomputable def auxiliaryMemory (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
+    List (TypedInteraction (memoryChannel (p := p))) :=
+  (auxiliaryTables witness).flatMap (typedTableInteractionsWith · memoryChannel)
 
-private theorem interior_component_binary
-    (binary : ∀ component ∈ auxiliary, NativeCore.MemoryBinary component)
-    (component : Component (ZMod p)) (member : component ∈ (tables image source auxiliary).drop 6) :
-    NativeCore.MemoryBinary component := by
-  obtain ⟨index, bound, rfl⟩ := List.mem_iff_getElem.mp member
-  rw [List.getElem_drop]
-  by_cases core : 6 + index < 61
-  · rw [core_component image source auxiliary ⟨6 + index, core⟩]
-    split
-    · exact wrapper_memoryBinary
-    · have projection := ProtectedLocalCore.decoration (p := p) image source ⟨6 + index, core⟩
-      have retained : ((LocalCore.tables (p := p) image source).drop 6)[index]'(by
-          rw [List.length_drop, LocalCore.tables_length]; omega) ∈
-          (LocalCore.tables (p := p) image source).drop 6 := List.getElem_mem _
-      have old := LocalCore.interior_memoryBinary (p := p) image source
-        ((LocalCore.tables (p := p) image source)[6 + index]'(by rw [LocalCore.tables_length]; exact core))
-        (by
-          simp only [List.getElem_drop] at retained
-          exact retained)
-      intro data physical constraints interaction emitted
-      apply old data physical (by
-        simpa only [Operations.ConstraintsHold, ← projection.constraints, ← projection.lookups] using constraints) interaction
-      simpa only [Operations.interactionValuesWith, ← projection.interactions memoryChannel.toRaw (by
-        simp [memoryChannel, WritePermissionProvider.channel, Channel.toRaw])] using emitted
-  · by_cases last : 6 + index = 61
-    · have equal : index = 55 := by omega
-      subst index
-      change NativeCore.MemoryBinary (WritePermissionProvider.component image : Component (ZMod p))
-      apply NativeCore.memoryBinary_of_silent
-      change memoryChannel.toRaw ∉ [image.writePermissionTable.channel.toRaw, WritePermissionProvider.channel.toRaw]
-      simp [memoryChannel, WritePermissionProvider.channel, StaticTable.channel, ProgramImage.writePermissionTable, StaticTable.ofRows, Channel.toRaw]
-    · by_cases fixed : 6 + index = 62
-      · have equal : index = 56 := by omega
-        subst index
-        simp only [tables]
-        rw [List.getElem_append_left (by
-          simp only [List.length_set, ProtectedLocalCore.tables_length]; decide),
-          List.getElem_set_ne (by decide)]
-        simp only [ProtectedLocalCore.tables]
-        rw [List.getElem_append_right (by simp only [List.length_set, LocalCore.tables_length]; decide)]
-        simp only [List.length_set, LocalCore.tables_length]
-        change NativeCore.MemoryBinary (WritePermissionProvider.membershipComponent image)
-        apply NativeCore.memoryBinary_of_silent
-        change memoryChannel.toRaw ∉ [image.writePermissionTable.channel.toRaw]
-        simp [memoryChannel, StaticTable.channel, ProgramImage.writePermissionTable, StaticTable.ofRows, Channel.toRaw]
-      · have extra : 63 ≤ 6 + index := by omega
-        simp only [tables] at bound ⊢
-        rw [List.getElem_append_right (by
-          simp only [List.length_set, ProtectedLocalCore.tables_length]; exact extra)]
-        exact binary _ (List.getElem_mem _)
+/-- The complete interior is the original instruction/refresh ledger plus all actual host
+accesses, in physical order, including every disabled pair. -/
+theorem memoryInterior_eq (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
+    memoryInterior witness = LocalCore.memoryInterior (localWitness witness) ++ auxiliaryMemory witness := by
+  have full : typedEnsembleInteractionsWith witness memoryChannel =
+      typedEnsembleInteractionsWith (localWitness witness) memoryChannel ++ auxiliaryMemory witness := by
+    apply List.map_injective_iff.mpr TypedInteraction.raw_injective
+    simp only [List.map_append, typedEnsembleInteractionsWith_raw, auxiliaryMemory, List.map_flatMap,
+      typedTableInteractionsWith_raw]
+    exact localWitness_interactions witness memoryChannel.toRaw
+      (by simp [LocalCore.baseEnsemble, sp1Ensemble_channels])
+      (by simp [memoryChannel, HostCallChip.channel, Channel.toRaw])
+      (by simp [memoryChannel, WritePermissionProvider.channel, Channel.toRaw])
+  rw [memory_interactions, LocalCore.memory_interactions,
+    List.append_assoc _ (LocalCore.memoryInterior (localWitness witness))] at full
+  exact List.append_cancel_left full
 
 /-- Constraints force unit signed Memory multiplicities in the retained core, including WRITE's
 instruction. Appended components supply their static multiplicity property. -/
@@ -164,15 +118,20 @@ theorem memoryInterior_signedBinary (witness : EnsembleWitness (ensemble image s
     ∀ interaction ∈ memoryInterior witness,
       IsBool interaction.mult := by
   intro interaction member
-  have rawMem := List.mem_map_of_mem (f := TypedInteraction.raw) member
-  rw [memoryInterior_raw] at rawMem
-  obtain ⟨table, tableMem, rowMem⟩ := List.mem_flatMap.mp rawMem
-  obtain ⟨physical, physicalMem, emitted⟩ := List.mem_flatMap.mp rowMem
+  rw [memoryInterior_eq, List.mem_append] at member
+  rcases member with original | added
+  · exact LocalCore.memoryInterior_signedBinary (localWitness witness)
+      (localWitness_constraints witness constraints) interaction original
+  rw [auxiliaryMemory] at added
+  obtain ⟨table, tableMem, rowMem⟩ := List.mem_flatMap.mp added
+  have rawMem := List.mem_map_of_mem (f := TypedInteraction.raw) rowMem
+  rw [typedTableInteractionsWith_raw] at rawMem
+  obtain ⟨physical, physicalMem, emitted⟩ := List.mem_flatMap.mp rawMem
   have componentMem := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) tableMem
-  rw [List.map_drop, witness.tables_map_component] at componentMem
-  exact interior_component_binary binary table.component componentMem table.data physical
-    (constraints table (List.mem_of_mem_drop tableMem)
-      physical physicalMem) interaction.raw emitted
+  rw [auxiliaryTables_components] at componentMem
+  rw [auxiliaryTables] at tableMem
+  exact binary table.component componentMem table.data physical
+    (constraints table (List.mem_of_mem_drop tableMem) physical physicalMem) interaction.raw emitted
 
 /-- Full Memory balance gives exact equality of the two record inventories, retaining every
 host access. No projected Memory balance, semantic truth, or instruction inactivity is assumed. -/
