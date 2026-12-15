@@ -1,6 +1,9 @@
 import CleanArkLib.Machine
-import CleanArkLib.Slots
-import SP1Clean.Export.BootSlots
+import CleanArkLib.SlotDemand
+import SP1Clean.Export.BootChangeCheck
+import SP1Clean.Export.BootChangeRegistry
+import SP1Clean.Export.BootSlotProjection
+import SP1Clean.Export.BootSlotCapacity
 import SP1Clean.Export.NativeShardRealization
 import SP1Clean.Export.BootExecution
 import SP1Clean.FormalModel.ElfBootClaim
@@ -34,6 +37,57 @@ theorem shard_iff (ctx : InstalledAssembly.Context)
           ctx.image ctx.source ctx.target events := by
   rw [TableSystem.language_iff (description ctx) (realizes ctx preset)]
   exact exists_congr fun _ => Soundness.Shard.interpretation_iff
+
+section Changes
+open Circuit TableSystem.Slots
+
+variable (ctx : InstalledAssembly.Context) (caps : Vector Nat 130)
+  (cells : SlotInput ctx caps F) {n : Nat} (words : Var (FinalMemoryChange.Opening n) F)
+
+/-- Use the provider opening to supply a fixed number of slots for the
+verifier's final-memory pulls. Every other ledger keeps its original wiring. -/
+def WithChanges : Prop :=
+  let ens := assembly ctx
+  let hs := capacities ctx caps
+  let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
+  let env := Environment.fromArray cells.toArray (.empty F)
+  Remaining ens hs ch ctx.header cells ∧
+    WithDemand ens hs ch (BootChangePorts.ports words) (BootChangePorts.count (eval env words)) cells.toArray
+
+/-- All physical tables and all other channels are preserved. The old
+verifier's final-memory list can be discarded once these pulls are wired. -/
+theorem withChanges_iff
+    (same : BootChangePorts.Matches ctx.source.sail.memorySnapshot ctx.target.sail.memorySnapshot
+      words (.fromArray cells.toArray (.empty F))) :
+    WithChanges ctx caps cells words ↔
+      (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) ctx.header () cells := by
+  let env := Environment.fromArray cells.toArray (.empty F)
+  let hdr : Var (fields (size SP1PublicIO)) F := varFromOffset (fields (size SP1PublicIO)) 0
+  let native := Environment.fromArray (eval env hdr).toArray (.empty F)
+  apply replace_iff _ _ _ _ _ (change_registered ctx)
+  have eq : verifierValues (assembly ctx) FinalMemoryChange.channel.toRaw cells.toArray =
+      (FinalMemoryChangeBoundary.closed (p := SP1Prime) ctx.source.sail.memorySnapshot
+        ctx.target.sail.memorySnapshot).operations.interactionValuesWith FinalMemoryChange.channel.toRaw native := by
+    rw [verifierValues, ChannelWiring.eval_row _ _ _ (.empty F),
+      Ensemble.verifier_filter_name _ _ _ (change_registered ctx), change_verifier]
+  exact ⟨(BootChangePorts.layout words).2, (same native).1.trans (congrArg List.length eq.symm),
+    fun key => ((same native).2 key).trans (congrArg (fun xs => balanceOf xs key) eq.symm)⟩
+
+/-- A decoded opening needs only the two arithmetic edit checks. The target
+memory is read from the original provider cells in their submitted order. -/
+theorem checked_changes_iff
+    (decoded : ctx.target.sail.memorySnapshot = ctx.source.sail.memorySnapshot.applyPatch
+      ((eval (Environment.fromArray cells.toArray (.empty F)) words).toList.filterMap FinalMemoryChange.decodeSlot)) :
+    let valid := BootChangeCheck.Accepts ctx.source.sail.memorySnapshot (eval (Environment.fromArray cells.toArray (.empty F)) words)
+    (valid ∧ WithChanges ctx caps cells words) ↔
+      valid ∧ (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) ctx.header () cells := by
+  intro valid
+  refine and_congr_right fun good => withChanges_iff ctx caps cells words ?_
+  rw [decoded]
+  exact BootChangeCheck.matches_of_accepts (s := ctx.source.sail.memorySnapshot) (words := words)
+    (env := Environment.fromArray cells.toArray (.empty F)) good
+
+end Changes
 
 /-- The declaration opcodes are positive 16-bit constants. This fixed lookup covers
 the low limb even before any canonical-limb assumption about the physical cells. -/
@@ -199,8 +253,8 @@ def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c cap
   let ctx := context c w.hints w.target
   let ens := assembly ctx
   let hs := capacities ctx caps
-  let env := Environment.fromArray w.cells.toArray (.empty F)
-  (TableSystem.Slots.system ens).satisfies hs ctx.header () w.cells ∧
+  let env := Environment.fromArray w.installed.toArray (.empty F)
+  (TableSystem.Slots.system ens).satisfies hs ctx.header () w.installed ∧
     ∃ calls, (SlotEnsemble.rows ens hs env)[ecallPosition]? = some calls ∧ Flags c calls
 
 /-- The index fixes the claim and all 130 row capacities. The endpoint and
@@ -218,7 +272,7 @@ theorem slot_check_iff (c : BootClaim) (caps : Vector Nat 130)
   let hs := capacities ctx caps
   have bounds : ∀ n ∈ hs.toList, n ≤ UInt64.size := by
     simpa only [hs, capacities, Vector.toList_cast] using bounded
-  have eqv := TableSystem.Slots.satisfies_iff (assembly ctx) hs (lookupFree ctx) bounds ctx.header w.cells
+  have eqv := TableSystem.Slots.satisfies_iff (assembly ctx) hs (lookupFree ctx) bounds ctx.header w.installed
   exact (w.check_iff (Flags c) (flags_iff c w.hints w.endpoint)).trans
     (and_assoc.symm.trans (and_congr eqv.symm Iff.rfl))
 
@@ -233,6 +287,33 @@ theorem compiled_slots {c : BootClaim} {caps : Vector Nat 130} {hs : List Bytes}
   have ok := (w.toSlots_iff caps fit).mpr ⟨minimal, w.native.checkRows_of_check valid⟩
   exact ⟨(compileOpened?_source built).1,
     (slot_check_iff c caps bounded _).mp ((w.toSlots caps fit).accepted_iff.mp ok).2⟩
+
+/-- The layout checks exactly the prefix and header that projection drops.
+The index bound is public and is checked even for an adversarial assignment. -/
+theorem slot_satisfies_iff (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c caps) :
+    slotSystem.satisfies (c, caps) () () w ↔ (∀ n ∈ caps.toList, n ≤ UInt64.size) ∧
+      w.Frame ∧ system.satisfies c () () w.physical := by
+  constructor
+  · intro accepted
+    have slot : SlotSatisfies c caps w := accepted
+    have bound := slot.1.1.2.1
+    have bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size := by
+      simpa only [capacities, Vector.toList_cast] using bound
+    have ok := (slot_check_iff c caps bounded w).mpr accepted
+    obtain ⟨frame, raw⟩ := w.check_iff_physical.mp ok
+    exact ⟨bounded, frame, (check_iff c w.physical).mp raw⟩
+  · rintro ⟨bounded, frame, raw⟩
+    exact (slot_check_iff c caps bounded w).mp
+      (w.check_iff_physical.mpr ⟨frame, (check_iff c w.physical).mpr raw⟩)
+
+/-- Forget the padding without recomputing the trace or changing the private
+suffix, endpoint or a single occupied field. -/
+def forgetSlots : ConstraintSystem.Hom slotSystem system where
+  index i := i.1
+  stmt _ _ := ()
+  oStmt _ _ _ := ()
+  wit _ _ _ := SlotWitness.physical
+  preserves i _ _ w ok := ((slot_satisfies_iff i.1 i.2 w).mp ok).2.2
 
 /-- At the ELF interface the public loader determines the type of the private data.
 An invalid ELF has no assignment, even with arbitrary private hints. -/
@@ -338,5 +419,130 @@ theorem elf_satisfiable_iff (c : ElfBootClaim) (budget : c.limits.LE InstalledAs
     c.Language ↔ ∃ w, elfSystem.satisfies c () () w := by
   simp only [ElfBootClaim.Language, elf_executes_iff c budget]
   exact ⟨fun ⟨_, w, _, ok⟩ => ⟨w, ok⟩, fun ⟨w, ok⟩ => ⟨_, w, rfl, ok⟩⟩
+
+namespace Packed
+
+/-- A layout policy can inspect the loaded image and public limits. -/
+abbrev Layout := BootClaim → Vector Nat 130
+
+variable (layout : Layout)
+
+/-- A packed submission has the same public loader as its raw projection. -/
+def Assignment : Option BootClaim → Type
+  | none => PEmpty
+  | some c => SlotWitness c (layout c)
+
+/-- Discard the prefix masks and the vacant suffix of each physical table. -/
+def project : (b : Option BootClaim) → Assignment layout b → BootTables.Assignment b
+  | none, w => PEmpty.elim w
+  | some _, w => w.physical
+
+/-- Use the fixed-capacity equations at the decoded boot claim. -/
+def accepts : (b : Option BootClaim) → Assignment layout b → Prop
+  | none, _ => False
+  | some c, w => SlotSatisfies c (layout c) w
+
+/-- Public capacities at the ELF interface. The provider constants inside
+the table relation still use the private boundary opening. -/
+def system : ConstraintSystem :=
+  ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
+    (W := fun c => Assignment layout c.resolve?) fun c _ => accepts layout c.resolve?
+
+private theorem preserves (b : Option BootClaim) (w : Assignment layout b) (ok : accepts layout b w) :
+    BootTables.accepts b (project layout b w) := by
+  cases b with
+  | none => cases w
+  | some c => exact forgetSlots.preserves (c, layout c) () () w ok
+
+/-- Project a single opening, including the original private hints and the
+actual occupied cells. No second assignment or interpreter run is required. -/
+def forget : ConstraintSystem.Hom (system layout) elfSystem where
+  index c := c
+  stmt _ _ := ()
+  oStmt _ _ _ := ()
+  wit c _ _ := project layout c.resolve?
+  preserves c _ _ := preserves layout c.resolve?
+
+/-- The extractor is sound for every capacity choice and every submission. -/
+def extract : ConstraintSystem.Hom (system layout) execution :=
+  BootTables.extract.comp (forget layout)
+
+/-- Reject overlarge public capacities even for empty tables. -/
+def check : (b : Option BootClaim) → Assignment layout b → Bool
+  | none, w => PEmpty.elim w
+  | some c, w => decide (∀ n ∈ (layout c).toList, n ≤ UInt64.size) && w.check
+
+theorem check_iff (c : ElfBootClaim) (w : Assignment layout c.resolve?) :
+    check layout c.resolve? w = true ↔ (system layout).satisfies c () () w := by
+  change _ ↔ accepts layout c.resolve? w
+  generalize c.resolve? = b at *
+  cases b with
+  | none => cases w
+  | some c =>
+    let v : SlotWitness c (layout c) := w
+    refine Iff.trans ?_ (slot_satisfies_iff c (layout c) v).symm
+    change (_ && v.check) = true ↔ _
+    rw [Bool.and_eq_true, decide_eq_true_eq, v.check_iff_physical, BootTables.check_iff]
+
+/-- Pack the compiled rows only after checking the public row index bound. -/
+def compile? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment layout b)
+  | none => none
+  | some c => if ∀ n ∈ (layout c).toList, n ≤ UInt64.size then compileSlots? c (layout c) hs else none
+
+theorem compiled (c : ElfBootClaim) (hs : List Bytes) (w : Assignment layout c.resolve?)
+    (made : compile? layout hs c.resolve? = some w) :
+    (extract layout).wit c () () w = hs ∧ (system layout).satisfies c () () w := by
+  change suffix c.resolve? (project layout c.resolve? w) = hs ∧ accepts layout c.resolve? w
+  generalize c.resolve? = b at *
+  cases b with
+  | none => cases w
+  | some c =>
+    change (if ∀ n ∈ (layout c).toList, n ≤ UInt64.size then compileSlots? c (layout c) hs else none) =
+      some (w : SlotWitness c (layout c)) at made
+    by_cases bounded : ∀ n ∈ (layout c).toList, n ≤ UInt64.size
+    · rw [ite_eq_left bounded] at made
+      obtain ⟨native, built, fit, eq⟩ := compileSlots?_source made
+      subst w
+      exact compiled_slots bounded built fit
+    · rw [ite_eq_right bounded] at made
+      contradiction
+
+/-- The release policy works at the full original preset without assuming
+a successful packing or a particular choice of the private boundary. -/
+theorem compile?_release_iff (c : ElfBootClaim)
+    (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) (hs : List Bytes) :
+    (compile? releaseSlotBudget hs c.resolve?).isSome = true ↔ c.Executes hs := by
+  rw [← compileAssignment?_isSome_iff c preset hs]
+  unfold ElfBootClaim.resolve?
+  cases Elf.supervisor? c.file with
+  | none => rfl
+  | some image =>
+    let b := c.withImage image
+    change (if ∀ n ∈ (releaseSlotBudget b).toList, n ≤ UInt64.size then
+      compileSlots? b (releaseSlotBudget b) hs else none).isSome = true ↔
+      ((compileOpened? b hs).map OpenedWitness.physical).isSome = true
+    rw [ite_eq_left (releaseSlotBudget_bounded b), Option.isSome_map,
+      compileSlots?_release_iff b preset, compileOpened?_isSome_iff b preset]
+
+/-- Exactness holds separately for each suffix, including the rejection of
+malformed files. The public policy depends only on the decoded claim. -/
+theorem elf_executes_iff (c : ElfBootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (hs : List Bytes) :
+    c.Executes hs ↔ ∃ w, (extract releaseSlotBudget).wit c () () w = hs ∧
+      (system releaseSlotBudget).satisfies c () () w := by
+  constructor
+  · intro run
+    obtain ⟨w, made⟩ := Option.isSome_iff_exists.mp ((compile?_release_iff c preset hs).mpr run)
+    exact ⟨w, compiled releaseSlotBudget c hs w made⟩
+  · rintro ⟨w, rfl, ok⟩
+    exact (extract releaseSlotBudget).preserves c () () w ok
+
+/-- Existentially hide the suffix while keeping the same public layout. -/
+theorem elf_satisfiable_iff (c : ElfBootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) :
+    c.Language ↔ ∃ w, (system releaseSlotBudget).satisfies c () () w := by
+  simp only [ElfBootClaim.Language, elf_executes_iff c preset]
+  exact ⟨fun ⟨_, w, _, ok⟩ => ⟨w, ok⟩, fun ⟨w, ok⟩ => ⟨_, w, rfl, ok⟩⟩
+
+end Packed
 
 end SP1Clean.Export.BootTables

@@ -1,3 +1,4 @@
+import SP1Clean.Export.BootSlotProjection
 import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.BootTableRows
 import SP1Clean.Export.BootSnapshotCounts
@@ -180,7 +181,8 @@ private def checkPhysicalMemory {c : BootClaim} (w : Export.BootExecution.Witnes
 /-- Reopen the whole native assignment for either guest image. An eight-slot ADDI
 budget must reject the longer path before packing any of its rows. -/
 def opensAtBudget {c : BootClaim} (opened : Export.BootExecution.OpenedWitness c)
-    (addiHeight : Nat) : Bool := Id.run do
+    (addiHeight : Nat) (extra : Export.BootExecution.SlotWitness c slotBudget → Bool := fun _ => true) :
+    Bool := Id.run do
   let w := opened.native
   let ctx := Export.BootExecution.context c w.hints w.target
   let cap := Export.BootExecution.capacities ctx slotBudget
@@ -195,9 +197,12 @@ def opensAtBudget {c : BootClaim} (opened : Export.BootExecution.OpenedWitness c
   if h : Air.Flat.SlotEnsemble.Fits w.rows cap then
     let submitted := opened.toSlots slotBudget h
     let env := Environment.fromArray submitted.cells.toArray (.empty _)
-    let decoded := Air.Flat.SlotEnsemble.rows ens cap env
-    return checkPhysicalMemory w submitted.cells.toArray && addis.table.length == addiHeight && decoded == w.rows.tables.map Air.Flat.Table.table &&
-      toElements (Air.Flat.SlotEnsemble.header SP1PublicIO env) == toElements w.rows.publicInput
+    let decoded := submitted.physical
+    let raw := opened.physical
+    return addis.table.length == addiHeight && decoded.tables == raw.tables &&
+      decoded.heights.toList == raw.heights.toList &&
+      toElements (Air.Flat.SlotEnsemble.header SP1PublicIO env) == toElements w.rows.publicInput &&
+      checkPhysicalMemory w submitted.cells.toArray && extra submitted
   return false
 
 /-- An empty occupied buffer and a single zero byte publish the same padded word.

@@ -3039,6 +3039,13 @@
       "typeFingerprint": "110816007"
     },
     {
+      "bodyFingerprint": "2777698192",
+      "local": true,
+      "module": "ToClean.Air.SlotAssignment",
+      "name": "Air.Flat.SlotEnsemble.instDecidableFits",
+      "typeFingerprint": "1548174434"
+    },
+    {
       "bodyFingerprint": "116692898",
       "local": true,
       "module": "ToClean.Air.SlotCircuit",
@@ -6357,6 +6364,13 @@
       "typeFingerprint": "876528664"
     },
     {
+      "bodyFingerprint": "124803496",
+      "local": true,
+      "module": "CleanArkLib.Slots",
+      "name": "CleanArkLib.TableSystem.Slots.Local",
+      "typeFingerprint": "3059947555"
+    },
+    {
       "bodyFingerprint": "1812612650",
       "local": true,
       "module": "CleanArkLib.Slots",
@@ -6385,11 +6399,39 @@
       "typeFingerprint": "2260782155"
     },
     {
-      "bodyFingerprint": "2940830827",
+      "bodyFingerprint": "988018954",
+      "local": true,
+      "module": "CleanArkLib.SlotDemand",
+      "name": "CleanArkLib.TableSystem.Slots.Remaining",
+      "typeFingerprint": "1393330226"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "CleanArkLib.SlotDemand",
+      "name": "CleanArkLib.TableSystem.Slots.Replaces",
+      "typeFingerprint": "368442009"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "CleanArkLib.SlotDemand",
+      "name": "CleanArkLib.TableSystem.Slots.Replaces.mk",
+      "typeFingerprint": "3300536336"
+    },
+    {
+      "bodyFingerprint": "500372077",
       "local": true,
       "module": "CleanArkLib.Slots",
       "name": "CleanArkLib.TableSystem.Slots.Satisfies",
       "typeFingerprint": "1293925342"
+    },
+    {
+      "bodyFingerprint": "3968329525",
+      "local": true,
+      "module": "CleanArkLib.SlotDemand",
+      "name": "CleanArkLib.TableSystem.Slots.WithDemand",
+      "typeFingerprint": "875175105"
     },
     {
       "bodyFingerprint": "2672844966",
@@ -6429,6 +6471,13 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "CleanArkLib.SlotDemand",
+      "name": "CleanArkLib.TableSystem.Slots.replace_iff",
+      "typeFingerprint": "4205179222"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "CleanArkLib.Slots",
       "name": "CleanArkLib.TableSystem.Slots.satisfies_iff_native",
       "typeFingerprint": "136147186"
@@ -6439,6 +6488,20 @@
       "module": "CleanArkLib.Slots",
       "name": "CleanArkLib.TableSystem.Slots.system",
       "typeFingerprint": "3883689025"
+    },
+    {
+      "bodyFingerprint": "809383187",
+      "local": true,
+      "module": "CleanArkLib.SlotDemand",
+      "name": "CleanArkLib.TableSystem.Slots.tableCount",
+      "typeFingerprint": "742683837"
+    },
+    {
+      "bodyFingerprint": "2816717054",
+      "local": true,
+      "module": "CleanArkLib.SlotDemand",
+      "name": "CleanArkLib.TableSystem.Slots.verifierValues",
+      "typeFingerprint": "2092035160"
     },
     {
       "bodyFingerprint": null,
@@ -6873,6 +6936,13 @@
       "module": "ArkLib.ProofSystem.ConstraintSystem.Basic",
       "name": "ConstraintSystem.Hom",
       "typeFingerprint": "704536709"
+    },
+    {
+      "bodyFingerprint": "2881958169",
+      "local": false,
+      "module": "ArkLib.ProofSystem.ConstraintSystem.Basic",
+      "name": "ConstraintSystem.Hom.comp",
+      "typeFingerprint": "2108575723"
     },
     {
       "bodyFingerprint": "3683487817",
@@ -39019,6 +39089,13 @@
       "typeFingerprint": "3196792699"
     },
     {
+      "bodyFingerprint": "4049095627",
+      "local": true,
+      "module": "SP1Clean.Machine.Inventory.ProviderTableId",
+      "name": "SP1Clean.ByteProviderId.ctorIdx",
+      "typeFingerprint": "3043611605"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Machine.Inventory.ProviderTableId",
@@ -46705,6 +46782,174 @@
       "typeFingerprint": "418398"
     },
     {
+      "bodyFingerprint": "1906353921",
+      "local": true,
+      "module": "SP1Clean.Export.BootByteCapacity",
+      "name": "SP1Clean.Export.BootByteRows.releaseHeight",
+      "typeFingerprint": "2199254901"
+    },
+    {
+      "bodyFingerprint": "2048043549",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.Accepts",
+      "typeFingerprint": "4130388046"
+    },
+    {
+      "bodyFingerprint": "4193463618",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.Counts",
+      "typeFingerprint": "2625889077"
+    },
+    {
+      "bodyFingerprint": "3482155715",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.Input",
+      "typeFingerprint": "1217220144"
+    },
+    {
+      "bodyFingerprint": "2013930672",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.Valid",
+      "typeFingerprint": "2277079495"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.accepts_iff",
+      "typeFingerprint": "3482572417"
+    },
+    {
+      "bodyFingerprint": "4069730891",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.circuit",
+      "typeFingerprint": "3452326812"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.circuit._proof_1",
+      "typeFingerprint": "129163287"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.circuit._proof_2",
+      "typeFingerprint": "1204074704"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.populated",
+      "typeFingerprint": "2376215083"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.release_bounds",
+      "typeFingerprint": "2902630370"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "SP1Clean.Export.BootChangeCheck.valid_iff_evaluated",
+      "typeFingerprint": "1957696767"
+    },
+    {
+      "bodyFingerprint": "3107439689",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.Step",
+      "typeFingerprint": "4109492105"
+    },
+    {
+      "bodyFingerprint": "2687323708",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.circuit",
+      "typeFingerprint": "3694581053"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.circuit._proof_3",
+      "typeFingerprint": "183807531"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.circuit._proof_4",
+      "typeFingerprint": "129385940"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.circuit._proof_5",
+      "typeFingerprint": "4116873767"
+    },
+    {
+      "bodyFingerprint": "3170127498",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.ledger",
+      "typeFingerprint": "1667062405"
+    },
+    {
+      "bodyFingerprint": "73251233",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.ports",
+      "typeFingerprint": "2568033371"
+    },
+    {
+      "bodyFingerprint": "1620645554",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.rank",
+      "typeFingerprint": "3866367432"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.rank._proof_1",
+      "typeFingerprint": "1692152972"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.rank._proof_2",
+      "typeFingerprint": "918657465"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.rank._proof_3",
+      "typeFingerprint": "3810659771"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "SP1Clean.Export.BootChangeOrder.rank._proof_4",
+      "typeFingerprint": "2302226779"
+    },
+    {
       "bodyFingerprint": "322124020",
       "local": true,
       "module": "SP1Clean.Export.BootChangePorts",
@@ -46738,6 +46983,286 @@
       "module": "SP1Clean.Export.BootChangePorts",
       "name": "SP1Clean.Export.BootChangePorts.ports",
       "typeFingerprint": "983209860"
+    },
+    {
+      "bodyFingerprint": "3412214230",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.Advice",
+      "typeFingerprint": "1217220144"
+    },
+    {
+      "bodyFingerprint": "473889953",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.Input",
+      "typeFingerprint": "1217220144"
+    },
+    {
+      "bodyFingerprint": "35118680",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.Spec",
+      "typeFingerprint": "74012828"
+    },
+    {
+      "bodyFingerprint": "4273072155",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.circuit",
+      "typeFingerprint": "1870745117"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.circuit._proof_1",
+      "typeFingerprint": "547082058"
+    },
+    {
+      "bodyFingerprint": "2429132286",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.queries",
+      "typeFingerprint": "4044800692"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.queries._proof_2",
+      "typeFingerprint": "1827880917"
+    },
+    {
+      "bodyFingerprint": "304710576",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row",
+      "typeFingerprint": "568727947"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_1",
+      "typeFingerprint": "1358230556"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_10",
+      "typeFingerprint": "2282893127"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_11",
+      "typeFingerprint": "3659531962"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_12",
+      "typeFingerprint": "1444827990"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_2",
+      "typeFingerprint": "1692152972"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_3",
+      "typeFingerprint": "1942008032"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_4",
+      "typeFingerprint": "1924233843"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_5",
+      "typeFingerprint": "1827445199"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_6",
+      "typeFingerprint": "1568053787"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_7",
+      "typeFingerprint": "4271313073"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_8",
+      "typeFingerprint": "610749095"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "SP1Clean.Export.BootChangeRows.row._proof_9",
+      "typeFingerprint": "1010669208"
+    },
+    {
+      "bodyFingerprint": "3783700622",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeSource",
+      "name": "SP1Clean.Export.BootChangeSource.Inside",
+      "typeFingerprint": "2137598916"
+    },
+    {
+      "bodyFingerprint": "46226752",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeSource",
+      "name": "SP1Clean.Export.BootChangeSource.Origin",
+      "typeFingerprint": "2330190150"
+    },
+    {
+      "bodyFingerprint": "3204367906",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeSource",
+      "name": "SP1Clean.Export.BootChangeSource.bank",
+      "typeFingerprint": "2876992862"
+    },
+    {
+      "bodyFingerprint": "289838649",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeSource",
+      "name": "SP1Clean.Export.BootChangeSource.ledger",
+      "typeFingerprint": "2310124303"
+    },
+    {
+      "bodyFingerprint": "3520710081",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeSource",
+      "name": "SP1Clean.Export.BootChangeSource.ports",
+      "typeFingerprint": "2278158304"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeSource",
+      "name": "SP1Clean.Export.BootChangeSource.ports._proof_2",
+      "typeFingerprint": "1806541441"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.Kind",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "1015832019",
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.Kind.casesOn",
+      "typeFingerprint": "3774558168"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.Kind.ecall",
+      "typeFingerprint": "1023648965"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.Kind.halt",
+      "typeFingerprint": "1023648965"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.Kind.haltPadding",
+      "typeFingerprint": "1023648965"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.Kind.hintLength",
+      "typeFingerprint": "2674248556"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.Kind.memoryBump",
+      "typeFingerprint": "1023648965"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.Kind.noop",
+      "typeFingerprint": "1023648965"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.Kind.rec",
+      "typeFingerprint": "3087141169"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.Kind.stateBump",
+      "typeFingerprint": "1023648965"
+    },
+    {
+      "bodyFingerprint": "2645897612",
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.position",
+      "typeFingerprint": "22009656"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.position_lt",
+      "typeFingerprint": "2888067143"
+    },
+    {
+      "bodyFingerprint": "1142241739",
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.releaseHeight",
+      "typeFingerprint": "3202262347"
+    },
+    {
+      "bodyFingerprint": "646347218",
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "SP1Clean.Export.BootControlRows.releaseHeight.match_1",
+      "typeFingerprint": "618417638"
     },
     {
       "bodyFingerprint": null,
@@ -46838,7 +47363,7 @@
       "typeFingerprint": "4214075169"
     },
     {
-      "bodyFingerprint": "2103070405",
+      "bodyFingerprint": "1125287388",
       "local": true,
       "module": "SP1Clean.Export.BootSlots",
       "name": "SP1Clean.Export.BootExecution.OpenedWitness.toSlots",
@@ -46849,7 +47374,14 @@
       "local": true,
       "module": "SP1Clean.Export.BootSlots",
       "name": "SP1Clean.Export.BootExecution.OpenedWitness.toSlots._proof_1",
-      "typeFingerprint": "2227497340"
+      "typeFingerprint": "1328514693"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotProjection",
+      "name": "SP1Clean.Export.BootExecution.OpenedWitness.toSlots_physical",
+      "typeFingerprint": "1262138147"
     },
     {
       "bodyFingerprint": null,
@@ -46908,9 +47440,513 @@
       "typeFingerprint": "3105795025"
     },
     {
+      "bodyFingerprint": "340952762",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotBounds",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.At",
+      "typeFingerprint": "2390708515"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotBounds",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.Rule",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "2809667956",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotBounds",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.Rule.height",
+      "typeFingerprint": "3731872837"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotBounds",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.Rule.mk",
+      "typeFingerprint": "965764261"
+    },
+    {
+      "bodyFingerprint": "1396338432",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.blocks",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.blocks._proof_1",
+      "typeFingerprint": "526646987"
+    },
+    {
+      "bodyFingerprint": "286080028",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.boundary",
+      "typeFingerprint": "3803640079"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.boundary._proof_1",
+      "typeFingerprint": "1250791922"
+    },
+    {
+      "bodyFingerprint": "2767064886",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.bytePermissions",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.bytePermissions._proof_1",
+      "typeFingerprint": "163964432"
+    },
+    {
+      "bodyFingerprint": "1970179023",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotDemand",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.charges",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotDemand",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.charges._proof_1",
+      "typeFingerprint": "2248084261"
+    },
+    {
+      "bodyFingerprint": "2757286321",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.close",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.close._proof_1",
+      "typeFingerprint": "1494157715"
+    },
+    {
+      "bodyFingerprint": "93048557",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.declarations",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.declarations._proof_1",
+      "typeFingerprint": "2073127246"
+    },
+    {
+      "bodyFingerprint": "3152549816",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotAllocation",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.effect",
+      "typeFingerprint": "1583442587"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotAllocation",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.effect._proof_2",
+      "typeFingerprint": "3549407718"
+    },
+    {
+      "bodyFingerprint": "2496206506",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.eventCounter",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.eventCounter._proof_1",
+      "typeFingerprint": "2533383967"
+    },
+    {
+      "bodyFingerprint": "3704364269",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotBounds",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.family",
+      "typeFingerprint": "3742637007"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotBounds",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.family._proof_1",
+      "typeFingerprint": "1143312166"
+    },
+    {
+      "bodyFingerprint": "871158167",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotDemand",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.fresh",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotDemand",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.fresh._proof_1",
+      "typeFingerprint": "126744010"
+    },
+    {
+      "bodyFingerprint": "253873722",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPackets",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.guestWords",
+      "typeFingerprint": "2084338725"
+    },
+    {
+      "bodyFingerprint": "4215534915",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.hint",
+      "typeFingerprint": "457067601"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.hint._proof_1",
+      "typeFingerprint": "1943460720"
+    },
+    {
+      "bodyFingerprint": "2891393529",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPayload",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.hintWords",
+      "typeFingerprint": "457067601"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPayload",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.hintWords._proof_3",
+      "typeFingerprint": "1167285560"
+    },
+    {
+      "bodyFingerprint": "4279032312",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotDemand",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.historicalWords",
+      "typeFingerprint": "2084338725"
+    },
+    {
+      "bodyFingerprint": "818025355",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.host",
+      "typeFingerprint": "392312400"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.host._proof_1",
+      "typeFingerprint": "2955260528"
+    },
+    {
+      "bodyFingerprint": "1385501301",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.host._sparseCasesOn_1",
+      "typeFingerprint": "2334663261"
+    },
+    {
+      "bodyFingerprint": "33128511",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.host.match_1",
+      "typeFingerprint": "3346133566"
+    },
+    {
+      "bodyFingerprint": "3465795165",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.initial",
+      "typeFingerprint": "457067601"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.initial._proof_1",
+      "typeFingerprint": "3474344452"
+    },
+    {
+      "bodyFingerprint": "3830594510",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotDemand",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.nodeCount",
+      "typeFingerprint": "2084338725"
+    },
+    {
+      "bodyFingerprint": "851265604",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPackets",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.octets",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPackets",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.octets._proof_1",
+      "typeFingerprint": "3302240570"
+    },
+    {
+      "bodyFingerprint": "623677554",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.outgoing",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.outgoing._proof_1",
+      "typeFingerprint": "3546672598"
+    },
+    {
+      "bodyFingerprint": "94698879",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPackets",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.packet",
+      "typeFingerprint": "1583442587"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPackets",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.packet._proof_1",
+      "typeFingerprint": "943447302"
+    },
+    {
+      "bodyFingerprint": "1541083470",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.permissions",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.permissions._proof_1",
+      "typeFingerprint": "1241573962"
+    },
+    {
+      "bodyFingerprint": "2013846649",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.plan",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.plan._proof_1",
+      "typeFingerprint": "1056327844"
+    },
+    {
+      "bodyFingerprint": "524117326",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.program",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.program._proof_1",
+      "typeFingerprint": "3637500689"
+    },
+    {
+      "bodyFingerprint": "3451604168",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPayload",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.publisher",
+      "typeFingerprint": "3185901376"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPayload",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.publisher._proof_1",
+      "typeFingerprint": "3102294577"
+    },
+    {
+      "bodyFingerprint": "31127139",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.queueSeal",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.queueSeal._proof_1",
+      "typeFingerprint": "2330206421"
+    },
+    {
+      "bodyFingerprint": "1558081048",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.quiet",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.quiet._proof_1",
+      "typeFingerprint": "1926197431"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.quiet._proof_2",
+      "typeFingerprint": "3999633583"
+    },
+    {
+      "bodyFingerprint": "519621719",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.reader",
+      "typeFingerprint": "457067601"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.reader._proof_1",
+      "typeFingerprint": "2788316552"
+    },
+    {
+      "bodyFingerprint": "2113042142",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPayload",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.receiver",
+      "typeFingerprint": "3291981006"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPayload",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.receiver._proof_1",
+      "typeFingerprint": "3529852178"
+    },
+    {
+      "bodyFingerprint": "4261059016",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.stream",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.stream._proof_1",
+      "typeFingerprint": "4174654792"
+    },
+    {
+      "bodyFingerprint": "942313062",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.suffix",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.suffix._proof_1",
+      "typeFingerprint": "492776169"
+    },
+    {
+      "bodyFingerprint": "3976492694",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.target",
+      "typeFingerprint": "457067601"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.target._proof_2",
+      "typeFingerprint": "2772140453"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotFixed",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.target._proof_3",
+      "typeFingerprint": "540203355"
+    },
+    {
+      "bodyFingerprint": "411166180",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.terminal",
+      "typeFingerprint": "457067601"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotOriginal",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.terminal._proof_1",
+      "typeFingerprint": "2133023324"
+    },
+    {
+      "bodyFingerprint": "3392458965",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.totals",
+      "typeFingerprint": "2069308190"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotStreams",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.totals._proof_1",
+      "typeFingerprint": "2573090542"
+    },
+    {
+      "bodyFingerprint": "3521898843",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPackets",
+      "name": "SP1Clean.Export.BootExecution.SlotCapacity.writeCalls",
+      "typeFingerprint": "2084338725"
+    },
+    {
       "bodyFingerprint": "2694772685",
       "local": true,
-      "module": "SP1Clean.Export.BootSlots",
+      "module": "SP1Clean.Export.BootGeometry",
       "name": "SP1Clean.Export.BootExecution.SlotInput",
       "typeFingerprint": "256362704"
     },
@@ -46922,14 +47958,35 @@
       "typeFingerprint": "1617241152"
     },
     {
+      "bodyFingerprint": "4113682590",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlots",
+      "name": "SP1Clean.Export.BootExecution.SlotWitness.Accepted",
+      "typeFingerprint": "702402978"
+    },
+    {
+      "bodyFingerprint": "2534737828",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlots",
+      "name": "SP1Clean.Export.BootExecution.SlotWitness.AcceptedUsing",
+      "typeFingerprint": "206914174"
+    },
+    {
+      "bodyFingerprint": "2614195080",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotProjection",
+      "name": "SP1Clean.Export.BootExecution.SlotWitness.Frame",
+      "typeFingerprint": "702402978"
+    },
+    {
       "bodyFingerprint": "5627960",
       "local": true,
       "module": "SP1Clean.Export.BootSlots",
       "name": "SP1Clean.Export.BootExecution.SlotWitness.cells",
-      "typeFingerprint": "346361817"
+      "typeFingerprint": "2615555523"
     },
     {
-      "bodyFingerprint": "106438997",
+      "bodyFingerprint": "238626676",
       "local": true,
       "module": "SP1Clean.Export.BootSlots",
       "name": "SP1Clean.Export.BootExecution.SlotWitness.check",
@@ -46950,11 +48007,39 @@
       "typeFingerprint": "809308799"
     },
     {
+      "bodyFingerprint": "3611408611",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlots",
+      "name": "SP1Clean.Export.BootExecution.SlotWitness.installed",
+      "typeFingerprint": "1333135998"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlots",
+      "name": "SP1Clean.Export.BootExecution.SlotWitness.installed._proof_1",
+      "typeFingerprint": "263233561"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.BootSlots",
       "name": "SP1Clean.Export.BootExecution.SlotWitness.mk",
-      "typeFingerprint": "427300421"
+      "typeFingerprint": "2435348846"
+    },
+    {
+      "bodyFingerprint": "95031746",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotProjection",
+      "name": "SP1Clean.Export.BootExecution.SlotWitness.physical",
+      "typeFingerprint": "3150014850"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotProjection",
+      "name": "SP1Clean.Export.BootExecution.SlotWitness.physical._proof_1",
+      "typeFingerprint": "729078308"
     },
     {
       "bodyFingerprint": "2464704110",
@@ -47015,16 +48100,30 @@
     {
       "bodyFingerprint": "282606848",
       "local": true,
-      "module": "SP1Clean.Export.BootSlots",
+      "module": "SP1Clean.Export.BootGeometry",
       "name": "SP1Clean.Export.BootExecution.capacities",
       "typeFingerprint": "1207608216"
     },
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "SP1Clean.Export.BootSlots",
+      "module": "SP1Clean.Export.BootGeometry",
       "name": "SP1Clean.Export.BootExecution.capacities._proof_1",
       "typeFingerprint": "2735455795"
+    },
+    {
+      "bodyFingerprint": "1484807136",
+      "local": true,
+      "module": "SP1Clean.Export.BootGeometry",
+      "name": "SP1Clean.Export.BootExecution.cellCount",
+      "typeFingerprint": "3437137395"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootGeometry",
+      "name": "SP1Clean.Export.BootExecution.cellCount_eq",
+      "typeFingerprint": "2182541040"
     },
     {
       "bodyFingerprint": "838976402",
@@ -47076,6 +48175,27 @@
       "typeFingerprint": "1416048018"
     },
     {
+      "bodyFingerprint": "3523386048",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlots",
+      "name": "SP1Clean.Export.BootExecution.compileSlots?",
+      "typeFingerprint": "2568175328"
+    },
+    {
+      "bodyFingerprint": "1254022014",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlots",
+      "name": "SP1Clean.Export.BootExecution.compileSlots?.match_1",
+      "typeFingerprint": "623290837"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotCapacity",
+      "name": "SP1Clean.Export.BootExecution.compiled_slots_fit",
+      "typeFingerprint": "1954128496"
+    },
+    {
       "bodyFingerprint": "1798215131",
       "local": true,
       "module": "SP1Clean.Export.BootExecution",
@@ -47095,6 +48215,76 @@
       "module": "SP1Clean.Export.BootHintOpening",
       "name": "SP1Clean.Export.BootExecution.hintCapacity",
       "typeFingerprint": "1879321252"
+    },
+    {
+      "bodyFingerprint": "2185904989",
+      "local": true,
+      "module": "SP1Clean.Export.BootHintSource",
+      "name": "SP1Clean.Export.BootExecution.hintSuffixSlot",
+      "typeFingerprint": "1475610484"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootHintSource",
+      "name": "SP1Clean.Export.BootExecution.hintSuffixSlot._proof_2",
+      "typeFingerprint": "3393800096"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotCapacity",
+      "name": "SP1Clean.Export.BootExecution.language_iff_slots",
+      "typeFingerprint": "3998839027"
+    },
+    {
+      "bodyFingerprint": "1313036181",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotCapacity",
+      "name": "SP1Clean.Export.BootExecution.releaseSlotBudget",
+      "typeFingerprint": "3469687495"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotCapacity",
+      "name": "SP1Clean.Export.BootExecution.releaseSlotBudget._proof_1",
+      "typeFingerprint": "1184691825"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootGeometry",
+      "name": "SP1Clean.Export.BootExecution.slot_geometry_eq",
+      "typeFingerprint": "125210528"
+    },
+    {
+      "bodyFingerprint": "4142002808",
+      "local": true,
+      "module": "SP1Clean.Export.BootHintSource",
+      "name": "SP1Clean.Export.BootExecution.targetMemorySlot",
+      "typeFingerprint": "1517424673"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootHintSource",
+      "name": "SP1Clean.Export.BootExecution.targetMemorySlot._proof_1",
+      "typeFingerprint": "4173426487"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootHintSource",
+      "name": "SP1Clean.Export.BootExecution.targetMemorySlot._proof_2",
+      "typeFingerprint": "1657621900"
+    },
+    {
+      "bodyFingerprint": "3450459449",
+      "local": true,
+      "module": "SP1Clean.Export.BootSnapshotCapacity",
+      "name": "SP1Clean.Export.BootExecution.targetReaderCapacity",
+      "typeFingerprint": "938450410"
     },
     {
       "bodyFingerprint": null,
@@ -47195,6 +48385,20 @@
       "typeFingerprint": "4243513164"
     },
     {
+      "bodyFingerprint": "1963442844",
+      "local": true,
+      "module": "SP1Clean.Export.BootProviderCapacity",
+      "name": "SP1Clean.Export.BootProviders.releaseCapacity",
+      "typeFingerprint": "3745944143"
+    },
+    {
+      "bodyFingerprint": "812531687",
+      "local": true,
+      "module": "SP1Clean.Export.BootProviderCapacity",
+      "name": "SP1Clean.Export.BootProviders.releaseHintWords",
+      "typeFingerprint": "4099165020"
+    },
+    {
       "bodyFingerprint": "493613828",
       "local": true,
       "module": "SP1Clean.Export.BootRamLedger",
@@ -47207,6 +48411,83 @@
       "module": "SP1Clean.Export.BootRamLedger",
       "name": "SP1Clean.Export.BootRamLedger.pack",
       "typeFingerprint": "3369711519"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.Family",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.Family.byteProvider",
+      "typeFingerprint": "4146897431"
+    },
+    {
+      "bodyFingerprint": "3452768884",
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.Family.casesOn",
+      "typeFingerprint": "2515442068"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.Family.control",
+      "typeFingerprint": "2978756248"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.Family.instruction",
+      "typeFingerprint": "2733334850"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.Family.rec",
+      "typeFingerprint": "1227896260"
+    },
+    {
+      "bodyFingerprint": "3640168585",
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.component.match_1",
+      "typeFingerprint": "57668226"
+    },
+    {
+      "bodyFingerprint": "906965974",
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.position",
+      "typeFingerprint": "3024289348"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.position._proof_3",
+      "typeFingerprint": "4080663860"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.position._proof_4",
+      "typeFingerprint": "2424327008"
+    },
+    {
+      "bodyFingerprint": "2231442301",
+      "local": true,
+      "module": "SP1Clean.Export.BootTableRows",
+      "name": "SP1Clean.Export.BootTableRows.releaseCapacity",
+      "typeFingerprint": "3385208934"
     },
     {
       "bodyFingerprint": "662808818",
@@ -47251,6 +48532,118 @@
       "typeFingerprint": "227764537"
     },
     {
+      "bodyFingerprint": "2019472332",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.Assignment",
+      "typeFingerprint": "406544262"
+    },
+    {
+      "bodyFingerprint": "3469687495",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.Layout",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "1888282477",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.accepts",
+      "typeFingerprint": "3401696557"
+    },
+    {
+      "bodyFingerprint": "2561410497",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.check",
+      "typeFingerprint": "2449359736"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.check_iff",
+      "typeFingerprint": "3022054676"
+    },
+    {
+      "bodyFingerprint": "1040553855",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.compile?",
+      "typeFingerprint": "2726878528"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.compile?_release_iff",
+      "typeFingerprint": "1000914369"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.compiled",
+      "typeFingerprint": "1644359672"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.elf_executes_iff",
+      "typeFingerprint": "78928217"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.elf_satisfiable_iff",
+      "typeFingerprint": "394719017"
+    },
+    {
+      "bodyFingerprint": "3712149316",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.extract",
+      "typeFingerprint": "1684390038"
+    },
+    {
+      "bodyFingerprint": "1535681121",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.forget",
+      "typeFingerprint": "1007737246"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.forget._proof_1",
+      "typeFingerprint": "1769696847"
+    },
+    {
+      "bodyFingerprint": "2925258775",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.project",
+      "typeFingerprint": "2118334823"
+    },
+    {
+      "bodyFingerprint": "3718872089",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.project.match_1",
+      "typeFingerprint": "1274663800"
+    },
+    {
+      "bodyFingerprint": "1135802936",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.Packed.system",
+      "typeFingerprint": "3276216629"
+    },
+    {
       "bodyFingerprint": "341586608",
       "local": true,
       "module": "BootTables",
@@ -47258,11 +48651,18 @@
       "typeFingerprint": "272713468"
     },
     {
-      "bodyFingerprint": "4126407594",
+      "bodyFingerprint": "2070424276",
       "local": true,
       "module": "BootTables",
       "name": "SP1Clean.Export.BootTables.SlotSatisfies",
       "typeFingerprint": "702402978"
+    },
+    {
+      "bodyFingerprint": "1214272234",
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.WithChanges",
+      "typeFingerprint": "3455930424"
     },
     {
       "bodyFingerprint": "1783427688",
@@ -47291,6 +48691,13 @@
       "module": "BootTables",
       "name": "SP1Clean.Export.BootTables.checkAssignment_iff",
       "typeFingerprint": "1239519099"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.checked_changes_iff",
+      "typeFingerprint": "2564119668"
     },
     {
       "bodyFingerprint": "2233773473",
@@ -47396,6 +48803,13 @@
       "module": "BootTables",
       "name": "SP1Clean.Export.BootTables.slot_check_iff",
       "typeFingerprint": "3511028859"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables",
+      "name": "SP1Clean.Export.BootTables.slot_satisfies_iff",
+      "typeFingerprint": "2270196985"
     },
     {
       "bodyFingerprint": "1769962762",
@@ -57709,6 +59123,13 @@
       "typeFingerprint": "2330190150"
     },
     {
+      "bodyFingerprint": "1085846607",
+      "local": true,
+      "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
+      "name": "SP1Clean.FinalMemoryChange.Key.address",
+      "typeFingerprint": "76618234"
+    },
+    {
       "bodyFingerprint": "1264704345",
       "local": true,
       "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
@@ -57721,6 +59142,13 @@
       "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
       "name": "SP1Clean.FinalMemoryChange.Key.mk",
       "typeFingerprint": "1585186673"
+    },
+    {
+      "bodyFingerprint": "667991876",
+      "local": true,
+      "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
+      "name": "SP1Clean.FinalMemoryChange.Key.ram",
+      "typeFingerprint": "3476555786"
     },
     {
       "bodyFingerprint": null,
@@ -57800,6 +59228,20 @@
       "typeFingerprint": "4204731197"
     },
     {
+      "bodyFingerprint": "3080153921",
+      "local": true,
+      "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
+      "name": "SP1Clean.FinalMemoryChange.decode",
+      "typeFingerprint": "1283340460"
+    },
+    {
+      "bodyFingerprint": "3479173364",
+      "local": true,
+      "module": "SP1Clean.Circuits.Channels.FinalMemoryRead",
+      "name": "SP1Clean.FinalMemoryChange.decodeSlot",
+      "typeFingerprint": "449064985"
+    },
+    {
       "bodyFingerprint": "129826969",
       "local": true,
       "module": "SP1Clean.Native.Operations.FinalMemoryChange",
@@ -57861,6 +59303,48 @@
       "module": "SP1Clean.Circuits.Channels.FinalMemoryRead",
       "name": "SP1Clean.FinalMemoryChange.encodeSlot.match_1",
       "typeFingerprint": "3939807223"
+    },
+    {
+      "bodyFingerprint": "1012516161",
+      "local": true,
+      "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
+      "name": "SP1Clean.FinalMemoryChange.instDecidableEqKey",
+      "typeFingerprint": "151225047"
+    },
+    {
+      "bodyFingerprint": "197353020",
+      "local": true,
+      "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
+      "name": "SP1Clean.FinalMemoryChange.instDecidableEqKey.decEq",
+      "typeFingerprint": "3510621309"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
+      "name": "SP1Clean.FinalMemoryChange.instDecidableEqKey.decEq._proof_1",
+      "typeFingerprint": "173238191"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
+      "name": "SP1Clean.FinalMemoryChange.instDecidableEqKey.decEq._proof_3",
+      "typeFingerprint": "4200381257"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
+      "name": "SP1Clean.FinalMemoryChange.instDecidableEqKey.decEq._proof_4",
+      "typeFingerprint": "3092469857"
+    },
+    {
+      "bodyFingerprint": "2829611965",
+      "local": true,
+      "module": "SP1Clean.Circuits.Channels.FinalMemoryChange",
+      "name": "SP1Clean.FinalMemoryChange.instDecidableEqKey.decEq.match_1",
+      "typeFingerprint": "900338980"
     },
     {
       "bodyFingerprint": "3365354938",
@@ -59403,6 +60887,97 @@
       "typeFingerprint": "3931117990"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "3751464501",
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.capture",
+      "typeFingerprint": "1230673875"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.capture._proof_1",
+      "typeFingerprint": "3781832107"
+    },
+    {
+      "bodyFingerprint": "3922527197",
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.gprs",
+      "typeFingerprint": "706079907"
+    },
+    {
+      "bodyFingerprint": "1526804024",
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.increment",
+      "typeFingerprint": "3298249433"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.mk",
+      "typeFingerprint": "3941229851"
+    },
+    {
+      "bodyFingerprint": "4109338798",
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.nextPC",
+      "typeFingerprint": "1802186190"
+    },
+    {
+      "bodyFingerprint": "1144629225",
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.pc",
+      "typeFingerprint": "1802186190"
+    },
+    {
+      "bodyFingerprint": "558771031",
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.restore",
+      "typeFingerprint": "2197958108"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.restore._proof_1",
+      "typeFingerprint": "833646250"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.restore._proof_2",
+      "typeFingerprint": "499611649"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.restore_frame",
+      "typeFingerprint": "3878269956"
+    },
+    {
+      "bodyFingerprint": "3701932895",
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "SP1Clean.FormalModel.BootClaim.BootRegisters.retired",
+      "typeFingerprint": "1802186190"
+    },
+    {
       "bodyFingerprint": "562120645",
       "local": true,
       "module": "SP1Clean.FormalModel.BootClaim",
@@ -59424,17 +60999,10 @@
       "typeFingerprint": "3931117990"
     },
     {
-      "bodyFingerprint": "3102921526",
-      "local": true,
-      "module": "SP1Clean.FormalModel.BootTarget",
-      "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.clock",
-      "typeFingerprint": "667914008"
-    },
-    {
       "bodyFingerprint": "242770007",
       "local": true,
       "module": "SP1Clean.FormalModel.BootTarget",
-      "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.cycleCount",
+      "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.clock",
       "typeFingerprint": "667914008"
     },
     {
@@ -59449,10 +61017,10 @@
       "local": true,
       "module": "SP1Clean.FormalModel.BootTarget",
       "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.mk",
-      "typeFingerprint": "838731855"
+      "typeFingerprint": "2569070333"
     },
     {
-      "bodyFingerprint": "1417597215",
+      "bodyFingerprint": "2939379498",
       "local": true,
       "module": "SP1Clean.FormalModel.BootTarget",
       "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.ofSnapshot",
@@ -59470,45 +61038,45 @@
       "local": true,
       "module": "SP1Clean.FormalModel.BootTarget",
       "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.registers",
-      "typeFingerprint": "3136432549"
+      "typeFingerprint": "3797750784"
     },
     {
-      "bodyFingerprint": "2984380530",
+      "bodyFingerprint": "3419171042",
       "local": true,
       "module": "SP1Clean.FormalModel.BootTarget",
       "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.remaining",
       "typeFingerprint": "2332518518"
     },
     {
-      "bodyFingerprint": "1821707728",
+      "bodyFingerprint": "3102921526",
       "local": true,
       "module": "SP1Clean.FormalModel.BootTarget",
       "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.requests",
       "typeFingerprint": "546287056"
     },
     {
-      "bodyFingerprint": "3419171042",
-      "local": true,
-      "module": "SP1Clean.FormalModel.BootTarget",
-      "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.sailOutput",
-      "typeFingerprint": "4125711129"
-    },
-    {
-      "bodyFingerprint": "3144207924",
+      "bodyFingerprint": "843548326",
       "local": true,
       "module": "SP1Clean.FormalModel.BootTarget",
       "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.snapshot",
       "typeFingerprint": "1019605975"
     },
     {
-      "bodyFingerprint": "3370902485",
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootTarget",
+      "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.snapshot_realize",
+      "typeFingerprint": "2238200428"
+    },
+    {
+      "bodyFingerprint": "1821707728",
       "local": true,
       "module": "SP1Clean.FormalModel.BootTarget",
       "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.stderr",
       "typeFingerprint": "3047975345"
     },
     {
-      "bodyFingerprint": "4042274162",
+      "bodyFingerprint": "2984380530",
       "local": true,
       "module": "SP1Clean.FormalModel.BootTarget",
       "name": "SP1Clean.FormalModel.BootClaim.TargetOpening.stdout",
@@ -95747,6 +97315,13 @@
       "typeFingerprint": "203003414"
     },
     {
+      "bodyFingerprint": "2060082853",
+      "local": true,
+      "module": "SP1Clean.Semantics.Memory.MemoryPatch",
+      "name": "SP1Clean.Semantics.MemorySnapshot.minimalPatch",
+      "typeFingerprint": "3430210935"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Semantics.Memory.MemorySnapshot",
@@ -120462,6 +122037,13 @@
       "module": "SP1Clean.Proofs.Completeness.ByteReaderTally",
       "name": "SP1Clean.Soundness.ByteProviderDemand.messageKey",
       "typeFingerprint": "1498882558"
+    },
+    {
+      "bodyFingerprint": "1023307676",
+      "local": true,
+      "module": "SP1Clean.Proofs.Completeness.ByteProviderDemand",
+      "name": "SP1Clean.Soundness.ByteProviderDemand.operandBits",
+      "typeFingerprint": "3104643177"
     },
     {
       "bodyFingerprint": "1976661316",
@@ -156584,6 +158166,27 @@
       "typeFingerprint": "1157809492"
     },
     {
+      "bodyFingerprint": "1838464551",
+      "local": true,
+      "module": "SP1Clean.Machine.Inventory.ProviderTableId",
+      "name": "SP1Clean.instDecidableEqByteProviderId",
+      "typeFingerprint": "1755126625"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Machine.Inventory.ProviderTableId",
+      "name": "SP1Clean.instDecidableEqByteProviderId._proof_1",
+      "typeFingerprint": "1780645139"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Machine.Inventory.ProviderTableId",
+      "name": "SP1Clean.instDecidableEqByteProviderId._proof_2",
+      "typeFingerprint": "3982410112"
+    },
+    {
       "bodyFingerprint": "3041019965",
       "local": true,
       "module": "SP1Clean.Semantics.ISA.InstructionChipId",
@@ -157205,6 +158808,20 @@
       "module": "Mathlib.Basic.SetLike.Basic",
       "name": "SetLike.instMembership",
       "typeFingerprint": "1217647666"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Init.Core",
+      "name": "Sigma",
+      "typeFingerprint": "1048518363"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": false,
+      "module": "Init.Core",
+      "name": "Sigma.mk",
+      "typeFingerprint": "3586789149"
     },
     {
       "bodyFingerprint": "2536860452",
@@ -158101,6 +159718,13 @@
       "module": "Std.Data.ExtDHashMap.Basic",
       "name": "Std.ExtDHashMap.insert",
       "typeFingerprint": "469830514"
+    },
+    {
+      "bodyFingerprint": "4120356924",
+      "local": false,
+      "module": "Std.Data.ExtDHashMap.Basic",
+      "name": "Std.ExtDHashMap.insertMany",
+      "typeFingerprint": "2963329216"
     },
     {
       "bodyFingerprint": "812205800",
@@ -160100,9 +161724,163 @@
     {
       "bodyFingerprint": "4239447094",
       "local": true,
+      "module": "SP1Clean.Export.BootChangeCheck",
+      "name": "_private.SP1Clean.Export.BootChangeCheck.0.SP1Clean.Export.BootChangeCheck.Fp",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.Fp",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "1411697764",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.Separate",
+      "typeFingerprint": "4109492105"
+    },
+    {
+      "bodyFingerprint": "3303861136",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.pair",
+      "typeFingerprint": "1522194876"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.pair._proof_1",
+      "typeFingerprint": "2985503648"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.pair._proof_2",
+      "typeFingerprint": "2427624903"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.pair._proof_3",
+      "typeFingerprint": "2228432632"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.pair._proof_4",
+      "typeFingerprint": "565327631"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.pair._proof_5",
+      "typeFingerprint": "600572986"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.pair._proof_6",
+      "typeFingerprint": "3784731017"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.pair._proof_7",
+      "typeFingerprint": "1288162187"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.pair._proof_8",
+      "typeFingerprint": "2104308957"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.pair._proof_9",
+      "typeFingerprint": "3043157777"
+    },
+    {
+      "bodyFingerprint": "3897178701",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeOrder",
+      "name": "_private.SP1Clean.Export.BootChangeOrder.0.SP1Clean.Export.BootChangeOrder.transfer",
+      "typeFingerprint": "1081531563"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
       "module": "SP1Clean.Export.BootChangePorts",
       "name": "_private.SP1Clean.Export.BootChangePorts.0.SP1Clean.Export.BootChangePorts.Fp",
       "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4132064599",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "_private.SP1Clean.Export.BootChangeRows.0.SP1Clean.Export.BootChangeRows.Changed",
+      "typeFingerprint": "74012828"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeRows",
+      "name": "_private.SP1Clean.Export.BootChangeRows.0.SP1Clean.Export.BootChangeRows.Fp",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "4239447094",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeSource",
+      "name": "_private.SP1Clean.Export.BootChangeSource.0.SP1Clean.Export.BootChangeSource.Fp",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "255455644",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeSource",
+      "name": "_private.SP1Clean.Export.BootChangeSource.0.SP1Clean.Export.BootChangeSource.register",
+      "typeFingerprint": "3654901092"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeSource",
+      "name": "_private.SP1Clean.Export.BootChangeSource.0.SP1Clean.Export.BootChangeSource.register._proof_2",
+      "typeFingerprint": "532947633"
+    },
+    {
+      "bodyFingerprint": "3597398746",
+      "local": true,
+      "module": "SP1Clean.Export.BootChangeSource",
+      "name": "_private.SP1Clean.Export.BootChangeSource.0.SP1Clean.Export.BootChangeSource.source",
+      "typeFingerprint": "759428004"
+    },
+    {
+      "bodyFingerprint": "4046192580",
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "_private.SP1Clean.Export.BootControlRows.0.SP1Clean.Export.BootControlRows.origin",
+      "typeFingerprint": "1176534579"
+    },
+    {
+      "bodyFingerprint": "257032959",
+      "local": true,
+      "module": "SP1Clean.Export.BootControlRows",
+      "name": "_private.SP1Clean.Export.BootControlRows.0.SP1Clean.Export.BootControlRows.origin.match_1",
+      "typeFingerprint": "2830141720"
     },
     {
       "bodyFingerprint": "4239447094",
@@ -160124,6 +161902,90 @@
       "module": "SP1Clean.Export.BootRamLedger",
       "name": "_private.SP1Clean.Export.BootRamLedger.0.SP1Clean.Export.BootRamLedger.Fp",
       "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "3908596470",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotAllocation",
+      "name": "_private.SP1Clean.Export.BootSlotAllocation.0.SP1Clean.Export.BootExecution.SlotCapacity.effectBudget",
+      "typeFingerprint": "2370852009"
+    },
+    {
+      "bodyFingerprint": "3573175592",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotAllocation",
+      "name": "_private.SP1Clean.Export.BootSlotAllocation.0.SP1Clean.Export.BootExecution.SlotCapacity.effectBudget.match_1",
+      "typeFingerprint": "839620793"
+    },
+    {
+      "bodyFingerprint": "943399842",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotAllocation",
+      "name": "_private.SP1Clean.Export.BootSlotAllocation.0.SP1Clean.Export.BootExecution.SlotCapacity.offset",
+      "typeFingerprint": "2440319223"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotAllocation",
+      "name": "_private.SP1Clean.Export.BootSlotAllocation.0.SP1Clean.Export.BootExecution.SlotCapacity.offset._proof_1",
+      "typeFingerprint": "2340594358"
+    },
+    {
+      "bodyFingerprint": "2100985559",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotCapacity",
+      "name": "_private.SP1Clean.Export.BootSlotCapacity.0.SP1Clean.Export.BootExecution.registry",
+      "typeFingerprint": "4002043718"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotCapacity",
+      "name": "_private.SP1Clean.Export.BootSlotCapacity.0.SP1Clean.Export.BootExecution.registry._proof_1",
+      "typeFingerprint": "3881918193"
+    },
+    {
+      "bodyFingerprint": "1656793023",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPackets",
+      "name": "_private.SP1Clean.Export.BootSlotPackets.0.SP1Clean.Export.BootExecution.SlotCapacity.packetBudget",
+      "typeFingerprint": "2370852009"
+    },
+    {
+      "bodyFingerprint": "1991938775",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPackets",
+      "name": "_private.SP1Clean.Export.BootSlotPackets.0.SP1Clean.Export.BootExecution.SlotCapacity.packetBudget.match_1",
+      "typeFingerprint": "2766004808"
+    },
+    {
+      "bodyFingerprint": "3047284812",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPackets",
+      "name": "_private.SP1Clean.Export.BootSlotPackets.0.SP1Clean.Export.BootExecution.SlotCapacity.packetIndex",
+      "typeFingerprint": "2440319223"
+    },
+    {
+      "bodyFingerprint": "1254321434",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPayload",
+      "name": "_private.SP1Clean.Export.BootSlotPayload.0.SP1Clean.Export.BootExecution.SlotCapacity.calls",
+      "typeFingerprint": "2084338725"
+    },
+    {
+      "bodyFingerprint": "628581357",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPayload",
+      "name": "_private.SP1Clean.Export.BootSlotPayload.0.SP1Clean.Export.BootExecution.SlotCapacity.receiverBudget",
+      "typeFingerprint": "3504892316"
+    },
+    {
+      "bodyFingerprint": "1423516071",
+      "local": true,
+      "module": "SP1Clean.Export.BootSlotPayload",
+      "name": "_private.SP1Clean.Export.BootSlotPayload.0.SP1Clean.Export.BootExecution.SlotCapacity.receiverBudget.match_1",
+      "typeFingerprint": "2315282282"
     },
     {
       "bodyFingerprint": "4239447094",
@@ -163372,6 +165234,34 @@
       "module": "SP1Clean.Export.WriteSplitPacketTables",
       "name": "_private.SP1Clean.Export.WriteSplitPacketTables.0.SP1Clean.Export.WriteMixedSourceTables.F",
       "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "950709293",
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "_private.SP1Clean.FormalModel.BootFrame.0.SP1Clean.FormalModel.BootClaim.BootRegisters.Write",
+      "typeFingerprint": "3931117990"
+    },
+    {
+      "bodyFingerprint": "923149317",
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "_private.SP1Clean.FormalModel.BootFrame.0.SP1Clean.FormalModel.BootClaim.BootRegisters.index",
+      "typeFingerprint": "3275794787"
+    },
+    {
+      "bodyFingerprint": "2091529004",
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "_private.SP1Clean.FormalModel.BootFrame.0.SP1Clean.FormalModel.BootClaim.BootRegisters.writes",
+      "typeFingerprint": "2964107594"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.BootFrame",
+      "name": "_private.SP1Clean.FormalModel.BootFrame.0.SP1Clean.FormalModel.BootClaim.BootRegisters.writes._proof_2",
+      "typeFingerprint": "3000674078"
     },
     {
       "bodyFingerprint": "1415795042",
@@ -169072,6 +170962,25 @@
     "SP1Clean.Export.BootTables.slot_check_iff",
     "SP1Clean.Export.BootTables.compiled_slots",
     "CleanArkLib.TableSystem.Slots.language_iff",
+    "CleanArkLib.TableSystem.Slots.replace_iff",
+    "SP1Clean.FormalModel.BootClaim.BootRegisters.restore_frame",
+    "SP1Clean.FormalModel.BootClaim.TargetOpening.snapshot_realize",
+    "SP1Clean.Export.BootChangeCheck.accepts_iff",
+    "SP1Clean.Export.BootChangeCheck.release_bounds",
+    "SP1Clean.Export.BootChangeCheck.valid_iff_evaluated",
+    "SP1Clean.Export.BootChangeCheck.populated",
+    "SP1Clean.Export.BootExecution.cellCount_eq",
+    "SP1Clean.Export.BootExecution.slot_geometry_eq",
+    "SP1Clean.Export.BootExecution.compiled_slots_fit",
+    "SP1Clean.Export.BootExecution.language_iff_slots",
+    "SP1Clean.Export.BootExecution.OpenedWitness.toSlots_physical",
+    "SP1Clean.Export.BootTables.slot_satisfies_iff",
+    "SP1Clean.Export.BootTables.checked_changes_iff",
+    "SP1Clean.Export.BootTables.Packed.check_iff",
+    "SP1Clean.Export.BootTables.Packed.compiled",
+    "SP1Clean.Export.BootTables.Packed.compile?_release_iff",
+    "SP1Clean.Export.BootTables.Packed.elf_executes_iff",
+    "SP1Clean.Export.BootTables.Packed.elf_satisfiable_iff",
     "CleanArkLib.TableSystem.satisfies_iff_native",
     "CleanArkLib.TableSystem.compiled_satisfies",
     "CleanArkLib.TableSystem.language_iff",

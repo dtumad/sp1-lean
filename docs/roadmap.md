@@ -6,9 +6,10 @@ soundness and constructs witnesses for the installed shard preset. The
 admitted tape into accepted shards. The [commitment scan](../SP1Clean/Export/ShardCommitmentChain.lean)
 binds the public banks across the cuts.
 
-The next verifier milestone is one installation derived from the public ELF claim
-and the row budget. The [exact table relation](../backends/arklib/BootTables.lean)
-still uses private hints and the outgoing state to instantiate the ensemble.
+The [packed table relation](../backends/arklib/BootTables.lean) has public capacities
+and [field offsets](../SP1Clean/Export/BootGeometry.lean). The next milestone is
+to fix every provider and verifier expression from the public ELF claim and row
+budget. Private hints and the outgoing state still specialize the installation.
 The [semantic contract](semantics.md), [architecture](architecture.md) and
 [assurance boundaries](assurance.md) distinguish the claims under review.
 
