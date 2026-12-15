@@ -1,4 +1,5 @@
 import BootTables.Declarations
+import BootTables.Registers
 import CleanArkLib.Machine
 import CleanArkLib.SlotDemand
 import SP1Clean.Export.BootChangeCheck
@@ -46,21 +47,25 @@ variable (ctx : InstalledAssembly.Context) (caps : Vector Nat 130)
 
 /-- The opening occupies the first public range of the joint input. All
 physical table variables live in the second range. -/
-def WithChanges (header : SP1PublicIO F) : Prop :=
+def WithChanges (c : BootClaim) (header : SP1PublicIO F) : Prop :=
   let ens := assembly ctx
   let hs := capacities ctx caps
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
   let wires : Var (Opening n) F := varFromOffset (Opening n) 0
-  Remaining ens hs ch header cells ∧
+  let fixed := ReplaceFixed ens hs Registers.position cells.toArray
+    (Registers.Installed c caps words cells.toArray)
+  Remaining ens hs ch header cells fixed ∧
     WithExternalDemand ens hs ch (BootChangePorts.ports wires) (BootChangePorts.count words)
       (toElements (M := Opening n) words) cells
 
 /-- The verifier pays for live edits once. No equality of the changed addresses
 with an externally supplied inventory is required. -/
-theorem checked_changes_iff (good : BootChangeCheck.Accepts ctx.source.sail.memorySnapshot words)
+theorem checked_changes_iff (c : BootClaim) (events : c.limits.events = ctx.limits.events)
+    (source : ctx.source.sail.memorySnapshot = c.image.memorySnapshot)
+    (good : BootChangeCheck.Accepts c.image.memorySnapshot words)
     (decoded : ctx.target.sail.memorySnapshot =
-      ctx.source.sail.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
-    WithChanges ctx caps cells words ctx.header ↔
+      c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
+    WithChanges ctx caps cells words c ctx.header ↔
       (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) ctx.header () cells := by
   let wires : Var (Opening n) F := varFromOffset (Opening n) 0
   let x := toElements (M := Opening n) words
@@ -73,8 +78,8 @@ theorem checked_changes_iff (good : BootChangeCheck.Accepts ctx.source.sail.memo
     have bound : i < x.toArray.size := by simpa using hi
     simp [env, Array.getElem?_eq_getElem bound]
   have same : BootChangePorts.Matches ctx.source.sail.memorySnapshot ctx.target.sail.memorySnapshot wires env := by
-    rw [decoded, ← read]
-    exact BootChangeCheck.matches_of_accepts (s := ctx.source.sail.memorySnapshot)
+    rw [decoded, source, ← read]
+    exact BootChangeCheck.matches_of_accepts (s := c.image.memorySnapshot)
       (words := wires) (env := env) (by rw [read]; exact good)
   let hdr : Var (fields (size SP1PublicIO)) F := varFromOffset (fields (size SP1PublicIO)) 0
   let native := Environment.fromArray (eval (Environment.fromArray cells.toArray (.empty F)) hdr).toArray (.empty F)
@@ -83,7 +88,8 @@ theorem checked_changes_iff (good : BootChangeCheck.Accepts ctx.source.sail.memo
         ctx.target.sail.memorySnapshot).operations.interactionValuesWith FinalMemoryChange.channel.toRaw native := by
     rw [verifierValues, ChannelWiring.eval_row _ _ _ (.empty F),
       Ensemble.verifier_filter_name _ _ _ (change_registered ctx), change_verifier]
-  apply replace_external_iff _ _ _ _ x cells (change_registered ctx)
+  apply replace_external_iff _ _ _ _ x cells (Registers.installed_iff c caps ctx events ctx.header
+    words cells good decoded) (change_registered ctx)
   exact ⟨(BootChangePorts.layout wires).2,
     ((congrArg BootChangePorts.count read.symm).trans (same native).1).trans (congrArg List.length eq.symm),
     fun key => ((same native).2 key).trans (congrArg (fun xs => balanceOf xs key) eq.symm)⟩
@@ -351,7 +357,7 @@ RAM observations use that vector, including the symbolic change pulls. -/
 def Satisfies (c : BootClaim) (w : EditWitness c (layout c)) : Prop :=
   let v := w.packed
   let ctx := context c v.hints v.target
-  w.Valid ∧ WithChanges ctx (layout c).tables v.installed w.edits (bootHeader c w.cells.toArray) ∧
+  w.Valid ∧ WithChanges ctx (layout c).tables v.installed w.edits c (bootHeader c w.cells.toArray) ∧
     Declarations.Installed c (layout c).tables w.cells.toArray
 
 /-- The full relation with symbolic change pulls and a decoded target projects
@@ -363,11 +369,7 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
   refine and_congr_right fun good => and_congr ?_ Iff.rfl
   have src : ctx.source.sail.memorySnapshot = c.image.memorySnapshot := source_memory c v.hints
   rw [← w.header_eq]
-  apply checked_changes_iff ctx (layout c).tables v.installed w.edits
-  · rw [src]
-    exact good.1
-  · rw [src]
-    exact w.memory good
+  exact checked_changes_iff ctx (layout c).tables v.installed w.edits c rfl src good.1 (w.memory good)
 
 /-- An invalid file has no assignment. -/
 def Assignment : Option BootClaim → Type

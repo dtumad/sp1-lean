@@ -115,10 +115,12 @@ theorem read_decodes (s : MemorySnapshot) (es : List (Entry (ZMod p))) (q : MemL
           MemorySnapshot.applyPatch, MemorySnapshot.read_setWord, diff] using ih
       · simpa [read, List.lookup_cons, beq_eq_false_iff_ne.mpr hit, decodeSlot, valid] using ih
 
-/-- Every honest bounded opening reads the complete original outgoing word in the arithmetic field. -/
-theorem read_encoded (s t : MemorySnapshot) {n} {slots} (opened : s.openPatch? t n = some slots)
+/-- Canonical slot encodings preserve all four field limbs, even when their
+physical order differs from the order chosen by the patch generator. -/
+theorem read_slots (s : MemorySnapshot) {n} (slots : Vector (Option (MemLoc × BitVec 64)) n)
     (q : MemLoc) (bound : q.busAddress < 2 ^ 48) :
-    read s (slots.map (encodeSlot (p := p))).toList (encode q) = bitVecToWord (t.read q) := by
+    read s (slots.map (encodeSlot (p := p))).toList (encode q) =
+      bitVecToWord ((s.applyPatch (slots.toList.filterMap id)).read q) := by
   have skip (xs : List (Option (MemLoc × BitVec 64))) :
       (xs.map (encodeSlot (p := p))).lookup (1,encode q) = ((xs.filterMap id).map live).lookup (1,encode q) := by
     induction xs with
@@ -133,7 +135,13 @@ theorem read_encoded (s t : MemorySnapshot) {n} {slots} (opened : s.openPatch? t
         exact ih
       | some e => simp [encodeSlot, live, List.lookup_cons, ih]
   rw [read, Vector.toList_map, List.lookup_append, Option.getD_or, sourceRows_read s q bound,
-    skip, MemorySnapshot.openPatch?_entries opened, lookup_live,
+    skip, lookup_live]
+
+/-- Every honest bounded opening reads the complete original outgoing word in the arithmetic field. -/
+theorem read_encoded (s t : MemorySnapshot) {n} {slots} (opened : s.openPatch? t n = some slots)
+    (q : MemLoc) (bound : q.busAddress < 2 ^ 48) :
+    read s (slots.map (encodeSlot (p := p))).toList (encode q) = bitVecToWord (t.read q) := by
+  rw [read_slots _ _ _ bound, MemorySnapshot.openPatch?_entries opened,
     MemorySnapshot.read_applyPatch_of_checkFinal (MemorySnapshot.checkFinal_patch s t) q bound]
 
 end SP1Clean.FinalMemoryChange
