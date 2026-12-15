@@ -60,6 +60,16 @@ def WithChanges (c : BootClaim) (header : SP1PublicIO F) : Prop :=
     WithExternalDemand ens hs ch (BootChangePorts.ports wires) (BootChangePorts.count words)
       (toElements (M := Opening n) words) cells
 
+/-- The RAM substitution already checks the shared opening. The register bank
+and the symbolic pulls may therefore use the same edits without another check. -/
+theorem WithChanges.accepts {c : BootClaim} {header : SP1PublicIO F}
+    (ok : WithChanges ctx caps cells words c header) :
+    BootChangeCheck.Accepts c.image.memorySnapshot words := by
+  obtain ⟨⟨⟨_, _, _, _, checked, _⟩, _⟩, _⟩ := ok
+  apply Ram.Installed.accepts (caps := caps) (cells := cells.toArray)
+  exact checked ⟨Ram.position, Ram.Installed c caps words cells.toArray⟩
+    (List.mem_cons_of_mem _ List.mem_cons_self)
+
 /-- The verifier pays for live edits once. No equality of the changed addresses
 with an externally supplied inventory is required. -/
 theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
@@ -386,7 +396,7 @@ def Satisfies (c : BootClaim) (w : EditWitness c (layout c)) : Prop :=
   let ctx := context c v.hints v.target
   let header := SlotEnsemble.header SP1PublicIO
     (Environment.fromArray w.cells.toArray (.empty F))
-  w.Valid ∧ WithChanges ctx (layout c).tables v.installed w.edits c header ∧
+  w.Controls ∧ WithChanges ctx (layout c).tables v.installed w.edits c header ∧
     Declarations.Installed c (layout c).tables w.cells.toArray
 
 /-- The full relation with symbolic change pulls and a decoded target projects
@@ -395,13 +405,23 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
     Satisfies layout c w ↔ w.Valid ∧ slotSystem.satisfies (c, (layout c).tables) () () w.packed := by
   let v := w.packed
   let ctx := context c v.hints v.target
-  refine and_congr_right fun good => and_congr ?_ Iff.rfl
-  have src : ctx.source.sail.memorySnapshot = c.image.memorySnapshot := source_memory c v.hints
-  refine (checked_changes_iff ctx (layout c).tables v.installed w.edits c _ rfl src good.1
-    (w.memory good)).trans ?_
-  have same : v.installed.toArray = w.cells.toArray := fields_eq v
-  rw [← same]
-  exact physical_header_iff ctx (layout c).tables v.installed
+  let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
+  suffices replace : Satisfies layout c w ↔ w.Valid ∧
+      WithChanges ctx (layout c).tables v.installed w.edits c header ∧
+        Declarations.Installed c (layout c).tables w.cells.toArray by
+    refine replace.trans (and_congr_right fun good => and_congr ?_ Iff.rfl)
+    have src : ctx.source.sail.memorySnapshot = c.image.memorySnapshot := source_memory c v.hints
+    refine (checked_changes_iff ctx (layout c).tables v.installed w.edits c _ rfl src good.1
+      (w.memory good)).trans ?_
+    have same : v.installed.toArray = w.cells.toArray := fields_eq v
+    rw [show header = SlotEnsemble.header SP1PublicIO
+        (Environment.fromArray v.installed.toArray (.empty F)) by rw [same]]
+    exact physical_header_iff ctx (layout c).tables v.installed
+  constructor
+  · rintro ⟨controls, changes, decls⟩
+    exact ⟨⟨WithChanges.accepts _ _ _ _ changes, controls⟩, changes, decls⟩
+  · rintro ⟨good, rest⟩
+    exact ⟨good.2, rest⟩
 
 /-- An invalid file has no assignment. -/
 def Assignment : Option BootClaim → Type

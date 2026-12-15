@@ -92,17 +92,39 @@ theorem unpack {hs : List Bytes} {d : EndpointData c} (room : Fits cap hs d) :
   · exact ByteBuffer.opened_pack byte_lt room.2.2.2
 
 /-- The checks share the same opening across all uses of each stream. -/
-def Valid (x : Advice cap c.publicInputs.replies.length Fp) : Prop :=
+def Valid {replies : Nat} (x : Advice cap replies Fp) : Prop :=
   (ByteChunks.circuit cap.queue byte_lt).Spec x.source ∧
   (ByteChunks.circuit cap.queue byte_lt).Spec x.target ∧
   (ByteBuffer.circuit cap.output byte_lt).Spec x.stdout ∧
   (ByteBuffer.circuit cap.output byte_lt).Spec x.stderr ∧
-  (PrefixMask.circuit c.publicInputs.replies.length).Spec x.repliesUsed ∧
+  (PrefixMask.circuit replies).Spec x.repliesUsed ∧
   WordRangeCheck.circuit.Spec x.nextPC ∧ WordRangeCheck.circuit.Spec x.retired ∧
   x.increment * (x.increment - 1) = 0
 
+/-- A single assertion over public dimensions. All consumers of streams, control
+words and host counters refer to fields of the same advice assignment. -/
+def circuit (cap : AdviceCapacity) (replies : Nat) : FormalAssertion Fp (Advice cap replies) where
+  main x := do
+    assertion (ByteChunks.circuit cap.queue byte_lt) x.source
+    assertion (ByteChunks.circuit cap.queue byte_lt) x.target
+    assertion (ByteBuffer.circuit cap.output byte_lt) x.stdout
+    assertion (ByteBuffer.circuit cap.output byte_lt) x.stderr
+    assertion (PrefixMask.circuit replies) x.repliesUsed
+    assertion WordRangeCheck.circuit x.nextPC
+    assertion WordRangeCheck.circuit x.retired
+    assertZero (x.increment * (x.increment - 1))
+  Spec := Valid
+  soundness := by
+    circuit_proof_start [ByteChunks.circuit, ByteBuffer.circuit, PrefixMask.circuit,
+      WordRangeCheck.circuit, WordRangeCheck.Assumptions]
+    exact h_holds
+  completeness := by
+    circuit_proof_start [ByteChunks.circuit, ByteBuffer.circuit, PrefixMask.circuit,
+      WordRangeCheck.circuit, WordRangeCheck.Assumptions]
+    exact h_spec
+
 theorem valid_pack {hs : List Bytes} {d : EndpointData c} (room : Fits cap hs d) :
-    Valid (c := c) (pack cap hs d) := by
+    Valid (pack cap hs d) := by
   refine ⟨⟨hs, room.1, rfl⟩, ⟨_, room.2.1, rfl⟩, ⟨_, room.2.2.1, rfl⟩, ⟨_, room.2.2.2, rfl⟩,
     ⟨d.consumed.val, Nat.le_of_lt_succ d.consumed.isLt, fun i => by simp [pack]⟩,
     isU64_bitVecToWord _, isU64_bitVecToWord _, ?_⟩
@@ -112,7 +134,7 @@ theorem valid_pack {hs : List Bytes} {d : EndpointData c} (room : Fits cap hs d)
 two words and reply cursor. This is also a direct decision procedure for the
 conjunction of circuit specifications. -/
 theorem valid_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) :
-    Valid (c := c) x ↔
+    Valid x ↔
       Fits cap (ByteChunks.opened x.source) (endpoint c x) ∧
       x = pack cap (ByteChunks.opened x.source) (endpoint c x) := by
   constructor
@@ -143,7 +165,7 @@ def check (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) : Bo
     x = pack cap (ByteChunks.opened x.source) (endpoint c x))
 
 theorem check_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) :
-    check c x = true ↔ Valid (c := c) x := by
+    check c x = true ↔ Valid x := by
   rw [check, decide_eq_true_eq, valid_iff]
 
 end Advice

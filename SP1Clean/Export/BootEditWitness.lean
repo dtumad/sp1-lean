@@ -92,10 +92,15 @@ theorem source_memory (c : BootClaim) (hs : List Bytes) :
     (c.boot hs).sail.memorySnapshot = c.image.memorySnapshot :=
   capture_zero _ c.image.initialMemory (Soundness.Target.registersZero_configuredState c.image.entry)
 
-/-- The two memory checks refer to the same vector. All host checks use one opening. -/
+/-- Extra controls outside the two final memory banks. The zero-register check
+and the host assertion use the same fields that will be decoded into the target. -/
+def EditWitness.Controls (w : EditWitness c layout) : Prop :=
+  (BootChangeZero.circuit layout.words).Spec w.edits ∧
+  (Advice.circuit layout.advice c.publicInputs.replies.length).Spec w.advice
+
+/-- The native checker validates the sparse patch before decoding the target. -/
 def EditWitness.Valid (w : EditWitness c layout) : Prop :=
-  BootChangeCheck.Accepts c.image.memorySnapshot w.edits ∧
-  (BootChangeZero.circuit layout.words).Spec w.edits ∧ Advice.Valid (c := c) w.advice
+  BootChangeCheck.Accepts c.image.memorySnapshot w.edits ∧ w.Controls
 
 /-- Every checked assignment determines the endpoint memory. No independent
 opening or assumption about the executed path is needed. -/
@@ -113,7 +118,7 @@ def EditWitness.check (w : EditWitness c layout) : Bool :=
 theorem EditWitness.check_iff (w : EditWitness c layout) :
     w.check = true ↔ w.Valid ∧ w.packed.check = true := by
   rw [check, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, BootChangeCheck.check_iff,
-    decide_eq_true_eq, Advice.check_iff, Valid]
+    decide_eq_true_eq, Advice.check_iff, Valid, Controls]
   refine and_congr (and_assoc.trans (and_congr_right fun ok => and_congr ?_ Iff.rfl)) Iff.rfl
   exact (BootChangeZero.iff_valid c.image.memorySnapshot_realizes.valid ok).symm
 
