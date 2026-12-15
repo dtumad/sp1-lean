@@ -80,14 +80,6 @@ private theorem registered (ctx : InstalledAssembly.Context) (caps : Vector Nat 
   exact Option.map_eq_some_iff.mp found
 
 -- Only the offset, capacity and width determine the fields to read.
-private theorem same_input (a b : Block F) (env : Environment F)
-    (geometry : (a.offset, a.capacity, a.component.width) = (b.offset, b.capacity, b.component.width)) :
-    (eval env a.input).1.toList = (eval env b.input).1.toList ∧
-    (eval env a.input).2.toList.map Vector.toArray = (eval env b.input).2.toList.map Vector.toArray := by
-  simp only [Block.input, Prod.mk.injEq] at geometry ⊢
-  rw [geometry.1, geometry.2.1, geometry.2.2]
-  exact ⟨rfl, rfl⟩
-
 private def pattern (cap : Nat) : List F :=
   List.ofFn fun i : Fin cap => if i.val < 32 then 1 else 0
 
@@ -130,28 +122,25 @@ private theorem mask_and_rows (b : Block F) (env : Environment F)
 
 /-- Substitute the public register wiring at its exact block. The remaining
 constraints and the complete physical ledger still see the original cells. -/
-theorem installed_iff (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
-    (events : c.limits.events = ctx.limits.events) (pub : SP1PublicIO F)
+theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
+    (events : c.limits.events = ctx.limits.events)
     (words : Opening n F) (cells : SlotInput ctx caps F)
     (good : BootChangeCheck.Accepts c.image.memorySnapshot words)
     (decoded : ctx.target.sail.memorySnapshot =
       c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
-    let ens := assembly ctx
-    let hs := capacities ctx caps
-    Slots.LocalWith ens hs pub cells
-      (Slots.ReplaceFixed ens hs position cells.toArray (Installed c caps words cells.toArray)) ↔
-    Slots.Local ens hs pub cells := by
+    Slots.MatchesFixed (assembly ctx) (capacities ctx caps) cells.toArray position
+      (Installed c caps words cells.toArray) := by
   obtain ⟨a, publicBlock, _⟩ := registered (context c [] (c.boot [])) caps
   obtain ⟨b, found, reg⟩ := registered ctx caps
   have geom := congrArg (fun xs => xs[position]?)
     (slot_geometry_eq (context c [] (c.boot [])) ctx caps events)
   unfold block? at publicBlock found
   simp only [List.getElem?_map, publicBlock, found, Option.map_some, Option.some.injEq] at geom
-  apply Slots.replace_fixed_iff _ _ _ _ found
+  refine ⟨b, found, ?_⟩
   intro _ mask
   let env := Environment.fromArray cells.toArray (.empty F)
   have cap : a.capacity = b.capacity := congrArg (fun t => t.2.1) geom
-  obtain ⟨bits, rows⟩ := same_input a b env geom
+  obtain ⟨bits, rows⟩ := Slots.same_input a b env geom
   dsimp only [env] at bits rows
   simp only [Installed, block?, publicBlock, Option.some.injEq, exists_eq_left', bits, rows, cap,
     reg, ← registers_iff _ _ _ good decoded]

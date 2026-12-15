@@ -1,5 +1,6 @@
 import BootTables.Declarations
 import BootTables.Registers
+import BootTables.Ram
 import CleanArkLib.Machine
 import CleanArkLib.SlotDemand
 import SP1Clean.Export.BootChangeCheck
@@ -52,8 +53,9 @@ def WithChanges (c : BootClaim) (header : SP1PublicIO F) : Prop :=
   let hs := capacities ctx caps
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
   let wires : Var (Opening n) F := varFromOffset (Opening n) 0
-  let fixed := ReplaceFixed ens hs Registers.position cells.toArray
-    (Registers.Installed c caps words cells.toArray)
+  let fixed := ReplaceFixed ens hs cells.toArray
+    [⟨Registers.position, Registers.Installed c caps words cells.toArray⟩,
+     ⟨Ram.position, Ram.Installed c caps words cells.toArray⟩]
   Remaining ens hs ch header cells fixed ∧
     WithExternalDemand ens hs ch (BootChangePorts.ports wires) (BootChangePorts.count words)
       (toElements (M := Opening n) words) cells
@@ -89,8 +91,12 @@ theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
         ctx.target.sail.memorySnapshot).operations.interactionValuesWith FinalMemoryChange.channel.toRaw native := by
     rw [verifierValues, ChannelWiring.eval_row _ _ _ (.empty F),
       Ensemble.verifier_filter_name _ _ _ (change_registered ctx), change_verifier]
-  apply replace_external_iff _ _ _ _ x cells (Registers.installed_iff c caps ctx events header
-    words cells good decoded) (change_registered ctx)
+  refine replace_external_iff _ _ _ _ x cells (replace_fixed_iff _ _ _ _ _ ?_) (change_registered ctx) ?_
+  · intro check member
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at member
+    rcases member with rfl | rfl
+    · exact Registers.matches c caps ctx events words cells good decoded
+    · exact Ram.matches c caps ctx events words cells good decoded
   exact ⟨(BootChangePorts.layout wires).2,
     ((congrArg BootChangePorts.count read.symm).trans (same native).1).trans (congrArg List.length eq.symm),
     fun key => ((same native).2 key).trans (congrArg (fun xs => balanceOf xs key) eq.symm)⟩
