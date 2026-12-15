@@ -1,5 +1,6 @@
 import SP1Clean.Native.Operations.HintNodeOccupancy
 import ToClean.Air.StaticProvider
+import SP1Clean.Semantics.Host.HintQueueSuffix
 
 /-! # Authenticated suffix occupancy in the canonical incoming hint queue
 
@@ -60,6 +61,21 @@ def sourceRows (hints : List Bytes) : List (Receipt (ZMod p)) :=
     let values := sourceValues hints
     List.ofFn fun i : Fin values.size => Receipt.encode i.val values[i.val]
   else []
+
+omit [Fact p.Prime] [Fact (2^17 < p)] in
+/-- The native provider enumerates the empty root followed by suffixes in increasing pointer order. -/
+theorem sourceRows_eq_suffixes {xs : List Bytes} (fits : SourceEncodable xs) :
+    sourceRows (p := p) xs = List.ofFn fun i : Fin (xs.length + 1) =>
+      Receipt.encode i.val (Occupancy.ofHints (suffixAt xs i.val)) := by
+  rw [sourceRows, ite_eq_left fits]
+  obtain ⟨size,atRoot⟩ := source_values xs
+  apply List.ext_getElem
+  · simp [size]
+  · intro i hi _
+    simp only [List.length_ofFn] at hi
+    have rep := represents_suffixAt xs i (by omega)
+    have got := (Array.getElem?_eq_some_iff.mp (atRoot _ _ rep)).2
+    simp only [List.getElem_ofFn, got]
 
 /-- Verifier-fixed root totals, with independent dynamic multiplicities. -/
 @[irreducible] def sourceTable (hints : List Bytes) : StaticTable (ZMod p) Receipt :=

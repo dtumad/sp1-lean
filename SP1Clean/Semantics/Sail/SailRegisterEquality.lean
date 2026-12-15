@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Sail.Register
-public import ToMathlib.DeriveDecidableEq
+public import SP1ToMathlib.DeriveDecidableEq
 
 /-! # Exact executable comparison of the complete Sail register file
 

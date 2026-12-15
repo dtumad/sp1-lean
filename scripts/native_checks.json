@@ -1,0 +1,62 @@
+{
+  "smoke": [
+    "StockPreprocessing.elf_key",
+    "LocalCore.activeLocalShard",
+    "LocalCore.rejectsWrongEndpoints",
+    "LocalCore.rejectsWrongSource",
+    "LocalCore.rejectsUnboundSource",
+    "LocalCore.rejectsInvalidPlatform",
+    "LocalCore.checksUntouchedRom",
+    "LocalCore.rejectsBrokenInventory",
+    "LocalCore.rejectsWrongFinalValue",
+    "LocalCore.rejectsUnauthenticatedFetch",
+    "LocalCore.acceptsReorderedPaddedSegment",
+    "LocalCore.acceptsEmptySegments",
+    "LocalCore.acceptsSameRegisterTouches",
+    "LocalCore.acceptsStateClockCarry",
+    "LocalCore.clockPhaseNeedsProfile",
+    "LocalCore.rejectsActiveRowsAfterHalt",
+    "LocalCore.activeCommitLocalShard",
+    "LocalCore.untouchedCommitMemory",
+    "LocalCore.rejectsCommitBoundaries",
+    "LocalCore.installedVerifier_exportable",
+    "LocalCore.activeSyscallLocalShard",
+    "LocalCore.rejectsBrokenSyscallLedger",
+    "LocalCore.acceptsDistantSourceEpochs",
+    "LocalCore.hintReturnNeedsHostBinding",
+    "LocalCore.activeHaltLocalShard",
+    "LocalCore.legacyHaltExitRange",
+    "LocalCore.rejectsForgedHalt",
+    "LocalCore.installedHaltExit",
+    "LocalCore.rejectsInstalledExitForgery",
+    "LocalCore.rejectsSuppliedExitStatus",
+    "LocalCore.terminalIdentity",
+    "LocalCore.unguardedStoreIntoRom",
+    "LocalCore.rejectsSameValueRomStore",
+    "LocalCore.protectedRejectsStoreIntoRom",
+    "LocalCore.protectedPartialStoreBesideRom",
+    "LocalCore.receiptStoreProtection",
+    "LocalCore.protectedNonStores",
+    "LocalCore.permissionAddressWindow",
+    "LocalCore.protectedPaddingIdentity"
+  ],
+  "boot": [
+    "BootExecution.zero-hint",
+    "BootExecution.nonzero-hint"
+  ],
+  "boundary": [
+    "BoundaryPayload.partition"
+  ],
+  "stock": [
+    "StockExecutionChain.guest",
+    "StockGlobalMemory.packed",
+    "StockGlobalMemory.split",
+    "StockGlobalMemory.hint",
+    "StockGlobalMemory.elf_inventory",
+    "StockGlobalMemory.elf_loader",
+    "StockGlobalMemory.elf_public_output",
+    "StockGlobalMemory.program_setup",
+    "StockGlobalMemory.pages",
+    "StockGlobalMemory.exceptional_digest"
+  ]
+}

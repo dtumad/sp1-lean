@@ -1,3 +1,4 @@
+import SP1Clean.Semantics.Memory.PatchIntervals
 import SP1Clean.Semantics.Memory.WordIntervals
 import SP1Clean.Semantics.Memory.SailMemory
 
@@ -59,5 +60,18 @@ example : (repeatedWords.wordPartition 0).rows = [] := by native_decide
 /-- The entire zero-filled guest range shares one fixed row even at the full 48-bit byte limit. -/
 example : ((ByteMemory.mk [(7,42)]).wordPartition (2^45)).rows =
     [⟨0,1,0x2a00000000000000⟩, ⟨1,2^45,0⟩] := by native_decide
+
+/-- A full changed word starts and ends between two public zero runs. The unchanged
+endpoints of the complete window cannot hide its two interior boundaries. -/
+private def wordSource : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
+private def middle : List (MemLoc × BitVec 64) := [(.ram 1, 0x0707070707070707)]
+
+example : ([⟨0,8,0⟩, ⟨8,16,7⟩, ⟨16,24,0⟩, ⟨0,24,0⟩, ⟨9,16,7⟩, ⟨16,25,0⟩] : List MemoryInterval).map
+    (wordSource.checkInterval 24 middle) = [true,true,true,false,false,false] := by native_decide
+
+/-- A later binding in the list is shadowed, and a register with the same numeric
+index has no RAM edges. A zero-length window admits no interval. -/
+example : wordSource.checkInterval 24 ((.reg 1, 3) :: (.ram 1, 0) :: middle) ⟨0,24,0⟩ = true ∧
+    wordSource.checkInterval 0 middle ⟨0,0,0⟩ = false := by native_decide
 
 end SP1CleanTest.Core.MemoryIntervals

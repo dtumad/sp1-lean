@@ -66,7 +66,7 @@ theorem of_witness
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) :
     ∃ path : List (Row (p := p)),
       path.Perm (HostQueueOrder.activeRows (queueTables (projected witness))) ∧
-      Walk.IsWalk edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path ∧
+      Multiset.Walk.IsWalk edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path ∧
       History source.host.io.hints final upper path := by
   obtain ⟨path, exhaustive, walk⟩ := queue_ordered witness interface upper authenticated silent constraints balanced
   have checks := projected_constraints witness constraints
@@ -94,7 +94,7 @@ theorem source_history
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) :
     ∃ path : List (Row (p := p)),
       path.Perm (HostQueueOrder.activeRows (queueTables (projected witness))) ∧
-      Walk.IsWalk edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path ∧
+      Multiset.Walk.IsWalk edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path ∧
       History source.host.io.hints final (ofList source.host.io.hints).1 path := by
   apply of_witness witness (GroundingResources.sourceInterface source.host.io.hints extra) _ (.refl _)
     (source_authentication witness constraints) source_queue_silent constraints balanced

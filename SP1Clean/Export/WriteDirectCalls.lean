@@ -55,7 +55,7 @@ theorem direct_shape {d : Dispatch F} (v : d.Valid) :
     decide
 
 private theorem walk_key {groups : List (WriteEffects.Group F)} {start finish : Placement F}
-    (walk : Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) start finish groups) :
+    (walk : Multiset.Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) start finish groups) :
     finish.clock = start.clock ∧ finish.sink = start.sink ∧ finish.owner = start.owner := by
   induction groups generalizing start with
   | nil => change start = finish at walk; simp [walk]
@@ -70,7 +70,7 @@ The full position multiset and incoming ECALL clock identify the owner of every 
 theorem native_dispatch_placement (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w)) :
     ∃ groups : List (WriteEffects.Group F),
-      Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) (d.finish d.flags) groups ∧
+      Multiset.Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) (d.finish d.flags) groups ∧
       ∀ g ∈ groups,g ∈ placementSteps (observed w) := by
   let seen := observed w
   let calls := physicalDispatches seen

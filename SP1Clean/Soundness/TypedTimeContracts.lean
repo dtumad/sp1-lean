@@ -1614,7 +1614,7 @@ built over the **canonicalized** edges:
 4. with every pulled side good, `stateBump_canon_eq` cancels each bump edge as a self-loop of the
    canonicalized balance (`endpointBalanced_of_cancel_loops`), the boundary endpoints reappear
    verbatim (`canonState_eq_self`), and the strictly-ranked instruction residue feeds the unchanged
-   `RankedGrounding` engine through `timeNat_canonState`. -/
+   `Multiset.RankedGrounding` engine through `timeNat_canonState`. -/
 
 /-- The public verifier's own soundness contract bounds every committed boundary limb.
 Its Byte guarantees come from the finished channel; State and Exit guarantees are trivial. -/
@@ -1941,7 +1941,7 @@ theorem witness_realDecodedState_canonExhaustiveTrail
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
     have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-    RankedGrounding.ExhaustiveTrail
+    Multiset.RankedGrounding.ExhaustiveTrail
       ((↑((realDecodedInstructionRows witness.data witness.tables).map
           (Sum.inl : DecodedInstructionRow p → TrailRow p)) +
         (↑((realHaltRows witness).map
@@ -2004,7 +2004,7 @@ theorem witness_realDecodedState_canonExhaustiveTrail
     obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp hl)
     exact bumpCanon row rowMem
   rw [canonState_eq_self il ip0 ip1, canonState_eq_self fl fp0 fp1] at cancelled
-  refine RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced _ _
+  refine Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced _ _
     Semantics.StateMsg.timeNat _ _ ?_ ?_
   · have mapEq :
         ((↑((realDecodedInstructionRows witness.data witness.tables).map (Sum.inl : DecodedInstructionRow p → TrailRow p)) +

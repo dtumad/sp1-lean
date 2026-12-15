@@ -1,5 +1,5 @@
 import SP1Clean.Soundness.HostHintQueueHistory
-import ToMathlib.ListChronology
+import SP1ToMathlib.ListChronology
 
 /-! # Queue history in CPU event order
 
@@ -154,11 +154,11 @@ theorem call_cpu_at
 
 /-- The actual queue-token walk is strictly ordered by CPU event times. -/
 theorem times_pairwise {path : List (Row (p := p))} {initial final : State (ZMod p)}
-    (walk : Walk.IsWalk edge initial final path)
+    (walk : Multiset.Walk.IsWalk edge initial final path)
     (valid : ∀ row ∈ path, (view row.1).component.Spec row.2)
     (enabled : ∀ row ∈ path, row.2 (view row.1).activity = 1) :
     (path.map eventTime).Pairwise (· < ·) :=
-  RankedGrounding.targetRanks_pairwise_of_isWalk edge time walk
+  Multiset.RankedGrounding.targetRanks_pairwise_of_isWalk edge time walk
     (fun row member => view_strict row.1 row.2 (valid row member) (enabled row member))
 
 /-- Queue events occur in the same order in every exhaustive CPU walk. The subsequence includes
@@ -171,10 +171,10 @@ theorem clocks_sublist
     (specs : ∀ table ∈ queueTables witness, table.Spec)
     {path : List (Row (p := p))} {initial final : State (ZMod p)}
     (queueExhaustive : path.Perm (HostQueueOrder.activeRows (queueTables witness)))
-    (queueWalk : Walk.IsWalk edge initial final path)
+    (queueWalk : Multiset.Walk.IsWalk edge initial final path)
     {cpu : List (ExecutionRow p)}
     (cpuExhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness witness)))
-    (cpuWalk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (cpuWalk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu) :
     (path.map eventTime).Sublist (cpu.map fun row => StateMsg.timeNat (row.edge witness.data).1) := by
   have queueSorted := times_pairwise queueWalk
@@ -267,10 +267,10 @@ private theorem ordered_history
     {path : List (Row (p := p))} {initial final : State (ZMod p)}
     (history : HostHintQueueHistory.History hints final upper path)
     (queueExhaustive : path.Perm (HostQueueOrder.activeRows (queueTables witness)))
-    (queueWalk : Walk.IsWalk edge initial final path)
+    (queueWalk : Multiset.Walk.IsWalk edge initial final path)
     {cpu : List (ExecutionRow p)}
     (cpuExhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness witness)))
-    (cpuWalk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (cpuWalk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu) :
     (path.map eventTime).Sublist (cpu.map fun row => StateMsg.timeNat (row.edge witness.data).1) ∧
       CurrentQueues witness.data hints upper cpu path := by
@@ -301,10 +301,10 @@ theorem source_history {final : State (ZMod p)} {bankFinal : HostState}
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness) :
     ∃ cpu : List (ExecutionRow p), ∃ path : List (Row (p := p)),
       cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))) ∧
-      Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+      Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu ∧
       path.Perm (HostQueueOrder.activeRows (queueTables (HostHintQueueBoundary.projected witness))) ∧
-      Walk.IsWalk edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path ∧
+      Multiset.Walk.IsWalk edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path ∧
       HostHintQueueHistory.History source.host.io.hints final (HintQueue.ofList source.host.io.hints).1 path ∧
       (path.map eventTime).Sublist (cpu.map fun row => StateMsg.timeNat (row.edge witness.data).1) ∧
       CurrentQueues witness.data source.host.io.hints (HintQueue.ofList source.host.io.hints).1 cpu path := by

@@ -1,0 +1,43 @@
+name: Clean–ArkLib R1CS
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  r1cs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Clean and CompPoly prefer release archives that may be absent at our pins.
+      # Build from source so a missing optional archive cannot trip --wfail.
+      LAKE_NO_CACHE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Clean pin used to produce the fixture
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          def clean(path):
+              packages = json.loads(Path(path).read_text())["packages"]
+              return next(p["rev"] for p in packages if p["name"] == "Clean")
+          assert clean("lake-manifest.json") == clean("backends/arklib/lake-manifest.json")
+          PY
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: backends/arklib
+          build: true
+          build-args: "--wfail CleanArkLib CleanArkLibTest"
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+      - run: npm ci --prefix tools/backend-gadgets
+      - run: python3 backends/arklib/check_fixture.py

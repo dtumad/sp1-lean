@@ -13,7 +13,7 @@ proved terminal no-op. Local contracts follow from constraints and Byte guarante
 
 namespace SP1Clean.Soundness.HostCommitBank
 
-open Circuit Air.Flat HostCommitChip Semantics RankedGrounding
+open Circuit Air.Flat HostCommitChip Semantics Multiset.RankedGrounding
 open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
@@ -193,7 +193,7 @@ private theorem fold_of_walk (deferred : Bool) (policy : HostPolicy)
     (characteristic : policy.characteristic = p) (context : HostReadContext) (host : HostState)
     (initial final : State (ZMod p)) (path : List (Row (p := p)))
     (valid : ∀ row ∈ path, RowSpec deferred row.1 row.2)
-    (walk : Walk.IsWalk (edge deferred) initial final path) :
+    (walk : Multiset.Walk.IsWalk (edge deferred) initial final path) :
     path.foldlM (execute deferred policy context) (initial.apply deferred host) =
       some (final.apply deferred host) := by
   induction path generalizing initial with
@@ -216,7 +216,7 @@ private theorem history_of_balance (deferred : Bool) (rows : List (Row (p := p))
     (balanced : EndpointBalanced (↑rows) (edge deferred) initial final)
     (policy : HostPolicy) (characteristic : policy.characteristic = p)
     (context : HostReadContext) (host : HostState) :
-    ∃ path : List (Row (p := p)), path.Perm rows ∧ Walk.IsWalk (edge deferred) initial final path ∧
+    ∃ path : List (Row (p := p)), path.Perm rows ∧ Multiset.Walk.IsWalk (edge deferred) initial final path ∧
       path.foldlM (execute deferred policy context) (initial.apply deferred host) =
         some (final.apply deferred host) := by
   obtain ⟨path, walk, exhaustive⟩ := exists_exhaustiveTrail_of_endpointBalanced (↑rows) (edge deferred)
@@ -279,11 +279,11 @@ theorem rows_spec_of_byte (deferred : Bool) (tables : List (Table (ZMod p)))
 
 /-- The complete bank path, including its terminal, is strictly ordered by successor clocks. -/
 theorem times_pairwise (deferred : Bool) {path : List (Row (p := p))}
-    {initial final : State (ZMod p)} (walk : Walk.IsWalk (edge deferred) initial final path)
+    {initial final : State (ZMod p)} (walk : Multiset.Walk.IsWalk (edge deferred) initial final path)
     (valid : ∀ row ∈ path, RowSpec deferred row.1 row.2) :
     (path.map fun row => Semantics.clkNat (edge deferred row).2.clk_high
       (edge deferred row).2.clk_low).Pairwise (· < ·) :=
-  RankedGrounding.targetRanks_pairwise_of_isWalk (edge deferred)
+  Multiset.RankedGrounding.targetRanks_pairwise_of_isWalk (edge deferred)
     (fun state => Semantics.clkNat state.clk_high state.clk_low) walk
     (fun row member => view_strict deferred row.1 row.2 (valid row member))
 
@@ -301,7 +301,7 @@ private theorem call_time (deferred : Bool) (row : Row (p := p))
 
 /-- The complete handoffs remain strictly chronological after erasing the terminal. -/
 theorem calls_pairwise (deferred : Bool) {path : List (Row (p := p))}
-    {initial final : State (ZMod p)} (walk : Walk.IsWalk (edge deferred) initial final path)
+    {initial final : State (ZMod p)} (walk : Multiset.Walk.IsWalk (edge deferred) initial final path)
     (valid : ∀ row ∈ path, RowSpec deferred row.1 row.2) :
     ((path.filterMap call?).map fun call => Semantics.clkNat call.clk_high call.clk_low).Pairwise (· < ·) := by
   apply List.pairwise_map.mpr
@@ -325,7 +325,7 @@ theorem ordered_history (deferred : Bool) (tables : List (Table (ZMod p)))
     (context : HostReadContext) (host : HostState) :
     ∃ path : List (Row (p := p)),
       path.Perm (TransitionView.readIndexedActiveRows indices (view deferred) tables) ∧
-      Walk.IsWalk (edge deferred) (HostCommitBoundary.start initialValues) (HostCommitBoundary.final values) path ∧
+      Multiset.Walk.IsWalk (edge deferred) (HostCommitBoundary.start initialValues) (HostCommitBoundary.final values) path ∧
       path.foldlM (execute deferred policy context) ((HostCommitBoundary.start initialValues).apply deferred host) =
         some ((HostCommitBoundary.final values).apply deferred host) := by
   have alignment : List.Forall₂ (fun view table => view.component = table.component) (views deferred) tables := by

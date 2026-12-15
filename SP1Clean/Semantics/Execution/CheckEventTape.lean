@@ -43,6 +43,30 @@ def checkOrdered (finish : ℕ) : ℕ → List ExecutionEvent → List CoreSysca
 def check (start finish : ℕ) (calls : List CoreSyscallEvent) (events : List ExecutionEvent) : Bool :=
   checkOrdered finish start events (calls.mergeSort (fun a b => a.clock ≤ b.clock))
 
+private theorem calls_of_ordered {finish clock : Nat} {calls : List CoreSyscallEvent} {events : List ExecutionEvent}
+    (ok : checkOrdered finish clock events calls = true) : calls = events.filterMap ExecutionEvent.syscall? := by
+  induction events generalizing clock calls with
+  | nil =>
+    cases calls <;> simp_all [checkOrdered]
+  | cons e es ih =>
+    cases e with
+    | ordinary =>
+      simp only [checkOrdered,Bool.and_eq_true] at ok
+      exact ih ok.2
+    | syscall c =>
+      cases calls with
+      | nil => contradiction
+      | cons d ds =>
+        simp only [checkOrdered,Bool.and_eq_true,beq_iff_eq] at ok
+        obtain ⟨⟨⟨_,rfl⟩,_⟩,tail⟩ := ok
+        simp only [List.filterMap_cons,ExecutionEvent.syscall?]
+        exact congrArg (List.cons _) (ih tail)
+
+/-- Every successful label check accounts for each physical call, including repeated codes. -/
+theorem calls_perm {start finish : Nat} {calls : List CoreSyscallEvent} {events : List ExecutionEvent}
+    (ok : check start finish calls events = true) : calls.Perm (events.filterMap ExecutionEvent.syscall?) :=
+  (List.mergeSort_perm calls _).symm.trans (List.Perm.of_eq (calls_of_ordered ok))
+
 variable {policy : HostPolicy} {program : GuestProgram} {source target : ExecutionState}
   {events : List ExecutionEvent}
 

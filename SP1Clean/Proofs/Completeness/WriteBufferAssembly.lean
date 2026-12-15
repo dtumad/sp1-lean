@@ -18,7 +18,7 @@ variable {p : ℕ} [Fact p.Prime]
 /-- Honest physical inputs and an exact consecutive traversal for each real WRITE. -/
 def PacketRows.Valid (r : PacketRows (ZMod p)) : Prop :=
   r.span.Honest ∧ (∀ word ∈ r.steps, word.Honest) ∧
-    Walk.IsWalk (fun w : Step (ZMod p) => (w.source, w.target)) r.span.source r.span.target r.steps
+    Multiset.Walk.IsWalk (fun w : Step (ZMod p) => (w.source, w.target)) r.span.source r.span.target r.steps
 
 variable [Fact (2 ^ 17 < p)]
 
@@ -35,9 +35,9 @@ omit [Fact (2 ^ 17 < p)] in
 private theorem one_cursor (r : PacketRows (ZMod p)) (valid : r.Valid) (m : Array (ZMod p)) :
     balanceOf (spanCursors (r.span, 1)) m + balanceOf (r.steps.flatMap (fun w => wordCursors (w, 1))) m = 0 := by
   let edge := fun w : Step (ZMod p) => (w.source, w.target)
-  have ends := RankedGrounding.endpointBalanced_of_isWalk edge valid.2.2
+  have ends := Multiset.RankedGrounding.endpointBalanced_of_isWalk edge valid.2.2
   have permutation : (r.span.source :: r.steps.map Step.target).Perm (r.span.target :: r.steps.map Step.source) := by
-    simpa only [RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, Multiset.coe_eq_coe, edge] using ends
+    simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, Multiset.coe_eq_coe, edge] using ends
   have raw := (channel.transitionLedger_balanced_iff r.span.source r.span.target r.steps edge).mpr permutation
   have isUnit : ∀ i ∈ channel.transitionLedger r.span.source r.span.target r.steps edge, IsBool i.mult := by
     intro i member

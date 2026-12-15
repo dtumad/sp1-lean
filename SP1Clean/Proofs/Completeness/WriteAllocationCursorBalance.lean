@@ -1,6 +1,6 @@
 import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
 import SP1Clean.Proofs.Completeness.WriteAllocationStoredWords
-import SP1Clean.Soundness.RankedGrounding
+import SP1ToMathlib.RankedGrounding
 
 /-! # Closing allocation cursor channels over the constructed physical tables
 
@@ -21,7 +21,7 @@ theorem Batch.steps_length (batch : Batch) (clock : Nat) (store : Store) (head :
 
 private theorem indexed_walk {A V : Type} (edge : A → V × V) (rows : List A) (pt : Nat → V)
     (ends : ∀ i : Fin rows.length, edge rows[i] = (pt i, pt (i.val+1))) :
-    Walk.IsWalk edge (pt 0) (pt rows.length) rows := by
+    Multiset.Walk.IsWalk edge (pt 0) (pt rows.length) rows := by
   induction rows generalizing pt with
   | nil => rfl
   | cons x xs ih =>
@@ -34,7 +34,7 @@ private theorem indexed_walk {A V : Type} (edge : A → V × V) (rows : List A) 
 This includes a hook with no returned buffers, where the first cursor already equals the last. -/
 theorem Batch.steps_walk (batch : Batch) (clock : Nat) (before : Store × Nat) (after : Store)
     (issued : batch.Publishes clock before after) (readers : NodeRecord F → F) :
-    Walk.IsWalk (fun r : Step F => (r.before,r.after))
+    Multiset.Walk.IsWalk (fun r : Step F => (r.before,r.after))
       (batch.cursorAt clock before.2 before.1.size 0) (batch.cursorAt clock before.2 before.1.size batch.buffers.length)
       (batch.steps clock before.1 before.2 readers) := by
   have size := batch.steps_length clock before.1 before.2 readers
@@ -47,12 +47,12 @@ theorem Batch.steps_walk (batch : Batch) (clock : Nat) (before : Store × Nat) (
   rw [value,first,last]
 
 private theorem one_batch (r : Open F) (steps : List (Step F)) (msg : Array F)
-    (walk : Walk.IsWalk (fun n : Step F => (n.before,n.after)) r.first r.last steps) :
+    (walk : Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) r.first r.last steps) :
     balanceOf (openCursors (r,1)) msg + balanceOf (steps.flatMap (fun n => stepCursors (n,1))) msg = 0 := by
   let edge := fun n : Step F => (n.before,n.after)
-  have ends := RankedGrounding.endpointBalanced_of_isWalk edge walk
+  have ends := Multiset.RankedGrounding.endpointBalanced_of_isWalk edge walk
   have paired : (r.first :: steps.map Step.after).Perm (r.last :: steps.map Step.before) := by
-    simpa only [RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe,edge] using ends
+    simpa only [Multiset.RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe,edge] using ends
   have balance := (cursorChannel.transitionLedger_balanced_iff r.first r.last steps edge).mpr paired
   have unit : ∀ i ∈ cursorChannel.transitionLedger r.first r.last steps edge, IsBool i.mult := by
     intro i member
@@ -68,7 +68,7 @@ private theorem one_batch (r : Open F) (steps : List (Step F)) (msg : Array F)
 /-- The actual call and node tables close their shared cursor at every payload. All batches
 share one independently padded table of each kind; equal cursors may occur repeatedly. -/
 theorem batch_cursor {A : Type} (batch : List A) (call : A → Open F) (nodes : A → List (Step F))
-    (walk : ∀ a ∈ batch, Walk.IsWalk (fun n : Step F => (n.before,n.after)) (call a).first (call a).last (nodes a))
+    (walk : ∀ a ∈ batch, Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) (call a).first (call a).last (nodes a))
     (data : ProverData F) (hc hn) :
     LogUpBalanced ((openTable (batch.map call) data hc).interactionsWith cursorChannel.toRaw ++
       (stepTable (batch.flatMap nodes) data hn).interactionsWith cursorChannel.toRaw) := by

@@ -1,5 +1,5 @@
 import SP1Clean.Soundness.AllocationWordWalk
-import SP1Clean.Soundness.AllocationWalks
+import SP1ToMathlib.MultisetWalk.Allocation
 
 /-! # Grounding complete immutable word walks in physical seed occurrences -/
 
@@ -47,7 +47,7 @@ theorem partition (seeds : List (Contents F)) (rows : List (Row F))
     (matchEnds : (seeds.map start ++ rows.flatMap (fun r => if r.payload.more = 1 then [r.next] else [])).Perm
       (rows.map Row.prior)) (checked : ∀ r ∈ rows, r.Valid) :
     ∃ paths : List (List (Row F)),
-      List.Forall₂ (fun seed rs => Walk.IsWalk wordEdge (some (start seed)) none rs) seeds paths ∧
+      List.Forall₂ (fun seed rs => Multiset.Walk.IsWalk wordEdge (some (start seed)) none rs) seeds paths ∧
         paths.flatten.Perm rows := by
   let opens := seeds.map (fun s => some (start s))
   let terminals := rows.flatMap stops
@@ -61,7 +61,7 @@ theorem partition (seeds : List (Contents F)) (rows : List (Row F))
     rw [← paired]
     dsimp only [opens]
     ac_rfl
-  obtain ⟨paths,walks,ends,allRows⟩ := Walk.partition_ranked wordEdge
+  obtain ⟨paths,walks,ends,allRows⟩ := Multiset.Walk.partition_ranked wordEdge
     rank opens terminals rows ledger
     (fun r m => increases r (checked r m))
   refine ⟨paths.map Prod.fst,?_,?_⟩

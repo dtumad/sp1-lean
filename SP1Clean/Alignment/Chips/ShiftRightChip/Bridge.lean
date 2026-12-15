@@ -3,7 +3,7 @@ import SP1Clean.Math.Word
 import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
 import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
-import ToMathlib.BitVec
+import SP1ToMathlib.BitVec
 
 /-! # Native Sail bridge for the `ShiftRight` chip (SRL/SRA/SRLW/SRAW) + `ChipKind`
 
@@ -78,7 +78,7 @@ theorem execute_RTYPEW_pure_srlw (x y : BitVec 64) :
   rfl
 
 /-- The Sail `SRAW` pure part is the clean RV64 `sraw` (operand order `rs2 rs1`); the
-`BitVec.sshiftRight'` reduction goes through `ToMathlib.BitVec.sshiftRight_eq_setWidth_extractLsb_signExtend`. -/
+`BitVec.sshiftRight'` reduction goes through `SP1ToMathlib.BitVec.sshiftRight_eq_setWidth_extractLsb_signExtend`. -/
 theorem execute_RTYPEW_pure_sraw (x y : BitVec 64) :
     execute_RTYPEW_pure x y ropw.SRAW = RV64.sraw y x := by
   simp only [execute_RTYPEW_pure, RV64.sraw, sign_extend, Sail.BitVec.signExtend,

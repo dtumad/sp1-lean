@@ -65,7 +65,7 @@ theorem ObservedWriteTape.queue_positions {store : Store} {ds : List (Dispatch F
     (c : GroundingCarrier (cpuBoundary w)) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃ (ops : List QueueOperation) (position : Fin ops.length → Fin c.ordered.length),
       ops.Perm (queueOperations (observed w)) ∧
-      Walk.IsWalk queueEdge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) (finalQueue (observed w)) ops ∧
+      Multiset.Walk.IsWalk queueEdge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) (finalQueue (observed w)) ops ∧
       StrictMono position ∧ ∀ k, QueueAt c ds (position k) ops[k.val] ∧ ∀ j, QueueAt c ds j ops[k.val] → j = position k := by
   obtain ⟨ops, allOps, walk, times⟩ := native_ordered_queue w checked fit raw
   have each (op) (m : op ∈ ops) : ∃ i, QueueAt c ds i op := by

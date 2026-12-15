@@ -1,5 +1,5 @@
 import SP1Clean.Native.Operations.WriteGroup
-import SP1Clean.Soundness.Walk
+import SP1ToMathlib.MultisetWalk
 import SP1Clean.Math.SP1Field
 
 /-! # Covering every byte position in a physical placement walk -/
@@ -50,7 +50,7 @@ theorem Group.movements {g : Group F} (v : g.Valid) (bounded : Address.Bounded g
 /-- Each logical position before the path endpoint has an actual placement lane at the
 corresponding guest address, with the incoming clock, sink, and owner. -/
 theorem placement_lane {groups : List (Group F)} {start finish : Placement F}
-    (walk : Walk.IsWalk (fun g : Group F => (g.previous,g.next)) start finish groups)
+    (walk : Multiset.Walk.IsWalk (fun g : Group F => (g.previous,g.next)) start finish groups)
     (moves : ∀ g ∈ groups, g.Movements) (k : Nat)
     (lo : Address.toNat start.position ≤ k) (hi : k < Address.toNat finish.position) :
     ∃ g ∈ groups, g.previous.clock = start.clock ∧ g.previous.sink = start.sink ∧ g.previous.owner = start.owner ∧

@@ -1,4 +1,4 @@
-import SP1Clean.Proofs.Completeness.WalkLedger
+import ToClean.Air.WalkLedger
 import SP1Clean.Proofs.Completeness.WriteCollectedGroups
 import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 import SP1Clean.Proofs.Operations.WritePlacementEdges
@@ -44,10 +44,10 @@ private theorem placement_sum {image : ProgramImage} {source target : ExecutionS
     · exact (native_direct_groups_valid run readers collected g (List.mem_flatMap.mpr ⟨e,used,priv⟩)).1.2.2.2.1
     · exact (native_public_groups run readers collected g (List.mem_flatMap.mpr ⟨e,used,pub⟩)).1.1.2.2.2.1
   have walk := native_entry_placement_walk run collected used
-  have closed := Walk.gatedTransition_logUp ch edge (start := e.dispatch.start e.dispatch.flags)
+  have closed := Multiset.Walk.gatedTransition_logUp ch edge (start := e.dispatch.start e.dispatch.flags)
     (finish := e.dispatch.finish e.dispatch.flags) (rows := gs) (fun g => g.plan.nonempty) bit (by
       apply Eq.mp _ walk
-      apply congrArg (Walk.IsWalk edge (e.dispatch.start e.dispatch.flags) (e.dispatch.finish e.dispatch.flags))
+      apply congrArg (Multiset.Walk.IsWalk edge (e.dispatch.start e.dispatch.flags) (e.dispatch.finish e.dispatch.flags))
       apply List.filter_congr
       intro g _
       exact decide_eq_decide.mpr Iff.rfl)

@@ -1,3 +1,4 @@
+import SP1Clean.Export.ShardExecutionChain
 import SP1Clean.Export.BoundaryPayloadSchedule
 import SP1Clean.Export.BoundaryPayloadTape
 import SP1CleanTest.Alignment.Core.SparseObservedRows
@@ -43,5 +44,33 @@ example : checkCase events [1,4,8,4,1] [(273,2,8,0),(833,1,0,10),(1105,1,8,0),(1
 /-- An empty execution has no dynamic signed rows and still pays its single zero-rank endpoint.
 The exact-label checker rejects inserting an ordinary retirement at the same public boundary. -/
 example : checkCase [] [0,0,0,0,1] [] 0 [.ordinary] = true := by native_decide
+
+/-- Split through the hint and WRITE traffic, checking every shard's compiler output and complete
+boundary. The first cut and the last two cuts exercise identity shards at both ends of the tape. -/
+def checkPartition (_ : Unit) : Bool := Id.run do
+  let some target := source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events | return false
+  let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩
+  let cuts := [0,3,6,100,0]
+  let some pieces := Payload.partition? ctx events cuts | return false
+  let some shards := Payload.compilePartition? ctx events cuts | return false
+  let mut prior := source
+  for ((localCtx,labels),shard) in pieces.zip shards do
+    unless prior.equivalent localCtx.source do return false
+    let some w := SparseTape.compileBoundary? localCtx labels | return false
+    unless Payload.checkExecution localCtx w labels && w.heights == shard.heights &&
+        toElements w.publicInput == toElements shard.header do return false
+    prior := localCtx.target
+  let records := Payload.coreCommitments ctx.commitments shards
+    (Payload.withCoordinates (fun _ => SP1PublicValues.decode .base (.replicate 187 0)))
+  unless Payload.opensCoordinates shards records do return false
+  unless FormalModel.StockExecutionChain.scan (Payload.snapshotCoordinates source) records ==
+      some (Payload.snapshotCoordinates target) do return false
+  let shifted := records.map fun v => {v with prev_exit_code := 9, exit_code := 9}
+  if Payload.opensCoordinates shards shifted then return false
+  unless FormalModel.StockCommitmentChain.check ctx.commitments (pieces.map Prod.snd) records do return false
+  return pieces.map (fun piece => piece.2.length) == [0,3,6,4,0,0] && shards.length == pieces.length &&
+    pieces.flatMap Prod.snd == events && prior.equivalent target &&
+    (Payload.compilePartition? ctx events.reverse [3]).isNone
+
 
 end SP1CleanTest.Alignment.Core.SparseBoundaryPayload

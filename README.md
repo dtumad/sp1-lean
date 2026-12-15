@@ -11,6 +11,10 @@ soundness and completeness proofs, and bridges to the generated RISC-V Sail mode
 contains the execution model, authenticated memory/host boundaries, and whole-machine proof
 infrastructure needed to assemble those chips.
 
+For a small, standalone example, start with [the counter](docs/machine-tables.md).
+It connects a PolyFun trace to Clean constraints, an exact ArkLib table relation and
+a VCVio bound for a verifier that opens all rows.
+
 ## Native shard completeness
 
 For a fixed guest image, complete source and target snapshots, commitments and limits within
@@ -21,11 +25,6 @@ covers 25 ordinary instruction families and eight host calls. Ordinary instructi
 configured Sail semantics. An actual JAL or JALR link written to a nonzero register must fit
 the released 48-bit encoding.
 [Formal ensemble and exact-tape equivalence](SP1Clean/Export/NativeShardRealization.lean) · [Release domain](SP1Clean/FormalModel/ShardRelease.lean)
-
-A separate supervisor profile adds `KECCAK_PERMUTE`. Its chronological compiler is
-verified for mixed guest traces. Each Keccak call has certified CPU and controller
-rows and an accepted physical permutation table. Whole-shard integration is still open.
-[Keccak coverage and remaining obligations](docs/semantics.md#supervisor-keccak)
 
 The executable compiler takes the public context and event labels and builds all 130 tables.
 Lean proves that the resulting rows satisfy the constraints and that all 70 registered
@@ -38,6 +37,32 @@ Shards may be empty, continue an execution, or end in HALT. Independently compil
 join when their complete realized states agree. For a chain starting at boot and ending
 with a stopped host, Lean recovers the final HALT and its exit operand on the concatenated tape.
 [Shard-chain equivalence and boot-to-HALT](SP1Clean/Export/BoundaryPayloadChainCompleteness.lean)
+
+For a supervisor ELF file, private hints suffice to compile a native witness for the
+claimed exit code, public output and commitments. Within the installed preset, a witness
+checks exactly when the file has a bounded execution with those observations. The
+separate `checkElfBootCore` recomputes the initial digest in the SP1 machine key from the
+same file. It computes each supervisor shard’s Global count and curve contribution from
+the authenticated retirement tape and opened memory rows, then checks that the chain
+ends at the released curve offset. `checkElfMachineCore` also derives the entire supervisor
+machine key from the ELF, including the commitment to Byte, Program and Range.
+[Machine key and execution theorem](SP1Clean/Export/ElfMachineKey.lean) · [ELF boot theorems](SP1Clean/Export/ElfBoot.lean) · [Core openings](SP1Clean/Export/ElfBootCore.lean) · [Program setup](SP1Clean/Export/KeyedBootCore.lean)
+
+The [ArkLib boot relation](backends/arklib/BootTables.lean) checks the same bounded
+language on one assignment. [Table equations](backends/arklib/CleanArkLib/Table.lean)
+use Clean polynomials, finite lookups and exact signed balance over all 70 channels.
+The installation still specializes providers from the private hints and endpoint.
+A fixed public layout for those openings and cryptographic verifier soundness remain open.
+
+`compileElfCore?` constructs all 187 public fields per shard from a supervisor ELF claim,
+private hints, shard cuts, memory placement and a proof nonce. Lean proves the wire round trip
+and the opening of every generated Global contribution. At arbitrary CPU cuts, the finalizers
+from a bounded boot execution open the outgoing Sail register and RAM values. The
+[local memory history](SP1Clean/Export/ShardMemoryHistory.lean) accounts for every address
+and carries the previous posts’ clocks through the cuts. Matching each local word and
+timestamp to the next shard’s opening remains open. Other
+stock-facing obligations include physical batch validity, closure of the global curve sum
+and the SDK's output policy. [Constructor and proofs](SP1Clean/Export/ShardCoreRecords.lean) · [Compiled guest](docs/examples.md)
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot
@@ -58,19 +83,43 @@ provider. The wider native preset also admits an empty shard whose alternating b
 least $2^{31}$ rows. For that execution the 100-table assembly has no witness at any header or
 heights. [Canonical runs](SP1Clean/Semantics/Memory/MemoryIntervals.lean) · [Checked capacity examples](SP1CleanTest/Alignment/Core/FixedRamCapacity.lean)
 
+## Supervisor Keccak
+
+A separate supervisor profile supports `KECCAK_PERMUTE` alongside ordinary instructions
+and the eight inline calls. The [mixed-trace compiler](SP1Clean/Proofs/Completeness/KeccakCertified.lean)
+certifies the CPU and controller rows for each call. The
+[permutation theorem](SP1Clean/Native/Chips/Keccak/PhysicalRounds.lean) characterizes
+Keccak-f[1600] on 25 words and constructs a 32-row table for its 24 rounds.
+
+The [remaining integration work](docs/semantics.md#supervisor-keccak) includes authenticating
+the 50 memory accesses per call in the shard history. The 130-table shard and ArkLib ELF
+theorems still cover the eight-call profile. Message padding and hashing arbitrary byte
+strings lie outside the permutation theorem.
+
 ## Use and explore
+
+With Lean and Git, build the reusable libraries and the SP1 chips independent of the
+generated ISA model. These targets need no Rust, Node, Sail generator or external fixtures.
+
+```sh
+lake build
+lake test
+```
+
+For the configured RISC-V proofs and integration checks, see the
+[build guide](docs/contributing.md) for prerequisites.
 
 ```sh
 python3 scripts/prepare_sail.py
-lake build --wfail --iofail
-lake test
-lake build --wfail --iofail SP1Clean SP1CleanTest
-python3 scripts/check_examples.py
+lake env git -C .lake/packages/VCVio submodule update --init --depth 1
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean SP1CleanTest BootTables BootR1CS sp1Checks
+python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
+python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke
 ```
 
 The examples check an ADD assembly, a compiler-derived taken branch, and a verified LoadByte
 fixed-table replacement, with malformed witnesses that must reject. A small
-[counter machine](SP1CleanTest/Alignment/Examples/Counter.lean) illustrates a closed semantics-to-AIR
+[counter machine](ToClean/Examples/Counter.lean) illustrates a closed semantics-to-AIR
 equivalence without the full SP1 proof stack. See [contributing](docs/contributing.md) for setup
 and full validation, and [examples](docs/examples.md) for the precise claims.
 
@@ -78,6 +127,7 @@ and full validation, and [examples](docs/examples.md) for the precise claims.
 
 | Document | Purpose |
 |---|---|
+| [Machine to tables](docs/machine-tables.md) | Standalone counter, shared interfaces and commitment assumptions |
 | [Semantics and scope](docs/semantics.md) | Execution contract, supported domain, proved results and limitations |
 | [Architecture](docs/architecture.md) | Module ownership, public boundaries and consolidation direction |
 | [Contributing](docs/contributing.md) | Build, tests, proof workflow and dependency changes |

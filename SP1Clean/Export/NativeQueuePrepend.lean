@@ -24,7 +24,7 @@ private theorem prepend_walk {store : Store} (wellFormed : WellFormed store)
     {rows : List (Step F)} {added : List Bytes}
     (records : List.Forall₂ (fun (n : Step F) bytes => n.Valid ∧
       node? store (Address.toNat n.node.node.pointer) = some ⟨bytes,Address.toNat n.node.node.tail⟩) rows added)
-    {start finish : Cursor F} (walk : Walk.IsWalk (fun n : Step F => (n.before,n.after)) start finish rows)
+    {start finish : Cursor F} (walk : Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) start finish rows)
     {before : List Bytes} (prior : Represents store (Address.toNat start.state.head) before) :
     Represents store (Address.toNat finish.state.head) (added.reverse ++ before) := by
   induction records generalizing start before with

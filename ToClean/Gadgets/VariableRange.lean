@@ -1,6 +1,7 @@
 module
 
 public import Clean.Gadgets.Bits
+public import ToClean.Gadgets.PrefixMask
 public import ToClean.Circuit.ExpressionSum
 public import ToClean.Gadgets.LookupProjection
 
@@ -19,33 +20,6 @@ namespace Gadgets.VariableRange
 open Circuit Utils.Bits
 
 variable {p : ℕ} [Fact p.Prime]
-
-private theorem prefix_of_constraints {n : ℕ} (mask : Fin n → F p)
-    (hbool : ∀ i, IsBool (mask i))
-    (hstep : ∀ i : Fin (n - 1),
-      mask ⟨i.val + 1, by omega⟩ * (1 - mask ⟨i.val, by omega⟩) = 0) :
-    ∃ k ≤ n, ∀ i, mask i = if i.val < k then 1 else 0 := by
-  induction n with
-  | zero => exact ⟨0, le_rfl, fun i => Fin.elim0 i⟩
-  | succ n ih =>
-    rcases hbool 0 with hzero | hone
-    · refine ⟨0, Nat.zero_le _, ?_⟩
-      intro i
-      suffices ∀ j (hj : j < n + 1), mask ⟨j, hj⟩ = 0 by simpa using this i.val i.isLt
-      intro j
-      induction j with
-      | zero => intro _; exact hzero
-      | succ j hj =>
-        intro hbound
-        have hs := hstep ⟨j, by omega⟩
-        simpa [hj (by omega)] using hs
-    · obtain ⟨k, hk, hmask⟩ := ih (fun i => mask i.succ) (fun i => hbool i.succ)
-        (fun i => hstep ⟨i.val + 1, by omega⟩)
-      refine ⟨k + 1, by omega, ?_⟩
-      intro i
-      refine Fin.cases ?_ (fun j => ?_) i
-      · simpa using hone
-      · simpa using hmask j
 
 private theorem sum_prefix {n k : ℕ} (hk : k ≤ n) :
     (∑ i : Fin n, if i.val < k then (1 : F p) else 0) = k := by
@@ -68,7 +42,7 @@ private theorem range_of_mask {n : ℕ} (hn : 2 ^ n < p) (x width : F p)
     (hsum : width = ∑ i, mask i)
     (hzero : ∀ i : Fin n, (fieldToBits n x)[i] * (1 - mask i) = 0) :
     width.val ≤ n ∧ x.val < 2 ^ width.val := by
-  obtain ⟨k, hk, hmask⟩ := prefix_of_constraints mask hbool hstep
+  obtain ⟨k, hk, hmask⟩ := PrefixMask.of_constraints mask hbool hstep
   have hwidth : width.val = k := by
     rw [hsum, Finset.sum_congr rfl (fun i _ => hmask i), sum_prefix hk,
       ZMod.val_natCast_of_lt (lt_of_le_of_lt hk (lt_trans Nat.lt_two_pow_self hn))]

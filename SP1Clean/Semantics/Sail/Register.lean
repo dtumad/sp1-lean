@@ -6,7 +6,7 @@ public import Mathlib.Tactic.Ring
 public import Mathlib.Data.ZMod.Basic
 public import LeanRV64D.Regs
 public import SP1Clean.Semantics.Sail.SailRun
-public import ToMathlib.General
+public import SP1ToMathlib.General
 
 /-! # Sail machine state and register-index decoding
 
@@ -292,6 +292,7 @@ reg_idx_to_Register idx = .x31 ↔ idx = 31#5 ∨ idx = 0#5 := by revert idx; de
 lemma regidxToRegister_inj (idx idx' : BitVec 5) :
     reg_idx_to_Register idx = reg_idx_to_Register idx' ↔
       idx = idx' ∨ (idx = 0#5 ∧ idx' = 31#5) ∨ (idx = 31#5 ∧ idx' = 0#5) := by
-  fin_cases idx <;> (simp [eq_comm (a := idx')]; try aesop)
+  revert idx idx'
+  decide +kernel
 
 end regidx

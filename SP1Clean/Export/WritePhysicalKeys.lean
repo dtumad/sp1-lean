@@ -24,7 +24,7 @@ private theorem address_canonical {a b : MemoryMsg Fp} (equal : MemoryBoundary.a
   have loc : MemoryMsg.locOf a = MemoryMsg.locOf b := by simp only [MemoryMsg.locOf, zero, one, two]
   exact ⟨loc ▸ before.1, equal ▸ before.2.1, (congrArg Word.toNat equal).symm.trans (before.2.2.trans (congrArg MemLoc.busAddress loc))⟩
 
-private theorem canonical_path {first last : MemoryMsg Fp} {path : List Pair} (walk : Walk.IsWalk id first last path)
+private theorem canonical_path {first last : MemoryMsg Fp} {path : List Pair} (walk : Multiset.Walk.IsWalk id first last path)
     (canonical : MemoryBoundary.CanonicalSpec first) (retain : ∀ e ∈ path, MemoryBoundary.address e.1 = MemoryBoundary.address e.2) :
     ∀ e ∈ path, MemoryBoundary.CanonicalSpec e.1 ∧ MemoryBoundary.CanonicalSpec e.2 := by
   induction path generalizing first with

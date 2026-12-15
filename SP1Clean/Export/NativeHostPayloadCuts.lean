@@ -130,7 +130,7 @@ theorem NativeRealizedExecution.host_payload_prefix {valid : image.Valid} {c : G
   have zero : meter 0 = 0 := by
     rw [show meter 0 = (source.host.payloadCost : ℤ) - source.host.payloadCost + 0 from rfl]
     omega
-  have total := Walk.sum_charges_before stamp dispatchDelta ds c.ordered.length meter sorted zero active gap cut within
+  have total := Multiset.Walk.sum_charges_before stamp dispatchDelta ds c.ordered.length meter sorted zero active gap cut within
   have atStamp (d) (m : d ∈ ds) : (stamp d < cut) ↔ (Address.toNat d.request.header.clock < c.timeline.start cut) := by
     obtain ⟨n,hn,rfl⟩ := List.mem_iff_getElem.mp m
     let k : Fin ds.length := ⟨n,hn⟩

@@ -224,7 +224,7 @@ theorem native_entry_placement_walk {image : ProgramImage} {source target : Exec
     {entries : List Entry} (collected : native? image source events readers = some entries) {entry : Entry} (member : entry ∈ entries) :
     let d := entry.dispatch
     let groups := entry.placementGroups (.fromEndpoints source.host target.host)
-    Soundness.Walk.IsWalk (fun g : Group F => (g.previous,g.next)) (d.start d.flags) (d.finish d.flags)
+    Multiset.Walk.IsWalk (fun g : Group F => (g.previous,g.next)) (d.start d.flags) (d.finish d.flags)
       (groups.filter (fun g => decide (g.plan.nonempty = 1))) := by
   intro d groups
   obtain ⟨actual,built,ordered,_⟩ := native_inputs run readers
@@ -249,7 +249,7 @@ theorem native_entry_placement_walk {image : ProgramImage} {source target : Exec
     have generated := placementGroups_of_dispatch (full := WriteStreams.fromEndpoints source.host target.host)
       dispatch packet (by omega) (paid_prefix run reached)
     have ends := dispatch_positions (dispatch ▸ valid)
-    change Soundness.Walk.IsWalk _ (entry.dispatch.start entry.dispatch.flags) (entry.dispatch.finish entry.dispatch.flags) _
+    change Multiset.Walk.IsWalk _ (entry.dispatch.start entry.dispatch.flags) (entry.dispatch.finish entry.dispatch.flags) _
     rw [show groups = _ from generated,dispatch,ends.1,ends.2]
     exact packetGroups_walk _ _ _ _ _ buf _ _ (by omega) upper count
 

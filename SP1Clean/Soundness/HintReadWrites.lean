@@ -21,7 +21,7 @@ def produced (row : Row (p := p)) : ℕ × BitVec 64 :=
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 private theorem addresses_of_walk {R V : Type*} (edge : R → V × V)
     (index address : V → ℕ) (count base : ℕ) (initial final : V) (path : List R)
-    (walk : Walk.IsWalk edge initial final path)
+    (walk : Multiset.Walk.IsWalk edge initial final path)
     (steps : ∀ row ∈ path,
       index (edge row).1 < count ∧ index (edge row).2 = index (edge row).1 + 1 ∧
       address (edge row).2 = address (edge row).1 +
@@ -83,7 +83,7 @@ private theorem row_steps (last : Bool) (input : HintReadWordChip.Inputs (ZMod p
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 private theorem writes_of_walk {R V : Type*} (edge : R → V × V)
     (index address : V → ℕ) (value : R → BitVec 64) (bytes : Bytes)
-    (initial final : V) (path : List R) (walk : Walk.IsWalk edge initial final path)
+    (initial final : V) (path : List R) (walk : Multiset.Walk.IsWalk edge initial final path)
     (indices : path.map (fun row => index (edge row).1) = List.range (wordCount bytes))
     (steps : ∀ row ∈ path,
       index (edge row).1 < wordCount bytes ∧ index (edge row).2 = index (edge row).1 + 1 ∧
@@ -117,7 +117,7 @@ theorem ordered_writes (rows : List (Row (p := p)))
     (bindings : ∀ row ∈ activeRows rows, ((rowInput row).step row.1).word.Binds store)
     (zero : Address.toNat initial.index = 0) (count : Address.toNat final.index = wordCount node.bytes) :
     ∃ path : List (Row (p := p)), path.Perm (activeRows rows) ∧
-      Walk.IsWalk edge initial final path ∧
+      Multiset.Walk.IsWalk edge initial final path ∧
       path.map produced = wordWrites (Address.toNat initial.address) node.bytes ∧
       ∀ row ∈ path, context (rowInput row).previous = context initial ∧
         Address.toNat (rowInput row).address =

@@ -131,8 +131,8 @@ structure SP1UntrustedConfig (F : Type) where
   enable_untrusted_programs : F
   mprotect : Option (SP1MProtectPublicValues F)
 
-/-- The public portion of Rust's `MachineVerifyingKey`.  `Digest` is left abstract until the ArkLib
-commitment adapter fixes the concrete PCS digest representation. -/
+/-- The public portion of Rust's `MachineVerifyingKey`. Record-only operations are polymorphic
+in the digest. The supervisor ELF constructor instantiates it with eight KoalaBear elements. -/
 structure SP1MachineVerifyingKey (F Digest : Type) where
   pc_start : SP1Word48 F
   initial_global_cumulative_sum : SP1SepticDigest F

@@ -161,7 +161,7 @@ structure OrderedHistory (source target : SailSnapshot) (inventory : List (Input
   valid : terminal.Valid (Mode.of source target)
   output : (terminalEdge (Mode.of source target) terminal).2 = finalFor source target
   exhaustive : path.Perm inventory
-  walk : Walk.IsWalk OrdinaryObservation.edge (startFor source) terminal.previous path
+  walk : Multiset.Walk.IsWalk OrdinaryObservation.edge (startFor source) terminal.previous path
   sorted : (path.map (fun input => OrdinaryObservation.rank input.next)).Pairwise (· < ·)
   counter : Word.toBitVec64 terminal.previous.counter =
     Word.toBitVec64 (startFor (p := p) source).counter + BitVec.ofNat 64 (path.length * (startFor (p := p) source).enabled.val)
@@ -203,7 +203,7 @@ private theorem OrderedHistory.last_input (h : OrderedHistory s t inventory stor
   · rw [none] at walk
     exact Or.inl ⟨none, walk.symm⟩
   · rw [tape] at walk
-    obtain ⟨_, _, _, adjacent⟩ := (Walk.isWalk_append OrdinaryObservation.edge before [last] _ _).mp walk
+    obtain ⟨_, _, _, adjacent⟩ := (Multiset.Walk.isWalk_append OrdinaryObservation.edge before [last] _ _).mp walk
     have lastEq : h.terminal.previous = last.next := adjacent.symm
     refine Or.inr ⟨before, last, tape, lastEq, ?_⟩
     have valid := h.inputs last (by rw [tape]; simp)

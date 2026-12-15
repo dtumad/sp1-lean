@@ -16,7 +16,7 @@ private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private theorem preserves_walk {Row State : Type*} {edge : Row → State × State} {P : State → Prop}
-    {a b : State} {rows : List Row} (walk : Walk.IsWalk edge a b rows)
+    {a b : State} {rows : List Row} (walk : Multiset.Walk.IsWalk edge a b rows)
     (start : P a) (step : ∀ r ∈ rows, P (edge r).1 → P (edge r).2) : P b := by
   induction rows generalizing a with
   | nil => exact (show a = b from walk) ▸ start

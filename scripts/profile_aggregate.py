@@ -16,7 +16,7 @@ Two inputs, one report shape:
   real parallel build — into ``<out>.tsv`` and ``<out>.md`` with the ranking and per-pillar sums.
   When a module appears in several logs (a resumed CI build), the last occurrence wins.
 
-Pillars: ``SP1Clean.<Pillar>``, ``SP1CleanTest``, ``ToClean``, ``ToMathlib``; anything else
+Pillars: ``SP1Clean.<Pillar>``, ``SP1CleanTest``, ``ToClean``, ``SP1ToMathlib``; anything else
 (dependency modules in a cold build log) is grouped by its root name.
 """
 

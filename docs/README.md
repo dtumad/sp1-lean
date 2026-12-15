@@ -2,6 +2,7 @@
 
 Start with the [repository README](../README.md). The maintained guides have distinct jobs:
 
+- [Machine to tables](machine-tables.md) follows a standalone counter through the reusable proofs.
 - [Semantics and scope](semantics.md): durable execution contract and current theorem boundaries.
 - [Architecture](architecture.md): ownership, dependency direction and migration boundaries.
 - [Contributing](contributing.md): setup, changes and validation.

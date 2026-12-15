@@ -1,6 +1,6 @@
 import SP1Clean.Semantics.Sail.SailPure
 import SP1Clean.Semantics.ISA.RV64
-import ToMathlib.BitVec
+import SP1ToMathlib.BitVec
 /-!
 # Sail "M"-extension write values are the RV64 reference functions
 

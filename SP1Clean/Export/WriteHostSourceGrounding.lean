@@ -254,7 +254,7 @@ theorem ordered_predecessors (witness : EnsembleWitness (HostObserved.ensemble i
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
       (HostHintReadLocal.wordTables (hostWitness witness))
     ∃ ordered : List (ExecutionRow SP1Prime), ordered.Perm (LocalCore.executionRows core) ∧
-      Walk.IsWalk (ExecutionRow.canonEdge core.data) (initialBoundaryStateMessage core.publicInput)
+      Multiset.Walk.IsWalk (ExecutionRow.canonEdge core.data) (initialBoundaryStateMessage core.publicInput)
         (finalBoundaryStateMessage core.publicInput) ordered ∧
       ∀ (index : Fin ordered.length) (prior : MemoryMsg Fp) (time : ℕ),
         (prior, time) ∈ (eventFacts core.data words ordered[index]).memPulls →

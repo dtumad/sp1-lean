@@ -48,7 +48,7 @@ theorem retirementTick_fold {ρ : Type*} (ordinary : ρ → Bool) (rows : List �
       funext value
       rw [← BitVec.add_assoc, BitVec.add_comm _ value, BitVec.add_assoc]
 
-/-- Walk backward over the host-only suffix. Its first host PC is the last ordinary successor;
+/-- Multiset.Walk backward over the host-only suffix. Its first host PC is the last ordinary successor;
 with no ordinary event, preserve the source nextPC even at a terminal final PC. -/
 private def nextPcReverse (initial finalPc : Option (BitVec 64)) : List ExecutionEvent → Option (BitVec 64)
   | [] => initial

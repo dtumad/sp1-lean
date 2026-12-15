@@ -24,7 +24,7 @@ def requestSlot (t : StaticTable F Row) (r : Row F) (covered : t.Spec r) : Fin t
     obtain ⟨i,found,_⟩ := t.readerIndex?_complete entry covered rfl
     exact Option.isSome_iff_exists.mpr ⟨i,found⟩)
 
-private theorem requestSlot_fixed (t : StaticTable F Row) (r : Row F) (covered : t.Spec r) :
+theorem requestSlot_fixed (t : StaticTable F Row) (r : Row F) (covered : t.Spec r) :
     t.fixedEntry (requestSlot t r covered).val = ⟨r,1⟩ := by
   obtain ⟨i,found,equal⟩ := t.readerIndex?_complete ⟨r,1⟩ covered rfl
   simpa only [requestSlot,found,Option.get_some] using equal

@@ -15,7 +15,7 @@ private abbrev Fp := ZMod SP1Prime
 private abbrev Pair := MemoryRecordChain.Pair SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
 
-private theorem first_later (first last : MemoryMsg Fp) (path : List Pair) (walk : Walk.IsWalk id first last path)
+private theorem first_later (first last : MemoryMsg Fp) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
     (clock : ℕ) (after : MemoryMsg.timeNat first ≤ clock) :
     (∃ e ∈ path, MemoryMsg.timeNat e.1 ≤ clock ∧ clock < MemoryMsg.timeNat e.2) ∨ MemoryMsg.timeNat last ≤ clock := by
   induction path generalizing first with

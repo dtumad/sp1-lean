@@ -590,7 +590,7 @@ theorem orderingChannels (interface : AuxiliaryInterface auxiliary) (constraints
 theorem executionRows_ordered_of_orderingChannels
     (constraints : witness.Constraints) (ordering : LocalCore.OrderingChannels (localWitness witness)) :
     ∃ ordered : List (NativeCore.ExecutionRow p), ordered.Perm (LocalCore.executionRows (localWitness witness)) ∧
-      Walk.IsWalk (NativeCore.ExecutionRow.canonEdge witness.data)
+      Multiset.Walk.IsWalk (NativeCore.ExecutionRow.canonEdge witness.data)
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered := by
   have edge : NativeCore.ExecutionRow.canonEdge (localWitness witness).data =
       NativeCore.ExecutionRow.canonEdge witness.data := by
@@ -603,7 +603,7 @@ theorem executionRows_ordered_of_orderingChannels
 theorem executionRows_ordered (interface : AuxiliaryInterface auxiliary) (constraints : witness.Constraints)
     (balanced : witness.BalancedChannels) :
     ∃ ordered : List (NativeCore.ExecutionRow p), ordered.Perm (LocalCore.executionRows (localWitness witness)) ∧
-      Walk.IsWalk (NativeCore.ExecutionRow.canonEdge witness.data)
+      Multiset.Walk.IsWalk (NativeCore.ExecutionRow.canonEdge witness.data)
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered :=
   executionRows_ordered_of_orderingChannels witness constraints (orderingChannels witness interface constraints balanced)
 

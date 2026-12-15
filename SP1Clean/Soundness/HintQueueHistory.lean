@@ -1,6 +1,6 @@
 import SP1Clean.Semantics.Host.HintQueueEvent
 import SP1Clean.Proofs.Operations.HintQueueCursor
-import SP1Clean.Soundness.Walk
+import SP1ToMathlib.MultisetWalk
 
 /-! # Lifting a queue-token path to byte-level history
 
@@ -33,7 +33,7 @@ def Advances (edge : Row → State (ZMod p) × State (ZMod p)) (event : Row → 
 /-- The same induction handles identities, observations, pops, and future authenticated allocations. -/
 theorem of_walk (edge : Row → State (ZMod p) × State (ZMod p)) (event : Row → Event)
     (path : List Row) (initial final : State (ZMod p)) (store upper : Store) (hints : List Bytes)
-    (walk : Walk.IsWalk edge initial final path) (current : initial.Binds store hints)
+    (walk : Multiset.Walk.IsWalk edge initial final path) (current : initial.Binds store hints)
     (bounded : Extends store upper) (steps : ∀ row ∈ path, Advances edge event upper row) :
     ∃ finalStore finalHints, Extends store finalStore ∧ Extends finalStore upper ∧
       final.Binds finalStore finalHints ∧ replay? (path.map event) hints = some finalHints ∧

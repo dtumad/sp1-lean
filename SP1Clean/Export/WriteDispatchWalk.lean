@@ -130,7 +130,7 @@ incoming counters to the physical terminal that receives the fixed endpoint coun
 theorem native_dispatch_walk (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃ prior : fields 3 F, ∃ path : List (Dispatch F), path.Perm (physicalDispatches (observed w)) ∧
-      Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
+      Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
         ({finalCursor target.clock (.fromEndpoints source.host target.host) with clock := prior}) path := by
   classical
   let seen := observed w
@@ -146,8 +146,8 @@ theorem native_dispatch_walk (w : EnsembleWitness (assembly image source target 
   obtain ⟨last,ends,counts⟩ := close_once _ ds _ (fun r m => (native_dispatch_input_facts w ok fit raw r m).1) funds
   have appears : last ∈ t.table.map finish := ends ▸ List.mem_cons_self
   obtain ⟨terminal,_,rfl⟩ := List.mem_map.mp appears
-  have balance : RankedGrounding.EndpointBalanced (rows : Multiset (Dispatch F)) edge (initialCursor source.clock) (finish terminal) := by
-    simp only [RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe]
+  have balance : Multiset.RankedGrounding.EndpointBalanced (rows : Multiset (Dispatch F)) edge (initialCursor source.clock) (finish terminal) := by
+    simp only [Multiset.RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe]
     exact counts
   have increases (d) (m : d ∈ rows) : Address.toNat (edge d).1.clock < Address.toNat (edge d).2.clock := by
     obtain ⟨r,kept,rfl⟩ := List.mem_map.mp m
@@ -156,7 +156,7 @@ theorem native_dispatch_walk (w : EnsembleWitness (assembly image source target 
     obtain ⟨before,after⟩ := v.stream_time
     change Address.toNat r.1.previous.clock < Address.toNat (r.1.next r.1.flags).clock
     omega
-  obtain ⟨path,walk,exhaustive⟩ := RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced (rows : Multiset (Dispatch F)) edge
+  obtain ⟨path,walk,exhaustive⟩ := Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced (rows : Multiset (Dispatch F)) edge
     (fun c => Address.toNat c.clock) _ _ balance increases
   exact ⟨_,path,Multiset.coe_eq_coe.mp exhaustive,walk⟩
 
@@ -188,7 +188,7 @@ The terminal counters are fixed even for a segment with no WRITE. -/
 theorem native_dispatch_chronology (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃ prior : fields 3 F, ∃ path : List (Dispatch F), path.Perm (physicalDispatches (observed w)) ∧
-      Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
+      Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
         ({finalCursor target.clock (.fromEndpoints source.host target.host) with clock := prior}) path ∧
       (path.map (fun d => Address.toNat d.request.header.clock)).Pairwise (· < ·) ∧
       path.countP (fun d => decide (d.flags.hook = 1)) = (WriteStreams.fromEndpoints source.host target.host).hooks.length ∧

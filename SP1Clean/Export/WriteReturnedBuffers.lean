@@ -18,7 +18,7 @@ private theorem returned_reply (n : Step F) (hook : n.direct = 0) : n.contents.r
 members are all enabled rows of the installed immutable-word table. -/
 theorem node_word_walk (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (n : Step F) (mem : n ∈ (allocationInputs (observed w)).2) :
-    ∃ path, Walk.IsWalk Words.wordEdge (some (Words.start n.contents)) none path ∧
+    ∃ path, Multiset.Walk.IsWalk Words.wordEdge (some (Words.start n.contents)) none path ∧
       ∀ r ∈ path, r ∈ allocationWords (observed w) := by
   obtain ⟨paths,paired,used⟩ := native_allocation_word_walks w ok fit raw
   have appears : n ∈ (((allocationInputs (observed w)).2).zip paths).map Prod.fst := by

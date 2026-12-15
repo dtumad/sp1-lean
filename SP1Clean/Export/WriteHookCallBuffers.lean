@@ -13,7 +13,7 @@ walk, including the empty walk for a hook returning zero buffers. -/
 theorem native_dispatch_batch (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w)) :
     ∃ call ∈ (allocationInputs (observed w)).1, call.ticket = d.ticket d.flags ∧ ∃ rows,
-      Walk.IsWalk (fun n : Step F => (n.before,n.after)) call.first call.last rows ∧
+      Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) call.first call.last rows ∧
       rows.length = Address.toNat call.count ∧ ∀ n ∈ rows,n ∈ (allocationInputs (observed w)).2 := by
   obtain ⟨tickets,_⟩ := native_allocation_tickets w ok fit raw
   obtain ⟨call,mc,ticket⟩ := List.mem_map.mp (tickets.mem_iff.mp (List.mem_map_of_mem (f := fun d => d.ticket d.flags) md))
@@ -54,7 +54,7 @@ private theorem dispatch_hook_metadata {final : HostHintQueue.State F} (w : Ense
   exact ⟨record,asked,by rw [enabled,hook,one_mul]; rfl⟩
 
 private theorem walk_sources {rows : List (Step F)} {start finish : WriteAllocation.Cursor F}
-    (walk : Walk.IsWalk (fun n : Step F => (n.before,n.after)) start finish rows) (valid : ∀ n ∈ rows,n.Valid) :
+    (walk : Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) start finish rows) (valid : ∀ n ∈ rows,n.Valid) :
     ∀ i : Fin rows.length, let r := rows[i.val]
       r.source = start.source ∧ Address.toNat r.index + (i.val+1) = Address.toNat start.remaining := by
   induction rows generalizing start with
@@ -136,7 +136,7 @@ returned buffers, in their original indexed order, to the actual persistent stor
 def ReturnedBatchAt (w : EnsembleWitness (native image source target)) (store : Store) (d : Dispatch F) : Prop :=
     ∃ call ∈ (allocationInputs (observed w)).1, call.ticket = d.ticket d.flags ∧ ∃ reply rows,
       (WriteStreams.fromEndpoints source.host target.host).hooks[Address.toNat d.previous.replies]? = some reply ∧
-      Walk.IsWalk (fun n : Step F => (n.before,n.after)) call.first call.last rows ∧
+      Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) call.first call.last rows ∧
       rows.length = reply.hints.length ∧ (∀ n ∈ rows, n ∈ (allocationInputs (observed w)).2) ∧ ∀ i : Fin rows.length, let n := rows[i.val]
         n.direct = 0 ∧ n.reply = d.previous.replies ∧ Address.toNat n.index = rows.length-(i.val+1) ∧
         ∃ bytes, reply.hints[rows.length-(i.val+1)]? = some bytes ∧

@@ -13,7 +13,7 @@ and a chip should be understandable with its local correctness proofs.
 | Circuits | `SP1Clean/Circuits/`, `SP1Clean/Native/`, `SP1Clean/Proofs/Chips/`, `SP1Clean/Proofs/Operations/` | Channel declarations (`Circuits/Channels/`), native columns/readers/gadgets/chips, witnesses and local soundness/completeness |
 | Machine | `SP1Clean/Machine/`, `SP1Clean/Soundness/`, `SP1Clean/Proofs/Completeness/`, `SP1Clean/Alignment/` | Trace-level ledger (`Machine/Ledger/`), table identities, registration, assembly, grounding, Sail bridges and physical compiler |
 | Export and comparison | `SP1Clean/Export/`, `SP1CleanTest/`, `rust/sp1-comparison/` | Production installed assembly and its public statement, Clean export fixtures, and independent released-SP1 comparisons |
-| Upstream additions | `ToClean/`, `ToMathlib/` | Reusable missing APIs in upstream namespaces, independent of SP1 |
+| Upstream additions | `ToClean/`, `SP1ToMathlib/` | Reusable missing APIs in upstream namespaces, independent of SP1 |
 | Tests | `SP1CleanTest/` | Executable examples, non-vacuity, adversarial witnesses and native computation |
 
 Each instruction family's `Complete` module supplies its checked active and padding inputs through
@@ -241,7 +241,7 @@ independently in Rust.
 ## Upstream and generated boundaries
 
 To* means “To Upstream”: additions belong in the namespace they would have upstream and state
-the missing capability in their module documentation. ToMathlib imports Mathlib; ToClean imports Clean and may use ToMathlib and PolyFun. None imports SP1Clean.
+the missing capability in their module documentation. SP1ToMathlib imports Mathlib; ToClean imports Clean and may use SP1ToMathlib and PolyFun. None imports SP1Clean.
 
 Prefer additions over dependency forks. A fork is reserved for a required modification of a
 canonical declaration that cannot be expressed at an extension layer. Its patch and exit remain

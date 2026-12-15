@@ -1,14 +1,14 @@
-import SP1Clean.Soundness.RankedGrounding
+import SP1ToMathlib.RankedGrounding
 
 /-! # The goodness filter: a balanced graph over a good boundary has only good vertices (W3 D2)
 
 The generic residue argument behind the StateBump rework (external report Finding 2). The state
-trail's rank engine (`RankedGrounding`) needs every vertex's rank to be *meaningful* — for SP1,
+trail's rank engine (`Multiset.RankedGrounding`) needs every vertex's rank to be *meaningful* — for SP1,
 `timeNat` is the genuine execution time only when the message's `clk_high` limb is a real 24-bit
 value, not a huge field representative. Adding the StateBump table also breaks the old strict-rank
 argument directly: a bump row's pull and push carry the *same* time, so its edge cannot strictly
 increase any rank. This file isolates the two generic multiset facts that repair both problems,
-keeping `RankedGrounding` itself byte-identical (W3 D1):
+keeping `Multiset.RankedGrounding` itself byte-identical (W3 D1):
 
 1. `endpointBalanced_of_cancel_loops` — **self-loop cancellation**: once vertices are mapped
    through a canonicalization under which a bump edge's endpoints are *equal*, those edges cancel
@@ -31,7 +31,7 @@ fields. -/
 
 namespace SP1Clean.Soundness.GoodnessFilter
 
-open SP1Clean.Soundness.RankedGrounding
+open Multiset.RankedGrounding
 
 universe u v
 

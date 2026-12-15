@@ -44,7 +44,7 @@ omit [Fact (2 ^ 25 < p)] in
 theorem ordered_at_of_alignment {α : Type u} (facts : α → RowFacts p)
     {incoming outgoing : StateMsg (ZMod p)} {ordered : List α} {rows : List (RowFacts p)}
     (aligned : List.Forall₂ WindowAligned rows (ordered.map facts))
-    (walk : Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) incoming outgoing rows)
+    (walk : Multiset.Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) incoming outgoing rows)
     (gap : ∀ row ∈ rows, StateMsg.timeNat row.statePull + 8 ≤ StateMsg.timeNat row.statePush)
     {event : α} (member : event ∈ ordered) {n : ℕ}
     (atIndex : StateMsg.timeNat (facts event).statePull =

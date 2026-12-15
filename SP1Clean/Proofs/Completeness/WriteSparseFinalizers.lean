@@ -167,7 +167,7 @@ private theorem inputs_valid {r : Terminal (ZMod p)} (valid : r.Valid) (previous
     apply OrderedFinalProvider.populateRam?_sound previous r.record _ _ data hint
     exact ite_eq_left ⟨⟨domain, word, clock⟩, ordered⟩
 
-/-- Walk the shared ordered key inventory for either pair of register/RAM boundary components.
+/-- Multiset.Walk the shared ordered key inventory for either pair of register/RAM boundary components.
 Every key advances the predecessor even when its row belongs to the other table. -/
 def orderedInputs {I F : Type} (ram : Bool) (input : ℕ → Terminal F → I) (previous : ℕ) : List (Terminal F) → List I
   | [] => []

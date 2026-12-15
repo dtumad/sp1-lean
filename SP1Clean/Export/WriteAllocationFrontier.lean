@@ -14,7 +14,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 private def pointer (row : Step F) : Nat := Address.toNat row.node.node.pointer
 
 private theorem batch_frontier {batch : List (Step F)} {a b : Cursor F}
-    (walk : Walk.IsWalk (fun r : Step F => (r.before,r.after)) a b batch) (valid : ∀ r ∈ batch, r.Valid) :
+    (walk : Multiset.Walk.IsWalk (fun r : Step F => (r.before,r.after)) a b batch) (valid : ∀ r ∈ batch, r.Valid) :
     batch.map pointer = List.range' (Address.toNat a.state.allocated + 1) batch.length ∧
       Address.toNat b.state.allocated = Address.toNat a.state.allocated + batch.length := by
   induction batch generalizing a with
@@ -37,7 +37,7 @@ private def Follows (op : QueueOperation) (batch : List (Step F)) : Prop :=
   Address.toNat (queueEdge op).2.allocated = Address.toNat (queueEdge op).1.allocated + batch.length
 
 private theorem flatten_frontier {ops : List QueueOperation} {batches : List (List (Step F))}
-    (follows : List.Forall₂ Follows ops batches) {a b : State F} (walk : Walk.IsWalk queueEdge a b ops) :
+    (follows : List.Forall₂ Follows ops batches) {a b : State F} (walk : Multiset.Walk.IsWalk queueEdge a b ops) :
     batches.flatten.map pointer = List.range' (Address.toNat a.allocated + 1) batches.flatten.length ∧
     Address.toNat b.allocated = Address.toNat a.allocated + batches.flatten.length := by
   induction follows generalizing a with
@@ -73,7 +73,7 @@ private theorem handler_ranges (hs : List (HostQueueOrder.Row (p := SP1Prime)))
 
 private theorem node_ranges (calls : List (Open F)) (nodes : List (Step F)) (batches : List (List (Step F)))
     (paired : List.Forall₂ (fun (call : Open F) batch =>
-      Walk.IsWalk (fun r : Step F => (r.before,r.after)) call.first call.last batch ∧
+      Multiset.Walk.IsWalk (fun r : Step F => (r.before,r.after)) call.first call.last batch ∧
       batch.length = Address.toNat call.count) calls batches)
     (used : batches.flatten.Perm nodes) (valid : ∀ r ∈ nodes, r.Valid) :
     List.Forall₂ Follows (calls.map Sum.inr) batches := by
@@ -90,9 +90,9 @@ private theorem chronological_frontier (hs : List (HostQueueOrder.Row (p := SP1P
     (calls : List (Open F)) (nodes : List (Step F)) (batches : List (List (Step F)))
     (path : List QueueOperation) (start finish : State F)
     (allOps : path.Perm (hs.map Sum.inl ++ calls.map Sum.inr))
-    (walk : Walk.IsWalk queueEdge start finish path)
+    (walk : Multiset.Walk.IsWalk queueEdge start finish path)
     (paired : List.Forall₂ (fun (call : Open F) batch =>
-      Walk.IsWalk (fun r : Step F => (r.before,r.after)) call.first call.last batch ∧
+      Multiset.Walk.IsWalk (fun r : Step F => (r.before,r.after)) call.first call.last batch ∧
       batch.length = Address.toNat call.count) calls batches)
     (used : batches.flatten.Perm nodes) (valid : ∀ r ∈ nodes, r.Valid)
     (oldFrontiers : ∀ r ∈ hs, (HostQueueOrder.edge r).2.allocated = (HostQueueOrder.edge r).1.allocated) :

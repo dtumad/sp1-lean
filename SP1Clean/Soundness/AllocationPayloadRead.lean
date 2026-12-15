@@ -47,7 +47,7 @@ theorem Words.Row.stored_lane {r : Words.Row F} (v : r.Valid) {store : Store} (b
 /-- A complete physical buffer walk authenticates the full natural byte list at its fresh
 pointer. The final word discharges the length bound even for an unused or empty buffer. -/
 theorem read_payload (store : Store) (n : Step F) (nv : n.Valid) {rows : List (Words.Row F)}
-    (walk : Walk.IsWalk Words.wordEdge (some (Words.start n.contents)) none rows)
+    (walk : Multiset.Walk.IsWalk Words.wordEdge (some (Words.start n.contents)) none rows)
     (binding : n.node.node.Binds store) (valid : ∀ r ∈ rows,r.Valid) (words : ∀ r ∈ rows,r.word.Binds store)
     (claimed : Bytes) (count : claimed.length = Address.toNat n.length)
     (lanes : ∀ i : Fin rows.length, let r := rows[i.val]

@@ -44,15 +44,12 @@ end SP1Clean.InitialMemoryLookup
 namespace SP1Clean.FormalModel.Shard
 open Semantics Machine
 
-/-- Each live endpoint byte can change a constant-run source at its own address and
-the following address. The boundary payload leaves room for this many change points
-even when every supported byte is isolated. -/
-theorem AdmissibleExecution.endpoint_change_count {limits : ResourceLimits} {image : ProgramImage}
+/-- The fixed boundary overhead leaves a public upper bound on the live RAM bytes at either endpoint. -/
+theorem AdmissibleExecution.endpoint_support {limits : ResourceLimits} {image : ProgramImage}
     {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (execution : AdmissibleExecution limits SP1Prime image source target events)
-    (ceiling : limits.boundaryBytes ≤ 2 ^ 29 + 124) {endpoint : ExecutionSnapshot}
+    (execution : AdmissibleExecution limits SP1Prime image source target events) {endpoint : ExecutionSnapshot}
     (member : endpoint ∈ [source,target]) :
-    2 * (endpoint.sail.memory.supportBelow NativeLayout.sailMemory.upper).card + 1 ≤ 2^30 := by
+    (endpoint.sail.memory.supportBelow NativeLayout.sailMemory.upper).card + 125 ≤ limits.boundaryBytes := by
   have checked : endpoint.realize.resources.Fits limits := by
     rcases List.mem_cons.mp member with rfl | last
     · exact execution.2.2.2.1
@@ -61,10 +58,18 @@ theorem AdmissibleExecution.endpoint_change_count {limits : ResourceLimits} {ima
   rw [endpoint.resources_realize] at checked
   have payload := checked .boundaryBytes
   change endpoint.resources .boundaryBytes ≤ limits.boundaryBytes at payload
-  have overhead : (endpoint.sail.memory.supportBelow NativeLayout.sailMemory.upper).card + 125 ≤
-      endpoint.resources .boundaryBytes := by
-    simp only [ExecutionSnapshot.resources, HostState.payloadCost, hintPayloadCost, bytePayloadCost]
-    omega
+  change (endpoint.sail.memory.supportBelow (2^48)).card + 125 ≤ _
+  simp only [ExecutionSnapshot.resources, HostState.payloadCost, hintPayloadCost, bytePayloadCost] at payload
+  omega
+
+/-- Each live byte may introduce a cut at its address and at its successor. -/
+theorem AdmissibleExecution.endpoint_change_count {limits : ResourceLimits} {image : ProgramImage}
+    {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+    (execution : AdmissibleExecution limits SP1Prime image source target events)
+    (ceiling : limits.boundaryBytes ≤ 2 ^ 29 + 124) {endpoint : ExecutionSnapshot}
+    (member : endpoint ∈ [source,target]) :
+    2 * (endpoint.sail.memory.supportBelow NativeLayout.sailMemory.upper).card + 1 ≤ 2^30 := by
+  have := execution.endpoint_support member
   omega
 
 /-- A public ceiling on total boundary payload bounds the preallocated RAM provider at both

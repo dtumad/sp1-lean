@@ -14,9 +14,233 @@ The compiler constructs the witness from the public context and event tape. Conv
 raw acceptance at any header and physical heights implies the release execution without
 assuming the construction preset. The release domain includes immutable declaration agreement,
 resource ceilings at execution cuts, and the enabled jump-link bound. Each member of a chain
-can choose its own heights. Equality of complete realized snapshots at adjacent cuts yields
-one path with the concatenated labels.
+can choose its own heights. Given one admitted tape and a list of successive cut lengths,
+`compilePartition?` replays each prefix to obtain the intermediate Sail, host and clock
+snapshot. It compiles the resulting shards with the same commitments and limits. The
+accepted chain realizes the original PolyFun trace, including cuts at the initial and final
+states and empty shards. [Partition compiler and theorem](../SP1Clean/Export/BoundaryPayloadPartition.lean)
 [Formal ensemble](../SP1Clean/Export/NativeShardRealization.lean) · [Release statement](../SP1Clean/FormalModel/ShardRelease.lean) · [Chain proof](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean)
+
+### Released multi-shard commitments
+
+SP1 Core reads two digest banks and two flags from each 187-field shard record. Both
+banks and flags start at zero. The verifier compares each incoming value with the
+previous outgoing value and requires both terminal flags to be one. Once a bank's
+flag is set, its local AIR transition preserves the digest through all later shards.
+`checkProofValues` decodes the configured base or `mprotect` layout, checks these links,
+and matches each execution selector and actual COMMIT or COMMIT_DEFERRED operand to
+the corresponding native tape and immutable bank. A flag may rise without a syscall.
+[Released digest loop](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/prover/src/verify.rs#L415) · [Wire layout](../SP1Clean/FormalModel/Contracts/CoreProofValues.lean) · [Opening checker](../SP1Clean/FormalModel/Contracts/StockCommitmentChain.lean)
+
+For every partition of a nonempty admitted tape, the native compiler constructs shards
+whose commitment records pass this checker at the named-record level. The construction
+publishes both authenticated banks in the first executing shard. The checker also admits
+independent publication schedules on externally supplied records. Leading and trailing
+empty shards carry their incoming banks. A chain consisting entirely of empty shards cannot
+raise either flag. [Partition and commitment theorem](../SP1Clean/Export/ShardCommitmentChain.lean)
+
+The same records can open the native PC, clock and cumulative exit code at every cut.
+On a bounded boot-to-HALT run, the coordinate checker starts at the image entry and clock
+one. Exactly one executing shard carries the first marker. A trailing empty shard carries
+the final HALT PC and guest exit code. Lean proves that the default exit policy accepts
+exactly code zero and that experimental mode permits the actual nonzero code. On submitted
+187-field records, `checkCoreOpenings` checks both native endpoints, the Core execution gates
+and the commitment chain on one decoding. The caller supplies native local statements and
+event tapes. The public field layout is selected by the verifier.
+[Native openings and partition theorem](../SP1Clean/Export/ShardExecutionChain.lean) ·
+[Coordinate checker](../SP1Clean/FormalModel/Contracts/StockExecutionChain.lean)
+
+`checkSubmittedCore` accepts the actual native witness arrays and reuses their checked event
+tapes to open the four ordered global memory and page streams. Each record carries the last
+address or page index forward and publishes its exact active row counts. Empty records,
+packed records and records after HALT use the same check. One nonce is shared throughout,
+and every record must open the supplied verifier configuration. Every word touched by
+the CPU, explicitly loaded in the image, or occupied by hint data must have exactly one
+finalizer. This includes untouched, zero-filled ELF words. Initializers cover touched
+registers and required words outside the loaded image. At overlapping hint destinations
+the production prover uses the last occupied chunk. An aligned hint's padding write
+can change a word without adding its address to the inventory. Finalizers carry the
+last posted value and released clock, or the loaded word and clock zero if untouched.
+Every final value is also checked against the outgoing Sail snapshot.
+[Released global controller](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/prover/src/worker/controller/global.rs) · [Inventory theorems](../SP1Clean/FormalModel/Contracts/StockMemoryInventory.lean)
+
+`checkBootCore` additionally opens the source against the loaded image and the caller's
+hint and reply queues. Acceptance yields a PolyFun trace on the submitted event tapes
+ending in HALT with the claimed exit operand. For every bounded admitted boot execution,
+the compiler supplies passing native witnesses at arbitrary cuts. The supervisor memory compiler derives the initializers and finalizers from those cuts, including
+register refreshes between execution shards. It can pack both tables into the terminal CPU
+record or construct deferred records with SP1's `ExecutionRecord::split`. Each deferred
+batch takes up to twice the memory split option, filling initializer slots first. Lean proves that
+every nonempty admitted tape within the preset compiles, its native witnesses check, and
+concatenating each lane recovers the complete ordered inventory. From ELF boot, each
+finalizer opens the outgoing Sail word at its register or aligned RAM address. The proof
+follows CPU accesses and padded HINT_READ writes in retirement order, carries values across
+the 32-register refresh at each execution cut, and reads untouched words from the boot image.
+[Final memory theorem](../SP1Clean/Export/ShardMemoryValues.lean) · [Supervisor memory allocation](../SP1Clean/Export/ShardMemoryAllocation.lean) · [Submitted witness and boot theorems](../SP1Clean/Export/ShardGlobalMemory.lean)
+
+The distributed prover's global worker uses a second placement. It walks the ordered
+addresses and emits both buffers as soon as either reaches the memory threshold.
+Matching this placement remains open. [Record splitter](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/record.rs#L441) · [Distributed global worker](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/prover/src/worker/controller/global.rs#L170-L187)
+[Global cursor and count theorems](../SP1Clean/FormalModel/Contracts/StockMemoryLedger.lean)
+
+`compileElfCore?` runs the ELF with a private hint suffix. Given CPU cuts, memory placement and a
+nonce, it constructs the final snapshot, the native shards, their global rows and all 187 public
+fields per record. It publishes both banks on the first shard containing a declaration or HALT.
+The base layout has 160 named fields and the protected layout has 176. Encoding zeroes the
+remaining slots. Lean proves that decoding recovers every named value and that the generated
+records open each shard's Global contribution in order. The four named `empty` fields must
+be zero. The verifier ignores the suffix beyond the named fields. The timestamp checker enforces the
+two equality gadgets and the active shard's final inverse. Lean proves that records produced
+from an accepted native chain satisfy these timestamp equations. Equal timestamp halves permit any
+value of their difference inverse in submitted records.
+
+For an admitted boot run within the preset, Lean constructs the native and memory witnesses at
+every requested cut. The remaining stock-facing obligations include valid physical batches,
+representable Global contributions whose sum closes at the key's curve offset, and agreement
+with the SDK's output and status policy.
+[ELF record constructor and theorems](../SP1Clean/Export/ShardCoreRecords.lean) · [Wire round trips](../SP1Clean/FormalModel/Contracts/CoreProofValues.lean) · [Released timestamp AIR](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/record.rs#L1046-L1088)
+
+`checkKeyedBootCore` takes SP1's machine verifying key. It checks the entry PC and
+untrusted-program configuration, starts the curve sum at the key's initial digest, and
+adds each decoded shard's published point. The check rejects exceptional additions,
+requires fewer than 2²⁴ records, and compares the final point to SP1's digest offset.
+For on-curve inputs, the proof identifies this computation with addition in Mathlib's
+elliptic-curve group over the degree-seven KoalaBear extension. The packed, split and
+ELF fixtures take their coordinates from the released Global chip after trace generation.
+[Keyed boot theorem](../SP1Clean/Export/KeyedBootCore.lean) · [Group interpretation](../SP1Clean/FormalModel/Contracts/StockGlobalSum.lean) · [Released verifier](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/prover/src/verify.rs)
+
+`checkProgramBootCore` recomputes the key's initial digest from the loaded words of the
+same image used at boot, including allocated zero words. When the key enables untrusted
+programs, setup also includes the supplied page permissions. For each message it uses
+ArkLib's Poseidon2 rounds and selects the first of the 256 offsets with a curve point
+of the released sign. Lean proves that the square-root search finds every admissible
+root and that the resulting sum is independent of map order. Acceptance gives a
+boot-to-HALT trace and a successful shard scan starting at this computed point.
+[Loaded word map](../SP1Clean/Semantics/Execution/LoadedWords.lean) · [Setup theorems](../SP1Clean/FormalModel/Contracts/StockProgramSetup.lean) · [Released program setup](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/program.rs)
+
+The ELF entry point accepts the file bytes. It reads little-endian RISC-V ELF32 and ELF64
+executables, preserves allocated zero words and builds the instruction ROM from contiguous
+trusted executable segments. File-backed partial chunks are zero-padded. Executable BSS
+allocates memory without adding instructions. Consecutive loads may share a page, with
+the later flags taking precedence. The loader reads the SP1 untrusted-program note and
+the supervisor boot checker requires it to be absent. It checks the native address domain
+and decodes every instruction in the resulting ROM.
+[ELF loader and byte provenance](../SP1Clean/Semantics/Execution/Elf.lean) · [Released loader](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/disassembler/elf.rs)
+
+For an ELF statement within the compiler preset, some native witness checks exactly when
+private hints realize the requested bounded execution, HALT status, output bytes and
+commitment declarations. The ArkLib matrix-and-opening equivalence uses the same decoded
+claim and requires an arithmetic encoding of its circuit. The separate
+`checkElfBootCore` checks a stock record chain with the initial key digest and boot source
+recomputed from that file. At each cut between execution shards the tracer refreshes
+all 32 register timestamps, including registers that the guest has never touched.
+Deferred records after HALT do not create such a cut. `checkElfPublicCore` also checks
+the actual bytes written by the guest against the SDK digest and exit status on the last
+record in that chain. It takes the machine key, submitted native witnesses and records.
+[Public-output theorem](../SP1Clean/Export/ElfPublicOutput.lean)
+
+For each supervisor shard, the authenticated retirement tape fixes the first and last
+local memory records at every touched address. Their clock history includes the
+32-register refresh at an execution cut and zero-clock initialization by HINT_READ.
+Each local pair contributes two Global interactions. Each global initializer or
+finalizer contributes one. The eight supported host codes have a zero syscall-send byte.
+Lean checks the resulting count as a natural number and the digest as an offset curve
+point plus all receive points minus all send points. The field constructor reproduces
+the count and digest of each record that opens to these interactions.
+[Contribution and publication theorems](../SP1Clean/FormalModel/Contracts/StockGlobalInteraction.lean) · [Native shard projection](../SP1Clean/Export/ShardGlobalInteractions.lean)
+
+For records built by the ELF constructor, the chain closes exactly when the lifted
+receive sum equals the sum of loaded-image and sent messages, the chain has fewer than
+2²⁴ records, and the ordered curve additions are defined. Pairing the original messages
+with multiplicity suffices for the sum equality.
+[Chain reduction](../SP1Clean/FormalModel/Contracts/StockProgramSetup.lean) · [ELF specialization](../SP1Clean/Export/ShardCoreRecords.lean)
+
+For every admitted ELF run that produces Core records, program setup and the
+physical initializer rows open each required address exactly once. The ELF bytes used
+in setup agree with the execution's boot memory at every address, including executable
+padding and BSS. Addresses with the same opening and closing word and timestamp
+cancel from the comparison. The remaining messages come from the actual shard-local
+endpoints and changed boundary records. A chronological handoff at each address
+suffices to pair them. Deriving those handoffs from all admitted runs remains open.
+[ELF memory agreement](../SP1Clean/Semantics/Execution/ElfMemory.lean) · [Global memory endpoints](../SP1Clean/Export/ShardMemoryOrigins.lean)
+
+The supervisor key constructor reads the entry PC, loaded memory and optional trap symbol
+from the ELF. With `mprotect`, a supervisor ELF declaring `__SUCCINCT_TRAP_CONTEXT`
+produces a key with an active handler, while the released public-values AIR requires
+that handler to be disabled in supervisor mode. The record checker enforces the disabled-handler condition. The base layout has no handler fields.
+[Released trap constraints](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/record.rs#L1541)
+
+Stock setup commits to Byte, Program and Range, in that order. Program rounds
+to the next 32-row block and repeats the first instruction for padding. The constructor packs
+the columns at height 2²¹ and applies CompPoly’s proven KoalaBear transform on the 2²³-point
+domain. ArkLib’s Poseidon2 rounds hash bit-reversed rows and compress their Merkle tree.
+VCVio’s authentication-path theorem recovers the same root, including on multi-column inputs.
+The final two compressions bind the encoded dimensions and the jagged table shapes.
+`checkElfMachineCore_sound` relates that key to the same boot-to-HALT execution, public output
+and per-shard contributions. User-mode page transitions, precompile traffic and cryptographic
+authentication of the submitted shard records remain open.
+[Supervisor key](../SP1Clean/Export/ElfMachineKey.lean) · [Preprocessing](../SP1Clean/FormalModel/Contracts/StockPreprocessing.lean) · [BaseFold and Merkle opening](../SP1Clean/Math/StockBasefold.lean)
+
+[ELF boot theorems](../SP1Clean/Export/ElfBoot.lean) · [ArkLib matrix relation](../backends/arklib/BootR1CS.lean)
+
+## Boot-to-halt execution with private hints
+
+A public claim fixes the complete program image, public hint prefix, external hook replies,
+resource limits, expected exit code, public-values bytes and both commitment banks. A private
+hint suffix completes the initial queue. The runner boots at the image entry, fetches each
+instruction and obtains syscall labels from the host. Fuel counts actual events and includes
+HALT. The final observations compare the exact bytes written to descriptor 13, both final
+banks, and whether each kind of commitment declaration occurred. This language models the
+native host observations. The SDK's byte-to-digest hash check has its own contract.
+[Boot claim](../SP1Clean/FormalModel/BootClaim.lean) · [Bounded runner](../SP1Clean/Semantics/Execution/RunToHalt.lean) · [SDK output contract](../SP1Clean/FormalModel/Contracts/StockPublicOutput.lean)
+
+Within the installed shard preset, the public claim has an execution exactly when some native
+witness passes the row checker. Every accepted raw witness implies the claimed execution even
+outside the constructor's preset. The honest compiler takes the claim and private hints alone.
+The labeled witness contains the event tape, full final snapshot and physical rows. The assembly still
+uses hints, final memory and final registers in fixed providers, and the unpadded physical heights vary by execution. The branching guest checks both
+State ledgers at the same 256-slot capacity. The regression changes a signed weight and the
+BEQ selector in a physical instruction row. Both arithmetic checks detect the corresponding forgery.
+The raw boot theorem quantifies over ordinary arrays of field elements. It reconstructs
+the matching native witness from their widths, fixed columns, component lookups and signed
+channels. The verifier reads commitment declaration presence from the active ECALL rows in those arrays. For a single
+active BEQ, the exported circuit exposes the two State endpoints and keeps the instruction
+row private. Two distinct nonzero hints open the same public transition.
+[Compiler and exactness theorem](../SP1Clean/Export/BootExecution.lean) · [Branching guest](../SP1CleanTest/Alignment/Core/BootExecution.lean)
+
+A public capacity vector now reserves space for all 130 tables. Private prefix flags
+select the original rows in order. Commitment declaration presence comes from table 58 of that same assignment.
+Lean proves soundness for every capacity vector and exact agreement with the native checker
+when an honest witness fits. A uniform ceiling of `UInt64.size` gives a language equivalence
+under the original shard preset. That ceiling expresses the row-index domain and is
+impractical for circuit generation. The branching regression uses a smaller shared budget.
+Its 17- and 18-event runs generate 8 and 16 physical ADDI rows respectively, publish the
+same byte 42 and reopen to their complete native tables. Making hints and outgoing boundary
+values private in a whole-boot proof still requires provider wiring determined solely by the public claim and budget and
+arithmetic checks for the remaining boot observations.
+[Capacity-indexed boot witness](../SP1Clean/Export/BootSlots.lean) · [Packing and readback](../ToClean/Air/SlotAssignment.lean)
+
+The boot opening carries a single FIFO, its intermediate byte totals, and three fixed-capacity
+vectors of signed publications. They replace physical slots 86 (nodes), 87 (words) and 123
+(suffix occupancies). The two outgoing membership providers at slots 96 and 97 supply one field per row,
+the signed count. The decoder restores the complete register or RAM interval payload and
+its eligibility tag from the same endpoint. The other 125 native arrays retain their registry order. One Clean assertion checks the public FIFO prefix as well as every funded
+payload on the three channels. Adjacent occupancy bits locate each public buffer from
+the private queue head. Its byte mask distinguishes an empty buffer from a zero byte.
+The scan binds its final total to the exact number of occupied bytes. The remaining
+48-bit allowance decreases by one for every occupied node, including empty buffers.
+Repeated reads and cancelling weights are accepted.
+Reconstruction deposits those weights at their eligible native rows and restores each
+original table height. The boot language is unchanged at the release limits. The
+boot opening omits the retirement tape. It reads declaration presence from active ECALL
+rows at table 58. An execution with those physical rows exists exactly when the checker
+for the full labeled witness accepts some tape on the same rows. Clock determinacy fixes
+the labels between those endpoints. The raw and padded submissions reconstruct final RAM
+from the public boot image and distinct changed words. They recover the exit status, public
+output and commitment banks from the claim. The two guest branches have 81 final byte-history
+entries each and require zero and one changed RAM word respectively. The reconstructed
+endpoint still determines the native providers used to check the other physical rows.
+[Boot opening and language equivalence](../SP1Clean/Export/BootHintOpening.lean) · [Resource bounds and installed slot](../SP1Clean/Export/BootHintSource.lean)
 
 ## State and execution
 
@@ -117,7 +341,7 @@ Adjacent segments use the same statement; cutting a segment preserves declaratio
 | Constructive observation history | Routing supplies a chronological raw receipt for each ordinary instruction. The history constructs its counter update and ordered links, including raw clock carries. Guarded consumer rows retain zero-weight padding. A nine-instruction witness occupies sixteen observation rows and one terminal. [History construction](../SP1Clean/Proofs/Completeness/OrdinaryObservationHistory.lean) |
 | Constructive observation endpoint | Every admissible mixed tape yields the demand-padded consumer, one selected terminal row and two empty terminal tables. Their signed ledgers balance against the actual routed receipts and the verifier’s source and target. The construction covers empty tapes, host suffixes, all 25 ordinary families and 64-bit retirement wraparound. [Four-table witness](../SP1Clean/Proofs/Completeness/ExecutionObservationEndpoint.lean) |
 | Concrete examples | Accepted ADD and compiler-derived BEQ assemblies; LoadByte fixed-table replacement with occurrence-preserving transport |
-| Composed execution | In the 130-table assembly, every supplied chain of locally admitted tapes within the preset compiles to accepted shards. Raw-accepted shards with agreeing realized boundaries yield one trace with one commitment statement. A chain from boot to a stopped host identifies the exit operand on its final HALT. [Constructive chain](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean) · [Raw chain soundness](../SP1Clean/Export/BoundaryPayloadChain.lean) |
+| Composed execution | In the 130-table assembly, every partition of a single admitted release tape within the preset compiles to accepted shards. Each cut inherits its source validity and its two resource bounds from the original execution. Raw-accepted shards with agreeing realized boundaries yield one trace with one commitment statement. A chain from boot to a stopped host identifies the exit operand on its final HALT. [Constructive chain](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean) · [Raw chain soundness](../SP1Clean/Export/BoundaryPayloadChain.lean) |
 | Released SP1 agreement | Direct Rust comparisons of exported native components; public-addressing and complete active-host assembly gaps remain explicit |
 
 The observation constructor is noncomputable in Lean. It replays the semantic path and uses the

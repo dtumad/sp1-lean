@@ -1,9 +1,8 @@
 # Standalone Clean backend conformance
 
-This campaign compiles three existing public native gadgets through the pinned Clean
-Circom backend over the BN254 scalar field. It checks backend conformance; it does not
-prove that backend correct, implement final-ensemble export, or add Rust operation
-faithfulness anchors.
+The fixtures compile SP1's zero and range gadgets and the fixed-size channel balance
+and finite-lookup assertions through the pinned Circom backend over the BN254 scalar field. They compare Lean's
+witness cells with the WASM generator and independently check the complete R1CS.
 
 Prepare the repository's pinned Lean dependencies, install Node **22.16.0**, then explicitly
 install the locked checker:
@@ -35,6 +34,14 @@ the committed tree only when intentionally changing the fixture or pinned backen
 | `IsZeroOperation.circuit` | 1 | 2 | 3 | 6 | 7 |
 | `IsZeroWordOperation.circuit` | 4 | 11 | 17 | 33 | 32 |
 | `WordRangeCheck.circuit` | 4 | 64 | 68 | 132 | 133 |
+| `LogUpCircuit.circuit 2 3` | 9 | 36 | 39 | 93 | 100 |
+| `LogUpCircuit.Fingerprint.circuit 2 3` | 20 | 0 | 9 | 30 | 42 |
+| `FiniteLookup.installed` (three pairs) | 2 | 12 | 13 | 30 | 32 |
+
+The channel scan's 20 fixture inputs include three challenges, nine ledger cells and
+eight prefix cells. A pair of distinct messages agrees at one of the fixture challenges.
+A second challenge distinguishes them. This exercises both sides of the single-challenge
+error bound.
 
 These are measured costs of the unchanged circuits and the pinned lowering, including
 the constant signal at index zero and all backend auxiliary signals. They are not optimized R1CS
@@ -60,8 +67,8 @@ successful witness calculation alone never counts as circuit acceptance here. Th
 requires an explicit snarkjs witness verdict, so process failure cannot impersonate a
 negative test. It also corrupts one backend auxiliary per gadget to verify rejection.
 
-The 29 input cases cover zero, nonzero, field limits, values above 64/128 bits, each word
-limb, maximum 16-bit limbs, and out-of-range limbs. The 26 mutations include altered
+The first 29 input cases cover zero, nonzero, field limits, values above 64/128 bits, each word
+limb, maximum 16-bit limbs, and out-of-range limbs. Their mutations include altered
 results, nonzero-input inverses, Boolean/reconstruction bits, and backend auxiliaries.
 Five valid mutations preserve the zero gadgets' deliberate freedom: on a zero operand,
 the inverse is unconstrained by the original contract. They must remain R1CS-satisfying,
@@ -69,8 +76,17 @@ even though they differ from the canonical `populateFE` witness. Mutations use t
 explicit original-cell signal map; the Lean assertion evaluator independently checks
 their expected acceptance before export.
 
+The three-slot channel fixture compares both coordinates of each message and checks signed
+weights. Its five cases cover padding, duplicates, empty activity, and two distinct causes
+of imbalance. Mutations activate a padding row, forge an equality bit and corrupt an auxiliary
+signal. All nine original input cells are public in this conformance fixture.
+
+The finite-lookup fixture embeds the three rows `(7, 8)`, `(7, 8)`, and `(9, 11)`.
+Only the two query coordinates are inputs. The four cases check a duplicate match, a
+last-row match, a query assembled from different rows, and a missing query. Mutations
+corrupt a coordinate equality bit and a backend auxiliary.
+
 The exporter checks every flattened operation and uses Clean's witness-IR compiler for
 eligibility. Its executable rejection tests cover lookup, interaction, native closure,
 `dataGet`, `hintGet`, and an unbound loop index. These are capability failures, not a
-reason to strip constraints or replace the IR. Static-table replacements, Plonky3, and
-generated Rust remain separate roadmap work.
+reason to strip constraints or replace the IR. The arithmetic fixture installs the finite table explicitly before invoking this checker.

@@ -1,0 +1,7 @@
+[{"id": "taken", "accepted": true},
+ {"id": "untaken", "accepted": true},
+ {"id": "untaken-other", "accepted": true},
+ {"id": "taken-forged", "accepted": false},
+ {"id": "untaken-forged", "accepted": false},
+ {"id": "wrong-target", "accepted": false},
+ {"id": "wrong-source", "accepted": false}]

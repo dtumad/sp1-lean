@@ -25,7 +25,7 @@ private theorem edges_nil_of_no_final {α : Type} (rank : α → ℕ)
   by_contra nonempty
   obtain ⟨pair, member⟩ := Multiset.exists_mem_of_ne_zero nonempty
   apply nonempty
-  exact RankedGrounding.eq_zero_of_endpointBalanced_self edges id rank increases
+  exact Multiset.RankedGrounding.eq_zero_of_endpointBalanced_self edges id rank increases
     (congrArg (Multiset.cons pair.1) balance)
 
 variable {p : ℕ}
@@ -88,7 +88,7 @@ theorem pushesAt_zero_of_final_none (rows : List (RowFacts p))
   rw [pushes, noTouches, Multiset.map_zero]
 
 private theorem preserve_along_walk {α V : Type} (edge : α → V × V) (P : V → Prop)
-    {rows : List α} {initial final : V} (walk : Walk.IsWalk edge initial final rows)
+    {rows : List α} {initial final : V} (walk : Multiset.Walk.IsWalk edge initial final rows)
     (preserves : ∀ row ∈ rows, P (edge row).1 → P (edge row).2) (start : P initial) : P final := by
   induction rows generalizing initial with
   | nil => exact walk ▸ start

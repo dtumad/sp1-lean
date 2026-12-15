@@ -59,7 +59,7 @@ theorem total {n : Nat} (requests : List (Fin n)) : (∑ i : Fin n, (counts requ
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
 
-private theorem balance_map {α : Type} (xs : List α) (f : α → Interaction F) (msg : Array F) :
+theorem balance_map {α : Type} (xs : List α) (f : α → Interaction F) (msg : Array F) :
     balanceOf (xs.map f) msg = (xs.map fun x => if (f x).msg = msg then (f x).signedMult else 0).sum := by
   induction xs with
   | nil => simp [balanceOf]

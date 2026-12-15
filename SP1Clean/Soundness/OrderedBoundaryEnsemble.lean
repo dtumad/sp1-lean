@@ -1,5 +1,5 @@
 import SP1Clean.Native.Operations.OrderedBoundaryVerifier
-import SP1Clean.Soundness.RankedGrounding
+import SP1ToMathlib.RankedGrounding
 import ToClean.Air.TransitionView
 import ToClean.Air.TableBuild
 
@@ -17,7 +17,7 @@ endpoint-permutation premise is accepted here.
 
 namespace SP1Clean.Soundness.OrderedBoundaryEnsemble
 
-open Circuit Air.Flat RankedGrounding
+open Circuit Air.Flat Multiset.RankedGrounding
 
 variable {PublicIO : TypeMap} [ProvableType PublicIO]
 

@@ -1,4 +1,4 @@
-import ToMathlib.ListStateTraversal
+import SP1ToMathlib.ListStateTraversal
 import SP1Clean.Proofs.Completeness.SparseTape
 import SP1Clean.Proofs.Completeness.HintHandlerHistory
 import SP1Clean.Proofs.Completeness.WriteWitnessPosition

@@ -21,7 +21,7 @@ def MemoryClockBounds (message : MemoryMsg (ZMod p)) : Prop :=
   MemoryMsg.ClkBound message ∧ message.clk_high.val < 2 ^ 24
 
 theorem walk_rank_bound {α V : Type*} (edge : α → V × V) (rank : V → ℕ)
-    {initial final : V} {rows : List α} (walk : Walk.IsWalk edge initial final rows)
+    {initial final : V} {rows : List α} (walk : Multiset.Walk.IsWalk edge initial final rows)
     (advance : ∀ row ∈ rows, rank (edge row).1 ≤ rank (edge row).2) :
     rank initial ≤ rank final ∧ ∀ row ∈ rows, rank (edge row).2 ≤ rank final := by
   induction rows generalizing initial with

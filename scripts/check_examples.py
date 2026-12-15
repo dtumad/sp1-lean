@@ -100,7 +100,7 @@ def source_digest():
     return digest.hexdigest()
 
 
-def execute(names):
+def execute(names, no_build=False):
     out = ROOT / ".lake/build/examples"
     out.mkdir(parents=True, exist_ok=True)
     for name in ("results.json", "commands.log", "provenance.json"):
@@ -145,7 +145,8 @@ def execute(names):
                               "GITHUB_RUN_ATTEMPT", "GITHUB_REPOSITORY", "SP1_PR_HEAD")})
         (out / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
         env.update(SP1_EXAMPLE_REVISION=revision, SP1_EXAMPLE_STATUS="dirty" if dirty else "clean")
-        run(["elan", "run", toolchain, "lake", "--no-cache", "build", "--wfail", "--iofail",
+        opts = ["--no-build"] if no_build else []
+        run(["elan", "run", toolchain, "lake", "--no-cache", *opts, "build", "--wfail", "--iofail",
              *(EXAMPLES[name][0] for name in names)])
         reports = {}
         for name in names:
@@ -167,12 +168,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("examples", nargs="*", metavar="EXAMPLE", help="add, branch, loadbyte (default: all)")
     parser.add_argument("--json", action="store_true", help="emit only checked reports on stdout")
+    parser.add_argument("--no-build", action="store_true", help="require up-to-date compiled targets")
     args = parser.parse_args()
     names = args.examples or list(EXAMPLES)
     if len(set(names)) != len(names) or any(name not in EXAMPLES for name in names):
         parser.error("choose distinct examples from add, branch, loadbyte")
     try:
-        reports = execute(names)
+        reports = execute(names, args.no_build)
         if args.json:
             print(json.dumps(reports, indent=2))
         else:

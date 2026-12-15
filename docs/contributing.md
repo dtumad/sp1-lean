@@ -1,6 +1,25 @@
 # Contributing
 
-Install the Lean toolchain named in [lean-toolchain](../lean-toolchain), Git and Python 3.9 or newer.
+Install the Lean toolchain named in [lean-toolchain](../lean-toolchain) and Git.
+`lake build` builds the Lean-only libraries and `lake test` runs the corresponding Lean checks.
+
+| Entry point | Inputs beyond Lean packages |
+|---|---|
+| `SP1Lean`, `ToClean`, `SP1ToMathlib`, `SP1LeanTest` | None |
+| `CleanArkLibTest.Counter` in `backends/arklib` | None |
+| `SP1Core`, `SP1Clean`, `BootTables`, `BootR1CS` | Fingerprinted generated LeanRV64D sources |
+| `SP1CleanTest`, `sp1Checks` | The model and checked-in Rust comparison data |
+| Rust, WASM and generator comparisons | The corresponding external toolchains |
+
+The [default index check](../scripts/check_lean_default.py) follows transitive imports.
+After changing dependencies, run `python3 scripts/check_lean_default.py --write` and review
+the changes. Only the highest modules in each independent branch need a direct import.
+Keep fixture readers in `SP1CleanTest/Integration`. Lean proofs about backend mathematics
+belong with the proofs even when external executables also exercise those backends.
+
+## Full validation
+
+Install Python 3.9 or newer for the scripts.
 Lake resolves the checked-in dependency graph. The example runners require prepared dependency
 checkouts and never download or update them implicitly.
 Prepare the generated Sail sources first; a cold checkout needs the
@@ -8,20 +27,62 @@ Prepare the generated Sail sources first; a cold checkout needs the
 
 ```sh
 python3 scripts/prepare_sail.py
+lake env git -C .lake/packages/VCVio submodule update --init --depth 1
 lake exe cache get
-lake build --wfail --iofail
-lake test
-lake build --wfail --iofail SP1Clean SP1CleanTest ToClean ToMathlib backendGadgets
-lake lint
-scripts/run_audit.sh
-python3 scripts/check_examples.py
-lake exe sp1Checks
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS SP1CleanTest sp1Checks backendGadgets ensembleExport
+python3 scripts/run_bounded.py run lake lint -- --no-build
+python3 scripts/run_bounded.py run scripts/run_audit.sh
+python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
+python3 scripts/run_bounded.py run python3 scripts/check_native.py --report .lake/native.json
 ```
 
-The default build is the core. The full build adds machine/alignment proofs; the separate test
-library is the only home of native_decide. Whole-assembly regression checks too large for Lean's
-interpreter run compiled in `lake exe sp1Checks`. PR CI runs both scopes automatically, with no
-alignment label required. Warnings and stray info diagnostics fail the build.
+Lake links VCVio's native libraries into the executable targets. The submodule command checks out
+the revisions recorded by the pinned VCVio package. On Linux, install Clang for these targets.
+CI and the bounded build put Clang on the build path as `cc` because GCC diagnoses the explicit
+void casts in VCVio's ML-KEM and ML-DSA wrappers. The full build adds the machine
+and alignment proofs and both boot backends. The test tree is the only
+home of native_decide. Warnings and stray info diagnostics fail the build.
+
+## Choose a validation run
+
+On a shared machine, use the [bounded runner](../scripts/run_bounded.py) for one job at a time.
+It locks the common Git directory across worktrees and samples the child process group every
+200 ms. The default stop thresholds are 12 GiB and ten minutes for scratch proofs, 18 GiB and
+five hours for builds, and 18 GiB and thirty minutes for commands. A short spike can escape
+sampling. macOS reports physical footprint, while Linux sums RSS including shared mappings.
+A cold build uses one Lake thread. A second is allowed when the largest process sampled in prior
+builds leaves room for two such workers plus 1 GiB. The package controls Lean child threads.
+Records go to `.lake/bounded/runs.jsonl`. The runner never targets an editor or another session.
+
+```sh
+python3 scripts/run_bounded.py build ToClean.Air.EnsembleCheck
+python3 scripts/run_bounded.py --expect "Build completed successfully" run \
+  bash -ec 'cd backends/arklib && lake build --wfail CleanArkLibTest.Counter'
+python3 scripts/run_bounded.py --lib ToClean scratch .lake/dev/probe.lean
+python3 scripts/run_bounded.py build sp1Checks
+python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke boot
+python3 scripts/run_bounded.py run .lake/build/bin/sp1Checks --case BootExecution.zero-hint
+```
+
+Build imported modules before running a scratch file. A scratch run requires a fresh object
+file. Use `--expect` before `run` for a command that needs a completion marker. Build and
+native validation already check their expected outputs. The [case inventory](../scripts/native_checks.json)
+is reviewed separately from the compiled driver. A run with no suite arguments executes all four
+regular suites. The full ELF key is an explicit extra check.
+
+| Trigger | Required checks |
+|---|---|
+| Documentation only | Source guards, inventory and tooling tests |
+| Code PR or main push | Guards, all proof and test modules under strict flags, environment lint, compiled trust and contract audit, native smoke cases |
+| Affected imports on either revision | Corresponding boot, boundary and stock suites, examples, backend fixtures, ArkLib, Rust inventory and deterministic export comparisons |
+| Unknown scope, pins, workflows, weekly run or full dispatch | Every integration including the Rust matrix and Sail regeneration |
+| Release dispatch | Fresh project and native builds, exhaustive checks and full stock ELF key |
+| Default manual run or ci-testing push | Guards, core build, core tests and core lint |
+
+`validate-pr` checks job conclusions against the [selected scope](../scripts/ci/validation.py).
+A missing or unexpectedly skipped job fails. The Rust matrix also needs a receipt for every
+configuration and group at this revision. `build-full` certifies only exhaustive runs. The
+weekly run discards project outputs. A release rehearsal also skips native object restores.
 
 ## Change a circuit or proof
 

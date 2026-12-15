@@ -226,12 +226,20 @@ def timed_run(command, log, env):
         write_json(log.with_suffix(".timing.json"), {"seconds": monotonic() - started})
 
 
-def prepare(driver, env):
+def build_complete(output, no_build):
+    """Lake reports a different final status when rebuilding is forbidden."""
+    status = "All targets up-to-date" if no_build else "Build completed successfully"
+    last_line = output.rstrip().rpartition("\n")[2]
+    return re.fullmatch(re.escape(status) + r" \([1-9][0-9]* jobs?\)\.", last_line) is not None
+
+
+def prepare(driver, env, no_build=False):
     driver.mkdir(parents=True, exist_ok=True)
     identity = source_identity()
-    build = timed_run(["lake", "--no-cache", "build", "--wfail", "--iofail", "ensembleExport"],
+    opts = ["--no-build"] if no_build else []
+    build = timed_run(["lake", "--no-cache", *opts, "build", "--wfail", "--iofail", "ensembleExport"],
                       driver / "build.log", env)
-    if "Build completed successfully" not in build:
+    if not build_complete(build, no_build):
         raise RuntimeError(f"Incomplete dependency build; see {driver}/build.log")
     manifest = json.loads((ROOT / "lake-manifest.json").read_text())
     directory = ROOT / manifest["packagesDir"] / "Clean"
@@ -395,6 +403,7 @@ def main():
     parser.add_argument("stage", nargs="?", default="all",
                         choices=["all", "prepare", "generate", "verify", "rust"])
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--no-build", action="store_true", help="require up-to-date compiled targets")
     parser.add_argument("--driver", type=Path)
     parser.add_argument("--first", type=Path)
     parser.add_argument("--second", type=Path)
@@ -421,7 +430,7 @@ def main():
         pin_options = [] if args.stage in {"all", "prepare"} else ["--source-only"]
         subprocess.run([sys.executable, "scripts/check_pins.py", *pin_options], env=env, check=True)
         if args.stage == "prepare":
-            prepare(args.output, env)
+            prepare(args.output, env, args.no_build)
         elif args.stage == "generate":
             generate(args.driver, args.output, env)
         elif args.stage == "verify":
@@ -430,7 +439,7 @@ def main():
             if args.stage == "all":
                 out = args.output or Path(tempfile.mkdtemp(prefix="run.", dir=root))
                 out.mkdir(parents=True, exist_ok=True)
-                prepare(out / "driver", env)
+                prepare(out / "driver", env, args.no_build)
                 generate(out / "driver", out / "first", env)
                 generate(out / "driver", out / "second", env)
                 verify(out / "first", out / "second", out / "verified")

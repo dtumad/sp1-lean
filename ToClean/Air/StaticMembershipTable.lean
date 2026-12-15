@@ -45,7 +45,8 @@ theorem buildMembership_valid (t : StaticTable F Row) (bounded : t.height < UInt
   unfold buildMembership
   exact ⟨Table.build_constraints _ _ _ _ _ _ _ all, Table.build_guarantees _ _ _ _ _ _ _ all⟩
 
-private theorem membership_emits (t : StaticTable F Row) (bounded : t.height < UInt64.size) (env : Environment F) :
+/-- Every provider row publishes the entire tagged input and its signed count. -/
+theorem membership_emits (t : StaticTable F Row) (bounded : t.height < UInt64.size) (env : Environment F) :
     let c := t.component bounded
     c.operations.interactionValuesWith t.channel.toRaw env = [t.channel.emittedValue (c.rowInput env).2 (c.rowInput env).1] := by
   let c := t.component bounded

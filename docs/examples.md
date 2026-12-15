@@ -13,6 +13,50 @@ dependency checkouts and records revision, dirty state, pins and CI identifiers.
 diagnostics after a zero exit, mismatched expectations and changing sources fail. Reports are
 executable evidence, not proof certificates; the central trust scan covers theorem dependencies.
 
+## A compiled SP1 guest with public output
+
+The freestanding Rust guest reads one private byte, selects `A` or `B`, writes it to the
+public-values descriptor and commits the eight SHA-256 digest words. It publishes the empty deferred-proof digest before HALT,
+as in the stock runtime. Both inputs retire 159 instructions. The fixture contains the executable bytes and the released Core records
+for a single execution shard and a cut after instruction 16, in both public-value layouts.
+The Rust oracle runs the released executor and tracer. The Lean regression passes the ELF
+claim, hint, nonce and cuts to `compileElfCore?`. It compares every generated 187-field array
+and memory batch with the Rust records, then checks the output bytes and terminal SDK digest
+using the generated arrays. A store/load fixture
+also exercises deferred packing with four global events per record. Each local memory endpoint pair also agrees with the released tracer.
+Both guest paths pair the exact receive messages with the sent messages and the 32 loaded words. Changing one send breaks that pairing.
+At each address the fixture also checks that the first word and clock in each shard
+match the preceding post. Reversing the two execution shards breaks this chronological
+check while preserving the same sets of signed messages and their multiplicities.
+The packed shard has 88 Global interactions. The split has 68 and 124. Their signed
+curve contributions can change places and still close the whole-chain sum, while the
+per-shard opening rejects that change. [Guest and fixture](../rust/sp1-comparison/tests/fixtures/public-output)
+
+Run `lake exe sp1Checks` for the routine Lean regression. It computes a complete 32-leaf,
+11-column BaseFold commitment and compares it with the released CPU prover. For the guest
+and an instruction mutation it compares the full fixed Program table, evaluates the stacked
+coefficients at four released domain positions, and checks their Merkle paths through the
+stock key. A data-only mutation changes the initial memory digest and preserves the fixed-table
+commitment. The feature-enabled test also checks the three addresses derived from the ELF
+trap symbol and the supervisor AIR rejection of that configuration. To compute all 8,388,608 leaves of the original guest key in Lean, run
+`lake exe sp1Checks --full-elf-key` from the repository root.
+[Stock setup fixture](../rust/sp1-comparison/tests/fixtures/public-output/key.json) · [Independent Rust setup](../rust/sp1-comparison/tests/support/preprocessing.rs)
+
+To rebuild the fixture's ELF with the
+SP1 `succinct` Rust toolchain (rustc 1.93.0-dev, LLVM 21.1.8), run from the repository root:
+
+```sh
+guest=rust/sp1-comparison/tests/fixtures/public-output
+mkdir -p .lake/build
+rustc +succinct --edition=2021 --crate-name public_output_guest \
+  --target riscv64im-succinct-zkvm-elf -C opt-level=s -C panic=abort \
+  -C relocation-model=static -C metadata=elf_guest -C link-arg="-T$guest/link.ld" \
+  -C link-arg=--no-relax -C link-arg=-zmax-page-size=16 \
+  "$guest/guest.rs" -o .lake/build/public-output.elf
+python3 -c 'import json, pathlib, sys; p = pathlib.Path; assert p(sys.argv[1]).read_bytes() == bytes(json.loads(p(sys.argv[2]).read_text())["elf"])' \
+  .lake/build/public-output.elf "$guest/core.json"
+```
+
 ## ADD and a complete Memory boundary
 
 [AddEnsemble](../SP1CleanTest/Alignment/Examples/AddEnsemble.lean) checks ADD x1,x2,x3 with
@@ -70,7 +114,7 @@ own full balance premises.
 
 ## A small complete machine
 
-[Counter](../SP1Clean/Soundness/Examples/Counter.lean) proves both directions for an actual Clean
+[Counter](../ToClean/Examples/Counter.lean) proves both directions for an actual Clean
 ensemble over ZMod 97: natural endpoints in 0..15 and at most 15 increments. The transition
 checks its predecessor in 0..14 and successor = predecessor + 1. The separate verifier enforces
 each endpoint's 0..15 range through polynomial assertions and supplies the State endpoints.
@@ -84,12 +128,15 @@ an empty 16-to-16 trace; the verifier's public checks reject it. A trace of `n` 
 `2*n + 2` State occurrences and four additional public-check occurrences, including for `n = 0`.
 
 ```sh
-python3 scripts/prepare_sail.py
 lake build --wfail --iofail SP1CleanTest.Alignment.Examples.Counter
 lake env lean scripts/counterExample.lean
 ```
 
-[StateBalance](../SP1Clean/Soundness/Examples/StateBalance.lean) separately shows why balance
+The [standalone table example](machine-tables.md) takes the same counter through the
+ArkLib relation and the adaptive commitment experiment. The executable cases above use
+the same `EnsembleCheck` inventory as those proofs.
+
+[StateBalance](../ToClean/Examples/StateBalance.lean) separately shows why balance
 alone is insufficient: a disconnected cycle can balance without an exhaustive ranked trail.
 It is a graph counterexample, not a full SP1 AIR exploit. The
 [independent backend gadgets](../tools/backend-gadgets/README.md) exercise another boundary,

@@ -10,7 +10,7 @@ continuing prefixes, terminal summaries and chronological endpoints.
 -/
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat BoundaryPayload Soundness.RankedGrounding
+open Circuit Air.Flat BoundaryPayload Multiset.RankedGrounding
 private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 

@@ -10,7 +10,7 @@ import SP1Clean.Semantics.Transition.InstructionPlan
 import SP1Clean.Semantics.Transition.TransitionDecode
 import SP1Clean.Semantics.Execution.ProgramCommitment
 import SP1Clean.Semantics.Transition.GenericTruth
-import SP1Clean.Soundness.Walk
+import SP1ToMathlib.MultisetWalk
 import SP1Clean.Soundness.TypedMemory
 
 /-! # The decoded-row circuit soundness boundary

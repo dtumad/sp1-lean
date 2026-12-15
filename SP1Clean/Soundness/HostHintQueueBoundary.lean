@@ -489,7 +489,7 @@ theorem queue_ordered
     (constraints : witness.Constraints) (balanced : Balanced witness) :
     ∃ path : List (HostQueueOrder.Row (p := p)),
       path.Perm (HostQueueOrder.activeRows (queueTables (projected witness))) ∧
-      Walk.IsWalk HostQueueOrder.edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path := by
+      Multiset.Walk.IsWalk HostQueueOrder.edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path := by
   have ordered := HostQueueOrder.ordered _ (queueTables_aligned (projected witness))
     (queue_specs (projected witness) interface store authenticated (projected_constraints witness constraints)
       (record_channels witness balanced)) _ final
@@ -550,7 +550,7 @@ theorem source_queue_ordered
     (constraints : witness.Constraints) (balanced : Balanced witness) :
     ∃ path : List (HostQueueOrder.Row (p := p)),
       path.Perm (HostQueueOrder.activeRows (queueTables (projected witness))) ∧
-      Walk.IsWalk HostQueueOrder.edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path := by
+      Multiset.Walk.IsWalk HostQueueOrder.edge (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) final path := by
   apply queue_ordered witness (GroundingResources.sourceInterface source.host.io.hints extra) (HintQueue.ofList source.host.io.hints).1
     _ _ constraints balanced
   · exact source_authentication witness constraints

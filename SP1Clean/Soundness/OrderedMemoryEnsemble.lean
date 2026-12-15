@@ -1,7 +1,7 @@
 import SP1Clean.Soundness.OrderedBoundaryEnsemble
 import SP1Clean.Proofs.Chips.OrderedMemoryProvider
 import SP1Clean.Native.Operations.OrderedBoundaryEnd
-import ToMathlib.ListFilterMap
+import SP1ToMathlib.ListFilterMap
 
 /-! # Ordered native memory inventories
 

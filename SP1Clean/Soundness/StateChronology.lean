@@ -10,7 +10,7 @@ cancel under re-limbing. The remaining ranked graph contains every execution occ
 
 namespace SP1Clean.Soundness.StateChronology
 
-open SP1Clean.Channels SP1Clean.Semantics RankedGrounding
+open SP1Clean.Channels SP1Clean.Semantics Multiset.RankedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
@@ -110,7 +110,7 @@ private theorem trail_of_canonical_balance {α V : Type*} (rows : List α)
     (balanced : EndpointBalanced ((↑(rows.map edge) : Multiset (V × V)) + bumps) id initial final)
     (loops : ∀ pair ∈ bumps, canon pair.1 = canon pair.2)
     (increase : ∀ row ∈ rows, rank (canon (edge row).1) < rank (canon (edge row).2)) :
-    ∃ ordered, Walk.IsWalk (fun row => (canon (edge row).1, canon (edge row).2))
+    ∃ ordered, Multiset.Walk.IsWalk (fun row => (canon (edge row).1, canon (edge row).2))
       (canon initial) (canon final) ordered ∧ ordered.Perm rows := by
   classical
   have mapped := GoodnessFilter.endpointBalanced_map canon _ id _ _ balanced
@@ -137,7 +137,7 @@ theorem exhaustiveTrail {α : Type*} (rows : List α)
     (advance : ∀ row ∈ rows, Advancing (edge row))
     (bumpSpec : ∀ row ∈ bumps, StateBumpChip.Spec row ∧ row.is_real = 1) :
     ∃ ordered : List α,
-      Walk.IsWalk (fun row => (canonState (edge row).1, canonState (edge row).2))
+      Multiset.Walk.IsWalk (fun row => (canonState (edge row).1, canonState (edge row).2))
         (canonState initial) (canonState final) ordered ∧ ordered.Perm rows := by
   classical
   have facts := good_and_bumps_cancel rows edge bumps initial final balanced initialGood finalGood advance bumpSpec

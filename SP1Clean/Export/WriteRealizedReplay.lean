@@ -29,7 +29,7 @@ def MemoryPaths.byteAt (paths : MemoryPaths) (s : ExecutionSnapshot) (clock addr
 between the original frontiers, starting at the realized Sail word. -/
 def FrontierPath (path : List Pair) (initial final : Option (MemoryMsg F)) (content : Option (BitVec 64)) : Prop :=
   (initial = none ∧ final = none ∧ path = []) ∨ ∃ first last, initial = some first ∧ final = some last ∧
-    content = some first.value.toBitVec64 ∧ Walk.IsWalk id first last path ∧ (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·)
+    content = some first.value.toBitVec64 ∧ Multiset.Walk.IsWalk id first last path ∧ (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·)
 
 /-- All selected paths exhaust the same original CPU, HINT_READ and refresh occurrences,
 and serve every physical read from their shared, source-authenticated contents. -/

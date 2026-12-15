@@ -103,7 +103,8 @@ class TrustPolicyTests(unittest.TestCase):
 
     def test_retired_update_and_conflicting_scopes_fail_before_work(self):
         before = trust.POLICY.read_bytes()
-        for args in (["--update"], ["--main-only", "--test-only"], ["--unknown"]):
+        for args in (["--update"], ["--main-only", "--test-only"],
+                     ["--source-only", "--compiled-only"], ["--unknown"]):
             run = subprocess.run([str(trust.ROOT / "scripts/run_audit.sh"), *args],
                                  text=True, capture_output=True)
             self.assertEqual(run.returncode, 2)

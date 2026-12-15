@@ -31,13 +31,13 @@ private theorem chain_step (old new final : ℤ) : new - old + (final - new) = f
 private theorem walk_sum {A : Type} (time : A → ℕ) (value : A → BitVec 64) (weight : BitVec 64 → ℤ)
     (access : A × A → TraceGen.MemoryHistoryAccess) (current : ∀ e, (access e).current = time e.2)
     (pushed : ∀ e, (access e).pushed = value e.2) {first last : A} {path : List (A × A)}
-    (walk : Walk.IsWalk id first last path) (order : (path.map (fun e => time e.2)).Pairwise (· < ·)) (cut : ℕ) :
+    (walk : Multiset.Walk.IsWalk id first last path) (order : (path.map (fun e => time e.2)).Pairwise (· < ·)) (cut : ℕ) :
     (path.map (delta time (weight ∘ value) cut)).sum =
       weight (heldAt (value first) cut (path.map access)) - weight (value first) := by
   induction path generalizing first with
   | nil => exact (sub_self _).symm
   | cons head tail ih =>
-    have linked : head.1 = first ∧ Walk.IsWalk id head.2 last tail := walk
+    have linked : head.1 = first ∧ Multiset.Walk.IsWalk id head.2 last tail := walk
     have after := (List.pairwise_cons.mp order).1
     rw [← linked.1]
     simp only [List.map_cons,List.sum_cons,heldAt,current,pushed]

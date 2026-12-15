@@ -40,7 +40,7 @@ Clean's `doc/performance-problems.md` (the *why* of slow elaboration) — this f
 | Did my PR move the build? | `scripts/build_semantics.py --compare` | `scripts/build_semantics.py --lake-log base.log --compare head.log --out out/cmp --touched touched.txt` (`touched.txt` = `git diff --name-only base..head`) | `compare.md`: both totals and critical paths, the touched modules' deltas, largest regressions/improvements among common modules, a noise check over untouched modules. |
 | Which layer / stratum / claim closure pays what? | `scripts/build_semantics.py` (`layers.md`, `claims.md`, `unreached.md`, `chips.md`) | as above, optionally `--profile-dir <solo sweep>` for the category split | the cost-versus-claims tables of `docs/audits/2026-09-build-semantics.md`. |
 | A controlled cold / warm measurement on the CI runner, without touching the shared cache | `.github/workflows/build-experiment.yml` | `gh workflow run build-experiment.yml --ref <branch> -f label=<tag> -f restore=none [-f lean_num_threads=3] [-f targets=…]` | job summary: runner inventory, `time -v` (max RSS, CPU-seconds), swap-out from `vmstat`, critical path, timeline, top modules; artifact `experiment-<label>-<run id>` with `lake.log` (time-stamped), `vmstat.log`, `ps.log`, `time.txt`. The workflow file must exist on `main` to be dispatchable; `--ref` picks the branch to build. |
-| Which modules cost most, and are they still needed? | `scripts/profile_compile.sh` + `scripts/profile_aggregate.py --inventory` | `TREES="SP1Clean ToClean ToMathlib SP1CleanTest LeanRV64D" SKIP_BUILD=1 scripts/profile_compile.sh`, then `scripts/proof_closure.py --no-build --json closure.json` and `scripts/profile_aggregate.py --profile-dir .lake/profile --inventory --closure closure.json` | `inventory.md`: instructions retired (rank by these; wall time on a laptop is noise), peak RSS, C size, reach from the audited capstone roots. Profiler categories are wall-clock, so the sweep runs under `caffeinate` on macOS. |
+| Which modules cost most, and are they still needed? | `scripts/profile_compile.sh` + `scripts/profile_aggregate.py --inventory` | `TREES="SP1Clean ToClean SP1ToMathlib SP1CleanTest LeanRV64D" SKIP_BUILD=1 scripts/profile_compile.sh`, then `scripts/proof_closure.py --no-build --json closure.json` and `scripts/profile_aggregate.py --profile-dir .lake/profile --inventory --closure closure.json` | `inventory.md`: instructions retired (rank by these; wall time on a laptop is noise), peak RSS, C size, reach from the audited capstone roots. Profiler categories are wall-clock, so the sweep runs under `caffeinate` on macOS. |
 | Which modules compile large generated C? | `resources.tsv` C size, then the module's `c/<module>.c` | look for `_splitter` functions: a match splitter is compiled in every module that first needs a match's equations | see `docs/audits/2026-11-build-performance.md`, mechanisms 1–3 |
 | Import graph, transitive-import waste | importGraph | `lake exe graph --to SP1Clean out.html` / `lake exe unused_transitive_imports <mods>`; `#redundant_imports`, `#min_imports` (`import ImportGraph.Tools`) | needs built oleans. `lake shake` (Lake's, the successor of Mathlib's) only runs on `module` files — usable after the `SP1Clean/` migration (#33). No `lake exe pole` exists in this dependency set; the critical path above replaces it. |
 
@@ -148,13 +148,12 @@ Clean's `doc/performance-problems.md` (the *why* of slow elaboration) — this f
 - Separate `lake build` calls per target left one job running at every boundary (233 s on a PR
   run, 736 s on the clean build); the runner builds every Lean target and the exporter in one
   invocation so native objects compile during elaboration.
-- The `build` runner performs core and full builds on every PR, then full-tree `lake lint`,
-  backend checks and both compiled trust scopes. Setup and cache restore/save happen once,
-  and full lint covers the core. Fresh export generations use the compiled driver on separate
-  runners; their verified inventory feeds Rust fixture-family jobs. Each stage preserves timing
-  and Linux resource reports. `build-full` requires the complete dependency graph to succeed,
-  rejects skipped or missing jobs and core-only validation, and performs no build.
-  Core-only dispatches and `ci-testing` pushes still run core lint. No label controls PR coverage.
+- Every code PR builds both Lean scopes once, with full lint and both compiled trust scans.
+  [Validation policy](../contributing.md#choose-a-validation-run) specifies when integration
+  jobs run. Native timings name each executed case. A selected export uses two fresh
+  generations of the compiled driver and compares their inventory before running Rust.
+  `validate-pr` checks the selected graph and matrix receipts. `build-full` only runs for an
+  exhaustive graph. Core-only dispatches and `ci-testing` pushes still run core lint.
 - Production, cache cleanup and build experiments must agree on the cache version; production
   and experiments also need identical path lists, since paths participate in the cache identity.
   Tooling regressions check this contract. Changing only the producer can make cleanup delete

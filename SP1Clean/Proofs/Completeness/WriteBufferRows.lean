@@ -49,10 +49,10 @@ theorem wordSteps_getElem? (clock : fields 3 (ZMod p)) (first : ℕ) (words : Li
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem steps_walk (clock : fields 3 (ZMod p)) (first : ℕ) (words : List (Word (ZMod p))) :
-    Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) ⟨clock, Address.ofNat first⟩
+    Multiset.Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) ⟨clock, Address.ofNat first⟩
       ⟨clock, Address.ofNat (first + words.length)⟩ (wordSteps clock first words) := by
   induction words generalizing first with
-  | nil => simp [wordSteps, Walk.IsWalk]
+  | nil => simp [wordSteps, Multiset.Walk.IsWalk]
   | cons word rest ih =>
     rw [wordSteps_cons]
     refine ⟨rfl, ?_⟩
@@ -79,7 +79,7 @@ theorem rows_of_packet (h : WritePacket.Header (ZMod p))
     let span := Span.populate h
     let words := wordSteps h.clock (h.address.toNat / 8) buffer
     span.Honest ∧ (∀ row ∈ words, row.Honest) ∧
-      Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) span.source span.target words ∧
+      Multiset.Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) span.source span.target words ∧
       ∀ i, (words[i]?).map Step.read = (buffer[i]?).map (fun value =>
         ⟨Address.ofNat (8 * (h.address.toNat / 8 + i)), h.clock, value⟩) := by
   have honest := Span.populate_honest h address length lower bound
@@ -113,7 +113,7 @@ theorem rows_of_read {before : SailState} {call : CoreSyscallEvent} {length : Bi
     let span := Span.populate h
     let words := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map bitVecToWord)
     span.Honest ∧ (∀ row ∈ words, row.Honest) ∧
-      Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) span.source span.target words ∧
+      Multiset.Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) span.source span.target words ∧
       ∀ i, (words[i]?).map Step.read = (buffer[i]?).map (fun value =>
         ⟨Address.ofNat (8 * (call.arg2.toNat / 8 + i)), h.clock, bitVecToWord value⟩) := by
   obtain ⟨_, _, lo, hi, n, _⟩ := WriteObservations.read?_eq_some_iff.mp observed
@@ -139,7 +139,7 @@ theorem rows_of_admissibleExecution {limits : ResourceLimits} {image : ProgramIm
       let span := Span.populate header
       let words := wordSteps header.clock (call.arg2.toNat / 8) (buffer.map bitVecToWord)
       span.Honest ∧ (∀ row ∈ words, row.Honest) ∧
-        Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) span.source span.target words ∧
+        Multiset.Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) span.source span.target words ∧
         ∀ i, (words[i]?).map Step.read = (buffer[i]?).map (fun value =>
           ⟨Address.ofNat (8 * (call.arg2.toNat / 8 + i)), header.clock, bitVecToWord value⟩) := by
   obtain ⟨current, _, frontier, len, buffer, reached, _, _, observed, _⟩ :=

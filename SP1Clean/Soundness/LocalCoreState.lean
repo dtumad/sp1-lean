@@ -223,7 +223,7 @@ private noncomputable def activeStateEdges {image : ProgramImage} {source : Exec
 private theorem activeStateEdges_balance {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (channels : OrderingChannels witness) :
-    RankedGrounding.EndpointBalanced (↑(activeStateEdges witness)) id
+    Multiset.RankedGrounding.EndpointBalanced (↑(activeStateEdges witness)) id
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) := by
   classical
   have raw : BalancedInteractions ((typedEnsembleInteractionsWith witness stateChannel).map TypedInteraction.raw) := by
@@ -250,7 +250,7 @@ private theorem activeStateEdges_balance {image : ProgramImage} {source : Execut
     producedMessages_append, consumedMessages_append, consumedMessages_append, consumedMessages_append,
     consumedMessages_append, ordinary.1, ordinary.2, bump.1, bump.2, halt.1, halt.2, syscall.1, syscall.2,
     statePairInteractions, producedMessages_statePair_one, consumedMessages_statePair_one] at pairs
-  simpa only [RankedGrounding.EndpointBalanced, Multiset.map_coe, activeStateEdges,
+  simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, activeStateEdges,
     activeInstructionRows, stateBumps, activeSystemRows, List.filter_map,
     List.map_append, List.map_map, Function.comp_def, id_eq, List.singleton_append, List.cons_append, List.nil_append,
     ← Multiset.cons_coe] using pairs
@@ -259,7 +259,7 @@ private theorem activeStateEdges_balance {image : ProgramImage} {source : Execut
 theorem state_endpointBalanced_of_orderingChannels {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (channels : OrderingChannels witness) :
-    RankedGrounding.EndpointBalanced
+    Multiset.RankedGrounding.EndpointBalanced
       ((↑((executionRows witness).map (ExecutionRow.edge witness.data)) : Multiset _) +
         (↑((stateBumps witness).map (fun row => (StateBumpChip.pulledMessage row, StateBumpChip.pushedMessage row))) : Multiset _))
       id (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) := by
@@ -284,7 +284,7 @@ theorem state_binary {image : ProgramImage} {source : ExecutionSnapshot}
 theorem state_endpointBalanced {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
-    RankedGrounding.EndpointBalanced
+    Multiset.RankedGrounding.EndpointBalanced
       ((↑((executionRows witness).map (NativeCore.ExecutionRow.edge witness.data)) : Multiset _) +
         (↑((stateBumps witness).map (fun row => (StateBumpChip.pulledMessage row, StateBumpChip.pushedMessage row))) : Multiset _))
       id (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) :=

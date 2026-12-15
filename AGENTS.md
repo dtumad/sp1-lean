@@ -30,9 +30,11 @@ Organize towards Semantics / Circuits / Machine / Export, with pure contracts be
 implementations and feature-local proofs. Follow Clean's Specs / Types / Gadgets / Air / Backends
 separation where it applies. See [architecture](docs/architecture.md) for the current layout.
 
-`ToClean` and `ToMathlib` mean **To Upstream**. Keep additive APIs there, in upstream
+`ToClean` and `SP1ToMathlib` mean **To Upstream**. Keep additive APIs there, in upstream
 namespaces, with a module docstring describing the missing upstream capability. They may not
-import SP1Clean: ToMathlib imports Mathlib; ToClean imports Clean and may use ToMathlib and PolyFun. Delete the local addition and repoint imports when upstream supplies it.
+import SP1Clean: SP1ToMathlib imports Mathlib; ToClean imports Clean and may use SP1ToMathlib and PolyFun. Delete the local addition and repoint imports when upstream supplies it.
+The project-qualified `SP1ToMathlib` module root keeps these imports distinct from VCVio’s
+`ToMathlib` library when building the ArkLib backend.
 A fork is justified only for a necessary change to an existing upstream declaration that an
 extension cannot express. Keep the patch minimal and document its upstream exit.
 
@@ -79,16 +81,18 @@ Read the pinned Clean documentation before nontrivial proof work:
 
 ```sh
 python3 scripts/prepare_sail.py
-lake build --wfail --iofail
-lake build --wfail --iofail SP1Clean SP1CleanTest ToClean ToMathlib
-lake test
-lake lint
-scripts/run_audit.sh
-python3 scripts/check_examples.py
-lake exe sp1Checks
+lake env git -C .lake/packages/VCVio submodule update --init --depth 1
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS SP1CleanTest sp1Checks
+python3 scripts/run_bounded.py run lake lint -- --no-build
+python3 scripts/run_bounded.py run scripts/run_audit.sh
+python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
+python3 scripts/run_bounded.py run python3 scripts/check_native.py
 ```
 
-The default target is the core; the full target includes alignment/machine proofs. New modules
+The defaults `lake build` and `lake test` need only the pinned Lean dependencies. Run
+`python3 scripts/check_lean_default.py --write` after import changes to refresh the independent
+indices. Keep external fixture readers under `SP1CleanTest/Integration`. SP1Core and the full
+SP1Clean proof tree also require the fingerprinted Sail model. New modules
 must be indexed by SP1Clean.lean and, if core, SP1Clean/Core.lean. Root coverage and import
 boundaries are checked by scripts/check_root_index.sh and scripts/check_layering.sh.
 Use the same package options locally and in CI. Passing means no errors, warnings or stray info
@@ -100,7 +104,10 @@ changed dependency closure first and finish a Lean phase with the strict full bu
 runners must check complete expected output as well as exit status. Inspect both main and test
 compiled trust scopes; public/private visibility must not hide transitive dependencies.
 
-Check running builds before starting another. Never switch branches or overwrite sources read by
+Use `python3 scripts/run_bounded.py --lib LIB scratch .lake/dev/probe.lean` for isolated probes.
+The guard samples process-group usage and serializes cooperating worktrees. It cannot see
+unrelated jobs. Check running builds before starting another. See the
+[validation policy](docs/contributing.md#choose-a-validation-run) for thresholds and CI gates. Never switch branches or overwrite sources read by
 an active build. Avoid concurrent heavy builds; LEAN_NUM_THREADS controls Lake's pool (there is no
 Lake -j option). Preserve the measured child-lean settings in lakefile.toml. Never kill lean --server
 or lake serve; stale lean --worker processes are distinct from build workers.

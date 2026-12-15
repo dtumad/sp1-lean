@@ -108,7 +108,7 @@ omit [GroundingResources extra] in
 /-- The same ordered CPU tape supplies both memory grounding and queue-prefix replay. -/
 theorem GroundingCarrier.cpuWalk
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness) :
-    Walk.IsWalk (ExecutionRow.canonEdge witness.data) (initialBoundaryStateMessage witness.publicInput)
+    Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data) (initialBoundaryStateMessage witness.publicInput)
       (finalBoundaryStateMessage witness.publicInput) carrier.ordered := by
   have walk := carrier.eventWalk
   rw [eventFacts_canonEdge] at walk
@@ -125,7 +125,7 @@ theorem grounding_carrier_of_channels
       ReadsInWindow (eventFacts witness.data (sourceWords witness) event))
     (ordered : List (ExecutionRow p))
     (exhaustive : ordered.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
-    (walk : Walk.IsWalk (ExecutionRow.canonEdge witness.data)
+    (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered)
     (rows : List (RowFacts p))
     (alignment : List.Forall₂ AlignedFacts rows (ordered.map (eventFacts witness.data
@@ -172,7 +172,7 @@ theorem grounding_carrier_of_channels
     obtain ⟨_, _, facts⟩ := forall₂_exists_right paired row member
     exact facts.2.1
   · have edges := List.forall₂_map_right_iff.mp (paired.imp (fun _ _ facts => facts.2.2))
-    exact Walk.isWalk_forall₂ (ExecutionRow.canonEdge witness.data)
+    exact Multiset.Walk.isWalk_forall₂ (ExecutionRow.canonEdge witness.data)
       (fun row : RowFacts p => (row.statePull, row.statePush))
       (fun event row => row.statePull = canonState (eventFacts witness.data
           (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (wordTables (HostHintQueueBoundary.projected witness))) event).statePull ∧

@@ -1,6 +1,6 @@
 import SP1Clean.Soundness.CoreTableProjection
 import SP1Clean.Soundness.CoreRowBalance
-import SP1Clean.Soundness.RankedGrounding
+import SP1ToMathlib.RankedGrounding
 
 /-! # Chronological Memory record chains
 
@@ -11,7 +11,7 @@ chronological chain, including refreshes, readbacks and repeated equal word valu
 
 namespace SP1Clean.Soundness.MemoryRecordChain
 
-open Channels Semantics TimedGrounding RankedGrounding
+open Channels Semantics TimedGrounding Multiset.RankedGrounding
 
 variable {p : ℕ}
 
@@ -89,7 +89,7 @@ one strictly ordered walk between its actual frontier records. -/
 def History (rows : List (Pair p)) (initial final : Option (MemoryMsg (ZMod p))) : Prop :=
   (initial = none ∧ final = none ∧ rows = []) ∨
     ∃ first last path, initial = some first ∧ final = some last ∧ path.Perm rows ∧
-      Walk.IsWalk id first last path ∧ (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·) ∧
+      Multiset.Walk.IsWalk id first last path ∧ (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·) ∧
       ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2
 
 /-- A nonempty history has both authenticated endpoint records, and strictly increasing

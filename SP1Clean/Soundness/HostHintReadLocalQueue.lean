@@ -212,7 +212,7 @@ theorem queue_ordered_of_endpoints
       [stateChannel.pushedValue initial, stateChannel.pulledValue final]) :
     ∃ path : List (HostQueueOrder.Row (p := p)),
       path.Perm (HostQueueOrder.activeRows (queueTables witness)) ∧
-      Walk.IsWalk HostQueueOrder.edge initial final path := by
+      Multiset.Walk.IsWalk HostQueueOrder.edge initial final path := by
   have ledger := balanced stateChannel.toRaw (auxiliary_channel_registered image source (HostCallReceivers.availableFor includeVerify)
     resources channels HostHintReadCoverage.handler (by simp [receiver]) stateChannel.toRaw (by
       simp [HostHintReadCoverage.handler,HostHintReadChip.component,HostHintReadChip.guardedCircuit,Guarded.circuit, HostHintReadChip.circuit, circuit_norm]))

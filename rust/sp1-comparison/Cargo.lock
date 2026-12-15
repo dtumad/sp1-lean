@@ -215,7 +215,7 @@ dependencies = [
 [[package]]
 name = "clean_backend"
 version = "0.1.0"
-source = "git+https://github.com/Verified-zkEVM/clean?rev=a985c76c845e1d69ab320831d535072fcadb7c76#a985c76c845e1d69ab320831d535072fcadb7c76"
+source = "git+https://github.com/Verified-zkEVM/clean?rev=5b02ac505f63ce0a3e94dc0fcfbbd15b739d7bb3#5b02ac505f63ce0a3e94dc0fcfbbd15b739d7bb3"
 dependencies = [
  "p3-air 0.8.0",
  "p3-batch-stark",
@@ -2838,12 +2838,17 @@ dependencies = [
  "serde_json",
  "slop-air",
  "slop-algebra",
+ "slop-basefold-prover",
  "slop-matrix",
+ "slop-merkle-tree",
+ "slop-multilinear",
  "slop-uni-stark",
  "sp1-core-executor",
+ "sp1-core-executor-runner",
  "sp1-core-machine",
  "sp1-hypercube",
  "sp1-primitives",
+ "tokio",
 ]
 
 [[package]]
