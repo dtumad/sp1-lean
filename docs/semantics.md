@@ -95,7 +95,8 @@ from an accepted native chain satisfy these timestamp equations. Equal timestamp
 value of their difference inverse in submitted records.
 
 For an admitted boot run within the preset, Lean constructs the native and memory witnesses at
-every requested cut. The remaining stock-facing obligations include valid physical batches,
+every requested cut. Constructing the records and opening their individual contributions
+does not imply that the Global sum closes. The remaining obligations include valid physical batches,
 representable Global contributions whose sum closes at the key's curve offset, and agreement
 with the SDK's output and status policy.
 [ELF record constructor and theorems](../SP1Clean/Export/ShardCoreRecords.lean) · [Wire round trips](../SP1Clean/FormalModel/Contracts/CoreProofValues.lean) · [Released timestamp AIR](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/record.rs#L1046-L1088)
@@ -161,7 +162,17 @@ in setup agree with the execution's boot memory at every address, including exec
 padding and BSS. Addresses with the same opening and closing word and timestamp
 cancel from the comparison. The remaining messages come from the actual shard-local
 endpoints and changed boundary records. A chronological handoff at each address
-suffices to pair them. Deriving those handoffs from all admitted runs remains open.
+suffices to pair them.
+
+The native domain admits a counterexample even with a single shard.
+[`BootElf.loaded-hint`](../SP1CleanTest/Alignment/Core/BootElf.lean) directs HINT_READ
+to the loaded word at `0x78030000`. Setup supplies 42 at timestamp zero. The hint
+changes it to 1, also at timestamp zero, without a local memory edge. The first CPU
+load requests that 1. Native execution and Core construction succeed, but the
+messages fail to pair and the ordered curve sum misses its required offset.
+The [released guest allocator](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/zkvm/entrypoint/src/lib.rs#L99-L132)
+uses fresh storage for hints. This example limits the implication from arbitrary
+native runs to Core records. It makes no claim about accepting a cryptographic proof.
 [ELF memory agreement](../SP1Clean/Semantics/Execution/ElfMemory.lean) · [Global memory endpoints](../SP1Clean/Export/ShardMemoryOrigins.lean)
 
 The supervisor key constructor reads the entry PC, loaded memory and optional trap symbol
