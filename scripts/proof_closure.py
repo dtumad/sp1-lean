@@ -3,8 +3,8 @@
 
 Default builds the full library first; --no-build reuses an existing full build. A fresh output
 file and silent diagnostics are required even on exit zero, because the Lean frontend can return
-zero after a stack overflow. The traversal must reach a module that only proofs reach, so a
-statement-only result (proof bodies unavailable) is rejected rather than reported as dead code.
+zero after a stack overflow. Both default views must reach declarations absent from a second
+traversal that stops at theorem statements.
 
 This is a retirement report, not a gate: a module outside the closure may still guard a distinct
 claim through a test or be planned material for an open obligation.
@@ -20,10 +20,9 @@ import subprocess
 import sys
 import tempfile
 
+from check_trust import MAIN_ROOTS
 
 ROOT = Path(__file__).resolve().parent.parent
-# Reached from `Shard.sail_trace` only through proof bodies (`path_of_replay`, `step_of_replay`).
-PROOF_ONLY_MODULE = "SP1Clean.Soundness.HostHintReadExecutionPath"
 # Compiler-generated auxiliaries are hidden from per-module listings; their owners are listed.
 AUXILIARY = re.compile(
     r"\.(match_\d+|proof_\d+|eq_\d+|eq_def|_sunfold|_unfold|_cstage\d*|_spec_\d+|_unsafe_rec|"
@@ -32,11 +31,26 @@ AUXILIARY = re.compile(
     r"_flat_ctor|_boxed|_redArg|_proof_\d+)$|\._@\.|\._redArg\.")
 
 
-def validate(data):
+def validate(data, *, require_proofs=False, capstone=None):
     if (data.get("version") != 1 or not data.get("roots") or not data.get("modules")
             or not isinstance(data.get("reachable"), list)
+            or type(data.get("proofOnly")) is not int or not 0 <= data["proofOnly"] <= len(data["reachable"])
             or not isinstance(data.get("unreachable"), list)):
         raise ValueError("incomplete proof-closure report")
+    if require_proofs and not data["proofOnly"]:
+        raise ValueError("no production declarations reached only through theorem proofs")
+    if capstone is not None:
+        if data["roots"] != capstone["roots"]:
+            raise ValueError("proof-closure roots differ from the capstone")
+        # A missing backend can leave a plausible SP1-only count. Every production
+        # declaration in the reviewed statements must also occur under its owning module.
+        required = {(entry["name"], entry["module"]) for entry in capstone["declarations"]
+                    if entry["local"] and entry["module"].split(".")[0] != "SP1CleanTest"}
+        reached = {(entry["name"], entry["module"]) for entry in data["reachable"]}
+        missing = required - reached
+        if missing:
+            name, module = min(missing)
+            raise ValueError(f"{len(missing)} capstone declarations missing, including {name} in {module}")
 
 
 def unreachable_in(data, module):
@@ -74,13 +88,13 @@ def group(modules):
 
 
 def capstone_inputs(snapshot):
-    """Derive test imports from the same reviewed declarations that supply the roots."""
+    """Import every reviewed root owner outside the main production indices."""
     roots = snapshot["roots"]
     if not roots:
         raise ValueError("capstone snapshot has no roots")
     owners = {entry["name"]: entry["module"] for entry in snapshot["declarations"]}
-    test_modules = sorted({owners[name] for name in roots if owners[name].startswith("SP1CleanTest.")})
-    return roots, test_modules
+    extra_modules = {owners[name] for name in roots if owners[name].split(".")[0] not in MAIN_ROOTS}
+    return roots, sorted(extra_modules)
 
 
 def main() -> int:
@@ -97,14 +111,16 @@ def main() -> int:
                         help="list this module's declarations outside the closure (repeatable)")
     parser.add_argument("--json", type=Path, help="also write the raw report here")
     args = parser.parse_args()
-    roots, test_modules = [], []
+    roots, extra_modules = [], []
+    snapshot = None
     if args.view == "capstone" or args.root:
         snapshot = json.loads((ROOT / "docs/snapshots/capstone-contract.json").read_text())
-        roots, test_modules = capstone_inputs(snapshot)
+        roots, extra_modules = capstone_inputs(snapshot)
     if args.root:
         roots = args.root
+    modules = [*MAIN_ROOTS, *extra_modules]
     if not args.no_build:
-        subprocess.run(["lake", "build", "--wfail", "--iofail", "SP1Clean", *test_modules],
+        subprocess.run(["lake", "build", "--wfail", "--iofail", *modules],
                        cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix="sp1-proof-closure-") as temporary:
         output = Path(temporary) / "closure.json"
@@ -112,11 +128,9 @@ def main() -> int:
         environment.pop("PROOF_CLOSURE_ROOTS", None)
         if roots:
             environment["PROOF_CLOSURE_ROOTS"] = ",".join(roots)
-        probe = ROOT / "scripts/proofClosure.lean"
-        if test_modules:
-            body = probe.read_text()
-            probe = Path(temporary) / "proofClosure.lean"
-            probe.write_text("".join(f"import {module}\n" for module in test_modules) + body)
+        probe = Path(temporary) / "proofClosure.lean"
+        imports = "".join(f"import {module}\n" for module in modules if module != "SP1Clean")
+        probe.write_text(imports + (ROOT / "scripts/proofClosure.lean").read_text())
         result = subprocess.run(["lake", "env", "lean", str(probe)], cwd=ROOT,
                                 env=environment, capture_output=True, text=True)
         diagnostics = result.stdout + result.stderr
@@ -126,21 +140,18 @@ def main() -> int:
             return 1
         data = json.loads(output.read_text())
     try:
-        validate(data)
+        validate(data, require_proofs=not args.root, capstone=None if args.root else snapshot)
     except ValueError as error:
         print(f"FAIL: {error}")
         return 1
     summary = summarize(data, args.name)
-    if not args.root and PROOF_ONLY_MODULE not in summary["reachable_modules"]:
-        print(f"FAIL: {PROOF_ONLY_MODULE} is unreachable; proof bodies were not followed")
-        return 1
     if args.json:
         args.json.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
     label = "custom" if args.root else args.view
     print(f"{label} view: {len(data['roots'])} roots")
     if args.root:
         print(", ".join(data["roots"]))
-    print(f"{summary['declarations']} reachable declarations; "
+    print(f"{summary['declarations']} reachable declarations ({data['proofOnly']} only through proofs); "
           f"{summary['inside']} of {summary['modules']} repository modules inside the closure")
     for prefix, members in group(summary["outside"]).items():
         print(f"outside {prefix} ({len(members)}): {', '.join(sorted(members))}")

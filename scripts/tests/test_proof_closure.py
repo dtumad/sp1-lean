@@ -4,11 +4,11 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from proof_closure import capstone_inputs, group, summarize, unreachable_in, validate
+from proof_closure import MAIN_ROOTS, capstone_inputs, group, summarize, unreachable_in, validate
 
 
 def report(reachable, modules, unreachable=()):
-    return {"version": 1, "roots": ["Root.theorem"], "modules": modules,
+    return {"version": 1, "roots": ["Root.theorem"], "modules": modules, "proofOnly": 0,
             "reachable": [{"name": name, "module": module} for name, module in reachable],
             "unreachable": [{"name": name, "module": module} for name, module in unreachable]}
 
@@ -21,6 +21,43 @@ class ProofClosureTests(unittest.TestCase):
             {"name": "T.unrelated", "module": "SP1CleanTest.Other"},
             {"name": "P.b", "module": "SP1Clean.Production"}]}
         self.assertEqual(capstone_inputs(snapshot), (snapshot["roots"], ["SP1CleanTest.One"]))
+
+    def test_backend_owners_come_from_modules_and_include_the_boot_clients(self):
+        snapshot = {"roots": ["SP1Clean.Export.BootTables.fact", "Library.fact", "Library.other"],
+                    "declarations": [
+                        {"name": "SP1Clean.Export.BootTables.fact", "module": "BootTables"},
+                        {"name": "Library.fact", "module": "CleanArkLib.Table"},
+                        {"name": "Library.other", "module": "CleanArkLib.Machine"},
+                        {"name": "Unrelated", "module": "CleanArkLib.Spartan"}]}
+        roots, extra = capstone_inputs(snapshot)
+        self.assertEqual(roots, snapshot["roots"])
+        self.assertEqual(extra, ["CleanArkLib.Machine", "CleanArkLib.Table"])
+        self.assertTrue({"BootTables", "BootR1CS"}.issubset(MAIN_ROOTS))
+
+    def test_default_views_must_reach_production_declarations_only_through_proofs(self):
+        data = report([("Library.fact", "CleanArkLib.Table")], ["CleanArkLib.Table"])
+        validate(data)  # An arbitrary custom root may only be a definition.
+        with self.assertRaisesRegex(ValueError, "only through theorem proofs"):
+            validate(data, require_proofs=True)
+        validate({**data, "proofOnly": 1}, require_proofs=True)
+        for invalid in (None, -1, True, 2):
+            with self.assertRaises(ValueError):
+                validate({**data, "proofOnly": invalid})
+
+    def test_capstone_checks_production_ownership_including_non_root_dependencies(self):
+        data = report([("Root.theorem", "BootTables"), ("Helper", "CleanArkLib.Table")],
+                      ["BootTables", "CleanArkLib.Table"])
+        capstone = {"roots": data["roots"], "declarations": [
+            {"name": "Root.theorem", "module": "BootTables", "local": True},
+            {"name": "Helper", "module": "CleanArkLib.Table", "local": True},
+            {"name": "Upstream", "module": "ArkLib.Table", "local": False},
+            {"name": "Check", "module": "SP1CleanTest.One", "local": True}]}
+        validate(data, capstone=capstone)
+        with self.assertRaisesRegex(ValueError, "roots differ"):
+            validate({**data, "roots": ["Other.root"]}, capstone=capstone)
+        data["reachable"][-1]["module"] = "BootTables"
+        with self.assertRaisesRegex(ValueError, "Helper in CleanArkLib.Table"):
+            validate(data, capstone=capstone)
 
     def test_empty_capstone_cannot_fall_back_to_headlines(self):
         with self.assertRaises(ValueError):
