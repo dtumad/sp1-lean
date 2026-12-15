@@ -70,8 +70,22 @@ private def checkBudget (_ : Unit) : Bool :=
 private def checkPath (c : BootClaim) (hint : BitVec 8) (events height : Nat)
     (changes : List (RamCell × BitVec 64)) : Bool := Id.run do
   let some w := Export.BootExecution.compileOpened? c [[hint]] | return false
-  return w.hints == [[hint]] && w.events.length == events && w.endpoint.ram == changes &&
-    w.native.check && BootExecution.opensAtBudget w height
+  let raw := w.physical
+  let truncated := {raw with tables := raw.tables.dropLast}
+  let wrongHeights := {raw with heights := raw.heights.setIfInBounds 0 UInt64.size}
+  unless w.hints == [[hint]] && w.events.length == events && w.endpoint.ram == changes &&
+      w.native.check && raw.check && !truncated.check && !wrongHeights.check do return false
+  let ctx := Export.BootExecution.context c w.hints (w.endpoint.snapshot c)
+  let caps := Export.BootExecution.capacities ctx BootExecution.slotBudget
+  if fit : Air.Flat.SlotEnsemble.Fits w.rows caps then
+    let slots := w.toSlots BootExecution.slotBudget fit
+    let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
+    let some first := (Air.Flat.SlotEnsemble.blocks ens caps).head? | return false
+    let badMask := {slots with cells := slots.cells.setIfInBounds first.offset 2}
+    let some x := slots.cells[0]? | return false
+    let badHeader := {slots with cells := slots.cells.setIfInBounds 0 (x + 1)}
+    return slots.check && !badMask.check && !badHeader.check && BootExecution.opensAtBudget w height
+  return false
 
 -- Resolve once. Ignoring the private suffix would collapse the event counts,
 -- padded ADDI heights and distinct sparse RAM patches checked here.

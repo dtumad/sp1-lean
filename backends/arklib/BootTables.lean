@@ -1,4 +1,6 @@
 import CleanArkLib.Machine
+import CleanArkLib.Slots
+import SP1Clean.Export.BootSlots
 import SP1Clean.Export.NativeShardRealization
 import SP1Clean.Export.BootExecution
 import SP1Clean.FormalModel.ElfBootClaim
@@ -189,6 +191,48 @@ theorem language_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fix
     c.Language ↔ ∃ w, system.satisfies c () () w := by
   simp only [BootClaim.Language, executes_iff c budget]
   exact ⟨fun ⟨_, w, _, ok⟩ => ⟨w, ok⟩, fun ⟨w, ok⟩ => ⟨_, w, rfl, ok⟩⟩
+
+/-- Public row capacities with the current, still privately specialized, boot
+installation. All local equations and channel polynomials share one field vector.
+There is no second submission for a residual native checker. -/
+def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c caps) : Prop :=
+  let ctx := context c w.hints w.target
+  let ens := assembly ctx
+  let hs := capacities ctx caps
+  let env := Environment.fromArray w.cells.toArray (.empty F)
+  (TableSystem.Slots.system ens).satisfies hs ctx.header () w.cells ∧
+    ∃ calls, (SlotEnsemble.rows ens hs env)[ecallPosition]? = some calls ∧ Flags c calls
+
+/-- The index fixes the claim and all 130 row capacities. The endpoint and
+hint suffix in the witness still determine the native provider constants. -/
+def slotSystem : ConstraintSystem :=
+  ConstraintSystem.ofRelation (Idx := BootClaim × Vector Nat 130) (S := fun _ => Unit)
+    (W := fun i => SlotWitness i.1 i.2) fun i _ => SlotSatisfies i.1 i.2
+
+/-- A direct executable checker for the exact polynomial relation. This holds
+for arbitrary submitted cells, including malformed masks and changed headers. -/
+theorem slot_check_iff (c : BootClaim) (caps : Vector Nat 130)
+    (bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size) (w : SlotWitness c caps) :
+    w.check = true ↔ slotSystem.satisfies (c, caps) () () w := by
+  let ctx := context c w.hints w.target
+  let hs := capacities ctx caps
+  have bounds : ∀ n ∈ hs.toList, n ≤ UInt64.size := by
+    simpa only [hs, capacities, Vector.toList_cast] using bounded
+  have eqv := TableSystem.Slots.satisfies_iff (assembly ctx) hs (lookupFree ctx) bounds ctx.header w.cells
+  exact (w.check_iff (Flags c) (flags_iff c w.hints w.endpoint)).trans
+    (and_assoc.symm.trans (and_congr eqv.symm Iff.rfl))
+
+/-- Successful packing gives the exact suffix and an accepted assignment, with
+no payment for vacant rows. The public budget may be tailored to one program. -/
+theorem compiled_slots {c : BootClaim} {caps : Vector Nat 130} {hs : List Bytes}
+    {w : OpenedWitness c} (bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size)
+    (built : compileOpened? c hs = some w)
+    (fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) caps)) :
+    (w.toSlots caps fit).hints = hs ∧ slotSystem.satisfies (c, caps) () () (w.toSlots caps fit) := by
+  obtain ⟨minimal, valid⟩ := compileOpened?_accepted built
+  have ok := (w.toSlots_iff caps fit).mpr ⟨minimal, w.native.checkRows_of_check valid⟩
+  exact ⟨(compileOpened?_source built).1,
+    (slot_check_iff c caps bounded _).mp ((w.toSlots caps fit).accepted_iff.mp ok).2⟩
 
 /-- At the ELF interface the public loader determines the type of the private data.
 An invalid ELF has no assignment, even with arbitrary private hints. -/

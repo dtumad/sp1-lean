@@ -353,28 +353,27 @@ theorem PhysicalWitness.recover_iff {c : BootClaim} (raw : PhysicalWitness c)
 /-- Check the submitted cells and heights. Canonical RAM encoding is a separate policy. -/
 def PhysicalWitness.check {c : BootClaim} (raw : PhysicalWitness c) : Bool :=
   let ctx := context c raw.hints raw.target
-  match WitnessGeneration.assembleCells? (assembly ctx) ctx.header raw.tables with
-  | none => false
-  | some rows => decide ((EnsembleWiring.heights rows).toList = raw.heights.toList) && checkRows c raw.hints raw.target rows
+  decide (raw.tables.map List.length = raw.heights.toList) &&
+    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header raw.tables).any (checkRows c raw.hints raw.target)
 
 theorem PhysicalWitness.check_iff {c : BootClaim} (raw : PhysicalWitness c) :
     raw.check = true ↔ ∃ rows : EnsembleWitness (assembly (context c raw.hints raw.target)),
       rows.publicInput = (context c raw.hints raw.target).header ∧
       rows.tables.map Table.table = raw.tables ∧ EnsembleWiring.heights rows = raw.heights ∧
       checkRows c raw.hints raw.target rows = true := by
-  unfold PhysicalWitness.check
-  dsimp only
+  have lengths (rows : EnsembleWitness (assembly (context c raw.hints raw.target)))
+      (cells : rows.tables.map Table.table = raw.tables) :
+      raw.tables.map List.length = (EnsembleWiring.heights rows).toList := by
+    simp only [← cells, EnsembleWiring.heights, EnsembleWitness.heights, Vector.toList_mk,
+      List.map_map, Function.comp_def]
+  simp only [PhysicalWitness.check, Bool.and_eq_true, decide_eq_true_eq, Option.any_eq_true]
   constructor
-  · split
-    next => simp
-    next rows made =>
-      obtain ⟨header, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp made
-      rw [Bool.and_eq_true, decide_eq_true_eq]
-      intro h
-      exact ⟨rows, header, cells, Vector.toList_inj.mp h.1, h.2⟩
+  · rintro ⟨height, rows, built, checked⟩
+    obtain ⟨header, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
+    exact ⟨rows, header, cells, Vector.toList_inj.mp ((lengths rows cells).symm.trans height), checked⟩
   · rintro ⟨rows, header, cells, shape, checked⟩
-    rw [(WitnessGeneration.assembleCells?_eq_some_iff ..).mpr ⟨header, cells⟩]
-    exact Bool.and_eq_true_iff.mpr ⟨decide_eq_true (Vector.toList_inj.mpr shape), checked⟩
+    exact ⟨(lengths rows cells).trans (Vector.toList_inj.mpr shape), rows,
+      (WitnessGeneration.assembleCells?_eq_some_iff ..).mpr ⟨header, cells⟩, checked⟩
 
 /-- Raw arithmetic acceptance reconstructs exactly the submitted cells as a native
 witness that passes the original checker. -/
