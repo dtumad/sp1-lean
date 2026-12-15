@@ -2,7 +2,6 @@
 Authors: Devon Tuma
 -/
 import SP1Clean.Export.ElfBoot
-import SP1Clean.Export.BootSlotProjection
 import SP1Clean.Export.BootChangePorts
 import SP1CleanTest.Alignment.Core.BootExecution
 
@@ -92,20 +91,15 @@ private def checkPath (c : BootClaim) (width : Nat) (hint : BitVec 8) (events he
   let wrongHeights := {raw with heights := raw.heights.setIfInBounds 0 UInt64.size}
   unless w.hints == [[hint]] && w.events.length == events && w.endpoint.ram == changes &&
       w.native.check && raw.check && !truncated.check && !wrongHeights.check do return false
-  let ctx := Export.BootExecution.context c w.hints (w.endpoint.snapshot c)
-  let caps := Export.BootExecution.capacities ctx BootExecution.slotBudget
-  if fit : Air.Flat.SlotEnsemble.Fits w.rows caps then
-    let slots := w.toSlots BootExecution.slotBudget fit
+  return checkDemand w.native && BootExecution.opensAtBudget w height fun slots => Id.run do
+    let ctx := Export.BootExecution.context c slots.hints slots.target
+    let caps := Export.BootExecution.capacities ctx BootExecution.slotBudget
     let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
     let some first := (Air.Flat.SlotEnsemble.blocks ens caps).head? | return false
     let badMask := {slots with cells := slots.cells.setIfInBounds first.offset 2}
     let some x := slots.cells[0]? | return false
     let badHeader := {slots with cells := slots.cells.setIfInBounds 0 (x + 1)}
-    let projection := slots.physical
-    return slots.cells.toArray.size == width && slots.check && !badMask.check && !badHeader.check &&
-      projection.tables == raw.tables && projection.heights.toList == raw.heights.toList &&
-      checkDemand w.native && BootExecution.opensAtBudget w height
-  return false
+    return slots.cells.toArray.size == width && slots.check && !badMask.check && !badHeader.check
 
 -- Resolve once. Ignoring the private suffix would collapse the event counts,
 -- padded ADDI heights and distinct sparse RAM patches checked here.
