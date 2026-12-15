@@ -23,6 +23,16 @@ open Circuit Air.Flat Air.Flat.SlotEnsemble
 
 variable {F : Type} [FiniteField F]
 
+/-- Blocks at the same public positions read exactly the same flag and data
+vectors, even if their components have different fixed providers. -/
+theorem same_input (a b : Block F) (env : Environment F)
+    (geometry : (a.offset, a.capacity, a.component.width) = (b.offset, b.capacity, b.component.width)) :
+    (eval env a.input).1.toList = (eval env b.input).1.toList ∧
+    (eval env a.input).2.toList.map Vector.toArray = (eval env b.input).2.toList.map Vector.toArray := by
+  simp only [Block.input, Prod.mk.injEq] at geometry ⊢
+  rw [geometry.1, geometry.2.1, geometry.2.2]
+  exact ⟨rfl, rfl⟩
+
 /-- Arithmetic tests for a binary prefix, including the empty vector. -/
 def Mask (b : Block F) (cells : Array F) : Prop :=
   let flag (i : Fin b.capacity) := value cells b.input.1[i]
@@ -100,41 +110,65 @@ def LocalWith (pub : P F) (cells : Vector F (width ens caps)) (fixed : Prop) : P
 def Local (pub : P F) (cells : Vector F (width ens caps)) : Prop :=
   LocalWith ens caps pub cells (∀ b ∈ blocks ens caps, ∀ e ∈ b.fixed, value cells.toArray e = 0)
 
-/-- At one public registry position, substitute a check on the original cells.
-Keep every other fixed equation, even at another occurrence of the same component. -/
-def ReplaceFixed (pos : Nat) (cells : Array F) (check : Prop) : Prop :=
-  check ∧ ∀ i b, (blocks ens caps)[i]? = some b → i ≠ pos → ∀ e ∈ b.fixed, value cells e = 0
+/-- A verifier may install several public checks on a single shared assignment.
+Positions distinguish different occurrences of the same component. -/
+structure FixedCheck where
+  /-- Physical table position in the registry. -/
+  position : Nat
+  /-- The check at that position, evaluated on the same opening and cells. -/
+  valid : Prop
+
+/-- All selected checks must pass. Every unselected position retains all of
+its original equations. Overlapping selections cannot drop an obligation. -/
+def ReplaceFixed (cells : Array F) (checks : List FixedCheck) : Prop :=
+  (∀ check ∈ checks, check.valid) ∧
+    ∀ i b, (blocks ens caps)[i]? = some b → (∀ check ∈ checks, check.position ≠ i) →
+      ∀ e ∈ b.fixed, value cells e = 0
+
+/-- Each check must account for the native height and all fixed columns.
+Its proof may use the prefix mask and the public bound of its own block. -/
+def MatchesFixed (cells : Array F) (pos : Nat) (check : Prop) : Prop :=
+  ∃ b, (blocks ens caps)[pos]? = some b ∧ ∀ _ : b.capacity ≤ UInt64.size,
+    (Gadgets.PrefixMask.circuit b.capacity).Spec
+      (eval (Environment.fromArray cells (.empty F)) b.input).1 →
+    (check ↔ WitnessGeneration.Fits b.component (b.rows (Environment.fromArray cells (.empty F))))
 
 omit [ComputableRingChar F] in
-/-- A substitution needs only the prefix mask of its own block. It must check
-the native height and fixed cells for all submissions at that position. -/
+/-- Restore fixed columns simultaneously, without rechecking the shared gates
+or imposing an order on the replacements. -/
 theorem replace_fixed_iff (pub : P F) (cells : Vector F (width ens caps))
-    {pos : Nat} {b : Block F} {check : Prop} (found : (blocks ens caps)[pos]? = some b)
-    (same : b.capacity ≤ UInt64.size →
-      (Gadgets.PrefixMask.circuit b.capacity).Spec
-        (eval (Environment.fromArray cells.toArray (.empty F)) b.input).1 →
-      (check ↔ WitnessGeneration.Fits b.component
-        (b.rows (Environment.fromArray cells.toArray (.empty F))))) :
-    LocalWith ens caps pub cells (ReplaceFixed ens caps pos cells.toArray check) ↔ Local ens caps pub cells := by
+    (checks : List FixedCheck) (same : ∀ check ∈ checks,
+      MatchesFixed ens caps cells.toArray check.position check.valid) :
+    LocalWith ens caps pub cells (ReplaceFixed ens caps cells.toArray checks) ↔
+      Local ens caps pub cells := by
   refine and_congr_right fun _ => and_congr_right fun bound =>
     and_congr_right fun _ => and_congr_right fun gates => ?_
-  have mem := List.mem_of_getElem? found
-  have cap := bound b.capacity (blocks_capacities ens caps ▸ List.mem_map_of_mem mem)
-  have mask : (Gadgets.PrefixMask.circuit b.capacity).Spec
-      (eval (Environment.fromArray cells.toArray (.empty F)) b.input).1 := by
-    simpa only [circuit_norm] using (mask_iff b _).mp (gates b mem).1
-  have equiv : check ↔ ∀ e ∈ b.fixed, value cells.toArray e = 0 := by
+  have equiv (check : FixedCheck) (hc : check ∈ checks) :
+      ∃ b, (blocks ens caps)[check.position]? = some b ∧
+        (check.valid ↔ ∀ e ∈ b.fixed, value cells.toArray e = 0) := by
+    obtain ⟨b, found, fits⟩ := same check hc
+    have mem := List.mem_of_getElem? found
+    have cap := bound b.capacity (blocks_capacities ens caps ▸ List.mem_map_of_mem mem)
+    have mask : (Gadgets.PrefixMask.circuit b.capacity).Spec
+        (eval (Environment.fromArray cells.toArray (.empty F)) b.input).1 := by
+      simpa only [circuit_norm] using (mask_iff b _).mp (gates b mem).1
+    refine ⟨b, found, ?_⟩
     simp only [value_eq]
-    exact (same cap mask).trans (b.fixed_iff _ cap mask).symm
+    exact (fits cap mask).trans (b.fixed_iff _ cap mask).symm
   constructor
   · rintro ⟨valid, rest⟩ a ha
     obtain ⟨i, atIndex⟩ := List.mem_iff_getElem?.mp ha
-    by_cases h : i = pos
-    · rw [h, found, Option.some.injEq] at atIndex
-      exact atIndex ▸ equiv.mp valid
-    · exact rest i a atIndex h
+    by_cases h : ∃ check ∈ checks, check.position = i
+    · obtain ⟨check, hc, rfl⟩ := h
+      obtain ⟨b, found, eq⟩ := equiv check hc
+      rw [found, Option.some.injEq] at atIndex
+      exact atIndex ▸ eq.mp (valid check hc)
+    · exact rest i a atIndex fun check hc pos => h ⟨check, hc, pos⟩
   · intro fixed
-    exact ⟨equiv.mpr (fixed b mem), fun _ a hit _ => fixed a (List.mem_of_getElem? hit)⟩
+    refine ⟨?_, fun _ a hit _ => fixed a (List.mem_of_getElem? hit)⟩
+    intro check hc
+    obtain ⟨b, found, eq⟩ := equiv check hc
+    exact eq.mpr (fixed b (List.mem_of_getElem? found))
 
 /-- There is one field assignment, shared by header, masks, fixed columns,
 local polynomial tests, occurrence bounds and exact channel balance. -/
