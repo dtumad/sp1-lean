@@ -49,6 +49,7 @@ import SP1Clean.Export.BootRamEdges
 import SP1Clean.Export.BootRamIntervals
 import SP1Clean.Export.BootRamLedger
 import SP1Clean.Export.BootRamPadding
+import SP1Clean.Export.BootRamPatch
 import SP1Clean.Export.BootRamPublications
 import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.PrivateRamBatch
@@ -120,7 +121,9 @@ import SP1Clean.Export.ShardCommitmentChain
 import SP1Clean.Export.ShardExecutionChain
 import SP1Clean.Export.ShardGlobalMemory
 import SP1Clean.Export.ShardMemoryAllocation
+import SP1Clean.Export.ShardMemoryHandoffs
 import SP1Clean.Export.ShardMemoryHistory
+import SP1Clean.Export.ShardMemoryInitialization
 import SP1Clean.Export.ShardMemoryOrigins
 import SP1Clean.Export.ShardMemoryValues
 import SP1Clean.Export.ShardCoreRecords
