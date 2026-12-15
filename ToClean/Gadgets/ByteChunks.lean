@@ -35,20 +35,22 @@ private theorem length_tokens {α : Type} (xs : List (List α)) :
     omega
 
 -- The first component consists of any data before the first marker.
-private def parse {α : Type} : List (Option α) → List α × List (List α)
-  | [] => ([], [])
-  | none :: rest =>
-    let (bs, chunks) := parse rest
-    ([], bs :: chunks)
-  | some b :: rest =>
-    let (bs, chunks) := parse rest
-    (b :: bs, chunks)
+private def parse {α : Type} (ts : List (Option α)) : List α × List (List α) :=
+  ts.foldr (fun t s => match t with
+    | none => ([], s.1 :: s.2)
+    | some b => (b :: s.1, s.2)) ([], [])
+
+private theorem parse_none {α : Type} (ts : List (Option α)) :
+    parse (none :: ts) = ([], (parse ts).1 :: (parse ts).2) := rfl
+
+private theorem parse_some {α : Type} (b : α) (ts : List (Option α)) :
+    parse (some b :: ts) = (b :: (parse ts).1, (parse ts).2) := rfl
 
 private theorem parse_data {α : Type} (bs : List α) (xs : List (Option α)) :
     parse (bs.map some ++ xs) = (bs ++ (parse xs).1, (parse xs).2) := by
   induction bs with
   | nil => simp
-  | cons b bs ih => simp [parse, ih]
+  | cons b bs ih => simp [parse_some, ih]
 
 private theorem parse_tokens {α : Type} (xs : List (List α)) :
     parse (tokens xs) = ([], xs) := by
@@ -56,27 +58,30 @@ private theorem parse_tokens {α : Type} (xs : List (List α)) :
   | nil => rfl
   | cons bs xs ih =>
     change parse (none :: (bs.map some ++ tokens xs)) = _
-    simp only [parse, parse_data, ih, List.append_nil]
+    simp only [parse_none, parse_data, ih, List.append_nil]
 
 private theorem emit_parse {α : Type} (ts : List (Option α)) :
     (parse ts).1.map some ++ tokens (parse ts).2 = ts := by
   induction ts with
   | nil => rfl
   | cons t ts ih =>
-    cases t <;> simp only [parse, tokens, List.map_cons, List.map_nil, List.flatMap_cons,
+    cases t <;> simp only [parse_none, parse_some, tokens, List.map_cons, List.map_nil, List.flatMap_cons,
       List.nil_append, List.cons_append] at ih ⊢ <;> rw [ih]
 
 variable {p n : Nat} [Fact p.Prime]
 
 private def put (n : Nat) (ts : List (Option (BitVec 8))) : Input n (F p) :=
+  let values := ts.toArray
   (ByteBuffer.pack n (ts.map fun t => t.getD 0),
-    Vector.ofFn fun i => if ts[i.val]?.join.isSome then 1 else 0)
+    Vector.ofFn fun i => if values[i.val]?.join.isSome then 1 else 0)
 
 /-- Canonical packing uses one position for each start marker and each byte. -/
 @[no_expose] def pack (n : Nat) (xs : List (List (BitVec 8))) : Input n (F p) := put n (tokens xs)
 
 private def mark (data : Vector (F p) n) (bs : List (BitVec 8)) : List (Option (BitVec 8)) :=
-  List.ofFn fun i : Fin bs.length => if ByteBuffer.read data i.val = 1 then some bs[i] else none
+  let values := bs.toArray
+  List.ofFn fun i : Fin bs.length =>
+    if ByteBuffer.read data i.val = 1 then some (values[i.val]'(by simp [values])) else none
 
 /-- Read each string in order from the same three vectors. -/
 @[no_expose] def opened (x : Input n (F p)) : List (List (BitVec 8)) :=
@@ -96,7 +101,8 @@ theorem opened_pack (hp : 2^8 < p) {xs : List (List (BitVec 8))} (room : cost xs
     · simp [mark]
     · intro i _ hi
       have small := hi.trans_le bound
-      simp only [mark, List.getElem_ofFn, Fin.getElem_fin, List.getElem_map, put, ByteBuffer.read,
+      simp only [mark, List.getElem_ofFn, List.getElem_toArray, List.getElem_map, put,
+        ByteBuffer.read, List.getElem?_toArray,
         Vector.getElem?_eq_getElem small, Vector.getElem_ofFn, List.getElem?_eq_getElem hi,
         Option.join_some]
       cases ts[i] <;> simp
@@ -134,7 +140,7 @@ private theorem canonical (x : Input n (F p))
       apply List.ext_getElem
       · simp [len]
       · intro i _ h
-        simp only [List.getElem_map, ts, mark, List.getElem_ofFn, Fin.getElem_fin,
+        simp only [List.getElem_map, ts, mark, List.getElem_ofFn, Fin.getElem_fin, List.getElem_toArray,
           read_bit x.2 ⟨i, h.trans_le room⟩]
         rcases flags ⟨i, h.trans_le room⟩ with zero | one
         · have z := values ⟨i, h.trans_le room⟩
@@ -150,7 +156,7 @@ private theorem canonical (x : Input n (F p))
     intro i hi
     by_cases h : i < bs.length
     · have bit : IsBool x.2[i] := flags ⟨i, hi⟩
-      rcases bit with flag | flag <;> simp [put, ts, mark, h, ByteBuffer.read, flag]
+      rcases bit with flag | flag <;> simp [put, ts, mark, h, ByteBuffer.read, Vector.getElem?_eq_getElem hi, flag]
     · have z := live ⟨i, hi⟩
       simp [same, ByteBuffer.pack, h] at z
       simp [put, List.getElem?_eq_none (by omega : ts.length ≤ i), z]

@@ -22,8 +22,10 @@ variable {p n : Nat} [Fact p.Prime]
 
 /-- Populate the prefix and all byte fields in a public allocation. -/
 def pack (n : Nat) (bytes : List (BitVec 8)) : Input n (F p) :=
-  (Vector.ofFn (fun i => if i.val < bytes.length then 1 else 0),
-   Vector.ofFn fun i => ((bytes[i.val]?.getD 0).toNat : F p))
+  let size := bytes.length
+  let data := bytes.toArray
+  (Vector.ofFn (fun i => if i.val < size then 1 else 0),
+   Vector.ofFn fun i => ((data[i.val]?.getD 0).toNat : F p))
 
 /-- The private byte list represented by this field input. -/
 def opened (input : Input n (F p)) : List (BitVec 8) :=
@@ -38,7 +40,7 @@ theorem opened_pack (hp : 2^8 < p) {bytes : List (BitVec 8)} (room : bytes.lengt
   · simp [room]
   · intro i _ hi
     simp only [List.getElem_take, List.getElem_map, Vector.getElem_toList, pack, Vector.getElem_ofFn,
-      List.getElem?_eq_getElem hi, Option.getD_some, ZMod.val_natCast_of_lt (bytes[i].isLt.trans hp),
+      List.getElem?_toArray, List.getElem?_eq_getElem hi, Option.getD_some, ZMod.val_natCast_of_lt (bytes[i].isLt.trans hp),
       BitVec.ofNat_toNat]
     simp
 
@@ -75,7 +77,7 @@ private theorem canonical (input : Input n (F p))
   · ext i hi
     simpa [pack, length] using flags ⟨i,hi⟩
   · ext i hi
-    simp only [pack, Vector.getElem_ofFn]
+    simp only [pack, Vector.getElem_ofFn, List.getElem?_toArray]
     by_cases live : i < bytes.length
     · rw [List.getElem?_eq_getElem live, Option.getD_some]
       have value : bytes[i] = BitVec.ofNat 8 input.2[i].val := by simp [opening]
@@ -109,7 +111,8 @@ def circuit (n : Nat) (hp : 2^8 < p) : FormalAssertion (F p) (Input n) where
     have flags (i : Fin n) : (eval env.toEnvironment input_var.1)[i.val] = if i.val < bytes.length then 1 else 0 := by
       simpa only [circuit_norm, pack, Vector.getElem_ofFn] using congrArg (fun x : Input n (F p) => x.1[i]) h_input
     have values (i : Fin n) : (eval env.toEnvironment input_var.2)[i.val] = ((bytes[i.val]?.getD 0).toNat : F p) := by
-      simpa only [circuit_norm, pack, Vector.getElem_ofFn] using congrArg (fun x : Input n (F p) => x.2[i]) h_input
+      simpa only [circuit_norm, pack, Vector.getElem_ofFn, List.getElem?_toArray] using
+        congrArg (fun x : Input n (F p) => x.2[i]) h_input
     refine ⟨⟨bytes.length, room, flags⟩, ?_, ?_⟩
     · intro i
       have small := (bytes[i.val]?.getD 0).isLt
