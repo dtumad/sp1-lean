@@ -3,6 +3,7 @@
 from pathlib import Path
 import hashlib
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -90,26 +91,91 @@ class InputStagingTests(unittest.TestCase):
 
 
 class SharedInventoryTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.expected = ["installed_first.rs", "installed_second.rs"]
+        self.record = {"components": [f"shared_component_{i}.rs" for i in range(3)],
+                       "assemblies": {"installed_first": [0, 1, 0, 2], "installed_second": [2, 1]}}
+        exports.write_json(self.root / "shared_assemblies.json", self.record)
+        self.library = self.root / "shared_assemblies.rs"
+        self.library.write_text("""#[path = "shared_component_1.rs"]
+pub mod shared_component_1;
+#[path = "shared_component_2.rs"]
+pub mod shared_component_2;
+""")
+        self.first = self.root / self.expected[0]
+        self.first.write_text("""#[path = "shared_component_0.rs"]
+pub mod shared_component_0;
+pub use self::shared_component_0 as component_0;
+pub use shared::shared_component_1 as component_1;
+pub use self::shared_component_0 as component_2;
+pub use shared::shared_component_2 as component_3;
+
+pub mod verifier {}
+""")
+        (self.root / self.expected[1]).write_text("""pub use shared::shared_component_2 as component_0;
+pub use shared::shared_component_1 as component_1;
+
+pub mod verifier {}
+""")
+
+    def test_repeated_slots_share_one_local_declaration(self):
+        self.assertEqual(exports.shared_artifact_names(self.root, self.expected),
+                         self.record["components"])
+
     def test_catalog_cannot_omit_a_profile_or_reference_an_unowned_file(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            path = root / "shared_assemblies.json"
-            expected = ["installed_first.rs", "installed_second.rs"]
-            valid = {"components": ["shared_component_0.rs"],
-                     "assemblies": {"installed_first": [0, 0], "installed_second": [0]}}
-            exports.write_json(path, valid)
-            self.assertEqual(exports.shared_artifact_names(root, expected), valid["components"])
-            invalid = [
-                {**valid, "components": ["../external.rs"]},
-                {**valid, "assemblies": {"installed_first": [0]}},
-                {**valid, "assemblies": {"installed_first": [0], "installed_second": [1]}},
-                {**valid, "components": ["shared_component_0.rs", "shared_component_1.rs"]},
-            ]
-            for record in invalid:
-                with self.subTest(record=record):
-                    exports.write_json(path, record)
-                    with self.assertRaises(ValueError):
-                        exports.shared_artifact_names(root, expected)
+        invalid = [
+            {"components": ["../external.rs"]},
+            {"assemblies": {"installed_first": [0]}},
+            {"assemblies": {"installed_first": [0], "installed_second": [3]}},
+            {"components": self.record["components"] + ["shared_component_3.rs"]},
+        ]
+        for change in invalid:
+            with self.subTest(change=change):
+                exports.write_json(self.root / "shared_assemblies.json", {**self.record, **change})
+                with self.assertRaises(ValueError):
+                    exports.shared_artifact_names(self.root, self.expected)
+
+    def test_missing_duplicate_misplaced_and_reordered_bindings_fail(self):
+        catalog, first = self.library.read_text(), self.first.read_text()
+        local = first[:first.index("pub use")]
+        for path, changed in [
+            (self.library, catalog + local),
+            (self.library, catalog.translate(str.maketrans("12", "21"))),
+            (self.first, first.removeprefix(local)),
+            (self.first, local + first),
+            (self.first, first.replace("self::", "shared::")),
+            (self.first, first.replace("component_2;", "component_0;")),
+            (self.first, first.replace("shared_component_1", "shared_component_2")),
+        ]:
+            with self.subTest(changed=changed):
+                original = path.read_text()
+                path.write_text(changed)
+                with self.assertRaises(ValueError):
+                    exports.shared_artifact_names(self.root, self.expected)
+                path.write_text(original)
+
+    def test_every_installed_fixture_is_imported_by_a_registered_rust_test(self):
+        profiles = {Path(name).stem for name in exports.artifact_names()
+                    if name.startswith("installed_") and name.endswith(".rs")}
+        callers = {}
+        for target in exports.RUST_TESTS:
+            if not target.startswith("assembly_"):
+                continue
+            source = (exports.ROOT / "rust/sp1-comparison/tests" / f"{target}.rs").read_text()
+            imports = re.findall(r"^fixture!\(\w+,\s*(\w+)\);", source, re.MULTILINE)
+            self.assertTrue(imports, target)
+            for name in imports:
+                callers.setdefault(name, set()).add(target)
+        self.assertEqual(set(callers), profiles)
+        # A fixture may be exercised in multiple binaries, even with a single local module.
+        boundaries = {"assembly_boundaries_export", "assembly_stopped_export"}
+        self.assertLessEqual(boundaries, callers["installed_assembly"])
+        self.assertLessEqual(boundaries | {"assembly_halt_export"}, callers["installed_empty"])
+        self.assertLessEqual({"assembly_ordinary_export", "assembly_enter_export"},
+                             callers["installed_ordinary_empty"])
 
 
 class CargoCoverageTests(unittest.TestCase):

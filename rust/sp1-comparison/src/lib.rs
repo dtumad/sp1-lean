@@ -1,4 +1,4 @@
-//! Shared generated assembly fixtures, compiled as a library for the comparison binaries.
+//! Clean component modules used by more than one installed assembly fixture.
 
 #[cfg(feature = "assembly-export")]
 extern crate alloc;

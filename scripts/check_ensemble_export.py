@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate Clean exports twice and compare them with released SP1 in Rust."""
 import argparse
+from collections import Counter
 from contextlib import contextmanager
 import fcntl
 import hashlib
@@ -80,11 +81,14 @@ def artifact_names():
 
 
 def shared_artifact_names(directory, expected):
-    """Bind the shared catalog to the independently enumerated assembly fixtures."""
-    manifest = directory / "shared_assemblies.json"
-    if manifest.is_symlink():
-        raise ValueError("Shared manifest must be a regular file")
-    record = json.loads(manifest.read_text())
+    """Check each declaration and slot alias against the ordered assembly inventory."""
+    def read(name):
+        path = directory / name
+        if path.is_symlink():
+            raise ValueError("Shared assembly artifacts must be regular files")
+        return path.read_text()
+
+    record = json.loads(read("shared_assemblies.json"))
     components, assemblies = record["components"], record["assemblies"]
     if not isinstance(components, list) or not components or components != [
             f"shared_component_{i}.rs" for i in range(len(components))]:
@@ -93,14 +97,32 @@ def shared_artifact_names(directory, expected):
                 if name.startswith("installed_") and name.endswith(".rs")}
     if not isinstance(assemblies, dict) or set(assemblies) != profiles:
         raise ValueError("Shared assembly inventory differs from expected fixtures")
-    used = set()
+    users = Counter()
     for indices in assemblies.values():
         if not isinstance(indices, list) or not indices or any(
                 type(i) is not int or not 0 <= i < len(components) for i in indices):
             raise ValueError("Invalid shared component reference")
-        used.update(indices)
-    if used != set(range(len(components))):
+        users.update(set(indices))
+    if set(users) != set(range(len(components))):
         raise ValueError("Unreferenced shared component")
+
+    # A fixture that uses the same module twice owns one declaration and both aliases.
+    def declarations(indices):
+        return [line for i in indices for line in
+                (f'#[path = "{components[i]}"]', f"pub mod shared_component_{i};")]
+
+    library = read("shared_assemblies.rs").splitlines()
+    shared = (i for i in range(len(components)) if users[i] > 1)
+    if [line for line in library if not line.startswith("//")] != declarations(shared):
+        raise ValueError("Shared library does not match multi-fixture components")
+    for name, indices in assemblies.items():
+        header, _, body = read(f"{name}.rs").partition("\n\n")
+        required = declarations(i for i in dict.fromkeys(indices) if users[i] == 1)
+        for position, i in enumerate(indices):
+            scope = "shared" if users[i] > 1 else "self"
+            required.append(f"pub use {scope}::shared_component_{i} as component_{position};")
+        if not body or header.splitlines() != required:
+            raise ValueError(f"Component declarations or aliases differ for {name}")
     return components
 
 
