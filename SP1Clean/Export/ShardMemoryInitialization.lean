@@ -11,13 +11,15 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
 open InstalledAssembly (Context Fp)
 
-private def firstUse (origin : Event) (source : Option Nat) : List MemoryTouch → Bool
+/-- At the first access, check the credited origin against either the boot word or
+the initializer. Later CPU values and clocks are derived from native execution. -/
+def firstUseMatchesOrigin (origin : Event) (source : Option Nat) : List MemoryTouch → Bool
   | [] => true
   | op :: rest =>
     if op.posted.key = origin.key then
       (if op.pulled.isSome then some origin.value == source else op.posted == origin) &&
         rest.all fun later => later.posted.key != origin.key || later.pulled.isSome
-    else firstUse origin source rest
+    else firstUseMatchesOrigin origin source rest
 
 /-- At a CPU-first address the worker must credit the boot word. A hint may
 supply the first word, including padding, only if that entire post agrees with
@@ -26,27 +28,27 @@ This check does not inspect CPU pulls, their clocks or the local endpoint rows. 
 def checkInitializers (image : ProgramImage) (activity : Activity) (inputs : List LocalMemoryInput) : Bool :=
   let ops := inputs.flatMap LocalMemoryInput.touches
   (activity.keys image.loadedWordAddresses).all fun k =>
-    firstUse (memoryOrigin image activity k) (some (image.initialMemory.readWord k).toNat) ops
+    firstUseMatchesOrigin (memoryOrigin image activity k) (some (image.initialMemory.readWord k).toNat) ops
 
 private theorem firstUse_after {held : Event} {ops : List MemoryTouch}
     (noInit : ∀ op ∈ ops, op.posted.key = held.key → op.pulled.isSome) :
-    firstUse held (some held.value) ops = true := by
+    firstUseMatchesOrigin held (some held.value) ops = true := by
   induction ops with
   | nil => rfl
   | cons op ops ih =>
     rw [List.forall_mem_cons] at noInit
     by_cases same : op.posted.key = held.key
-    · simp [firstUse,same,noInit.1 same,List.all_eq_true]
+    · simp [firstUseMatchesOrigin,same,noInit.1 same,List.all_eq_true]
       exact fun op mem => or_iff_not_imp_left.mpr (fun h => noInit.2 _ mem (not_not.mp h))
-    · simp [firstUse,same,ih noInit.2]
+    · simp [firstUseMatchesOrigin,same,ih noInit.2]
 
 private theorem firstUse_step {op : MemoryTouch} {ops : List MemoryTouch}
     {held : Event} {source : Option Nat}
-    (admit : firstUse held source (op :: ops) = true)
+    (admit : firstUseMatchesOrigin held source (op :: ops) = true)
     (key : op.posted.key = held.key)
     (read : ∀ v, op.pulled = some v → source = some v ∧ held.clock < op.posted.clock) :
-    MemoryTouch.step? held op = some op.posted ∧ firstUse op.posted (some op.posted.value) ops = true := by
-  simp only [firstUse,key,↓reduceIte,Bool.and_eq_true] at admit
+    MemoryTouch.step? held op = some op.posted ∧ firstUseMatchesOrigin op.posted (some op.posted.value) ops = true := by
+  simp only [firstUseMatchesOrigin,key,↓reduceIte,Bool.and_eq_true] at admit
   constructor
   · cases h : op.pulled with
     | none =>
@@ -138,10 +140,10 @@ private theorem projected_scan {lo hi : Nat} {ops extra : List MemoryTouch} {rec
     {loc : MemLoc} (valid : loc.CanonicalAddress) {start : Event} (key : start.key = loc.busAddress)
     {f g : Nat} {value final : Option (BitVec 64)}
     (chain : LookupAccessList.IsHandoffChain (f,value) ((memoryHistoryAt records loc).map transfer) (g,final))
-    (previous : start.clock ≤ max lo f) (ok : firstUse start (value.map BitVec.toNat) (ops ++ extra) = true) :
+    (previous : start.clock ≤ max lo f) (ok : firstUseMatchesOrigin start (value.map BitVec.toNat) (ops ++ extra) = true) :
     ∃ last, ops.foldlM MemoryTouch.step? start = some last ∧ last.key = loc.busAddress ∧
       (last.clock = start.clock ∨ last.clock + 2 ≤ hi ∨ last.clock = 0) ∧
-      firstUse last (final.map BitVec.toNat) extra = true := by
+      firstUseMatchesOrigin last (final.map BitVec.toNat) extra = true := by
   induction pairs generalizing f value start with
   | nil =>
     have same : (f,value) = (g,final) := chain
@@ -183,7 +185,7 @@ private theorem projected_scan {lo hi : Nat} {ops extra : List MemoryTouch} {rec
         intro eq
         exact same (MemLoc.busAddress_injective_of_canonical left valid (proj.1.symm.trans (eq.trans key)))
       simp only [memoryHistoryAt,List.filter_cons,same,decide_false,Bool.false_eq_true,ite_false] at chain
-      simp only [firstUse,miss,↓reduceIte] at ok
+      simp only [firstUseMatchesOrigin,miss,↓reduceIte] at ok
       rw [show MemoryTouch.step? start op = some start by simp [MemoryTouch.step?,miss],Option.bind_some]
       exact ih rest inc key chain previous ok
 
@@ -200,9 +202,9 @@ private theorem refresh_scan {s : ExecutionSnapshot} {loc : MemLoc} (legal : loc
     {posts} (built : ks.mapM (fetch s) = some posts)
     {start : Event} (key : start.key = loc.busAddress)
     (before : start.clock ≤ s.clock) (early : start.key ∈ ks → start.clock < s.clock - 1)
-    {extra} (ok : firstUse start (word s.realize loc) (posts.map refreshTouch ++ extra) = true) :
+    {extra} (ok : firstUseMatchesOrigin start (word s.realize loc) (posts.map refreshTouch ++ extra) = true) :
     ∃ last, (posts.map refreshTouch).foldlM MemoryTouch.step? start = some last ∧
-      last.key = loc.busAddress ∧ last.clock ≤ s.clock ∧ firstUse last (word s.realize loc) extra = true := by
+      last.key = loc.busAddress ∧ last.clock ≤ s.clock ∧ firstUseMatchesOrigin last (word s.realize loc) extra = true := by
   induction ks generalizing start posts with
   | nil =>
     cases built
@@ -242,8 +244,8 @@ private theorem refresh_scan {s : ExecutionSnapshot} {loc : MemLoc} (legal : loc
     · have different : op.posted.key ≠ start.key := hit
       have miss : MemoryTouch.step? start op = some start := by simp [MemoryTouch.step?,different]
       rw [miss]
-      change firstUse start _ (op :: _) = true at ok
-      simp only [firstUse,different,↓reduceIte] at ok
+      change firstUseMatchesOrigin start _ (op :: _) = true at ok
+      simp only [firstUseMatchesOrigin,different,↓reduceIte] at ok
       exact ih bounds distinct more key before (fun h => early (List.mem_cons_of_mem k h)) ok
 
 private theorem local_scan {image : ProgramImage} {s : SubmittedShard} {later : Bool}
@@ -251,10 +253,10 @@ private theorem local_scan {image : ProgramImage} {s : SubmittedShard} {later : 
     {input : LocalMemoryInput} (localRead : localMemoryInput? image s.piece (!s.tape.isEmpty && later) = some input)
     {loc : MemLoc} (legal : loc.CanonicalAddress)
     {start : Event} (key : start.key = loc.busAddress) (before : start.clock ≤ s.context.source.clock)
-    {extra} (ok : firstUse start (word s.context.source.realize loc) (input.touches ++ extra) = true) :
+    {extra} (ok : firstUseMatchesOrigin start (word s.context.source.realize loc) (input.touches ++ extra) = true) :
     ∃ last, input.touches.foldlM MemoryTouch.step? start = some last ∧
       last.key = loc.busAddress ∧ last.clock ≤ s.context.target.clock ∧
-      firstUse last (word s.context.target.realize loc) extra = true := by
+      firstUseMatchesOrigin last (word s.context.target.realize loc) extra = true := by
   obtain ⟨rows,routed,_⟩ := admissibleExecution_routeMixedRows run
   obtain ⟨groups,_,found,_⟩ := SparseTape.retirements?_of_admissible run routed
   have pairs := retirement_projects run routed found
@@ -300,7 +302,7 @@ private theorem submitted_scan {image : ProgramImage} {banks : CommitmentStateme
       (fun p => localMemoryInput? image p.1 p.2) = some inputs)
     {loc : MemLoc} (legal : loc.CanonicalAddress)
     {start : Event} (key : start.key = loc.busAddress) (before : start.clock ≤ source.clock)
-    (ok : firstUse start (word source.realize loc) (inputs.flatMap LocalMemoryInput.touches) = true) :
+    (ok : firstUseMatchesOrigin start (word source.realize loc) (inputs.flatMap LocalMemoryInput.touches) = true) :
     ((inputs.flatMap LocalMemoryInput.touches).foldlM MemoryTouch.step? start).isSome := by
   induction ss generalizing source start inputs with
   | nil => cases found; rfl
@@ -319,7 +321,8 @@ private theorem submitted_scan {image : ProgramImage} {banks : CommitmentStateme
     rw [List.flatMap_cons,List.foldlM_append,flow]
     exact ih checked.2 (fun row h => admitted row (List.mem_cons_of_mem s h)) more lastKey bound ready
 
-private theorem key_canonical {a : Activity} {image : ProgramImage} {target chunks}
+/-- Every worker key has a canonical location if the finalizers open. -/
+theorem workerKey_canonical {a : Activity} {image : ProgramImage} {target chunks}
     (opens : opensInventory target (a.inventory image.loadedWordAddresses
       (fun k => (image.initialMemory.readWord k).toNat)) chunks = true)
     {k : Nat} (hk : k ∈ a.keys image.loadedWordAddresses) :
@@ -335,6 +338,27 @@ private theorem key_canonical {a : Activity} {image : ProgramImage} {target chun
       (MemLoc.ram (.ofNat 61 (e.key / 8))).busAddress < 2^48
     rw [addr]
     omega
+
+/-- At a successful boot allocation the actual submitted shards are checked
+and every final word from the stock worker opens in the outgoing snapshot. -/
+theorem compileGlobalMemory?_worker {ctx : Context} {events : List ExecutionEvent}
+    (run : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
+    (input : HostInputs) (boot : ctx.source = bootSource ctx.image input)
+    {cuts : List Nat} {place : MemoryPlacement} {ss chunks batches}
+    (made : compileGlobalMemory? ctx events cuts place = some (ss,chunks))
+    (active : events ≠ [])
+    (acts : stockBatches? ctx.image (ss.map SubmittedShard.piece) = some batches)
+    : checkSubmitted ctx.image ctx.commitments ctx.target ctx.source ss = true ∧
+      opensInventory ctx.target (stockInventory ctx.image batches.flatten) chunks = true := by
+  obtain ⟨_,_,_,_,partition,found,built,_,_,checked,inv,lanes⟩ :=
+    compileGlobalMemory?_complete ctx events cuts place run preset active
+  cases Option.some.inj (built.symm.trans made)
+  have opens := partition_opensInventory input boot run preset partition found _ lanes
+  rw [submitted_inventory] at inv
+  simp only [piecesInventory?,acts,Option.map_some,Option.some.injEq] at inv
+  rw [← inv] at opens
+  exact ⟨checked,opens⟩
 
 /-- For a boot execution, CPU pulls, strict timestamps, and refreshes are
 consequences of the native proof. The only extra check is the worker's initial
@@ -352,21 +376,46 @@ theorem checkRetirementHistory_of_initializers {ctx : Context} {events : List Ex
     (init : checkInitializers ctx.image (collectActivity batches.flatten) inputs = true) :
     checkRetirementHistory ctx.image (collectActivity batches.flatten) inputs = true := by
   have admitted := compileGlobalMemory?_admitted run preset made
-  obtain ⟨_,_,_,_,partition,found,built,_,_,checked,inv,lanes⟩ :=
-    compileGlobalMemory?_complete ctx events cuts place run preset active
-  cases Option.some.inj (built.symm.trans made)
-  have opens := partition_opensInventory input boot run preset partition found _ lanes
-  rw [submitted_inventory] at inv
-  simp only [piecesInventory?,acts,Option.map_some,Option.some.injEq] at inv
-  rw [← inv] at opens
+  obtain ⟨checked,opens⟩ := compileGlobalMemory?_worker run preset input boot made active acts
   apply List.all_eq_true.mpr
   intro k hk
-  obtain ⟨key,legal⟩ := key_canonical opens hk
+  obtain ⟨key,legal⟩ := workerKey_canonical opens hk
   have start : word ctx.source.realize (location k) = some (ctx.image.initialMemory.readWord k).toNat := by
     rw [boot,word,bootSource_word _ run.1.1.1.1.1.1 _ _ legal,key]
   apply submitted_scan checked admitted read legal key.symm (Nat.zero_le _)
   rw [start]
   exact List.all_eq_true.mp init k hk
+
+open FormalModel in
+/-- Recover the very boot context and allocation that produced the public fields.
+Every subsequent initialization test runs on these native shards. -/
+theorem compileElfCore?_memory_run {claim : ElfBootClaim} {hints : List Bytes}
+    (run : claim.Executes hints) (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset)
+    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4}
+    {w : ElfCoreWitness} (built : compileElfCore? claim layout hints cuts place nonce = some w) :
+    ∃ (ctx : Context), ∃ events host, Elf.supervisor? claim.file = some ctx.image ∧
+      ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ∧
+      ctx.limits.LE InstalledAssembly.fixedProviderPreset ∧ ctx.source = bootSource ctx.image host ∧
+      compileGlobalMemory? ctx events cuts place = some (w.shards,w.chunks) ∧ events ≠ [] := by
+  obtain ⟨image,elf,executes⟩ := run
+  let boot := claim.withImage image
+  have resolved : claim.resolve? = some boot := by simp [ElfBootClaim.resolve?,elf,boot]
+  obtain ⟨events,target,ran,admitted,observed⟩ := (BootExecution.executes_iff_run boot hints).mp executes
+  have active : events ≠ [] := by
+    rintro rfl
+    obtain ⟨_,stopped,replayed⟩ := (ExecutionSnapshot.runToHalt?_eq_some_iff ..).mp ran
+    have same : boot.boot hints = target := Option.some.inj replayed
+    subst target
+    contradiction
+  simp only [compileElfCore?,resolved,Option.bind_some] at built
+  obtain ⟨cfg,_,built⟩ := Option.bind_eq_some_iff.mp built
+  split at built
+  · contradiction
+  simp only [ran,observed,Bool.not_true,Bool.false_eq_true,ite_false,Option.bind_some] at built
+  obtain ⟨⟨ss,chunks⟩,made,rest⟩ := Option.bind_eq_some_iff.mp built
+  obtain ⟨_,_,rfl⟩ := Option.map_eq_some_iff.mp rest
+  let host := {boot.publicInputs with hints := boot.publicInputs.hints ++ hints}
+  exact ⟨BootExecution.context boot hints target,events,host,elf,admitted,budget,rfl,made,active⟩
 
 open FormalModel in
 /-- The raw signed messages of the actual supervisor Core constructor cancel
@@ -390,26 +439,8 @@ theorem compileElfCore?_global_sum_of_initializers {claim : ElfBootClaim} {hints
   refine ⟨_,_,_,_,elf,acts,read,decoded,?_⟩
   intro init
   apply close
-  obtain ⟨_,elf',executes⟩ := run
-  cases Option.some.inj (elf.symm.trans elf')
-  let boot := claim.withImage image
-  have resolved : claim.resolve? = some boot := by simp [ElfBootClaim.resolve?,elf,boot]
-  obtain ⟨events,target,ran,admitted,observed⟩ := (BootExecution.executes_iff_run boot hints).mp executes
-  have active : events ≠ [] := by
-    rintro rfl
-    obtain ⟨_,stopped,replayed⟩ := (ExecutionSnapshot.runToHalt?_eq_some_iff ..).mp ran
-    have same : boot.boot hints = target := Option.some.inj replayed
-    subst target
-    contradiction
-  simp only [compileElfCore?,resolved,Option.bind_some] at built
-  obtain ⟨cfg,_,built⟩ := Option.bind_eq_some_iff.mp built
-  split at built
-  · contradiction
-  simp only [ran,observed,Bool.not_true,Bool.false_eq_true,ite_false,Option.bind_some] at built
-  obtain ⟨⟨ss,chunks⟩,made,rest⟩ := Option.bind_eq_some_iff.mp built
-  obtain ⟨_,_,rfl⟩ := Option.map_eq_some_iff.mp rest
-  let host := {boot.publicInputs with hints := boot.publicInputs.hints ++ hints}
-  exact checkRetirementHistory_of_initializers (ctx := BootExecution.context boot hints target)
-    admitted budget host rfl made active acts read init
+  obtain ⟨ctx,_,host,loaded,admitted,limits,source,made,active⟩ := compileElfCore?_memory_run run budget built
+  cases Option.some.inj (loaded.symm.trans elf)
+  exact checkRetirementHistory_of_initializers admitted limits host source made active acts read init
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

@@ -229,6 +229,23 @@ theorem localMemoryStreams_of_submitted {image : ProgramImage} {banks : Commitme
     · obtain ⟨b,h,mem⟩ := List.mem_flatMap.mp hint
       exact (impossible b h (.inr ⟨v,mem⟩)).elim
 
+/-- The worker credits exactly the occupied hint chunks, in the same order as
+their raw retirement groups. Outgoing refreshes supply no such chunks. -/
+theorem localMemoryHints_of_submitted {image : ProgramImage} {banks : CommitmentStatement}
+    {source target : ExecutionSnapshot} {ss : List SubmittedShard} {batches inputs}
+    (checked : checkSubmitted image banks target source ss = true)
+    (made : stockBatches? image (ss.map SubmittedShard.piece) = some batches)
+    (read : (localMemorySchedule (ss.map SubmittedShard.piece)).mapM
+      (fun item => localMemoryInput? image item.1 item.2) = some inputs) :
+    (collectActivity batches.flatten).hints =
+      inputs.flatMap (fun input => input.groups.flatMap fun g => (stockActivity g.instruction g.words).hints) := by
+  have eq : batches.flatten = inputs.flatMap activities := schedule_agrees checked (i := 0) made read
+  simp only [collectActivity,eq,List.flatMap_assoc]
+  apply List.flatMap_congr
+  intro input _
+  simp only [activities,List.flatMap_append,List.flatMap_map,afterRefresh]
+  split <;> simp
+
 /-- Inspect raw retirement operations before constructing any MemoryLocal pair
 or Global curve point. Each CPU read and register refresh must consume the
 current word and advance its clock. Each padded HINT_READ post must agree with
