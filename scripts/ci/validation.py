@@ -12,7 +12,8 @@ import sys
 
 # Independent executable roots. The tiny local assemblies always run on code changes.
 ROOTS = {
-    "boot": ["SP1CleanTest/Alignment/Core/BootExecution.lean"],
+    "boot": ["SP1CleanTest/Alignment/Core/BootExecution.lean",
+             "SP1CleanTest/Alignment/Core/BootElf.lean"],
     "boundary": ["SP1CleanTest/Alignment/Core/SparseBoundaryPayload.lean"],
     "stock": ["SP1CleanTest/Integration/StockGlobalMemory.lean",
               "SP1CleanTest/Integration/StockPreprocessing.lean",

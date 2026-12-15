@@ -416,7 +416,7 @@ allocations can use the exact number of changed words, signed ports and distinct
 payloads. The release checker allocates 32 outgoing register reads and uses the public event and host-write
 limits to bound outgoing RAM reads. Both balances use the same arithmetic assignment as the
 five providers. The remaining native checks use the privately opened endpoint and hint queue.
-[Register provider and native row agreement](../SP1Clean/Export/PrivateRegisterProvider.lean) · [Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Provider capacities](../SP1Clean/Export/BootProviderCapacity.lean) · [Release-language equivalence](../SP1Clean/Export/BootReaderRelease.lean)
+[Register provider and native row agreement](../SP1Clean/Export/PrivateRegisterProvider.lean) · [Composed provider checker and compiler](../SP1Clean/Export/BootProviders.lean) · [Provider capacities](../SP1Clean/Export/BootProviderCapacity.lean) · [Release-language equivalence](../SP1Clean/Export/BootTableRelease.lean)
 
 The JSON exporter assigns the standard public and private input counts while preserving
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete
@@ -590,7 +590,7 @@ checks and the complete channel ledgers.
 The channel weight is the product of the slot's occupancy and the row's activity.
 An occupied padding row retains its original channel fields. A vacant slot contributes
 zero even if it contains a copy of a complete active row.
-[Provider certificates](../SP1Clean/Export/BootProviderRows.lean) · [Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Channel wiring](../SP1Clean/Export/BootReaderWiring.lean) · [Release equivalence](../SP1Clean/Export/BootReaderRelease.lean)
+[Provider certificates](../SP1Clean/Export/BootProviderRows.lean) · [Reader equations](../SP1Clean/Export/BootReaderRows.lean) · [Channel wiring](../SP1Clean/Export/BootReaderWiring.lean) · [Reader equivalence](../SP1Clean/Export/BootReaderRelease.lean)
 
 One Clean registry checks 56 physical tables. Positions 7 through 54 contain the
 25 ordinary instruction families, six Byte providers and seventeen Range providers.

@@ -114,4 +114,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .lake/generated/sail
-          key: sail-source-${{ steps.pins.outputs.MODEL_SHA }}
+          key: sail-source-${{ steps.pins.outputs.MODEL_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}

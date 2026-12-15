@@ -18,19 +18,12 @@ attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.a
 theorem compileOpened?_rows {c : BootClaim} {hs : List Bytes} {w : OpenedWitness c}
     (built : compileOpened? c hs = some w) :
     SparseTape.compileBoundary? (context c w.hints w.native.target) w.events = some w.rows := by
-  unfold compileOpened? at built
-  split at built
+  have made := (compileOpened?_source built).2.2
+  unfold Payload.checkedCompiler at made
+  obtain ⟨_, generated, test⟩ := Option.bind_eq_some_iff.mp made
+  split at test
+  next => cases Option.some.inj test; exact generated
   next => contradiction
-  next =>
-    split at built
-    next =>
-      obtain ⟨rows,made,rfl⟩ := Option.map_eq_some_iff.mp built
-      unfold Payload.checkedCompiler at made
-      obtain ⟨_,generated,test⟩ := Option.bind_eq_some_iff.mp made
-      split at test
-      next => cases Option.some.inj test; exact generated
-      next => contradiction
-    next => contradiction
 
 /-- Physical rows at every prior slot survive payload installation, including padding. -/
 theorem compiled_prior_cells {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}

@@ -2,7 +2,8 @@
 """Enforce the trust policy on built libraries; reports are disposable build artifacts.
 
 Uses the scanner from the immutable PolyFun pin, without modifying or copying it. Build
-SP1Clean and the To* libraries before the main scan, and SP1CleanTest before the test scan.
+the root Lean project before the main and test scans. The separate arklib scan uses
+the standalone package's own build, dependencies and logical baseline.
 The scanner follows private declarations and transitive dependencies, including axiom types
 and mutual families. Source guards separately cover anonymous examples and unused defaults.
 """
@@ -22,6 +23,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 POLICY = ROOT / "scripts/trust_policy.json"
 MAIN_ROOTS = ["SP1Clean", "ToClean", "SP1ToMathlib", "BootR1CS", "BootTables"]
+ARKLIB_ROOTS = ["CleanArkLib", "CleanArkLibTest"]
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}
 SCANNER = Path("scripts/PolyFunAxiomSweep.lean")
 NATIVE = re.compile(r"^(.+)\._native\.(native_decide|bv_decide)$")
@@ -69,6 +71,8 @@ def classify(axiom: str, scope: str, policy: dict) -> str:
         return "forbidden"
     if axiom in policy["standard"]:
         return "logical"
+    if scope == "arklib":
+        return "forbidden"
     if axiom in policy["sail"]["names"]:
         return "sail"
     if axiom in policy["bvDecide"]["names"]:
@@ -79,8 +83,12 @@ def classify(axiom: str, scope: str, policy: dict) -> str:
     return "forbidden"
 
 
+def package_dir(scope: str) -> Path:
+    return ROOT / "backends/arklib" if scope == "arklib" else ROOT
+
+
 def modules_below(root: str) -> list[str]:
-    source_dir = ROOT / "backends/arklib" if root in {"BootR1CS", "BootTables"} else ROOT
+    source_dir = package_dir("arklib") if root in {"BootR1CS", "BootTables", *ARKLIB_ROOTS} else ROOT
     files = sorted((source_dir / root).rglob("*.lean"))
     index = source_dir / (root + ".lean")
     if index.is_file():
@@ -89,11 +97,14 @@ def modules_below(root: str) -> list[str]:
 
 
 def scope_modules(scope: str) -> tuple[list[str], list[str]]:
-    modules = sorted({m for root in (MAIN_ROOTS if scope == "main" else ["SP1CleanTest"])
-                      for m in modules_below(root)})
+    trees = {"main": MAIN_ROOTS, "test": ["SP1CleanTest"], "arklib": ARKLIB_ROOTS}[scope]
+    modules = sorted({m for root in trees for m in modules_below(root)})
     if not modules:
         raise ValueError(f"{scope}: empty source module inventory")
-    # The tests are glob libraries without an umbrella; import every discovered module.
+    if scope == "arklib" and not set(ARKLIB_ROOTS).issubset(modules):
+        raise ValueError("arklib: missing adapter or test library root")
+    # Neither the test globs nor the standalone adapter have complete umbrella imports.
+    # Request every source explicitly so even an unreferenced file must have an olean.
     return (MAIN_ROOTS if scope == "main" else modules), modules
 
 
@@ -137,10 +148,11 @@ def command(args: list[str], **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(args, cwd=ROOT, text=True, capture_output=True, check=True, **kwargs)
 
 
-def scanner_path() -> Path:
-    manifest = json.loads((ROOT / "lake-manifest.json").read_text())
+def scanner_path(scope: str = "main") -> Path:
+    project = package_dir(scope)
+    manifest = json.loads((project / "lake-manifest.json").read_text())
     pin = next(p["rev"] for p in manifest["packages"] if p["name"] == "PolyFun")
-    package = ROOT / ".lake/packages/PolyFun"
+    package = project / ".lake/packages/PolyFun"
     head = command(["git", "-C", str(package), "rev-parse", "HEAD"]).stdout.strip()
     pinned = command(["git", "-C", str(package), "show", f"{pin}:{SCANNER}"]).stdout
     path = package / SCANNER
@@ -150,12 +162,13 @@ def scanner_path() -> Path:
 
 
 def metadata(scope: str, policy_path: Path) -> dict:
+    project = package_dir(scope)
     return {
         "scope": scope,
         "revision": command(["git", "rev-parse", "HEAD"]).stdout.strip(),
         "trackedChanges": bool(command(["git", "status", "--porcelain", "--untracked-files=no"]).stdout),
-        "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
-        "dependencies": json.loads((ROOT / "lake-manifest.json").read_text())["packages"],
+        "toolchain": (project / "lean-toolchain").read_text().strip(),
+        "dependencies": json.loads((project / "lake-manifest.json").read_text())["packages"],
         "policySha256": hashlib.sha256(policy_path.read_bytes()).hexdigest(),
     }
 
@@ -167,7 +180,7 @@ def scan(scope: str, policy: dict, policy_path: Path, report_dir: Path) -> int:
     try:
         result["metadata"] = metadata(scope, policy_path)
         roots, modules = scope_modules(scope)
-        scanner = scanner_path()
+        scanner = scanner_path(scope)
         if scope == "main":
             command(["scripts/check_root_index.sh"])
         with tempfile.TemporaryDirectory(prefix=f"{scope}-", dir=report_dir) as temporary:
@@ -175,7 +188,8 @@ def scan(scope: str, policy: dict, policy_path: Path, report_dir: Path) -> int:
             args = ["lake", "env", "lean", "--run", str(scanner)]
             for root in roots:
                 args.extend(["--root", root])
-            run = subprocess.run(args + ["--out", str(raw)], cwd=ROOT, text=True, capture_output=True)
+            run = subprocess.run(args + ["--out", str(raw)], cwd=package_dir(scope),
+                                 text=True, capture_output=True)
             (report_dir / f"{scope}-scanner.log").write_text(run.stdout + run.stderr)
             if run.returncode != 0:
                 raise ValueError(f"scanner exited {run.returncode}; see {scope}-scanner.log")
@@ -200,8 +214,9 @@ def scan(scope: str, policy: dict, policy_path: Path, report_dir: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scope", choices=["main", "test", "all"], default="all")
-    parser.add_argument("--report-dir", type=Path, default=ROOT / ".lake/build/trust")
+    parser.add_argument("--scope", choices=["main", "test", "all", "arklib"], default="all",
+                        help="all scans the root project (main and test); arklib scans both standalone libraries")
+    parser.add_argument("--report-dir", type=Path)
     parser.add_argument("--validate-policy-only", action="store_true")
     args = parser.parse_args()
     try:
@@ -213,7 +228,8 @@ def main() -> int:
         print("PASS: trust policy schema and fixed logical baseline")
         return 0
     scopes = ["main", "test"] if args.scope == "all" else [args.scope]
-    return max(scan(s, policy, POLICY, args.report_dir.resolve()) for s in scopes)
+    report_dir = args.report_dir or package_dir(args.scope) / ".lake/build/trust"
+    return max(scan(s, policy, POLICY, report_dir.resolve()) for s in scopes)
 
 
 if __name__ == "__main__":

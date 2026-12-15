@@ -3,10 +3,10 @@ import SP1Clean
 
 /-! # Proof closure of the headline results
 
-Reports which repository declarations the headline soundness theorem and the capstone targets
-depend on, and which they do not. Declaration types, definition bodies and theorem proofs are all followed; the compiled
-contract audit (`capstoneContract.lean`) records only the statement surface and stops at proofs.
-External declarations are boundary nodes and are not traversed.
+The report follows declaration types, definition bodies, constructors and theorem proofs.
+It also computes the closure without theorem proofs to measure how many declarations the
+proofs alone reach. Test roots contribute dependencies to the production inventory. Pinned
+external declarations are boundary nodes.
 
 This is a report for retiring code that no headline result uses. It is neither a gate nor a proof.
 A module outside the closure may still guard a distinct claim through a test, or be planned
@@ -39,11 +39,11 @@ def moduleOf (env : Environment) (name : Name) : Name :=
 
 /-- Repository modules are traversed; pinned upstream declarations are boundary nodes. -/
 def localModule (name : Name) : Bool :=
-  ["SP1Clean", "ToClean", "SP1ToMathlib"].any
-    (fun rootName => name.toString.startsWith (rootName ++ "."))
+  [`SP1Clean, `ToClean, `SP1ToMathlib, `BootTables, `BootR1CS, `CleanArkLib].any
+    (·.isPrefixOf name)
 
 /-- Iterative traversal of types, values (including theorem proofs) and constructors. -/
-def closure (env : Environment) (roots : List Name) : Except String NameSet := do
+def closure (env : Environment) (roots : List Name) (proofs : Bool) : Except String NameSet := do
   let mut pending := roots
   let mut seen : NameSet := {}
   while !pending.isEmpty do
@@ -53,16 +53,20 @@ def closure (env : Environment) (roots : List Name) : Except String NameSet := d
     seen := seen.insert name
     let some info := env.find? name | throw s!"missing declaration: {name}"
     let owner := moduleOf env name
-    if localModule owner || owner.toString.startsWith "SP1CleanTest." then
+    if localModule owner || Name.isPrefixOf `SP1CleanTest owner then
       pending := info.type.getUsedConstants.toList ++ pending
-      if let some value := info.value? (allowOpaque := true) then
-        pending := value.getUsedConstants.toList ++ pending
+      if proofs || !info.isTheorem then
+        if let some value := info.value? (allowOpaque := true) then
+          pending := value.getUsedConstants.toList ++ pending
       if let .inductInfo declaration := info then
         pending := declaration.ctors ++ pending
   return seen
 
 def report (env : Environment) (roots : Array Name) : Except String Json := do
-  let seen ← closure env roots.toList
+  let seen ← closure env roots.toList true
+  let statements ← closure env roots.toList false
+  let proofOnly := seen.toList.countP fun name =>
+    !statements.contains name && localModule (moduleOf env name)
   let reachable := seen.toList.filterMap fun name =>
     let owner := moduleOf env name
     if localModule owner then
@@ -77,6 +81,7 @@ def report (env : Environment) (roots : Array Name) : Except String Json := do
   return Json.mkObj [
     ("version", toJson (1 : Nat)),
     ("roots", toJson (roots.map Name.toString)),
+    ("proofOnly", toJson proofOnly),
     ("modules", toJson (modules.map Name.toString)),
     ("reachable", Json.arr reachable.toArray),
     ("unreachable", Json.arr unreachable)]

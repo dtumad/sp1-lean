@@ -1,4 +1,6 @@
 import CleanArkLib.Machine
+import CleanArkLib.Slots
+import SP1Clean.Export.BootSlots
 import SP1Clean.Export.NativeShardRealization
 import SP1Clean.Export.BootExecution
 import SP1Clean.FormalModel.ElfBootClaim
@@ -115,7 +117,7 @@ private theorem flags_iff (c : BootClaim) (hs : List Bytes) (o : BootClaim.Targe
     (w : EnsembleWitness (assembly (context c hs (o.snapshot c))))
     (header : w.publicInput = (context c hs (o.snapshot c)).header)
     (checked : (description (context c hs (o.snapshot c))).checkWitness w = true) :
-    let cells := (w.tables[58]'(by rw [← w.same_length, table_count]; decide)).table
+    let cells := (w.tables[ecallPosition]'(by rw [← w.same_length, table_count]; decide)).table
     Flags c cells ↔ c.observesCalls (o.snapshot c).host (callsOfRows cells) = true := by
   intro cells
   let ctx := context c hs (o.snapshot c)
@@ -136,7 +138,7 @@ one representation. Soundness uses the restored values, so minimality is unneces
 def Satisfies (c : BootClaim) (w : PhysicalWitness c) : Prop :=
   let ctx := context c w.hints w.target
   TableSystem.Satisfies (description ctx) w.heights ctx.header w.tables ∧
-    ∃ cells, w.tables[58]? = some cells ∧ Flags c cells
+    ∃ cells, w.tables[ecallPosition]? = some cells ∧ Flags c cells
 
 /-- The public claim indexes the relation. There is no oracle input or side submission. -/
 def system : ConstraintSystem :=
@@ -150,25 +152,28 @@ theorem satisfies_iff (c : BootClaim) (raw : PhysicalWitness c) :
         w.tables.map Table.table = raw.tables ∧ EnsembleWiring.heights w = raw.heights ∧
         checkRows c raw.hints raw.target w = true := by
   let ctx := context c raw.hints raw.target
-  have slot (w : EnsembleWitness (assembly ctx)) : 58 < w.tables.length := by
-    rw [← w.same_length, table_count]
-    decide
-  have atCall (w : EnsembleWitness (assembly ctx)) (same : w.tables.map Table.table = raw.tables) :
-      raw.tables[58]? = some (w.tables[58]'(slot w)).table := by
-    rw [← same, List.getElem?_map, List.getElem?_eq_getElem (slot w)]
-    rfl
   change (TableSystem.system (description ctx)).satisfies raw.heights ctx.header () raw.tables ∧ _ ↔ _
-  rw [TableSystem.satisfies_iff_native (description ctx) raw.heights ctx.header raw.tables]
+  rw [TableSystem.satisfies_iff (description ctx) raw.heights ctx.header raw.tables]
+  refine (raw.recover_iff (Flags c)).trans ?_
   simp only [checkRows, checkRowsOn, checkHeader, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
+  refine exists_congr fun w => and_congr_right fun header => and_congr_right fun _ => and_congr_right fun _ => ?_
   constructor
-  · rintro ⟨⟨w, built, shape, checked⟩, cells, located, flags⟩
-    obtain ⟨header, same⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
-    rw [atCall w same] at located
-    cases Option.some.inj located
-    exact ⟨w, header, same, shape, ⟨(flags_iff c raw.hints raw.endpoint w header checked).mp flags, header⟩, checked⟩
-  · rintro ⟨w, header, same, shape, ⟨obs, _⟩, checked⟩
-    exact ⟨⟨w, (WitnessGeneration.assembleCells?_eq_some_iff ..).mpr ⟨header, same⟩, shape, checked⟩,
-      _, atCall w same, (flags_iff c raw.hints raw.endpoint w header checked).mpr obs⟩
+  · rintro ⟨checked, flags⟩
+    exact ⟨⟨(flags_iff c raw.hints raw.endpoint w header checked).mp flags, header⟩, checked⟩
+  · rintro ⟨⟨obs, _⟩, checked⟩
+    exact ⟨checked, (flags_iff c raw.hints raw.endpoint w header checked).mpr obs⟩
+
+/-- Execute the relation directly on a submitted assignment, including noncanonical
+RAM patches. No interpreter trace or separately checked events are needed. -/
+theorem check_iff (c : BootClaim) (raw : PhysicalWitness c) :
+    raw.check = true ↔ system.satisfies c () () raw :=
+  raw.check_iff.trans (satisfies_iff ..).symm
+
+/-- Honest compilation preserves the exact private suffix and needs no auxiliary assignment. -/
+theorem compiled {c : BootClaim} {hs : List Bytes} {w : OpenedWitness c}
+    (made : compileOpened? c hs = some w) :
+    w.physical.hints = hs ∧ system.satisfies c () () w.physical :=
+  ⟨(compileOpened?_source made).1, (satisfies_iff ..).mpr (w.physical.accepted_iff.mp (physical_accepted made)).2⟩
 
 /-- Soundness and completeness preserve the private hint suffix. -/
 theorem executes_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset)
@@ -177,15 +182,7 @@ theorem executes_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fix
   constructor
   · intro run
     obtain ⟨w, made⟩ := Option.isSome_iff_exists.mp ((compileOpened?_isSome_iff c budget hs).mpr run)
-    have valid := (w.physical.accepted_iff.mp (physical_accepted made)).2
-    refine ⟨w.physical, ?_, (satisfies_iff ..).mpr valid⟩
-    unfold compileOpened? at made
-    split at made
-    · contradiction
-    · split at made
-      · obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp made
-        rfl
-      · contradiction
+    exact ⟨w.physical, compiled made⟩
   · rintro ⟨w, rfl, accepted⟩
     obtain ⟨_, _, _, _, checked⟩ := (satisfies_iff ..).mp accepted
     exact checkRows_sound checked
@@ -194,6 +191,48 @@ theorem language_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fix
     c.Language ↔ ∃ w, system.satisfies c () () w := by
   simp only [BootClaim.Language, executes_iff c budget]
   exact ⟨fun ⟨_, w, _, ok⟩ => ⟨w, ok⟩, fun ⟨w, ok⟩ => ⟨_, w, rfl, ok⟩⟩
+
+/-- Public row capacities with the current, still privately specialized, boot
+installation. All local equations and channel polynomials share one field vector.
+There is no second submission for a residual native checker. -/
+def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c caps) : Prop :=
+  let ctx := context c w.hints w.target
+  let ens := assembly ctx
+  let hs := capacities ctx caps
+  let env := Environment.fromArray w.cells.toArray (.empty F)
+  (TableSystem.Slots.system ens).satisfies hs ctx.header () w.cells ∧
+    ∃ calls, (SlotEnsemble.rows ens hs env)[ecallPosition]? = some calls ∧ Flags c calls
+
+/-- The index fixes the claim and all 130 row capacities. The endpoint and
+hint suffix in the witness still determine the native provider constants. -/
+def slotSystem : ConstraintSystem :=
+  ConstraintSystem.ofRelation (Idx := BootClaim × Vector Nat 130) (S := fun _ => Unit)
+    (W := fun i => SlotWitness i.1 i.2) fun i _ => SlotSatisfies i.1 i.2
+
+/-- A direct executable checker for the exact polynomial relation. This holds
+for arbitrary submitted cells, including malformed masks and changed headers. -/
+theorem slot_check_iff (c : BootClaim) (caps : Vector Nat 130)
+    (bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size) (w : SlotWitness c caps) :
+    w.check = true ↔ slotSystem.satisfies (c, caps) () () w := by
+  let ctx := context c w.hints w.target
+  let hs := capacities ctx caps
+  have bounds : ∀ n ∈ hs.toList, n ≤ UInt64.size := by
+    simpa only [hs, capacities, Vector.toList_cast] using bounded
+  have eqv := TableSystem.Slots.satisfies_iff (assembly ctx) hs (lookupFree ctx) bounds ctx.header w.cells
+  exact (w.check_iff (Flags c) (flags_iff c w.hints w.endpoint)).trans
+    (and_assoc.symm.trans (and_congr eqv.symm Iff.rfl))
+
+/-- Successful packing gives the exact suffix and an accepted assignment, with
+no payment for vacant rows. The public budget may be tailored to one program. -/
+theorem compiled_slots {c : BootClaim} {caps : Vector Nat 130} {hs : List Bytes}
+    {w : OpenedWitness c} (bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size)
+    (built : compileOpened? c hs = some w)
+    (fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) caps)) :
+    (w.toSlots caps fit).hints = hs ∧ slotSystem.satisfies (c, caps) () () (w.toSlots caps fit) := by
+  obtain ⟨minimal, valid⟩ := compileOpened?_accepted built
+  have ok := (w.toSlots_iff caps fit).mpr ⟨minimal, w.native.checkRows_of_check valid⟩
+  exact ⟨(compileOpened?_source built).1,
+    (slot_check_iff c caps bounded _).mp ((w.toSlots caps fit).accepted_iff.mp ok).2⟩
 
 /-- At the ELF interface the public loader determines the type of the private data.
 An invalid ELF has no assignment, even with arbitrary private hints. -/
@@ -216,6 +255,24 @@ def elfSystem : ConstraintSystem :=
 def suffix : (b : Option BootClaim) → Assignment b → List Bytes
   | none, w => PEmpty.elim w
   | some _, w => w.hints
+
+/-- Execute the checker at the public decoding. A malformed ELF has no assignment. -/
+def checkAssignment : (b : Option BootClaim) → Assignment b → Bool
+  | none, w => PEmpty.elim w
+  | some _, w => w.check
+
+theorem checkAssignment_iff (c : ElfBootClaim) (w : Assignment c.resolve?) :
+    checkAssignment c.resolve? w = true ↔ elfSystem.satisfies c () () w := by
+  change _ ↔ accepts c.resolve? w
+  generalize c.resolve? = b at *
+  cases b with
+  | none => cases w
+  | some c => exact check_iff c w
+
+/-- Produce the raw cells at the public decoding. -/
+def compileAssignment? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment b)
+  | none => none
+  | some c => (compileOpened? c hs).map OpenedWitness.physical
 
 /-- The original bounded Sail/PolyFun execution relation as an ArkLib problem. -/
 def execution : ConstraintSystem :=
@@ -240,17 +297,39 @@ def extract : ConstraintSystem.Hom elfSystem execution where
   wit c _ _ := suffix c.resolve?
   preserves c _ _ := accepted_execution c _ rfl
 
+/-- The ELF assignment generator succeeds exactly on executing suffixes. -/
+theorem compileAssignment?_isSome_iff (c : ElfBootClaim)
+    (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) (hs : List Bytes) :
+    (compileAssignment? hs c.resolve?).isSome = true ↔ c.Executes hs := by
+  unfold ElfBootClaim.resolve? ElfBootClaim.Executes
+  cases Elf.supervisor? c.file with
+  | none => simp [compileAssignment?]
+  | some image =>
+    refine Iff.trans ?_ ((compileOpened?_isSome_iff (c.withImage image) budget hs).trans ?_)
+    · change ((compileOpened? (c.withImage image) hs).map OpenedWitness.physical).isSome = true ↔ _
+      cases compileOpened? (c.withImage image) hs <;> rfl
+    · exact ⟨fun ok => ⟨_, rfl, ok⟩, fun ⟨_, h, ok⟩ => Option.some.inj h ▸ ok⟩
+
+theorem compileAssignment?_accepted (c : ElfBootClaim) (hs : List Bytes) (w : Assignment c.resolve?)
+    (made : compileAssignment? hs c.resolve? = some w) :
+    extract.wit c () () w = hs ∧ elfSystem.satisfies c () () w := by
+  change suffix c.resolve? w = hs ∧ accepts c.resolve? w
+  generalize c.resolve? = b at *
+  cases b with
+  | none => cases w
+  | some b =>
+    obtain ⟨opened, built, rfl⟩ := Option.map_eq_some_iff.mp made
+    exact compiled built
+
 /-- At each *particular* hint suffix, satisfiability is complete as well as sound.
 The statement includes the loader failure case. -/
 theorem elf_executes_iff (c : ElfBootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset)
     (hs : List Bytes) :
     c.Executes hs ↔ ∃ w, extract.wit c () () w = hs ∧ elfSystem.satisfies c () () w := by
   constructor
-  · rintro ⟨image, loaded, run⟩
-    obtain ⟨w, same, ok⟩ := (executes_iff (c.withImage image) budget hs).mp run
-    change ∃ w : Assignment c.resolve?, suffix c.resolve? w = hs ∧ accepts c.resolve? w
-    rw [show c.resolve? = some (c.withImage image) by simp [ElfBootClaim.resolve?, loaded]]
-    exact ⟨w, same, ok⟩
+  · intro run
+    obtain ⟨w, made⟩ := Option.isSome_iff_exists.mp ((compileAssignment?_isSome_iff c budget hs).mpr run)
+    exact ⟨w, compileAssignment?_accepted c hs w made⟩
   · rintro ⟨w, rfl, ok⟩
     exact extract.preserves c () () w ok
 

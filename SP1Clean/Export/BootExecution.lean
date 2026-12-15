@@ -146,11 +146,14 @@ theorem Witness.execution_of_check {c : BootClaim} (w : Witness c) (checked : w.
 theorem Witness.sound {c : BootClaim} (w : Witness c) (checked : w.check = true) : c.Executes w.hints :=
   ⟨w.target, w.events, w.execution_of_check checked⟩
 
+/-- ECALL is the host-call source installed by the physical publisher registry. -/
+def ecallPosition : Nat := WriteSourceRegistry.position (.host .ecall)
+
 /-- Public observations and header equality are shared by all boot table selections. -/
 def checkHeader (c : BootClaim) (hints : List Bytes) (target : ExecutionSnapshot)
     (rows : EnsembleWitness (assembly (context c hints target))) : Bool :=
   let ctx := context c hints target
-  let ecall := rows.tables[58]'(by rw [← rows.same_length,table_count]; decide)
+  let ecall := rows.tables[ecallPosition]'(by rw [← rows.same_length,table_count]; decide)
   c.observesCalls target.host (NativeShard.SpatialReads.callsOfRows ecall.table) &&
     decide (ProvableType.toElements rows.publicInput = ProvableType.toElements ctx.header)
 
@@ -189,7 +192,7 @@ theorem checkRows_iff (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot)
     (rows : EnsembleWitness (assembly (context c hs t))) :
     checkRows c hs t rows = true ↔ ∃ es, (Witness.mk hs es t rows).check = true := by
   let ctx := context c hs t
-  let ecall := rows.tables[58]'(by rw [← rows.same_length,table_count]; decide)
+  let ecall := rows.tables[ecallPosition]'(by rw [← rows.same_length,table_count]; decide)
   let calls := NativeShard.SpatialReads.callsOfRows ecall.table
   have observe {es} (ok : EventTape.check ctx.source.clock ctx.target.clock calls es = true) :=
     c.observesCalls_perm t.host (EventTape.calls_perm ok)
@@ -220,31 +223,42 @@ theorem checkRows_sound {c : BootClaim} {hs : List Bytes} {t : ExecutionSnapshot
   obtain ⟨es,valid⟩ := (checkRows_iff ..).mp ok
   exact Witness.sound (Witness.mk hs es t rows) valid
 
+/-- Recover the inputs and the exact checked rows of a successful compilation. -/
+theorem compileOpened?_source {c : BootClaim} {hs : List Bytes} {w : OpenedWitness c}
+    (built : compileOpened? c hs = some w) :
+    w.hints = hs ∧ (∃ t, c.run? hs = some (w.events, t) ∧ c.observes t.host w.events = true ∧
+      w.endpoint = BootClaim.TargetOpening.ofSnapshot c t) ∧
+    checkedCompiler (context c w.hints w.native.target) (context c w.hints w.native.target).header w.events = some w.rows := by
+  unfold compileOpened? at built
+  split at built
+  next => contradiction
+  next events target run =>
+    split at built
+    next obs =>
+      obtain ⟨rows, made, rfl⟩ := Option.map_eq_some_iff.mp built
+      exact ⟨rfl, ⟨target, run, obs, rfl⟩, made⟩
+    next => contradiction
+
 /-- Honest compilation gives a minimal RAM opening and checks the native witness
 against the reconstructed endpoint and the public boot observations. -/
 theorem compileOpened?_accepted {c : BootClaim} {hints : List Bytes} {w : OpenedWitness c}
     (built : compileOpened? c hints = some w) :
     c.image.memorySnapshot.minimalPatch w.endpoint.entries = true ∧ w.native.check = true := by
-  unfold compileOpened? at built
-  split at built
+  obtain ⟨_, ⟨target, _, obs, endpoint⟩, made⟩ := compileOpened?_source built
+  have host : w.native.target.host = target.host := by
+    change (w.endpoint.snapshot c).host = target.host
+    rw [endpoint]
+    exact congrArg ExecutionState.host (BootClaim.TargetOpening.snapshot_realize c target obs)
+  unfold checkedCompiler at made
+  obtain ⟨rows, _, test⟩ := Option.bind_eq_some_iff.mp made
+  split at test
+  next ok =>
+    have same := Option.some.inj test
+    subst rows
+    refine ⟨by rw [endpoint]; exact BootClaim.TargetOpening.minimal c target, ?_⟩
+    simp only [Witness.check, Bool.and_eq_true]
+    exact ⟨⟨(congrArg (fun h => c.observes h w.events) host).trans obs, decide_eq_true ok.1⟩, ok.2⟩
   next => contradiction
-  next events target _ =>
-    split at built
-    next obs =>
-      obtain ⟨rows, made, rfl⟩ := Option.map_eq_some_iff.mp built
-      have same := BootClaim.TargetOpening.snapshot_realize c target obs
-      have host : ((BootClaim.TargetOpening.ofSnapshot c target).snapshot c).host = target.host :=
-        congrArg ExecutionState.host same
-      unfold checkedCompiler at made
-      obtain ⟨_, _, test⟩ := Option.bind_eq_some_iff.mp made
-      split at test
-      next ok =>
-        cases Option.some.inj test
-        refine ⟨BootClaim.TargetOpening.minimal c target, ?_⟩
-        simp only [Witness.check, OpenedWitness.native, Bool.and_eq_true]
-        exact ⟨⟨(congrArg (fun h => c.observes h events) host).trans obs, decide_eq_true ok.1⟩, ok.2⟩
-      next => contradiction
-    next => contradiction
 
 /-- Every compiled native witness passes the arbitrary-row checker. -/
 theorem compile?_accepted {c : BootClaim} {hints : List Bytes} {w : Witness c}
@@ -267,7 +281,7 @@ weight is wired to its source expression at the declared table height. The typed
 authenticates fixed columns and installation. -/
 def Witness.arithmetic {c : BootClaim} (w : Witness c) : Prop :=
   let ctx := context c w.hints w.target
-  let calls := w.rows.tables[58]'(by rw [← w.rows.same_length, table_count]; decide)
+  let calls := w.rows.tables[ecallPosition]'(by rw [← w.rows.same_length, table_count]; decide)
   c.observes w.target.host w.events = true ∧ w.rows.publicInput = ctx.header ∧
     EnsembleWiring.Holds (description ctx) w.rows ∧
     EventTape.check ctx.source.clock ctx.target.clock (NativeShard.SpatialReads.callsOfRows calls.table) w.events = true
@@ -276,6 +290,7 @@ def Witness.arithmetic {c : BootClaim} (w : Witness c) : Prop :=
 theorem Witness.check_iff_arithmetic {c : BootClaim} (w : Witness c) : w.check = true ↔ w.arithmetic := by
   simp only [Witness.check, Witness.arithmetic, checkExecution, Bool.and_eq_true,
     decide_eq_true_eq, ProvableType.toElements_inj_iff, EnsembleWiring.checkWitness_iff, and_assoc]
+  rfl
 
 /-- Bounded semantic execution is equivalent to arithmetic obligations on some native witness. -/
 theorem language_iff_arithmetic (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) :
@@ -303,8 +318,62 @@ def PhysicalWitness.Accepted {c : BootClaim} (raw : PhysicalWitness c) : Prop :=
   let ctx := context c raw.hints raw.target
   c.image.memorySnapshot.minimalPatch raw.endpoint.entries = true ∧
     EnsembleWiring.AcceptsArrays (description ctx) raw.heights ctx.header raw.tables ∧
-    ∃ calls, raw.tables[58]? = some calls ∧
+    ∃ calls, raw.tables[ecallPosition]? = some calls ∧
       c.observesCalls raw.target.host (NativeShard.SpatialReads.callsOfRows calls) = true
+
+/-- Read an arbitrary condition on the unique ECALL table back from raw cells. -/
+theorem PhysicalWitness.recover_iff {c : BootClaim} (raw : PhysicalWitness c)
+    (condition : List (Array (ZMod SP1Prime)) → Prop) :
+    let ctx := context c raw.hints raw.target
+    (EnsembleWiring.AcceptsArrays (description ctx) raw.heights ctx.header raw.tables ∧
+      ∃ calls, raw.tables[ecallPosition]? = some calls ∧ condition calls) ↔
+    ∃ rows : EnsembleWitness (assembly ctx), rows.publicInput = ctx.header ∧
+      rows.tables.map Table.table = raw.tables ∧ EnsembleWiring.heights rows = raw.heights ∧
+      (description ctx).checkWitness rows = true ∧
+      condition (rows.tables[ecallPosition]'(by rw [← rows.same_length, table_count]; decide)).table := by
+  intro ctx
+  have slot (rows : EnsembleWitness (assembly ctx)) : ecallPosition < rows.tables.length := by
+    rw [← rows.same_length, table_count]
+    decide
+  have callRows (rows : EnsembleWitness (assembly ctx)) (same : rows.tables.map Table.table = raw.tables) :
+      raw.tables[ecallPosition]? = some (rows.tables[ecallPosition]'(slot rows)).table := by
+    rw [← same, List.getElem?_map, List.getElem?_eq_getElem (slot rows)]
+    rfl
+  rw [EnsembleWiring.acceptsArrays_iff (description ctx) raw.heights ctx.header raw.tables]
+  constructor
+  · rintro ⟨⟨rows, built, shape, checked⟩, calls, same, obs⟩
+    obtain ⟨header, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
+    rw [callRows rows cells] at same
+    cases Option.some.inj same
+    exact ⟨rows, header, cells, shape, checked, obs⟩
+  · rintro ⟨rows, header, cells, shape, checked, obs⟩
+    exact ⟨⟨rows, (WitnessGeneration.assembleCells?_eq_some_iff ..).mpr ⟨header, cells⟩, shape, checked⟩,
+      _, callRows rows cells, obs⟩
+
+/-- Check the submitted cells and heights. Canonical RAM encoding is a separate policy. -/
+def PhysicalWitness.check {c : BootClaim} (raw : PhysicalWitness c) : Bool :=
+  let ctx := context c raw.hints raw.target
+  decide (raw.tables.map List.length = raw.heights.toList) &&
+    (WitnessGeneration.assembleCells? (assembly ctx) ctx.header raw.tables).any (checkRows c raw.hints raw.target)
+
+theorem PhysicalWitness.check_iff {c : BootClaim} (raw : PhysicalWitness c) :
+    raw.check = true ↔ ∃ rows : EnsembleWitness (assembly (context c raw.hints raw.target)),
+      rows.publicInput = (context c raw.hints raw.target).header ∧
+      rows.tables.map Table.table = raw.tables ∧ EnsembleWiring.heights rows = raw.heights ∧
+      checkRows c raw.hints raw.target rows = true := by
+  have lengths (rows : EnsembleWitness (assembly (context c raw.hints raw.target)))
+      (cells : rows.tables.map Table.table = raw.tables) :
+      raw.tables.map List.length = (EnsembleWiring.heights rows).toList := by
+    simp only [← cells, EnsembleWiring.heights, EnsembleWitness.heights, Vector.toList_mk,
+      List.map_map, Function.comp_def]
+  simp only [PhysicalWitness.check, Bool.and_eq_true, decide_eq_true_eq, Option.any_eq_true]
+  constructor
+  · rintro ⟨height, rows, built, checked⟩
+    obtain ⟨header, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
+    exact ⟨rows, header, cells, Vector.toList_inj.mp ((lengths rows cells).symm.trans height), checked⟩
+  · rintro ⟨rows, header, cells, shape, checked⟩
+    exact ⟨(lengths rows cells).trans (Vector.toList_inj.mpr shape), rows,
+      (WitnessGeneration.assembleCells?_eq_some_iff ..).mpr ⟨header, cells⟩, checked⟩
 
 /-- Raw arithmetic acceptance reconstructs exactly the submitted cells as a native
 witness that passes the original checker. -/
@@ -313,28 +382,13 @@ theorem PhysicalWitness.accepted_iff {c : BootClaim} (raw : PhysicalWitness c) :
       rows.publicInput = (context c raw.hints raw.target).header ∧
       rows.tables.map Table.table = raw.tables ∧ EnsembleWiring.heights rows = raw.heights ∧
       checkRows c raw.hints raw.target rows = true := by
-  let ctx := context c raw.hints raw.target
-  have slot (rows : EnsembleWitness (assembly ctx)) : 58 < rows.tables.length := by
-    rw [← rows.same_length, table_count]
-    decide
-  have callRows (rows : EnsembleWitness (assembly ctx)) (same : rows.tables.map Table.table = raw.tables) :
-      raw.tables[58]? = some (rows.tables[58]'(slot rows)).table := by
-    rw [← same, List.getElem?_map, List.getElem?_eq_getElem (slot rows)]
-    rfl
-  simp only [PhysicalWitness.Accepted, checkRows, checkRowsOn, checkHeader,
-    Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
   apply and_congr_right
   intro _
-  rw [EnsembleWiring.acceptsArrays_iff (description ctx) raw.heights ctx.header raw.tables]
-  constructor
-  · rintro ⟨⟨rows, built, shape, checked⟩, calls, same, obs⟩
-    obtain ⟨header, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
-    rw [callRows rows cells] at same
-    cases Option.some.inj same
-    exact ⟨rows, header, cells, shape, ⟨obs, header⟩, checked⟩
-  · rintro ⟨rows, header, cells, shape, ⟨obs, _⟩, checked⟩
-    exact ⟨⟨rows, (WitnessGeneration.assembleCells?_eq_some_iff ..).mpr ⟨header, cells⟩, shape, checked⟩,
-      _, callRows rows cells, obs⟩
+  refine (raw.recover_iff (fun calls =>
+    c.observesCalls raw.target.host (NativeShard.SpatialReads.callsOfRows calls) = true)).trans ?_
+  simp only [checkRows, checkRowsOn, checkHeader, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
+  exact exists_congr fun _ => and_congr_right fun h => and_congr_right fun _ => and_congr_right fun _ =>
+    ⟨fun ⟨checked, obs⟩ => ⟨⟨obs, h⟩, checked⟩, fun ⟨⟨obs, _⟩, checked⟩ => ⟨checked, obs⟩⟩
 
 /-- Submit the raw arrays from an honest compilation, omitting the complete RAM and event tape. -/
 def OpenedWitness.physical {c : BootClaim} (w : OpenedWitness c) : PhysicalWitness c :=

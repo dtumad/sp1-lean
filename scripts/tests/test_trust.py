@@ -29,7 +29,7 @@ class TrustPolicyTests(unittest.TestCase):
             self.assertEqual(trust.classify(name, "main", self.policy), "approved-bv")
 
     def test_no_admissions_or_unknown_axioms_in_either_scope(self):
-        for scope in ("main", "test"):
+        for scope in ("main", "test", "arklib"):
             for name in ("sorryAx", "Unreviewed.axiom", "Lean.trustCompiler", "Lean.ofReduceBool"):
                 self.assertEqual(trust.classify(name, scope, self.policy), "forbidden")
 
@@ -38,6 +38,13 @@ class TrustPolicyTests(unittest.TestCase):
             name = f"FreshProof._native.{tactic}"
             self.assertEqual(trust.classify(name, "main", self.policy), "forbidden")
             self.assertEqual(trust.classify(name, "test", self.policy), "test-native")
+
+    def test_standalone_libraries_get_only_the_logical_baseline(self):
+        for name in trust.STANDARD:
+            self.assertEqual(trust.classify(name, "arklib", self.policy), "logical")
+        for name in (*self.policy["sail"]["names"], *self.policy["bvDecide"]["names"],
+                     "Fresh._native.native_decide", "Fresh._native.bv_decide"):
+            self.assertEqual(trust.classify(name, "arklib", self.policy), "forbidden")
 
     def test_lookalike_native_names_are_not_exceptions(self):
         for suffix in (".ax_1_extra", ".ax_x_34", ".ax_1_2.extra", ".ax_1", ".axiom"):
@@ -73,6 +80,58 @@ class TrustPolicyTests(unittest.TestCase):
             for file in ("A", "B"):
                 (directory / f"{file}.lean").write_text("namespace Unrelated\nend Unrelated\n")
             self.assertEqual(trust.scope_modules("test"), (["SP1CleanTest.A", "SP1CleanTest.B"],) * 2)
+
+    def test_standalone_imports_unreferenced_and_nested_modules_from_both_trees(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(trust, "ROOT", Path(tmp)):
+            project = Path(tmp) / "backends/arklib"
+            expected = ["CleanArkLib", "CleanArkLib.Hidden", "CleanArkLibTest", "CleanArkLibTest.More.Local"]
+            for module in [*expected, "BootTables", "CheckR1CS"]:
+                path = project.joinpath(*module.split(".")).with_suffix(".lean")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("module\n")
+            self.assertEqual(trust.scope_modules("arklib"), (expected, expected))
+            (project / "CleanArkLibTest.lean").unlink()
+            with self.assertRaisesRegex(ValueError, "missing adapter or test"):
+                trust.scope_modules("arklib")
+
+    def test_standalone_scan_uses_its_own_manifest_scanner_and_lake_environment(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(trust, "ROOT", Path(tmp)):
+            project = Path(tmp) / "backends/arklib"
+            scanner = project / ".lake/packages/PolyFun" / trust.SCANNER
+            scanner.parent.mkdir(parents=True)
+            scanner.write_text("pinned")
+            packages = [{"name": "PolyFun", "rev": "standalone"}]
+            (project / "lake-manifest.json").write_text(json.dumps({"packages": packages}))
+            (project / "lean-toolchain").write_text("test-toolchain")
+            for root in trust.ARKLIB_ROOTS:
+                (project / f"{root}.lean").write_text("module\n")
+
+            def git(args):
+                if "show" in args:
+                    self.assertEqual(args[-1], f"standalone:{trust.SCANNER}")
+                    return subprocess.CompletedProcess(args, 0, "pinned")
+                return subprocess.CompletedProcess(args, 0, "standalone" if "rev-parse" in args else "")
+
+            def run(args, cwd, **kwargs):
+                self.assertEqual(cwd, project)
+                self.assertEqual(args[:-2], ["lake", "env", "lean", "--run", str(scanner),
+                                             "--root", "CleanArkLib", "--root", "CleanArkLibTest"])
+                entry = {"name": "_private.CleanArkLibTest.0.hidden", "module": "CleanArkLibTest",
+                         "axioms": ["Fresh._native.native_decide"]}
+                Path(args[-1]).write_text(json.dumps({"roots": trust.ARKLIB_ROOTS, "declarationCount": 1,
+                                                       "declarations": [entry]}))
+                return subprocess.CompletedProcess(args, 0, "axiomsweep: 1 declarations across 2 modules under ", "")
+
+            with patch.object(trust, "command", side_effect=git), patch.object(subprocess, "run", side_effect=run), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(trust.scan("arklib", self.policy, trust.POLICY, project), 1)
+                scanner.write_text("modified")
+                with self.assertRaisesRegex(ValueError, "immutable dependency pin"):
+                    trust.scanner_path("arklib")
+            report = json.loads((project / "arklib.json").read_text())
+            self.assertEqual(report["metadata"]["dependencies"], packages)
+            self.assertEqual(report["metadata"]["toolchain"], "test-toolchain")
+            self.assertEqual(report["violations"][0]["declaration"], "_private.CleanArkLibTest.0.hidden")
 
     def test_coverage_empty_duplicate_and_malformed_reports_fail(self):
         entry = {"name": "OtherNamespace.fact", "module": "SP1Clean.Example", "axioms": []}

@@ -1,0 +1,101 @@
+/-
+Authors: Devon Tuma
+-/
+import SP1Clean.Export.ElfBoot
+import SP1CleanTest.Alignment.Core.BootExecution
+
+/-! # Two private paths through one supervisor ELF
+
+The loader constructs both ROM and initial memory from the same bytes. A private
+HINT_READ decides whether to skip one ADDI. Both paths publish byte 42 and commit
+the same native word. These checks share physical capacities across two native
+installations whose provider data still depends on the witness.
+-/
+
+namespace SP1CleanTest.Core.BootElf
+
+open SP1Clean SP1Clean.Semantics SP1Clean.FormalModel
+
+private def little (width value : Nat) : List UInt8 :=
+  (List.range width).map fun i => UInt8.ofNat (value >>> (8 * i))
+
+private def words := BootExecution.guestWords 0x78000000
+
+/-- ELF64 RISC-V executable with two PT_LOAD segments and no section table.
+The scratch word at 0x78020000 stays unallocated until HINT_READ. -/
+private def file (entry : Nat) : ByteArray :=
+  let header := [0x7f, 0x45, 0x4c, 0x46, 2, 1, 1] ++ List.replicate 9 0 ++
+    little 2 2 ++ little 2 0xf3 ++ little 4 1 ++ little 8 entry ++ little 8 64 ++
+    little 8 0 ++ little 4 0 ++ little 2 64 ++ little 2 56 ++ little 2 2 ++ little 6 0
+  let load := fun flags offset address size =>
+    little 4 1 ++ little 4 flags ++ little 8 offset ++ little 8 address ++
+      little 8 address ++ little 8 size ++ little 8 size ++ little 8 4
+  let code := words.flatMap fun word => little 4 word.toNat
+  let start := 64 + 2 * 56
+  let text := load 5 start entry code.length
+  let data := load 4 (start + code.length) 0x78030000 1
+  ⟨(header ++ text ++ data ++ code ++ [42]).toArray⟩
+
+/-- Public file, inputs, bounds and observations for both private hints. -/
+def claim : ElfBootClaim where
+  file := file 0x78000000
+  publicInputs := {}
+  limits := {Export.InstalledAssembly.fixedProviderPreset with events := 18}
+  exitCode := 0
+  output := [42]
+  commitments := BootExecution.claim.commitments
+
+-- Distinguish compilation failure from an invalid compiler output.
+private def checked? (c : ElfBootClaim) (hints : List Bytes) : Option Bool :=
+  (Export.ElfBoot.compile? c hints).map (Export.ElfBoot.check c)
+
+-- Reject both a well-formed ELF outside the supervisor address range and the
+-- same file missing its last data byte. The data segment must stay out of ROM.
+private def checkLoader (_ : Unit) : Bool := Id.run do
+  let some c := claim.resolve? | return false
+  let low := {claim with file := file 0x10000}
+  let short := {claim with file := claim.file.extract 0 (claim.file.size - 1)}
+  return c.image.entry == 0x78000000 && c.image.rom.map Prod.snd == words &&
+    c.image.memorySnapshot.memory.read 0x78030000 == 42 &&
+    low.resolve?.isNone && short.resolve?.isNone && (checked? short [[0]]).isNone
+
+-- A 17-event limit must allow the last HALT on one path and exclude it on
+-- the other. A missing hint or an altered public observation invalidates boot.
+private def checkBudget (_ : Unit) : Bool :=
+  let tight := {claim with limits.events := 17}
+  checked? tight [[0]] == some true && (checked? tight [[1]]).isNone &&
+    (checked? claim []).isNone && (checked? {claim with output := [41]} [[0]]).isNone &&
+    (checked? {claim with commitments.commit := false} [[1]]).isNone
+
+private def checkPath (c : BootClaim) (hint : BitVec 8) (events height : Nat)
+    (changes : List (RamCell × BitVec 64)) : Bool := Id.run do
+  let some w := Export.BootExecution.compileOpened? c [[hint]] | return false
+  let raw := w.physical
+  let truncated := {raw with tables := raw.tables.dropLast}
+  let wrongHeights := {raw with heights := raw.heights.setIfInBounds 0 UInt64.size}
+  unless w.hints == [[hint]] && w.events.length == events && w.endpoint.ram == changes &&
+      w.native.check && raw.check && !truncated.check && !wrongHeights.check do return false
+  let ctx := Export.BootExecution.context c w.hints (w.endpoint.snapshot c)
+  let caps := Export.BootExecution.capacities ctx BootExecution.slotBudget
+  if fit : Air.Flat.SlotEnsemble.Fits w.rows caps then
+    let slots := w.toSlots BootExecution.slotBudget fit
+    let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
+    let some first := (Air.Flat.SlotEnsemble.blocks ens caps).head? | return false
+    let badMask := {slots with cells := slots.cells.setIfInBounds first.offset 2}
+    let some x := slots.cells[0]? | return false
+    let badHeader := {slots with cells := slots.cells.setIfInBounds 0 (x + 1)}
+    return slots.check && !badMask.check && !badHeader.check && BootExecution.opensAtBudget w height
+  return false
+
+-- Resolve once. Ignoring the private suffix would collapse the event counts,
+-- padded ADDI heights and distinct sparse RAM patches checked here.
+private def checkBranches (_ : Unit) : Bool := Id.run do
+  let some c := claim.resolve? | return false
+  return checkPath c 0 17 8 [] &&
+    checkPath c 1 18 16 [(BitVec.ofNat 61 (0x78020000 / 8), 1)]
+
+/-- Check loader failures, the exact event bound and both physical witnesses. -/
+def checks : List (String × (Unit → Bool)) :=
+  [("loader", checkLoader), ("budget", checkBudget), ("branches", checkBranches)]
+
+end SP1CleanTest.Core.BootElf
