@@ -38,12 +38,17 @@ interpreter or scheduler.
   repeated commitments and partial/full declarations followed by HALT. Comparisons retain every row, empty position,
   verifier occurrence and physical count. Fresh proofs test endpoints, missing terminals,
   duplicate Exit, fixed-provider authentication, changed counts and padding. These are finite cases, not a total compiler.
-- Two fixtures lower the complete 130-table signed-payload verifier through Clean's Rust backend.
-  One uses a 13-event mixed tape and the other uses the identity on the same nonempty incoming
-  memory and host state. Rust evaluates the emitted constraints and fixed columns on Lean's
-  compiled rows and compares every physical interaction with Lean. The pinned Plonky3 test
-  backend proves and verifies both traces and rejects a fresh proof attempt after changing
-  the private terminal rank. The mixed fixture supplies a hook reply for a two-byte request on
+- Three fixtures lower the complete 130-table signed-payload verifier through Clean's Rust backend.
+  A 27-retirement boot program exercises all eight host calls. An independently written
+  Rust program runs on the pinned supervisor executor. The comparison checks each syscall
+  row, receipt, result, both commitment banks and the final register, output and hint
+  memory observations. VERIFY covers the constrained call interface. Recursive proof
+  verification and digest computation remain outside this test.
+  The other two fixtures use a 13-event mixed tape and the identity on the same nonempty
+  incoming memory and host state. Rust evaluates the emitted constraints and fixed columns
+  on Lean's compiled rows and compares every physical interaction with Lean. The pinned
+  Plonky3 test backend proves and verifies all three traces. Altering the terminal rank
+  breaks the mixed and identity proofs. The mixed fixture supplies a hook reply for a two-byte request on
   descriptor 15. A regression checks that the pinned SP1 default ecrecover hook rejects this
   request at its 65-byte length check. The general data-only tape compiler runs in Lean. The raw ensemble
   supplies zero private input fields and zero named hint descriptors to the Rust scheduler.
@@ -767,10 +772,13 @@ substantial proving and verification costs. Source and measurements remain in th
 covers the installed providers. Revisit this choice when upstream demand indexing or reusable
 preprocessing changes those costs.
 
-Assembly fixtures share exact component-and-generation-mode output from Clean's printer. A generated
-catalog makes those modules part of the comparison crate's `assembly-export` library; profile
-wrappers use Clean's assembly printer. Two independent generations authenticate the catalog,
-components, wrappers and native reference data before Rust compilation.
+Assembly fixtures share the output of Clean's printer for each distinct component and
+generation mode. The comparison crate's `assembly-export` library compiles a module when
+two or more fixtures use it. A module used by a single fixture compiles with that test,
+even when several physical slots refer to it. Each slot retains its own positional alias.
+The export runner checks both declaration scopes and every alias against the ordered
+catalog. Two independent generations must agree on the catalog, components, wrappers
+and native reference data before Rust compilation.
 
 Backend proofs use upstream `EnsembleKey`, scoped to a generated ensemble, proof configuration and
 minimum trace height. With the comparison configuration's constant FRI final polynomial that minimum

@@ -171,7 +171,7 @@ smuggled into a channel payload. Keep occurrence lists through transformations: 
 not identify occurrences, and disabled interactions still affect characteristic bounds.
 
 [TableExtension](../ToClean/Air/TableExtension.lean) tracks a contiguous block of physical
-tables through a larger registry. The local assembly places Core after the three header
+tables through a larger registry. The local assembly places Core after the three initial-memory
 tables. Four protected stores preserve the old rows and add permission requests. The host
 assembly widens the syscall row and projects its old columns. Each step proves which channels
 retain the ordered list of occurrences. Composition adds the offsets and intersects those

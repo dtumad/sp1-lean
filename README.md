@@ -52,19 +52,24 @@ The [ArkLib boot relation](backends/arklib/BootTables.lean) checks the same boun
 language on one assignment. [Table equations](backends/arklib/CleanArkLib/Table.lean)
 use Clean polynomials, finite lookups and exact signed balance over all 70 channels.
 The [packed relation](docs/semantics.md#what-the-public-elf-claim-fixes) fixes capacities,
-widths and offsets publicly and recovers the exact private suffix. Private hints and
-the endpoint still specialize some providers. A fully public installation and a
-cryptographic soundness theorem for SP1 remain open.
+widths and offsets publicly and recovers the exact private suffix. The two memory
+providers check one shared vector of edits. Hint queues, control registers and
+diagnostic streams have bounded field encodings. The verifier still uses decoded
+private data to specialize some providers and expressions. A fully public
+installation and a cryptographic soundness theorem for SP1 remain open.
 
 `compileElfCore?` constructs all 187 public fields per shard from a supervisor ELF claim,
-private hints, shard cuts, memory placement and a proof nonce. Lean proves the wire round trip
-and the opening of every generated Global contribution. At arbitrary CPU cuts, the finalizers
+private hints, shard cuts, memory placement and a proof nonce. On success, decoding
+the generated records recovers every named field. Lean also proves the opening of every
+generated Global contribution. At arbitrary CPU cuts, the finalizers
 from a bounded boot execution open the outgoing Sail register and RAM values. The
 [local memory history](SP1Clean/Export/ShardMemoryHistory.lean) accounts for every address
-and carries the previous posts’ clocks through the cuts. Matching each local word and
-timestamp to the next shard’s opening remains open. Other
-stock-facing obligations include physical batch validity, closure of the global curve sum
-and the SDK's output policy. [Constructor and proofs](SP1Clean/Export/ShardCoreRecords.lean) · [Compiled guest](docs/examples.md)
+and carries the previous posts’ clocks through the cuts. For
+[fresh HINT_READ destinations](SP1Clean/Export/ShardMemoryFreshness.lean), the
+words and timestamps pair across arbitrary cuts, including empty shards. Overwriting
+a loaded word can break that pairing even in a single shard. Record count,
+definedness of the ordered curve scan, physical batch validity and the SDK's
+output policy still matter. [Constructor and proofs](SP1Clean/Export/ShardCoreRecords.lean) · [Compiled guest](docs/examples.md)
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot

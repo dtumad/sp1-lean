@@ -130,7 +130,7 @@ supervisor ELF. Both paths read a private byte. One path skips an ADDI, the othe
 executes it. Both write byte 42 to the public output and halt with exit code zero.
 The [public budget](../SP1CleanTest/Alignment/Core/BootExecution.lean) has 4,896
 physical row slots across 130 tables. Both paths have eight shared register and RAM
-edit slots. With the [generated Sail dependencies](contributing.md) prepared, run
+edit slots, two positions per hint queue and one per diagnostic stream. With the [generated Sail dependencies](contributing.md) prepared, run
 the example and build its ArkLib specification from the repository root.
 
 ```sh
@@ -139,7 +139,9 @@ python3 scripts/run_bounded.py --expect "0 failed" run .lake/build/bin/sp1Checks
 ```
 
 The case checks both rows of this table, reopens the fields, and rejects mutations
-to the physical header, occupancy mask, memory edits and an unread register.
+to the physical header, occupancy mask, memory edits, hint marker and an unread
+register. It also rejects a one-position queue for a one-byte hint because the
+start marker needs its own position.
 
 | Private suffix | Execution events | Padded ADDI rows | Changed registers and RAM words |
 |---|---:|---:|---:|
@@ -162,10 +164,21 @@ to the physical header, occupancy mask, memory edits and an unread register.
    give sufficient public storage for every execution in the preset. These
    worst-case bounds can reach 2³⁰ rows in one table. The small example checks
    its own fit and never allocates those worst-case vectors.
-4. [`Registers.installed_iff`](../backends/arklib/BootTables/Registers.lean)
+4. [`Registers.matches`](../backends/arklib/BootTables/Registers.lean)
    replaces the final register provider’s fixed cells with 32 reads from the
-   same memory edits. The original table still carries the signed counts.
-5. In [`BootTables.Packed`](../backends/arklib/BootTables.lean), `check_iff`
+   same memory edits. [`Ram.matches`](../backends/arklib/BootTables/Ram.lean)
+   checks the signed endpoint differences of the final byte intervals against
+   those edits. Combining both replacements preserves the signed counts in the
+   original tables. [`Gates.exists_iff`](../backends/arklib/CleanArkLib/Gates.lean)
+   connects a local Clean assertion to its polynomial equations with a private
+   vector of auxiliaries. The [boot controls](../backends/arklib/BootTables/Controls.lean)
+   apply this to the zero register and the canonical queue, control and stream
+   encodings characterized by [`Advice.valid_iff`](../SP1Clean/Export/BootAdvice.lean).
+5. [`Slots.statement_of_satisfies`](../backends/arklib/CleanArkLib/Slots.lean) recovers
+   a LogUp statement at the occupied heights from any accepting cells.
+   `BootTables.physical_header_iff` uses shard soundness to force the physical
+   header without a second calculation of its fields.
+6. In [`BootTables.Packed`](../backends/arklib/BootTables.lean), `check_iff`
    relates the executable Boolean to the ArkLib constraint system for **any**
    assignment at the chosen layout. `extract.preserves` gives the execution
    for its recovered suffix. `elf_executes_iff` gives both implications for
@@ -173,8 +186,8 @@ to the physical header, occupancy mask, memory edits and an unread register.
 
 ### Limits of the SP1 result
 
-The two executions share sizes and physical positions. Their private queues and
-decoded endpoint still specialize provider contents and verifier operations.
+The two executions share all field capacities and physical positions. Decoding
+the queue and control fields still specializes provider contents and verifier operations.
 The [installation boundary](semantics.md#what-the-public-elf-claim-fixes) lists
 the remaining work. This prevents applying the fixed-verifier opening game to the
 entire ELF claim. The deterministic equivalence uses exact channel balances.
@@ -182,5 +195,8 @@ entire ELF claim. The deterministic equivalence uses exact channel balances.
 The native proof covers 25 ordinary instruction families and eight inline calls.
 It includes the released 48-bit bound on enabled jump links. The Keccak proofs
 cover a separate accelerator. Integrating that accelerator into the boot assembly,
-matching every released cross-shard memory handoff, checking SDK output policy and
-proving the released cryptographic verifier sound remain open.
+checking SDK output policy and proving the released cryptographic verifier sound
+remain open. For constructed Core records, [fresh hint addresses](../SP1Clean/Export/ShardMemoryFreshness.lean)
+suffice to pair memory messages across arbitrary cuts. The
+[loaded-word counterexample](../SP1CleanTest/Alignment/Core/BootElf.lean) shows
+why unrestricted native execution does not imply even this part of Core acceptance.

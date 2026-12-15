@@ -140,17 +140,19 @@ the actual bytes written by the guest against the SDK digest and exit status on 
 record in that chain. It takes the machine key, submitted native witnesses and records.
 [Public-output theorem](../SP1Clean/Export/ElfPublicOutput.lean)
 
-For each supervisor shard, the authenticated retirement tape fixes the first and last
-local memory records at every touched address. Their clock history includes the
-32-register refresh at an execution cut and zero-clock initialization by HINT_READ.
-Each local pair contributes two Global interactions. Each global initializer or
+For each supervisor shard, the authenticated retirement tape fixes the local pairs at
+addresses accessed by the CPU or the 32-register refresh at an execution cut. Each
+pair retains the pull with the smallest clock and the post with the largest clock,
+taking the first occurrence on ties. HINT_READ resets the carried clock to zero
+without emitting a local pair. Each local pair contributes two Global interactions. Each global initializer or
 finalizer contributes one. The eight supported host codes have a zero syscall-send byte.
 Lean checks the resulting count as a natural number and the digest as an offset curve
 point plus all receive points minus all send points. The field constructor reproduces
 the count and digest of each record that opens to these interactions.
 [Contribution and publication theorems](../SP1Clean/FormalModel/Contracts/StockGlobalInteraction.lean) · [Native shard projection](../SP1Clean/Export/ShardGlobalInteractions.lean)
 
-For records built by the ELF constructor, the chain closes exactly when the lifted
+For a successfully derived ELF key and records built by the ELF constructor,
+`StockGlobalSum.check` succeeds exactly when the lifted
 receive sum equals the sum of loaded-image and sent messages, the chain has fewer than
 2²⁴ records, and the ordered curve additions are defined. Pairing the original messages
 with multiplicity suffices for the sum equality.
@@ -161,8 +163,22 @@ physical initializer rows open each required address exactly once. The ELF bytes
 in setup agree with the execution's boot memory at every address, including executable
 padding and BSS. Addresses with the same opening and closing word and timestamp
 cancel from the comparison. The remaining messages come from the actual shard-local
-endpoints and changed boundary records. A chronological handoff at each address
-suffices to pair them.
+endpoints and changed boundary records. The
+[retirement proof](../SP1Clean/Export/ShardMemoryHandoffs.lean) relates both
+workers’ event streams, clock histories and address coverage, including empty shards. A register refresh at the end of one active shard coincides with the
+Global worker’s refresh before the next one.
+
+[First-use initialization](../SP1Clean/Export/ShardMemoryInitialization.lean)
+suffices to track each word through compression and pair these messages. If a CPU
+access comes first, the credited value must be the boot word. If a hint comes first,
+its entire post must equal the credited event. No later hint may reset the address.
+The stronger
+[freshness test](../SP1Clean/Export/ShardMemoryFreshness.lean) rejects every
+HINT_READ destination that was loaded, initialized or touched before the call,
+including the padded part of a hint. It derives the initial values and timestamp
+handoffs for arbitrary cuts and memory placements. Without HINT_READ, this test
+holds automatically. In either case the Global sum check on constructed records
+still requires the record bound and a defined ordered curve scan.
 
 The native domain admits a counterexample even with a single shard.
 [`BootElf.loaded-hint`](../SP1CleanTest/Alignment/Core/BootElf.lean) directs HINT_READ
@@ -170,6 +186,9 @@ to the loaded word at `0x78030000`. Setup supplies 42 at timestamp zero. The hin
 changes it to 1, also at timestamp zero, without a local memory edge. The first CPU
 load requests that 1. Native execution and Core construction succeed, but the
 messages fail to pair and the ordered curve sum misses its required offset.
+Writing 42 back to the same word instead passes the first-use check even though
+the address is already loaded. This distinction keeps the freshness test out of
+the native execution contract.
 The [released guest allocator](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/zkvm/entrypoint/src/lib.rs#L99-L132)
 uses fresh storage for hints. This example limits the implication from arbitrary
 native runs to Core records. It makes no claim about accepting a cryptographic proof.
@@ -249,9 +268,11 @@ Both executions publish byte 42. They take 17 and 18 events, use 8 and 16 ADDI r
 and change zero and one RAM word respectively. A 17-event limit or an eight-slot
 ADDI budget admits only the shorter path. The test reopens both packed assignments
 and checks the eight symbolic final-memory pulls against the physical producers.
-Both branches share 4,896 physical row slots and eight edit slots. They occupy two and five slots respectively,
-including the changed registers. Dropping an occupied pull breaks balance.
-Duplicate edits, writes to x0 and mutations to the final PC or clock fail on either branch.
+Both branches share 4,896 physical row slots and eight edit slots. They occupy
+two and five edit slots respectively, including the changed registers. Dropping
+an occupied pull breaks balance. Duplicate edits, writes to x0, a malformed hint
+marker and mutations to the final PC or clock fail on either branch. The checker
+also rejects a changed value in an occupied register or RAM row with zero demand.
 
 **The verifier installation still depends on the witness.** The public layout
 fixes sizes. Private hints and the outgoing boundary still determine some provider
@@ -263,6 +284,12 @@ same cells into the target and uses them as the verifier's final-memory pulls.
 opening. The [joint polynomial](../backends/arklib/CleanArkLib/SlotDemand.lean)
 reads disjoint ranges for edits and table cells. The proof preserves the exact
 signed message totals and the natural count separately.
+
+The packed relation reads the header from its physical cells. `Slots.statement_of_satisfies`
+recovers the LogUp statement at the occupied heights. Shard soundness then forces
+the entire claimed header in `physical_header_iff`. This argument needs no assumption
+that the compiler produced the cells. The endpoint decoder still uses the clock
+limbs when constructing the private target.
 
 At the [register bank](../backends/arklib/BootTables/Registers.lean), the packed
 verifier replaces the fixed equations at position 96. It reads 32 words from
@@ -279,11 +306,37 @@ The installed full-code guard bounds that limb and restricts the entire register
 to the supported calls. A product vanishes exactly when that call occurs. This
 also handles repeated declarations without reducing a count modulo the field.
 
-A public installation still needs fixed wiring for the hint queue, WRITE streams,
-resource counters, Sail observations, clock decoding and remaining providers,
-including the final RAM intervals at position 97.
-In particular, the packed assignment carries a private suffix as a Lean list and
-an open host boundary. The full verifier still builds its assembly from both.
+At [position 97](../backends/arklib/BootTables/Ram.lean) a second check on those
+same edits authenticates the final RAM bank. [Each interval](../SP1Clean/Export/BootRamEdges.lean)
+adds its byte at its lower address and subtracts it at its exclusive upper address.
+A prefix sum of these endpoint weights recovers the byte at each address.
+[Eight byte differences per edit](../SP1Clean/Export/BootRamTarget.lean) therefore
+suffice to compare the original image with the proposed bank. Exact signed balance
+alone would allow extra splits of a constant run. The [shape proof](../SP1Clean/Export/BootRamPartition.lean)
+requires a complete ordered partition with unequal neighboring values and exact
+padding. [Physical wiring](../SP1Clean/Export/BootRamCells.lean) then checks all
+eleven cells of each occupied row, preserving its count for the original ledger.
+The auxiliary endpoint balance is separate from the native occurrence bound.
+
+The [host opening](../SP1Clean/Export/BootAdvice.lean) has a public size even
+when the private suffix includes unread hints. Each of the two queues has
+`liveHints + liveHintBytes` positions in the release layout. A [start marker](../ToClean/Gadgets/ByteChunks.lean)
+distinguishes an empty string from a string containing a zero byte. Each of
+stdout and stderr fits in `outputBytes` positions. `compiled_advice_fits` derives
+these bounds from the actual incoming and outgoing execution resources.
+The small two-branch layout uses two positions per queue and one per stream.
+
+[`Gates.exists_iff`](../backends/arklib/CleanArkLib/Gates.lean) handles local
+Clean assertions without lookups or interactions. It evaluates all arithmetic
+constraints over the input cells followed by exactly the declared number of
+auxiliary fields. Soundness allows an arbitrary suffix. For completeness,
+Clean’s own witness generator supplies one. [`controls_iff`](../backends/arklib/BootTables/Controls.lean)
+applies this result to the advice and each zero-register check.
+
+The full verifier still decodes the assignment to specialize its installation.
+The private hint providers, WRITE streams, resource counters and endpoint-dependent
+verifier expressions still need fixed public wiring. A fixed number of fields
+alone does not justify applying the public opening protocol to the boot claim.
 
 ### Endpoint openings
 
