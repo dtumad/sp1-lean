@@ -78,18 +78,48 @@ theorem accepts_iff (s : MemorySnapshot) (words : Opening n Fp) :
       (fun e h => (minimal.2 e h).1)).mpr minimal.1
     exact ⟨intervals, sorted, counts, fits, ⟨rows, ordered⟩, paid, copied⟩
 
+/-- Read every occupied slot, preserving its position relative to other edits. -/
+def entries (words : Opening n Fp) : List (MemLoc × BitVec 64) :=
+  words.toList.filterMap decodeSlot
+
+private theorem roundTrip (x : Option (MemLoc × BitVec 64)) :
+    decodeSlot (encodeSlot (p := SP1Prime) x) = x := by
+  cases x <;> simp [encodeSlot, live, decodeSlot, decode_encode, Soundness.Target.toBitVec64_bitVecToWord]
+
+theorem entries_encode (slots : Vector (Option (MemLoc × BitVec 64)) n) :
+    entries (slots.map encodeSlot) = slots.toList.filterMap id := by
+  rw [entries, Vector.toList_map, List.filterMap_map]
+  exact congrArg (fun f => slots.toList.filterMap f) (funext roundTrip)
+
+/-- Re-encoding detects malformed keys, nonbinary flags and hidden vacancy data. -/
+def check (s : MemorySnapshot) (words : Opening n Fp) : Bool :=
+  let slots := words.map decodeSlot
+  decide (n < SP1Prime) &&
+    decide (toElements (M := Opening n) words = toElements (M := Opening n) (slots.map encodeSlot)) &&
+    s.minimalPatch (entries words)
+
+theorem check_iff (s : MemorySnapshot) (words : Opening n Fp) :
+    check s words = true ↔ Accepts s words := by
+  rw [accepts_iff]
+  simp only [check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
+  constructor
+  · rintro ⟨⟨fits, eq⟩, ok⟩
+    exact ⟨fits, words.map decodeSlot, eq, by
+      simpa only [Vector.toList_map, List.filterMap_map, entries, Function.comp_def, id_eq] using ok⟩
+  · rintro ⟨fits, slots, rfl, ok⟩
+    rw [entries_encode]
+    refine ⟨⟨fits, ?_⟩, ok⟩
+    simp only [Vector.map_map, Function.comp_def, roundTrip]
+
 /-- The demand ledger of an arbitrary checked opening has exactly the native real
 occurrence count and message totals of its reconstructed endpoint. -/
 theorem matches_of_accepts {s : MemorySnapshot} {words : Var (Opening n) Fp} {env : Environment Fp}
     (ok : Accepts s (eval env words)) :
     BootChangePorts.Matches s (s.applyPatch ((eval env words).toList.filterMap decodeSlot)) words env := by
   obtain ⟨_, slots, eq, minimal⟩ := (accepts_iff ..).mp ok
-  have decode_one (x : Option (MemLoc × BitVec 64)) :
-      decodeSlot (encodeSlot (p := SP1Prime) x) = x := by
-    cases x <;> simp [encodeSlot, live, decodeSlot, decode_encode, Soundness.Target.toBitVec64_bitVecToWord]
-  have decoded : (eval env words).toList.filterMap decodeSlot = slots.toList.filterMap id := by
-    rw [eq, Vector.toList_map, List.filterMap_map]
-    exact congrArg (fun f => slots.toList.filterMap f) (funext decode_one)
+  have decoded : entries (eval env words) = slots.toList.filterMap id := by
+    rw [eq, entries_encode]
+  change BootChangePorts.Matches s (s.applyPatch (entries (eval env words))) words env
   rw [decoded]
   exact BootChangePorts.matches_of_minimal eq minimal
 
