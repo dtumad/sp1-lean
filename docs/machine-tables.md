@@ -90,3 +90,62 @@ The experiment reveals the full rows. It establishes neither hiding nor succinct
 and provides no Fiat–Shamir theorem. The exact table relation uses ArkLib's constraint
 system API. Compiling it to a single R1CS matrix, proving equivalence with released SP1
 Rust, verifying the released verifier and extending ISA coverage remain separate tasks.
+
+## From a file to two witnesses
+
+The [Lean example](../SP1CleanTest/Alignment/Core/BootElf.lean) builds a two-segment
+supervisor ELF. Both paths read a private byte. One path skips an ADDI, the other
+executes it. Both write byte 42 to the public output and halt with exit code zero.
+The [public budget](../SP1CleanTest/Alignment/Core/BootExecution.lean) has 4,896
+physical row slots across 130 tables. Both paths have eight shared register and RAM
+edit slots. With the [generated Sail dependencies](contributing.md) prepared, run
+the example and build its ArkLib specification from the repository root.
+
+```sh
+python3 scripts/run_bounded.py build BootTables sp1Checks
+python3 scripts/run_bounded.py --expect "0 failed" run .lake/build/bin/sp1Checks --case BootElf.branches
+```
+
+The case checks both rows of this table, reopens the fields, and rejects mutations
+to the physical header, occupancy mask and memory edits.
+
+| Private suffix | Execution events | Padded ADDI rows | Changed registers and RAM words |
+|---|---:|---:|---:|
+| `[[0]]` | 17 | 8 | 2 |
+| `[[1]]` | 18 | 16 | 5 |
+
+### Which implication to inspect
+
+1. [`trace_iff_executionPath`](../SP1Clean/FormalModel/ShardMachine.lean) relates PolyFun
+   traces to the mixed ordinary-instruction and syscall semantics.
+   [`ElfBootClaim.Executes`](../SP1Clean/FormalModel/ElfBootClaim.lean) fixes the
+   file, hint suffix and observations. The program comes from loading the file.
+2. [`formalEnsemble`](../SP1Clean/Export/NativeShardRealization.lean) gives the
+   installed Clean assembly a checked compiler and the reverse implication from
+   arbitrary accepting tables. The compiler takes execution labels. The
+   [boot compiler](../SP1Clean/Export/BootExecution.lean) obtains them by running
+   the guest within its event budget.
+3. [`compiled_slots_fit`](../SP1Clean/Export/BootSlotCapacity.lean) and
+   [`compileEdits?_release_iff`](../SP1Clean/Export/BootEditWitness.lean)
+   give sufficient public storage for every execution in the preset. These
+   worst-case bounds can reach 2³⁰ rows in one table. The small example checks
+   its own fit and never allocates those worst-case vectors.
+4. In [`BootTables.Packed`](../backends/arklib/BootTables.lean), `check_iff`
+   relates the executable Boolean to the ArkLib constraint system for **any**
+   assignment at the chosen layout. `extract.preserves` gives the execution
+   for its recovered suffix. `elf_executes_iff` gives both implications for
+   each suffix at the release layout, including rejection on loader failure.
+
+### Limits of the SP1 result
+
+The two executions share sizes and physical positions. Their private queues and
+decoded endpoint still specialize provider contents and verifier operations.
+The [installation boundary](semantics.md#what-the-public-elf-claim-fixes) lists
+the remaining work. This prevents applying the fixed-verifier opening game to the
+entire ELF claim. The deterministic equivalence uses exact channel balances.
+
+The native proof covers 25 ordinary instruction families and eight inline calls.
+It includes the released 48-bit bound on enabled jump links. The Keccak proofs
+cover a separate accelerator. Integrating that accelerator into the boot assembly,
+matching every released cross-shard memory handoff, checking SDK output policy and
+proving the released cryptographic verifier sound remain open.

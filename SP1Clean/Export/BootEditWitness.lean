@@ -1,6 +1,8 @@
 import SP1Clean.Export.BootEditCapacity
 import SP1Clean.Export.BootChangeZero
 import SP1Clean.FormalModel.BootEditFrame
+import SP1Clean.Export.BootHeader
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Packed boot submissions with one memory opening
 
@@ -32,7 +34,7 @@ structure EditWitness (c : BootClaim) (layout : Layout) where
   /-- The same private suffix that the boot extractor returns. -/
   hints : List Bytes
   /-- Private control and host fields. -/
-  endpoint : EndpointData
+  endpoint : EndpointData c
   /-- Shared by the endpoint decoder and the verifier's final-memory ports. -/
   edits : FinalMemoryChange.Opening layout.words Fp
   /-- Every physical row and its private occupancy bit. -/
@@ -42,7 +44,26 @@ variable {c : BootClaim} {layout : Layout}
 
 /-- Reconstruct the complete private provider boundary from the submitted fields. -/
 def EditWitness.packed (w : EditWitness c layout) : SlotWitness c layout.tables :=
-  ⟨w.hints, w.endpoint.opening c (BootChangeCheck.entries w.edits), w.cells⟩
+  ⟨w.hints, w.endpoint.opening haltPc (endpointClock w.cells.toArray)
+    (BootChangeCheck.entries w.edits), w.cells⟩
+
+/-- Reconstruct the required header using the parked HALT PC and the terminal
+clock read from the table assignment. No queue or host observation enters here. -/
+def bootHeader (c : BootClaim) (cells : Array Fp) : SP1PublicIO Fp :=
+  SP1StateBoundary.ofEndpoints (c.boot []).clock (c.boot []).pc (endpointClock cells) haltPc
+    c.exitCode.toNat c.commitments
+
+/-- The header check depends only on the claim and physical cells for every
+submission, even before checking its opening or row constraints. -/
+theorem EditWitness.header_eq (w : EditWitness c layout) :
+    (context c w.packed.hints w.packed.target).header = bootHeader c w.cells.toArray := by
+  have endPC : w.packed.target.pc = haltPc := by
+    change ((w.packed.endpoint.registers.restore c).get? .PC).getD 0 = _
+    rw [BootRegisters.pc_restore]
+    rfl
+  change SP1StateBoundary.ofExecution (c.boot w.packed.hints) w.packed.target c.commitments = _
+  rw [SP1StateBoundary.ofExecution, endPC]
+  rfl
 
 -- Keep the register argument abstract. Reducing the configured state itself
 -- also unfolds the generated Sail initialization and the dense memory model.
@@ -71,7 +92,7 @@ opening or assumption about the executed path is needed. -/
 theorem EditWitness.memory (w : EditWitness c layout) (ok : w.Valid) :
     w.packed.target.sail.memorySnapshot =
       c.image.memorySnapshot.applyPatch (BootChangeCheck.entries w.edits) :=
-  w.endpoint.snapshot_memory c _ (BootChangeZero.valid c.image.memorySnapshot_realizes.valid ok.1 ok.2)
+  w.endpoint.snapshot_memory _ _ _ (BootChangeZero.valid c.image.memorySnapshot_realizes.valid ok.1 ok.2)
 
 /-- Execute the structural checks directly on the submitted fields. -/
 def EditWitness.check (w : EditWitness c layout) : Bool :=
@@ -92,7 +113,7 @@ def packEdits? (layout : Layout) (t : ExecutionSnapshot) (w : OpenedWitness c) :
   if layout.words < SP1Prime then
     if fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) layout.tables) then
       (c.image.memorySnapshot.openPatch? t.sail.memorySnapshot layout.words).map fun slots =>
-        ⟨w.hints, EndpointData.ofOpening w.endpoint, slots.map FinalMemoryChange.encodeSlot,
+        ⟨w.hints, EndpointData.ofOpening c w.endpoint, slots.map FinalMemoryChange.encodeSlot,
           (w.toSlots layout.tables fit).cells⟩
     else none
   else none
@@ -100,6 +121,24 @@ def packEdits? (layout : Layout) (t : ExecutionSnapshot) (w : OpenedWitness c) :
 /-- One run of the boot interpreter and one invocation of the row compiler. -/
 def compileEdits? (c : BootClaim) (layout : Layout) (hs : List Bytes) : Option (EditWitness c layout) :=
   (compileTrace? c hs).bind fun (t, w) => packEdits? layout t w
+
+-- Requests are exactly the supplied reply prefix. The two lists cannot be
+-- opened independently, even when a guest reads only part of its input.
+private theorem hookPrefix {t : ExecutionSnapshot} {hs : List Bytes} {w : OpenedWitness c}
+    (made : compileTrace? c hs = some (t, w)) :
+    ∃ used : List HookReply, c.publicInputs.replies = used ++ t.host.replies ∧
+      t.host.requests = used.map HookReply.request := by
+  have generated : compileOpened? c hs = some w := by rw [compileOpened?, made]; rfl
+  have path := (w.native.execution_of_check (compileOpened?_accepted generated).2).1.1.1.1.2
+  have streams := WriteEffects.execution_streams path
+  have same : w.native.target.host = t.host := by
+    obtain ⟨_, _, obs, eq, _⟩ := compileTrace?_source made
+    change (w.endpoint.snapshot c).host = t.host
+    rw [eq, TargetOpening.snapshot_host c t obs]
+  let src := (c.boot w.hints).host
+  change (WriteStreams.fromEndpoints src w.native.target.host).Binds src w.native.target.host at streams
+  rw [same] at streams
+  exact ⟨_, streams.replies, streams.requests⟩
 
 /-- A successful compilation reconstructs exactly the original packed fields,
 private hints and endpoint. In particular all physical checks see the same data. -/
@@ -122,10 +161,14 @@ theorem compileEdits?_source {hs : List Bytes} {w : EditWitness c layout}
         rw [MemorySnapshot.openPatch?_entries opened, MemorySnapshot.minimalPatch_patch]
       refine ⟨⟨accepts, BootChangeZero.of_opened c.image.memorySnapshot_realizes.valid
         t.sail.memorySnapshot_valid opened⟩, ?_⟩
-      have equal : (EndpointData.ofOpening native.endpoint).opening c
+      let cells := (native.toSlots layout.tables fit).cells.toArray
+      have equal : (EndpointData.ofOpening c native.endpoint).opening haltPc (endpointClock cells)
           (BootChangeCheck.entries (slots.map FinalMemoryChange.encodeSlot)) = native.endpoint := by
-        rw [BootChangeCheck.entries_encode, MemorySnapshot.openPatch?_entries opened, endpoint]
-        exact EndpointData.opening_ofSnapshot c t
+        obtain ⟨pc, clock⟩ := read_controls (caps := layout.tables) generated fit
+        obtain ⟨used, replies, requests⟩ := hookPrefix built
+        dsimp only [cells]
+        rw [pc, clock, BootChangeCheck.entries_encode, MemorySnapshot.openPatch?_entries opened, endpoint]
+        exact EndpointData.opening_ofSnapshot c t used replies requests
       rw [compileSlots?, generated]
       dsimp only [EditWitness.packed]
       rw [equal]

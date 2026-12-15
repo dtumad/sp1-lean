@@ -1,3 +1,4 @@
+import BootTables.Declarations
 import CleanArkLib.Machine
 import CleanArkLib.SlotDemand
 import SP1Clean.Export.BootChangeCheck
@@ -20,7 +21,6 @@ namespace SP1Clean.Export.BootTables
 open Air.Flat Semantics Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads (callsOfRows)
 open NativeShard.SpatialReads.Payload
-open Soundness.Target (GuestProgram)
 open CleanArkLib
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
@@ -46,12 +46,12 @@ variable (ctx : InstalledAssembly.Context) (caps : Vector Nat 130)
 
 /-- The opening occupies the first public range of the joint input. All
 physical table variables live in the second range. -/
-def WithChanges : Prop :=
+def WithChanges (header : SP1PublicIO F) : Prop :=
   let ens := assembly ctx
   let hs := capacities ctx caps
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
   let wires : Var (Opening n) F := varFromOffset (Opening n) 0
-  Remaining ens hs ch ctx.header cells ∧
+  Remaining ens hs ch header cells ∧
     WithExternalDemand ens hs ch (BootChangePorts.ports wires) (BootChangePorts.count words)
       (toElements (M := Opening n) words) cells
 
@@ -60,7 +60,7 @@ with an externally supplied inventory is required. -/
 theorem checked_changes_iff (good : BootChangeCheck.Accepts ctx.source.sail.memorySnapshot words)
     (decoded : ctx.target.sail.memorySnapshot =
       ctx.source.sail.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
-    WithChanges ctx caps cells words ↔
+    WithChanges ctx caps cells words ctx.header ↔
       (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) ctx.header () cells := by
   let wires : Var (Opening n) F := varFromOffset (Opening n) 0
   let x := toElements (M := Opening n) words
@@ -90,103 +90,13 @@ theorem checked_changes_iff (good : BootChangeCheck.Accepts ctx.source.sail.memo
 
 end Changes
 
-/-- The declaration opcodes are positive 16-bit constants. This fixed lookup covers
-the low limb even before any canonical-limb assumption about the physical cells. -/
-def LowCode (x : F) (code : BitVec 64) : Prop :=
-  ∃ i : Fin (SP1Prime / 65536), x = ((code.toNat + i.val * 65536 : Nat) : F)
-
-private theorem lowCode_iff (x : F) (code : BitVec 64)
-    (positive : 0 < code.toNat) (small : code.toNat < 65536) :
-    LowCode x code ↔ x.val % 65536 = code.toNat := by
-  have bound : x.val < 2130706433 := x.val_lt
-  constructor
-  · rintro ⟨i, eq⟩
-    have hi : i.val < 32512 := i.isLt
-    have lt : code.toNat + i.val * 65536 < SP1Prime := by unfold SP1Prime; omega
-    rw [eq, ZMod.val_natCast, Nat.mod_eq_of_lt lt]
-    omega
-  · intro h
-    have lt : x.val / 65536 < 32512 := by omega
-    refine ⟨⟨_, lt⟩, ?_⟩
-    have eq : code.toNat + x.val / 65536 * 65536 = x.val := by omega
-    rw [eq, ZMod.natCast_zmod_val]
-
-private theorem low_word (w : Word F) : w.toBitVec64.toNat % 65536 = w[0].val % 65536 := by
-  simp only [Word.toBitVec64, BitVec.toNat_ofNat, Word.toNat]
-  omega
-
-/-- Both fields are projections from the same physical row at offset zero. -/
-def Declares (cells : List (Array F)) (code : BitVec 64) : Prop :=
-  ∃ r ∈ cells, let row := HostCallLedger.input (Environment.fromArray r (.empty F))
-              row.is_real = 1 ∧ LowCode row.op_a_memory.prev_value[0] code
-
-private theorem canonical {policy : HostPolicy} {program : GuestProgram}
-    {s t : ExecutionState} {es : List ExecutionEvent}
-    (path : ExecutionPath policy program s es t) {e : CoreSyscallEvent}
-    (mem : e ∈ es.filterMap ExecutionEvent.syscall?) : e.rawCode.toNat < 65536 := by
-  induction path with
-  | nil => simp at mem
-  | @cons s m t event rest step _ ih =>
-    cases event with
-    | ordinary => exact ih mem
-    | syscall call =>
-      change e ∈ call :: rest.filterMap ExecutionEvent.syscall? at mem
-      rcases List.mem_cons.mp mem with rfl | later
-      · cases step with
-        | syscall success =>
-          obtain ⟨_,exec,_,_,_,_,_,rfl⟩ := HostState.step_observations success
-          change exec.kind.code.toNat < 65536
-          cases exec.kind <;> decide
-      · exact ih later
-
-private theorem declares_iff (cells : List (Array F)) (code : BitVec 64)
-    (positive : 0 < code.toNat) (small : code.toNat < 65536)
-    (codes : ∀ e ∈ callsOfRows cells, e.rawCode.toNat < 65536) :
-    Declares cells code ↔ (callsOfRows cells).any (·.rawCode == code) = true := by
-  let read (r : Array F) := HostCallLedger.input (Environment.fromArray r (.empty F))
-  have mem (r : Array F) (hr : r ∈ cells) (active : (read r).is_real = 1) :
-      syscallEventOfRow (read r) ∈ callsOfRows cells :=
-    List.mem_map.mpr ⟨_, List.mem_filter.mpr ⟨List.mem_map.mpr ⟨r, hr, rfl⟩, decide_eq_true active⟩, rfl⟩
-  have port (r : Array F) (hr : r ∈ cells) (active : (read r).is_real = 1) :
-      LowCode (read r).op_a_memory.prev_value[0] code ↔ (syscallEventOfRow (read r)).rawCode = code := by
-    have h := codes _ (mem r hr active)
-    rw [lowCode_iff _ _ positive small, ← low_word, ← BitVec.toNat_inj]
-    exact iff_of_eq (congrArg (· = code.toNat) (Nat.mod_eq_of_lt h))
-  rw [List.any_eq_true]
-  constructor
-  · rintro ⟨r, hr, active, hit⟩
-    exact ⟨_, mem r hr active, beq_iff_eq.mpr ((port r hr active).mp hit)⟩
-  · rintro ⟨e, he, codeEq⟩
-    obtain ⟨row, used, rfl⟩ := List.mem_map.mp he
-    obtain ⟨used, active⟩ := List.mem_filter.mp used
-    obtain ⟨r, hr, rfl⟩ := List.mem_map.mp used
-    have real := of_decide_eq_true active
-    exact ⟨r, hr, real, (port r hr real).mpr (beq_iff_eq.mp codeEq)⟩
-
-/-- Occupancy of the two authenticated ECALL lookups fixes both public flags. -/
-def Flags (c : BootClaim) (cells : List (Array F)) : Prop :=
-  (Declares cells SyscallKind.commit.code ↔ c.commitments.commit = true) ∧
-  (Declares cells SyscallKind.commitDeferred.code ↔ c.commitments.commitDeferred = true)
-
 private theorem flags_iff (c : BootClaim) (hs : List Bytes) (o : BootClaim.TargetOpening)
     (w : EnsembleWitness (assembly (context c hs (o.snapshot c))))
-    (header : w.publicInput = (context c hs (o.snapshot c)).header)
+    (_header : w.publicInput = (context c hs (o.snapshot c)).header)
     (checked : (description (context c hs (o.snapshot c))).checkWitness w = true) :
     let cells := (w.tables[ecallPosition]'(by rw [← w.same_length, table_count]; decide)).table
     Flags c cells ↔ c.observesCalls (o.snapshot c).host (callsOfRows cells) = true := by
-  intro cells
-  let ctx := context c hs (o.snapshot c)
-  obtain ⟨fit, valid, balanced⟩ := (EnsembleCheck.checkWitness_iff ..).mp checked
-  obtain ⟨es, facts, _⟩ := soundness ctx (heights := w.heights) ⟨fit, w, header, rfl, valid, balanced⟩
-  have tape := (checkExecution_iff ctx w es).mpr ⟨fit, valid, balanced, facts.executes.2⟩
-  have accepted : EventTape.check ctx.source.clock ctx.target.clock (callsOfRows cells) es = true :=
-    (Bool.and_eq_true_iff.mp tape).2
-  have codes (e) (he : e ∈ callsOfRows cells) : e.rawCode.toNat < 65536 :=
-    canonical facts.executes.2 ((EventTape.calls_perm accepted).mem_iff.mp he)
-  rw [Flags, declares_iff cells _ (by decide) (by decide) codes, declares_iff cells _ (by decide) (by decide) codes]
-  simp only [BootClaim.observesCalls, BootClaim.TargetOpening.snapshot, Bool.and_eq_true, beq_iff_eq,
-    true_and, eq_self]
-  exact and_congr Bool.eq_iff_iff.symm Bool.eq_iff_iff.symm
+  exact flags_of_constraints c hs o w ((EnsembleCheck.checkWitness_iff ..).mp checked).2.1
 
 /-- Full table equations at the opened boundaries. An endpoint may have more than
 one representation. Soundness uses the restored values, so minimality is unnecessary. -/
@@ -247,6 +157,13 @@ theorem language_iff (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fix
   simp only [BootClaim.Language, executes_iff c budget]
   exact ⟨fun ⟨_, w, _, ok⟩ => ⟨w, ok⟩, fun ⟨w, ok⟩ => ⟨_, w, rfl, ok⟩⟩
 
+-- Prove the identity on the underlying array. Comparing the two length
+-- indices by reduction would unfold the complete native installation.
+private theorem fields_eq {c : BootClaim} {caps : Vector Nat 130} (v : SlotWitness c caps) :
+    v.installed.toArray = v.cells.toArray := by
+  obtain ⟨_, _, ⟨xs, _⟩⟩ := v
+  exact Eq.refl xs
+
 /-- Public row capacities with the current, still privately specialized, boot
 installation. All local equations and channel polynomials share one field vector.
 There is no second submission for a residual native checker. -/
@@ -254,9 +171,8 @@ def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c cap
   let ctx := context c w.hints w.target
   let ens := assembly ctx
   let hs := capacities ctx caps
-  let env := Environment.fromArray w.installed.toArray (.empty F)
   (TableSystem.Slots.system ens).satisfies hs ctx.header () w.installed ∧
-    ∃ calls, (SlotEnsemble.rows ens hs env)[ecallPosition]? = some calls ∧ Flags c calls
+    Declarations.Installed c caps w.cells.toArray
 
 /-- The index fixes the claim and all 130 row capacities. The endpoint and
 hint suffix in the witness still determine the native provider constants. -/
@@ -274,8 +190,10 @@ theorem slot_check_iff (c : BootClaim) (caps : Vector Nat 130)
   have bounds : ∀ n ∈ hs.toList, n ≤ UInt64.size := by
     simpa only [hs, capacities, Vector.toList_cast] using bounded
   have eqv := TableSystem.Slots.satisfies_iff (assembly ctx) hs (lookupFree ctx) bounds ctx.header w.installed
-  exact (w.check_iff (Flags c) (flags_iff c w.hints w.endpoint)).trans
-    (and_assoc.symm.trans (and_congr eqv.symm Iff.rfl))
+  refine (w.check_iff (Flags c) (flags_iff c w.hints w.endpoint)).trans
+    (and_assoc.symm.trans ((and_congr eqv.symm Iff.rfl).trans ?_))
+  exact and_congr_right fun ok => (Declarations.installed_iff c caps ctx rfl w.installed ok).symm.trans
+    (iff_of_eq (congrArg (Declarations.Installed c caps) (fields_eq w)))
 
 /-- Successful packing gives the exact suffix and an accepted assignment, with
 no payment for vacant rows. The public budget may be tailored to one program. -/
@@ -433,10 +351,8 @@ RAM observations use that vector, including the symbolic change pulls. -/
 def Satisfies (c : BootClaim) (w : EditWitness c (layout c)) : Prop :=
   let v := w.packed
   let ctx := context c v.hints v.target
-  let env := Environment.fromArray v.installed.toArray (.empty F)
-  w.Valid ∧ WithChanges ctx (layout c).tables v.installed w.edits ∧
-    ∃ calls, (SlotEnsemble.rows (assembly ctx) (capacities ctx (layout c).tables) env)[ecallPosition]? =
-      some calls ∧ Flags c calls
+  w.Valid ∧ WithChanges ctx (layout c).tables v.installed w.edits (bootHeader c w.cells.toArray) ∧
+    Declarations.Installed c (layout c).tables w.cells.toArray
 
 /-- The full relation with symbolic change pulls and a decoded target projects
 to the same padded table assignment, even for a malicious submission. -/
@@ -446,6 +362,7 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
   let ctx := context c v.hints v.target
   refine and_congr_right fun good => and_congr ?_ Iff.rfl
   have src : ctx.source.sail.memorySnapshot = c.image.memorySnapshot := source_memory c v.hints
+  rw [← w.header_eq]
   apply checked_changes_iff ctx (layout c).tables v.installed w.edits
   · rw [src]
     exact good.1
