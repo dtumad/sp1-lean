@@ -94,21 +94,24 @@ private def changed? {n : Nat} (cells : Vector (ZMod SP1Prime) n)
   let x ← cells[v.index]?
   return cells.setIfInBounds v.index (x + 1)
 
--- Change the low limb of an occupied provider row that nobody reads.
--- Channel balance alone would accept this mutation at multiplicity zero.
-private def unusedRegister? {n : Nat} (c : BootClaim) (cells : Vector (ZMod SP1Prime) n) :
-    Option (Vector (ZMod SP1Prime) n) := do
+-- Change a value on a real occupied row nobody reads. Channel balance alone
+-- would accept the mutation at multiplicity zero in either final bank.
+private def unusedValue? {n : Nat} (c : BootClaim) (cells : Vector (ZMod SP1Prime) n)
+    (ram : Bool) : Option (Vector (ZMod SP1Prime) n) := do
   let ctx := Export.BootExecution.context c [] (c.boot [])
   let caps := Export.BootExecution.capacities ctx layout.tables
   let blocks : List (Air.Flat.SlotEnsemble.Block (ZMod SP1Prime)) :=
     Air.Flat.SlotEnsemble.blocks (Export.NativeShard.SpatialReads.Payload.assembly ctx) caps
-  let some b := blocks[Export.WriteMixedFixedResources.position (.final false)]? | none
+  let some b := blocks[Export.WriteMixedFixedResources.position (.final ram)]? | none
+  let payload := if ram then size MemoryIntervalRow else size RegisterSnapshotRow
+  let field := if ram then payload - 1 else 1
   let env := Environment.fromArray cells.toArray (.empty _)
   (List.finRange b.capacity).findSome? fun i => do
     let row := b.input.2[i]
-    let count : Expression (ZMod SP1Prime) ← row.toArray[size (StaticTable.Entry RegisterSnapshotRow)]?
-    guard (b.input.1[i].eval env == 1 && count.eval env == 0)
-    changed? cells (← row.toArray[1]?)
+    let eligible : Expression (ZMod SP1Prime) ← row.toArray[payload]?
+    let count : Expression (ZMod SP1Prime) ← row.toArray[payload + 1]?
+    guard (b.input.1[i].eval env == 1 && eligible.eval env == 1 && count.eval env == 0)
+    changed? cells (← row.toArray[field]?)
 
 private def checkPath (c : BootClaim) (width : Nat) (hint : BitVec 8) (events height edits : Nat)
     (changes : List (RamCell × BitVec 64)) : Bool := Id.run do
@@ -129,8 +132,10 @@ private def checkPath (c : BootClaim) (width : Nat) (hint : BitVec 8) (events he
   let caps := Export.BootExecution.capacities ctx BootExecution.slotBudget
   let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
   let some first := (Air.Flat.SlotEnsemble.blocks ens caps).head? | return false
-  let some unused := unusedRegister? c encoded.cells | return false
+  let some unused := unusedValue? c encoded.cells false | return false
+  let some interval := unusedValue? c encoded.cells true | return false
   let badRegister := {encoded with cells := unused}
+  let badRam := {encoded with cells := interval}
   let badMask := {encoded with cells := encoded.cells.setIfInBounds first.offset 2}
   let some x := encoded.cells[0]? | return false
   let badHeader := {encoded with cells := encoded.cells.setIfInBounds 0 (x + 1)}
@@ -145,7 +150,8 @@ private def checkPath (c : BootClaim) (width : Nat) (hint : BitVec 8) (events he
     slots.endpoint.registers.pc == w.endpoint.registers.pc && slots.endpoint.clock == w.endpoint.clock &&
     badPC.packed.endpoint.registers.pc == w.endpoint.registers.pc && !badPC.check &&
     badClock.packed.endpoint.clock != w.endpoint.clock && !badClock.check &&
-    !badZero.check && !duplicate.check && !badRegister.check && slots.endpoint.ram == changes &&
+    !badZero.check && !duplicate.check && !badRegister.check && !badRam.check &&
+    slots.endpoint.ram == changes &&
     checkDemand w.native encoded.edits edits && BootExecution.checkAtBudget w height slots
 
 -- Resolve once. Ignoring the private suffix would collapse the event counts,
