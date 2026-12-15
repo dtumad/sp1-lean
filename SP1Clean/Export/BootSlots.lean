@@ -180,37 +180,28 @@ def compileSlots? (c : BootClaim) (caps : Vector Nat 130) (hints : List Bytes) :
   | some w => if fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) caps)
       then some (w.toSlots caps fit) else none
 
-/-- Every successful public-capacity compilation produces a passing boot witness. -/
-theorem compileSlots?_accepted {c : BootClaim} {caps : Vector Nat 130} {hints : List Bytes}
-    {w : SlotWitness c caps} (built : compileSlots? c caps hints = some w) : w.Accepted := by
+/-- A packing has exactly the original rows and hint suffix. -/
+theorem compileSlots?_source {c : BootClaim} {caps : Vector Nat 130} {hints : List Bytes}
+    {w : SlotWitness c caps} (built : compileSlots? c caps hints = some w) :
+    ∃ (native : OpenedWitness c) (_ : compileOpened? c hints = some native)
+      (fit : SlotEnsemble.Fits native.rows (capacities (context c native.hints (native.endpoint.snapshot c)) caps)),
+      w = native.toSlots caps fit := by
   unfold compileSlots? at built
   split at built
   next => contradiction
   next native source =>
     split at built
-    next fit =>
-      cases built
-      obtain ⟨minimal,checked⟩ := compileOpened?_accepted source
-      exact (native.toSlots_iff caps fit).mpr ⟨minimal, native.native.checkRows_of_check checked⟩
+    next fit => exact ⟨native, source, fit, (Option.some.inj built).symm⟩
     next => contradiction
 
-/-- A uniform public ceiling preserving every native table's intrinsic row-index
-domain. Practical circuits can use tighter per-table bounds with `toSlots_iff`. -/
-theorem language_iff_slots (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) :
-    c.Language ↔ ∃ w : SlotWitness c (Vector.replicate 130 UInt64.size), w.Accepted := by
-  constructor
-  · rintro ⟨hints,run⟩
-    obtain ⟨w,made⟩ := Option.isSome_iff_exists.mp ((compileOpened?_isSome_iff c budget hints).mpr run)
-    obtain ⟨minimal,valid⟩ := compileOpened?_accepted made
-    let caps := Vector.replicate 130 UInt64.size
-    have fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) caps) := by
-      rintro ⟨t, n⟩ mem
-      have hn := (List.of_mem_zip mem).2
-      have eqn : n = UInt64.size := by simpa [capacities, caps] using hn
-      exact eqn ▸ t.length_le
-    exact ⟨w.toSlots caps fit, (w.toSlots_iff caps fit).mpr ⟨minimal, w.native.checkRows_of_check valid⟩⟩
-  · rintro ⟨w, valid⟩
-    exact ⟨w.hints, w.sound (w.accepted_iff.mp valid).2⟩
+/-- Every successful public-capacity compilation produces a passing boot witness. -/
+theorem compileSlots?_accepted {c : BootClaim} {caps : Vector Nat 130} {hints : List Bytes}
+    {w : SlotWitness c caps} (built : compileSlots? c caps hints = some w) :
+    w.hints = hints ∧ w.Accepted := by
+  obtain ⟨native, source, fit, rfl⟩ := compileSlots?_source built
+  obtain ⟨minimal, checked⟩ := compileOpened?_accepted source
+  exact ⟨(compileOpened?_source source).1,
+    (native.toSlots_iff caps fit).mpr ⟨minimal, native.native.checkRows_of_check checked⟩⟩
 
 /-- Extract the native final-memory producers at their original weights. The verifier
 demand is constructed separately from the sparse opening over the public boot image. -/

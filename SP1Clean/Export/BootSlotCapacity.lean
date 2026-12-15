@@ -75,4 +75,25 @@ theorem compiled_slots_fit {c : BootClaim} {hs : List Bytes} {w : OpenedWitness 
   rw [located atRule,EnsembleWitness.heights,List.getElem?_map,row]
   rfl
 
+/-- The per-family budget preserves every executing suffix in the original preset. -/
+theorem compileSlots?_release_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (hs : List Bytes) : (compileSlots? c (releaseSlotBudget c) hs).isSome = true ↔ c.Executes hs := by
+  rw [← compileOpened?_isSome_iff c preset hs]
+  cases made : compileOpened? c hs with
+  | none => simp [compileSlots?, made]
+  | some w =>
+    have fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) (releaseSlotBudget c)) :=
+      compiled_slots_fit preset made
+    simp only [compileSlots?, made, dite_eq_left fit, Option.isSome_some]
+
+/-- One capacity per physical role suffices, with no new private fit hypothesis. -/
+theorem language_iff_slots (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) :
+    c.Language ↔ ∃ w : SlotWitness c (releaseSlotBudget c), w.Accepted := by
+  constructor
+  · rintro ⟨hints, run⟩
+    obtain ⟨w, made⟩ := Option.isSome_iff_exists.mp ((compileSlots?_release_iff c preset hints).mpr run)
+    exact ⟨w, (compileSlots?_accepted made).2⟩
+  · rintro ⟨w, valid⟩
+    exact ⟨w.hints, w.sound (w.accepted_iff.mp valid).2⟩
+
 end SP1Clean.Export.BootExecution

@@ -1,6 +1,7 @@
 import CleanArkLib.Machine
 import CleanArkLib.Slots
 import SP1Clean.Export.BootSlotProjection
+import SP1Clean.Export.BootSlotCapacity
 import SP1Clean.Export.NativeShardRealization
 import SP1Clean.Export.BootExecution
 import SP1Clean.FormalModel.ElfBootClaim
@@ -365,5 +366,130 @@ theorem elf_satisfiable_iff (c : ElfBootClaim) (budget : c.limits.LE InstalledAs
     c.Language ↔ ∃ w, elfSystem.satisfies c () () w := by
   simp only [ElfBootClaim.Language, elf_executes_iff c budget]
   exact ⟨fun ⟨_, w, _, ok⟩ => ⟨w, ok⟩, fun ⟨w, ok⟩ => ⟨_, w, rfl, ok⟩⟩
+
+namespace Packed
+
+/-- A layout policy can inspect the loaded image and public limits. -/
+abbrev Layout := BootClaim → Vector Nat 130
+
+variable (layout : Layout)
+
+/-- A packed submission has the same public loader as its raw projection. -/
+def Assignment : Option BootClaim → Type
+  | none => PEmpty
+  | some c => SlotWitness c (layout c)
+
+/-- Discard the prefix masks and the vacant suffix of each physical table. -/
+def project : (b : Option BootClaim) → Assignment layout b → BootTables.Assignment b
+  | none, w => PEmpty.elim w
+  | some _, w => w.physical
+
+/-- Use the fixed-capacity equations at the decoded boot claim. -/
+def accepts : (b : Option BootClaim) → Assignment layout b → Prop
+  | none, _ => False
+  | some c, w => SlotSatisfies c (layout c) w
+
+/-- Public capacities at the ELF interface. The provider constants inside
+the table relation still use the private boundary opening. -/
+def system : ConstraintSystem :=
+  ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
+    (W := fun c => Assignment layout c.resolve?) fun c _ => accepts layout c.resolve?
+
+private theorem preserves (b : Option BootClaim) (w : Assignment layout b) (ok : accepts layout b w) :
+    BootTables.accepts b (project layout b w) := by
+  cases b with
+  | none => cases w
+  | some c => exact forgetSlots.preserves (c, layout c) () () w ok
+
+/-- Project a single opening, including the original private hints and the
+actual occupied cells. No second assignment or interpreter run is required. -/
+def forget : ConstraintSystem.Hom (system layout) elfSystem where
+  index c := c
+  stmt _ _ := ()
+  oStmt _ _ _ := ()
+  wit c _ _ := project layout c.resolve?
+  preserves c _ _ := preserves layout c.resolve?
+
+/-- The extractor is sound for every capacity choice and every submission. -/
+def extract : ConstraintSystem.Hom (system layout) execution :=
+  BootTables.extract.comp (forget layout)
+
+/-- Reject overlarge public capacities even for empty tables. -/
+def check : (b : Option BootClaim) → Assignment layout b → Bool
+  | none, w => PEmpty.elim w
+  | some c, w => decide (∀ n ∈ (layout c).toList, n ≤ UInt64.size) && w.check
+
+theorem check_iff (c : ElfBootClaim) (w : Assignment layout c.resolve?) :
+    check layout c.resolve? w = true ↔ (system layout).satisfies c () () w := by
+  change _ ↔ accepts layout c.resolve? w
+  generalize c.resolve? = b at *
+  cases b with
+  | none => cases w
+  | some c =>
+    let v : SlotWitness c (layout c) := w
+    refine Iff.trans ?_ (slot_satisfies_iff c (layout c) v).symm
+    change (_ && v.check) = true ↔ _
+    rw [Bool.and_eq_true, decide_eq_true_eq, v.check_iff_physical, BootTables.check_iff]
+
+/-- Pack the compiled rows only after checking the public row index bound. -/
+def compile? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment layout b)
+  | none => none
+  | some c => if ∀ n ∈ (layout c).toList, n ≤ UInt64.size then compileSlots? c (layout c) hs else none
+
+theorem compiled (c : ElfBootClaim) (hs : List Bytes) (w : Assignment layout c.resolve?)
+    (made : compile? layout hs c.resolve? = some w) :
+    (extract layout).wit c () () w = hs ∧ (system layout).satisfies c () () w := by
+  change suffix c.resolve? (project layout c.resolve? w) = hs ∧ accepts layout c.resolve? w
+  generalize c.resolve? = b at *
+  cases b with
+  | none => cases w
+  | some c =>
+    change (if ∀ n ∈ (layout c).toList, n ≤ UInt64.size then compileSlots? c (layout c) hs else none) =
+      some (w : SlotWitness c (layout c)) at made
+    by_cases bounded : ∀ n ∈ (layout c).toList, n ≤ UInt64.size
+    · rw [ite_eq_left bounded] at made
+      obtain ⟨native, built, fit, eq⟩ := compileSlots?_source made
+      subst w
+      exact compiled_slots bounded built fit
+    · rw [ite_eq_right bounded] at made
+      contradiction
+
+/-- The release policy works at the full original preset without assuming
+a successful packing or a particular choice of the private boundary. -/
+theorem compile?_release_iff (c : ElfBootClaim)
+    (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) (hs : List Bytes) :
+    (compile? releaseSlotBudget hs c.resolve?).isSome = true ↔ c.Executes hs := by
+  rw [← compileAssignment?_isSome_iff c preset hs]
+  unfold ElfBootClaim.resolve?
+  cases Elf.supervisor? c.file with
+  | none => rfl
+  | some image =>
+    let b := c.withImage image
+    change (if ∀ n ∈ (releaseSlotBudget b).toList, n ≤ UInt64.size then
+      compileSlots? b (releaseSlotBudget b) hs else none).isSome = true ↔
+      ((compileOpened? b hs).map OpenedWitness.physical).isSome = true
+    rw [ite_eq_left (releaseSlotBudget_bounded b), Option.isSome_map,
+      compileSlots?_release_iff b preset, compileOpened?_isSome_iff b preset]
+
+/-- Exactness holds separately for each suffix, including the rejection of
+malformed files. The public policy depends only on the decoded claim. -/
+theorem elf_executes_iff (c : ElfBootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (hs : List Bytes) :
+    c.Executes hs ↔ ∃ w, (extract releaseSlotBudget).wit c () () w = hs ∧
+      (system releaseSlotBudget).satisfies c () () w := by
+  constructor
+  · intro run
+    obtain ⟨w, made⟩ := Option.isSome_iff_exists.mp ((compile?_release_iff c preset hs).mpr run)
+    exact ⟨w, compiled releaseSlotBudget c hs w made⟩
+  · rintro ⟨w, rfl, ok⟩
+    exact (extract releaseSlotBudget).preserves c () () w ok
+
+/-- Existentially hide the suffix while keeping the same public layout. -/
+theorem elf_satisfiable_iff (c : ElfBootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) :
+    c.Language ↔ ∃ w, (system releaseSlotBudget).satisfies c () () w := by
+  simp only [ElfBootClaim.Language, elf_executes_iff c preset]
+  exact ⟨fun ⟨_, w, _, ok⟩ => ⟨w, ok⟩, fun ⟨w, ok⟩ => ⟨_, w, rfl, ok⟩⟩
+
+end Packed
 
 end SP1Clean.Export.BootTables
