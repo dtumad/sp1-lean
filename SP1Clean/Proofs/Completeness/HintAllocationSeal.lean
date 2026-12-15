@@ -67,6 +67,6 @@ theorem tableFor_ledger (hints : List Bytes) (limit : ℕ) (state : State (ZMod 
   symm
   apply List.flatMap_congr
   intro row mem
-  exact (strengthening hints limit).interactions ch row wide.data old.data (wide.uniform_width row mem)
+  exact (strengthening hints limit).interactions ch trivial row wide.data old.data (wide.uniform_width row mem)
 
 end SP1Clean.HostHintSnapshot.Seal.Allocations
