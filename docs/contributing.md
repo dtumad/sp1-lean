@@ -6,7 +6,7 @@ Install the Lean toolchain named in [lean-toolchain](../lean-toolchain) and Git.
 | Entry point | Inputs beyond Lean packages |
 |---|---|
 | `SP1Lean`, `ToClean`, `SP1ToMathlib`, `SP1LeanTest` | None |
-| `CleanArkLibTest.Counter` in `backends/arklib` | None |
+| `CleanArkLibTest.Counter` and `CleanArkLibTest.Memory` in `backends/arklib` | None |
 | `SP1Core`, `SP1Clean`, `BootTables`, `BootR1CS` | Fingerprinted generated LeanRV64D sources |
 | `SP1CleanTest`, `sp1Checks` | The model and checked-in Rust comparison data |
 | Rust, WASM and generator comparisons | The corresponding external toolchains |
@@ -31,7 +31,7 @@ to verify an existing tree offline, then rerun preparation if the check fails.
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
 lake exe cache get
-python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots SP1CleanTest sp1Checks backendGadgets ensembleExport
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest sp1Checks backendGadgets ensembleExport
 python3 scripts/run_bounded.py run lake lint -- --no-build
 python3 scripts/run_bounded.py run scripts/run_audit.sh
 python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
@@ -70,7 +70,7 @@ Records go to `.lake/bounded/runs.jsonl`. The runner never targets an editor or 
 ```sh
 python3 scripts/run_bounded.py build ToClean.Air.EnsembleCheck
 python3 scripts/run_bounded.py --expect "Build completed successfully" run \
-  bash -ec 'cd backends/arklib && lake build --wfail CleanArkLibTest.Counter'
+  bash -ec 'cd backends/arklib && lake build --wfail --iofail CleanArkLibTest.Counter CleanArkLibTest.Memory'
 python3 scripts/run_bounded.py --lib ToClean scratch .lake/dev/probe.lean
 python3 scripts/run_bounded.py build sp1Checks
 python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke boot

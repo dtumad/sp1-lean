@@ -19,7 +19,7 @@ Generated axiom counter suffixes are normalized, but a new proof owner requires 
 
 ```sh
 python3 scripts/prepare_sail.py
-python3 scripts/run_bounded.py build SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots SP1CleanTest ToClean SP1ToMathlib
+python3 scripts/run_bounded.py build SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest ToClean SP1ToMathlib
 python3 scripts/check_trust.py
 lake env python3 scripts/test_trust_integration.py
 scripts/run_audit.sh
@@ -56,6 +56,9 @@ quantifiers at these boundaries:
 | [Registered host calls](../SP1Clean/Soundness/HostRegisteredCalls.lean) | In the seven-call subassembly, do ENTER and VERIFY share one physical receiver, with one receipt per row and distinct instruction clocks? Does every instruction-produced call have an admitted full code and either an authenticated HINT_READ row or a successful host dispatch with the observed result? |
 | [130-table native equivalence](../SP1Clean/Export/NativeShardRealization.lean) | Does acceptance at an arbitrary header and physical heights recover the release execution? Within the installed shard preset, does the data-only compiler generate rows accepted on the exact submitted tape? |
 | [ArkLib boot](../backends/arklib/BootTables.lean) | Do accepted field assignments recover the same private suffix? Which provider constants still depend on the submitted endpoint? |
+| [Boot advice](../SP1Clean/Export/BootAdvice.lean) | Do empty and unread hints survive decoding? Are every queue length, output capacity and reply position justified by the original execution bounds? |
+| [Shared RAM edits](../SP1Clean/Export/BootRamCells.lean) | What rules out a split zero run, a forged eligibility bit, missing padding and a changed row whose count is zero? |
+| [Core memory handoff](../SP1Clean/Export/ShardMemoryFreshness.lean) | Where is first-use consistency required? What fails if a hint overwrites a loaded word? Which checks remain after message cancellation? |
 | [Public capacity relation](../backends/arklib/CleanArkLib/Slots.lean) | Are the prefix flags, fixed cells and channel polynomials evaluated on the same fields? Does each occupied site count even at zero weight? |
 | [Committed counter](../backends/arklib/CleanArkLib/CommittedCounter.lean) | Which challenge degree, loss and opening assumptions appear in the false-statement theorem? |
 | [Keccak rows](../SP1Clean/Native/Chips/Keccak/PhysicalRounds.lean) | Does the permutation use exactly the physical round ledger? What still needs to connect the precompile to the supervisor assembly? |

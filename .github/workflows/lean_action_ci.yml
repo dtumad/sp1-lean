@@ -246,7 +246,7 @@ jobs:
         run: |
           set -o pipefail
           targets="SP1Lean SP1LeanTest SP1Core ToClean SP1ToMathlib SP1CoreTest"
-          if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots SP1CleanTest sp1Checks"; fi
+          if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest sp1Checks"; fi
           if [ "$DO_EXPORT" = "true" ]; then targets="$targets ensembleExport"; fi
           if [ "$DO_GADGETS" = "true" ]; then targets="$targets backendGadgets"; fi
           # shellcheck disable=SC2086
