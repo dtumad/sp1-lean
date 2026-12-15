@@ -85,6 +85,14 @@ private def checkDemand {c : BootClaim} (w : Export.BootExecution.Witness c)
 /-- All physical and edit slots are chosen before reading either private hint. -/
 def layout : Export.BootExecution.Layout := ⟨BootExecution.slotBudget, 8⟩
 
+-- Use the actual public-input layout so that the mutations follow any
+-- future field reordering.
+private def changed? {n : Nat} (cells : Vector (ZMod SP1Prime) n)
+    (field : Expression (ZMod SP1Prime)) : Option (Vector (ZMod SP1Prime) n) := do
+  let .var v := field | none
+  let x ← cells[v.index]?
+  return cells.setIfInBounds v.index (x + 1)
+
 private def checkPath (c : BootClaim) (width : Nat) (hint : BitVec 8) (events height edits : Nat)
     (changes : List (RamCell × BitVec 64)) : Bool := Id.run do
   let some (target, w) := Export.BootExecution.compileTrace? c [[hint]] | return false
@@ -102,9 +110,17 @@ private def checkPath (c : BootClaim) (width : Nat) (hint : BitVec 8) (events he
   let badMask := {encoded with cells := encoded.cells.setIfInBounds first.offset 2}
   let some x := encoded.cells[0]? | return false
   let badHeader := {encoded with cells := encoded.cells.setIfInBounds 0 (x + 1)}
+  let header : Var SP1PublicIO (ZMod SP1Prime) := varFromOffset SP1PublicIO 0
+  let some pc := changed? encoded.cells header.final_pc0 | return false
+  let some clock := changed? encoded.cells header.final_clk_0_16 | return false
+  let badPC := {encoded with cells := pc}
+  let badClock := {encoded with cells := clock}
   let badZero := {encoded with edits := encoded.edits.setIfInBounds 7 (FinalMemoryChange.live (.reg 0, 9))}
   let duplicate := {encoded with edits := encoded.edits.setIfInBounds 7 encoded.edits[0]}
   return slots.cells.toArray.size == width && encoded.check && !badMask.check && !badHeader.check &&
+    slots.endpoint.registers.pc == w.endpoint.registers.pc && slots.endpoint.clock == w.endpoint.clock &&
+    badPC.packed.endpoint.registers.pc == w.endpoint.registers.pc && !badPC.check &&
+    badClock.packed.endpoint.clock != w.endpoint.clock && !badClock.check &&
     !badZero.check && !duplicate.check && slots.endpoint.ram == changes &&
     checkDemand w.native encoded.edits edits && BootExecution.checkAtBudget w height slots
 

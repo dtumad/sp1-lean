@@ -61,6 +61,15 @@ private def writes (o : BootRegisters) : List Write :=
 def restore (o : BootRegisters) (c : BootClaim) : SailRegisterFile.Map :=
   (c.boot []).sail.registers.insertMany o.writes
 
+/-- Restoring arbitrary integer advice cannot overwrite the control register. -/
+theorem pc_restore (o : BootRegisters) (c : BootClaim) :
+    (o.restore c).get? .PC = some o.pc := by
+  have other : ((o.writes.tail).map Sigma.fst).contains Register.PC = false := by
+    simp [writes, integer, PC_ne_reg_idx_toRegister]
+  rw [restore, show o.writes = ⟨Register.PC, o.pc⟩ :: o.writes.tail from rfl,
+    Std.ExtDHashMap.insertMany_cons, Std.ExtDHashMap.get?_insertMany_list_of_contains_eq_false other]
+  exact Std.ExtDHashMap.get?_insert_self
+
 private theorem insert_eq (src dst : SailRegisterFile.Map) (xs : List Write)
     (values : ∀ x ∈ xs, dst.get? x.1 = some x.2)
     (unchanged : ∀ r, r ∉ xs.map Sigma.fst → src.get? r = dst.get? r) :
