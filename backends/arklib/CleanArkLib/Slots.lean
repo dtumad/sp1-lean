@@ -89,13 +89,17 @@ variable (ens : Ensemble F P) (caps : Vector Nat ens.tables.length)
 def heights (cells : Array F) : List Nat :=
   (blocks ens caps).map fun b => TableSlots.height (eval (Environment.fromArray cells (.empty F)) b.input)
 
-/-- There is one field assignment, shared by header, masks, fixed columns,
-local polynomial tests, occurrence bounds and exact channel balance. -/
-def Satisfies (pub : P F) (cells : Vector F (width ens caps)) : Prop :=
+/-- Check every local gate, fixed column, prefix mask and header entry. -/
+def Local (pub : P F) (cells : Vector F (width ens caps)) : Prop :=
   LookupFree ens.tables ∧ (∀ n ∈ caps.toList, n ≤ UInt64.size) ∧
   header P (Environment.fromArray cells.toArray (.empty F)) = pub ∧
   (∀ b ∈ blocks ens caps, Mask b cells.toArray ∧ Gated b cells.toArray) ∧
-  (∀ b ∈ blocks ens caps, ∀ e ∈ b.fixed, value cells.toArray e = 0) ∧
+  ∀ b ∈ blocks ens caps, ∀ e ∈ b.fixed, value cells.toArray e = 0
+
+/-- There is one field assignment, shared by header, masks, fixed columns,
+local polynomial tests, occurrence bounds and exact channel balance. -/
+def Satisfies (pub : P F) (cells : Vector F (width ens caps)) : Prop :=
+  Local ens caps pub cells ∧
   ens.interactionsFit .logUp (heights ens caps cells.toArray) ∧
   ∀ ch ∈ ens.channels, Balance ch (ledger ens caps) cells.toArray
 
@@ -127,7 +131,7 @@ theorem satisfies_iff (free : LookupFree ens.tables) (bounded : ∀ n ∈ caps.t
       header P (Environment.fromArray cells.toArray (.empty F)) = pub ∧ Accepts ens caps cells := by
   let env := Environment.fromArray cells.toArray (.empty F)
   change Satisfies ens caps pub cells ↔ _
-  simp only [Satisfies, and_iff_right free, and_iff_right bounded, checked_iff, balance_iff, value_eq, Accepts, channel?]
+  simp only [Satisfies, Local, and_assoc, and_iff_right free, and_iff_right bounded, checked_iff, balance_iff, value_eq, Accepts, channel?]
   apply and_congr_right
   intro _
   have bridge (checked : ∀ b ∈ blocks ens caps, b.Checked env) :=

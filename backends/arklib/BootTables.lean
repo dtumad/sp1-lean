@@ -1,5 +1,7 @@
 import CleanArkLib.Machine
-import CleanArkLib.Slots
+import CleanArkLib.SlotDemand
+import SP1Clean.Export.BootChangeCheck
+import SP1Clean.Export.BootChangeRegistry
 import SP1Clean.Export.BootSlotProjection
 import SP1Clean.Export.BootSlotCapacity
 import SP1Clean.Export.NativeShardRealization
@@ -35,6 +37,57 @@ theorem shard_iff (ctx : InstalledAssembly.Context)
           ctx.image ctx.source ctx.target events := by
   rw [TableSystem.language_iff (description ctx) (realizes ctx preset)]
   exact exists_congr fun _ => Soundness.Shard.interpretation_iff
+
+section Changes
+open Circuit TableSystem.Slots
+
+variable (ctx : InstalledAssembly.Context) (caps : Vector Nat 130)
+  (cells : SlotInput ctx caps F) {n : Nat} (words : Var (FinalMemoryChange.Opening n) F)
+
+/-- Use the provider opening to supply a fixed number of slots for the
+verifier's final-memory pulls. Every other ledger keeps its original wiring. -/
+def WithChanges : Prop :=
+  let ens := assembly ctx
+  let hs := capacities ctx caps
+  let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
+  let env := Environment.fromArray cells.toArray (.empty F)
+  Remaining ens hs ch ctx.header cells ∧
+    WithDemand ens hs ch (BootChangePorts.ports words) (BootChangePorts.count (eval env words)) cells.toArray
+
+/-- All physical tables and all other channels are preserved. The old
+verifier's final-memory list can be discarded once these pulls are wired. -/
+theorem withChanges_iff
+    (same : BootChangePorts.Matches ctx.source.sail.memorySnapshot ctx.target.sail.memorySnapshot
+      words (.fromArray cells.toArray (.empty F))) :
+    WithChanges ctx caps cells words ↔
+      (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) ctx.header () cells := by
+  let env := Environment.fromArray cells.toArray (.empty F)
+  let hdr : Var (fields (size SP1PublicIO)) F := varFromOffset (fields (size SP1PublicIO)) 0
+  let native := Environment.fromArray (eval env hdr).toArray (.empty F)
+  apply replace_iff _ _ _ _ _ (change_registered ctx)
+  have eq : verifierValues (assembly ctx) FinalMemoryChange.channel.toRaw cells.toArray =
+      (FinalMemoryChangeBoundary.closed (p := SP1Prime) ctx.source.sail.memorySnapshot
+        ctx.target.sail.memorySnapshot).operations.interactionValuesWith FinalMemoryChange.channel.toRaw native := by
+    rw [verifierValues, ChannelWiring.eval_row _ _ _ (.empty F),
+      Ensemble.verifier_filter_name _ _ _ (change_registered ctx), change_verifier]
+  exact ⟨(BootChangePorts.layout words).2, (same native).1.trans (congrArg List.length eq.symm),
+    fun key => ((same native).2 key).trans (congrArg (fun xs => balanceOf xs key) eq.symm)⟩
+
+/-- A decoded opening needs only the two arithmetic edit checks. The target
+memory is read from the original provider cells in their submitted order. -/
+theorem checked_changes_iff
+    (decoded : ctx.target.sail.memorySnapshot = ctx.source.sail.memorySnapshot.applyPatch
+      ((eval (Environment.fromArray cells.toArray (.empty F)) words).toList.filterMap FinalMemoryChange.decodeSlot)) :
+    let valid := BootChangeCheck.Accepts ctx.source.sail.memorySnapshot (eval (Environment.fromArray cells.toArray (.empty F)) words)
+    (valid ∧ WithChanges ctx caps cells words) ↔
+      valid ∧ (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) ctx.header () cells := by
+  intro valid
+  refine and_congr_right fun good => withChanges_iff ctx caps cells words ?_
+  rw [decoded]
+  exact BootChangeCheck.matches_of_accepts (s := ctx.source.sail.memorySnapshot) (words := words)
+    (env := Environment.fromArray cells.toArray (.empty F)) good
+
+end Changes
 
 /-- The declaration opcodes are positive 16-bit constants. This fixed lookup covers
 the low limb even before any canonical-limb assumption about the physical cells. -/
@@ -243,7 +296,7 @@ theorem slot_satisfies_iff (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitn
   constructor
   · intro accepted
     have slot : SlotSatisfies c caps w := accepted
-    have bound := slot.1.2.1
+    have bound := slot.1.1.2.1
     have bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size := by
       simpa only [capacities, Vector.toList_cast] using bound
     have ok := (slot_check_iff c caps bounded w).mpr accepted
