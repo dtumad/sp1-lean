@@ -14,10 +14,16 @@ runs:
             print('sha256=' + pins['generatedTreeSha256'], file=output)
             print('compiler=' + pins['compilerRevision'] + '-' + pins['ocamlVersion'], file=output)
         PY
-    - uses: actions/cache@v4
+    # Prefer the newest verified replacement. Fall back to the old unsuffixed
+    # key only when there is no entry for this fingerprint in the new format.
+    - name: Restore matching Sail sources
+      uses: actions/cache/restore@v4
       with:
         path: .lake/generated/sail
-        key: sail-source-${{ steps.fingerprint.outputs.sha256 }}
+        key: sail-source-${{ steps.fingerprint.outputs.sha256 }}-lookup
+        restore-keys: |
+          sail-source-${{ steps.fingerprint.outputs.sha256 }}-
+          sail-source-${{ steps.fingerprint.outputs.sha256 }}
     - name: Validate the restored sources
       id: restored
       shell: bash
@@ -40,6 +46,13 @@ runs:
           .lake/sail-gen/opam
           .lake/sail-gen/compiler-revision
         key: sail-compiler-${{ runner.os }}-${{ steps.fingerprint.outputs.compiler }}
-    - name: Prepare the fingerprinted model
+    - name: Regenerate and verify the missing or invalid model
+      if: steps.restored.outputs.valid != 'true'
       shell: bash
       run: python3 scripts/prepare_sail.py
+    - name: Save verified sources under a fresh key
+      if: steps.restored.outputs.valid != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: .lake/generated/sail
+        key: sail-source-${{ steps.fingerprint.outputs.sha256 }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
