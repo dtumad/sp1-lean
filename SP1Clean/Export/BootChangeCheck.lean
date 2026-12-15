@@ -1,0 +1,126 @@
+import SP1Clean.Export.BootChangeRows
+import SP1Clean.Export.BootChangeOrder
+
+/-! # Public checks for the provider's final-memory opening
+
+Two Clean assertions and two independently balanced exact channels check the words
+already in the target providers. All dimensions depend on the source and public
+capacity. Neither the endpoint nor a separate list of changed keys is an input.
+-/
+
+namespace SP1Clean.Export.BootChangeCheck
+open Air.Flat Circuit Semantics FormalModel FinalMemoryChange
+private abbrev Fp := ZMod SP1Prime
+
+/-- Original slots with borrowed intervals, followed by an authenticated sorted copy. -/
+abbrev Input (n : Nat) := ProvablePair (BootChangeRows.Input n) (Opening n)
+
+/-- One arbitrary field weight per public source interval. -/
+abbrev Counts (s : MemorySnapshot) := fields (BootChangeSource.bank s).length
+
+variable {n : Nat}
+
+/-- Every comparison is local to one edit or two neighboring sorted entries. -/
+def circuit (n : Nat) : FormalAssertion Fp (Input n) :=
+  ((BootChangeRows.circuit n).contramap (J := Input n) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
+    ((BootChangeOrder.circuit n).contramap Prod.snd Prod.snd (fun _ _ => by simp only [circuit_norm]))
+
+theorem assumptions (x : Input n Fp) : (circuit n).Assumptions x :=
+  ⟨BootChangeRows.assumptions x.1, BootChangeOrder.assumptions x.2⟩
+
+/-- The public guard is per direction. Exact balance is checked separately for
+the weighted source bank and the unit-weight copy of the private slots. -/
+def Valid (s : MemorySnapshot) (x : Input n Fp) (counts : Counts s Fp) : Prop :=
+  n < SP1Prime ∧ (circuit n).Spec x ∧
+    LogUpBalanced (BootChangeSource.ledger s counts (BootChangeRows.queries x.1)) ∧
+    LogUpBalanced (BootChangeOrder.ledger x.1.1 x.2)
+
+/-- Both ledgers read the very cells checked by the local assertion. -/
+theorem valid_iff_evaluated (s : MemorySnapshot) (x : Var (Input n) Fp)
+    (counts : Var (Counts s) Fp) (env : Environment Fp) :
+    Valid s (eval env x) (eval env counts) ↔
+      n < SP1Prime ∧ (circuit n).Spec (eval env x) ∧
+      LogUpBalanced ((BootChangeSource.ports s counts (BootChangeRows.queries x.1)).map (AbstractInteraction.eval env)) ∧
+      LogUpBalanced ((BootChangeOrder.ports x.1.1 x.2).map (AbstractInteraction.eval env)) := by
+  rw [BootChangeSource.eval_ports, BootChangeRows.eval_queries, BootChangeOrder.eval_ports]
+  simp only [Valid, circuit_norm]
+
+/-- Decode arbitrary checked cells into a minimal native patch. -/
+theorem extract {s : MemorySnapshot} {x : Input n Fp} {counts : Counts s Fp} (ok : Valid s x counts) :
+    ∃ slots : Vector (Option (MemLoc × BitVec 64)) n,
+      x.1.1 = slots.map encodeSlot ∧ s.minimalPatch (slots.toList.filterMap id) = true := by
+  obtain ⟨fits, ⟨rows, ordered⟩, paid, copied⟩ := ok
+  obtain ⟨slots, eq, valid⟩ := BootChangeRows.extract fits paid rows
+  rw [eq] at copied
+  have distinct := (BootChangeOrder.exists_iff slots fits (fun e h => (valid e h).1)).mp
+    ⟨x.2, copied, ordered⟩
+  refine ⟨slots, eq, ?_⟩
+  simpa only [MemorySnapshot.minimalPatch, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] using
+    And.intro distinct valid
+
+/-- Quantify only auxiliary advice. The original opening remains the one used by
+both providers, in its original order. -/
+def Accepts (s : MemorySnapshot) (words : Opening n Fp) : Prop :=
+  ∃ intervals sorted counts, Valid s ((words, intervals), sorted) counts
+
+/-- Every minimal patch supplies the local witnesses and balances, and conversely. -/
+theorem accepts_iff (s : MemorySnapshot) (words : Opening n Fp) :
+    Accepts s words ↔ n < SP1Prime ∧
+      ∃ slots : Vector (Option (MemLoc × BitVec 64)) n,
+        words = slots.map encodeSlot ∧ s.minimalPatch (slots.toList.filterMap id) = true := by
+  constructor
+  · rintro ⟨_, _, _, ok⟩
+    exact ⟨ok.1, extract ok⟩
+  · rintro ⟨fits, slots, rfl, minimal⟩
+    simp only [MemorySnapshot.minimalPatch, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at minimal
+    obtain ⟨intervals, counts, paid, rows⟩ := BootChangeRows.supply minimal.2
+    obtain ⟨sorted, copied, ordered⟩ := (BootChangeOrder.exists_iff slots fits
+      (fun e h => (minimal.2 e h).1)).mpr minimal.1
+    exact ⟨intervals, sorted, counts, fits, ⟨rows, ordered⟩, paid, copied⟩
+
+/-- The demand ledger of an arbitrary checked opening has exactly the native real
+occurrence count and message totals of its reconstructed endpoint. -/
+theorem matches_of_accepts {s : MemorySnapshot} {words : Var (Opening n) Fp} {env : Environment Fp}
+    (ok : Accepts s (eval env words)) :
+    BootChangePorts.Matches s (s.applyPatch ((eval env words).toList.filterMap decodeSlot)) words env := by
+  obtain ⟨_, slots, eq, minimal⟩ := (accepts_iff ..).mp ok
+  have decode_one (x : Option (MemLoc × BitVec 64)) :
+      decodeSlot (encodeSlot (p := SP1Prime) x) = x := by
+    cases x <;> simp [encodeSlot, live, decodeSlot, decode_encode, Soundness.Target.toBitVec64_bitVecToWord]
+  have decoded : (eval env words).toList.filterMap decodeSlot = slots.toList.filterMap id := by
+    rw [eq, Vector.toList_map, List.filterMap_map]
+    exact congrArg (fun f => slots.toList.filterMap f) (funext decode_one)
+  rw [decoded]
+  exact BootChangePorts.matches_of_minimal eq minimal
+
+/-- Any successful provider packing at a field-sized capacity admits advice for
+both checks. No native verifier verdict or endpoint-validity assumption is used. -/
+theorem populated {c : BootClaim} {r : BootProviders.RamCapacity} {b k : Nat}
+    {h : BootExecution.HintOpening n b k} {bank : BootProviders.Bank c r}
+    (fits : r.words < SP1Prime) (made : BootProviders.populate? c r h = some bank) :
+    Accepts c.image.memorySnapshot (BootProviders.input c r h bank).ram.1.1.1 := by
+  obtain ⟨slots, opened, eq⟩ := BootChangePorts.slots_of_populated made
+  refine (accepts_iff ..).mpr ⟨fits, slots, eq, ?_⟩
+  rw [MemorySnapshot.openPatch?_entries opened, MemorySnapshot.minimalPatch_patch]
+
+/-- The full release language fits the public field guard. Even a dense image
+uses at most one occupied source cell per byte of its boundary budget. -/
+theorem release_bounds {c : BootClaim} (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (exec : c.Language) :
+    (BootProviders.releaseCapacity c).words ≤ 32 + 2 * (2^29 - 1) ∧
+    (BootProviders.releaseCapacity c).words < SP1Prime ∧
+    (BootChangeSource.bank c.image.memorySnapshot).length ≤ 33 + 2 * (2^29 - 1) := by
+  obtain ⟨hints, _, _, path, _⟩ := exec
+  have support := path.1.1.endpoint_support (endpoint := c.boot hints) (by simp)
+  let memory := c.image.memorySnapshot.memory
+  change (memory.supportBelow (2^48)).card + 125 ≤ c.limits.boundaryBytes at support
+  have ceiling : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
+  have slots : (BootProviders.releaseCapacity c).words ≤ 32 + 2 * (2^29 - 1) := by
+    change 32 + (memory.supportBelow (2^48)).card + (c.limits.boundaryBytes - 125) ≤ _
+    omega
+  refine ⟨slots, slots.trans_lt (by decide), (BootChangeSource.length_le _).trans ?_⟩
+  have words : (memory.wordSupport (2^45)).card ≤ (memory.supportBelow (2^48)).card := Finset.card_image_le
+  change 33 + 2 * (memory.wordSupport (2^45)).card ≤ _
+  omega
+
+end SP1Clean.Export.BootChangeCheck

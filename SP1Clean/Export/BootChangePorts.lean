@@ -119,6 +119,21 @@ theorem Matches.ledger_iff {s t : MemorySnapshot} {words : Var (Opening n) Fp} {
   obtain ⟨length, totals⟩ := h native
   simp only [LogUpBalanced, balanceOf_append, List.length_append, length, totals, demand]
 
+/-- Both target providers use precisely the opening prepared by the native encoder. -/
+theorem slots_of_populated {c : BootClaim} {r : BootProviders.RamCapacity} {b k : Nat}
+    {h : BootExecution.HintOpening n b k} {bank : BootProviders.Bank c r}
+    (made : BootProviders.populate? c r h = some bank) :
+    ∃ slots, c.image.memorySnapshot.openPatch? (h.endpoint.snapshot c).sail.memorySnapshot r.words = some slots ∧
+      (BootProviders.input c r h bank).ram.1.1.1 = slots.map encodeSlot := by
+  obtain ⟨fits, patched, room⟩ :=
+    (BootProviders.populate?_isSome c r h).mp (Option.isSome_iff_exists.mpr ⟨_, made⟩)
+  obtain ⟨slots, opened⟩ := Option.isSome_iff_exists.mp patched
+  refine ⟨slots, opened, ?_⟩
+  change bank.ram.1.1 = _
+  simpa [BootProviders.populate?, fits, opened, room, PrivateRamPublications.populate,
+    PrivateRamBatch.populate, PrivateRamInterval.populateInventory] using
+    congrArg (Option.map (fun x : BootProviders.Bank c r => x.ram.1.1)) made.symm
+
 /-- The existing provider encoder fixes the word cells before any native or arithmetic
 acceptance test. Neither a table verdict nor a well-formed witness is required here. -/
 theorem populated {c : BootClaim} {r : BootProviders.RamCapacity} {b k : Nat}
@@ -127,14 +142,7 @@ theorem populated {c : BootClaim} {r : BootProviders.RamCapacity} {b k : Nat}
     (words : Var (Opening r.words) Fp) (env : Environment Fp)
     (read : eval env words = (BootProviders.input c r h bank).ram.1.1.1) :
     Matches c.image.memorySnapshot (h.endpoint.snapshot c).sail.memorySnapshot words env := by
-  obtain ⟨fits, patched, room⟩ :=
-    (BootProviders.populate?_isSome c r h).mp (Option.isSome_iff_exists.mpr ⟨_, made⟩)
-  obtain ⟨slots, opened⟩ := Option.isSome_iff_exists.mp patched
-  apply matches_of_opened opened
-  rw [read]
-  change bank.ram.1.1 = _
-  simpa [BootProviders.populate?, fits, opened, room, PrivateRamPublications.populate,
-    PrivateRamBatch.populate, PrivateRamInterval.populateInventory] using
-    congrArg (Option.map (fun x : BootProviders.Bank c r => x.ram.1.1)) made.symm
+  obtain ⟨_, opened, bound⟩ := slots_of_populated made
+  exact matches_of_opened opened (read.trans bound)
 
 end SP1Clean.Export.BootChangePorts
