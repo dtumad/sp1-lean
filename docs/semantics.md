@@ -208,20 +208,56 @@ active BEQ, the exported circuit exposes the two State endpoints and keeps the i
 row private. Two distinct nonzero hints open the same public transition.
 [Compiler and exactness theorem](../SP1Clean/Export/BootExecution.lean) · [Branching guest](../SP1CleanTest/Alignment/Core/BootExecution.lean)
 
-A public capacity vector now reserves space for all 130 tables. Private prefix flags
-select the original rows in order. Commitment declaration presence comes from table 58 of that same assignment.
-Lean proves soundness for every capacity vector and exact agreement with the native checker
-when an honest witness fits. A uniform ceiling of `UInt64.size` gives a language equivalence
-under the original shard preset. That ceiling expresses the row-index domain and is
-impractical for circuit generation. The [branching ELF regression](../SP1CleanTest/Alignment/Core/BootElf.lean)
-resolves one supervisor file and compiles private hints `[[0]]` and `[[1]]` at a smaller
-shared budget. The two runs publish byte 42 and reopen to their complete native tables.
-They take 17 and 18 events, use 8 and 16 physical ADDI rows, and change zero and one RAM
-word respectively. A 17-event limit or an eight-slot ADDI budget admits only the short path.
-Making hints and outgoing boundary
-values private in a whole-boot proof still requires provider wiring determined solely by the public claim and budget and
-arithmetic checks for the remaining boot observations.
-[Capacity-indexed boot witness](../SP1Clean/Export/BootSlots.lean) · [Packing and readback](../ToClean/Air/SlotAssignment.lean)
+### What the public ELF claim fixes
+
+The [capacity proof](../SP1Clean/Export/BootSlotCapacity.lean) assigns a bound to each of
+the 130 physical positions. `compiled_slots_fit` covers the full installed preset.
+It uses the generator for each family, including the separate padding of the WRITE
+streams and the complete source and target providers. The [geometry proof](../SP1Clean/Export/BootGeometry.lean)
+fixes every row width and offset at a given event limit and capacity vector.
+`SlotWitness.cells` therefore has a length computed before reading hints or an endpoint.
+
+Private prefix flags select the occupied rows. Each occupied site counts toward
+the field bound, even at zero weight. Vacant slots contribute nothing. The per-table
+maxima need never occur together, so summing them would overcharge a valid run.
+Some bounds reach 2³⁰ rows. The release policy proves coverage but is too large
+to materialize for a small guest.
+
+The [packed ArkLib relation](../backends/arklib/BootTables.lean) uses that policy in
+`Packed.elf_executes_iff`. For each suffix, a bounded execution exists exactly when
+there is a satisfying assignment extracting that suffix. A malformed file has no
+assignment. For an arbitrary smaller budget, `Packed.check_iff` still characterizes
+acceptance and `Packed.extract` still supplies soundness. Completeness at that
+budget requires room for the actual trace. The [projection](../SP1Clean/Export/BootSlotProjection.lean)
+keeps every original row and height. It discards the header and prefix masks only
+after their checks have been accounted for.
+
+The [branching ELF regression](../SP1CleanTest/Alignment/Core/BootElf.lean) resolves
+one supervisor file and compiles `[[0]]` and `[[1]]` at one smaller public layout.
+Both executions publish byte 42. They take 17 and 18 events, use 8 and 16 ADDI rows
+and change zero and one RAM word respectively. A 17-event limit or an eight-slot
+ADDI budget admits only the shorter path. The test reopens both packed assignments
+and checks the eight symbolic final-memory pulls against the physical producers.
+Dropping an occupied pull breaks balance.
+
+**The verifier installation still depends on the witness.** The public layout
+fixes sizes. Private hints and the outgoing boundary still determine some provider
+values, header checks and verifier expressions. The [memory edit checks](../SP1Clean/Export/BootChangeCheck.lean)
+authenticate a sparse patch with a sorted copy and weighted source reads.
+`checked_changes_iff` replaces the verifier's final-memory pulls once the endpoint
+uses that decoded patch. [The substitution proof](../backends/arklib/CleanArkLib/SlotDemand.lean)
+preserves both the natural occurrence count and the polynomial balance of the whole
+table system. A public installation also needs the remaining boundary checks wired
+to those same cells, including the hint queue, WRITE streams, resource counters,
+Sail observations and declaration flags.
+
+### Endpoint openings
+
+The [Sail frame proof](../SP1Clean/FormalModel/BootFrame.lean) restores the unmodified
+registers, cycle count and simulator output from the public boot state. The submitted
+register data consists of x1 through x31, PC, nextPC, the retirement counter and a
+Boolean retirement flag. [Reconstruction](../SP1Clean/FormalModel/BootTarget.lean)
+recovers the complete realized state of a release execution, including its host and clock.
 
 The boot opening carries a single FIFO, its intermediate byte totals, and three fixed-capacity
 vectors of signed publications. They replace physical slots 86 (nodes), 87 (words) and 123

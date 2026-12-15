@@ -51,8 +51,10 @@ machine key from the ELF, including the commitment to Byte, Program and Range.
 The [ArkLib boot relation](backends/arklib/BootTables.lean) checks the same bounded
 language on one assignment. [Table equations](backends/arklib/CleanArkLib/Table.lean)
 use Clean polynomials, finite lookups and exact signed balance over all 70 channels.
-The installation still specializes providers from the private hints and endpoint.
-A fixed public layout for those openings and cryptographic verifier soundness remain open.
+The [packed relation](docs/semantics.md#what-the-public-elf-claim-fixes) fixes capacities,
+widths and offsets publicly and recovers the exact private suffix. Private hints and
+the endpoint still specialize some providers. A fully public installation and a
+cryptographic soundness theorem for SP1 remain open.
 
 `compileElfCore?` constructs all 187 public fields per shard from a supervisor ELF claim,
 private hints, shard cuts, memory placement and a proof nonce. Lean proves the wire round trip
