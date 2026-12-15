@@ -1,6 +1,6 @@
 import CleanArkLib.Machine
 import CleanArkLib.Slots
-import SP1Clean.Export.BootSlots
+import SP1Clean.Export.BootSlotProjection
 import SP1Clean.Export.NativeShardRealization
 import SP1Clean.Export.BootExecution
 import SP1Clean.FormalModel.ElfBootClaim
@@ -233,6 +233,33 @@ theorem compiled_slots {c : BootClaim} {caps : Vector Nat 130} {hs : List Bytes}
   have ok := (w.toSlots_iff caps fit).mpr ⟨minimal, w.native.checkRows_of_check valid⟩
   exact ⟨(compileOpened?_source built).1,
     (slot_check_iff c caps bounded _).mp ((w.toSlots caps fit).accepted_iff.mp ok).2⟩
+
+/-- The layout checks exactly the prefix and header that projection drops.
+The index bound is public and is checked even for an adversarial assignment. -/
+theorem slot_satisfies_iff (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c caps) :
+    slotSystem.satisfies (c, caps) () () w ↔ (∀ n ∈ caps.toList, n ≤ UInt64.size) ∧
+      w.Frame ∧ system.satisfies c () () w.physical := by
+  constructor
+  · intro accepted
+    have slot : SlotSatisfies c caps w := accepted
+    have bound := slot.1.2.1
+    have bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size := by
+      simpa only [capacities, Vector.toList_cast] using bound
+    have ok := (slot_check_iff c caps bounded w).mpr accepted
+    obtain ⟨frame, raw⟩ := w.check_iff_physical.mp ok
+    exact ⟨bounded, frame, (check_iff c w.physical).mp raw⟩
+  · rintro ⟨bounded, frame, raw⟩
+    exact (slot_check_iff c caps bounded w).mp
+      (w.check_iff_physical.mpr ⟨frame, (check_iff c w.physical).mpr raw⟩)
+
+/-- Forget the padding without recomputing the trace or changing the private
+suffix, endpoint or a single occupied field. -/
+def forgetSlots : ConstraintSystem.Hom slotSystem system where
+  index i := i.1
+  stmt _ _ := ()
+  oStmt _ _ _ := ()
+  wit _ _ _ := SlotWitness.physical
+  preserves i _ _ w ok := ((slot_satisfies_iff i.1 i.2 w).mp ok).2.2
 
 /-- At the ELF interface the public loader determines the type of the private data.
 An invalid ELF has no assignment, even with arbitrary private hints. -/

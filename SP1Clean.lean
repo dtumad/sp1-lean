@@ -2,6 +2,7 @@ import SP1Clean.Core
 import SP1Clean.Machine.Assembly.Extension
 import SP1Clean.Export.CompiledOrdinaryPreset
 import SP1Clean.Export.BootSlots
+import SP1Clean.Export.BootSlotProjection
 import SP1Clean.Export.BootChangePorts
 import SP1Clean.Export.BootProviderCapacity
 import SP1Clean.Export.BootRegisterBalance
