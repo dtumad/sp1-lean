@@ -19,7 +19,7 @@ The chip passes its write-access clock (`recombined_clk + 4`) as `clk_low`.
 namespace SP1Clean.Readers.RegisterWrite
 
 open Circuit
-open SP1Clean.Channels (memoryChannel MemoryMsg)
+open SP1Clean.Channels (byteChannel memoryChannel MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -90,6 +90,15 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
 set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
+
+/-- Writing a register emits a Memory message and contributes no Byte checks. -/
+theorem interactionsWith_byte_subcircuit (input : Var Inputs (ZMod p))
+    (offset : ℕ) (ops : Operations (ZMod p)) :
+    Operations.interactionsWith byteChannel.toRaw
+        (.subcircuit ((circuit (p := p)).toSubcircuit offset input) :: ops) =
+      Operations.interactionsWith byteChannel.toRaw ops :=
+  InteractionRecovery.interactionsWith_assertionSubcircuit_eq_nil circuit byteChannel.toRaw
+    input ops List.not_mem_nil (by simp [circuit, Channels.byteChannel_eq_memoryChannel_false])
 
 end SP1Clean.Readers.RegisterWrite
 

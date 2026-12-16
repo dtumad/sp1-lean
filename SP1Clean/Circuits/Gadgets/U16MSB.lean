@@ -5,6 +5,7 @@ public import SP1Clean.Circuits.Channels.Channels
 public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.CircuitProofStart
 import Clean.Gadgets.Boolean
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Native 16-bit high-bit gadget
 
@@ -199,5 +200,29 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
 
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
+
+/-- The gated range check for the doubled limb after removing its sign bit. -/
+def byteInteractions (input : Var Inputs (ZMod p)) :
+    List (ChannelInteraction (byteChannel (p := p))) :=
+  [ byteChannel.pulledIf input.is_real
+      ⟨6, (2 : Expression (ZMod p)) * input.a - input.cols.msb * 65536,
+        Expression.const ((16 : ℕ) : ZMod p), 0⟩ ]
+
+/-- An MSB assertion adds one Byte occurrence even when its selector vanishes. -/
+theorem interactionsWith_byte_subcircuit (input : Var Inputs (ZMod p))
+    (offset : ℕ) (ops : Operations (ZMod p)) :
+    Operations.interactionsWith byteChannel.toRaw
+        (.subcircuit ((circuit (p := p)).toSubcircuit offset input) :: ops) =
+      (byteInteractions input).map ChannelInteraction.toRaw ++
+        Operations.interactionsWith byteChannel.toRaw ops := by
+  refine InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
+    circuit byteChannel.toRaw input offset ops _ ?_
+  change ((main input).operations offset).interactionsWith byteChannel.toRaw = _
+  have heq := fun (n : ℕ) (inp : Var (ProvablePair field field) (ZMod p)) =>
+    @InteractionRecovery.filter_interactions_formalAssertion_eq_nil
+      (ZMod p) _ (ProvablePair field field) ProvablePair.instance
+      (Gadgets.Equality.circuit field) byteChannel.toRaw n inp
+      List.not_mem_nil List.not_mem_nil
+  simp [main, byteInteractions, circuit_norm, heq]
 
 end SP1Clean.U16MSBOperation

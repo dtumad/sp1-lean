@@ -465,161 +465,10 @@ theorem interactionsWith_state_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
       (exposedStateInteractions input offset).map ChannelInteraction.toRaw⟩
     (by simp [circuit, expose])
 
-private def cpuByteInteractionsRaw
-    (input : Var Readers.CPUState.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, (input.cols.clk_0_16 - 1) * (8 : ZMod p)⁻¹,
-       Expression.const ((13 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨3, 0, input.cols.clk_16_24, 0⟩).toRaw ]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem cpuByteInteractions_exact
-    (input : Var Readers.CPUState.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.CPUState.main input).operations offset).interactionsWith byteChannel.toRaw =
-      cpuByteInteractionsRaw input := by
-  simp [Readers.CPUState.main, cpuByteInteractionsRaw, circuit_norm]
-
-private theorem cpuByteInteractions_subcircuit
-    (input : Var Readers.CPUState.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit ((Readers.CPUState.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      cpuByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_generalSubcircuit_of_main_exact_list
-    Readers.CPUState.circuit byteChannel.toRaw input offset ops _
-    (cpuByteInteractions_exact input offset)
-
-private def addByteInteractionsRaw
-    (input : Var AddOperation.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[0], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[1], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[2], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[3], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw ]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem addByteInteractions_exact
-    (input : Var AddOperation.Inputs (ZMod p)) (offset : ℕ) :
-    ((AddOperation.main input).operations offset).interactionsWith byteChannel.toRaw =
-      addByteInteractionsRaw input := by
-  simp [AddOperation.main, addByteInteractionsRaw, circuit_norm]
-
-private theorem addByteInteractions_subcircuit
-    (input : Var AddOperation.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit ((AddOperation.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      addByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
-    AddOperation.circuit byteChannel.toRaw input offset ops _
-    (addByteInteractions_exact input offset)
-
-private def jTypeByteInteractionsRaw
-    (input : Var Readers.JTypeReader.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.op_a_memory.access_timestamp.diff_low_limb,
-       Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨3, 0,
-       (input.clk_low + 4 - input.cols.op_a_memory.access_timestamp.prev_low - 1 -
-          input.cols.op_a_memory.access_timestamp.diff_low_limb) *
-            (65536 : ZMod p)⁻¹,
-       0⟩).toRaw ]
-
-private theorem jTypeByteInteractions_exact
-    (input : Var Readers.JTypeReader.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.JTypeReader.main input).operations offset).interactionsWith byteChannel.toRaw =
-      jTypeByteInteractionsRaw input := by
-  simp [Readers.JTypeReader.main, Readers.RegisterAccessCols.circuit,
-    Readers.RegisterAccessCols.main, Readers.RegisterAccessTimestamp.circuit,
-    Readers.RegisterAccessTimestamp.main, jTypeByteInteractionsRaw,
-    Gadgets.Equality.main, FormalAssertion.toSubcircuit_interactions,
-    circuit_norm]
-
-private theorem jTypeByteInteractions_subcircuit
-    (input : Var Readers.JTypeReader.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit
-          ((Readers.JTypeReader.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      jTypeByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_generalSubcircuit_of_main_exact_list
-    Readers.JTypeReader.circuit byteChannel.toRaw input offset ops _
-    (jTypeByteInteractions_exact input offset)
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem registerWriteByteInteractions_exact
-    (input : Var Readers.RegisterWrite.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.RegisterWrite.main input).operations offset).interactionsWith byteChannel.toRaw =
-      [] := by
-  simp [Readers.RegisterWrite.main, circuit_norm]
-
-private theorem registerWriteByteInteractions_subcircuit
-    (input : Var Readers.RegisterWrite.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit
-          ((Readers.RegisterWrite.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      Operations.interactionsWith byteChannel.toRaw ops := by
-  simpa only [List.nil_append] using
-    InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
-      Readers.RegisterWrite.circuit byteChannel.toRaw input offset ops []
-      (registerWriteByteInteractions_exact input offset)
-
-private def jalByteInteractionsRaw
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    List (AbstractInteraction (ZMod p)) :=
-  let pcWordV : Word (Expression (ZMod p)) :=
-    #v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0]
-  let jumpValue : Word (Expression (ZMod p)) :=
-    Vector.mapRange 4 fun i => var { index := offset + i }
-  let linkValue : Word (Expression (ZMod p)) :=
-    Vector.mapRange 4 fun i => var { index := offset + 4 + i }
-  let cpuInput : Var Readers.CPUState.Inputs (ZMod p) :=
-    ⟨input.state, #v[jumpValue[0], jumpValue[1], jumpValue[2]],
-      8, input.is_real⟩
-  let jumpAddInput : Var AddOperation.Inputs (ZMod p) :=
-    ⟨pcWordV, input.adapter.op_b_imm, { value := jumpValue }, input.is_real⟩
-  let linkAddInput : Var AddOperation.Inputs (ZMod p) :=
-    ⟨pcWordV, #v[4, 0, 0, 0], { value := linkValue },
-      input.is_real - input.adapter.op_a_0⟩
-  let readerInput : Var Readers.JTypeReader.Inputs (ZMod p) :=
-    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-      input.state.pc, 46, linkValue[0], linkValue[1],
-      linkValue[2], linkValue[3]⟩
-  cpuByteInteractionsRaw cpuInput ++
-    addByteInteractionsRaw jumpAddInput ++
-    addByteInteractionsRaw linkAddInput ++
-    jTypeByteInteractionsRaw readerInput ++
-    [ (byteChannel.pulledIf input.is_real
-        ⟨6, jumpValue[0] * (4 : ZMod p)⁻¹,
-         Expression.const ((14 : ℕ) : ZMod p), 0⟩).toRaw ]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem jalByteInteractionsRaw_eq_exposed
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    jalByteInteractionsRaw input offset =
-      (exposedByteInteractions input offset).map ChannelInteraction.toRaw := by
-  simp only [jalByteInteractionsRaw, exposedByteInteractions,
-    cpuByteInteractionsRaw, addByteInteractionsRaw,
-    jTypeByteInteractionsRaw, circuit_norm, List.cons_append,
-    List.nil_append]
-
-private theorem jalByteInteractions_exact
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
+/-- The completed Jal circuit emits exactly its thirteen Byte interactions. -/
+theorem interactionsWith_byte_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith byteChannel.toRaw =
-      jalByteInteractionsRaw input offset := by
+      (exposedByteInteractions input offset).map ChannelInteraction.toRaw := by
   have heq := fun (n : ℕ) (inp : Var (ProvablePair field field) (ZMod p))
       (ops : Operations (ZMod p)) =>
     @InteractionRecovery.interactionsWith_assertionSubcircuit_eq_nil
@@ -631,21 +480,14 @@ private theorem jalByteInteractions_exact
     HasAssertEq.assert_eq, Expression.assertEquals, Operations.localLength]
   simp only [Operations.interactionsWith_append,
     Operations.interactionsWith_witness,
-    cpuByteInteractions_subcircuit, addByteInteractions_subcircuit,
-    jTypeByteInteractions_subcircuit,
-    registerWriteByteInteractions_subcircuit, heq,
-    Operations.interactionsWith_assert,
-    Operations.interactionsWith_nil, List.nil_append]
-  simp only [jalByteInteractionsRaw, cpuByteInteractionsRaw,
-    addByteInteractionsRaw, jTypeByteInteractionsRaw,
-    circuit_norm, List.cons_append, List.nil_append]
-
-/-- The completed Jal circuit emits exactly its thirteen Byte interactions. -/
-theorem interactionsWith_byte_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    ((main input).operations offset).interactionsWith byteChannel.toRaw =
-      (exposedByteInteractions input offset).map ChannelInteraction.toRaw :=
-  (jalByteInteractions_exact input offset).trans
-    (jalByteInteractionsRaw_eq_exposed input offset)
+    Readers.CPUState.interactionsWith_byte_subcircuit,
+    AddOperation.interactionsWith_byte_subcircuit,
+    Readers.JTypeReader.interactionsWith_byte_subcircuit,
+    Readers.RegisterWrite.interactionsWith_byte_subcircuit, heq,
+    Operations.interactionsWith_assert, Operations.interactionsWith_nil, List.nil_append]
+  simp only [exposedByteInteractions, Readers.CPUState.byteInteractions,
+    AddOperation.byteInteractions, Readers.JTypeReader.byteInteractions,
+    Readers.RegisterAccessCols.byteInteractions, circuit_norm]
 
 /-- The completed Jal circuit exposes exactly the Memory interaction list above. -/
 theorem interactionsWith_memory_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :

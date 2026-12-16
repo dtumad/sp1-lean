@@ -1,3 +1,4 @@
+import ToClean.Circuit.InteractionRecovery
 import SP1Clean.FormalModel.Contracts.Readers
 import SP1Clean.Math.Word
 import SP1Clean.Circuits.Channels.ByteTable
@@ -109,6 +110,28 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
 set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
+
+/-- The low-limb and scaled high-byte checks on a register timestamp difference. -/
+def byteInteractions (input : Var Inputs (ZMod p)) :
+    List (ChannelInteraction (byteChannel (p := p))) :=
+  let ts := input.cols.access_timestamp
+  [ byteChannel.pulledIf input.is_real
+      ⟨6, ts.diff_low_limb, Expression.const ((16 : ℕ) : ZMod p), 0⟩,
+    byteChannel.pulledIf input.is_real
+      ⟨3, 0, (input.clk_target - ts.prev_low - 1 - ts.diff_low_limb) * (65536 : ZMod p)⁻¹, 0⟩ ]
+
+/-- The timestamp assertion accounts for every Byte occurrence in a register access. -/
+theorem interactionsWith_byte_subcircuit (input : Var Inputs (ZMod p))
+    (offset : ℕ) (ops : Operations (ZMod p)) :
+    Operations.interactionsWith byteChannel.toRaw
+        (.subcircuit ((circuit (p := p)).toSubcircuit offset input) :: ops) =
+      (byteInteractions input).map ChannelInteraction.toRaw ++
+        Operations.interactionsWith byteChannel.toRaw ops := by
+  refine InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
+    circuit byteChannel.toRaw input offset ops _ ?_
+  change ((main input).operations offset).interactionsWith byteChannel.toRaw = _
+  simp [main, RegisterAccessTimestamp.circuit, RegisterAccessTimestamp.main,
+    byteInteractions, FormalAssertion.toSubcircuit_interactions, circuit_norm]
 
 end RegisterAccessCols
 

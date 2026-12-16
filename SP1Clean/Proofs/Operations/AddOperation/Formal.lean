@@ -1,3 +1,4 @@
+import ToClean.Circuit.InteractionRecovery
 import SP1Clean.Native.Operations.AddOperation.Carries
 import SP1Clean.Native.Operations.AddOperation.Populate
 import SP1Clean.Native.Operations.AddOperation.Defs
@@ -95,5 +96,29 @@ set_option linter.unusedSectionVars false in
 set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq :
     circuit.channelsWithRequirements = ([] : List (RawChannel (ZMod p))) := rfl
+
+/-- The four gated result-limb range checks in increasing limb order. -/
+def byteInteractions (input : Var Inputs (ZMod p)) :
+    List (ChannelInteraction (byteChannel (p := p))) :=
+  [ byteChannel.pulledIf input.is_real
+      ⟨6, input.cols.value[0], Expression.const ((16 : ℕ) : ZMod p), 0⟩,
+    byteChannel.pulledIf input.is_real
+      ⟨6, input.cols.value[1], Expression.const ((16 : ℕ) : ZMod p), 0⟩,
+    byteChannel.pulledIf input.is_real
+      ⟨6, input.cols.value[2], Expression.const ((16 : ℕ) : ZMod p), 0⟩,
+    byteChannel.pulledIf input.is_real
+      ⟨6, input.cols.value[3], Expression.const ((16 : ℕ) : ZMod p), 0⟩ ]
+
+/-- An addition assertion contributes exactly the result-limb checks. -/
+theorem interactionsWith_byte_subcircuit (input : Var Inputs (ZMod p))
+    (offset : ℕ) (ops : Operations (ZMod p)) :
+    Operations.interactionsWith byteChannel.toRaw
+        (.subcircuit ((circuit (p := p)).toSubcircuit offset input) :: ops) =
+      (byteInteractions input).map ChannelInteraction.toRaw ++
+        Operations.interactionsWith byteChannel.toRaw ops := by
+  refine InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
+    circuit byteChannel.toRaw input offset ops _ ?_
+  change ((main input).operations offset).interactionsWith byteChannel.toRaw = _
+  simp [main, byteInteractions, circuit_norm]
 
 end SP1Clean.AddOperation

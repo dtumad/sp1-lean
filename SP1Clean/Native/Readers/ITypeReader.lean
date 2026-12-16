@@ -225,6 +225,27 @@ set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 
+/-- The destination and source register timestamp checks, in emission order. -/
+def byteInteractions (input : Var Inputs (ZMod p)) :
+    List (ChannelInteraction (byteChannel (p := p))) :=
+  RegisterAccessCols.byteInteractions ⟨input.cols.op_a_memory, input.is_real, input.clk_low + 4⟩ ++
+    RegisterAccessCols.byteInteractions ⟨input.cols.op_b_memory, input.is_real, input.clk_low + 3⟩
+
+/-- The reader contributes exactly the Byte checks of its register accesses. -/
+theorem interactionsWith_byte_subcircuit (input : Var Inputs (ZMod p))
+    (offset : ℕ) (ops : Operations (ZMod p)) :
+    Operations.interactionsWith byteChannel.toRaw
+        (.subcircuit ((circuit (p := p)).toSubcircuit offset input) :: ops) =
+      (byteInteractions input).map ChannelInteraction.toRaw ++
+        Operations.interactionsWith byteChannel.toRaw ops := by
+  refine InteractionRecovery.interactionsWith_generalSubcircuit_of_main_exact_list
+    circuit byteChannel.toRaw input offset ops _ ?_
+  change ((main input).operations offset).interactionsWith byteChannel.toRaw = _
+  simp only [main, Circuit.operations, Circuit.bind_def, assertion]
+  simp only [Operations.interactionsWith_append, RegisterAccessCols.interactionsWith_byte_subcircuit]
+  simp [byteInteractions, RegisterAccessCols.byteInteractions, Gadgets.Equality.main,
+    FormalAssertion.toSubcircuit_interactions, circuit_norm]
+
 end SP1Clean.Readers.ITypeReader
 
 /-! ## Reader-local Program-fetch interface

@@ -7,7 +7,7 @@ import SP1Clean.Proofs.Chips.ShiftRightChip.Populate
 import SP1Clean.Proofs.Chips.ShiftRightChip.Dispatch
 import SP1Clean.Proofs.Chips.ShiftRightChip.Math
 import SP1Clean.Proofs.Chips.ShiftRightChip.Flags
-import SP1Clean.Native.Readers.CPUState
+import SP1Clean.Native.Readers.CPUState.ChannelProjection
 import SP1Clean.Native.Readers.ALUTypeReader
 import SP1Clean.Native.Readers.RegisterWrite
 import SP1Clean.Circuits.Channels.Channels
@@ -626,157 +626,6 @@ def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     byteChannel.pulledIf gate
       ⟨6, higherLimb[3], 16 - bitShift, 0⟩ ]
 
-private def cpuByteInteractionsRaw
-    (input : Var Readers.CPUState.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, (input.cols.clk_0_16 - 1) * (8 : ZMod p)⁻¹,
-        Expression.const ((13 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨3, 0, input.cols.clk_16_24, 0⟩).toRaw ]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem cpuByteInteractions_exact
-    (input : Var Readers.CPUState.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.CPUState.main input).operations offset).interactionsWith
-        byteChannel.toRaw =
-      cpuByteInteractionsRaw input := by
-  simp [Readers.CPUState.main, cpuByteInteractionsRaw, circuit_norm]
-
-private theorem cpuByteInteractions_subcircuit
-    (input : Var Readers.CPUState.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit
-          ((Readers.CPUState.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      cpuByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_generalSubcircuit_of_main_exact_list
-    Readers.CPUState.circuit byteChannel.toRaw input offset ops _
-      (cpuByteInteractions_exact input offset)
-
-private theorem cpuByteInteractions_circuit
-    (input : Var Readers.CPUState.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.CPUState.circuit input).operations offset).interactionsWith
-        byteChannel.toRaw =
-      cpuByteInteractionsRaw input := by
-  change Operations.interactionsWith byteChannel.toRaw
-      [.subcircuit
-        ((Readers.CPUState.circuit (p := p)).toSubcircuit offset input)] =
-    cpuByteInteractionsRaw input
-  rw [cpuByteInteractions_subcircuit]
-  simp only [Operations.interactionsWith_nil, List.append_nil]
-
-private def u16MsbByteInteractionsRaw
-    (input : Var U16MSBOperation.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, (2 : Expression (ZMod p)) * input.a -
-          input.cols.msb * 65536,
-        Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw ]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem u16MsbByteInteractions_exact
-    (input : Var U16MSBOperation.Inputs (ZMod p)) (offset : ℕ) :
-    ((U16MSBOperation.main input).operations offset).interactionsWith
-        byteChannel.toRaw =
-      u16MsbByteInteractionsRaw input := by
-  have heq := fun (n : ℕ)
-      (inp : Var (ProvablePair field field) (ZMod p)) =>
-    @InteractionRecovery.filter_interactions_formalAssertion_eq_nil
-      (ZMod p) _ (ProvablePair field field) ProvablePair.instance
-      (Gadgets.Equality.circuit field) byteChannel.toRaw n inp
-      List.not_mem_nil List.not_mem_nil
-  simp [U16MSBOperation.main, u16MsbByteInteractionsRaw,
-    circuit_norm, heq]
-
-private theorem u16MsbByteInteractions_subcircuit
-    (input : Var U16MSBOperation.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit
-          ((U16MSBOperation.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      u16MsbByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
-    U16MSBOperation.circuit byteChannel.toRaw input offset ops _
-      (u16MsbByteInteractions_exact input offset)
-
-private def aluTypeByteInteractionsRaw
-    (input : Var Readers.ALUTypeReader.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.op_a_memory.access_timestamp.diff_low_limb,
-        Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨3, 0,
-        (input.clk_low + 4 -
-          input.cols.op_a_memory.access_timestamp.prev_low - 1 -
-          input.cols.op_a_memory.access_timestamp.diff_low_limb) *
-            (65536 : ZMod p)⁻¹, 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.op_b_memory.access_timestamp.diff_low_limb,
-        Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨3, 0,
-        (input.clk_low + 3 -
-          input.cols.op_b_memory.access_timestamp.prev_low - 1 -
-          input.cols.op_b_memory.access_timestamp.diff_low_limb) *
-            (65536 : ZMod p)⁻¹, 0⟩).toRaw,
-    (byteChannel.pulledIf (input.is_real - input.cols.imm_c)
-      ⟨6, input.cols.op_c_memory.access_timestamp.diff_low_limb,
-        Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf (input.is_real - input.cols.imm_c)
-      ⟨3, 0,
-        (input.clk_low + 2 -
-          input.cols.op_c_memory.access_timestamp.prev_low - 1 -
-          input.cols.op_c_memory.access_timestamp.diff_low_limb) *
-            (65536 : ZMod p)⁻¹, 0⟩).toRaw ]
-
-private theorem aluTypeByteInteractions_exact
-    (input : Var Readers.ALUTypeReader.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.ALUTypeReader.main input).operations offset).interactionsWith
-        byteChannel.toRaw =
-      aluTypeByteInteractionsRaw input := by
-  simp [Readers.ALUTypeReader.main, Readers.RegisterAccessCols.circuit,
-    Readers.RegisterAccessCols.main,
-    Readers.RegisterAccessTimestamp.circuit,
-    Readers.RegisterAccessTimestamp.main,
-    aluTypeByteInteractionsRaw, Gadgets.Equality.main,
-    FormalAssertion.toSubcircuit_interactions, circuit_norm]
-
-private theorem aluTypeByteInteractions_subcircuit
-    (input : Var Readers.ALUTypeReader.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit
-          ((Readers.ALUTypeReader.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      aluTypeByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_generalSubcircuit_of_main_exact_list
-    Readers.ALUTypeReader.circuit byteChannel.toRaw input offset ops _
-      (aluTypeByteInteractions_exact input offset)
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem registerWriteByteInteractions_exact
-    (input : Var Readers.RegisterWrite.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.RegisterWrite.main input).operations offset).interactionsWith
-        byteChannel.toRaw = [] := by
-  simp [Readers.RegisterWrite.main, circuit_norm]
-
-private theorem registerWriteByteInteractions_subcircuit
-    (input : Var Readers.RegisterWrite.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit
-          ((Readers.RegisterWrite.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      Operations.interactionsWith byteChannel.toRaw ops := by
-  have h :=
-    InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
-      Readers.RegisterWrite.circuit byteChannel.toRaw input offset ops []
-        (registerWriteByteInteractions_exact input offset)
-  simpa only [List.nil_append] using h
-
 private def shiftRangeByteInteractionsRaw
     (input : Var Inputs (ZMod p)) (witnesses : WitnessVars (ZMod p)) :
     List (AbstractInteraction (ZMod p)) :=
@@ -818,17 +667,17 @@ private theorem postWitness_byteInteractions_eq
     (offset : ℕ) :
     ((postWitness input witnesses).operations offset).interactionsWith
         byteChannel.toRaw =
-      u16MsbByteInteractionsRaw
-          ⟨input.adapter.op_b_memory.prev_value[3],
-            ⟨witnesses.b_msb[0]⟩, input.isSra⟩ ++
-        u16MsbByteInteractionsRaw
-          ⟨input.adapter.op_b_memory.prev_value[1],
-            ⟨witnesses.b_msb[0]⟩, input.isSraw⟩ ++
-        u16MsbByteInteractionsRaw
-          ⟨witnesses.a[1], ⟨witnesses.srw_msb[0]⟩,
-            input.isSrlw + input.isSraw⟩ ++
-        aluTypeByteInteractionsRaw
-          (postWitnessReaderInput input witnesses) ++
+      (U16MSBOperation.byteInteractions
+        ⟨input.adapter.op_b_memory.prev_value[3], ⟨witnesses.b_msb[0]⟩, input.isSra⟩).map
+          ChannelInteraction.toRaw ++
+      (U16MSBOperation.byteInteractions
+        ⟨input.adapter.op_b_memory.prev_value[1], ⟨witnesses.b_msb[0]⟩, input.isSraw⟩).map
+          ChannelInteraction.toRaw ++
+      (U16MSBOperation.byteInteractions
+        ⟨witnesses.a[1], ⟨witnesses.srw_msb[0]⟩, input.isSrlw + input.isSraw⟩).map
+          ChannelInteraction.toRaw ++
+      (Readers.ALUTypeReader.byteInteractions (postWitnessReaderInput input witnesses)).map
+          ChannelInteraction.toRaw ++
         shiftRangeByteInteractionsRaw input witnesses := by
   have heq := fun (n : ℕ)
       (inp : Var (ProvablePair field field) (ZMod p))
@@ -842,9 +691,9 @@ private theorem postWitness_byteInteractions_eq
     HasAssertEq.assert_eq, Expression.assertEquals,
     Operations.localLength]
   simp only [Operations.interactionsWith_append,
-    u16MsbByteInteractions_subcircuit,
-    aluTypeByteInteractions_subcircuit,
-    registerWriteByteInteractions_subcircuit,
+    U16MSBOperation.interactionsWith_byte_subcircuit,
+    Readers.ALUTypeReader.interactionsWith_byte_subcircuit,
+    Readers.RegisterWrite.interactionsWith_byte_subcircuit,
     ShiftRightCore.interactionsWith_subcircuit_eq_nil,
     heq,
     Operations.interactionsWith_assert,
@@ -860,10 +709,11 @@ theorem interactionsWith_main_byte_eq
       (exposedByteInteractions input offset).map
         ChannelInteraction.toRaw := by
   rw [interactionsWith_main_decompose,
-    cpuByteInteractions_circuit,
+    Readers.CPUState.interactionsWith_byte,
     postWitness_byteInteractions_eq]
-  simp only [cpuByteInteractionsRaw, u16MsbByteInteractionsRaw,
-    aluTypeByteInteractionsRaw, shiftRangeByteInteractionsRaw,
+  simp only [Readers.CPUState.byteInteractions, U16MSBOperation.byteInteractions,
+    Readers.ALUTypeReader.byteInteractions, Readers.RegisterAccessCols.byteInteractions,
+    shiftRangeByteInteractionsRaw,
     exposedByteInteractions, postWitnessReaderInput, witnessPrefix,
     Circuit.output, Inputs.is_real,
     ProvableType.varFromOffset_fields, Vector.getElem_mapRange,
