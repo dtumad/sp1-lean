@@ -24,8 +24,6 @@ open SP1Clean.Circuits.Types
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
 /-- The booleanness + range form of the msb constraint (the literal meaning of the extracted
 constraint list at `is_real = 1`), stated against the result column `cols.msb`. The range term
 `2 * a - cols.msb * 65536` is `2*a - msb*2^16` (the native `main`'s normal form). -/

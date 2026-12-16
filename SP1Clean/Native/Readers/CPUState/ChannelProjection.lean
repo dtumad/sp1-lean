@@ -1,6 +1,11 @@
-import SP1Clean.Native.Readers.CPUState
+module
+
+public import SP1Clean.Native.Readers.CPUState
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Exact Byte, Program and Memory projections of the CPUState subcircuit -/
+
+public section
 
 namespace SP1Clean.Readers.CPUState
 open SP1Clean.Channels Circuit
@@ -26,7 +31,7 @@ theorem interactionsWith_program_subcircuit (input : Var Inputs (ZMod p)) (offse
   interactionsWith_other _ (by simp [Channels.programChannel_eq_byteChannel_false, Channels.programChannel_eq_stateChannel_false]) _ _ _
 
 /-- The two clock checks, in emission order, including on padding rows. -/
-def byteInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def byteInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (byteChannel (p := p))) :=
   [ byteChannel.pulledIf input.is_real
       ⟨6, (input.cols.clk_0_16 - 1) * (8 : ZMod p)⁻¹,

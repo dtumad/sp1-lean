@@ -1,11 +1,13 @@
+module
+
 import ToClean.Circuit.ComputableWitnesses
-import SP1Clean.Native.Operations.DivRemOperation.Core
-import SP1Clean.Semantics.Specs.DivRem
-import SP1Clean.Circuits.Gadgets.DivRem.CoreContract
+public import SP1Clean.Native.Operations.DivRemOperation.Core
+public import SP1Clean.Semantics.Specs.DivRem
+public import SP1Clean.Circuits.Gadgets.DivRem.CoreContract
 import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Circuits.Channels.ByteTable
 import SP1Clean.Math.Gate
-import SP1Clean.Proofs.CircuitProofStart
+meta import SP1Clean.Proofs.CircuitProofStart
 
 /-! # `DivRemCore` — the `FormalAssertion` bundle (soundness / completeness / contract)
 
@@ -18,6 +20,8 @@ transport), and the 32 gated byte-pull guarantees onto the matching `CoreSpec` c
 the selection block (`is_real`/flag binariness, one-hot, `SelectionSpec`) from the gate equations
 inside the own-assert tail via the `OwnAsserts.lean` membership lemmas — and completeness feeds
 each constraint back from the same conjuncts. -/
+
+public section
 
 namespace SP1Clean.DivRemCore
 
@@ -232,7 +236,7 @@ theorem forall_of_ownAssertsHold (env : Environment (ZMod p)) {colsV : Var DivRe
 /-- The core cluster is self-contained. Its composed multiplications recover operand limb bounds
 from their own safe byte-decomposition pulls, while the gate/flag facts come from the core's
 own-assert tail. No range fact has to be assumed by the parent chip. -/
-def Assumptions (_cols : DivRemChip.Columns (ZMod p)) : Prop := True
+@[expose] def Assumptions (_cols : DivRemChip.Columns (ZMod p)) : Prop := True
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions CoreSpec := by
   circuit_proof_start [CoreSpec]
@@ -567,7 +571,7 @@ private theorem main_requirementsChannelsLawful (input_var : Var DivRemChip.Colu
 `FormalAssertion`: two composed `MulOperation` assertions, the eight product-glue asserts, the
 chip's own assertZero tail, and the 32 gated byte-range pulls over the committed row; no fresh
 witnesses, semantic contract `DivRemCore.CoreSpec`. -/
-def circuit : FormalAssertion (ZMod p) DivRemChip.Columns :=
+@[expose] def circuit : FormalAssertion (ZMod p) DivRemChip.Columns :=
   { main, elaborated,
     computableWitnesses := FormalCircuitBase.computableWitnesses_unit_of_localLength_zero
       elaborated (fun _ => rfl),
@@ -576,7 +580,7 @@ def circuit : FormalAssertion (ZMod p) DivRemChip.Columns :=
     soundness := soundness,
     completeness := completeness,
     channelsWithRequirements := [],
-    requirementsChannelsLawful := main_requirementsChannelsLawful }
+    requirementsChannelsLawful := by exact main_requirementsChannelsLawful }
 
 @[circuit_norm] lemma channelsWithRequirements_eq :
     (circuit (p := p)).channelsWithRequirements = [] := rfl

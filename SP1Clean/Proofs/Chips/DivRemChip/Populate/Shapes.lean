@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
+module
+
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Math.Gate
 
@@ -11,6 +13,8 @@ witnesses: the one-hot flag destructor `flags_cases`, the operand-tie forms E20�
 placement E184–E219 (`populateA`), and the definitional scal/misc cell forms
 (E13/E15/E17/E19/E96/E99/E103). Everything is stated on the populate functions themselves —
 no `env`, no `Expression` — so the completeness proof can `rw` these into constraint goals. -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 
@@ -76,25 +80,26 @@ lemma flagSums_bool {f : Vector (ZMod p) 8}
 
 /-! ## Operand ties (E20–E47) -/
 
-set_option linter.unusedSectionVars false in
+section
+omit [Fact (2 ^ 24 < p)]
+
 /-- E20's value form: `bComp` limb 0 is the raw read's limb 0 in every branch. -/
 lemma bComp_limb0 (B : Word (ZMod p)) (f : Vector (ZMod p) 8) : (bComp B f)[0] = B[0] := by
   unfold bComp; split_ifs <;> rfl
 
-set_option linter.unusedSectionVars false in
 /-- E22's value form: `bComp` limb 1 is the raw read's limb 1 in every branch. -/
 lemma bComp_limb1 (B : Word (ZMod p)) (f : Vector (ZMod p) 8) : (bComp B f)[1] = B[1] := by
   unfold bComp; split_ifs <;> rfl
 
-set_option linter.unusedSectionVars false in
 /-- E21's value form: `cComp` limb 0 is the raw read's limb 0 in every branch. -/
 lemma cComp_limb0 (C : Word (ZMod p)) (f : Vector (ZMod p) 8) : (cComp C f)[0] = C[0] := by
   unfold cComp; split_ifs <;> rfl
 
-set_option linter.unusedSectionVars false in
 /-- E23's value form: `cComp` limb 1 is the raw read's limb 1 in every branch. -/
 lemma cComp_limb1 (C : Word (ZMod p)) (f : Vector (ZMod p) 8) : (cComp C f)[1] = C[1] := by
   unfold cComp; split_ifs <;> rfl
+
+end
 
 /-- E25–E29's value form: `bComp` limb 2 is the raw limb gated off the word classes plus the
 `b_neg` sign fill gated on them. -/
@@ -155,7 +160,6 @@ instantiate it; `quotBits_shape`/`remBits_shape` show every word-class bit patte
 those two forms. -/
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Truncation `setWidth 32 |>.setWidth 64` keeps limb 0 (bits 0–15). -/
 private lemma wordOfBits_setWidth32_limb0 (x : BitVec 64) :
     (wordOfBits (p := p) ((x.setWidth 32).setWidth 64))[0] = (wordOfBits (p := p) x)[0] := by
@@ -166,7 +170,6 @@ private lemma wordOfBits_setWidth32_limb0 (x : BitVec 64) :
   omega
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Truncation `setWidth 32 |>.setWidth 64` keeps limb 1 (bits 16–31). -/
 private lemma wordOfBits_setWidth32_limb1 (x : BitVec 64) :
     (wordOfBits (p := p) ((x.setWidth 32).setWidth 64))[1] = (wordOfBits (p := p) x)[1] := by
@@ -177,7 +180,6 @@ private lemma wordOfBits_setWidth32_limb1 (x : BitVec 64) :
   omega
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Truncation `setWidth 32 |>.setWidth 64` zeroes limbs 2 and 3 (the value is `< 2^32`). -/
 private lemma wordOfBits_setWidth32_hi (x : BitVec 64) :
     (wordOfBits (p := p) ((x.setWidth 32).setWidth 64))[2] = 0 ∧
@@ -189,7 +191,6 @@ private lemma wordOfBits_setWidth32_hi (x : BitVec 64) :
       List.getElem_cons_zero, List.getElem_cons_succ, ht] <;>
     exact (congrArg Nat.cast (by omega : _ = 0)).trans Nat.cast_zero
 
-set_option linter.unusedSectionVars false in
 /-- ℕ-level core of the word-class high-limb fill: if limbs 2/3 of `n` are
 `(limb 1's high bit) · 65535` at the ℕ level, the committed word's limbs 2/3 are the
 `populate_msb (limb 1) · 65535` fill at the field level. -/
@@ -210,7 +211,6 @@ private lemma wordOfNat_limbs23_eq_msb_fill {n : ℕ}
       | (rw [h2, Nat.cast_mul]; norm_num)
       | (rw [h3, Nat.cast_mul]; norm_num)
 
-set_option linter.unusedSectionVars false in
 /-- **Sign-extension high limbs.** For any 32-bit `x`, limbs 2/3 of the committed
 `x.signExtend 64` word are the all-`msb` fill `populate_msb (limb 1) · 65535`
 (`BitVec.toNat_signExtend`: the extension adds `2^64 - 2^32` exactly when `x.msb`). -/
@@ -227,7 +227,6 @@ private lemma signExtend32_limbs (x : BitVec 32) :
     rw [BitVec.msb_eq_decide x]; simp
   refine wordOfNat_limbs23_eq_msb_fill ?_ ?_ <;> rw [hse, hmsb] <;> split <;> omega
 
-set_option linter.unusedSectionVars false in
 /-- The divisor-zero quotient `allOnes 64` also carries the msb fill (all limbs `65535`,
 `populate_msb 65535 = 1`). -/
 private lemma allOnes64_limbs :
@@ -244,7 +243,6 @@ private lemma allOnes64_limbs :
     rw [hall]; omega
   exact wordOfNat_limbs23_eq_msb_fill h2 h3
 
-set_option linter.unusedSectionVars false in
 /-- Any bit pattern that is `allOnes` or a sign-extended 32-bit value commits to a word whose
 limbs 2/3 are the `populate_msb (limb 1) · 65535` fill. -/
 private lemma wordOfBits_msb_fill {y : BitVec 64}
@@ -257,7 +255,6 @@ private lemma wordOfBits_msb_fill {y : BitVec 64}
   · exact allOnes64_limbs
   · exact signExtend32_limbs x
 
-set_option linter.unusedSimpArgs false in
 /-- On the word classes the quotient bit pattern is `allOnes` (divisor zero) or a sign-extended
 32-bit value (both `sdiv` and `udiv` results are sign-extended — Rust's `as i32 as i64 as u64`). -/
 private lemma quotBits_shape {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
@@ -274,12 +271,11 @@ private lemma quotBits_shape {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
     | (simp only [h4, h5, h6, h7, add_zero, zero_add] at hW
        exact absurd hW zero_ne_one)
     | (simp only [quotBits, h0, h2, h4, h5, h6, h7, add_zero, zero_add, zero_ne_one,
-         eq_self_iff_true, ite_true, ite_false]
+         ite_true, ite_false]
        split
        · exact Or.inl rfl
        · exact Or.inr ⟨_, rfl⟩)
 
-set_option linter.unusedSimpArgs false in
 /-- On the word classes the remainder bit pattern is always a sign-extended 32-bit value (the
 divisor-zero branch returns the sign-extended low dividend in **both** W-classes). -/
 private lemma remBits_shape {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
@@ -296,10 +292,9 @@ private lemma remBits_shape {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
     | (simp only [h4, h5, h6, h7, add_zero, zero_add] at hW
        exact absurd hW zero_ne_one)
     | (simp only [remBits, h0, h2, h4, h5, h6, h7, add_zero, zero_add, zero_ne_one,
-         eq_self_iff_true, ite_true, ite_false]
+         ite_true, ite_false]
        split <;> exact Or.inr ⟨_, rfl⟩)
 
-set_option linter.unusedSimpArgs false in
 /-- Under one-hot flags, a signed-word class (`divw`/`remw`) forces the unsigned-word flags to
 zero. -/
 private lemma flags67_eq_zero_of_sum45 {f : Vector (ZMod p) 8}
@@ -312,10 +307,9 @@ private lemma flags67_eq_zero_of_sum45 {f : Vector (ZMod p) 8}
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
   all_goals first
     | exact ⟨h6, h7⟩
-    | (simp only [h4, h5, add_zero, zero_add] at hW
+    | (simp only [h4, h5, add_zero] at hW
        exact absurd hW zero_ne_one)
 
-set_option linter.unusedSimpArgs false in
 /-- Under one-hot flags, a 64-bit class forces the unsigned-word flags to zero. -/
 private lemma flags67_eq_zero_of_sum0123 {f : Vector (ZMod p) 8}
     (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
@@ -327,10 +321,9 @@ private lemma flags67_eq_zero_of_sum0123 {f : Vector (ZMod p) 8}
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
   all_goals first
     | exact ⟨h6, h7⟩
-    | (simp only [h0, h1, h2, h3, add_zero, zero_add] at h64
+    | (simp only [h0, h1, h2, h3, add_zero] at h64
        exact absurd h64 zero_ne_one)
 
-set_option linter.unusedSectionVars false in
 /-- E48's value form: `quotient_comp` limb 0 equals `quotient` limb 0 (the unsigned-word
 truncation only touches the high 32 bits). -/
 lemma quotComp_limb0 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
@@ -339,7 +332,6 @@ lemma quotComp_limb0 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
   split_ifs
   exacts [wordOfBits_setWidth32_limb0 _, rfl]
 
-set_option linter.unusedSectionVars false in
 /-- E49's value form: `quotient_comp` limb 1 equals `quotient` limb 1. -/
 lemma quotComp_limb1 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateQuotComp B C f)[1] = (populateQuotient B C f)[1] := by
@@ -347,7 +339,6 @@ lemma quotComp_limb1 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
   split_ifs
   exacts [wordOfBits_setWidth32_limb1 _, rfl]
 
-set_option linter.unusedSectionVars false in
 /-- E70's value form: `remainder_comp` limb 0 equals `remainder` limb 0. -/
 lemma remComp_limb0 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateRemComp B C f)[0] = (populateRemainder B C f)[0] := by
@@ -355,7 +346,6 @@ lemma remComp_limb0 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
   split_ifs
   exacts [wordOfBits_setWidth32_limb0 _, rfl]
 
-set_option linter.unusedSectionVars false in
 /-- E71's value form: `remainder_comp` limb 1 equals `remainder` limb 1. -/
 lemma remComp_limb1 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateRemComp B C f)[1] = (populateRemainder B C f)[1] := by
@@ -363,7 +353,6 @@ lemma remComp_limb1 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
   split_ifs
   exacts [wordOfBits_setWidth32_limb1 _, rfl]
 
-set_option linter.unusedSectionVars false in
 /-- E50–E51/E60–E61's value form: on the unsigned-word class `quotient_comp`'s high limbs are
 zero (the computational quotient is the **zero**-extended low 32 bits). -/
 lemma quotComp_hi_unsignedW (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
@@ -372,7 +361,6 @@ lemma quotComp_hi_unsignedW (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
   unfold populateQuotComp quotCompBits; rw [ite_eq_left hW]
   exact wordOfBits_setWidth32_hi _
 
-set_option linter.unusedSectionVars false in
 /-- E72–E73/E82–E83's value form: as `quotComp_hi_unsignedW`, for `remainder_comp`. -/
 lemma remComp_hi_unsignedW (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (hW : f[6] + f[7] = 1) :
@@ -488,14 +476,12 @@ lemma remComp_hi_64 (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
 
 /-! ## Writeback placement (E184–E219) -/
 
-set_option linter.unusedSectionVars false in
 /-- E184…E214's value form (div family): the writeback `a` is the quotient. -/
 lemma populateA_div (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (hdiv : f[0] + f[1] + f[4] + f[6] = 1) :
     populateA B C f = populateQuotient B C f := by
   unfold populateA; rw [ite_eq_left hdiv]
 
-set_option linter.unusedSimpArgs false in
 /-- E189…E219's value form (rem family): the writeback `a` is the remainder (needs one-hot to
 rule the div-gate out). -/
 lemma populateA_rem (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
@@ -516,69 +502,61 @@ lemma populateA_rem (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
 
 /-! ## Scal/misc cell definitional forms (E13/E15/E17/E19/E96/E99/E103) -/
 
-set_option linter.unusedSectionVars false in
 /-- E96's value form: scal slot 0 is `is_overflow`. -/
 lemma populateScal_0 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateScal ir B C f)[0] = populateIsOverflow ir B C f := rfl
 
-set_option linter.unusedSectionVars false in
 /-- E15's value form: scal slot 1 is `b_neg`. -/
 lemma populateScal_1 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateScal ir B C f)[1] = populateBNeg B f := rfl
 
-set_option linter.unusedSectionVars false in
 /-- E99's value form: scal slot 2 is `b_neg · (1 − is_overflow)`. -/
 lemma populateScal_2 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateScal ir B C f)[2]
       = populateBNeg B f * (1 - populateIsOverflow ir B C f) := rfl
 
-set_option linter.unusedSectionVars false in
 /-- E103's value form: scal slot 3 is `(1 − b_neg) · (1 − is_overflow)`. -/
 lemma populateScal_3 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateScal ir B C f)[3]
       = (1 - populateBNeg B f) * (1 - populateIsOverflow ir B C f) := rfl
 
-set_option linter.unusedSectionVars false in
 /-- E13's value form: scal slot 4 is `is_real · (1 − is_word)`. -/
 lemma populateScal_4 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateScal ir B C f)[4] = ir * (1 - (f[4] + f[5] + f[6] + f[7])) := rfl
 
-set_option linter.unusedSectionVars false in
 /-- E17's value form: scal slot 5 is `rem_neg`. -/
 lemma populateScal_5 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateScal ir B C f)[5] = populateRemNeg B C f := rfl
 
-set_option linter.unusedSectionVars false in
 /-- E19's value form: scal slot 6 is `c_neg`. -/
 lemma populateScal_6 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateScal ir B C f)[6] = populateCNeg C f := rfl
 
-set_option linter.unusedSectionVars false in
 /-- Misc slot 0 is the `abs_c_alu_event` multiplicity `c_neg · is_real`. -/
 lemma populateMisc_0 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateMisc ir B C f)[0] = populateCNeg C f * ir := rfl
 
-set_option linter.unusedSectionVars false in
 /-- Misc slot 1 is the `abs_rem_alu_event` multiplicity `rem_neg · is_real`. -/
 lemma populateMisc_1 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateMisc ir B C f)[1] = populateRemNeg B C f * ir := rfl
 
-set_option linter.unusedSectionVars false in
 /-- Misc slot 2 is the `remainder_check_multiplicity` gate. -/
 lemma populateMisc_2 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateMisc ir B C f)[2] = ltGate ir C f := rfl
 
-set_option linter.unusedSectionVars false in
+section
+omit [Fact (2 ^ 24 < p)]
+
 /-- E15's defining product: `b_neg = is_signed_type · b_msb`. -/
 lemma populateBNeg_def (B : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     populateBNeg B f = (f[0] + f[2] + f[4] + f[5]) * bMsbCell B f := rfl
 
-set_option linter.unusedSectionVars false in
 /-- E19's defining product: `c_neg = is_signed_type · c_msb`. -/
 lemma populateCNeg_def (C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     populateCNeg C f = (f[0] + f[2] + f[4] + f[5]) * cMsbCell C f := rfl
 
-set_option linter.unusedSectionVars false in
+end
+
 /-- E17's defining product: `rem_neg = is_signed_type · rem_msb`. -/
 lemma populateRemNeg_def (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     populateRemNeg B C f = (f[0] + f[2] + f[4] + f[5]) * remMsbCell B C f := rfl

@@ -1,15 +1,17 @@
-import SP1Clean.FormalModel.Contracts.Readers
-import SP1Clean.Math.Word
-import SP1Clean.Circuits.Channels.Channels
+module
+
+public import SP1Clean.FormalModel.Contracts.Readers
+public import SP1Clean.Math.Word
+public import SP1Clean.Circuits.Channels.Channels
 import ToClean.Circuit.InteractionRecovery
-import SP1Clean.Native.Readers.RegisterAccessCols
-import SP1Clean.Circuits.Types.RTypeReader
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import SP1Clean.Native.Readers.RegisterAccessCols
+public import SP1Clean.Circuits.Types.RTypeReader
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
-import Clean.Gadgets.Boolean
+public import Clean.Gadgets.Boolean
 
 /-! # Native `RTypeReader` reader — the register-adapter per-row checks as a Clean `GeneralFormalCircuit`
 
@@ -39,6 +41,8 @@ CPUState block) and the four `op_a_write_value` limbs (`wv0..wv3`, the ALU resul
 zeroing gates). Each operand's `RegisterAccessCols.circuit` receives its access clock
 `clk_low + 4/3/2`; the chip's witness closure computes the timestamp columns from it, which is what
 makes completeness hold for any `clk_low`. The `is_real` binary gate stays on the chip. -/
+
+public section
 
 namespace SP1Clean.Readers.RTypeReader
 
@@ -157,7 +161,7 @@ theorem eval_opCDiffLow {F : Type} [FiniteField F]
 `Circuits.Types.RTypeReader` field order so the assembled output's offsets line up. Then impose the four
 `op_a_0` zeroing gates (unconditional `assertZero`, matching SP1's bare gates). Returns the assembled
 `Circuits.Types.RTypeReader` column struct. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let cols := input.cols
   -- The adapter block `cols` is an **input** (the composing chip witnesses it); this reader witnesses
   -- nothing. Compose a `RegisterAccessCols` sub-assertion per operand on the input's nested blocks (access
@@ -222,11 +226,9 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
 
 -- Expose this reader's own declared channel lists + `localLength` as `@[circuit_norm]` rfl-lemmas so the
 -- composing `AddChip`'s `channelsLawful` / `circuit_proof_start` is discharged automatically.
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
@@ -237,7 +239,7 @@ decode bounds are NOT assumed here — they are **derived** into the `Spec` from
 No `isU64 wv` conjunct: this reader is a **pure read** (Option B) — the `op_a` write **push** is factored out
 into `Readers/RegisterWrite.circuit`, which the composing chip discharges with `isU64 value` from its
 operation; so all five memory interactions here are read pulls/read-backs (no write to range-check). -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   (input.is_real = 0 ∨ input.is_real = 1) ∧ (input.is_trusted = 0 ∨ input.is_trusted = 1) ∧
     -- G1: the two read-back **push** access clocks (op_b at `clk_low + 3`, op_c at `+ 2`) are 24-bit —
     -- the memory channel's `MemoryMsg.ClkBound` requirement. Not provable here: `clk_low` is a raw
@@ -253,13 +255,13 @@ The reader keeps the uniform `GeneralFormalCircuit` interface, while its local c
 of the committed program.  ROM membership is established once, globally, from preprocessing and balance. -/
 
 /-- The soundness assumption, lifted to ignore `ProverData`. -/
-def AssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Assumptions input
+@[expose] def AssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Assumptions input
 
 /-- The soundness spec, lifted to ignore the `unit` output and `ProverData`. -/
-def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
+@[expose] def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
 
 /-- The completeness assumption for the row-local reader. -/
-def ProverAssumptionsD (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptionsD (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_ : ProverHint (ZMod p)) : Prop :=
   Assumptions input ∧ Spec input
 
@@ -332,7 +334,7 @@ theorem completeness :
 /-- The native RTypeReader reader as a Clean `GeneralFormalCircuit`: takes the chip-owned `cols` adapter block,
 composes a `RegisterAccessCols` sub-assertion per operand for the timestamp byte checks, imposes the
 `op_a_0` binary + zeroing gates, and emits the Program/Memory buses, with a semantic spec. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
   -- `byteChannel` dropped (W11 Phase 0c); `programChannel` dropped (W11 flip — now pulled, its off-gate
   -- requirement vacuous via the inline `is_trusted` gate). Only the Memory bus's requirements remain.
   { main, elaborated,
@@ -345,7 +347,6 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
         ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 
@@ -366,7 +367,7 @@ open SP1Clean.Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The R-type reader's Program payload, named once for compositional chip proofs. -/
-def rTypeProgramMessage (input : Var Readers.RTypeReader.Inputs (ZMod p)) :
+@[expose] def rTypeProgramMessage (input : Var Readers.RTypeReader.Inputs (ZMod p)) :
     ProgramMsg (Expression (ZMod p)) :=
   ⟨input.pc[0], input.pc[1], input.pc[2], input.opcode, input.cols.op_a,
     #v[input.cols.op_b, 0, 0, 0], #v[input.cols.op_c, 0, 0, 0], input.cols.op_a_0, 0, 0⟩
@@ -402,7 +403,7 @@ theorem rTypeReader_programInteractions_subcircuit
 /-- R-type reader raw Memory list: the destination read-prior pull, followed by the two source
 register read-prior/read-back pairs.  The destination write push is deliberately outside the reader
 and is supplied by `Readers.RegisterWrite.circuit` after the chip has computed its result. -/
-def rTypeMemoryInteractions (input : Var Readers.RTypeReader.Inputs (ZMod p)) :
+@[expose] def rTypeMemoryInteractions (input : Var Readers.RTypeReader.Inputs (ZMod p)) :
     List (AbstractInteraction (ZMod p)) :=
   [(memoryChannel.pulledIf input.is_real
       ⟨input.clk_high, input.cols.op_a_memory.access_timestamp.prev_low, input.cols.op_a, 0, 0,

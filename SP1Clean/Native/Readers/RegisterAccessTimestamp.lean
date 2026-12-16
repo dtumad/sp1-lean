@@ -1,13 +1,15 @@
-import SP1Clean.FormalModel.Contracts.Readers
+module
+
+public import SP1Clean.FormalModel.Contracts.Readers
 import SP1Clean.Math.Word
-import SP1Clean.Circuits.Channels.ByteTable
-import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import SP1Clean.Circuits.Channels.Channels
 import SP1Clean.Circuits.Types.RTypeReader
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
-import Clean.Gadgets.Boolean
+public import Clean.Gadgets.Boolean
 
 /-! # Native `RegisterAccessTimestamp` reader — one operand's timestamp columns as a Clean `FormalCircuit`
 
@@ -41,19 +43,21 @@ and `RTypeReader` composes that 3× — factoring the register-access columns in
 idiomatic fix for the inline-22-column `circuit_proof_start` cost (each sub-circuit is a `circuit_norm`
 black box, à la `Clean/Gadgets/Keccak/KeccakRound.lean`). -/
 
+public section
+
 namespace SP1Clean.Readers.RegisterAccessTimestamp
 
 open Circuit
 open SP1Clean.Channels (byteChannel)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- The `cols` block (`prev_low`, `diff_low_limb`) is an **input** (the composing chip witnesses it);
 `main` witnesses nothing and imposes the two `is_real`-gated byte checks over `input.cols.*`: a 16-bit
 `Range` on `diff_low_limb` and a `U8Range` (`< 256`) on the scaled high part `(clk_target - prev_low - 1 -
 diff) * 65536⁻¹`. Each is a `byteChannel.pullIf` (mult `-is_real`, **raw** value — `toRaw` (gated post-#398)),
 handing soundness the `ByteRowSpec` guarantee on real rows; on padding (`mult = 0`) it owes nothing. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let cols := input.cols
   -- Local, shallow `is_real` boolean gate (faithful — SP1's `eval_register_access_*` `assert_bool`);
   -- kept inline (`assertZero`, not `=== 0`) so it is visible to `ConstraintsHold.Shallow`, discharging the
@@ -79,18 +83,18 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
 -- `RegisterAccessCols` reader's `channelsLawful` / `circuit_proof_start` is discharged automatically.
 -- (`channelsWithRequirements` now lives on `circuit` below; Clean's generic `channelsWithRequirements_def`
 -- reduces it, so no per-reader rfl-lemma is needed.)
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees
       : List (RawChannel (ZMod p))) = [byteChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
 
 /-- `is_real` is binary — the precondition for the genuinely `is_real`-gated byte receives.
 Discharged by the chip's gate. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop := input.is_real = 0 ∨ input.is_real = 1
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop := input.is_real = 0 ∨ input.is_real = 1
+
+variable [Fact (2 ^ 17 < p)]
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   -- `Spec` = the two byte bounds (`is_real`-gated), derived from the gated-receive guarantees (which fire
@@ -118,7 +122,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
 
 /-- The inner timestamp reader as a Clean `FormalAssertion`: takes the chip-owned `cols` block plus
 `is_real`/`clk_target`, imposes the two `is_real`-gated byte checks, with `Spec` the two byte bounds. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   -- `byteChannel` dropped (W11 Phase 0c): the off-gate byte-pull `Requirements` are now discharged by the
   -- inline `is_real` boolean gate in `main`, so `channelsWithRequirements` is empty (this leaf reader emits
   -- only on `byteChannel`; Byte soundness is recovered globally from the plain `sp1Ensemble`
@@ -135,19 +139,16 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
 -- channels — the bottom-up base case that lets `RegisterAccessCols`/`RTypeReader` drop this sub-reader's
 -- contribution when computing their own `interactionsWith memory/program`. Stated in `circuit.main` form
 -- (the shape `Channels.interactionsWith_subcircuit_formal` leaves when a parent composes this reader).
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma interactionsWith_memory_eq (input : Var Inputs (ZMod p)) (n : ℕ) :
     Operations.interactionsWith (SP1Clean.Channels.memoryChannel (p := p)).toRaw
       (circuit.main input n).2 = [] := by
   simp [circuit_norm, circuit, elaborated, main]
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma interactionsWith_program_eq (input : Var Inputs (ZMod p)) (n : ℕ) :
     Operations.interactionsWith (SP1Clean.Channels.programChannel (p := p)).toRaw
       (circuit.main input n).2 = [] := by
   simp [circuit_norm, circuit, elaborated, main]
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

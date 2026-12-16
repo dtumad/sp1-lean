@@ -25,6 +25,11 @@ Using it globally would add the bound to definitions that only assume primality.
 theorem neZero_of_limb_bound [Fact (2 ^ 17 < p)] : NeZero p :=
   ⟨(Nat.zero_lt_of_lt (Fact.out : 2 ^ 17 < p)).ne'⟩
 
+/-- SP1's limb bound supplies the field-size requirement of Clean's bit gadgets.
+Keep this local to the SP1 vocabulary. -/
+scoped instance instFactTwoLtOfLimbBound [Fact (2 ^ 17 < p)] : Fact (p > 2) :=
+  ⟨lt_trans (by decide : (2 : ℕ) < 2 ^ 17) Fact.out⟩
+
 /-- The `Mul`/`DivRem`/capstone strong field bound subsumes the project-standard `2^17` bound. -/
 instance instFact_2_17_of_2_24 [Fact (2 ^ 24 < p)] : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 

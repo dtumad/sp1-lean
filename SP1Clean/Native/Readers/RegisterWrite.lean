@@ -1,9 +1,11 @@
-import SP1Clean.Math.Word
-import SP1Clean.Circuits.Channels.Channels
+module
+
+public import SP1Clean.Math.Word
+public import SP1Clean.Circuits.Channels.Channels
 import ToClean.Circuit.InteractionRecovery
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Native register-write assertion
@@ -16,12 +18,14 @@ The Memory message is `⟨clk_high, clk_low, op_a, 0, 0, value⟩` with multipli
 The chip passes its write-access clock (`recombined_clk + 4`) as `clk_low`.
 -/
 
+public section
+
 namespace SP1Clean.Readers.RegisterWrite
 
 open Circuit
 open SP1Clean.Channels (byteChannel memoryChannel MemoryMsg)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
@@ -39,24 +43,22 @@ provable_struct_eval_lemmas Inputs
 
 /-- Emit the single op_a (`rd`) write Memory interaction: `pushIf is_real` of the new value at the current
 write timestamp (`+is_real`, the W11-flipped polarity). -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   memoryChannel.pushIf input.is_real
     (⟨input.clk_high, input.clk_low, input.op_a, 0, 0, input.value⟩ : MemoryMsg (Expression (ZMod p)))
 
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
 /-- `is_real` binary + (on a real row) the written `value` is `U64` — the precondition for the write
 `pushIf`'s `MemoryMsg.isU64` requirement. The composing chip discharges `isU64 value` from its operation's
 result range-check (an ALU result) or the loaded-word read pull. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   (input.is_real = 0 ∨ input.is_real = 1) ∧ (input.is_real = 1 → Word.isU64 input.value) ∧
     -- G1: the write access clock is 24-bit — the memory channel's `MemoryMsg.ClkBound` requirement.
     -- This is the one reader whose `Inputs.clk_low` arrives **already shifted** to its effect slot (the
@@ -66,7 +68,7 @@ def Assumptions (input : Inputs (ZMod p)) : Prop :=
     ClkDisciplineAt input.clk_low input.is_real
 
 /-- No local semantic guarantee — `RegisterWrite` only emits the write interaction. -/
-def Spec (_ : Inputs (ZMod p)) : Prop := True
+@[expose] def Spec (_ : Inputs (ZMod p)) : Prop := True
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
@@ -81,13 +83,12 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
 
 /-- The native `rd` write as a Clean `FormalAssertion`: emits the op_a write Memory-bus push, requiring
 `isU64` of the written value (discharged by the composing chip). -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated,
     Assumptions := Assumptions, Spec := Spec,
     soundness := soundness, completeness := completeness,
     channelsWithRequirements := [memoryChannel.toRaw] }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 
@@ -114,11 +115,11 @@ namespace SP1Clean.Soundness
 open Circuit
 open SP1Clean.Channels
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- The `RegisterWrite` raw Memory list: the lone op_a (`rd`) write push at the supplied write
 timestamp. -/
-def registerWriteMemoryInteractions (input : Var Readers.RegisterWrite.Inputs (ZMod p)) :
+@[expose] def registerWriteMemoryInteractions (input : Var Readers.RegisterWrite.Inputs (ZMod p)) :
     List (AbstractInteraction (ZMod p)) :=
   [(memoryChannel.pushedIf input.is_real
       ⟨input.clk_high, input.clk_low, input.op_a, 0, 0, input.value⟩).toRaw]

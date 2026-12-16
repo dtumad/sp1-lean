@@ -1,12 +1,14 @@
-import SP1Clean.FormalModel.Contracts.Readers
+module
+
+public import SP1Clean.FormalModel.Contracts.Readers
 import SP1Clean.Math.Word
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
 import ToClean.Circuit.InteractionRecovery
-import SP1Clean.Circuits.Types.CPUState
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+public import SP1Clean.Circuits.Types.CPUState
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Native `CPUState` reader — SP1's `CPUState::eval` as a Clean `FormalAssertion`
@@ -29,6 +31,8 @@ The `Spec` is the two clock byte bounds (`is_real`-gated): **soundness derives t
 **completeness consumes them** to discharge the pulls. The composing chip witnesses `cols` with a
 padding-safe clock (`clk_0_16 = 1`, `clk_16_24 = 0`), establishing the bounds. Cross-row execution is
 derived from the typed State interactions by the ranked grounding layer. -/
+
+public section
 
 namespace SP1Clean.Readers.CPUState
 
@@ -60,33 +64,31 @@ theorem eval_clk1 {F : Type} [FiniteField F]
   rw [eval_cols]
   simp only [circuit_norm]
 
-instance [Fact (2 ^ 17 < p)] : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
 /-- Current-state message emitted by the reader.  Shared by `main` and its exposed-channel interface. -/
-@[circuit_norm] def currentMsg (input : Var Inputs (ZMod p)) : StateMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def currentMsg (input : Var Inputs (ZMod p)) : StateMsg (Expression (ZMod p)) :=
   ⟨input.cols.clk_high, input.cols.clk_0_16 + input.cols.clk_16_24 * 65536,
     input.cols.pc[0], input.cols.pc[1], input.cols.pc[2]⟩
 
 /-- Successor-state message emitted by the reader.  Shared by `main` and its exposed-channel interface. -/
-@[circuit_norm] def nextMsg (input : Var Inputs (ZMod p)) : StateMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def nextMsg (input : Var Inputs (ZMod p)) : StateMsg (Expression (ZMod p)) :=
   ⟨input.cols.clk_high, input.cols.clk_0_16 + input.cols.clk_16_24 * 65536 + input.clk_inc,
     input.next_pc[0], input.next_pc[1], input.next_pc[2]⟩
 
 /-- Typed State interactions emitted by `CPUState`, reusable by every composing chip. -/
-def stateInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def stateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
   [stateChannel.pulledIf input.is_real (currentMsg input),
     stateChannel.pushedIf input.is_real (nextMsg input)]
 
 /-- The exposed-channel form of `stateInteractions`. -/
-def exposedState (input : Var Inputs (ZMod p)) : List (ExposedChannel (ZMod p)) :=
+@[expose] def exposedState (input : Var Inputs (ZMod p)) : List (ExposedChannel (ZMod p)) :=
   expose stateChannel (stateInteractions input)
 
 /-- The `cols` block is an **input** (the composing chip witnesses it), so `main` witnesses nothing and
 imposes the two `is_real`-gated clock byte checks (`byteChannel` gated receives, mult `-is_real`, **raw**
 value — `toRaw` (gated post-#398), padding owes nothing) plus the two State-bus interactions — `receive` the
 current `(clk, cols.pc)` with `-is_real`, `send` the next `(clk + clk_inc, next_pc)` with `+is_real`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let cols := input.cols
   -- Local, shallow `is_real` boolean gate (faithful — SP1's adapter `assert_bool(is_real)`); kept inline
   -- (`assertZero`, not `=== 0`) so it is visible to `ConstraintsHold.Shallow`, discharging the off-gate
@@ -110,17 +112,15 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw, stateChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     (elaborated (p := p)).channelsWithGuarantees
       = ([byteChannel.toRaw, stateChannel.toRaw] : List (RawChannel (ZMod p))) := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
 /-- `is_real` is binary — the precondition for the genuinely `is_real`-gated byte receives.
 Discharged by the composing chip's `is_real * (is_real - 1) = 0` gate. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop := input.is_real = 0 ∨ input.is_real = 1
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop := input.is_real = 0 ∨ input.is_real = 1
 
 /-! ### `ProverData`-lifted forms
 
@@ -128,12 +128,12 @@ The reader remains a `GeneralFormalCircuit` so composing chips keep one uniform 
 local contract is again purely structural.  Execution truth is derived globally. -/
 
 /-- Soundness assumption, lifted to ignore `ProverData`. -/
-def AssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Assumptions input
+@[expose] def AssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Assumptions input
 
 /-- Soundness spec: the two clock bounds (Contract `Spec`, unchanged), data-ignored. -/
-def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
+@[expose] def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
 
-def ProverAssumptionsD (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptionsD (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_ : ProverHint (ZMod p)) : Prop :=
   Assumptions input ∧ Spec input
 
@@ -165,7 +165,7 @@ theorem completeness [Fact (2 ^ 17 < p)] :
 /-- The native CPUState reader as a Clean `GeneralFormalCircuit`: takes the chip-owned `cols` block plus
 `next_pc`/`clk_inc`/`is_real`, imposes the two `is_real`-gated clock byte checks and emits the structural
 State interactions, with `Spec` the two clock bounds. -/
-def circuit [Fact (2 ^ 17 < p)] : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit [Fact (2 ^ 17 < p)] : GeneralFormalCircuit (ZMod p) Inputs unit where
   main
   elaborated
   Assumptions := AssumptionsD
@@ -213,10 +213,8 @@ def circuit [Fact (2 ^ 17 < p)] : GeneralFormalCircuit (ZMod p) Inputs unit wher
         simp only [circuit_norm, stateChannel, byteChannel]
       all_goals simpa only [circuit_norm] using h_bool
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength [Fact (2 ^ 17 < p)] (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq [Fact (2 ^ 17 < p)] :
     (circuit (p := p)).channelsWithRequirements
       = ([] : List (RawChannel (ZMod p))) := rfl

@@ -16,8 +16,6 @@ open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def Inputs.reader {R : Type} [Add R] [Mul R] [OfNat R 65536] [One R] (input : Inputs R) : Readers.MemoryAccess.Inputs R :=
   ⟨input.access, input.clk_high, input.clockLow, input.addr0, input.addr1, input.addr2,
     input.new_value, 1⟩

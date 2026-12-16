@@ -3,6 +3,7 @@ module
 public import SP1Clean.Semantics.Specs.Mul
 public import SP1Clean.Semantics.Specs.U16toU8Safe
 public import SP1Clean.Math.Bitwise
+import SP1Clean.Math.Gate
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.Fin.VecNotation
@@ -26,15 +27,6 @@ open Circuit
 -- subsumes the project-wide `Fact (2 ^ 17 < p)`, which we re-derive as an instance below so the
 -- shared `Word`/`Gadgets` lemmas keep firing.
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-
-instance : Fact (p > 2) :=
-  ⟨by have h := Fact.out (p := 2 ^ 24 < p); have : (2 : ℕ) < 2 ^ 24 := by norm_num
-      omega⟩
-
-instance : Fact (1 < p) :=
-  ⟨by have h := Fact.out (p := 2 ^ 24 < p); have : (1 : ℕ) < 2 ^ 24 := by norm_num
-      omega⟩
 
 -- Keep the convolution opaque with `obtain`, then clear spent column equations before `omega`.
 /-- **Low-half schoolbook reassembly** (the MUL keystone). Given the first eight columns of the
@@ -374,30 +366,32 @@ lemma colSum_val (bb cc : Fin 16 → ZMod p)
     omega
   rw [hcast, ZMod.val_natCast, Nat.mod_eq_of_lt hNlt]
 
-/-- A `{0,1}` field element has `.val ∈ {0,1}`. -/
-lemma bool_val {x : ZMod p} (h : x = 0 ∨ x = 1) : x.val = 0 ∨ x.val = 1 := by
-  rcases h with h | h <;> simp [h, ZMod.val_zero, ZMod.val_one]
+/-- A five-way selector has the same weight over the field and over the naturals. -/
+private lemma flagWeight {a b c d e : ZMod p}
+    (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1) (hc : c = 0 ∨ c = 1)
+    (hd : d = 0 ∨ d = 1) (he : e = 0 ∨ e = 1) :
+    (a + b + c + d + e).val = a.val + b.val + c.val + d.val + e.val := by
+  have hlt : a.val + b.val + c.val + d.val + e.val < p := by
+    have := Fact.out (p := 2 ^ 24 < p)
+    have := bool_val_le ha
+    have := bool_val_le hb
+    have := bool_val_le hc
+    have := bool_val_le hd
+    have := bool_val_le he
+    omega
+  rw [← ZMod.val_natCast_of_lt hlt]
+  simp only [Nat.cast_add, ZMod.natCast_zmod_val]
 
 /-- With exactly one of five booleans set and the first set, the other four are `0`. -/
 lemma rest_zero {a b c d e : ZMod p}
     (hb : b = 0 ∨ b = 1) (hc : c = 0 ∨ c = 1) (hd : d = 0 ∨ d = 1) (he : e = 0 ∨ e = 1)
     (ha1 : a = 1) (hsum : a + b + c + d + e = 1) : b = 0 ∧ c = 0 ∧ d = 0 ∧ e = 0 := by
-  have hp := Fact.out (p := 2 ^ 24 < p)
-  have hbv := bool_val hb; have hcv := bool_val hc; have hdv := bool_val hd; have hev := bool_val he
-  have hsum0 : b + c + d + e = 0 := by rw [ha1] at hsum; linear_combination hsum
-  have hcast : b + c + d + e = ((b.val + c.val + d.val + e.val : ℕ) : ZMod p) := by
-    push_cast [ZMod.natCast_zmod_val]; ring
-  rw [hcast] at hsum0
-  have hlt : b.val + c.val + d.val + e.val < p := by omega
-  have hz : b.val + c.val + d.val + e.val = 0 := by
-    have := congrArg ZMod.val hsum0
-    rwa [ZMod.val_natCast_of_lt hlt, ZMod.val_zero] at this
-  exact ⟨(ZMod.val_eq_zero b).mp (by omega), (ZMod.val_eq_zero c).mp (by omega),
-         (ZMod.val_eq_zero d).mp (by omega), (ZMod.val_eq_zero e).mp (by omega)⟩
+  have h := flagWeight (Or.inr ha1) hb hc hd he
+  rw [hsum, ha1, ZMod.val_one] at h
+  simp only [← ZMod.val_eq_zero]
+  omega
 
-/-- Five boolean selectors summing to one form exactly one of the five one-hot vectors.  This is
-the dispatch form consumed by the MUL chip's Sail bridge; it is derived from the same boolean and
-sum facts used by the arithmetic operation, with `rest_zero` providing the no-wrap argument. -/
+/-- The dispatch forms used by the MUL chip's Sail bridge. -/
 lemma oneHot_of_sum_one {a b c d e : ZMod p}
     (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1) (hc : c = 0 ∨ c = 1)
     (hd : d = 0 ∨ d = 1) (he : e = 0 ∨ e = 1)
@@ -407,34 +401,21 @@ lemma oneHot_of_sum_one {a b c d e : ZMod p}
     (c = 1 ∧ a = 0 ∧ b = 0 ∧ d = 0 ∧ e = 0) ∨
     (d = 1 ∧ a = 0 ∧ b = 0 ∧ c = 0 ∧ e = 0) ∨
     (e = 1 ∧ a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0) := by
-  have active : a = 1 ∨ b = 1 ∨ c = 1 ∨ d = 1 ∨ e = 1 := by
-    rcases ha with ha0 | ha1
-    · rcases hb with hb0 | hb1
-      · rcases hc with hc0 | hc1
-        · rcases hd with hd0 | hd1
-          · rcases he with he0 | he1
-            · exfalso
-              simp [ha0, hb0, hc0, hd0, he0] at hsum
-            · exact Or.inr (Or.inr (Or.inr (Or.inr he1)))
-          · exact Or.inr (Or.inr (Or.inr (Or.inl hd1)))
-        · exact Or.inr (Or.inr (Or.inl hc1))
-      · exact Or.inr (Or.inl hb1)
-    · exact Or.inl ha1
-  rcases active with ha1 | hb1 | hc1 | hd1 | he1
-  · obtain ⟨hb0, hc0, hd0, he0⟩ := rest_zero hb hc hd he ha1 hsum
-    exact Or.inl ⟨ha1, hb0, hc0, hd0, he0⟩
-  · have reordered : b + a + c + d + e = 1 := by linear_combination hsum
-    obtain ⟨ha0, hc0, hd0, he0⟩ := rest_zero ha hc hd he hb1 reordered
-    exact Or.inr (Or.inl ⟨hb1, ha0, hc0, hd0, he0⟩)
-  · have reordered : c + a + b + d + e = 1 := by linear_combination hsum
-    obtain ⟨ha0, hb0, hd0, he0⟩ := rest_zero ha hb hd he hc1 reordered
-    exact Or.inr (Or.inr (Or.inl ⟨hc1, ha0, hb0, hd0, he0⟩))
-  · have reordered : d + a + b + c + e = 1 := by linear_combination hsum
-    obtain ⟨ha0, hb0, hc0, he0⟩ := rest_zero ha hb hc he hd1 reordered
-    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hd1, ha0, hb0, hc0, he0⟩)))
-  · have reordered : e + a + b + c + d = 1 := by linear_combination hsum
-    obtain ⟨ha0, hb0, hc0, hd0⟩ := rest_zero ha hb hc hd he1 reordered
-    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨he1, ha0, hb0, hc0, hd0⟩)))
+  have h := flagWeight ha hb hc hd he
+  rw [hsum, ZMod.val_one] at h
+  simp only [← ZMod.val_eq_zero, ← ZMod.val_eq_one (Fact.out : p.Prime).one_lt]
+  have active : a.val = 1 ∨ b.val = 1 ∨ c.val = 1 ∨ d.val = 1 ∨ e.val = 1 := by omega
+  rcases active with h | h | h | h | h
+  · left
+    omega
+  · right; left
+    omega
+  · right; right; left
+    omega
+  · right; right; right; left
+    omega
+  · right; right; right; right
+    omega
 
 /-- With five booleans whose sum is `{0,1}`-bounded and at least one set, the sum is exactly `1`. (The
 chip's `is_real = 1` row commits one active variant flag; this turns the sum-bound gate into `sum = 1`,
@@ -445,23 +426,10 @@ lemma sum_eq_one {a b c d e : ZMod p}
     (hsum01 : a + b + c + d + e = 0 ∨ a + b + c + d + e = 1)
     (hone : a = 1 ∨ b = 1 ∨ c = 1 ∨ d = 1 ∨ e = 1) :
     a + b + c + d + e = 1 := by
-  have hp := Fact.out (p := 2 ^ 24 < p)
   rcases hsum01 with h0 | h1
-  · exfalso
-    have hcast : a + b + c + d + e = ((a.val + b.val + c.val + d.val + e.val : ℕ) : ZMod p) := by
-      push_cast [ZMod.natCast_zmod_val]; ring
-    rw [hcast] at h0
-    have hlt : a.val + b.val + c.val + d.val + e.val < p := by
-      have va : a.val ≤ 1 := by rcases ha with h | h <;> simp [h, ZMod.val_one]
-      have vb : b.val ≤ 1 := by rcases hb with h | h <;> simp [h, ZMod.val_one]
-      have vc : c.val ≤ 1 := by rcases hc with h | h <;> simp [h, ZMod.val_one]
-      have vd : d.val ≤ 1 := by rcases hd with h | h <;> simp [h, ZMod.val_one]
-      have ve : e.val ≤ 1 := by rcases he with h | h <;> simp [h, ZMod.val_one]
-      omega
-    have hz : a.val + b.val + c.val + d.val + e.val = 0 := by
-      have := congrArg ZMod.val h0
-      rwa [ZMod.val_natCast_of_lt hlt, ZMod.val_zero] at this
-    rcases hone with h | h | h | h | h <;> (rw [h] at hz; simp [ZMod.val_one] at hz)
+  · have h := flagWeight ha hb hc hd he
+    rw [h0, ZMod.val_zero] at h
+    rcases hone with hs | hs | hs | hs | hs <;> rw [hs, ZMod.val_one] at h <;> omega
   · exact h1
 
 /-- Flag-weighted reconstruction of the 64-bit result word from the witnessed `product` columns. The

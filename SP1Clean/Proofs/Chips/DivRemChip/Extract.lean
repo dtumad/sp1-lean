@@ -1,13 +1,17 @@
+module
+
 import SP1Clean.Proofs.Chips.DivRemChip.Soundness
-import SP1Clean.Circuits.Gadgets.Mul.Arithmetic
+public import SP1Clean.Circuits.Gadgets.Mul.Arithmetic
 import SP1Clean.Circuits.Gadgets.IsZeroWord
-import SP1Clean.Circuits.Gadgets.IsEqualWord
+public import SP1Clean.Circuits.Gadgets.IsEqualWord
 
 /-! # `DivRemChip` — constraint-extraction helpers
 
 The two Mul results and the overflow columns have small projections that can be checked
 on symbolic inputs. Chip soundness instantiates those facts on the committed row.
 -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 
@@ -254,7 +258,7 @@ lemma operand_isU64 {w : Word (ZMod p)} {r0 r1 r2 r3 e2 s : ZMod p}
   · rw [h2]; exact fill_limb_isU16 hr2 he2 hs
   · rw [h3]; exact fill_limb_isU16 hr3 he2 hs
 
-set_option linter.unusedSectionVars false in
+omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The low 32 bits of `toBitVec64 w` depend only on limbs 0,1 — the lever for the `*w` read-lift: the
 operand and the raw read agree on limbs 0,1 (E20/E22/E21/E23), and `RV64.*w` use only `extractLsb 31 0`. -/
 lemma toBitVec64_extractLsb [NeZero p] {w w' : Word (ZMod p)} (hw : w.isU64) (hw' : w'.isU64)

@@ -1,13 +1,15 @@
+module
+
 import ToClean.Circuit.ComputableWitnesses
 import ToClean.Circuit.WitgenEval
-import SP1Clean.FormalModel.Contracts.Operations
-import SP1Clean.Math.Word
+public import SP1Clean.FormalModel.Contracts.Operations
+public import SP1Clean.Math.Word
 import SP1Clean.Circuits.Channels.Channels
 import SP1Clean.Circuits.Channels.ByteTable
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # `AddOperation` — `populate` (the witness generator)
@@ -26,6 +28,8 @@ Two forms of the same algorithm live here:
 `populateIR` is deliberately **not** `@[circuit_norm]`: chip proofs keep their witness obligation
 folded at this boundary (the repo's opacity doctrine), and only `populateIR_eval` crosses it. -/
 
+public section
+
 namespace SP1Clean.AddOperation
 
 open Circuit Witgen
@@ -33,11 +37,9 @@ open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
 /-- The four base-2^16 limbs of `(a + b) mod 2^64`. Chip-level populate/trace conformance checks the
 assembled row against Rust; there is intentionally no operation-level extraction boundary. -/
-def populate (a b : Word (ZMod p)) : Word (ZMod p) :=
+@[expose] def populate (a b : Word (ZMod p)) : Word (ZMod p) :=
   let s0 := a[0].val + b[0].val
   let s1 := a[1].val + b[1].val + s0 / 65536
   let s2 := a[2].val + b[2].val + s1 / 65536
@@ -52,7 +54,7 @@ The running sums are ordinary Lean `let`s, so they inline into each output expre
 becoming shared `letU` steps. That keeps the IR a plain `ofCompositeFExpr` — no locals array — which is what
 makes `populateIR_eval` a `simp only`. The cost is that the exported term repeats carry subterms
 (`O(n²)` nodes, i.e. ten for four limbs); `letU` sharing is the alternative if that ever matters. -/
-def populateIR (a b : Word (Expression (ZMod p))) : WitgenIR (ZMod p) 4 :=
+@[expose] def populateIR (a b : Word (Expression (ZMod p))) : WitgenIR (ZMod p) 4 :=
   let s0 : U64Expr (ZMod p) := a[0].val + b[0].val
   let s1 : U64Expr (ZMod p) := a[1].val + b[1].val + s0 / 65536
   let s2 : U64Expr (ZMod p) := a[2].val + b[2].val + s1 / 65536
@@ -109,7 +111,7 @@ congruence, not an evaluation). -/
 and zero limbs otherwise. UType supplies `op_a_0`; JAL/JALR supply
 `1 - (is_real - op_a_0)` to suppress both discarded links and inactive padding.
 This controls witness generation independently of the chip's AIR constraint gates. -/
-def populateIRGated (op_a_0 : Expression (ZMod p)) (a b : Word (Expression (ZMod p))) :
+@[expose] def populateIRGated (op_a_0 : Expression (ZMod p)) (a b : Word (Expression (ZMod p))) :
     WitgenIR (ZMod p) 4 :=
   let s0 : U64Expr (ZMod p) := a[0].val + b[0].val
   let s1 : U64Expr (ZMod p) := a[1].val + b[1].val + s0 / 65536
@@ -201,7 +203,7 @@ section FW
 /-- The four sum limbs over **computed** operand words (`Vector (FExpr) 4` cells) — the
 FExpr-word twin of `populateIR`'s cells, for gated composition (`DivRemChip`'s negation words).
 Returned as raw cells so composing sites can gate each limb. -/
-def populateFW (a b : Vector (Witgen.FExpr (ZMod p)) 4) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def populateFW (a b : Vector (Witgen.FExpr (ZMod p)) 4) : Vector (Witgen.FExpr (ZMod p)) 4 :=
   let s0 : U64Expr (ZMod p) := a[0].val + b[0].val
   let s1 : U64Expr (ZMod p) := a[1].val + b[1].val + s0 / 65536
   let s2 : U64Expr (ZMod p) := a[2].val + b[2].val + s1 / 65536

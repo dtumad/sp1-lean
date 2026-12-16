@@ -1,13 +1,15 @@
-import SP1Clean.Math.Word
-import SP1Clean.Circuits.Channels.ByteTable
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Types.MemoryAccess
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+module
+
+public import SP1Clean.Math.Word
+public import SP1Clean.Circuits.Channels.ByteTable
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Types.MemoryAccess
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
-import Clean.Gadgets.Boolean
+public import Clean.Gadgets.Boolean
 
 /-! # Native `MemoryAccess` primitive — one true-address memory read/write as a Clean `GeneralFormalCircuit`
 
@@ -27,12 +29,14 @@ multiplicity negation used by the Rust comparison adapters.
 The bus's cross-row meaning (offline-memory, last-write-wins) is derived by
 `Soundness/TypedMemory.lean`; this primitive supplies the per-row monotonicity + emission. -/
 
+public section
+
 namespace SP1Clean.Readers.MemoryAccess
 
 open Circuit
 open SP1Clean.Channels (byteChannel memoryChannel MemoryMsg)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
@@ -53,11 +57,11 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- The previous-timestamp representative `compare_low · prev_low + (1 − compare_low) · prev_high`. -/
-@[reducible] def selPrev (ts : Circuits.Types.MemoryAccessTimestamp (ZMod p)) : ZMod p :=
+@[expose, reducible] def selPrev (ts : Circuits.Types.MemoryAccessTimestamp (ZMod p)) : ZMod p :=
   ts.compare_low * ts.prev_low + (1 - ts.compare_low) * ts.prev_high
 
 /-- The current-timestamp representative `compare_low · (clk_low + 1) + (1 − compare_low) · clk_high`. -/
-@[reducible] def selCur (ts : Circuits.Types.MemoryAccessTimestamp (ZMod p)) (clk_high clk_low : ZMod p) : ZMod p :=
+@[expose, reducible] def selCur (ts : Circuits.Types.MemoryAccessTimestamp (ZMod p)) (clk_high clk_low : ZMod p) : ZMod p :=
   ts.compare_low * (clk_low + 1) + (1 - ts.compare_low) * clk_high
 
 /-- Semantic contract (`is_real`-gated): on a real row the timestamp columns are well-formed — `compare_low`
@@ -65,7 +69,7 @@ boolean, the high clock limbs equal when comparing the low parts, and the gap
 `selected_cur − selected_prev − 1` is the 24-bit value `diff_low + diff_high·2^16` (with the two limbs
 genuinely 16/8-bit). Together these witness `(prev_high, prev_low) < (clk_high, clk_low + 1)` (timestamp
 monotonicity), which the offline-memory trace argument consumes. -/
-def Spec (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) : Prop :=
   input.is_real = 1 →
     (input.mem.access_timestamp.compare_low = 0 ∨ input.mem.access_timestamp.compare_low = 1) ∧
     input.mem.access_timestamp.compare_low * (input.clk_high - input.mem.access_timestamp.prev_high) = 0 ∧
@@ -86,7 +90,7 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
 the diff decomposition), the two `is_real`-gated byte range checks (`diff_low < 2^16`, `diff_high < 2^8`),
 and emit the two Memory interactions (send prior value at prev timestamp `+is_real`, receive `new_value` at
 `(clk_high, clk_low + 1)` `−is_real`). -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let ts := input.mem.access_timestamp
   -- Local, shallow `is_real` boolean gate (faithful — SP1's memory-access `assert_bool`); kept inline
   -- (`assertZero`, not `=== 0`) so it is visible to `ConstraintsHold.Shallow`, discharging the off-gate
@@ -120,11 +124,9 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw, memoryChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, memoryChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
@@ -132,7 +134,7 @@ set_option linter.unusedSectionVars false in
 new_value` conjunct (W11 memory flip): the value placed at the current timestamp is `U64` (a read pins it to
 the just-pulled `prev_value`; a write supplies its store value's range-check) — needed to prove the
 `new_value` **push**'s `MemoryMsg.isU64`. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   (input.is_real = 0 ∨ input.is_real = 1) ∧ (input.is_real = 1 → Word.isU64 input.new_value) ∧
     -- G1: the **push** places `new_value` at the current timestamp `(clk_high, clk_low + 1)`, so the memory
     -- channel's `MemoryMsg.ClkBound` requirement lands on `clk_low + 1` — the RAM `+1` effect slot, vs the
@@ -149,14 +151,16 @@ the extra `ProverData`/`output`, so the soundness/completeness bodies are the ol
 `AssumptionsD`/`SpecD` folds and any `dsimp`/`show` reductions the record reassembly needs). -/
 
 /-- The soundness assumption, lifted to ignore `ProverData`. -/
-def AssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Assumptions input
+@[expose] def AssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Assumptions input
 
 /-- The soundness spec, lifted to ignore the `unit` output and `ProverData`. -/
-def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
+@[expose] def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
 
 /-- The completeness assumption (an assertion assumes both `Assumptions` and `Spec`). -/
-def ProverAssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p))
+@[expose] def ProverAssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p))
     (_ : ProverHint (ZMod p)) : Prop := Assumptions input ∧ Spec input
+
+variable [Fact (2 ^ 17 < p)]
 
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main AssumptionsD SpecD := by
   circuit_proof_start
@@ -218,7 +222,7 @@ theorem completeness :
 
 /-- The native memory-access primitive as a Clean `GeneralFormalCircuit`: timestamp monotonicity columns +
 the two Memory-bus interactions at a real 48-bit address, parameterised by the written `new_value`. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
   -- `byteChannel` dropped (W11 Phase 0c): the off-gate byte-pull `Requirements` are now discharged by the
   -- inline `is_real` boolean gate in `main`, so only the Memory bus stays in `channelsWithRequirements`
   -- (it carries the real send/receive emits). Byte soundness is recovered globally from the plain
@@ -232,7 +236,6 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

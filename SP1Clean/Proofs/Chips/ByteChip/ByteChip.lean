@@ -46,14 +46,6 @@ open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- `p > 2` (needed by `Gadgets.ToBits.rangeCheck`'s `Fact (p > 2)`), from `2^17 < p`. -/
--- `local` so this `Fact (p > 2)` (needed by `rangeCheck`) does not leak to importing files, where a
--- global instance would make their `omit [Fact (2^17 < p)]` clauses illegal (cf. `RangeChip`/`ByteTable`).
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
-/-- `1 < p` (so `(1 : ZMod p).val = 1`), from `2^17 < p`. -/
-instance : Fact (1 < p) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
 omit [Fact p.Prime] in
 /-- `2^8 < p` — the bit-width bound `Gadgets.ToBits.rangeCheck 8` needs. -/
 lemma two_pow_eight_lt : (2 : ℕ) ^ 8 < p := by

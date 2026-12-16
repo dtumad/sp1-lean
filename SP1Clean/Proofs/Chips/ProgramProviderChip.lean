@@ -36,10 +36,6 @@ open SP1Clean.Channels (programChannel ProgramMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- `p > 2`, needed by `Gadgets.ToBits.rangeCheck`'s `Fact (p > 2)`. `local` so it does not leak to
-importing files (cf. `ByteChip`). -/
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
 omit [Fact p.Prime] in
 /-- `2^5 < p` — the width bound `rangeCheck 5` needs for the register index. -/
 lemma two_pow_five_lt : (2 : ℕ) ^ 5 < p := by

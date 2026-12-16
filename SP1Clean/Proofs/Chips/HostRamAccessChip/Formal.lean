@@ -12,8 +12,6 @@ open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 private theorem bounded_gap (current previous low high : ZMod p)
     (previousBound : previous.val < 2 ^ 24) (lowBound : low.val < 2 ^ 16)
     (highBound : high.val < 2 ^ 8)

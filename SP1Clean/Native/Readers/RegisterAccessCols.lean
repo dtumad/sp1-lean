@@ -1,13 +1,15 @@
+module
+
 import ToClean.Circuit.InteractionRecovery
-import SP1Clean.FormalModel.Contracts.Readers
+public import SP1Clean.FormalModel.Contracts.Readers
 import SP1Clean.Math.Word
-import SP1Clean.Circuits.Channels.ByteTable
-import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import SP1Clean.Circuits.Channels.Channels
 import SP1Clean.Circuits.Types.RTypeReader
-import SP1Clean.Native.Readers.RegisterAccessTimestamp
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+public import SP1Clean.Native.Readers.RegisterAccessTimestamp
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Native register-access reader — one operand's columns as composed Clean `FormalAssertion`s
@@ -39,6 +41,8 @@ is what makes completeness hold for every `clk_target`. The `.memory` interactio
 their cross-row meaning from timed typed-memory grounding, so these
 sub-circuits emit no lookup for them. -/
 
+public section
+
 namespace SP1Clean.Readers
 
 open Circuit
@@ -55,7 +59,7 @@ timestamp check) — the operand's `isU64` is a *received* fact from the writer 
 not a local check here, so this reader imposes none. The only byte-bus checks are the two timestamp checks
 inside the composed `RegisterAccessTimestamp` sub-circuit. The timestamp comes from a sub-circuit (an opaque
 output), so no nested struct literal is witnessed and `circuit_norm` stays cheap. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   -- `cols` (the `prev_value` + nested timestamp block) is an **input**; this reader witnesses nothing,
   -- it just composes the timestamp sub-assertion on the input's nested `access_timestamp` block.
   assertion RegisterAccessTimestamp.circuit
@@ -72,17 +76,15 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
 -- Expose the declared channel list + `localLength` as `@[circuit_norm]` rfl-lemmas so the composing
 -- `RTypeReader`'s `channelsLawful` / `circuit_proof_start` is discharged automatically.
 -- (`channelsWithRequirements` now lives on `circuit` below; Clean's generic def-lemma reduces it.)
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees
       : List (RawChannel (ZMod p))) = [byteChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
 /-- `is_real` is binary — the precondition for the genuinely `is_real`-gated byte receives (and threaded
 down to the composed `RegisterAccessTimestamp`). Discharged by the chip's gate. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop := input.is_real = 0 ∨ input.is_real = 1
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop := input.is_real = 0 ∨ input.is_real = 1
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   -- `Spec` = the composed timestamp sub-assertion's `Spec` (the two byte bounds); the sub gives it from
@@ -98,7 +100,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
 
 /-- The outer register-access reader as a Clean `FormalAssertion`: takes the chip-owned `cols` block plus
 `is_real`/`clk_target`, composes the timestamp sub-assertion, with `Spec` the propagated byte bounds. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   -- `byteChannel` dropped (W11 Phase 0c): the composed `RegisterAccessTimestamp` sub-assertion now
   -- discharges its own off-gate byte-pull `Requirements` (inline `is_real` gate), so it contributes no
   -- `byteChannel` requirement here; only its `byteChannel` *guarantee* still propagates up.
@@ -107,12 +109,11 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
     soundness := soundness, completeness := completeness,
     channelsWithRequirements := [] }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 
 /-- The low-limb and scaled high-byte checks on a register timestamp difference. -/
-def byteInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def byteInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (byteChannel (p := p))) :=
   let ts := input.cols.access_timestamp
   [ byteChannel.pulledIf input.is_real

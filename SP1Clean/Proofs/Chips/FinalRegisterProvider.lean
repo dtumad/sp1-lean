@@ -19,8 +19,6 @@ open Circuit SP1Clean.Semantics SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
 omit [Fact p.Prime] in
 private theorem indexBound : 2 ^ 5 < p := by
   have := Fact.out (p := 2 ^ 17 < p)

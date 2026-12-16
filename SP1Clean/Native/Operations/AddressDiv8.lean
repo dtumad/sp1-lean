@@ -14,8 +14,6 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
 def Inputs.rest {F : Type} [Sub F] [Mul F] [OfNat F 8] (input : Inputs F) (index : Fin 3) : F :=
   input.value[index.val] - input.quotients[index.val] * 8
 
