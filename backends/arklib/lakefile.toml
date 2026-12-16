@@ -69,6 +69,7 @@ roots = [
   "ToClean.Backends.Circom.ProductLayout",
   "ToClean.Backends.Circom.ProductWitness",
   "ToClean.Circuit.AssertionList",
+  "ToClean.Circuit.EmptyChannelInterface",
   "ToClean.Circuit.ExpressionSum",
   "ToClean.Circuit.Guarded",
   "ToClean.Circuit.InteractionRecovery",
