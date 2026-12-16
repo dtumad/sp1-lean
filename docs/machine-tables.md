@@ -59,11 +59,11 @@ three distinctions matter.
   tables per event. [Counter.language_iff](../backends/arklib/CleanArkLib/Counter.lean)
   proves the stronger equivalence at a public height of exactly one row per event.
 
-[BootTables.shard_iff](../backends/arklib/BootTables.lean) uses the same theorem for the
+[BootTables.shard_iff](../backends/arklib/BootTables/Packed.lean) uses the same theorem for the
 installed SP1 shard. It recovers a canonical header and a release execution. The fixed
-context includes the two complete endpoints. In the ELF boot relation some provider
-wiring still depends on private data. Applying the public verifier theorem below to the
-whole boot claim would require resolving that dependence.
+context includes the two complete endpoints. The [ELF relation](../backends/arklib/BootTables.lean)
+removes both from setup. Its proof uses the decoded endpoints to show why every
+accepting assignment represents a real execution.
 
 ## Two cells and a private sequence of accesses
 
@@ -134,11 +134,17 @@ edit slots, two positions per hint queue and one per diagnostic stream. With the
 the example and build its ArkLib specification from the repository root.
 
 ```sh
-python3 scripts/run_bounded.py build BootTables sp1Checks
+python3 scripts/run_bounded.py build SP1CleanTest.Alignment.Core.BootPublic sp1Checks
 python3 scripts/run_bounded.py --expect "0 failed" run .lake/build/bin/sp1Checks --case BootElf.branches
 ```
 
-The case checks both rows of this table, reopens the fields, and rejects mutations
+[BootPublic.lean](../SP1CleanTest/Alignment/Core/BootPublic.lean) connects this
+file to the ArkLib interface. `installation` opens the same public program for
+both branches. `assignment_iff` is the proof to inspect if you change one of
+the fields. It applies even when the executable checker rejects the assignment.
+
+The case checks the public layout bounds, runs the executable checker for
+both rows of this table, reopens the fields, and rejects mutations
 to the physical header, occupancy mask, memory edits, hint marker and an unread
 register. It also rejects a one-position queue for a one-byte hint because the
 start marker needs its own position.
@@ -192,20 +198,32 @@ start marker needs its own position.
    a LogUp statement at the occupied heights from any accepting cells.
    `BootTables.physical_header_iff` uses shard soundness to force the physical
    header without a second calculation of its fields.
-6. In [`BootTables.Packed`](../backends/arklib/BootTables.lean), `check_iff`
-   relates the executable Boolean to the ArkLib constraint system for **any**
-   assignment at the chosen layout. `extract.preserves` gives the execution
-   for its recovered suffix. `elf_executes_iff` gives both implications for
-   each suffix at the release layout, including rejection on loader failure.
+6. [The installation theorem](../backends/arklib/CleanArkLib/Installation.lean)
+   compares two ensembles at the same physical positions. The
+   [boot instantiation](../backends/arklib/BootTables/RowInstallation.lean)
+   preserves all 70 channel names and arities. The three terminal rows share
+   [polynomial parameters](../backends/arklib/BootTables/Parameters.lean) with
+   the verifier. The edited memory pulls use the same opening as both
+   memory providers.
+7. [`BootTables.Public`](../backends/arklib/BootTables.lean) is the ELF interface.
+   `checkAssignment_iff` includes the preset and layout guards. `check_iff`
+   applies after the loader and those public checks have succeeded. `extract.preserves` recovers the execution for the
+   submitted suffix. `elf_executes_iff` gives both directions at the release
+   layout, including loader failure. `release_iff` proves that changing the
+   installation preserves acceptance of **every** field vector.
 
 ### Limits of the SP1 result
 
-The two executions share all field capacities and physical positions. The
-terminal values are constrained at public capacities. The table relation
-still specializes its remaining operations at the decoded boundary.
-The [installation boundary](semantics.md#what-the-public-elf-claim-fixes) lists
-the remaining work. This prevents applying the fixed-verifier opening game to the
-entire ELF claim. The deterministic equivalence uses exact channel balances.
+The public inputs determine the policy, table layout and equations. The
+verifier evaluates shared coefficients on the submitted header and advice
+before binding the row variables. The [installation details](semantics.md#how-the-public-installation-is-checked)
+explain the roles of the terminal counters, gates and ledger checks.
+This is deterministic table satisfiability. It uses exact weighted balances,
+natural occurrence guards and internal field witnesses. The example uses
+the proved decision procedure. It does not construct a single sparse matrix
+or run a cryptographic prover. The committed counter analysis above would
+need to cover the provider ledgers and bind the auxiliaries as well to
+give a corresponding theorem for the complete ELF relation.
 
 The native proof covers 25 ordinary instruction families and eight inline calls.
 It includes the released 48-bit bound on enabled jump links. The Keccak proofs

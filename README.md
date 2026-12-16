@@ -48,15 +48,15 @@ ends at the released curve offset. `checkElfMachineCore` also derives the entire
 machine key from the ELF, including the commitment to Byte, Program and Range.
 [Machine key and execution theorem](SP1Clean/Export/ElfMachineKey.lean) · [ELF boot theorems](SP1Clean/Export/ElfBoot.lean) · [Core openings](SP1Clean/Export/ElfBootCore.lean) · [Program setup](SP1Clean/Export/KeyedBootCore.lean)
 
-The [ArkLib boot relation](backends/arklib/BootTables.lean) checks the same bounded
-language on one assignment. [Table equations](backends/arklib/CleanArkLib/Table.lean)
-use Clean polynomials, finite lookups and exact signed balance over all 70 channels.
-The [packed relation](docs/semantics.md#what-the-public-elf-claim-fixes) fixes capacities,
-widths and offsets publicly and recovers the exact private suffix. The two memory
-providers check one shared vector of edits. Hint queues, control registers and
-diagnostic streams have bounded field encodings. The verifier still uses decoded
-private data to specialize some providers and expressions. A fully public
-installation and a cryptographic soundness theorem for SP1 remain open.
+The [ArkLib boot relation](backends/arklib/BootTables.lean) checks that bounded
+language on one field assignment. `Public.elf_executes_iff` preserves each private
+hint suffix. The ELF claim and a public policy fix the [130 table layouts](docs/semantics.md#what-the-public-elf-claim-fixes),
+the eight provider checks and the terminal expressions. Registers and RAM share
+one edit vector. The relation uses row equations, natural occurrence bounds and
+exact signed balance on all 70 native channels. It also checks the auxiliary
+ledgers used by the providers. The [worked example](docs/machine-tables.md)
+shows how this deterministic result relates to PolyFun and Clean. Cryptographic
+soundness of the SP1 proof system remains open.
 
 `compileElfCore?` constructs all 187 public fields per shard from a supervisor ELF claim,
 private hints, shard cuts, memory placement and a proof nonce. On success, decoding

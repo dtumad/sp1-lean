@@ -253,12 +253,15 @@ maxima need never occur together, so summing them would overcharge a valid run.
 Some bounds reach 2³⁰ rows. The release policy proves coverage but is too large
 to materialize for a small guest.
 
-The [packed ArkLib relation](../backends/arklib/BootTables.lean) uses that policy in
-`Packed.elf_executes_iff`. For each suffix, a bounded execution exists exactly when
+The [public ArkLib relation](../backends/arklib/BootTables.lean) uses that policy in
+`Public.elf_executes_iff`. For each suffix, a bounded execution exists exactly when
 there is a satisfying assignment extracting that suffix. A malformed file has no
-assignment. For an arbitrary smaller budget, `Packed.check_iff` still characterizes
-acceptance and `Packed.extract` still supplies soundness. Completeness at that
-budget requires room for the actual trace. The [projection](../SP1Clean/Export/BootSlotProjection.lean)
+assignment. On smaller layouts, `Public.check_iff` applies under the same preset and
+the [public safety conditions](../SP1Clean/Export/BootEditWitness.lean).
+These bound queue and stream space, the three chargeable capacities at positions
+87, 108 and 110, and the index width of each physical table. They suffice for
+the verifier checks. Completeness at a smaller budget still requires room for
+the actual trace. The [projection](../SP1Clean/Export/BootSlotProjection.lean)
 keeps every original row and height. It discards the header and prefix masks only
 after their checks have been accounted for.
 
@@ -274,22 +277,19 @@ an occupied pull breaks balance. Duplicate edits, writes to x0, a malformed hint
 marker and mutations to the final PC or clock fail on either branch. The checker
 also rejects a changed value in an occupied register or RAM row with zero demand.
 
-**The verifier installation still depends on the witness.** The public layout
-fixes sizes. Private hints and the outgoing boundary still determine some provider
-values and verifier expressions. The [memory edit checks](../SP1Clean/Export/BootChangeCheck.lean)
-authenticate a sparse patch with a sorted copy and weighted source reads.
-The [packed submission](../SP1Clean/Export/BootEditWitness.lean) decodes those
-same cells into the target and uses them as the verifier's final-memory pulls.
-`Packed.satisfies_iff` proves this preserves the full padded relation on a valid
-opening. The [joint polynomial](../backends/arklib/CleanArkLib/SlotDemand.lean)
+The [memory edit checks](../SP1Clean/Export/BootChangeCheck.lean) authenticate
+a sparse patch with a sorted copy and weighted source reads.
+[Edit gates](../backends/arklib/BootTables/EditGates.lean) and
+[RAM gates](../backends/arklib/BootTables/RamGates.lean) use the same interval
+openings. The [joint polynomial](../backends/arklib/CleanArkLib/SlotDemand.lean)
 reads disjoint ranges for edits and table cells. The proof preserves the exact
 signed message totals and the natural count separately.
 
 The packed relation reads the header from its physical cells. `Slots.statement_of_satisfies`
 recovers the LogUp statement at the occupied heights. Shard soundness then forces
 the entire claimed header in `physical_header_iff`. This argument needs no assumption
-that the compiler produced the cells. The endpoint decoder still uses the clock
-limbs when constructing the private target.
+that the compiler produced the cells. The proof compares the public
+clock equations against the clock limbs used to reconstruct the private target.
 
 At the [register bank](../backends/arklib/BootTables/Registers.lean), the packed
 verifier replaces the fixed equations at position 96. It reads 32 words from
@@ -380,7 +380,7 @@ the occupied prefix of the destination. This preserves order across gaps
 and charges every candidate, including disabled rows. With capacity `m` the
 extra channel has at most `4m` sites, strictly below the characteristic.
 
-[`Packed.providers_iff`](../backends/arklib/BootTables.lean) allows
+[`Packed.providers_iff`](../backends/arklib/BootTables/Packed.lean) allows
 the verifier to check public representability before reading a witness and
 then use the queue and WRITE substitutions throughout the release preset.
 Oversized custom layouts can still use the original providers. The claim
@@ -388,7 +388,7 @@ covers all submitted assignments, including malformed edits and masks.
 
 ### Terminal values at public capacities
 
-[`Packed.terminals_iff`](../backends/arklib/BootTables.lean) proves
+[`Packed.terminals_iff`](../backends/arklib/BootTables/Packed.lean) proves
 that adding the [terminal checks](../backends/arklib/BootTables/Terminals.lean)
 preserves acceptance for **each assignment** in the release preset. It needs
 no premise that the compiler made the assignment. The stronger
@@ -425,12 +425,35 @@ native equations and channel sites by specializing the terminal expressions.
 the clock to advance on an accepting submission and reduces the static Sail
 checks to bounds and a condition on the saved PC.
 
-**The installation is still private.** The relation still uses the opened
-context to select the remaining row operations and the verifier ledger.
-The public version must wire the terminal expressions into one physical
-layout, account for the remaining boundary assertions and prove equality
-of the full arithmetic checks. Only then can the fixed-verifier opening
-protocol apply to the entire ELF claim.
+### How the public installation is checked
+
+[The row template](../backends/arklib/BootTables/RowInstallation.lean) uses the
+public image with an empty private suffix as its reference. This reference need
+never halt. Of the 130 rows in the registry, 117 have identical components.
+Two readers and eight providers retain all arithmetic occurrences even when
+their typed channel contracts change. The three remaining rows use the terminal
+inputs above. Every fixed column outside the eight replacements is preserved,
+including those of the terminals.
+
+[`Parameters.install?`](../backends/arklib/BootTables/Parameters.lean)
+exposes the row and verifier templates, channel registry, memory pulls and
+shared parameter expressions at a public policy and ELF file. The expressions
+read the same advice, header, queue counters and payload totals. The verifier
+evaluates these coefficients before substituting the local row variables.
+This keeps the parameters outside the zero extension of each physical row.
+The [guard checks](../SP1Clean/Export/BootGuards.lean) force the correct clock,
+header, saved PC and resource bounds. Each false commitment flag requires an
+inverse of the corresponding ECALL product. A true flag forces a zero product.
+
+[Installation.Aligned.holds_iff](../backends/arklib/CleanArkLib/Installation.lean)
+preserves the local equations, ordered occurrences, occupied counts and exact
+signed balances. [Public.holds_iff](../backends/arklib/BootTables.lean) then
+identifies the relation with its [decoded specification](../backends/arklib/BootTables/Packed.lean)
+on each submission, including submissions the compiler could never produce.
+The setup uses no submitted endpoint or native trace. It is a table relation
+with internal field witnesses, local assertion contracts and separate natural
+occurrence checks. A single matrix or a commitment protocol covering those
+checks would require further work.
 
 ### Endpoint openings
 

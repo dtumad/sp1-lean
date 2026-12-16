@@ -172,8 +172,10 @@ multivariate polynomials on the original rows. Fixed cells and finite lookups us
 same cells. For every channel the signed numerator must vanish as a formal polynomial.
 The soundness and completeness theorem preserves the exact header, heights and raw arrays.
 The [boot client](../backends/arklib/BootTables.lean) binds both declaration flags to ECALL
-cells. Its provider installation still depends on the private hints and restored endpoint.
-The public claim alone does not yet determine all the provider wiring.
+cells. The public policy fixes the layout and provider checks. The field
+expressions for the three terminal rows and verifier share the same inputs.
+[The boot proof](semantics.md#terminal-values-at-public-capacities) relates
+them to the decoded endpoint.
 
 For a single channel of fixed arity and capacity, the reference R1CS assertion checks all
 pairs of complete messages. The executable adapter gathers every physical and verifier occurrence
@@ -237,9 +239,8 @@ continuation twice at the same commitment gives Lean's bound
 `p² ≤ b + p ε`, hence `p ≤ ε + √b`. Here `p` is the probability of accepting an
 invalid opened assignment and `b` is the binding advantage of the explicit replay
 adversary. For VCVio's salted hash commitment, two distinct valid openings give a
-keyed hash collision. The experiment reveals the physical rows. The boot verifier
-still uses exact balance, and its provider installation still depends on the private
-hints and outgoing snapshot.
+keyed hash collision. The experiment reveals the physical rows. The boot relation uses exact balance. The committed protocol
+has yet to account for all of its auxiliary ledgers and gate witnesses.
 [Clean registry](../ToClean/Air/SlotChannelScan.lean) · [Native acceptance and protocol](../backends/arklib/CleanArkLib/CommittedSlots.lean) · [Binding reduction](../backends/arklib/CleanArkLib/CommittedCheck.lean)
 
 The branching guest commits 619,898 physical fields and uses 35 coefficients per
@@ -292,8 +293,8 @@ count at the installed offset in the full 130-table assignment. Lean proves that
 are exactly the cells used by the native provider. In the reverse direction an accepted
 arithmetic block constructs a checked native provider for the decoded RAM snapshot at its
 original height, preserving the signed balance of every tagged message. The circuit for
-this block depends only on the public image and capacities. The full boot verifier still
-uses the private installation to assemble other provider and channel checks.
+this block depends only on the public image and capacities. The [full boot relation](../backends/arklib/BootTables.lean)
+checks RAM and the other providers in the same field assignment.
 [Shared interval checker](../SP1Clean/Export/PrivateRamBatch.lean) · [Exact capacity theorem](../SP1Clean/Export/PrivateRamPublications.lean) · [Physical boot binding and reconstruction](../SP1Clean/Export/BootRamPublications.lean) · [Sparse native RAM decoder](../SP1Clean/Export/BootRamLedger.lean) · [Generic tagged provider interface](../ToClean/Air/MembershipPorts.lean)
 
 The sparse final-memory encoder reserves separate capacities for changed words and
@@ -309,9 +310,8 @@ proves that an accepted assignment passes the native final-memory check, includi
 preservation of every other supported address. Every bounded native inventory that
 passes that check has an honest opening when its changes fit. The first five table
 blocks, including these two finalizers, have the same physical layout for all private
-hints and targets. The overall boot verifier still specializes other providers to
-private state. Each finalizer currently scans the sparse public source ROM as well
-as the change slots.
+hints and targets. Each finalizer in this standalone circuit scans the sparse
+public source ROM as well as the change slots.
 [Sparse reconstruction](../SP1Clean/Semantics/Memory/MemoryPatch.lean) · [Fixed ledger](../SP1Clean/Circuits/Channels/FinalMemoryOpening.lean) · [Boundary proof](../SP1Clean/Circuits/Channels/FinalMemoryBoundary.lean) · [Physical wiring](../SP1Clean/Export/PrivateFinalMemory.lean)
 
 The counts cover the standalone equations over input ledgers. Source-chip wiring,
@@ -361,8 +361,8 @@ It exposes the source clock and PC plus the join PC, eight fields in total. The 
 ADDI occupancy and both physical rows are private. One 1,064-constraint circuit admits the
 one- and two-instruction paths at identical public inputs. Inserting or dropping the ADDI,
 changing the join clock or PC, and changing the supplied public inputs all fail. The
-fixture checks these instruction equations and their State channel. The complete 130-table
-installation still specializes fixed-provider contents to private execution data.
+fixture checks these instruction equations and their State channel. The [130-table relation](../backends/arklib/BootTables.lean)
+uses a separate public installation and checks all native channels.
 [Join generator](../scripts/exportBootJoin.lean) · [ArkLib cases](../export/boot-join-r1cs/cases.json)
 
 The HINT_READ fixture exposes the three limbs of the final RAM destination. The private
