@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Alignment.Chips.LtChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
@@ -13,11 +14,6 @@ namespace SP1Clean.Soundness
 open Air.Flat Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 private def LtChip.controlExpressions
@@ -47,17 +43,17 @@ private theorem LtChip.controlExpressions_subset_constraints
     right; right; right; right; right; left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem (input.isSlt * (input.isSlt - 1)) (0 : Expression (ZMod p)) _
+      Gadgets.Equality.sub_mem_constraints (input.isSlt * (input.isSlt - 1)) (0 : Expression (ZMod p)) _
   · simp only [LtChip.main, circuit_norm]
     right; right; right; right; right; right; left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem (input.isSltu * (input.isSltu - 1)) (0 : Expression (ZMod p)) _
+      Gadgets.Equality.sub_mem_constraints (input.isSltu * (input.isSltu - 1)) (0 : Expression (ZMod p)) _
   · simp only [LtChip.main, circuit_norm]
     right; right; right; right; right; right; right
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem input.adapter.op_a_0 (0 : Expression (ZMod p)) _
+      Gadgets.Equality.sub_mem_constraints input.adapter.op_a_0 (0 : Expression (ZMod p)) _
 
 /-- Physical Lt assertions make each explicit selector binary and enforce a non-`x0`
 destination. Activity is their sum by construction. -/

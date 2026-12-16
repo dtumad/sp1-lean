@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Native.Chips.BranchChip.Defs
 import SP1Clean.Soundness.RowView
 import Clean.Circuit.Extensions
@@ -80,11 +81,6 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact (2 ^ 17 < p)] in
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
-
 /-- The completed Branch columns at one physical component row (the folded `elaborated.output`;
 definitionally the component `rowOutput` of `BranchChip.circuit`). -/
 noncomputable def BranchChip.physicalCols (env : Environment (ZMod p)) :
@@ -113,7 +109,7 @@ private theorem BranchChip.isBeqBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.isBeq * (input.isBeq - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.isBeq * (input.isBeq - 1)) 0 _
 
 private theorem BranchChip.isBneBinaryConstraint_mem
     (input : Var BranchChip.Inputs (ZMod p)) (offset : ℕ) :
@@ -124,7 +120,7 @@ private theorem BranchChip.isBneBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.isBne * (input.isBne - 1)) 0 _
 
 private theorem BranchChip.isBltBinaryConstraint_mem
@@ -136,7 +132,7 @@ private theorem BranchChip.isBltBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.isBlt * (input.isBlt - 1)) 0 _
 
 private theorem BranchChip.isBgeBinaryConstraint_mem
@@ -148,7 +144,7 @@ private theorem BranchChip.isBgeBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.isBge * (input.isBge - 1)) 0 _
 
 private theorem BranchChip.isBltuBinaryConstraint_mem
@@ -160,7 +156,7 @@ private theorem BranchChip.isBltuBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.isBltu * (input.isBltu - 1)) 0 _
 
 private theorem BranchChip.isBgeuBinaryConstraint_mem
@@ -172,7 +168,7 @@ private theorem BranchChip.isBgeuBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.isBgeu * (input.isBgeu - 1)) 0 _
 
 omit [Fact (2 ^ 17 < p)] in

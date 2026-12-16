@@ -3,9 +3,12 @@ module
 public import Clean.Gadgets.Equality
 public import ToClean.Circuit.ComputableWitnesses
 
-/-! # Computability of equality assertions
+/-! # Constraints and computability of equality assertions
 
-Missing upstream capability: an equality assertion has no witnesses, so its computability
+Scalar equality contributes its difference at every offset. The constraint membership lemma
+lets a parent proof use that fact without unfolding the assertion.
+
+An equality assertion has no witnesses, so its computability
 requires no input-locality proof. This law lets the upstream tactic retain that small boundary
 instead of transporting large assertion expressions. Intended for `Clean/Gadgets/Equality`.
 -/
@@ -13,6 +16,11 @@ instead of transporting large assertion expressions. Intended for `Clean/Gadgets
 @[expose] public section
 
 namespace Gadgets.Equality
+
+/-- Scalar equality contributes the difference of its arguments at any offset. -/
+theorem sub_mem_constraints {F : Type} [FiniteField F] (x y : Expression F) (offset : ℕ) :
+    x - y ∈ ((main (M := field) (x, y)).operations offset).constraints := by
+  simp [main, Circuit.forEach.operations_eq, circuit_norm]
 
 variable {F : Type} [FiniteField F] {M : TypeMap} [ProvableType M]
 

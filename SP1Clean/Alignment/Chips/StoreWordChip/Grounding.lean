@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Machine.Grounding.Contracts
 
 /-! # StoreWord instruction grounding -/
@@ -116,7 +117,7 @@ private theorem storeWordRmw0Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.store_value[0] -
         (input.memory_access.prev_value[0] +
           (input.adapter.op_a_memory.prev_value[0] -
@@ -136,7 +137,7 @@ private theorem storeWordRmw1Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.store_value[1] -
         (input.memory_access.prev_value[1] +
           (input.adapter.op_a_memory.prev_value[1] -
@@ -156,7 +157,7 @@ private theorem storeWordRmw2Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.store_value[2] -
         (input.memory_access.prev_value[2] +
           (input.adapter.op_a_memory.prev_value[0] -
@@ -176,7 +177,7 @@ private theorem storeWordRmw3Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.store_value[3] -
         (input.memory_access.prev_value[3] +
           (input.adapter.op_a_memory.prev_value[1] -
@@ -649,7 +650,6 @@ noncomputable def storeWordChip_immutableRamMemoryInteractionShape :
     chipShapeAccessEq
   interactions := storeWordChip_typedMemoryInteractions_eq
 
-
 end
 
 variable [Fact (2 ^ 25 < p)]
@@ -777,6 +777,5 @@ theorem storeWordChip_storeMemoryGroundingData :
 theorem storeWordChip_groundingContracts :
     ChipGroundingContracts (storeWordChipDescriptor (p := p)) :=
   storeWordChip_storeMemoryGroundingData.toContracts
-
 
 end SP1Clean.Soundness

@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Semantics.Sail.SailWrap
 import SP1Clean.Math.Word
 import SP1Clean.Proofs.Chips.UTypeChip.Formal
@@ -257,13 +258,6 @@ def kind : Soundness.ChipKind p where
 
 open Air.Flat Circuit
 
-omit [Fact (2 ^ 17 < p)] in
-/-- The `x - y` Equality-gadget constraint is among the gadget's deep constraints (as
-`LtChip`'s grounding contracts). -/
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
-
 /-- The `is_auipc` boolean gate is among the physical U-type circuit's deep constraints. -/
 private theorem isAuipcGate_mem_constraints (input : Var Inputs (ZMod p)) (offset : ℕ) :
     input.is_auipc * (input.is_auipc - 1) - 0 ∈
@@ -272,7 +266,7 @@ private theorem isAuipcGate_mem_constraints (input : Var Inputs (ZMod p)) (offse
   right; right; right; right; right; right; right; left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_auipc * (input.is_auipc - 1)) (0 : Expression (ZMod p)) _
+    Gadgets.Equality.sub_mem_constraints (input.is_auipc * (input.is_auipc - 1)) (0 : Expression (ZMod p)) _
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Evaluation of U-type's committed `is_auipc` selector, exposed without decomposing the row. -/

@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Add — circuit-grounding contracts
@@ -16,13 +17,6 @@ open SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-omit [Fact (2 ^ 24 < p)] in
-/-- Symbolic one-field equality constraint, factored so concrete row expressions are never unfolded
-while the kernel checks the membership proof. -/
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
-
 /-- Project Add's routing assertion while the circuit input remains opaque.  Keeping this type
 symbolic prevents component-level callers from normalizing the entire concrete row during defeq. -/
 private theorem addInputOpA0_eq_zero_of_mainConstraints
@@ -35,7 +29,7 @@ private theorem addInputOpA0_eq_zero_of_mainConstraints
     right; right; right; right; left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem input.adapter.op_a_0 0 _
+      Gadgets.Equality.sub_mem_constraints input.adapter.op_a_0 0 _
   rw [eval_sub] at flagConstraint
   simpa only [Expression.eval] using sub_eq_zero.mp flagConstraint
 

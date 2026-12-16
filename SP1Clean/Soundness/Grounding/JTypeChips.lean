@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Soundness.GroundingAdapter
 import SP1Clean.Alignment.Chips.JalChip.Bridge
 import SP1Clean.Alignment.Chips.UTypeChip.Bridge
@@ -505,11 +506,6 @@ theorem jalChipDescriptor_assumptions_iff (data : ProverData (ZMod p))
   rw [jalChipDescriptor_table]
   rfl
 
-omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
-private theorem jalEqualityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
-
 omit [Fact (2 ^ 25 < p)] in
 /-- JAL's explicit high-limb assertion is the `advanceReady` fact connecting its four-limb add
 result to the three-limb architectural next-PC view. -/
@@ -532,7 +528,7 @@ theorem JalChip.addValueHigh_eq_zero_of_constraints (env : Environment (ZMod p))
     left
     simpa only [offset, circuit_norm, FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      jalEqualityConstraint_mem (var { index := offset + 3 }) 0 _
+      Gadgets.Equality.sub_mem_constraints (var { index := offset + 3 }) 0 _
   rw [eval_sub] at highConstraint
   have highEq : Expression.eval env addValue[3] = 0 := by
     simpa only [Expression.eval, sub_zero] using highConstraint
@@ -698,11 +694,6 @@ theorem uTypeChipDescriptor_assumptions_iff (data : ProverData (ZMod p))
   rw [uTypeChipDescriptor_table]
   rfl
 
-omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
-private theorem uTypeEqualityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints :=
-  jalEqualityConstraint_mem x y offset
-
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
 /-- The two canonical bit-vector presentations of a U-type immediate agree: sign-extend then shift
 by twelve, or append twelve zero bits then sign-extend. -/
@@ -758,7 +749,7 @@ theorem UTypeChip.isAuipc_binary_of_constraints (env : Environment (ZMod p))
     left
     simpa only [input, offset, gate, circuit_norm, FormalAssertion.toSubcircuit,
       Operations.toNested_toFlat, Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      uTypeEqualityConstraint_mem gate 0 _
+      Gadgets.Equality.sub_mem_constraints gate 0 _
   have binary : Expression.eval env input.is_auipc = 0 ∨
       Expression.eval env input.is_auipc = 1 := by
     apply bool_of_mul_pred

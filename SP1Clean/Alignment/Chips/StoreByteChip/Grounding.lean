@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Machine.Grounding.Contracts
 
 /-! # StoreByte instruction grounding -/
@@ -552,7 +553,7 @@ private theorem storeByteSelect0Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       ((input.mem_limb - input.memory_access.prev_value[0])
         * (input.offset_bit[1] - (1 : Expression (ZMod p)))
         * (input.offset_bit[2] - (1 : Expression (ZMod p)))) 0 _
@@ -569,7 +570,7 @@ private theorem storeByteSelect1Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       ((input.mem_limb - input.memory_access.prev_value[1])
         * input.offset_bit[1]
         * (input.offset_bit[2] - (1 : Expression (ZMod p)))) 0 _
@@ -586,7 +587,7 @@ private theorem storeByteSelect2Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       ((input.mem_limb - input.memory_access.prev_value[2])
         * (input.offset_bit[1] - (1 : Expression (ZMod p)))
         * input.offset_bit[2]) 0 _
@@ -602,7 +603,7 @@ private theorem storeByteSelect3Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       ((input.mem_limb - input.memory_access.prev_value[3])
         * input.offset_bit[1] * input.offset_bit[2]) 0 _
 
@@ -621,7 +622,7 @@ private theorem storeByteIncrementConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.increment -
         ((input.register_low_byte - input.mem_limb_low_byte)
             * ((1 : Expression (ZMod p)) - input.offset_bit[0]) +
@@ -642,7 +643,7 @@ private theorem storeByteRmw0Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.store_value[0] -
         (input.memory_access.prev_value[0] +
           input.increment * ((1 : Expression (ZMod p)) - input.offset_bit[1]) *
@@ -661,7 +662,7 @@ private theorem storeByteRmw1Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.store_value[1] -
         (input.memory_access.prev_value[1] +
           input.increment * input.offset_bit[1] *
@@ -680,7 +681,7 @@ private theorem storeByteRmw2Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.store_value[2] -
         (input.memory_access.prev_value[2] +
           input.increment * ((1 : Expression (ZMod p)) - input.offset_bit[1]) *
@@ -698,7 +699,7 @@ private theorem storeByteRmw3Constraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    memoryEqualityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.store_value[3] -
         (input.memory_access.prev_value[3] +
           input.increment * input.offset_bit[1] * input.offset_bit[2])) 0 _
@@ -1204,7 +1205,6 @@ noncomputable def storeByteChip_immutableRamMemoryInteractionShape :
     chipShapeAccessEq
   interactions := storeByteChip_typedMemoryInteractions_eq
 
-
 end
 
 variable [Fact (2 ^ 25 < p)]
@@ -1331,6 +1331,5 @@ theorem storeByteChip_storeMemoryGroundingData :
 theorem storeByteChip_groundingContracts :
     ChipGroundingContracts (storeByteChipDescriptor (p := p)) :=
   storeByteChip_storeMemoryGroundingData.toContracts
-
 
 end SP1Clean.Soundness

@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Alignment.Chips.LoadX0Chip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
@@ -43,10 +44,6 @@ private theorem evalSelectorSum (env : Environment (ZMod p))
             Expression.eval env input.is_ld := by
   simp only [expression_eval_add]
 
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
-
 section RouteProjection
 variable [Fact (2 ^ 17 < p)]
 
@@ -61,7 +58,7 @@ private theorem loadX0RouteConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       ((input.is_lb + input.is_lbu + input.is_lh + input.is_lhu +
         input.is_lw + input.is_lwu + input.is_ld) *
           (input.adapter.op_a_0 - 1)) 0 _
@@ -123,7 +120,7 @@ private theorem LoadX0Chip.isLbBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lb * (input.is_lb - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lb * (input.is_lb - 1)) 0 _
 
 private theorem LoadX0Chip.isLbuBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -134,7 +131,7 @@ private theorem LoadX0Chip.isLbuBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lbu * (input.is_lbu - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lbu * (input.is_lbu - 1)) 0 _
 
 private theorem LoadX0Chip.isLhBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -145,7 +142,7 @@ private theorem LoadX0Chip.isLhBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lh * (input.is_lh - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lh * (input.is_lh - 1)) 0 _
 
 private theorem LoadX0Chip.isLhuBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -156,7 +153,7 @@ private theorem LoadX0Chip.isLhuBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lhu * (input.is_lhu - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lhu * (input.is_lhu - 1)) 0 _
 
 private theorem LoadX0Chip.isLwBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -167,7 +164,7 @@ private theorem LoadX0Chip.isLwBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lw * (input.is_lw - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lw * (input.is_lw - 1)) 0 _
 
 private theorem LoadX0Chip.isLwuBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -178,7 +175,7 @@ private theorem LoadX0Chip.isLwuBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lwu * (input.is_lwu - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lwu * (input.is_lwu - 1)) 0 _
 
 private theorem LoadX0Chip.isLdBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -189,7 +186,7 @@ private theorem LoadX0Chip.isLdBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_ld * (input.is_ld - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_ld * (input.is_ld - 1)) 0 _
 
 /-- `Nat.cast` into `ZMod p` is injective below `2 ^ 17 < p`. -/
 private theorem natCastSmall_inj {a b : ℕ} (ha : a < 2 ^ 17) (hb : b < 2 ^ 17)

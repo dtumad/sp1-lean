@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Alignment.Chips.BitwiseChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
@@ -13,11 +14,6 @@ namespace SP1Clean.Soundness
 open Air.Flat Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 private def BitwiseChip.controlExpressions
@@ -50,22 +46,22 @@ private theorem BitwiseChip.controlExpressions_subset_constraints
     right; right; right; right; left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem (input.isXor * (input.isXor - 1)) (0 : Expression (ZMod p)) _
+      Gadgets.Equality.sub_mem_constraints (input.isXor * (input.isXor - 1)) (0 : Expression (ZMod p)) _
   · simp only [BitwiseChip.main, circuit_norm]
     right; right; right; right; right; left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem (input.isOr * (input.isOr - 1)) (0 : Expression (ZMod p)) _
+      Gadgets.Equality.sub_mem_constraints (input.isOr * (input.isOr - 1)) (0 : Expression (ZMod p)) _
   · simp only [BitwiseChip.main, circuit_norm]
     right; right; right; right; right; right; left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem (input.isAnd * (input.isAnd - 1)) (0 : Expression (ZMod p)) _
+      Gadgets.Equality.sub_mem_constraints (input.isAnd * (input.isAnd - 1)) (0 : Expression (ZMod p)) _
   · simp only [BitwiseChip.main, circuit_norm]
     right; right; right; right; right; right; right; right
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem input.adapter.op_a_0 (0 : Expression (ZMod p)) _
+      Gadgets.Equality.sub_mem_constraints input.adapter.op_a_0 (0 : Expression (ZMod p)) _
 
 /-- Physical Bitwise assertions make each explicit selector binary and enforce a non-`x0`
 destination. Activity is already their sum by construction. -/

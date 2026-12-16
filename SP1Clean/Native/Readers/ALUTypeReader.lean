@@ -167,14 +167,6 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
     (⟨input.clk_high, input.clk_low + 2, cols.op_c[0], 0, 0,
       cols.op_c_memory.prev_value⟩ : MemoryMsg (Expression (ZMod p)))
 
-omit [Fact (2 ^ 17 < p)] in
-set_option linter.unusedSectionVars false in
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ FlatOperation.constraints
-      (((Gadgets.Equality.main (M := field) (x, y)).operations offset).toFlat) := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
-  exact List.mem_singleton_self _
-
 /-- The reader's four immediate-consistency assertions bind the retained source-C value whenever
 `imm_c = 1`.  This is a physical AIR fact, exposed without invoking the reader's semantic `Spec` or
 any Memory guarantee, so `advanceReady` proofs can consume it before timed Memory grounding. -/
@@ -192,19 +184,13 @@ theorem eval_opCPrev_eq_opC_of_mainConstraints
             (input.cols.op_c_memory.prev_value[i] - input.cols.op_c[i]) - 0) = 0 := by
       apply constraints.1
       simp only [main, circuit_norm]
-      fin_cases i
-      · right; right; right; right; right; right; left
+      iterate 6 right
+      fin_cases i <;>
+        [left; (right; left); (right; right; left); (right; right; right; left)]
+      all_goals
         simpa only [Gadgets.Equality.circuit, FormalAssertion.toSubcircuit,
-          Operations.toNested_toFlat] using equalityConstraint_mem _ 0 _
-      · right; right; right; right; right; right; right; left
-        simpa only [Gadgets.Equality.circuit, FormalAssertion.toSubcircuit,
-          Operations.toNested_toFlat] using equalityConstraint_mem _ 0 _
-      · right; right; right; right; right; right; right; right; left
-        simpa only [Gadgets.Equality.circuit, FormalAssertion.toSubcircuit,
-          Operations.toNested_toFlat] using equalityConstraint_mem _ 0 _
-      · right; right; right; right; right; right; right; right; right; left
-        simpa only [Gadgets.Equality.circuit, FormalAssertion.toSubcircuit,
-          Operations.toNested_toFlat] using equalityConstraint_mem _ 0 _
+          Operations.toNested_toFlat, Operations.constraints_toFlat] using
+          Gadgets.Equality.sub_mem_constraints (F := ZMod p) _ 0 _
     simp only [eval_sub, Expression.eval, immediate, one_mul, sub_zero] at constrained
     exact sub_eq_zero.mp constrained
   apply Vector.ext

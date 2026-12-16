@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Soundness.Grounding.MemoryCell
 import SP1Clean.Soundness.Grounding.ITypeChips
 import SP1Clean.Soundness.TypedTimeContracts
@@ -476,13 +477,6 @@ inverse gate is the physical source of this fact for each concrete load/store ch
 def RamAccessIsRam (access : Trace.RamAccessView (ZMod p)) : Prop :=
   ¬ (access.address[0].val < 32 ∧ access.address[1] = 0 ∧ access.address[2] = 0)
 
-omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
-theorem memoryEqualityConstraint_mem
-    (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈
-      ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
-
 omit [Fact (2 ^ 25 < p)] in
 /-- The three retained `AddressOperation` selector gates prove that the evaluated byte-offset
 columns are Boolean. This physical projection needs neither operand assumptions nor the operation
@@ -506,7 +500,7 @@ theorem AddressOperation.offsetBits_bool_of_constraints
     left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      memoryEqualityConstraint_mem (input.offset_bit0 * (input.offset_bit0 - 1)) 0 _
+      Gadgets.Equality.sub_mem_constraints (input.offset_bit0 * (input.offset_bit0 - 1)) 0 _
   have gate1 : Expression.eval env
       (input.offset_bit1 * (input.offset_bit1 - 1) - 0) = 0 := by
     apply constraints.1
@@ -515,7 +509,7 @@ theorem AddressOperation.offsetBits_bool_of_constraints
     left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      memoryEqualityConstraint_mem (input.offset_bit1 * (input.offset_bit1 - 1)) 0 _
+      Gadgets.Equality.sub_mem_constraints (input.offset_bit1 * (input.offset_bit1 - 1)) 0 _
   have gate2 : Expression.eval env
       (input.offset_bit2 * (input.offset_bit2 - 1) - 0) = 0 := by
     apply constraints.1
@@ -524,7 +518,7 @@ theorem AddressOperation.offsetBits_bool_of_constraints
     left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      memoryEqualityConstraint_mem (input.offset_bit2 * (input.offset_bit2 - 1)) 0 _
+      Gadgets.Equality.sub_mem_constraints (input.offset_bit2 * (input.offset_bit2 - 1)) 0 _
   simp only [eval_sub, Expression.eval, sub_zero] at gate0 gate1 gate2
   exact ⟨bool_of_mul_pred gate0, bool_of_mul_pred gate1, bool_of_mul_pred gate2⟩
 

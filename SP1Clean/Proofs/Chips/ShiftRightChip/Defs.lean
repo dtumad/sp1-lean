@@ -1,3 +1,4 @@
+import ToClean.Gadgets.Equality
 import SP1Clean.Semantics.Specs.Chips.ShiftRight
 import SP1Clean.Circuits.Gadgets.U16MSB
 import SP1Clean.Proofs.Operations.ShiftRightOperation.Core
@@ -298,11 +299,6 @@ private theorem constraintMem_bind_right {F α β} [FiniteField F]
   exact Or.inr mem
 
 omit [Fact (2 ^ 17 < p)] in
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
-
-omit [Fact (2 ^ 17 < p)] in
 private theorem equalityAssertionConstraint_mem
     (x y : Expression (ZMod p)) (offset : ℕ) :
     x - y ∈ ((x === y).operations offset).constraints := by
@@ -310,7 +306,7 @@ private theorem equalityAssertionConstraint_mem
     assertion, subcircuitWithAssertion, Circuit.operations, Operations.constraints_subcircuit,
     Operations.constraints_nil, List.append_nil, FormalAssertion.toSubcircuit,
     Operations.toNested_toFlat, Operations.constraints_toFlat,
-    Gadgets.Equality.circuit] using equalityConstraint_mem x y offset
+    Gadgets.Equality.circuit] using Gadgets.Equality.sub_mem_constraints x y offset
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem equalityAssertionLocalLength_eq
