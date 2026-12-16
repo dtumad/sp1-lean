@@ -46,7 +46,9 @@ question.
 [Realizes](../ToClean/Air/Realizes.lean) relates a Clean ensemble to a PolyFun labeled
 machine. Its interpretation consists of a trace between the public boundary states and
 a predicate on the header and events. The counter's predicate bounds endpoints and
-length. It mentions no circuit rows or compiler outcomes.
+length. It mentions no circuit rows or compiler outcomes. `Realizes.statement_iff`
+characterizes raw acceptance. `Realizes.toCompleteEnsemble` keeps both logical
+directions when a client only needs the public specification.
 
 [TableSystem](../backends/arklib/CleanArkLib/Table.lean) uses polynomial row and fixed-cell
 equations, finite lookup membership, physical shape checks and exact signed channel
@@ -158,11 +160,14 @@ start marker needs its own position.
 
 1. [`ExecutionPath`](../SP1Clean/Semantics/Execution/ExecutionPath.lean) is a PolyFun trace.
    Each direction carries a valid ordinary instruction or syscall and its successor state.
+   [Trace.split](../ToClean/PolyFun/Trace.lean) cuts a trace at any event count,
+   preserving the full intermediate state.
    [`ElfBootClaim.Executes`](../SP1Clean/FormalModel/ElfBootClaim.lean) fixes the
    file, hint suffix and observations. The program comes from loading the file.
-2. [`formalEnsemble`](../SP1Clean/Export/NativeShardRealization.lean) gives the
+2. [`realizes`](../SP1Clean/Export/NativeShardRealization.lean) gives the
    installed Clean assembly a checked compiler and the reverse implication from
-   arbitrary accepting tables. The compiler takes execution labels. The
+   arbitrary accepting tables. `formalEnsemble` projects the resulting Clean
+   specification. The compiler takes execution labels. The
    [boot compiler](../SP1Clean/Export/BootExecution.lean) obtains them by running
    the guest within its event budget.
 3. [`compiled_slots_fit`](../SP1Clean/Export/BootSlotCapacity.lean) and

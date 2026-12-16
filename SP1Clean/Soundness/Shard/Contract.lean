@@ -71,19 +71,14 @@ theorem interpretation_iff {limits : ResourceLimits} {commitments : CommitmentSt
     ReleaseAdmissibleExecution, AdmissibleExecution, executes_iff (events := events)]
   tauto
 
-/-- The intended single statement, conditional here on the two unfilled targets. -/
+/-- At the canonical header a realized shard accepts exactly the released executions. -/
 theorem statement_iff {ensemble : Ensemble (ZMod p) SP1PublicIO} {limits : ResourceLimits}
     {commitments : CommitmentStatement} {image : ProgramImage} {source target : ExecutionSnapshot}
-    (sound : SoundnessTarget ensemble limits commitments image source target)
-    (compiler : CompilerTarget ensemble limits commitments image source target) :
+    (realization : Realizes (sp1Machine p image) ensemble Balance.logUp (boundary source target)
+      (admissible limits commitments image source target)) :
     (∃ heights, ensemble.Statement Balance.logUp (SP1StateBoundary.ofExecution source target commitments) heights) ↔
       ∃ events, ReleaseStatementExecution limits p commitments image source target events := by
-  have realizes : Realizes (sp1Machine p image) ensemble Balance.logUp (boundary source target)
-      (admissible limits commitments image source target) := ⟨sound, compiler⟩
-  rw [realizes.statement_iff (SP1StateBoundary.ofExecution source target commitments)]
-  refine exists_congr fun events => ?_
-  simpa only [Interpretation, eq_self, true_and] using (interpretation_iff (p := p) (events := events)
-    (source := source) (target := target) (image := image) (limits := limits) (commitments := commitments)
-    (header := SP1StateBoundary.ofExecution source target commitments))
+  rw [realization.statement_iff (SP1StateBoundary.ofExecution source target commitments)]
+  exact exists_congr fun _ => interpretation_iff.trans (and_iff_right rfl)
 
 end SP1Clean.Soundness.Shard

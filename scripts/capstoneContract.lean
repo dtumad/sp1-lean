@@ -144,8 +144,8 @@ import SP1Clean.Export.CompiledOrdinaryPreset
 
 /-! # Compiled native capstone contract audit
 
-The examples pin the currently conditional target types, independently spelling out the raw
-acceptance and complete-state interpretation. They do not instantiate the missing targets.
+These examples pin the generic interface by spelling out acceptance and the complete-state
+interpretation. The native installation supplies the soundness proof and compiler separately.
 The command writes a dependency manifest to `CAPSTONE_SURFACE_OUT`: declaration types and
 definition bodies are followed, but theorem proof bodies are not. External declarations form
 the boundary supplied by the immutable dependency pins. Structural fingerprints detect drift;
@@ -193,10 +193,10 @@ example (sound : SoundnessTarget ensemble limits commitments image source target
       (admissible limits commitments image source target) :=
   ⟨sound, compiler⟩
 
-example (sound : SoundnessTarget ensemble limits commitments image source target)
-    (compiler : CompilerTarget ensemble limits commitments image source target) :
+example (realization : Realizes (sp1Machine p image) ensemble Balance.logUp (boundary source target)
+    (admissible limits commitments image source target)) :
     (∃ heights, ensemble.Statement Balance.logUp (SP1StateBoundary.ofExecution source target commitments) heights) ↔ ∃ events, ReleaseStatementExecution limits p commitments image source target events :=
-  SP1Clean.Soundness.Shard.statement_iff sound compiler
+  SP1Clean.Soundness.Shard.statement_iff realization
 
 end Contract
 

@@ -78,7 +78,7 @@ private theorem compiled_iff (ctx : InstalledAssembly.Context) (events : List Ex
     (checkedCompiler ctx ctx.header events).isSome = true ↔
       ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events := by
   rw [Option.isSome_iff_exists]
-  exact ((compilerTarget ctx budget).succeeds_iff ctx.header events).trans
+  exact ((realizes ctx budget).compiler.succeeds_iff ctx.header events).trans
     (Soundness.Shard.interpretation_iff.trans (and_iff_right rfl))
 
 /-- All target-dependent semantic checks respect equality of the complete realized endpoints. -/

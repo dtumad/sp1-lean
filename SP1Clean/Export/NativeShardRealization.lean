@@ -67,9 +67,9 @@ def realizes (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
       (Soundness.Shard.admissible ctx.limits ctx.commitments ctx.image ctx.source ctx.target) :=
   ⟨soundnessTarget ctx,compilerTarget ctx preset⟩
 
-/-- A single native formal ensemble bundling raw soundness and constructive completeness. -/
+/-- The sound and complete Clean specification, forgetting the witness compiler. -/
 def formalEnsemble (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) : CompleteEnsemble F SP1PublicIO .logUp :=
-  (compilerTarget ctx preset).toCompleteEnsemble (soundnessTarget ctx)
+  (realizes ctx preset).toCompleteEnsemble
 
 /-- For a fixed submitted event tape, some physical witness checks at the claimed header
 exactly when that header and that execution satisfy the complete release statement. -/
