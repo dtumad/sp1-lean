@@ -380,7 +380,7 @@ the occupied prefix of the destination. This preserves order across gaps
 and charges every candidate, including disabled rows. With capacity `m` the
 extra channel has at most `4m` sites, strictly below the characteristic.
 
-[`Packed.release_providers_iff`](../backends/arklib/BootTables.lean) allows
+[`Packed.providers_iff`](../backends/arklib/BootTables.lean) allows
 the verifier to check public representability before reading a witness and
 then use the queue and WRITE substitutions throughout the release preset.
 Oversized custom layouts can still use the original providers. The claim
@@ -388,7 +388,7 @@ covers all submitted assignments, including malformed edits and masks.
 
 ### Terminal values at public capacities
 
-[`Packed.release_terminals_iff`](../backends/arklib/BootTables.lean) proves
+[`Packed.terminals_iff`](../backends/arklib/BootTables.lean) proves
 that adding the [terminal checks](../backends/arklib/BootTables/Terminals.lean)
 preserves acceptance for **each assignment** in the release preset. It needs
 no premise that the compiler made the assignment. The stronger

@@ -207,12 +207,26 @@ theorem block_eq (ctx other : InstalledAssembly.Context) (caps : Vector Nat 130)
   have comp : c = d := ha.trans hb.symm
   rw [block?, block?, a, b, comp, same.1, same.2.1]
 
+/-- The public declaration bit selects one of two equations. Absence
+requires an inverse of the product in the same field. -/
+def declared (flag : Bool) (x : F) : Prop :=
+  if flag then x = 0 else ∃ y, x * y = 1
+
+theorem declared_iff (flag : Bool) (x : F) : declared flag x ↔ (x = 0 ↔ flag = true) := by
+  cases flag
+  · simp only [declared, Bool.false_eq_true, ↓reduceIte, iff_false]
+    constructor
+    · rintro ⟨y, h⟩ rfl
+      simp at h
+    · exact fun h => ⟨x⁻¹, mul_inv_cancel₀ h⟩
+  · simp [declared]
+
 /-- A public ECALL block and two factored polynomial zero tests.
 The assignment supplies only the values of the common field vector. -/
 def Installed (c : BootClaim) (caps : Vector Nat 130) (cells : Array F) : Prop :=
   ∃ b, block? (context c [] (c.boot [])) caps = some b ∧
-    (product b cells SyscallKind.commit.code = 0 ↔ c.commitments.commit = true) ∧
-    (product b cells SyscallKind.commitDeferred.code = 0 ↔ c.commitments.commitDeferred = true)
+    declared c.commitments.commit (product b cells SyscallKind.commit.code) ∧
+    declared c.commitments.commitDeferred (product b cells SyscallKind.commitDeferred.code)
 
 private theorem installed_at (c : BootClaim) (caps : Vector Nat 130) (ens : Ensemble F SP1PublicIO)
     (hs : Vector Nat ens.tables.length) (pub : SP1PublicIO F) (xs : Vector F (width ens hs))
@@ -230,7 +244,7 @@ private theorem installed_at (c : BootClaim) (caps : Vector Nat 130) (ens : Ense
   have actual : (rows ens hs env)[ecallPosition]? = some (b.rows env) := by
     rw [rows, List.getElem?_map, found]
     rfl
-  simp only [Installed, publicBlock, actual, Option.some.injEq, exists_eq_left', Flags]
+  simp only [Installed, declared_iff, publicBlock, actual, Option.some.injEq, exists_eq_left', Flags]
   exact and_congr
     (iff_congr (product_iff b xs.toArray _ reg free ok) Iff.rfl)
     (iff_congr (product_iff b xs.toArray _ reg free ok) Iff.rfl)

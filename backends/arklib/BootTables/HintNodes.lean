@@ -148,15 +148,4 @@ theorem covers {c : BootClaim} {l : Layout} (w : EditWitness c l) (good : w.Cont
     exact jointly c l.tables ctx events _ cells small w.hints fit.1 packed same
   next => simp at member
 
-/-- The public branch is available for every admissible release prefix. -/
-theorem release_fits (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
-    (pre : ByteChunks.cost c.publicInputs.hints ≤ c.limits.boundaryBytes) :
-    ByteChunks.cost c.publicInputs.hints + (releaseLayout c).advice.queue +
-      (releaseLayout c).tables[87] < SP1Prime := by
-  have slots : (releaseLayout c).tables[87] ≤ 2^26 := releaseSlotBudget_hintWords c preset
-  have bound : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
-  have cap : (releaseLayout c).advice.queue ≤ c.limits.boundaryBytes := Nat.min_le_right _ _
-  have total : 2 * (2^29 + 124) + 2^26 < SP1Prime := by decide
-  omega
-
 end SP1Clean.Export.BootTables.HintNodes

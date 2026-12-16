@@ -58,12 +58,4 @@ theorem covers {c : BootClaim} {l : Layout} (w : EditWitness c l) (good : w.Cont
     exact (Snapshot.matches c l.tables ctx rfl _ w.packed.installed small fit.2.1 packed).covers _ _
   next => simp at member
 
-theorem release_fits (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) :
-    (releaseLayout c).advice.queue + (releaseLayout c).tables[108] < SP1Prime := by
-  have limit : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
-  have capacity : (releaseLayout c).advice.queue ≤ c.limits.boundaryBytes := Nat.min_le_right _ _
-  have height : (releaseLayout c).tables[108] = 2^26 := releaseSlotBudget_snapshot c
-  have total : 2^29 + 124 + 2^26 < SP1Prime := by decide
-  omega
-
 end SP1Clean.Export.BootTables.Snapshot
