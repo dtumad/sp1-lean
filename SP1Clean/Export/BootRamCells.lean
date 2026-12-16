@@ -127,12 +127,19 @@ private theorem canonical_exists (t : ByteMemory) (flags : Vector Fp m)
   exact List.toList_toArray
 
 /-- Wiring at public capacities, before any proof relating the rows to a target. -/
+def WithChecks (s : MemorySnapshot) (words : Opening n Fp) (m : Nat)
+    (changes : BootChangeCheck.Input n Fp → BootChangeCheck.Counts s Fp → Prop)
+    (target : BootRamBytes.Input n Fp → BootRamShape.Input m Fp → Prop)
+    (flags : List Fp) (rows : List (Array Fp)) (extra : BootRamBytes.Input n Fp → Prop) : Prop :=
+  ∃ intervals sorted counts, ∃ bank : BootRamShape.Input m Fp, ∃ w cs,
+    changes ((words, intervals), sorted) counts ∧
+    target ((words, intervals), w) bank ∧ bank.1.toList = flags ∧ Wired bank cs rows ∧
+    extra ((words, intervals), w)
+
+/-- Use the local contracts of the edit and target circuits for semantic proofs. -/
 def WithBytes (s : MemorySnapshot) (words : Opening n Fp) (m : Nat) (flags : List Fp)
     (rows : List (Array Fp)) (extra : BootRamBytes.Input n Fp → Prop) : Prop :=
-  ∃ intervals sorted counts, ∃ bank : BootRamShape.Input m Fp, ∃ w cs,
-    BootChangeCheck.Valid s ((words, intervals), sorted) counts ∧
-    BootRamTarget.Valid s ((words, intervals), w) bank ∧ bank.1.toList = flags ∧ Wired bank cs rows ∧
-    extra ((words, intervals), w)
+  WithChecks s words m (BootChangeCheck.Valid s) (BootRamTarget.Valid s) flags rows extra
 
 /-- The physical RAM provider, with no further consumers of its byte decomposition. -/
 def Installed (s : MemorySnapshot) (words : Opening n Fp) (m : Nat) (flags : List Fp)

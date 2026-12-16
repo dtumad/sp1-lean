@@ -100,7 +100,8 @@ private theorem compare_iff (a b : Word Fp) (u eq : Fp)
   · have diff : Word.toNat a ≠ Word.toNat b := fun h => hit (Word.eq_of_toNat_eq left right h)
     simp [same, hit, diff]
 
-private def pair : FormalAssertion Fp (ProvablePair Entry Entry) where
+/-- Local order and vacancy check for adjacent edits in the sorted copy. -/
+def pair : FormalAssertion Fp (ProvablePair Entry Entry) where
   main x := do
     let a := rank x.1
     let b := rank x.2

@@ -1,4 +1,5 @@
 import BootTables.Provider
+import BootTables.RegisterGates
 import SP1Clean.Export.BootChangeCheck
 import SP1Clean.Export.BootHintSource
 import SP1Clean.Export.PrivateRegisterProvider
@@ -67,7 +68,6 @@ open SlotEnsemble
 /-- The final register bank follows its physical registry position. -/
 def position := WriteMixedFixedResources.position (.final false)
 
--- Only the offset, capacity and width determine the fields to read.
 private def pattern (cap : Nat) : List F :=
   List.ofFn fun i : Fin cap => if i.val < 32 then 1 else 0
 
@@ -77,7 +77,8 @@ vacant. An allocation smaller than 32 never accepts. -/
 def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n F) (cells : Array F) : Prop :=
   publicProvider c caps position cells fun m flags rows =>
     32 ≤ m ∧ flags = pattern m ∧
-    ∃ rs, (PrivateRegisterProvider.circuit c.image.memorySnapshot n).Spec (words, rs) ∧
+    ∃ rs : PrivateRegisterProvider.Rows F,
+      (∃ aux, Gates.Holds (PrivateRegisterProvider.circuit c.image.memorySnapshot n) (words, rs) aux) ∧
       rows.take 32 = PrivateRegisterProvider.cells rs
 
 private theorem mask_and_rows {width m : Nat} (input : TableSlots.Input width m F)
@@ -123,6 +124,10 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
   unfold Installed
   refine provider_matches c caps ctx events cells position (by decide) _ found _ ?_
   intro width m input mask _
+  have same (rs : PrivateRegisterProvider.Rows F) :=
+    Gates.exists_iff _ (RegisterGates.circuit_local c.image.memorySnapshot n) (words, rs)
+      (PrivateRegisterProvider.assumptions _ _)
+  simp only [same]
   rw [← registers_iff _ _ _ good decoded]
   constructor
   · rintro ⟨room, flags, rs, check, vals⟩

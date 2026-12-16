@@ -29,7 +29,8 @@ private theorem address_lt (i : Fin 32) : (location i).busAddress < 2^48 := by
   change (BitVec.ofNat 5 i.val).toNat < 2^48
   omega
 
-private def rowCircuit (s : MemorySnapshot) (n : Nat) (i : Fin 32) : FormalAssertion (ZMod p) (Input n) :=
+/-- Open the final value of one physical register against the common edit vector. -/
+def rowCircuit (s : MemorySnapshot) (n : Nat) (i : Fin 32) : FormalAssertion (ZMod p) (Input n) :=
   let key : ReadKey (ZMod p) := (1,encode (location i))
   let initial : Word (ZMod p) := bitVecToWord (s.read (location i))
   ((Gadgets.AssocRead.check ReadKey 4 n).contramap (J := Input n)

@@ -1,5 +1,7 @@
 import BootTables.HintWords
 import BootTables.Ram
+import BootTables.EditGates
+import BootTables.RamGates
 import SP1Clean.Export.BootQueueTerminal
 import SP1Clean.Export.BootPayloadTerminal
 import SP1Clean.Export.BootWriteTerminal
@@ -35,7 +37,8 @@ The additional zero tests and additions see exactly those fields. -/
 def Charged (c : BootClaim) (l : Layout) (w : EditWitness c l) (cells : Array F)
     (z : BootPayload.Measurements F) : Prop :=
   publicProvider c l.tables Ram.position cells fun m flags rows =>
-    BootRamCells.WithBytes c.image.memorySnapshot w.edits m flags rows fun edits =>
+    BootRamCells.WithChecks c.image.memorySnapshot w.edits m
+      (EditGates.Valid c.image.memorySnapshot) (RamGates.Valid c.image.memorySnapshot) flags rows fun edits =>
       BootPayload.Checked (l := l) lane HintWords.coordinate HintNodes.add c w.advice edits z
 
 /-- Exact meaning on any opening, even before checking the physical table ledger. -/
@@ -46,7 +49,11 @@ theorem charged_iff (w : EditWitness c l) (cells : Array F)
     Charged c l w cells z ↔ Ram.Installed c l.tables w.edits cells ∧
       BootPayload.Measured c.limits.boundaryBytes
         ((c.boot w.hints).resources .boundaryBytes) (w.packed.target.resources .boundaryBytes) z := by
-  rw [Charged, lane_eq, HintWords.coordinate_eq, HintNodes.add_eq]
+  have edit (s : MemorySnapshot) : @EditGates.Valid l.words s = @BootChangeCheck.Valid l.words s :=
+    funext fun x => funext fun counts => propext (EditGates.valid_iff s x counts)
+  have ram (m : Nat) (s : MemorySnapshot) : @RamGates.Valid l.words m s = @BootRamTarget.Valid l.words m s :=
+    funext fun x => funext fun bank => propext (RamGates.valid_iff s x bank)
+  simp only [Charged, lane_eq, HintWords.coordinate_eq, HintNodes.add_eq, edit, ram]
   unfold Ram.Installed publicProvider Slots.Provider
   simp only [← exists_and_right, and_assoc]
   refine exists_congr fun b => and_congr_right fun _ => ?_
