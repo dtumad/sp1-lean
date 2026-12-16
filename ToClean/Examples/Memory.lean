@@ -32,8 +32,11 @@ instance : Fact (Nat.Prime 17) := ⟨by decide⟩
 
 /-- Address false selects the first cell. A read records its observed value. -/
 structure Access where
+  /-- Select the first cell with false and the second with true. -/
   address : Bool
+  /-- True updates the selected cell, false reads it. -/
   write : Bool
+  /-- The new value on a write or the observed value on a read. -/
   value : F
 deriving DecidableEq, Repr
 
