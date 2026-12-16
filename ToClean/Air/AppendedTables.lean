@@ -35,6 +35,12 @@ theorem prefix_component (i : Fin base.tables.length) :
     (whole.tables[i.val]'(i.isLt.trans_le layout.prefix_length)) = base.tables[i.val] := by
   simp only [layout.tables, List.getElem_append_left i.isLt]
 
+/-- A registered prefix slot keeps its index when the installation appends a suffix. -/
+def prefixSlot {c : Component F} (slot : TableSlot base.tables c) :
+    TableSlot whole.tables c where
+  index := ⟨slot.index.val, slot.index.isLt.trans_le layout.prefix_length⟩
+  component_eq := (layout.prefix_component slot.index).trans slot.component_eq
+
 /-- The prefix witness uses the original table components and reconstructs its own canonical data. -/
 def project (w : EnsembleWitness whole) : EnsembleWitness base :=
   w.projectPrefix base layout.prefix_length (fun i => (congrArg Component.width (layout.prefix_component i)).symm.le)

@@ -43,6 +43,11 @@ def ofGetElem? {i : ℕ} (found : components[i]? = some component) : TableSlot c
 @[simp] theorem ofGetElem?_index {i : ℕ} (found : components[i]? = some component) :
     (ofGetElem? found).index.val = i := rfl
 
+/-- Recover the registry lookup, including its bound, from a typed position. -/
+theorem lookup (slot : TableSlot components component) :
+    components[slot.index.val]? = some component :=
+  List.getElem?_eq_some_iff.mpr ⟨slot.index.isLt, slot.component_eq⟩
+
 /-- Appending resources preserves the positions of an existing component block. -/
 def appendLeft (slot : TableSlot components component) (suffix : List (Component F)) :
     TableSlot (components ++ suffix) component where
@@ -67,17 +72,39 @@ def cast {other : List (Component F)} (slot : TableSlot components component)
   cases same
   rfl
 
+/-- A replacement occupies the same physical position as the component it supersedes. -/
+def setSelf (slot : TableSlot components component) (replacement : Component F) :
+    TableSlot (components.set slot.index.val replacement) replacement where
+  index := ⟨slot.index.val, by simpa only [List.length_set] using slot.index.isLt⟩
+  component_eq := List.getElem_set_self _
+
 /-- Replacing another component preserves this registration and its physical position. -/
 def setOther (slot : TableSlot components component) (position : ℕ) (replacement : Component F)
     (different : position ≠ slot.index.val) : TableSlot (components.set position replacement) component where
   index := ⟨slot.index.val, by simpa only [List.length_set] using slot.index.isLt⟩
   component_eq := (List.getElem_set_ne different _).trans slot.component_eq
 
+/-- Decorating the whole registry preserves the position and applies the decoration there. -/
+def mapIdx (slot : TableSlot components component) (f : ℕ → Component F → Component F) :
+    TableSlot (components.mapIdx f) (f slot.index.val component) where
+  index := ⟨slot.index.val, by simpa only [List.length_mapIdx] using slot.index.isLt⟩
+  component_eq := by rw [List.getElem_mapIdx, slot.component_eq]
+
 variable {PublicIO : TypeMap} [ProvableType PublicIO] {ens : Ensemble F PublicIO}
 
 /-- Read the selected table without rebuilding or decoding any physical row. -/
 def table (slot : TableSlot ens.tables component) (witness : EnsembleWitness ens) : Table F :=
   witness.tables[slot.index.val]'(by rw [← witness.same_length]; exact slot.index.isLt)
+
+/-- The witness lookup recovers the selected table at its registered index. -/
+theorem table_lookup (slot : TableSlot ens.tables component) (w : EnsembleWitness ens) :
+    w.tables[slot.index.val]? = some (slot.table w) :=
+  List.getElem?_eq_getElem (w.same_length ▸ slot.index.isLt)
+
+/-- Reading the witness as a list of row arrays retains the exact table cells. -/
+theorem rows_lookup (slot : TableSlot ens.tables component) (w : EnsembleWitness ens) :
+    (w.tables.map Table.table)[slot.index.val]? = some (slot.table w).table := by
+  rw [List.getElem?_map, slot.table_lookup w, Option.map_some]
 
 /-- The selected physical table is interpreted by the registered component. -/
 theorem table_component (slot : TableSlot ens.tables component) (witness : EnsembleWitness ens) :
