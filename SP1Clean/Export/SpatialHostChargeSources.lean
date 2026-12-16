@@ -45,18 +45,22 @@ private theorem quiet_verifier (w : EnsembleWitness (sources ctx)) :
   simp only [EnsembleWitness.verifierInteractionsWith,Ensemble.verifierOperations,(retained ctx).data,
     (retained ctx).verifier,old]
 
-private theorem quiet_other (j : Fin (sources ctx).tables.length) (hn : j.val ≠ 63) (wn : j.val ≠ 106) :
-    (charge ctx).toRaw ∉ (sources ctx).tables[j.val].circuit.channels := by
-  change _ ∉ (((base ctx).tables.set 106 _).set 63 _)[j.val].circuit.channels
-  rw [List.getElem_set_ne hn.symm,List.getElem_set_ne wn.symm]
-  exact fun m => (CumulativeInstallation.old_distinct (base ctx) (charge ctx).toRaw ((base ctx).tables_channels _ (List.getElem_mem _) m)).1 rfl
-
 private theorem freshSource {c : Component F} (slot : TableSlot (base ctx).tables c) :
     (charge ctx).toRaw ∉ c.circuit.channels := by
   intro m
   have reg := (base ctx).tables_channels _ (List.getElem_mem slot.index.isLt)
   rw [slot.component_eq] at reg
   exact (CumulativeInstallation.old_distinct (base ctx) _ (reg m)).1 rfl
+
+private theorem quiet_other (j : Fin (sources ctx).tables.length)
+    (hn : j.val ≠ (hintSlot ctx).index.val) (wn : j.val ≠ (dispatchSlot ctx).index.val) :
+    (charge ctx).toRaw ∉ (sources ctx).tables[j.val].circuit.channels := by
+  have size := (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).length.trans (retained ctx).length
+  let i : Fin (base ctx).tables.length := ⟨j.val, Nat.lt_of_lt_of_eq j.isLt size.symm⟩
+  let old := TableSlot.ofIndex (base ctx).tables i
+  have same : (sources ctx).tables[j.val] = (base ctx).tables[i.val] := (retainedSourceSlot ctx old hn wn).component_eq
+  rw [same]
+  exact freshSource ctx old
 
 private theorem hint_emissions (w : EnsembleWitness (sources ctx)) :
     ((hintMeter ctx).table w).interactionsWith (charge ctx).toRaw =

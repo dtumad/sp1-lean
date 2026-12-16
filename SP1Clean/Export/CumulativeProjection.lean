@@ -102,6 +102,11 @@ theorem project_balance (w : EnsembleWitness (assembly base slot limits fits)) {
 def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (names base)) :=
   slot.setSelf _
 
+/-- Marking the dispatcher preserves all other physical roles at their original indices. -/
+def markedOther {c : Component (ZMod p)} (other : TableSlot base.tables c)
+    (different : slot.index.val ≠ other.index.val) : TableSlot (marked base slot).tables c :=
+  other.setOther slot.index.val (ReadSource.component (names base)) different
+
 /-- Read the exact published charge of every original row, retaining duplicates and zero gates. -/
 def sourceRows (w : EnsembleWitness base) : List (ReadSource.Input (ZMod p)) :=
   let t := slot.table w

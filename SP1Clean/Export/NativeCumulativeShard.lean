@@ -23,16 +23,10 @@ attribute [local irreducible] WriteObservationAssembly.preprocessing WriteObserv
 theorem dispatcher_at : (assembly ctx).tables[106]? = some dispatchComponent :=
   (observer_component ctx 8 (by decide)).trans rfl
 
-private theorem dispatch_119 : (withEventCounter ctx).tables[106]? = some dispatchComponent := by
-  have original := dispatcher_at ctx
-  have enough := (List.getElem?_eq_some_iff.mp original).1
-  change (((assembly ctx).tables.set 6 _ ++ [_])[106]?) = _
-  rw [List.getElem?_append_left (by rwa [List.length_set]),List.getElem?_set_ne (by decide)]
-  exact original
-
 /-- The original guarded dispatcher after installing the Program event count. -/
 def eventDispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent :=
-  TableSlot.ofGetElem? (dispatch_119 ctx)
+  ProgramCounterInstallation.retainedSlot (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
+    (TableSlot.ofGetElem? (dispatcher_at ctx)) (by change (6 : ℕ) ≠ 106; decide)
 
 /-- The shared resource accounting installation hosting the authenticated WRITE charge. -/
 def withCumulativeResources : Ensemble F SP1PublicIO :=

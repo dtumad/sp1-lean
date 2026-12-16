@@ -33,14 +33,18 @@ theorem withCumulativeResources_count : (withCumulativeResources ctx).tables.len
 def accountReads {ctx : InstalledAssembly.Context} (base : EnsembleWitness (withEventCounter ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
   CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) base ctx.limits.readBytes
 
+/-- Shared read accounting keeps every event-counted role except its own dispatcher. -/
+def resourceSlot {c : Component F} (old : TableSlot (withEventCounter ctx).tables c)
+    (other : old.index.val ≠ (dispatchSlot ctx).index.val) : TableSlot (withCumulativeResources ctx).tables c :=
+  let kept := CumulativeInstallation.markedOther (withEventCounter ctx) (dispatchSlot ctx) old other.symm
+  let layout := CumulativeInstallation.appended (withEventCounter ctx) (dispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
+  layout.prefixSlot kept
+
 /-- Both counter decorations preserve every other installed spatial component at its original index. -/
 theorem resource_component_at (i : ℕ) (inside : i < 120) (rom : i ≠ 6) (dispatcher : i ≠ 106) :
     (withCumulativeResources ctx).tables[i]? = (assembly ctx).tables[i]? := by
   let old := TableSlot.ofIndex (withEventCounter ctx).tables ⟨i, by rw [withEventCounter_count]; omega⟩
-  let kept := old.setOther (dispatchSlot ctx).index.val
-    (CumulativeBudget.ReadSource.component (CumulativeInstallation.names (withEventCounter ctx))) dispatcher.symm
-  let layout := CumulativeInstallation.appended (withEventCounter ctx) (dispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
-  exact (layout.prefixSlot kept).lookup.trans (old.lookup.symm.trans (event_retains ctx inside rom))
+  exact (resourceSlot ctx old dispatcher).lookup.trans (old.lookup.symm.trans (event_retains ctx inside rom))
 
 /-- The untouched-memory opening at its actual position after both resource installations. -/
 def openingSlot : TableSlot (withCumulativeResources ctx).tables (WriteProbe.QuietOpening.component ctx.source.sail.memory) := by

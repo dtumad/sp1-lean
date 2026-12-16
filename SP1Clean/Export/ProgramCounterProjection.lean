@@ -54,6 +54,12 @@ theorem decoration : Ensemble.SameRows (fun ch => ch ∈ base.channels) base (re
 theorem appended (limit : ℕ) : Ensemble.AppendedTables (recorded base image slot) (assembly base image slot limit)
     [WeightedCounter.component (name base) limit] := ⟨rfl,rfl⟩
 
+/-- The metered ROM and appended event counter leave every other registered slot intact. -/
+def retainedSlot (limit : ℕ) {c : Component (ZMod p)} (other : TableSlot base.tables c)
+    (different : slot.index.val ≠ other.index.val) : TableSlot (assembly base image slot limit).tables c :=
+  (appended base image slot limit).prefixSlot
+    (other.setOther slot.index.val (EventCount.component (name base) image) different)
+
 /-- Recover the original physical witness with its own canonical committed data. -/
 def project {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit)) : EnsembleWitness base :=
   (decoration base image slot).transport ((appended base image slot limit).project w)

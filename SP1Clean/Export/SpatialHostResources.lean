@@ -42,7 +42,7 @@ def hintSlot : TableSlot (base ctx).tables HostHintReadChip.component := TableSl
 
 /-- The original HINT_READ handler slot after the dispatcher decoration. -/
 def prefixHint : TableSlot (readPrefix ctx).tables HostHintReadChip.component :=
-  (hintSlot ctx).setOther (dispatchSlot ctx).index.val _ (by change (106 : ℕ) ≠ 63; decide)
+  CumulativeInstallation.markedOther (base ctx) (dispatchSlot ctx) (hintSlot ctx) (by change (106 : ℕ) ≠ 63; decide)
 
 private theorem hint_channels (ens : Ensemble F SP1PublicIO) (slot : TableSlot ens.tables HostHintReadChip.component)
     (charge : (chargeChannel (names ctx)).toRaw ∈ ens.channels) : (HintSource.component (names ctx)).circuit.channels ⊆ ens.channels := by
@@ -83,13 +83,18 @@ theorem table_count : (assembly ctx).tables.length = 123 := by
   change ((CumulativeInstallation.assembly (base ctx) (dispatchSlot ctx) (limits ctx) (by decide)).tables.set _ _).length = 123
   rw [List.length_set,CumulativeInstallation.table_count,withEventCounter_count]
 
+/-- Every slot away from the two publishers survives both charge decorations. -/
+def retainedSourceSlot {c : Component F} (old : TableSlot (base ctx).tables c)
+    (hint : old.index.val ≠ (hintSlot ctx).index.val) (dispatch : old.index.val ≠ (dispatchSlot ctx).index.val) :
+    TableSlot (sources ctx).tables c :=
+  let read := CumulativeInstallation.markedOther (base ctx) (dispatchSlot ctx) old dispatch.symm
+  read.setOther (prefixHint ctx).index.val (HintSource.component (names ctx)) hint.symm
+
 /-- The two charge publishers are the only replacements in the event-counted registry. -/
 theorem retains_event {i : ℕ} (inside : i < 121) (hint : i ≠ 63) (dispatch : i ≠ 106) :
     (assembly ctx).tables[i]? = (withEventCounter ctx).tables[i]? := by
   let old := TableSlot.ofIndex (withEventCounter ctx).tables ⟨i, by rwa [withEventCounter_count]⟩
-  let read := old.setOther (dispatchSlot ctx).index.val (ReadSource.component (names ctx)) dispatch.symm
-  let both := read.setOther (prefixHint ctx).index.val (HintSource.component (names ctx)) hint.symm
-  exact ((appended ctx).prefixSlot both).lookup.trans old.lookup.symm
+  exact ((appended ctx).prefixSlot (retainedSourceSlot ctx old hint dispatch)).lookup.trans old.lookup.symm
 
 /-- Original spatial components survive both counter installations off the three publishers. -/
 theorem retains_spatial {i : ℕ} (inside : i < 120) (rom : i ≠ 6) (hint : i ≠ 63) (dispatch : i ≠ 106) :

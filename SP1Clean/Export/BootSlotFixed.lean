@@ -37,10 +37,7 @@ private theorem programAt :
       some (FixedProgramProvider.EventCount.component (ProgramCounterInstallation.name (SpatialReads.assembly ctx)) ctx.image) := by
   rw [priorAt ctx (by decide) rfl, Payload.retains ctx (by decide),
     HostResources.retains_event ctx (by decide) (by decide) (by decide)]
-  let slot := SpatialReads.programSlot ctx
-  let rom := ProgramCounterInstallation.recordedSlot (SpatialReads.assembly ctx) ctx.image slot
-  let layout := ProgramCounterInstallation.appended (SpatialReads.assembly ctx) ctx.image slot ctx.limits.events
-  exact (layout.prefixSlot rom).lookup
+  exact (SpatialReads.countedProgramSlot ctx).lookup
 
 /-- The event counter preserves the preprocessed ROM height. -/
 def program : Rule where

@@ -20,14 +20,7 @@ private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary
 /-- The marked program ROM emits only fetches and its scalar event count. -/
 theorem rom_silent (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
     (originalTable ctx w 6).interactionsWith byte = [] := by
-  let c := FixedProgramProvider.EventCount.component (p := SP1Prime) (ProgramCounterInstallation.name (assembly ctx)) ctx.image
-  have located : (withCumulativeResources ctx).tables[6]? = some c := by
-    change (((withEventCounter ctx).tables.set 106 _ ++ [_,_])[6]?) = _
-    rw [List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; decide),List.getElem?_set_ne (by decide)]
-    change (((assembly ctx).tables.set 6 c ++ [_])[6]?) = _
-    rw [List.getElem?_append_left (by rw [List.length_set,table_count]; decide),
-      List.getElem?_set_self (by rw [table_count]; decide)]
-  let slot := TableSlot.ofGetElem? located
+  let slot := resourceSlot ctx (countedProgramSlot ctx) (by change (6 : ℕ) ≠ 106; decide)
   change (slot.table w).interactionsWith byte = []
   apply Table.interactionsWith_nil_of_channel_not_mem
   rw [slot.table_component]
