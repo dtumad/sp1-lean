@@ -113,6 +113,11 @@ private theorem tape_reports (xs : List Buffer) (pad : Nat) (s : Cursor Fp) :
       List.range_eq_range', List.range'_succ, List.map_cons, List.cons_append]
     simpa only [pending, Nat.zero_div, Nat.sub_zero, marker] using step
 
+/-- The same traversal used for word selection counts every buffer once. -/
+theorem scan_markers (xs : List (List (BitVec 8))) (pad : Nat) (s : Cursor Fp) :
+    (scan emit s (tape xs pad)).1 = (xs.length : Fp) :=
+  (tape_reports emit xs pad s).1
+
 /-- Correct for any field characteristic. Consumers bound counts before interpreting a
 field coordinate as a natural number or using the rows on a multiset channel. -/
 theorem candidates_spec (xs : List (List (BitVec 8))) (pad : Nat) :

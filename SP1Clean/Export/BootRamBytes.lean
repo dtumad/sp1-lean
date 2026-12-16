@@ -248,6 +248,23 @@ private theorem paid {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
   rw [BootChangeRows.queries, Vector.toList_ofFn]
   exact List.mem_ofFn.mpr ⟨i, rfl⟩
 
+/-- Each live edit authenticates the original source and replacement bytes. -/
+theorem live_bytes {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
+    {counts : BootChangeCheck.Counts s Fp} (ok : BootChangeCheck.Valid s x counts)
+    {w} (valid : (circuit n).Spec (x.1, w)) (i : Fin n) (loc : MemLoc) (v : BitVec 64)
+    (live : x.1.1[i.val] = encodeSlot (some (loc, v))) (j : Fin 8) :
+    w[i.val].before[j.val] = (((s.read loc).extractLsb' (8 * j.val) 8).toNat : Fp) ∧
+    w[i.val].after[j.val] = ((v.extractLsb' (8 * j.val) 8).toNat : Fp) := by
+  have paidAt := paid ok i
+  have checked := (circuit_spec _).mp valid i
+  simp only [item, live] at paidAt checked
+  have old : bitVecToWord (s.read loc) = x.1.2[i.val].value :=
+    (resolve s (some (loc, v)) _ paidAt.1 paidAt.2).2
+  have before : Octets (bitVecToWord (s.read loc)) w[i.val].before := by
+    rw [old]
+    exact checked.2.1
+  exact ⟨unpack_byte _ before j, unpack_byte v checked.2.2 j⟩
+
 /-- The authenticated source and edit rows determine the local witnesses. -/
 theorem supply {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
     {counts : BootChangeCheck.Counts s Fp} (ok : BootChangeCheck.Valid s x counts) :

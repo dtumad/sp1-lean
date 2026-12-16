@@ -127,11 +127,34 @@ private theorem canonical_exists (t : ByteMemory) (flags : Vector Fp m)
   exact List.toList_toArray
 
 /-- Wiring at public capacities, before any proof relating the rows to a target. -/
-def Installed (s : MemorySnapshot) (words : Opening n Fp) (m : Nat) (flags : List Fp)
-    (rows : List (Array Fp)) : Prop :=
+def WithBytes (s : MemorySnapshot) (words : Opening n Fp) (m : Nat) (flags : List Fp)
+    (rows : List (Array Fp)) (extra : BootRamBytes.Input n Fp → Prop) : Prop :=
   ∃ intervals sorted counts, ∃ bank : BootRamShape.Input m Fp, ∃ w cs,
     BootChangeCheck.Valid s ((words, intervals), sorted) counts ∧
-    BootRamTarget.Valid s ((words, intervals), w) bank ∧ bank.1.toList = flags ∧ Wired bank cs rows
+    BootRamTarget.Valid s ((words, intervals), w) bank ∧ bank.1.toList = flags ∧ Wired bank cs rows ∧
+    extra ((words, intervals), w)
+
+/-- The physical RAM provider, with no further consumers of its byte decomposition. -/
+def Installed (s : MemorySnapshot) (words : Opening n Fp) (m : Nat) (flags : List Fp)
+    (rows : List (Array Fp)) : Prop :=
+  WithBytes s words m flags rows (fun _ => True)
+
+/-- A consumer can use the original authenticated bytes without allocating a
+duplicate copy of the words, intervals, order check, weights or byte lanes. -/
+theorem withBytes_iff {s : MemorySnapshot} {words : Opening n Fp} {flags rows}
+    {extra : BootRamBytes.Input n Fp → Prop} {P : Prop}
+    (agree : ∀ intervals sorted counts w,
+      BootChangeCheck.Valid s ((words, intervals), sorted) counts →
+      (BootRamBytes.circuit n).Spec ((words, intervals), w) →
+      (extra ((words, intervals), w) ↔ P)) :
+    WithBytes s words m flags rows extra ↔ Installed s words m flags rows ∧ P := by
+  constructor
+  · rintro ⟨i, order, counts, bank, w, cs, edit, checked, bits, wired, more⟩
+    exact ⟨⟨i, order, counts, bank, w, cs, edit, checked, bits, wired, trivial⟩,
+      (agree i order counts w edit checked.1).mp more⟩
+  · rintro ⟨⟨i, order, counts, bank, w, cs, edit, checked, bits, wired, _⟩, ok⟩
+    exact ⟨i, order, counts, bank, w, cs, edit, checked, bits, wired,
+      (agree i order counts w edit checked.1).mpr ok⟩
 
 /-- Reuse the edit check in the RAM opening instead of asking for a second copy. -/
 theorem Installed.accepts {s : MemorySnapshot} {words : Opening n Fp} {flags rows}
@@ -157,7 +180,7 @@ theorem installed_iff (s t : MemorySnapshot) (words : Opening n Fp)
   rw [← (table t.memory).wired_opened_iff input mask (fun es => Canonical t.memory (input.1, es))
     (fun es i => tagged es[i.val]) shape (fun _ ok i _ => at_index ok i)]
   constructor
-  · rintro ⟨intervals, sorted, counts, ⟨bits, es⟩, w, cs, edit, ok, flags, physical⟩
+  · rintro ⟨intervals, sorted, counts, ⟨bits, es⟩, w, cs, edit, ok, flags, physical, _⟩
     have same : bits = input.1 := Vector.toList_inj.mp flags
     subst bits
     rw [decoded]
@@ -166,6 +189,6 @@ theorem installed_iff (s t : MemorySnapshot) (words : Opening n Fp)
     obtain ⟨intervals, sorted, counts, edit⟩ := good
     rw [decoded] at canonical
     obtain ⟨w, ok⟩ := (BootRamTarget.accepts_iff edit (input.1, es)).mpr canonical
-    exact ⟨intervals, sorted, counts, _, w, cs, edit, ok, rfl, physical⟩
+    exact ⟨intervals, sorted, counts, _, w, cs, edit, ok, rfl, physical, trivial⟩
 
 end SP1Clean.Export.BootRamCells
