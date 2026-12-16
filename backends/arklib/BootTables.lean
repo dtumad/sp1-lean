@@ -1,5 +1,6 @@
 import BootTables.Terminals
 import BootTables.Stable
+import SP1Clean.Export.BootGuards
 import BootTables.Snapshot
 import BootTables.Streams
 import BootTables.Declarations
@@ -469,23 +470,30 @@ def InRange (c : BootClaim) (l : Layout) : Prop :=
   Gadgets.ByteChunks.cost c.publicInputs.hints + l.advice.queue + l.tables[87] < SP1Prime ∧
     BootStreamRows.publicCost c l.advice < 2^48
 
+/-- Every boot has to reach HALT. The semantic clock argument and both
+boundary contracts hold for arbitrary accepting physical submissions. -/
+theorem release_boundary (c : BootClaim) (w : EditWitness c (releaseLayout c))
+    (ok : Satisfies releaseLayout c w) : BootGuards.Valid w := by
+  have slots := ((satisfies_iff releaseLayout c w).mp ok).2
+  have phys := ((slot_satisfies_iff c _ _).mp slots).2.2
+  obtain ⟨rows, _, _, _, checked⟩ := (BootTables.satisfies_iff c _).mp phys
+  obtain ⟨events, valid⟩ := (checkRows_iff ..).mp checked
+  have run := ((Witness.mk w.hints events w.packed.target rows).execution_of_check valid).1.1.1
+  have frame := ((slot_satisfies_iff c _ _).mp slots).2.1
+  have header := frame.1
+  rw [fields_eq w.packed] at header
+  exact ⟨BootRetirement.clock_of_checkRows checked, header.trans w.header_eq,
+    run.checkStatic, (ResourceBoundary.checkBounds_iff ..).mpr run.boundaryBounds⟩
+
 /-- An accepting physical submission recovers the header and both original
 boundary budgets without assuming any relationship to the compiler. -/
 theorem release_endpoints (c : BootClaim) (w : EditWitness c (releaseLayout c))
     (ok : Satisfies releaseLayout c w) :
     SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F)) = bootHeader c w.cells.toArray ∧
       (c.boot w.hints).resources.Fits c.limits ∧ w.packed.target.resources.Fits c.limits := by
-  have slots := ((satisfies_iff releaseLayout c w).mp ok).2
-  have phys := ((slot_satisfies_iff c _ _).mp slots).2.2
-  obtain ⟨rows, _, _, _, checked⟩ := (BootTables.satisfies_iff c _).mp phys
-  obtain ⟨events, valid⟩ := (checkRows_iff ..).mp checked
-  have bounds := ((Witness.mk w.hints events w.packed.target rows).execution_of_check valid).1.1.1.boundaryBounds
-  have incoming : (c.boot w.hints).resources.Fits c.limits := bounds.1
-  have outgoing : w.packed.target.resources.Fits c.limits := bounds.2.1
-  have frame := ((slot_satisfies_iff c _ _).mp slots).2.1
-  have header := frame.1
-  rw [fields_eq w.packed] at header
-  exact ⟨header.trans w.header_eq, incoming, outgoing⟩
+  have valid := release_boundary c w ok
+  have bounds := (ResourceBoundary.checkBounds_iff ..).mp valid.2.2.2
+  exact ⟨valid.2.1, bounds.1, bounds.2.1⟩
 
 /-- Even an arbitrary accepting release assignment forces the public checks
 to fit. There is no need to assume a representable hint tape, a small set of
@@ -608,6 +616,32 @@ theorem release_terminals_iff (c : BootClaim) (preset : c.limits.LE InstalledAss
     exact Terminals.cursor_eq w controls (Terminals.clock_of_header w header)
   · rintro ⟨q, z, valid⟩
     exact ((withTerminals_iff c preset w q z).mp valid).1
+
+/-- Every accepting assignment already passes the public header and
+guard equations. All their adder witnesses are local to the gates. -/
+theorem withTerminals_guards (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (w : EditWitness c (releaseLayout c)) {q : BootQueueSeal.Counters F} {z : BootPayload.Measurements F}
+    (ok : WithTerminals c w q z) :
+    BootGuards.Checked HintNodes.add c w.advice (BootGuards.header w) := by
+  obtain ⟨accepted, _, measured, _⟩ := (withTerminals_iff c preset w q z).mp ok
+  have small : c.limits.boundaryBytes < SP1Prime :=
+    Nat.lt_of_le_of_lt preset.2.2.2.2.2.2.2.2.2.1 (by decide)
+  rw [HintNodes.add_eq]
+  exact (BootGuards.checked_iff w ((controls_iff w).mp ok.2.1)
+    ((Terminals.clock_iff _).mp ok.2.2.1) small measured).mpr (release_boundary c w accepted)
+
+/-- The six public verifier names and the complete list of endpoint
+arguments specialize to the native operations at the checked assignment.
+The final-memory ports have their own padded substitution. -/
+theorem withTerminals_verifier (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (w : EditWitness c (releaseLayout c)) {q : BootQueueSeal.Counters F} {z : BootPayload.Measurements F}
+    (ok : WithTerminals c w q z) :
+    (assembly (context c w.hints w.packed.target)).verifierOperations.interactions =
+      BootVerifier.interactions c (BootGuards.values c w.advice (BootGuards.header w) q)
+        (BootVerifier.changes c w.packed.target) := by
+  obtain ⟨accepted, queues, _⟩ := (withTerminals_iff c preset w q z).mp ok
+  rw [BootVerifier.interactions_eq, BootGuards.values_eq w ((controls_iff w).mp ok.2.1)
+    (release_boundary c w accepted) (Nat.lt_of_le_of_lt (Nat.le_add_right _ _) ok.1.1) ok.1.2 queues]
 
 /-- An invalid file has no assignment. -/
 def Assignment : Option BootClaim → Type

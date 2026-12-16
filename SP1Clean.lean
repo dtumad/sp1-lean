@@ -83,6 +83,7 @@ import SP1Clean.Export.BootResourceGuard
 import SP1Clean.Export.BootSailGuard
 import SP1Clean.Export.BootStreamGuard
 import SP1Clean.Export.BootVerifier
+import SP1Clean.Export.BootGuards
 import SP1Clean.Export.BootRamPublications
 import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.PrivateRamBatch
