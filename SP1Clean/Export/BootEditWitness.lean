@@ -28,11 +28,34 @@ structure Layout where
   /-- Independent space for each queue and each output stream. -/
   advice : AdviceCapacity
 
+/-- Public bounds for using the shared queue, stream and RAM opening.
+They concern representation alone. Tighter layouts may reject some executions. -/
+def Layout.Safe (l : Layout) (c : BootClaim) : Prop :=
+  l.advice.queue ≤ c.limits.boundaryBytes ∧ l.advice.output ≤ c.limits.boundaryBytes ∧
+    c.limits.boundaryBytes + l.advice.queue + l.tables[87] < SP1Prime ∧
+    l.advice.queue + l.tables[108] < SP1Prime ∧ l.tables[110] ≤ 2^27 ∧
+    ∀ n ∈ l.tables.toList, n ≤ UInt64.size
+
+instance (l : Layout) (c : BootClaim) : Decidable (l.Safe c) := by
+  unfold Layout.Safe
+  infer_instance
+
 /-- Each queue and output also fits inside the complete boundary byte budget. -/
 def releaseLayout (c : BootClaim) : Layout :=
   ⟨releaseSlotBudget c, (BootProviders.releaseCapacity c).words,
     ⟨min (c.limits.liveHints + c.limits.liveHintBytes) c.limits.boundaryBytes,
       min c.limits.outputBytes c.limits.boundaryBytes⟩⟩
+
+/-- All public checks hold throughout the existing release preset. -/
+theorem releaseLayout_safe (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) :
+    (releaseLayout c).Safe c := by
+  have slots : (releaseLayout c).tables[87] ≤ 2^26 := releaseSlotBudget_hintWords c preset
+  have height : (releaseLayout c).tables[108] = 2^26 := releaseSlotBudget_snapshot c
+  have bound : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
+  have cap : (releaseLayout c).advice.queue ≤ c.limits.boundaryBytes := Nat.min_le_right _ _
+  have total : 2 * (2^29 + 124) + 2^26 < SP1Prime := by decide
+  exact ⟨cap, Nat.min_le_right _ _, by omega, by omega, (releaseSlotBudget_blocks c).le,
+    releaseSlotBudget_bounded c⟩
 
 /-- The complete assignment. Only `edits` carries final memory advice. -/
 structure EditWitness (c : BootClaim) (layout : Layout) where

@@ -144,6 +144,19 @@ changed-key ports at the same location as the literal native pulls. -/
 def interactions (c : BootClaim) (z : Terms) (memory : List (AbstractInteraction Fp)) :=
   ports (names (BootExecution.context c [] (c.boot []))) c z memory
 
+/-- The variable-length segment is invisible to every other channel.
+No equality between the number of occupied edits and the padding is needed. -/
+theorem filter_changes (c : BootClaim) (z : Terms) (t : ExecutionSnapshot) (name : String)
+    (other : name ≠ (FinalMemoryChange.channel (p := SP1Prime)).name) :
+    (interactions c z []).filter (·.channel.name == name) =
+      (interactions c z (changes c t)).filter (·.channel.name == name) := by
+  have empty : (changes c t).filter (·.channel.name == name) = [] := by
+    apply List.filter_eq_nil_iff.mpr
+    intro i hi
+    obtain ⟨_, _, rfl⟩ := List.mem_map.mp hi
+    exact fun h => other (beq_iff_eq.mp h).symm
+  simp only [interactions, ports, prefixPorts, List.filter_append, empty, List.filter_nil]
+
 /-! ## Projection of the original verifier -/
 
 private theorem raw_bind (a b : Verifier.Program Fp SP1PublicIO) :

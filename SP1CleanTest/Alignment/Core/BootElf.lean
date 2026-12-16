@@ -158,6 +158,7 @@ private def checkPath (c : BootClaim) (width : Nat) (hint : BitVec 8) (events he
 -- padded ADDI heights and distinct sparse RAM patches checked here.
 private def checkBranches (_ : Unit) : Bool := Id.run do
   let some c := claim.resolve? | return false
+  unless decide (layout.Safe c) do return false
   let width := Export.BootExecution.cellCount c BootExecution.slotBudget
   return checkPath c width 0 17 8 2 [] &&
     checkPath c width 1 18 16 5 [(BitVec.ofNat 61 (0x78020000 / 8), 1)]

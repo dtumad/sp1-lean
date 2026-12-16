@@ -37,7 +37,8 @@ private theorem observerAt (i : Nat) (inside : i < 19) (other : i ≠ 8 ∧ i �
     List.getElem?_append_right (by omega),size]
   simp
 
-private theorem sealAt : (Payload.assembly ctx).tables[109]? = some (HostResources.allocationSeal ctx) := by
+/-- The original allocation check in the complete physical registry. -/
+theorem sealAt : (Payload.assembly ctx).tables[109]? = some (HostResources.allocationSeal ctx) := by
   rw [priorAt ctx (by decide) rfl]
   change ((((HostResources.assembly ctx).tables.set 109 _).set 114 _ ++ _)[109]?) = _
   rw [List.getElem?_append_left (by rw [List.length_set,List.length_set,HostResources.table_count]; decide),
@@ -155,6 +156,11 @@ def plan : Rule where
     intro rows fixed
     exact fixed.1.trans_le (WriteEffects.planTable_height (p := SP1Prime)).le
 
+/-- The cursor terminal, after all observer decorations. -/
+theorem closeAt : (Payload.assembly ctx).tables[112]? =
+    some (WriteEffects.closeComponent ctx.source ctx.target) :=
+  (observerAt ctx 14 (by decide) (by decide) rfl).trans rfl
+
 /-- Stream termination is one complete four-cursor row. -/
 def close : Rule where
   position := 112
@@ -163,7 +169,7 @@ def close : Rule where
     intro c hs w _ _
     let ctx := context c w.hints w.native.target
     apply ofFixed (component := WriteEffects.closeComponent ctx.source ctx.target)
-      ((observerAt ctx 14 (by decide) (by decide) rfl).trans rfl)
+      (closeAt ctx)
     intro rows fixed
     exact fixed.1.le
 
