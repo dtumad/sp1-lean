@@ -78,7 +78,8 @@ theorem compile_partition (ctx : Context) (events : List ExecutionEvent) (length
       (sp1Machine SP1Prime ctx.image).Trace ctx.source.realize events ctx.target.realize := by
   obtain ⟨pieces,built,tape,size,limits,chain⟩ := partition_admitted ctx events lengths run
   obtain ⟨shards,compiled,accepted,trace⟩ := chain.complete (fun piece hp => limits piece hp ▸ preset)
-  exact ⟨pieces,shards,built,by simpa only [compilePartition?,built,Option.bind_some] using compiled.1,
-    partition_tapes built,compiled.2.length_eq.symm.trans size,compiled,accepted,tape ▸ trace⟩
+  exact ⟨pieces, shards, built,
+    by simpa only [compilePartition?, built, Option.bind_some] using compiled.mapM_eq_some,
+    partition_tapes built, (List.Forall₂.length_eq compiled).symm.trans size, compiled, accepted, tape ▸ trace⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

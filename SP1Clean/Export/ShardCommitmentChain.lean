@@ -69,12 +69,11 @@ private theorem compiled_selectors {pieces : List (Context × List ExecutionEven
     List.Forall₂ (fun (es : List ExecutionEvent) (v : SP1PublicValues Fp) =>
       v.is_execution_shard = if es.isEmpty then 0 else 1) (pieces.map Prod.snd) (shards.map (withExecutionBit base)) := by
   simp only [List.forall₂_map_left_iff, List.forall₂_map_right_iff]
-  apply made.2.imp
-  intro piece s pair
-  obtain ⟨ctxEq, w, _, head, _, checked⟩ := pair
-  apply execution_bit (s := s) (events := piece.2)
-  rw [ctxEq]
-  exact (checkExecution_sound piece.1 head checked).1
+  unfold Compiles at made
+  apply made.imp
+  rintro piece s ⟨w, _, rfl, checked⟩
+  exact execution_bit (s := ⟨piece.1, w.publicInput, w.heights⟩)
+    (checkExecution_sound piece.1 (w := w) rfl checked).1
 
 private theorem any_execution {tapes : List (List ExecutionEvent)} {records : List (SP1PublicValues Fp)}
     (paired : List.Forall₂ (fun (es : List ExecutionEvent) (v : SP1PublicValues Fp) =>

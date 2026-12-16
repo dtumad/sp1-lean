@@ -271,21 +271,19 @@ theorem Compiles.submitted {image : ProgramImage} {banks : CommitmentStatement} 
     (built : Compiles pieces shards) (accepted : AcceptedChain image banks source shards target) :
     ∃ ss, pieces.mapM compileSubmitted? = some ss ∧ ss.map SubmittedShard.statement = shards ∧
       ss.map SubmittedShard.tape = pieces.map Prod.snd ∧ checkSubmitted image banks target source ss = true := by
-  obtain ⟨computed, cert⟩ := built
-  clear computed
-  induction cert generalizing source with
+  unfold Compiles at built
+  induction built generalizing source with
   | nil => exact ⟨[],rfl,rfl,rfl,accepted⟩
   | @cons p s ps tail first _ ih =>
-    obtain ⟨ctxEq,w,compiled,header,heights,checked⟩ := first
-    obtain ⟨imageEq,banksEq,join,_,rest⟩ := accepted
-    obtain ⟨ss,found,statements,tapes,ok⟩ := ih rest
-    let sub : SubmittedShard := ⟨p.1,p.2,w⟩
-    have stmt : sub.statement = s := by
-      cases s with | mk ctx h hs => simp_all [sub,SubmittedShard.statement]
-    have made : compileSubmitted? p = some sub := by simp [compileSubmitted?,compiled,sub]
-    refine ⟨sub :: ss,by simp [List.mapM_cons,made,found],by simp [stmt,statements],by simp [sub,tapes],?_⟩
-    rw [ctxEq] at imageEq banksEq join ok
-    simp [checkSubmitted,sub,imageEq,banksEq,join,checked,ok]
+    obtain ⟨w, compiled, rfl, checked⟩ := first
+    obtain ⟨imageEq, banksEq, join, _, rest⟩ := accepted
+    obtain ⟨ss, found, statements, tapes, ok⟩ := ih rest
+    let sub : SubmittedShard := ⟨p.1, p.2, w⟩
+    have made : compileSubmitted? p = some sub := by simp [compileSubmitted?, compiled, sub]
+    refine ⟨sub :: ss, by simp [List.mapM_cons, made, found],
+      congrArg (sub.statement :: ·) statements, congrArg (p.2 :: ·) tapes, ?_⟩
+    simp only [checkSubmitted, Bool.and_eq_true, beq_iff_eq]
+    exact ⟨⟨⟨⟨imageEq, banksEq⟩, join⟩, checked⟩, ok⟩
 
 /-- Joint verification of native arrays, ordered global events and the serialized Core
 records, for the submitted image, banks and complete execution endpoints. -/
