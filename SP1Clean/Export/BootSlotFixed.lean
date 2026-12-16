@@ -13,7 +13,7 @@ namespace SP1Clean.Export.BootExecution.SlotCapacity
 
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
 open NativeShard NativeShard.SpatialReads WitnessGeneration
-private abbrev Fp := ZMod SP1Prime
+
 attribute [local irreducible] Payload.assembly SpatialReads.assembly OrderedGaps.assembly
 
 variable (ctx : InstalledAssembly.Context)

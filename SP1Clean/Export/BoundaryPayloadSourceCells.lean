@@ -11,7 +11,7 @@ preserving all cells of the RAM publishers.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness BoundaryPayload WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
+
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly

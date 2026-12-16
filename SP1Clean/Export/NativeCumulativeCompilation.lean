@@ -12,7 +12,7 @@ tape with the intended execution, which supplies the arbitrary public read ceili
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat CumulativeBudget Semantics Machine Soundness FormalModel.Shard WriteEffects WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
+
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {ctx : InstalledAssembly.Context}

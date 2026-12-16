@@ -10,7 +10,7 @@ compiler and satisfies the original assertions and the full signed Byte ledger.
 
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Export WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
+
 private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}

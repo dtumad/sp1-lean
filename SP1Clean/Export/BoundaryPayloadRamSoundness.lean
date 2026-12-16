@@ -6,7 +6,7 @@ import SP1Clean.Export.SpatialExecutionEndpoint
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
+
 variable (ctx : InstalledAssembly.Context)
 
 private theorem listed_cost (w : EnsembleWitness (prior ctx))

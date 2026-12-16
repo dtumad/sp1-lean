@@ -12,7 +12,6 @@ namespace SP1Clean.TraceGen.MixedPermissionDemand
 open Circuit Air.Flat Semantics Machine FormalModel.Shard HintQueue HintReadWordChip HintReadTransfers
 
 private abbrev F := ZMod SP1Prime
-private abbrev Entry := Bool × RowInput F
 
 private def wordAddresses (r : RowInput F) := List.ofFn (fun i : Fin 8 => Address.offset r.1.address (i.val : F))
 private def permissionValues (r : RowInput F) : List (Interaction F) :=

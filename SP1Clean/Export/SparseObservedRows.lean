@@ -12,7 +12,6 @@ namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export WriteSourceRegistry
 open WriteGeneratedByteClients WriteEffects WriteEffects.Witness WriteAllocation
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 /-- The 98 original tables with funded providers, and the 19 observers producing part of their demand. -/
 structure ObservedRows where

@@ -9,7 +9,6 @@ fresh node and its padded words once, including buffers since popped from the pu
 
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
-private abbrev F := ZMod SP1Prime
 
 private def sites : Option Entry → List NodeRows := fun e => (((e.bind Entry.allocation).map BatchRows.nodes).getD [])
 

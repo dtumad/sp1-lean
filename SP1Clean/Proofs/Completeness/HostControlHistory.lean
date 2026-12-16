@@ -12,7 +12,6 @@ including zero-valued exits and already-stopped empty segments.
 namespace SP1Clean.TraceGen.ControlHandlers
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Soundness.Target
-private abbrev F := ZMod SP1Prime
 
 /-- Select the original HALT table or the shared constrained ENTER/VERIFY table. -/
 inductive Bucket where

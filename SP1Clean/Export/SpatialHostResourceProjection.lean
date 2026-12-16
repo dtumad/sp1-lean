@@ -12,7 +12,7 @@ padding. Reconstructing that observer leaves all 121 prior arrays and the header
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget WriteEffects Semantics
-private abbrev F := ZMod SP1Prime
+
 private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable (ctx : InstalledAssembly.Context)
 

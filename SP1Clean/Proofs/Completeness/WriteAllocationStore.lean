@@ -12,8 +12,6 @@ namespace SP1Clean.WriteAllocation
 
 open Semantics Machine FormalModel.Shard TraceGen WriteEffects HintQueue
 
-private abbrev F := ZMod SP1Prime
-
 /-- The private queue state is reissued by both hint calls and by each allocating WRITE. -/
 def usesQueue (call : CoreSyscallEvent) : Bool :=
   call.rawCode == SyscallKind.hintRead.code || call.rawCode == SyscallKind.hintLength.code ||

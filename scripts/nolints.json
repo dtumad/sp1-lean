@@ -1691,7 +1691,6 @@
  ["docBlame", "SP1Clean.Soundness.HostCommitHistory.view"],
  ["docBlame", "SP1Clean.Soundness.HostHintQueueBoundary.boundary"],
  ["docBlame", "SP1Clean.Soundness.HostHintQueueBoundary.ensemble"],
- ["docBlame", "SP1Clean.Soundness.HostHintReadBanks.Witness"],
  ["docBlame", "SP1Clean.Soundness.HostHintReadCPU.GroundingCarrier.trajectory"],
  ["docBlame", "SP1Clean.Soundness.HostHintReadCPU.cpuClock"],
  ["docBlame", "SP1Clean.Soundness.HostHintReadCPU.touch"],

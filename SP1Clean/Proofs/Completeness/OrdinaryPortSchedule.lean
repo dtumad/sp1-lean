@@ -11,7 +11,6 @@ the physical micro-time of each original stamped role.
 namespace SP1Clean.TraceGen.OrdinaryMemory
 
 open Circuit Channels Semantics Soundness.Target Machine LeanRV64D
-private abbrev F := ZMod SP1Prime
 
 /-- Select the single RAM role or the chronological register roles of the instruction. -/
 def atPort (ram : Bool) (ts : List StampedTouch) : List StampedTouch :=

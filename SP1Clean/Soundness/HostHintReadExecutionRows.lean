@@ -59,14 +59,6 @@ theorem eventFacts_memory (data : ProverData (ZMod p)) (words : List (HintReadCo
     simpa only [pullsAt_flatMap, List.flatMap_map, Function.comp_def, eventFacts, List.map_append,
       List.map_map, List.map_flatMap, filter_coe_append] using same
 
-private theorem unit_signs : signedVal (1 : ZMod p) = 1 ∧ signedVal (-1 : ZMod p) = -1 := by
-  have hp : 2 < p := by have := Fact.out (p := 2 ^ 25 < p); omega
-  constructor
-  · rw [signedVal_is_real hp (Or.inr rfl), ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega)]
-    norm_num
-  · rw [signedVal_neg_is_real hp (Or.inr rfl), ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega)]
-    norm_num
-
 /-- Each active word emits one prior/new pair; inactive physical occurrences carry no records. -/
 theorem word_memory_messages (tables : List (Table (ZMod p)))
     (aligned : List.Forall₂ (fun last table => (HintReadCoverage.view last).component = table.component)
@@ -137,14 +129,6 @@ private theorem auxiliary_memory_words
   rfl
 
 variable {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState}
-
-omit [Fact (2 ^ 25 < p)] in
-private theorem messages_perm (left right : List (TypedInteraction (memoryChannel (p := p))))
-    (perm : left.Perm right) :
-    (producedMessages left).Perm (producedMessages right) ∧
-      (consumedMessages left).Perm (consumedMessages right) :=
-  ⟨(perm.filter _).map _, (perm.filter _).map _⟩
-
 
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]

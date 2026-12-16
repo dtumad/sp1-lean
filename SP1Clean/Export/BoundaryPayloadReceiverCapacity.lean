@@ -5,7 +5,6 @@ import SP1Clean.Export.BoundaryPayloadCompiler
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat WitnessGeneration Semantics Machine TraceGen FormalModel.Shard BoundaryPayload
-private abbrev F := ZMod SP1Prime
 
 /-- Grouping preserves each receipt exactly once when laying out the physical prefix table. -/
 theorem parts_length (gs : List RetirementGroup) :

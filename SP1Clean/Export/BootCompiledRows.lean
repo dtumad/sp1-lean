@@ -11,7 +11,7 @@ These equalities let each table use the capacity proof for its own generator.
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
 open NativeShard NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
+
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
 
 /-- Recover the very same sparse compiler run from the opening returned to the prover. -/

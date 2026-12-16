@@ -123,14 +123,6 @@ private lemma extractLsb_mstatus_mprv_eq_zero (s : SailState) (hs : SailState.is
     BitVec.ofNat 1 (BitVec.toNat (s.regs.get Register.mstatus (hs _)) >>> 17) from rfl]
   exact h_mprv_disabled
 
-/-- `zero_extend` is idempotent at width 64: `phys_access_check` re-extends the already-extended
-physical address, and every `checked_mem_*` reduction has to collapse the double application before
-the `range_subset` hypothesis will fire. Factored out of the ten sites that rewrote it inline. -/
-private lemma zero_extend_idem_addInt (reg_val offset : BitVec 64) :
-    (zero_extend (zero_extend (BitVec.addInt (reg_val + offset) 0) : BitVec 64) : BitVec 64)
-      = zero_extend (BitVec.addInt (reg_val + offset) 0) := by
-  simp [zero_extend, Sail.BitVec.zeroExtend]
-
 /-- `update_elp_state rs1` (the Zicfilp landing-pad bookkeeping that prefixes `execute_JALR`) is
 state-preserving under the SP1 kernel config: the `Ext_Zicfilp` enable check resolves through the
 `mseccfg` MLPE bit (disabled), so the `writeReg elp …` branch is dead and the whole step is `pure ()`. -/
@@ -173,14 +165,6 @@ lemma run_within_mmio_writable_mmio (reg_val : BitVec 64) (offset : BitVec 64)
     Sail.BitVec.zeroExtend, Sail.BitVec.toNatInt, within_sig,
     Std.ExtDHashMap.get?_eq_some_get (hs _), h_htif]
 
-
-private lemma run_mag_pma_check_aligned (addr : physaddrbits) (width : ℕ) (s : SailState)
-    (h_aligned : is_aligned_paddr (physaddr.Physaddr addr) width = true) :
-    runSail (mag_pma_check SP1_PMA (MemoryAccessType.Load mem_payload.Data)
-      (physaddr.Physaddr addr) width) s
-      = .ok (.Ok (Splittability.CannotSplit, 0)) s := by
-  simp [mag_pma_check, h_aligned, is_mag_applicable_access]
-
 private lemma run_check_pma_load (addr : physaddrbits) (width : ℕ) (s : SailState)
     (hs : SailState.isInitialized s)
     (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region])
@@ -197,7 +181,6 @@ private lemma run_check_pma_load (addr : physaddrbits) (width : ℕ) (s : SailSt
   simp [ SP1_PMA, override_PMA, mag_pma_check, h_aligned,
     is_mag_applicable_access, PreSail.sail_assert,  LeanRV64D.not]
   rfl
-
 
 private lemma run_check_pma_fetch (addr : physaddrbits) (width : ℕ) (s : SailState)
     (hs : SailState.isInitialized s)
@@ -232,9 +215,7 @@ private lemma run_check_pma_store (addr : physaddrbits) (width : ℕ) (s : SailS
     is_mag_applicable_access, PreSail.sail_assert,  LeanRV64D.not]
   rfl
 
-
 open SP1Clean.SailEarlyReturn
-
 
 private theorem continues_untilFuelM_one {γ α : Type} (cond : α → SailME γ Bool) (init : α)
     (f : α → SailME γ α) (s s' : SailState) (a : α)
@@ -331,7 +312,6 @@ private lemma run_split_misaligned_cannotSplit (addr : physaddrbits) (width exp 
 first pass and the `untilFuelM` body runs exactly once. -/
 private lemma misaligned_order_one : misaligned_order 1 = (0, 0, 1) := by
   simp [misaligned_order, sys_misaligned_order_decreasing]
-
 
 private lemma read_kind_of_flags_plain (s : SailState) :
     runSail (read_kind_of_flags false false false) s = .ok read_kind.Read_plain s := rfl
@@ -740,7 +720,6 @@ lemma run_transform_effective_address_sp1 (addr : BitVec 64) (s : SailState) :
   simp [pm_transform_PA, zero_extend, Sail.BitVec.zeroExtend,
     Sail.BitVec.extractLsb, BitVec.extractLsb]
 
-
 /-- Machine privilege selects bare translation without reading SATP. -/
 lemma run_satp_mode_machine (s : SailState) :
     runSail (LeanRV64D.Functions.satp_mode Privilege.Machine) s = .ok SATPMode.Bare s := rfl
@@ -755,7 +734,6 @@ private lemma run_is_svukte_qualified_machine (access : MemoryAccessType mem_pay
     show (Privilege.Machine == Privilege.VirtualSupervisor) = false from rfl,
     show (SATPMode.Bare != SATPMode.Bare) = false from rfl,
     Std.ExtDHashMap.get?_eq_some_get (hs _), hpriv]
-
 
 /-- Ordinary machine-mode accesses bypass both translation stages; initialized environment
 registers suffice for the independent Svukte check. -/
@@ -779,7 +757,6 @@ lemma run_translateAddr_machine (addr : BitVec 64) (access : MemoryAccessType me
     run_is_svukte_qualified_machine access s hs hpriv, Bool.false_and,
     Bool.false_eq_true, ite_false, hvs]
   rfl
-
 
 private lemma run_within_mmio_writable_total (paddr : physaddr) (width : Nat)
     (s : SailState) (hs : SailState.isInitialized s) :
@@ -832,7 +809,6 @@ lemma run_mem_write_ea_of_isInitialized (reg_val offset : BitVec 64) (width : Na
     · refine (ContinuesWith.pure () s).bind ?_
       exact continues_pure_of_eq _ _ s (by simp)
   · exact continues_pure_of_eq _ _ s (by simp)
-
 
 /-! ### The page-split obligation
 
@@ -1007,7 +983,6 @@ private lemma run_vmem_read_addr_aligned (vaddr_val : BitVec 64) (e width : ℕ)
   refine (ContinuesWith.pure () s).bind ?_
   exact continues_pure_of_eq _ _ s rfl
 
-
 /-- The generated data-address path reads the base register and applies the unmasked SP1 access. -/
 lemma run_get_transformed_data_addr_sp1 (rs_addr_bv : BitVec 5)
     (reg_val offset : BitVec 64) (width : ℕ) (access : MemoryAccessType mem_payload)
@@ -1081,7 +1056,6 @@ private lemma run_vmem_write_addr_aligned (vaddr_val : BitVec 64) (e width : ℕ
     · exact continues_pure_of_eq _ _ s' (by simp)
   refine (ContinuesWith.pure true s').bind ?_
   exact continues_pure_of_eq _ _ s' rfl
-
 
 /-- Compose the generated base-register and access-info paths with a successful virtual read. -/
 private lemma run_vmem_read_of_addr (rs : BitVec 5) (base offset : BitVec 64) (width : Nat)

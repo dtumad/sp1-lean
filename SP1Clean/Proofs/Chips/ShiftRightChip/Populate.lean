@@ -141,14 +141,6 @@ theorem one_hot_resolve (f : Vector (ZMod p) 4)
       | (exfalso; norm_num at hsum01; rcases hsum01 with h | h <;>
           first | exact a2 h | exact b2 h | exact a3 h | exact b3 h | exact a4 h | exact b4 h)
 
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-/-- ℕ core of the inverted `v_01` encoding. -/
-private lemma two_pow_inv_four (x : ℕ) :
-    2 ^ (4 - x % 4) = (1 - x % 2 + 1) * 2 * ((1 - x / 2 % 2) * 3 + 1) := by
-  rcases Nat.mod_two_eq_zero_or_one x with h0 | h0 <;>
-    rcases Nat.mod_two_eq_zero_or_one (x / 2) with h1 | h1 <;>
-    · rw [show x % 4 = x % 2 + 2 * (x / 2 % 2) from by omega, h0, h1]; norm_num
-
 omit [Fact (2 ^ 17 < p)] in
 /-- The three inverted `v_*` power-encoding asserts, in goal form (witnessed order
 `v[0] = v_0123, v[1] = v_012, v[2] = v_01`). -/

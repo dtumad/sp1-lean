@@ -9,7 +9,6 @@ read and persistent store transition. A hook with no returned buffers still open
 namespace SP1Clean.WriteEffects.Witness
 
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
-private abbrev F := ZMod SP1Prime
 
 /-- Match the original event position using the actual shard-boundary store and two clocks. -/
 noncomputable def position (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)

@@ -62,13 +62,6 @@ private lemma zip_map_fst_snd (L : List (Touch p)) :
   simp [List.zip_map']
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-/-- `Forall₂ (TouchOK t)` over the split lists reduces to a per-entry membership fact. -/
-private lemma forall₂_touchOK_map {t : ℕ} (L : List (Touch p))
-    (h : ∀ tc ∈ L, TouchOK t tc.1 tc.2) :
-    List.Forall₂ (TouchOK t) (L.map Prod.fst) (L.map Prod.snd) :=
-  List.forall₂_map_left_iff.mpr (List.forall₂_map_right_iff.mpr (List.forall₂_same.mpr h))
-
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- The aligned carrier's per-key touches are exactly the touch list filtered at the key. -/
 theorem rowTouchesAt_alignedOf (r_ord : RowFacts p) (touches : List (Touch p)) (loc : MemLoc) :
     rowTouchesAt (alignedOf r_ord touches) loc =

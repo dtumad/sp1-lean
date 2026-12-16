@@ -13,7 +13,6 @@ namespace SP1Clean.Soundness.OrderedMemoryGapProviders
 
 open Circuit Air.Flat Semantics Channels SnapshotMemoryEnsemble
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-private abbrev F := ZMod p
 
 private theorem old_width (s : MemorySnapshot) (id : TableId) :
     (viewFor (p := p) s id).component.width ≤ (component (p := p) s id).width := by

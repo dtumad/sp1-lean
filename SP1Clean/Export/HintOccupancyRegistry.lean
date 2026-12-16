@@ -10,7 +10,6 @@ fresh relative to every prior component and verifier interaction in the registry
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics HintNodeOccupancy HostResources
 
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- Original 123-table native verifier with the genuine allocation frontier already checked. -/

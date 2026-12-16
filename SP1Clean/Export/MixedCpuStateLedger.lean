@@ -14,7 +14,6 @@ open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.
 open WriteSourceRegistry WriteProbe.AccessInventory WriteMixedSourceTables
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
-private abbrev state := Channels.stateChannel (p := SP1Prime)
 
 private def ordinaryPair (r : RoutedEvent) := MixedStateBalance.pair (r.pullState,r.rawPushState)
 
