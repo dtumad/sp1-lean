@@ -49,7 +49,6 @@ import SP1Clean.Export.BootRamBalance
 import SP1Clean.Export.BootRamEdges
 import SP1Clean.Export.BootRamIntervals
 import SP1Clean.Export.BootRamLedger
-import SP1Clean.Export.BootRamPadding
 import SP1Clean.Export.BootRamPatch
 import SP1Clean.Export.BootRamShape
 import SP1Clean.Export.BootRamPartition
@@ -73,6 +72,15 @@ import SP1Clean.Export.PrivateRamWindow
 import SP1Clean.Export.PrivateHintProviders
 import SP1Clean.Export.BootHintOpening
 import SP1Clean.Export.BootHintSource
+import SP1Clean.Export.BootHintBalance
+import SP1Clean.Export.BootHintSpans
+import SP1Clean.Export.BootHintCuts
+import SP1Clean.Export.BootHintPorts
+import SP1Clean.Export.BootHintShape
+import SP1Clean.Export.BootHintCells
+import SP1Clean.Export.BootHintSuffix
+import SP1Clean.Export.BootStreamRows
+import SP1Clean.Export.BootStreamCells
 import SP1Clean.Export.PrivateHintRead
 import SP1Clean.Export.PrivateHintSource
 import SP1Clean.Export.BootExecution

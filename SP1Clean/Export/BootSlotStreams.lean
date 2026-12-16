@@ -79,6 +79,11 @@ private theorem totalsAt : (Payload.assembly ctx).tables[122]? =
     List.length_set,withEventCounter_count]
   rfl
 
+/-- Fixed row position of the WRITE metadata provider. -/
+theorem streamAt : (Payload.assembly ctx).tables[105]? =
+    some (WriteEffects.streamComponent ctx.source.host ctx.target.host) :=
+  (observerAt ctx 7 (by decide) (by decide) rfl).trans rfl
+
 /-- Stream metadata for every admitted pair of endpoints. -/
 def stream : Rule where
   position := 105
@@ -88,7 +93,7 @@ def stream : Rule where
     let ctx := context c w.hints w.native.target
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1.1.1
     apply ofFixed (component := WriteEffects.streamComponent ctx.source.host ctx.target.host)
-      ((observerAt ctx 7 (by decide) (by decide) rfl).trans rfl)
+      (streamAt ctx)
     intro rows fixed
     exact fixed.1.trans_le (InstalledAssembly.fixedProviderPreset_stream_height ctx run preset)
 
