@@ -80,6 +80,10 @@ import SP1Clean.Export.BootHintShape
 import SP1Clean.Export.BootHintCells
 import SP1Clean.Export.BootWordOrder
 import SP1Clean.Export.BootWordKey
+import SP1Clean.Export.BootWordScan
+import SP1Clean.Export.BootWordMessages
+import SP1Clean.Export.BootWordCheck
+import SP1Clean.Export.BootWordCells
 import SP1Clean.Export.BootHintSuffix
 import SP1Clean.Export.BootStreamRows
 import SP1Clean.Export.BootStreamCells

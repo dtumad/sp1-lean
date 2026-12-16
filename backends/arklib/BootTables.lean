@@ -1,4 +1,4 @@
-import BootTables.HintNodes
+import BootTables.HintWords
 import BootTables.Streams
 import BootTables.Declarations
 import BootTables.Registers
@@ -396,7 +396,8 @@ variable (layout : Policy)
 private def providers (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array F) :
     List TableSystem.Slots.FixedCheck :=
   HintNodes.checks c (layout c).tables w.advice.source cells ++
-    Streams.checks c (layout c).tables w.advice cells
+    (HintWords.checks c (layout c).tables w.advice.source cells ++
+      Streams.checks c (layout c).tables w.advice cells)
 
 private theorem providers_cover (c : BootClaim) (w : EditWitness c (layout c)) (good : w.Controls) :
     let ctx := context c w.packed.hints w.packed.target
@@ -406,6 +407,8 @@ private theorem providers_cover (c : BootClaim) (w : EditWitness c (layout c)) (
   intro ctx check member
   rcases List.mem_append.mp member with h | h
   · exact HintNodes.covers w good ctx rfl rfl w.packed.installed check h
+  rcases List.mem_append.mp h with h | h
+  · exact HintWords.covers w good check h
   · exact Streams.covers w good check h
 
 /-- Only one vector of memory edits enters the assignment. All register and
@@ -444,10 +447,9 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
   · rintro ⟨good, rest⟩
     exact ⟨(controls_iff w).mpr good.2, rest⟩
 
-/-- Public address-width checks for the two queue providers and the metadata
-provider. The checks depend only on the boot claim and the chosen layout. -/
+/-- Public occurrence and address bounds for the queue and WRITE providers. The checks depend only on the boot claim and the chosen layout. -/
 def InRange (c : BootClaim) (l : Layout) : Prop :=
-  Gadgets.ByteChunks.cost c.publicInputs.hints + l.advice.queue < 2^48 ∧
+  Gadgets.ByteChunks.cost c.publicInputs.hints + l.advice.queue + l.tables[87] < SP1Prime ∧
     BootStreamRows.publicCost c l.advice < 2^48
 
 /-- Even an arbitrary accepting release assignment forces the public checks
@@ -488,6 +490,7 @@ theorem release_providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAss
       InRange c (releaseLayout c) ∧ Controls w ∧ WithChanges ctx caps w.packed.installed w.edits c header
         [⟨[HintNodes.position, HintNodes.suffixPosition],
           HintNodes.Installed c caps w.advice.source cells (HintNodes.suffix c caps cells)⟩,
+         ⟨[HintWords.position], HintWords.Installed c caps w.advice.source cells⟩,
          ⟨[Streams.position], Streams.Installed c caps w.advice cells⟩,
          ⟨[Streams.blockPosition], Streams.Blocks c caps w.advice cells⟩] ∧
         Declarations.Installed c caps w.cells.toArray := by
@@ -495,8 +498,10 @@ theorem release_providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAss
   apply and_congr_right
   intro range
   have bound : (releaseLayout c).tables[110] ≤ 2^27 := (releaseSlotBudget_blocks c).le
-  simp only [Satisfies, providers, HintNodes.checks, Streams.checks, ite_eq_left bound, ite_eq_left range.1,
-    ite_eq_left range.2, List.cons_append, List.nil_append]
+  have address : Gadgets.ByteChunks.cost c.publicInputs.hints + (releaseLayout c).advice.queue < 2^48 :=
+    (Nat.lt_of_le_of_lt (Nat.le_add_right _ _) range.1).trans (by decide)
+  simp only [Satisfies, providers, HintNodes.checks, HintWords.checks, Streams.checks, ite_eq_left bound,
+    ite_eq_left address, ite_eq_left range.1, ite_eq_left range.2, List.cons_append, List.nil_append]
   rfl
 
 /-- An invalid file has no assignment. -/

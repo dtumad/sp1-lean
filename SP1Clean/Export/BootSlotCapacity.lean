@@ -52,6 +52,26 @@ oversized input limits outside the admitted release preset. -/
 def releaseSlotBudget (c : BootClaim) : Vector Nat 130 :=
   ⟨(registry.map (fun rule => min UInt64.size (rule.height c))).toArray,by simp only [List.size_toArray,List.length_map,count]⟩
 
+/-- Initial hints charge eight bytes per word. Even the largest release
+boundary leaves the padded word provider at most `2^26` slots. -/
+theorem releaseSlotBudget_hintWords (c : BootClaim)
+    (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) :
+    (releaseSlotBudget c)[87] ≤ 2^26 := by
+  have registered : registry[87]? = some (hint true) := by rfl
+  have cell : (releaseSlotBudget c).toList[87]? =
+      some (min UInt64.size (BootProviders.releaseHintWords c)) := by
+    change (registry.map (fun rule => min UInt64.size (rule.height c)))[87]? = _
+    rw [List.getElem?_map, registered]
+    rfl
+  have eq : (releaseSlotBudget c)[87] = min UInt64.size (BootProviders.releaseHintWords c) := by
+    simpa using cell
+  rw [eq]
+  refine (min_le_right _ _).trans ?_
+  have bound : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
+  apply Nat.pow_le_pow_right (by decide : 0 < 2)
+  apply (Nat.clog_le_iff_le_pow (by decide : 1 < 2)).mpr
+  omega
+
 /-- The block provider has enough room for every stream in the release
 preset and its separate four-site compaction ledger fits the field. -/
 theorem releaseSlotBudget_blocks (c : BootClaim) : (releaseSlotBudget c)[110] = 2^27 := by
