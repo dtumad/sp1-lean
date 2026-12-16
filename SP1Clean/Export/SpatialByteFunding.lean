@@ -1,5 +1,4 @@
-import SP1Clean.Export.CumulativeCompilation
-import SP1Clean.Export.SpatialByteCapacity
+import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.WriteByteLedger
 
 /-! # Rebuilding the Byte providers from the complete spatial witness
@@ -20,35 +19,17 @@ variable (ctx : InstalledAssembly.Context)
 private theorem provider_at (pos : Fin 23) :
     (withCumulativeResources ctx).tables[32 + pos.val]? =
       some (ByteProviderDemand.component (p := SP1Prime) (WriteByteProviderInstallation.provider pos)) := by
-  let last := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  let src := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target last
-  have size : src.tables.length = 98 := by
-    rw [show src.tables = _ from WriteSourceRegistry.tables_eq ..,List.length_mapIdx,WriteSourceRegistry.base_length]
-  have off := (WriteByteProviderInstallation.window ctx.image ctx.source ctx.target last pos).1
-  have inside : 32 + pos.val < src.tables.length := by rw [size]; omega
-  rw [resource_component_at ctx _ (by omega) (by omega) (by omega),retained_at ctx (by omega) (by omega),original_components]
-  change ((src.tables ++ _) ++ [_])[32 + pos.val]? = _
-  rw [List.getElem?_append_left (by rw [List.length_append]; omega),List.getElem?_append_left inside,
-    show src.tables = _ from WriteSourceRegistry.tables_eq ..,List.getElem?_mapIdx,
-    WriteByteProviderInstallation.registered ctx.image ctx.source ctx.target last pos,Option.map_some,
-    WriteSourceRegistry.decorate,off]
-  rfl
+  let i : Fin 98 := ⟨32 + pos.val, by omega⟩
+  exact (original_component_at ctx i (by dsimp only [i]; omega) (by dsimp only [i]; omega)).trans
+    (WriteByteProviderInstallation.source_registered ctx.image ctx.source ctx.target
+      (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints) pos)
 
 attribute [local irreducible] NativeShard.assembly assembly withEventCounter withCumulativeResources
 
 /-- The provider window on the final registry, in the ordering used by native witness generation. -/
 theorem registry_window : ((withCumulativeResources ctx).tables.drop 32).take 23 =
-    (sp1ProviderTables (p := SP1Prime)).take 23 := by
-  change _ = all.map (ByteProviderDemand.component (p := SP1Prime))
-  apply List.ext_getElem
-  · rw [List.length_take,List.length_drop,withCumulativeResources_count,List.length_map]
-    rfl
-  · intro i hl hr
-    have bound : i < 23 := by rw [List.length_map] at hr; exact hr
-    apply Option.some.inj
-    rw [← List.getElem?_eq_getElem hl,← List.getElem?_eq_getElem hr,List.getElem?_take_of_lt bound,
-      List.getElem?_drop,List.getElem?_map,List.getElem?_eq_getElem (show i < all.length from bound)]
-    exact provider_at ctx ⟨i,bound⟩
+    (sp1ProviderTables (p := SP1Prime)).take 23 :=
+  WriteByteProviderInstallation.window_of_registered (provider_at ctx)
 
 private theorem parts {α : Type*} (ts : List α) :
     ts.take 32 ++ ((ts.drop 32).take 23 ++ ts.drop 55) = ts := by

@@ -32,20 +32,6 @@ theorem physicalReaders_eq : physicalReaders ctx w = readers ctx w := by
   have original : t ∈ w.tables := (List.mem_append.mp member).elim List.mem_of_mem_take List.mem_of_mem_drop
   exact ens.table_filter_name byte t (w.tables_map_component ▸ List.mem_map_of_mem (f := Table.component) original) bus
 
-private theorem ofFn_provider {α : Type*} (f : ByteProviderDemand.Id → α) :
-    List.ofFn (fun i : Fin 23 => f (WriteByteProviderInstallation.provider i)) = ByteProviderDemand.all.map f :=
-  List.ofFn_getElem_eq_map ByteProviderDemand.all f
-
-private theorem provider_roles {rs : List (Interaction F)} {data : ProverData F} {paid : Fin 23 → Table F}
-    (made : WriteByteProviderInstallation.tables? rs data = some paid) :
-    (List.ofFn paid).map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23 := by
-  dsimp only [WriteByteProviderInstallation.tables?] at made
-  split at made
-  · cases made
-    rw [List.map_ofFn]
-    exact ofFn_provider (ByteProviderDemand.component (p := SP1Prime))
-  · contradiction
-
 private theorem replace_layout (bank : List (Table F))
     (roles : bank.map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23) :
     (w.tables.take 32 ++ (bank ++ w.tables.drop 55)).map Table.component = (withCumulativeResources ctx).tables := by
@@ -64,7 +50,7 @@ def replace? : Option (EnsembleWitness (withCumulativeResources ctx)) :=
   | some paid =>
     let bank := List.ofFn paid
     some (EnsembleWitness.ofTables _ (w.tables.take 32 ++ (bank ++ w.tables.drop 55)) w.publicInput
-      (replace_layout ctx w bank (provider_roles built)))
+      (replace_layout ctx w bank (WriteByteProviderInstallation.tables?_components built)))
 
 attribute [local irreducible] withCumulativeResources replace WriteByteProviderInstallation.tables? ByteProviderDemand.table
 
@@ -89,7 +75,7 @@ theorem replace?_of_readers (typed : WriteByteConsumers.Reads (readers ctx w)) :
     apply congrArg some
     apply EnsembleWitness.eq_of_cells
     · rw [EnsembleWitness.ofTables_publicInput, header]
-    · rw [arrays,EnsembleWitness.ofTables_tables,withDerivedData_map_table,ofFn_provider tables]
+    · rw [arrays,EnsembleWitness.ofTables_tables,withDerivedData_map_table,WriteByteProviderInstallation.ofFn_provider tables]
       rfl
 
 end SP1Clean.Export.NativeShard.SpatialReads.ByteFunding

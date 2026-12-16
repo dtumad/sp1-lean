@@ -62,9 +62,7 @@ private theorem restore {α : Type*} (ts : List α) (size : ts.length = 98) :
   have first : (ts.take 32).length = 32 := by simp [size]
   unfold cs
   rw [List.take_left' first,List.drop_left' first,List.append_assoc]
-  have tail := List.take_append_drop 23 (ts.drop 32)
-  rw [List.drop_drop] at tail
-  rw [tail,List.take_append_drop]
+  rw [List.drop_take_append_drop ts 32 23, List.take_append_drop]
 
 private theorem client_layout : (tables run routed finish data hint header packets).map Table.component =
     (base image source target finish).tables.take 32 ++ (base image source target finish).tables.drop 55 := by
@@ -89,15 +87,10 @@ theorem assembled_layout (reads : List (Interaction F)) (serve : ∀ i ∈ reads
   let ens := base image source target finish
   have size := base_length image source target finish
   have bank : (List.ofFn paid).map Table.component = (ens.tables.drop 32).take 23 := by
-    apply List.ext_getElem
-    · simp [ens,size]
-    intro j l _
-    let i : Fin 23 := ⟨j,by simpa only [List.length_map,List.length_ofFn] using l⟩
-    have registered := WriteByteProviderInstallation.registered image source target finish i
-    rw [List.getElem?_eq_getElem (show 32 + i.val < ens.tables.length by change _ < (base image source target finish).tables.length; rw [size]; omega)] at registered
-    simp only [List.getElem_map,List.getElem_ofFn,List.getElem_take,List.getElem_drop]
-    unfold paid ByteProviderDemand.table
-    exact (Option.some.inj registered).symm
+    exact (WriteByteProviderInstallation.tables?_components
+      (WriteByteProviderInstallation.tables?_of_readers reads data serve)).trans
+        (WriteByteProviderInstallation.window_of_registered
+          (WriteByteProviderInstallation.registered image source target finish)).symm
   rw [assemble,List.map_append,List.map_append,List.map_take,List.map_drop,bank,client_layout]
   exact restore _ size
 

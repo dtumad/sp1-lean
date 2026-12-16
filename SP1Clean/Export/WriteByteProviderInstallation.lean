@@ -17,6 +17,25 @@ variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : Ho
 /-- Component identity in the original verifier order, relative to position 32. -/
 def provider (pos : Fin 23) : Id := all[pos.val]'(by exact pos.isLt)
 
+/-- Enumerating the physical slots visits each registered Byte or Range provider in order. -/
+theorem ofFn_provider {α : Type*} (f : Id → α) :
+    List.ofFn (fun i : Fin 23 => f (provider i)) = all.map f :=
+  List.ofFn_getElem_eq_map all f
+
+/-- Pointwise registrations determine the complete ordered window, including its length. -/
+theorem window_of_registered {components : List (Component F)}
+    (installed : ∀ i : Fin 23, components[32 + i.val]? = some (ByteProviderDemand.component (provider i))) :
+    (components.drop 32).take 23 = (sp1ProviderTables (p := SP1Prime)).take 23 := by
+  change _ = all.map (ByteProviderDemand.component (p := SP1Prime))
+  rw [← ofFn_provider]
+  apply List.ext_getElem?
+  intro i
+  rw [List.getElem?_take, List.getElem?_ofFn]
+  by_cases inside : i < 23
+  · rw [if_pos inside, dif_pos inside, List.getElem?_drop]
+    exact installed ⟨i, inside⟩
+  · rw [if_neg inside, dif_neg inside]
+
 /-- Build all 23 installed provider buckets from a single native tally. The only partial
 step checks the physical height used by Clean's table constructor. -/
 def tables? (reads : List (Interaction F)) (data : ProverData F) : Option (Fin 23 → Table F) :=
@@ -26,6 +45,17 @@ def tables? (reads : List (Interaction F)) (data : ProverData F) : Option (Fin 2
   if fit : ∀ i : Fin 23, WitnessGeneration.demandHeight (keys support (provider i)).length ≤ UInt64.size then
     some fun i => tableAtHeight support count data (provider i) (by rw [List.length_map,height]; exact fit i)
   else none
+
+/-- Successful native funding preserves the exact registered provider order. -/
+theorem tables?_components {reads : List (Interaction F)} {data : ProverData F} {paid : Fin 23 → Table F}
+    (made : tables? reads data = some paid) :
+    (List.ofFn paid).map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23 := by
+  dsimp only [tables?] at made
+  split at made
+  · cases made
+    rw [List.map_ofFn]
+    exact ofFn_provider (ByteProviderDemand.component (p := SP1Prime))
+  · contradiction
 
 /-- The real registered readers guarantee that all 23 height checks succeed. Each
 result is the original paid table, including its multiplicity cells and padding. -/
@@ -75,6 +105,14 @@ theorem window (i : Fin 23) : let k := 32 + i.val
   have member : k ∈ List.range' 32 23 := List.mem_range'_1.mpr (by dsimp only [k]; omega)
   rw [← WriteMixedControlTables.remaining_positions image source target finish] at member
   simpa only [Bool.and_eq_true,Option.isNone_iff_eq_none,and_assoc] using (List.mem_filter.mp member).2
+
+/-- Publishing the original readback sources leaves every Byte and Range slot intact. -/
+theorem source_registered (pos : Fin 23) :
+    (withSources image source target finish).tables[32 + pos.val]? =
+      some (ByteProviderDemand.component (p := SP1Prime) (provider pos)) := by
+  rw [WriteSourceRegistry.tables_eq, List.getElem?_mapIdx, registered, Option.map_some,
+    WriteSourceRegistry.decorate, (window image source target finish pos).1]
+  rfl
 
 variable (support : List LookupKey) (count : LookupKey → ℕ) (valid : ∀ k ∈ support, ByteServable k) (data : ProverData F)
 

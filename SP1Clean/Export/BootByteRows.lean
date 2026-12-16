@@ -15,8 +15,7 @@ private abbrev Fp := ZMod SP1Prime
 def component (j : Fin 23) : Component Fp :=
   ByteProviderDemand.component (WriteByteProviderInstallation.provider j)
 
-private theorem untouched : ∀ j : Fin 23, (WriteSourceRegistry.sourceAt (32 + j.val)).isNone = true ∧
-    (Payload.atPosition (32 + j.val)).isNone = true := by decide
+private theorem untouched : ∀ j : Fin 23, (Payload.atPosition (32 + j.val)).isNone = true := by decide
 
 attribute [local irreducible] NativeShard.SpatialReads.assembly WriteSourceRegistry.base WriteSourceRegistry.withSources Payload.assembly
 
@@ -24,19 +23,11 @@ private theorem registered (ctx : InstalledAssembly.Context) (j : Fin 23) :
     (Payload.assembly ctx).tables[32+j.val]? = some (component j) := by
   let i := 32 + j.val
   have bounds : 32 ≤ i ∧ i < 55 := by dsimp [i]; omega
-  obtain ⟨source,payload⟩ := untouched j
-  have src := WriteByteProviderInstallation.registered ctx.image ctx.source ctx.target
+  have installed := WriteByteProviderInstallation.source_registered ctx.image ctx.source ctx.target
     (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints) j
-  have installed : (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target
-      (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints)).tables[i]? = some (component j) := by
-    rw [WriteSourceRegistry.tables_eq,List.getElem?_mapIdx]
-    change Option.map _ ((WriteSourceRegistry.base _ _ _ _).tables[32+j.val]?) = _
-    rw [src,Option.map_some]
-    simp only [WriteSourceRegistry.decorate,Option.isNone_iff_eq_none.mp source,Option.elim_none,i]
-    rfl
   rw [Payload.retained_component ctx (i := i) (by omega) (by omega) (by omega) (by omega) _ installed]
   change some ((Payload.atPosition (32+j.val)).elim (component j) (Payload.publisher ctx)) = _
-  rw [Option.isNone_iff_eq_none.mp payload]
+  rw [Option.isNone_iff_eq_none.mp (untouched j)]
   rfl
 
 /-- Typed reference to the same provider for every choice of private hints and endpoint. -/

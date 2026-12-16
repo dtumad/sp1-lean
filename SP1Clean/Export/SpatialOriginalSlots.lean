@@ -52,7 +52,8 @@ theorem spatial_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) :
   change ((src.tables ++ _) ++ _)[i.val]? = src.tables[i.val]?
   rw [List.getElem?_append_left (by rw [List.length_append]; omega),List.getElem?_append_left (by omega)]
 
-private theorem original_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) (rom : i.val ≠ 6) :
+/-- The counters preserve every original post-boundary component except the metered ROM. -/
+theorem original_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) (rom : i.val ≠ 6) :
     (withCumulativeResources ctx).tables[i.val]? =
       (withSources ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? :=
   (resource_component_at ctx i.val (by omega) rom (by omega)).trans (spatial_component_at ctx i afterBoundary)
