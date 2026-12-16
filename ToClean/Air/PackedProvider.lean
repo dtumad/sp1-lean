@@ -86,33 +86,40 @@ def Valid (flags : Vector F m) (bank : Bank Row m F) : Prop :=
   LogUpBalanced (ledger ch src (bank.1.toList.zip bank.2.toList))
 
 /-- The proof uses this description only after opening the ranked ledger. -/
-private def Canonical (xs : List (Row F)) (flags : Vector F m) (bank : Bank Row m F) : Prop :=
+def Canonical (xs : List (Row F)) (flags : Vector F m) (bank : Bank Row m F) : Prop :=
   xs.length ≤ m ∧
   (∀ i : Fin m, bank.1[i.val] = if i.val < xs.length then 1 else 0) ∧
   2 ^ Nat.clog 2 xs.length ≤ m ∧
   (∀ i : Fin m, flags[i.val] = if i.val < 2 ^ Nat.clog 2 xs.length then 1 else 0) ∧
   bank.2.toList.take xs.length = xs
 
+omit [ProvableType Row] in
+/-- With the padding relation, ordered recovery of the active rows is enough
+to force both masks, even when the active list is empty. -/
+theorem canonical_spec (xs : List (Row F)) (flags : Vector F m) (bank : Bank Row m F) :
+    Canonical xs flags bank ↔ (TablePadding.circuit m).Spec (flags, bank.1) ∧
+      selected (bank.1.toList.zip bank.2.toList) = xs := by
+  rw [TablePadding.circuit_spec]
+  constructor
+  · rintro ⟨fit, tags, bound, mask, rows⟩
+    refine ⟨⟨_, fit, tags, bound, mask⟩, ?_⟩
+    rw [TablePadding.prefix_eq _ fit tags, selected_prefix, rows]
+  · rintro ⟨⟨k, fit, tags, bound, mask⟩, rows⟩
+    rw [TablePadding.prefix_eq _ fit tags, selected_prefix] at rows
+    have len : k = xs.length := by simpa [fit] using congrArg List.length rows
+    subst k
+    exact ⟨fit, tags, bound, mask, rows⟩
+
 private theorem valid_iff (binary : Binary src) (small : src.length + m < ringChar F)
     (flags : Vector F m) (bank : Bank Row m F) :
     Valid ch src flags bank ↔ Canonical (selected src) flags bank := by
-  have exactRows (k : Nat) (fit : k ≤ m)
-      (mask : ∀ i : Fin m, bank.1[i.val] = if i.val < k then 1 else 0) :
-      LogUpBalanced (ledger ch src (bank.1.toList.zip bank.2.toList)) ↔
-        bank.2.toList.take k = selected src := by
-    rw [ledger_iff ch _ _ binary (tags_binary _ _ mask) (by simpa using small),
-      TablePadding.prefix_eq _ fit mask, selected_prefix, eq_comm]
-  rw [Valid, TablePadding.circuit_spec]
-  constructor
-  · rintro ⟨⟨k, fit, tags, bound, mask⟩, bal⟩
-    have rows := (exactRows k fit tags).mp bal
-    have len : k = (selected src).length := by simpa [fit] using congrArg List.length rows
-    subst k
-    exact ⟨fit, tags, bound, mask, rows⟩
-  · rintro ⟨fit, tags, bound, mask, rows⟩
-    exact ⟨⟨_, fit, tags, bound, mask⟩, (exactRows _ fit tags).mpr rows⟩
+  rw [Valid, canonical_spec]
+  apply and_congr_right
+  intro padding
+  obtain ⟨_, _, tags, _, _⟩ := (TablePadding.circuit_spec _).mp padding
+  rw [ledger_iff ch _ _ binary (tags_binary _ _ tags) (by simpa using small), eq_comm]
 
-private theorem canonical_iff (xs : List (Row F)) (flags : Vector F m) :
+theorem canonical_iff (xs : List (Row F)) (flags : Vector F m) :
     (∃ bank, Canonical xs flags bank) ↔ 2 ^ Nat.clog 2 xs.length ≤ m ∧
       ∀ i : Fin m, flags[i.val] = if i.val < 2 ^ Nat.clog 2 xs.length then 1 else 0 := by
   constructor
@@ -129,6 +136,15 @@ private theorem canonical_iff (xs : List (Row F)) (flags : Vector F m) :
       fun i => by simp, fit, mask, ?_⟩
     simp only [eq, all, List.take_left]
 
+omit [ProvableType Row] in
+theorem Canonical.value {xs : List (Row F)} {flags : Vector F m} {bank : Bank Row m F}
+    (ok : Canonical xs flags bank) (i : Fin m) (h : i.val < xs.length) :
+    bank.2[i.val] = xs[i.val] := by
+  have eq := congrArg (fun rs => rs[i.val]?) ok.2.2.2.2
+  simp only [List.getElem?_take, h, ↓reduceIte, Vector.getElem?_toList,
+    Vector.getElem?_eq_getElem i.isLt, List.getElem?_eq_getElem h, Option.some.injEq] at eq
+  exact eq
+
 variable [DecidableEq (Row F)]
 
 private theorem entry_eq (name : String) (xs : List (Row F)) (unique : xs.Nodup)
@@ -140,12 +156,7 @@ private theorem entry_eq (name : String) (xs : List (Row F)) (unique : xs.Nodup)
   · have inside : i.val < t.length := h
     have distinct (j : Fin t.length) (prior : j.val < i.val) : t.row j ≠ t.row ⟨i.val, inside⟩ :=
       fun eq => prior.ne (unique.eq_of_getElem_eq j.isLt h eq)
-    have value : bank.2[i.val] = xs[i.val] := by
-      have eq := congrArg (fun rs => rs[i.val]?) ok.2.2.2.2
-      simp only [List.getElem?_take, h, ↓reduceIte, Vector.getElem?_toList,
-        Vector.getElem?_eq_getElem i.isLt, List.getElem?_eq_getElem h, Option.some.injEq] at eq
-      exact eq
-    rw [ite_eq_left h, gate_live, value, t.fixedEntry_of_fresh ⟨_, inside⟩ distinct]
+    rw [ite_eq_left h, gate_live, ok.value i h, t.fixedEntry_of_fresh ⟨_, inside⟩ distinct]
     rfl
   · rw [ite_eq_right h, gate_off, StaticTable.fixedEntry, dite_eq_right (show ¬i.val < t.length from h)]
 

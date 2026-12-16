@@ -1,5 +1,5 @@
 import SP1Clean.Export.BootWordCheck
-import SP1Clean.Export.BootWordMessages
+import SP1Clean.Export.BootWordScan
 import SP1Clean.Native.Operations.HintQueueWordSource
 import ToClean.Air.OrderedProvider
 

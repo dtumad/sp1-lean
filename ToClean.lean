@@ -56,6 +56,8 @@ public import ToClean.Air.StaticMembershipCells
 public import ToClean.Air.StaticProviderCells
 public import ToClean.Air.PackedRows
 public import ToClean.Air.PackedProvider
+public import ToClean.Air.ChunkRows
+public import ToClean.Air.ChunkSequence
 public import ToClean.Air.SelectedPayloads
 public import ToClean.Air.OrderedProvider
 public import ToClean.Air.MembershipPorts
