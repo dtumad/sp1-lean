@@ -37,6 +37,30 @@ theorem original_components :
 attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
   WriteObservationAssembly.withCursors WriteObservationAssembly.assembly HostLocalCore.tables LocalCore.tables
 
+/-- Widening the first three memory roles leaves every later registry position intact. -/
+theorem ordered_retains {i : ℕ} (later : 3 ≤ i) :
+    (OrderedGaps.assembly ctx).tables[i]? = (NativeShard.assembly ctx).tables[i]? := by
+  have after := congrArg (fun cs : List (Component F) => cs[0]?) (gap_drop ctx i later)
+  simpa only [List.getElem?_drop, Nat.add_zero] using after
+
+/-- Outside the widened prefix, a table is an original supervisor role, its registered
+readback publisher, an observation component or the fixed declaration source. -/
+theorem ordered_component_cases {i : ℕ} (later : 3 ≤ i) {c : Component F}
+    (located : (OrderedGaps.assembly ctx).tables[i]? = some c) :
+    (base ctx.image ctx.source ctx.target
+      (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables[i]? = some c ∨
+    (∃ id, WriteSourceRegistry.position id = i ∧ c = WriteSourceRegistry.publisher id) ∨
+    c ∈ WriteObservationAssembly.tables ctx.source ctx.target ∨ c = CommitmentDeclaration.source ctx.commitments := by
+  rw [ordered_retains ctx later, original_components, List.append_assoc, List.getElem?_append] at located
+  split at located
+  · rw [WriteSourceRegistry.tables_eq, List.getElem?_mapIdx] at located
+    obtain ⟨prior, found, rfl⟩ := Option.map_eq_some_iff.mp located
+    unfold WriteSourceRegistry.decorate
+    cases selected : sourceAt i with
+    | none => exact .inl found
+    | some id => exact .inr (.inl ⟨id, position_of_sourceAt selected, rfl⟩)
+  · exact .inr (.inr (by simpa only [List.mem_append, List.mem_singleton] using List.mem_of_getElem? located))
+
 private theorem packet_component_window : ((OrderedGaps.assembly ctx).tables.drop 98).take 5 = packetComponents := by
   rw [gap_drop ctx 98 (by decide)]
   let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
@@ -167,9 +191,7 @@ theorem install_windows (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block 
 keeps its typed position in the spatial registry. -/
 theorem retained_at {i : ℕ} (later : 3 ≤ i) (inside : i < 118) :
     (assembly ctx).tables[i]? = (NativeShard.assembly ctx).tables[i]? := by
-  have after := congrArg (fun cs : List (Component F) => cs[0]?) (gap_drop ctx i later)
-  simp only [List.getElem?_drop,Nat.add_zero] at after
-  rw [(appended ctx).tables,List.getElem?_append_left (by rwa [OrderedGaps.table_count]),after]
+  rw [(appended ctx).tables, List.getElem?_append_left (by rwa [OrderedGaps.table_count]), ordered_retains ctx later]
 
 /-- The verifier-fixed program ROM remains in slot six beside the installed spatial block. -/
 def programSlot : TableSlot (assembly ctx).tables (FixedProgramProvider.Preprocessed.component ctx.image) := by

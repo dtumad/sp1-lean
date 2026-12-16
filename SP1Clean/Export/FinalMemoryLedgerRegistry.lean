@@ -137,31 +137,15 @@ theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (k : Kind)
     k.channel ∉ c.circuit.channels := by
   by_cases inside : n < 6
   · exact early ctx k ⟨n,inside⟩ nc c located
-  rw [SnapshotMembership.after_source_prefix ctx (by omega),original_components] at located
-  let src := withSources ctx.image ctx.source ctx.target (finish ctx)
-  let orig := base ctx.image ctx.source ctx.target (finish ctx)
-  have size : orig.tables.length = 98 := base_length ..
-  have count : src.tables.length = 98 := (sameRows ctx.image ctx.source ctx.target (finish ctx)).length.symm.trans size
-  change ((src.tables ++ tables ctx.source ctx.target) ++ [_])[n]? = some c at located
-  by_cases first : n < 98
-  · rw [List.getElem?_append_left (by rw [List.length_append]; omega),List.getElem?_append_left (by omega),
-      show src.tables = orig.tables.mapIdx decorate from WriteSourceRegistry.tables_eq ..,List.getElem?_mapIdx] at located
-    obtain ⟨prior,found,rfl⟩ := Option.map_eq_some_iff.mp located
-    unfold decorate
-    cases pos : sourceAt n with
-    | none => exact original_scope ctx (by omega) k nc nb found
-    | some id =>
-      intro used
-      rcases publisher_channels id used with old | added
-      · exact all_silent (ordinary id ((position_of_sourceAt pos).symm ▸ (by omega : 6 ≤ n))) old
-      · exact (ne_of_apply_ne RawChannel.name (by rcases k with ⟨_|_⟩ | _ <;> decide)) added
-  · rw [List.append_assoc,List.getElem?_append_right (by omega)] at located
-    rcases List.mem_append.mp (List.mem_of_getElem? located) with obs | decl
-    · have all : (tables ctx.source ctx.target).all quietAll = true := rfl
-      exact all_silent (List.all_eq_true.mp all _ obs)
-    · obtain rfl := List.mem_singleton.mp decl
-      exact all_silent rfl
-
+  rcases ordered_component_cases ctx (by omega) located with found | ⟨id, pos, rfl⟩ | obs | rfl
+  · exact original_scope ctx (by omega) k nc nb found
+  · intro used
+    rcases publisher_channels id used with old | added
+    · exact all_silent (ordinary id (pos.symm ▸ (by omega : 6 ≤ n))) old
+    · exact (ne_of_apply_ne RawChannel.name (by rcases k with ⟨_|_⟩ | _ <;> decide)) added
+  · have all : (tables ctx.source ctx.target).all quietAll = true := rfl
+    exact all_silent (List.all_eq_true.mp all _ obs)
+  · exact all_silent rfl
 
 /-- Original inventory positions on the undecorated channel list. -/
 theorem registered (ctx : InstalledAssembly.Context) (k : Kind) :

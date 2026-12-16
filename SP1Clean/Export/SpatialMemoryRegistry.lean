@@ -57,11 +57,6 @@ private theorem controls (id : WriteMixedControlTables.Index) (off : reads (Writ
 private theorem sources_off (id : Source) (off : reads (position id) = false) : excludes (original id) := by
   simp [reads,sourceAt_position] at off
 
-private theorem absent {n : ℕ} (off : reads n = false) : sourceAt n = none := by
-  cases choice : sourceAt n with
-  | none => rfl
-  | some id => simp [reads,choice] at off
-
 private theorem early_slot (ctx : InstalledAssembly.Context) (i : Fin 6) (off : reads i.val = false) {c : Component F}
     (located : (OrderedGaps.assembly ctx).tables[i.val]? = some c) : excludes c := by
   let s := ctx.source.sail.memorySnapshot
@@ -85,27 +80,15 @@ theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (off : reads n = fal
     (located : (OrderedGaps.assembly ctx).tables[n]? = some c) : excludes c := by
   by_cases early : n < 6
   · exact early_slot ctx ⟨n,early⟩ off located
-  rw [SnapshotMembership.after_source_prefix ctx (by omega), original_components] at located
-  let src := withSources ctx.image ctx.source ctx.target (finish ctx)
-  let orig := base ctx.image ctx.source ctx.target (finish ctx)
-  have size : orig.tables.length = 98 := base_length ..
-  have count : src.tables.length = 98 := (sameRows ctx.image ctx.source ctx.target (finish ctx)).length.symm.trans size
-  change ((src.tables ++ tables ctx.source ctx.target) ++ [_])[n]? = some c at located
-  by_cases first : n < 98
-  · rw [List.getElem?_append_left (by rw [List.length_append]; omega),List.getElem?_append_left (by omega),
-      show src.tables = orig.tables.mapIdx decorate from WriteSourceRegistry.tables_eq ..,List.getElem?_mapIdx] at located
-    obtain ⟨prior,found,rfl⟩ := Option.map_eq_some_iff.mp located
-    unfold decorate
-    rw [absent off]
-    exact supervisorCases (by omega) found (fun i c => reads i = false → excludes c)
+  rcases ordered_component_cases ctx (by omega) located with found | ⟨id, pos, rfl⟩ | obs | rfl
+  · exact supervisorCases (by omega) found (fun i c => reads i = false → excludes c)
       sources_off (fun id _ => hosts id) (fun id _ => fixed ctx id) controls (fun i _ => byte _) off
-  · rw [List.append_assoc,List.getElem?_append_right (by omega)] at located
-    rcases List.mem_append.mp (List.mem_of_getElem? located) with obs | decl
-    · have all : (tables ctx.source ctx.target).all (fun c => !(c.circuit.channels.map RawChannel.name).contains bus.name) = true := rfl
-      apply byName
-      simpa using List.all_eq_true.mp all _ obs
-    · obtain rfl := List.mem_singleton.mp decl
-      exact byName (of_decide_eq_true rfl)
+  · rw [← pos] at off
+    simp [reads, sourceAt_position] at off
+  · have all : (tables ctx.source ctx.target).all (fun c => !(c.circuit.channels.map RawChannel.name).contains bus.name) = true := rfl
+    apply byName
+    simpa using List.all_eq_true.mp all _ obs
+  · exact byName (of_decide_eq_true rfl)
 
 end
 

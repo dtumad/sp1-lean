@@ -62,12 +62,8 @@ private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (insi
   exact supervisorCases inside atSlot (fun i c => readsProgram i = false → excludes c)
     source_scope (fun id _ => host_scope id) (fixed_scope ctx) control_scope (fun i _ => bank_scope _) off
 
-private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (inside : n < 120)
+private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ}
     (off : readsProgram n = false) {c : Component F} (located : (assembly ctx).tables[n]? = some c) : excludes c := by
-  let src := withSources ctx.image ctx.source ctx.target (finish ctx)
-  let old := base ctx.image ctx.source ctx.target (finish ctx)
-  have size : old.tables.length = 98 := base_length ..
-  have count : src.tables.length = 98 := (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)).length.symm.trans size
   by_cases early : n < 6
   · rw [(appended ctx).tables,List.getElem?_append_left (by rw [OrderedGaps.table_count]; omega),
       OrderedGaps.boundary_layout] at located
@@ -92,40 +88,19 @@ private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (inside : n 
       · apply by_name; exact of_decide_eq_true rfl
       obtain rfl := List.mem_singleton.mp last
       apply by_name; exact of_decide_eq_true rfl
-  by_cases supervisorSlot : n < 98
-  · have registered := ((retained_at ctx (i := n) (by omega) (by omega)).symm.trans located)
-    rw [original_components] at registered
-    change ((src.tables ++ _) ++ _)[n]? = some c at registered
-    rw [List.getElem?_append_left (by rw [List.length_append]; omega),List.getElem?_append_left (by omega)] at registered
-    have oldBound : n < old.tables.length := by omega
-    let prior := old.tables[n]
-    have pos : old.tables[n]? = some prior := List.getElem?_eq_getElem oldBound
-    change ((withSources _ _ _ _).tables)[n]? = some c at registered
-    rw [WriteSourceRegistry.tables_eq,List.getElem?_mapIdx] at registered
-    change (old.tables[n]?.map (decorate n)) = some c at registered
-    rw [pos,Option.map_some] at registered
-    cases Option.some.inj registered
-    cases choice : sourceAt n with
-    | none =>
-      rw [decorate,choice]
-      exact original_scope ctx (by omega) off pos
-    | some id =>
-      rw [decorate,choice]
-      intro used
-      rcases publisher_channels id used with original | added
-      · exact (source_scope id (position_of_sourceAt choice ▸ off)) original
-      · exact (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)) added
   by_cases ordered : n < 118
-  · rw [retained_at ctx (by omega) ordered,original_components] at located
-    change ((src.tables ++ tables ctx.source ctx.target) ++ [_])[n]? = some c at located
-    rw [List.append_assoc,List.getElem?_append_right (by omega)] at located
-    have mem := List.mem_of_getElem? located
-    rcases List.mem_append.mp mem with observer | declared
+  · rw [(appended ctx).tables, List.getElem?_append_left (by rwa [OrderedGaps.table_count])] at located
+    rcases ordered_component_cases ctx (by omega) located with found | ⟨id, pos, rfl⟩ | observer | rfl
+    · exact original_scope ctx (by omega) off found
+    · intro used
+      rcases publisher_channels id used with original | added
+      · exact (source_scope id (pos ▸ off)) original
+      · exact (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)) added
     · apply by_name
       have absent : program.name ∉ (tables ctx.source ctx.target).flatMap (fun c => c.circuit.channels.map RawChannel.name) := of_decide_eq_true rfl
       exact fun used => absent (List.mem_flatMap.mpr ⟨c,observer,used⟩)
-    · obtain rfl := List.mem_singleton.mp declared
-      apply by_name; exact of_decide_eq_true rfl
+    · apply by_name
+      exact of_decide_eq_true rfl
   · rw [(appended ctx).tables,List.getElem?_append_right (by rw [OrderedGaps.table_count]; omega)] at located
     have mem := List.mem_of_getElem? located
     change c ∈ [_,_] at mem
@@ -214,7 +189,7 @@ theorem spatial_program_ledger {ctx : InstalledAssembly.Context} (w : EnsembleWi
   have scope (i : Fin 120) (_ : i ∈ List.finRange 120) (off : readsProgram i.val = false) :
       (spatialTable w i).interactionsWith program = [] := by
     apply Table.interactionsWith_nil_of_channel_not_mem
-    apply outside ctx i.isLt off
+    apply outside ctx off
     have present : w.tables[i.val]? = some (spatialTable w i) := List.getElem?_eq_getElem (by rw [size]; exact i.isLt)
     rw [← w.tables_map_component,List.getElem?_map,present,Option.map_some]
   have selected : (List.finRange 120).filter (fun i => readsProgram i.val) =

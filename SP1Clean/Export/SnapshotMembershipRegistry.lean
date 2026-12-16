@@ -98,16 +98,6 @@ private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (insi
     (fun id _ _ => all_silent (ordinary id)) (fun id _ _ => all_silent (host id))
     (fixed ctx closing ram) (fun id _ _ => all_silent (control id)) (fun i _ _ => all_silent (byte _)) nc nb
 
-/-- Ordered gap replacement leaves all physical component positions after its six-table boundary intact. -/
-theorem after_source_prefix (ctx : InstalledAssembly.Context) {n : ℕ} (h : 6 ≤ n) :
-    (OrderedGaps.assembly ctx).tables[n]? = (NativeShard.assembly ctx).tables[n]? := by
-  rw [OrderedGaps.boundary_layout,List.getElem?_append_right (by change 3 ≤ n; omega)]
-  change (OrderedGaps.finalComponents ++ (NativeShard.assembly ctx).tables.drop 6)[n-3]? = _
-  rw [List.getElem?_append_right (by change 3 ≤ n-3; omega),List.getElem?_drop]
-  congr 1
-  change 6 + (n - 3 - 3) = n
-  omega
-
 private theorem early (ctx : InstalledAssembly.Context) (closing ram : Bool) (i : Fin 6) (nc : i.val ≠ clientIndex closing ram)
     (c : Component F) (located : (OrderedGaps.assembly ctx).tables[i.val]? = some c) :
     channel ctx closing ram ∉ c.circuit.channels := by
@@ -130,30 +120,15 @@ theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (closing ram : Bool)
     channel ctx closing ram ∉ c.circuit.channels := by
   by_cases inside : n < 6
   · exact early ctx closing ram ⟨n,inside⟩ nc c located
-  rw [after_source_prefix ctx (by omega),original_components] at located
-  let src := withSources ctx.image ctx.source ctx.target (finish ctx)
-  let orig := base ctx.image ctx.source ctx.target (finish ctx)
-  have size : orig.tables.length = 98 := base_length ..
-  have count : src.tables.length = 98 := (sameRows ctx.image ctx.source ctx.target (finish ctx)).length.symm.trans size
-  change ((src.tables ++ tables ctx.source ctx.target) ++ [_])[n]? = some c at located
-  by_cases first : n < 98
-  · rw [List.getElem?_append_left (by rw [List.length_append]; omega),List.getElem?_append_left (by omega),
-      show src.tables = orig.tables.mapIdx decorate from WriteSourceRegistry.tables_eq ..,List.getElem?_mapIdx] at located
-    obtain ⟨prior,found,rfl⟩ := Option.map_eq_some_iff.mp located
-    unfold decorate
-    cases pos : sourceAt n with
-    | none => exact original_scope ctx (by omega) closing ram nc nb found
-    | some id =>
-      intro used
-      rcases publisher_channels id used with old | added
-      · exact all_silent (ordinary id) old
-      · exact (ne_of_apply_ne RawChannel.name (by rw [channel_name]; cases closing <;> cases ram <;> decide)) added
-  · rw [List.append_assoc,List.getElem?_append_right (by omega)] at located
-    rcases List.mem_append.mp (List.mem_of_getElem? located) with obs | decl
-    · have all : (tables ctx.source ctx.target).all quietAll = true := rfl
-      exact all_silent (List.all_eq_true.mp all _ obs)
-    · obtain rfl := List.mem_singleton.mp decl
-      exact all_silent rfl
+  rcases ordered_component_cases ctx (by omega) located with found | ⟨id, _, rfl⟩ | obs | rfl
+  · exact original_scope ctx (by omega) closing ram nc nb found
+  · intro used
+    rcases publisher_channels id used with old | added
+    · exact all_silent (ordinary id) old
+    · exact (ne_of_apply_ne RawChannel.name (by rw [channel_name]; cases closing <;> cases ram <;> decide)) added
+  · have all : (tables ctx.source ctx.target).all quietAll = true := rfl
+    exact all_silent (List.all_eq_true.mp all _ obs)
+  · exact all_silent rfl
 
 private theorem core_silent {ch : RawChannel F} (closing ram : Bool) (named : ch.name = name closing ram) (env : Environment F) :
     (LocalCore.boundaryVerifier (p := SP1Prime)).circuitOperations.interactionValuesWith ch env = [] := by
@@ -207,7 +182,7 @@ theorem verifier (ctx : InstalledAssembly.Context) (closing ram : Bool) (env : E
 theorem after_boundary (ctx : InstalledAssembly.Context) (role : SnapshotClients.Role) (ram : Bool) :
     (OrderedGaps.assembly ctx).tables[WriteMixedFixedResources.position (role.resource ram)]? =
       some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram)) := by
-  rw [after_source_prefix ctx (by cases role <;> cases ram <;> decide)]
+  rw [ordered_retains ctx (by cases role <;> cases ram <;> decide)]
   exact SnapshotClients.registered ctx role ram
 
 /-- Widened source reader at its original zero-based register or RAM index. -/
