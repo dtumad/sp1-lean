@@ -6,6 +6,7 @@ public import ToClean.Air.PublicVerifier
 public import SP1ToMathlib.RankedGrounding
 public import Clean.Utils.Tactics.CircuitProofStart
 public import Mathlib.Data.ZMod.Basic
+import ToClean.PolyFun.Trace
 
 /-! # A complete, executable counter arithmetization
 
@@ -52,21 +53,15 @@ def boundary (input : fieldPair F) : machine.State × machine.State :=
 def admissible (input : fieldPair F) (events : List Event) : Prop :=
   input.1.val ≤ 15 ∧ input.2.val ≤ 15 ∧ events.length ≤ 15
 
-private theorem prefix_last {n count : ℕ} (orbit : machine.toDynSystem.Prefix n count) :
-    orbit.last = n + count := by
-  induction orbit with
-  | nil => rfl
-  | @step n count direction tail ih =>
-    change tail.last = n + (count + 1)
-    change tail.last = n + 1 + count at ih
-    omega
-
 /-- Every semantic event increments the natural state exactly once. -/
 theorem trace_length {initial final : ℕ} {events : List Event}
     (trace : machine.Trace initial events final) : final = initial + events.length := by
-  obtain ⟨count, orbit, rfl, rfl⟩ := trace
-  rw [orbit.length_events machine.event]
-  exact prefix_last orbit
+  induction events generalizing initial with
+  | nil => exact (Labeled.Trace.nil_iff.mp trace).symm
+  | cons event rest ih =>
+    obtain ⟨_, _, tail⟩ := Labeled.Trace.cons_iff.mp trace
+    rw [List.length_cons, Nat.add_comm rest.length, ← Nat.add_assoc]
+    exact ih (initial := initial + 1) tail
 
 private theorem trace_of_length (initial : ℕ) (events : List Event)
     (bound : initial + events.length ≤ 15) :
@@ -75,15 +70,10 @@ private theorem trace_of_length (initial : ℕ) (events : List Event)
   | nil => exact Labeled.Trace.nil (m := machine) initial
   | cons event rest ih =>
     cases event
-    have stepBound : initial < 15 := by simp only [List.length_cons] at bound; omega
-    have tailBound : initial + 1 + rest.length ≤ 15 := by
-      simp only [List.length_cons] at bound; omega
-    obtain ⟨count, orbit, labels, last⟩ := ih (initial + 1) tailBound
-    refine ⟨count + 1, .step ⟨stepBound⟩ orbit, ?_, ?_⟩
-    · change Event.increment :: orbit.events machine.event = Event.increment :: rest
-      rw [labels]
-    · change orbit.last = initial + (Event.increment :: rest).length
-      exact last.trans (by change initial + 1 + rest.length = initial + (rest.length + 1); omega)
+    rw [List.length_cons, Nat.add_comm rest.length, ← Nat.add_assoc] at bound ⊢
+    have enabled : initial < 15 := by omega
+    exact (Labeled.Trace.cons_iff (m := machine)).mpr
+      ⟨⟨enabled⟩, rfl, ih (initial + 1) bound⟩
 
 /-- A genuinely fixed, finite lookup, including an explicit enumeration. -/
 def rangeTable (limit : ℕ) (small : limit ≤ 97) : StaticTable F field where

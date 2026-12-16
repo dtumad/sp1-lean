@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Semantics.Host.KeccakExecution
 public import SP1Clean.Semantics.Execution.ExecutionEncoding
-public import PolyFun.PFunctor.Dynamical.Trace
+public import ToClean.PolyFun.Trace
 
 /-! # The supervisor execution profile as a labeled PolyFun machine -/
 
@@ -34,30 +34,17 @@ def machine (policy : HostPolicy) (program : GuestProgram) : Labeled (interface 
   Event := ExecutionEvent
   event := fun _ d => d.label
 
-theorem trace_nil_iff (policy : HostPolicy) (program : GuestProgram) (s t : ExecutionState) :
-    (machine policy program).Trace s [] t ↔ s = t := by
-  constructor
-  · rintro ⟨n, path, labels, endpoint⟩
-    cases path with
-    | nil => exact endpoint
-    | step d tail => cases labels
-  · rintro rfl
-    exact .nil _
-
+/-- The first step of a supervisor trace must carry the actual instruction encoding. -/
 theorem trace_cons_iff (policy : HostPolicy) (program : GuestProgram) (s t : ExecutionState)
     (label : ExecutionEvent) (rest : List ExecutionEvent) :
     (machine policy program).Trace s (label :: rest) t ↔ ∃ mid,
       supervisorStep policy program s label mid ∧ eventEncodedAt program s label ∧
       (machine policy program).Trace mid rest t := by
+  rw [DynSystem.Labeled.Trace.cons_iff]
   constructor
-  · rintro ⟨n, path, labels, endpoint⟩
-    cases path with
-    | nil => cases labels
-    | step d tail =>
-      have eq : d.label :: tail.events (machine policy program).event = label :: rest := labels
-      obtain ⟨rfl, rfl⟩ := List.cons.inj eq
-      exact ⟨d.target, d.step, d.encoded, _, tail, rfl, endpoint⟩
-  · rintro ⟨mid, step, encoded, n, tail, rfl, rfl⟩
-    exact ⟨_, .step (⟨label, mid, step, encoded⟩ : Direction policy program s) tail, rfl, rfl⟩
+  · rintro ⟨d, rfl, tail⟩
+    exact ⟨d.target, d.step, d.encoded, tail⟩
+  · rintro ⟨mid, step, encoded, tail⟩
+    exact ⟨⟨label, mid, step, encoded⟩, rfl, tail⟩
 
 end SP1Clean.Semantics.Keccak

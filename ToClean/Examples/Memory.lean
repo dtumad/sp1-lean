@@ -9,6 +9,7 @@ public import SP1ToMathlib.RankedGrounding
 public import Clean.Utils.Tactics.CircuitProofStart
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.List.Nodup
+import ToClean.PolyFun.Trace
 
 /-! # A two-address memory with private reads and writes
 
@@ -78,28 +79,17 @@ def replay (m : fieldPair F) : List Access → Option (fieldPair F)
 /-- Replay checks precisely the trace of the semantic machine. -/
 theorem replay_iff (start finish : fieldPair F) (events : List Access) :
     replay start events = some finish ↔ machine.Trace start events finish := by
-  constructor
-  · induction events generalizing start with
-    | nil =>
-      intro ok
-      obtain rfl := Option.some.inj ok
-      exact Labeled.Trace.nil _
-    | cons a rest ih =>
-      rw [replay]
-      split
-      next enabled =>
-        intro ok
-        obtain ⟨n, path, rfl, rfl⟩ := ih _ ok
-        exact ⟨n + 1, .step ⟨a, enabled⟩ path, rfl, rfl⟩
+  induction events generalizing start with
+  | nil => simp only [replay, Option.some.injEq, Labeled.Trace.nil_iff]
+  | cons a rest ih =>
+    rw [replay, Labeled.Trace.cons_iff]
+    constructor
+    · split
+      next enabled => exact fun ok => ⟨⟨a, enabled⟩, rfl, (ih _).mp ok⟩
       next => simp
-  · rintro ⟨n, path, rfl, rfl⟩
-    induction path with
-    | nil => rfl
-    | @step m n a rest ih =>
-      change replay m (a.val :: rest.events machine.event) = some rest.last
-      have ok : a.val.enabled m = true := a.property
-      rw [replay, ite_eq_left ok]
-      exact ih
+    · rintro ⟨d, rfl, tail⟩
+      rw [ite_eq_left d.property]
+      exact (ih _).mpr tail
 
 /-- Input fields of one physical row, grouped as state and request. -/
 abbrev Row := ProvablePair fieldTriple fieldTriple

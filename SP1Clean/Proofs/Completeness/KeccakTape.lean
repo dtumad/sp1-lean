@@ -90,8 +90,7 @@ private theorem replay_iff_supervisor (p : ℕ) (image : ProgramImage) (valid : 
   let program := image.toGuestProgram valid
   induction events generalizing source with
   | nil =>
-    refine Iff.trans ?_ (Keccak.trace_nil_iff host program source.realize target).symm
-    simp [replaySupervisor?]
+    simp [replaySupervisor?, PFunctor.DynSystem.Labeled.Trace.nil_iff]
   | cons label rest ih =>
     refine Iff.trans ?_ (Keccak.trace_cons_iff host program source.realize target label rest).symm
     have atNext {mid : ExecutionSnapshot} (step : Keccak.supervisorStep host program source.realize label mid.realize) :=

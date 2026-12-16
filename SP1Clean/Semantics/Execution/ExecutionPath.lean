@@ -1,6 +1,6 @@
 module
 
-public import PolyFun.PFunctor.Dynamical.Trace
+public import ToClean.PolyFun.Trace
 public import SP1Clean.Semantics.Execution.Execution
 
 /-! # Finite native execution segments and their composition
@@ -23,18 +23,24 @@ open SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D PFunctor
 /-- Dependent directions are precisely valid next steps of the concrete stateful core. -/
 structure ExecutionDirection (policy : HostPolicy) (program : GuestProgram)
     (source : ExecutionState) where
+  /-- The retired instruction or host call. -/
   event : ExecutionEvent
+  /-- The complete successor state, including the host and clock. -/
   target : ExecutionState
+  /-- Evidence that the event takes the source to this successor. -/
   valid : ExecutionStep policy program source event target
 
+/-- Available directions are indexed by their complete source state. -/
 def executionInterface (policy : HostPolicy) (program : GuestProgram) : PFunctor where
   A := ExecutionState
   B := ExecutionDirection policy program
 
+/-- Each step exposes the state and follows the successor in its direction. -/
 def executionSystem (policy : HostPolicy) (program : GuestProgram) :
     DynSystem ExecutionState (executionInterface policy program) :=
   DynSystem.mk' id fun _ direction => direction.target
 
+/-- Label each step with its retirement event. -/
 def executionEventMap (policy : HostPolicy) (program : GuestProgram) :
     (executionSystem policy program).EventMap ExecutionEvent :=
   fun _ direction => direction.event
@@ -62,9 +68,9 @@ theorem nil (s : ExecutionState) : ExecutionPath policy program s [] s :=
 
 theorem cons {event : ExecutionEvent} (step : ExecutionStep policy program source event middle)
     (tail : ExecutionPath policy program middle first target) :
-    ExecutionPath policy program source (event :: first) target := by
-  obtain ⟨n, orbit, rfl, rfl⟩ := tail
-  exact ⟨n + 1, .step ⟨_, _, step⟩ orbit, rfl, rfl⟩
+    ExecutionPath policy program source (event :: first) target :=
+  (DynSystem.Labeled.Trace.cons_iff (m := executionMachine policy program)).mpr
+    ⟨⟨event, middle, step⟩, rfl, tail⟩
 
 /-- Induct on the underlying orbit, exposing the transition carried by each direction. -/
 @[elab_as_elim, induction_eliminator]
@@ -94,38 +100,26 @@ theorem casesOn
     motive source first target path :=
   path.inductionOn nil fun step tail _ => cons step tail
 
-@[simp] theorem nil_iff : ExecutionPath policy program source [] target ↔ target = source := by
-  constructor
-  · intro path; cases path; rfl
-  · rintro rfl; exact .nil _
+@[simp] theorem nil_iff : ExecutionPath policy program source [] target ↔ target = source :=
+  DynSystem.Labeled.Trace.nil_iff.trans eq_comm
 
 /-- A shared boundary is the whole state, not just the PC/clock pair. -/
 theorem append (left : ExecutionPath policy program source first middle)
     (right : ExecutionPath policy program middle second target) :
-    ExecutionPath policy program source (first ++ second) target := by
-  exact DynSystem.Labeled.Trace.append left right
+    ExecutionPath policy program source (first ++ second) target :=
+  DynSystem.Labeled.Trace.append left right
 
 /-- Splitting a path supplies the same full state to both pieces. -/
 theorem append_iff : ExecutionPath policy program source (first ++ second) target ↔
     ∃ middle, ExecutionPath policy program source first middle ∧
-      ExecutionPath policy program middle second target := by
-  constructor
-  · intro path
-    induction first generalizing source with
-    | nil => exact ⟨source, .nil source, path⟩
-    | cons event rest ih =>
-        cases path with
-        | cons step tail =>
-            obtain ⟨middle, left, right⟩ := ih tail
-            exact ⟨middle, .cons step left, right⟩
-  · rintro ⟨middle, left, right⟩
-    exact left.append right
+      ExecutionPath policy program middle second target :=
+  DynSystem.Labeled.Trace.append_iff
 
 /-- Every semantic cut is valid; a syscall and its effects occupy one indivisible step. -/
 theorem split (path : ExecutionPath policy program source first target) (cut : ℕ) :
     ∃ middle, ExecutionPath policy program source (first.take cut) middle ∧
-      ExecutionPath policy program middle (first.drop cut) target := by
-  exact append_iff.mp (by simpa using path)
+      ExecutionPath policy program middle (first.drop cut) target :=
+  DynSystem.Labeled.Trace.split path cut
 
 /-- The final interaction clock sums event costs, not table heights. -/
 theorem clock (path : ExecutionPath policy program source first target) :

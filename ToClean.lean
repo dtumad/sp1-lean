@@ -140,6 +140,7 @@ public import ToClean.Air.TransitionView
 public import ToClean.Air.ReceiverView
 public import ToClean.Air.MessageFilter
 public import ToClean.Tactic.GetElemFastPath
+public import ToClean.PolyFun.Trace
 public import ToClean.Air.Realizes
 public import ToClean.Air.WeightedBalance
 public import ToClean.Air.WeightedCounter
