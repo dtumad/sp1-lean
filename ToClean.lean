@@ -56,6 +56,8 @@ public import ToClean.Air.StaticMembershipCells
 public import ToClean.Air.StaticProviderCells
 public import ToClean.Air.PackedRows
 public import ToClean.Air.PackedProvider
+public import ToClean.Air.SelectedPayloads
+public import ToClean.Air.OrderedProvider
 public import ToClean.Air.MembershipPorts
 public import ToClean.Air.MembershipReplacement
 public import ToClean.Air.StaticMembershipReaders
@@ -80,6 +82,7 @@ public import ToClean.Gadgets.PrefixLookup
 public import ToClean.Gadgets.ByteBuffer
 public import ToClean.Gadgets.ByteChunks
 public import ToClean.Gadgets.ChunkCuts
+public import ToClean.Gadgets.ChunkWindows
 public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry

@@ -78,6 +78,8 @@ import SP1Clean.Export.BootHintCuts
 import SP1Clean.Export.BootHintPorts
 import SP1Clean.Export.BootHintShape
 import SP1Clean.Export.BootHintCells
+import SP1Clean.Export.BootWordOrder
+import SP1Clean.Export.BootWordKey
 import SP1Clean.Export.BootHintSuffix
 import SP1Clean.Export.BootStreamRows
 import SP1Clean.Export.BootStreamCells
