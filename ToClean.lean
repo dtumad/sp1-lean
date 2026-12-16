@@ -121,6 +121,7 @@ public import ToClean.Air.SlotAssignment
 public import ToClean.Air.SlotCheck
 public import ToClean.Air.SlotCircuit
 public import ToClean.Air.SlotStructure
+public import ToClean.Air.SlotWiring
 public import ToClean.Air.SlotEnsemble
 public import ToClean.Air.TableRefill
 public import ToClean.Air.TableRegistry

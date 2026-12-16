@@ -72,6 +72,15 @@ theorem releaseSlotBudget_hintWords (c : BootClaim)
   apply (Nat.clog_le_iff_le_pow (by decide : 1 < 2)).mpr
   omega
 
+/-- The outgoing word walk has the same maximum padded height as the incoming registry. -/
+theorem releaseSlotBudget_snapshot (c : BootClaim) : (releaseSlotBudget c)[108] = 2^26 := by
+  have registered : registry[108]? = some outgoing := by rfl
+  have cell : (releaseSlotBudget c).toList[108]? = some (2^26) := by
+    change (registry.map (fun rule => min UInt64.size (rule.height c)))[108]? = _
+    rw [List.getElem?_map, registered]
+    rfl
+  simpa using cell
+
 /-- The block provider has enough room for every stream in the release
 preset and its separate four-site compaction ledger fits the field. -/
 theorem releaseSlotBudget_blocks (c : BootClaim) : (releaseSlotBudget c)[110] = 2^27 := by

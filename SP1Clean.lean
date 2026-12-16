@@ -42,6 +42,11 @@ import SP1Clean.Export.BootProviderRows
 import SP1Clean.Export.BootReaderRows
 import SP1Clean.Export.BootReaderWiring
 import SP1Clean.Export.BootSnapshotRelease
+import SP1Clean.Export.BootSnapshotOrder
+import SP1Clean.Export.BootSnapshotFits
+import SP1Clean.Export.BootSnapshotKey
+import SP1Clean.Export.BootSnapshotBank
+import SP1Clean.Export.BootSnapshotCells
 import SP1Clean.Export.BootSnapshotCounts
 import SP1Clean.Export.BootSnapshotLedger
 import SP1Clean.Export.BootProviders

@@ -37,7 +37,7 @@ def check (b : PackedRows.Bank WordRecord m Fp) : Prop :=
   (∀ i : Fin m, keys b.1[i.val] b.2[i.val]) ∧
   ∀ i : Fin (m-1), (WordOrder.circuit true).Spec (pair b i)
 
-private theorem coordinate_iff (a : fields 3 Fp) :
+theorem coordinate_iff (a : fields 3 Fp) :
     coordinate a ↔ Address.Bounded a ∧ Address.toNat a < SP1Prime := by
   have limit : SP1Prime - 1 < 2^48 := by decide
   constructor

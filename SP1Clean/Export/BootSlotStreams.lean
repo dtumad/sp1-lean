@@ -97,6 +97,11 @@ def stream : Rule where
     intro rows fixed
     exact fixed.1.trans_le (InstalledAssembly.fixedProviderPreset_stream_height ctx run preset)
 
+/-- Physical slot of the outgoing word walk, including native queue links. -/
+theorem outgoingAt : (Payload.assembly ctx).tables[108]? =
+    some (HostHintSnapshot.component ctx.target.host.io.hints) :=
+  (observerAt ctx 10 (by decide) (by decide) rfl).trans rfl
+
 /-- The outgoing queue inventory is charged against the endpoint byte ceiling. -/
 def outgoing : Rule where
   position := 108
@@ -106,7 +111,7 @@ def outgoing : Rule where
     let ctx := context c w.hints w.native.target
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1.1.1
     apply ofFixed (component := HostHintSnapshot.component ctx.target.host.io.hints)
-      ((observerAt ctx 10 (by decide) (by decide) rfl).trans rfl)
+      (outgoingAt ctx)
     intro rows fixed
     exact fixed.1.trans_le (InstalledAssembly.fixedProviderPreset_hint_snapshot_height ctx run preset)
 

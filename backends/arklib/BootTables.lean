@@ -1,4 +1,4 @@
-import BootTables.HintWords
+import BootTables.Snapshot
 import BootTables.Streams
 import BootTables.Declarations
 import BootTables.Registers
@@ -397,7 +397,8 @@ private def providers (c : BootClaim) (w : EditWitness c (layout c)) (cells : Ar
     List TableSystem.Slots.FixedCheck :=
   HintNodes.checks c (layout c).tables w.advice.source cells ++
     (HintWords.checks c (layout c).tables w.advice.source cells ++
-      Streams.checks c (layout c).tables w.advice cells)
+      (Snapshot.checks c (layout c).tables w.advice.target cells ++
+        Streams.checks c (layout c).tables w.advice cells))
 
 private theorem providers_cover (c : BootClaim) (w : EditWitness c (layout c)) (good : w.Controls) :
     let ctx := context c w.packed.hints w.packed.target
@@ -409,6 +410,8 @@ private theorem providers_cover (c : BootClaim) (w : EditWitness c (layout c)) (
   · exact HintNodes.covers w good ctx rfl rfl w.packed.installed check h
   rcases List.mem_append.mp h with h | h
   · exact HintWords.covers w good check h
+  rcases List.mem_append.mp h with h | h
+  · exact Snapshot.covers w good check h
   · exact Streams.covers w good check h
 
 /-- Only one vector of memory edits enters the assignment. All register and
@@ -491,6 +494,7 @@ theorem release_providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAss
         [⟨[HintNodes.position, HintNodes.suffixPosition],
           HintNodes.Installed c caps w.advice.source cells (HintNodes.suffix c caps cells)⟩,
          ⟨[HintWords.position], HintWords.Installed c caps w.advice.source cells⟩,
+         ⟨[Snapshot.position], Snapshot.Installed c caps w.advice.target cells⟩,
          ⟨[Streams.position], Streams.Installed c caps w.advice cells⟩,
          ⟨[Streams.blockPosition], Streams.Blocks c caps w.advice cells⟩] ∧
         Declarations.Installed c caps w.cells.toArray := by
@@ -500,7 +504,8 @@ theorem release_providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAss
   have bound : (releaseLayout c).tables[110] ≤ 2^27 := (releaseSlotBudget_blocks c).le
   have address : Gadgets.ByteChunks.cost c.publicInputs.hints + (releaseLayout c).advice.queue < 2^48 :=
     (Nat.lt_of_le_of_lt (Nat.le_add_right _ _) range.1).trans (by decide)
-  simp only [Satisfies, providers, HintNodes.checks, HintWords.checks, Streams.checks, ite_eq_left bound,
+  simp only [Satisfies, providers, HintNodes.checks, HintWords.checks, Snapshot.checks, Streams.checks,
+    ite_eq_left (Snapshot.release_fits c preset), ite_eq_left bound,
     ite_eq_left address, ite_eq_left range.1, ite_eq_left range.2, List.cons_append, List.nil_append]
   rfl
 
