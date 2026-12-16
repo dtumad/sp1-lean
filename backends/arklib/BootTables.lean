@@ -1,3 +1,5 @@
+import BootTables.Terminals
+import BootTables.ProviderWiring
 import BootTables.Snapshot
 import BootTables.Streams
 import BootTables.Declarations
@@ -50,17 +52,29 @@ variable (ctx : InstalledAssembly.Context) (caps : Vector Nat 130)
 
 /-- The opening occupies the first public range of the joint input. All
 physical table variables live in the second range. -/
-def WithChanges (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) : Prop :=
+def WithRam (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) (ram : Prop) : Prop :=
   let ens := assembly ctx
   let hs := capacities ctx caps
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
   let wires : Var (Opening n) F := varFromOffset (Opening n) 0
   let fixed := ReplaceFixed ens hs cells.toArray
     (⟨[Registers.position], Registers.Installed c caps words cells.toArray⟩ ::
-     ⟨[Ram.position], Ram.Installed c caps words cells.toArray⟩ :: extra)
+     ⟨[Ram.position], ram⟩ :: extra)
   Remaining ens hs ch header cells fixed ∧
     WithExternalDemand ens hs ch (BootChangePorts.ports wires) (BootChangePorts.count words)
       (toElements (M := Opening n) words) cells
+
+/-- Use the RAM opening solely to bind the final provider. -/
+def WithChanges (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) : Prop :=
+  WithRam ctx caps cells words c header extra (Ram.Installed c caps words cells.toArray)
+
+/-- A second consumer can check the very same opening. The set of physical
+positions being replaced is unchanged. -/
+theorem withRam_and (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) (a b : Prop) :
+    WithRam ctx caps cells words c header extra (a ∧ b) ↔
+      WithRam ctx caps cells words c header extra a ∧ b := by
+  simp only [WithRam, Remaining, LocalWith, ReplaceFixed, List.forall_mem_cons]
+  tauto
 
 /-- The RAM substitution already checks the shared opening. The register bank
 and the symbolic pulls may therefore use the same edits without another check. -/
@@ -455,12 +469,12 @@ def InRange (c : BootClaim) (l : Layout) : Prop :=
   Gadgets.ByteChunks.cost c.publicInputs.hints + l.advice.queue + l.tables[87] < SP1Prime ∧
     BootStreamRows.publicCost c l.advice < 2^48
 
-/-- Even an arbitrary accepting release assignment forces the public checks
-to fit. There is no need to assume a representable hint tape, a small set of
-public replies, a particular endpoint or honest compilation. -/
-theorem release_in_range (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
-    (w : EditWitness c (releaseLayout c)) (ok : Satisfies releaseLayout c w) :
-    InRange c (releaseLayout c) := by
+/-- An accepting physical submission recovers the header and both original
+boundary budgets without assuming any relationship to the compiler. -/
+theorem release_endpoints (c : BootClaim) (w : EditWitness c (releaseLayout c))
+    (ok : Satisfies releaseLayout c w) :
+    SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F)) = bootHeader c w.cells.toArray ∧
+      (c.boot w.hints).resources.Fits c.limits ∧ w.packed.target.resources.Fits c.limits := by
   have slots := ((satisfies_iff releaseLayout c w).mp ok).2
   have phys := ((slot_satisfies_iff c _ _).mp slots).2.2
   obtain ⟨rows, _, _, _, checked⟩ := (BootTables.satisfies_iff c _).mp phys
@@ -468,6 +482,18 @@ theorem release_in_range (c : BootClaim) (preset : c.limits.LE InstalledAssembly
   have bounds := ((Witness.mk w.hints events w.packed.target rows).execution_of_check valid).1.1.1.boundaryBounds
   have incoming : (c.boot w.hints).resources.Fits c.limits := bounds.1
   have outgoing : w.packed.target.resources.Fits c.limits := bounds.2.1
+  have frame := ((slot_satisfies_iff c _ _).mp slots).2.1
+  have header := frame.1
+  rw [fields_eq w.packed] at header
+  exact ⟨header.trans w.header_eq, incoming, outgoing⟩
+
+/-- Even an arbitrary accepting release assignment forces the public checks
+to fit. There is no need to assume a representable hint tape, a small set of
+public replies, a particular endpoint or honest compilation. -/
+theorem release_in_range (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (w : EditWitness c (releaseLayout c)) (ok : Satisfies releaseLayout c w) :
+    InRange c (releaseLayout c) := by
+  obtain ⟨_, incoming, outgoing⟩ := release_endpoints c w ok
   have limit : c.limits.boundaryBytes < SP1Prime :=
     Nat.lt_of_le_of_lt preset.2.2.2.2.2.2.2.2.2.1 (by decide)
   constructor
@@ -481,6 +507,17 @@ theorem release_in_range (c : BootClaim) (preset : c.limits.LE InstalledAssembly
       ((Nat.min_le_right _ _).trans_lt limit)
       ((host_cost_le incoming).trans_lt limit) ((host_cost_le outgoing).trans_lt limit)
 
+/-- Every fixed queue and stream bank at the release layout. -/
+def releaseProviders (c : BootClaim) (w : EditWitness c (releaseLayout c)) (cells : Array F) :
+    List TableSystem.Slots.FixedCheck :=
+  let caps := (releaseLayout c).tables
+  [⟨[HintNodes.position, HintNodes.suffixPosition],
+    HintNodes.Installed c caps w.advice.source cells (HintNodes.suffix c caps cells)⟩,
+   ⟨[HintWords.position], HintWords.Installed c caps w.advice.source cells⟩,
+   ⟨[Snapshot.position], Snapshot.Installed c caps w.advice.target cells⟩,
+   ⟨[Streams.position], Streams.Installed c caps w.advice cells⟩,
+   ⟨[Streams.blockPosition], Streams.Blocks c caps w.advice cells⟩]
+
 /-- The release relation can reject an oversized public claim immediately.
 On every other claim it installs the queue and WRITE substitutions unconditionally. -/
 theorem release_providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
@@ -491,12 +528,7 @@ theorem release_providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAss
       let caps := (releaseLayout c).tables
       let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
       InRange c (releaseLayout c) ∧ Controls w ∧ WithChanges ctx caps w.packed.installed w.edits c header
-        [⟨[HintNodes.position, HintNodes.suffixPosition],
-          HintNodes.Installed c caps w.advice.source cells (HintNodes.suffix c caps cells)⟩,
-         ⟨[HintWords.position], HintWords.Installed c caps w.advice.source cells⟩,
-         ⟨[Snapshot.position], Snapshot.Installed c caps w.advice.target cells⟩,
-         ⟨[Streams.position], Streams.Installed c caps w.advice cells⟩,
-         ⟨[Streams.blockPosition], Streams.Blocks c caps w.advice cells⟩] ∧
+        (releaseProviders c w cells) ∧
         Declarations.Installed c caps w.cells.toArray := by
   refine (iff_and_self.mpr (release_in_range c preset w)).trans ?_
   apply and_congr_right
@@ -508,6 +540,74 @@ theorem release_providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAss
     ite_eq_left (Snapshot.release_fits c preset), ite_eq_left bound,
     ite_eq_left address, ite_eq_left range.1, ite_eq_left range.2, List.cons_append, List.nil_append]
   rfl
+
+/-- The public control and provider checks share all their auxiliary inputs
+with the three terminal rows. The remaining row and verifier operations are
+still those of the native installation at the opened context. -/
+def WithTerminals (c : BootClaim) (w : EditWitness c (releaseLayout c))
+    (q : BootQueueSeal.Counters F) (z : BootPayload.Measurements F) : Prop :=
+  let ctx := context c w.hints w.packed.target
+  let cells := w.packed.installed.toArray
+  let caps := (releaseLayout c).tables
+  let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
+  InRange c (releaseLayout c) ∧ Controls w ∧ Terminals.Clock w.cells.toArray ∧ Terminals.Queues c w q ∧
+    WithRam ctx caps w.packed.installed w.edits c header (releaseProviders c w cells)
+      (Terminals.Charged c (releaseLayout c) w cells z) ∧
+    Declarations.Installed c caps w.cells.toArray
+
+/-- Exact at every assignment. The WRITE cursor uses the checked header and
+the other two terminal tuples are forced by the shared counters and bytes. -/
+theorem withTerminals_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (w : EditWitness c (releaseLayout c)) (q : BootQueueSeal.Counters F) (z : BootPayload.Measurements F) :
+    WithTerminals c w q z ↔
+      Satisfies releaseLayout c w ∧
+      q = BootQueueSeal.encode c (c.boot w.hints).host.io.hints w.packed.target.host.io.hints ∧
+      BootPayload.Measured c.limits.boundaryBytes
+        ((c.boot w.hints).resources .boundaryBytes) (w.packed.target.resources .boundaryBytes) z ∧
+      Terminals.cursor c w = WriteEffects.finalCursor w.packed.target.clock
+        (.fromEndpoints (c.boot w.hints).host w.packed.target.host) := by
+  have small : c.limits.boundaryBytes ≤ 2^29+124 := preset.2.2.2.2.2.2.2.2.2.1
+  have alloc : c.limits.allocatedHints < SP1Prime :=
+    Nat.lt_of_le_of_lt preset.2.2.2.2.1 (by decide)
+  have replace (range : InRange c (releaseLayout c)) (valid : w.Controls) :
+      Terminals.Queues c w q ↔
+        q = BootQueueSeal.encode c (c.boot w.hints).host.io.hints w.packed.target.host.io.hints :=
+    Terminals.queues_iff w valid (Nat.lt_of_le_of_lt (Nat.le_add_right _ _) range.1) alloc q
+  have charge (valid : w.Controls) :=
+    Terminals.charged_iff w w.packed.installed.toArray valid small
+      (Nat.min_le_right _ _) (Nat.min_le_right _ _) z
+  constructor
+  · rintro ⟨range, controls, clock, counters, installed, decls⟩
+    have valid := (controls_iff w).mp controls
+    erw [propext (charge valid), withRam_and] at installed
+    exact ⟨(release_providers_iff c preset w).mpr ⟨range, controls, installed.1, decls⟩,
+      (replace range valid).mp counters, installed.2, Terminals.cursor_eq w valid clock⟩
+  · rintro ⟨ok, counters, measured, _⟩
+    obtain ⟨range, controls, installed, decls⟩ := (release_providers_iff c preset w).mp ok
+    have valid := (controls_iff w).mp controls
+    have clock := Terminals.clock_of_header w (release_endpoints c w ok).1
+    refine ⟨range, controls, clock, (replace range valid).mpr counters, ?_, decls⟩
+    erw [propext (charge valid), withRam_and]
+    exact ⟨installed, measured⟩
+
+/-- No additional premise on the execution or the assignment. In particular
+the payload and queue limits follow from the native acceptance proof. -/
+theorem release_terminals_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (w : EditWitness c (releaseLayout c)) :
+    Satisfies releaseLayout c w ↔ ∃ q z, WithTerminals c w q z := by
+  constructor
+  · intro ok
+    obtain ⟨header, before, after⟩ := release_endpoints c w ok
+    have controls := ((satisfies_iff releaseLayout c w).mp ok).1.2
+    have wide : c.limits.boundaryBytes < 2^48 :=
+      Nat.lt_of_le_of_lt preset.2.2.2.2.2.2.2.2.2.1 (by decide)
+    have a : (c.boot w.hints).resources .boundaryBytes ≤ c.limits.boundaryBytes := before .boundaryBytes
+    have b : w.packed.target.resources .boundaryBytes ≤ c.limits.boundaryBytes := after .boundaryBytes
+    refine ⟨_, _, (withTerminals_iff c preset w _ _).mpr ⟨ok, rfl,
+      ⟨⟨a.trans_lt wide, b.trans_lt wide, a, b⟩, rfl⟩, ?_⟩⟩
+    exact Terminals.cursor_eq w controls (Terminals.clock_of_header w header)
+  · rintro ⟨q, z, valid⟩
+    exact ((withTerminals_iff c preset w q z).mp valid).1
 
 /-- An invalid file has no assignment. -/
 def Assignment : Option BootClaim → Type

@@ -184,6 +184,10 @@ start marker needs its own position.
    reads the public reply list at the same cursor used by the endpoint.
    The [block check](../SP1Clean/Export/BootBlockCells.lean) compares the
    same streams with the physical payload cells in their original order.
+   [The terminal checks](../backends/arklib/BootTables/Terminals.lean)
+   use those masks, the header and the same RAM bytes. The theorem
+   `Packed.withTerminals_iff` identifies the endpoint values that every
+   accepting assignment must supply.
 5. [`Slots.statement_of_satisfies`](../backends/arklib/CleanArkLib/Slots.lean) recovers
    a LogUp statement at the occupied heights from any accepting cells.
    `BootTables.physical_header_iff` uses shard soundness to force the physical
@@ -196,8 +200,9 @@ start marker needs its own position.
 
 ### Limits of the SP1 result
 
-The two executions share all field capacities and physical positions. Decoding
-the queue and control fields still specializes terminal checks and verifier operations.
+The two executions share all field capacities and physical positions. The
+terminal values are constrained at public capacities. The table relation
+still specializes its remaining operations at the decoded boundary.
 The [installation boundary](semantics.md#what-the-public-elf-claim-fixes) lists
 the remaining work. This prevents applying the fixed-verifier opening game to the
 entire ELF claim. The deterministic equivalence uses exact channel balances.

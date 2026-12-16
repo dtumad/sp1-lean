@@ -386,18 +386,51 @@ then use the queue and WRITE substitutions throughout the release preset.
 Oversized custom layouts can still use the original providers. The claim
 covers all submitted assignments, including malformed edits and masks.
 
-Two more endpoint facts are proved independently of the compiler.
-[Distinct memory edits](../SP1Clean/Export/BootRamSupport.lean) change the
-live RAM byte count by the number of nonzero replacement bytes minus the
-number they overwrite. [Boot retirement](../SP1Clean/Export/BootRetirement.lean)
-forces the clock to advance on any accepting submission and reduces the
-static Sail checks to bounds and a condition on the saved PC.
+### Terminal values at public capacities
 
-The full verifier still decodes the assignment to specialize its installation.
-The allocation seal at 109, WRITE terminal at 112, resource endpoints at 129
-and endpoint-dependent verifier expressions still need public wiring. A
-fixed number of fields alone does not justify applying the public opening
-protocol to the boot claim.
+[`Packed.release_terminals_iff`](../backends/arklib/BootTables.lean) proves
+that adding the [terminal checks](../backends/arklib/BootTables/Terminals.lean)
+preserves acceptance for **each assignment** in the release preset. It needs
+no premise that the compiler made the assignment. The stronger
+`withTerminals_iff` identifies the exact values of the three terminals.
+
+| Physical position | Inputs to the check | What the check fixes |
+|---|---|---|
+| [109](../SP1Clean/Export/BootQueueSeal.lean) | Public hint prefix, both byte tapes, allocation allowance | Incoming and outgoing queue heads, padded word count and historical allocation ceiling |
+| [112](../SP1Clean/Export/BootWriteCursor.lean) | Four clock limbs, two output masks, public output and reply cursor | The final WRITE clock and all four stream counters |
+| [129](../SP1Clean/Export/BootPayload.lean) | Public RAM, the RAM provider’s old and new bytes, queue and output masks, public hook records | The complete byte charges at both boundaries |
+
+The [host calculation](../SP1Clean/Export/BootHostCharges.lean) counts seven
+extra bytes for every queue marker. Its slot has already paid for one byte
+of the eight-byte length. Consuming a hook reply retains the request and
+removes the returned hints from the reply charge. The prefix mask selects
+that cost from the public list. Bounds on marker counts and stream lengths
+keep every intermediate field sum below the characteristic.
+
+For [RAM](../SP1Clean/Export/BootRamCharge.lean), one word can add eight
+live bytes. A field sum over all edited bytes could wrap. Instead each
+byte position has a separate column whose sum fits the field. A zero test
+counts the nonzero bytes, gated by the RAM tag. Register and unused slots
+contribute zero. [Three-limb additions](../SP1Clean/Export/BootTotals.lean)
+check that final support plus debits equals initial support plus credits.
+[Distinct edits](../SP1Clean/Export/BootRamSupport.lean) give exactly this
+identity for the patched memory. The [tests](../SP1CleanTest/Alignment/Core/BootTerminals.lean)
+include a forged sum differing from the true one by a field modulus.
+
+The [queue](../SP1Clean/Export/BootQueueTerminal.lean),
+[WRITE](../SP1Clean/Export/BootWriteTerminal.lean) and
+[payload](../SP1Clean/Export/BootPayloadTerminal.lean) proofs recover the
+native equations and channel sites by specializing the terminal expressions.
+[Boot retirement](../SP1Clean/Export/BootRetirement.lean) separately forces
+the clock to advance on an accepting submission and reduces the static Sail
+checks to bounds and a condition on the saved PC.
+
+**The installation is still private.** The relation still uses the opened
+context to select the remaining row operations and the verifier ledger.
+The public version must wire the terminal expressions into one physical
+layout, account for the remaining boundary assertions and prove equality
+of the full arithmetic checks. Only then can the fixed-verifier opening
+protocol apply to the entire ELF claim.
 
 ### Endpoint openings
 
