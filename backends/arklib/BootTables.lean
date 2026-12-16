@@ -1,5 +1,5 @@
 import BootTables.Terminals
-import BootTables.ProviderWiring
+import BootTables.Stable
 import BootTables.Snapshot
 import BootTables.Streams
 import BootTables.Declarations
