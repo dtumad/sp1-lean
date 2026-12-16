@@ -177,7 +177,10 @@ start marker needs its own position.
    The [node and suffix checks](../backends/arklib/BootTables/HintNodes.lean)
    share those length columns. The [word check](../backends/arklib/BootTables/HintWords.lean)
    uses the same byte tape for the complete incoming queue, including unread
-   hints and mandatory padding words. The [WRITE metadata check](../backends/arklib/BootTables/Streams.lean)
+   hints and mandatory padding words. The [outgoing walk](../backends/arklib/BootTables/Snapshot.lean)
+   checks the terminal queue in tape order. Each of these providers uses
+   [the same public offsets](../backends/arklib/BootTables/Provider.lean).
+   The [WRITE metadata check](../backends/arklib/BootTables/Streams.lean)
    reads the public reply list at the same cursor used by the endpoint.
    The [block check](../SP1Clean/Export/BootBlockCells.lean) compares the
    same streams with the physical payload cells in their original order.
@@ -194,7 +197,7 @@ start marker needs its own position.
 ### Limits of the SP1 result
 
 The two executions share all field capacities and physical positions. Decoding
-the queue and control fields still specializes provider contents and verifier operations.
+the queue and control fields still specializes terminal checks and verifier operations.
 The [installation boundary](semantics.md#what-the-public-elf-claim-fixes) lists
 the remaining work. This prevents applying the fixed-verifier opening game to the
 entire ELF claim. The deterministic equivalence uses exact channel balances.

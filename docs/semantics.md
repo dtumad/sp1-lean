@@ -347,7 +347,7 @@ to accumulate the unpadded byte totals `[0, 3, 5]` from the empty root in
 increasing pointer order. Its physical capacity can differ from that at 86.
 
 [Position 87](../SP1Clean/Export/BootWordCells.lean) reads the very same
-tape. A [forward scan](../SP1Clean/Export/BootWordScan.lean) starts a word
+tape. A [shared scan](../ToClean/Air/ChunkRows.lean) starts a word
 at each marker and after every eighth byte. That last rule supplies a final
 padding word even for an aligned hint. The next eight bytes are gated by the
 intervening data bits, so a word never borrows bytes from the following hint.
@@ -358,6 +358,15 @@ rule out field aliases and permutations. [Executable cases](../SP1CleanTest/Alig
 demonstrate why balance alone misses both faults. In the release preset at
 most `2^26` word slots are needed. The public count check includes all tape
 and destination slots, even the unused ones.
+
+[Position 108](../backends/arklib/BootTables/Snapshot.lean) uses that scan
+in tape order for the outgoing queue. A backward count of bytes stops at
+each marker. Adding eight times the local word index gives the unpadded
+length of its buffer. The [ranked channel](../SP1Clean/Export/BootSnapshotBank.lean)
+checks both end flags, the index, that length and all four value limbs.
+The two cursor ordinals come from the physical row number. [The cell proof](../SP1Clean/Export/BootSnapshotCells.lean)
+fixes the zero shape on power-of-two padding and leaves the original links
+and multiplicity on each occupied row for the native constraints and ledger.
 
 [WRITE metadata at 105](../SP1Clean/Export/BootStreamCells.lean) starts with
 three length records for stdout, stderr and public output. The consumed
@@ -377,10 +386,18 @@ then use the queue and WRITE substitutions throughout the release preset.
 Oversized custom layouts can still use the original providers. The claim
 covers all submitted assignments, including malformed edits and masks.
 
+Two more endpoint facts are proved independently of the compiler.
+[Distinct memory edits](../SP1Clean/Export/BootRamSupport.lean) change the
+live RAM byte count by the number of nonzero replacement bytes minus the
+number they overwrite. [Boot retirement](../SP1Clean/Export/BootRetirement.lean)
+forces the clock to advance on any accepting submission and reduces the
+static Sail checks to bounds and a condition on the saved PC.
+
 The full verifier still decodes the assignment to specialize its installation.
-The outgoing queue walk, resource counters and endpoint-dependent verifier
-expressions still need fixed public wiring. A fixed number of fields alone does not justify applying the public
-opening protocol to the boot claim.
+The allocation seal at 109, WRITE terminal at 112, resource endpoints at 129
+and endpoint-dependent verifier expressions still need public wiring. A
+fixed number of fields alone does not justify applying the public opening
+protocol to the boot claim.
 
 ### Endpoint openings
 
