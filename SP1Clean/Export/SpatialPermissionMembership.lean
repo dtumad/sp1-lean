@@ -191,9 +191,8 @@ theorem supervisor_ledger :
         (WriteMixedFixedResources.table run routed data hint packets (.permission fixed)).interactionsWith (bus image) := by
     let chosen := slot image source target finish fixed
     have actual := WriteMixedFixedResources.original_arrays run routed data hint packets header remaining (.permission fixed)
-    have inside : chosen.index.val < w.tables.length := w.same_length ▸ chosen.index.isLt
     change (w.tables.map Table.table)[chosen.index.val]? = some _ at actual
-    rw [List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some] at actual
+    rw [chosen.rows_lookup w] at actual
     apply Table.interactionsWith_eq_of_rows _ _ _ (Option.some.inj actual)
     apply congrArg (fun c : Component F => c.operations.interactionsWith (bus image))
     exact (chosen.table_component w).trans (WriteMixedFixedResources.table_component ..).symm

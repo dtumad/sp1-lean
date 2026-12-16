@@ -74,7 +74,7 @@ theorem allocation_compiled_witness {events : List ExecutionEvent}
   have valid := Seal.Allocations.tableFor_valid hints (allocationLimit ctx) state data (generated_frontier ctx execution preset)
   have cells : ((sealSlot ctx).table prior).table = rawSeal.table := by
     change (prior.tables.map Table.table)[(sealSlot ctx).index.val]? = some rawSeal.table at origin
-    rw [List.getElem?_map,List.getElem?_eq_getElem (prior.same_length ▸ (sealSlot ctx).index.isLt),Option.map_some] at origin
+    rw [(sealSlot ctx).rows_lookup prior] at origin
     exact Option.some.inj origin
   let full : EnsembleWitness (withAllocationLimit ctx) := (sealSlot ctx).installTable (after := allocationSeal ctx) rfl (seal_channels ctx) prior wide rfl
   have ledger (ch : RawChannel F) : full.interactionsWith ch = prior.interactionsWith ch := by

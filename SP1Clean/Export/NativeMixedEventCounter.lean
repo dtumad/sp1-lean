@@ -29,13 +29,6 @@ attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withS
   WriteObservationAssembly.withCursors WriteObservationAssembly.assembly HostLocalCore.tables LocalCore.tables
   SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
 
-private theorem cells_of_at {P : TypeMap} [ProvableType P] {e : Ensemble F P} {c : Component F}
-    (slot : TableSlot e.tables c) (w : EnsembleWitness e) {cells : List (Array F)}
-    (found : (w.tables.map Table.table)[slot.index.val]? = some cells) : (slot.table w).table = cells := by
-  have inside : slot.index.val < w.tables.length := w.same_length ▸ slot.index.isLt
-  rw [List.getElem?_map, List.getElem?_eq_getElem inside, Option.map_some] at found
-  exact Option.some.inj found
-
 private theorem original_at (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     (last : HostHintQueue.State F) (input : List (Interaction F)) (typed : WriteByteConsumers.Reads input) :
     ((supervisorFromReads run routed last data hint ctx.header packets input typed).tables.map Table.table)[6]? =
@@ -74,7 +67,7 @@ theorem fundedWitness_event_weight :
   let full := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
   let rom := MixedProgramFetches.table (execution.1.1.mono bounds) routed data
   have atSlot := (fundedWitness_program_arrays (ctx := ctx) execution bounds routed data hint packets prepared).1
-  have cells := cells_of_at (programSlot ctx) full atSlot
+  have cells := Option.some.inj (((programSlot ctx).rows_lookup full).symm.trans atSlot)
   have ledger := Table.interactionsWith_eq_of_rows ((programSlot ctx).table full) rom programChannel.toRaw cells (by
     rw [(programSlot ctx).table_component full]; rfl)
   rw [ProgramCounterInstallation.weights_eq]

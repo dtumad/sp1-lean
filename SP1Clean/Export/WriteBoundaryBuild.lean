@@ -103,7 +103,7 @@ theorem finalizer_rows (image : ProgramImage) (source target : ExecutionSnapshot
   let id := AccessInventory.Source.finalizer ram
   let slot := WriteSourceRegistry.originalSlot image source target endQueue id
   have got : w.tables[slot.index.val]? = some (WriteSourceRegistry.raw w id) :=
-    List.getElem?_eq_getElem (by rw [← w.same_length]; exact slot.index.isLt)
+    slot.table_lookup w
   have index : slot.index.val = WriteSourceRegistry.position id := WriteSourceRegistry.originalSlot_index ..
   rw [index] at got
   have located := congrArg (fun xs : List (List (Array F)) => xs[WriteSourceRegistry.position id]?) arrays

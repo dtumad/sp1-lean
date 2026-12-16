@@ -104,9 +104,8 @@ theorem generated :
   rw [full]
   have actual := WriteMixedControlTables.original_arrays run routed data hint packets header remaining .haltPadding
   let slot := haltSlot image source target finish
-  have inside : slot.index.val < w.tables.length := w.same_length ▸ slot.index.isLt
   change (w.tables.map Table.table)[slot.index.val]? = some (MixedHaltPadding.table source target data).table at actual
-  rw [List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some] at actual
+  rw [slot.rows_lookup w] at actual
   have usingHalt : (slot.table w).table.map (haltRow w.data) = MixedHaltPadding.inputs source target :=
     (congrArg (List.map (haltRow w.data)) (Option.some.inj actual)).trans (MixedHaltPadding.all_inputs source target data w.data)
   have usingCall : (raw w (.host .ecall)).table.map (fun c => HostCallLedger.input (Environment.fromArray c w.data)) = MixedSyscallTable.inputs rows := by

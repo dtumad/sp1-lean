@@ -65,7 +65,7 @@ theorem registered_at (id : Index) :
   | observation i =>
     let slot := HostObserved.observationSlot (p := SP1Prime) (image := image) (source := source) (target := target) (final := finish) i
     have located : (base image source target finish).tables[slot.index.val]? = some (component (.observation i)) :=
-      List.getElem?_eq_some_iff.mpr ⟨slot.index.isLt, slot.component_eq⟩
+      slot.lookup
     have whereAt : slot.index.val = 90 + i.val := HostObserved.observationSlot_position (image := image) (source := source) (target := target) (final := finish) i
     exact (congrArg (fun n : ℕ => (base image source target finish).tables[n]?) whereAt.symm).trans located
   | bank d idx =>
@@ -76,7 +76,7 @@ theorem registered_at (id : Index) :
       List.length_set, ProtectedLocalCore.tables_length, Nat.add_sub_cancel_left]
     let slot := HostTableRegistry.bankSlot (p := SP1Prime) source.host.io.hints [] d idx
     have found : (HostTableRegistry.auxiliary (p := SP1Prime) source.host.io.hints [])[slot.index.val]? = some (component (.bank d idx)) :=
-      List.getElem?_eq_some_iff.mpr ⟨slot.index.isLt, slot.component_eq⟩
+      slot.lookup
     change (HostTableRegistry.auxiliary (p := SP1Prime) source.host.io.hints [])[HostTableRegistry.bankPosition d idx]? = _ at found
     simpa only [HostTableRegistry.auxiliary, List.append_nil] using found
 

@@ -19,11 +19,6 @@ variable (ctx : InstalledAssembly.Context)
 def readWitness (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
   HostResources.readObserver ctx (HostResources.allocationObserver ctx (project ctx w))
 
-private theorem slot_at {ens : Ensemble F SP1PublicIO} {c : Component F} (slot : TableSlot ens.tables c)
-    (w : EnsembleWitness ens) : (w.tables.map Table.table)[slot.index.val]? = some (slot.table w).table := by
-  rw [List.getElem?_map,List.getElem?_eq_getElem (w.same_length ▸ slot.index.isLt),Option.map_some]
-  rfl
-
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
   WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
 
@@ -41,7 +36,7 @@ private theorem allocator_cells (w : EnsembleWitness (assembly ctx)) :
   have third := HostResources.allocationObserver_rows ctx projected ⟨114,by rw [HostResources.table_count]; decide⟩
     (by change (109 : ℕ) ≠ 114; decide)
   have fourth := congrArg (fun ts => ts[114]?) ((preserved ctx).arrays markedWitness)
-  have last := slot_at (markedAllocator ctx) markedWitness
+  have last := (markedAllocator ctx).rows_lookup markedWitness
   change (read.tables.map Table.table)[114]? = (old.tables.map Table.table)[114]? at second
   change (old.tables.map Table.table)[114]? = (projected.tables.map Table.table)[114]? at third
   change (projected.tables.map Table.table)[114]? = (markedWitness.tables.map Table.table)[114]? at fourth

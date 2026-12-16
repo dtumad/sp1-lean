@@ -38,9 +38,8 @@ theorem installed_ledgers :
     Table.interactionsWith_eq_of_rows _ _ _ (compiledSource_rows run routed data hint packets finish header prior id)
       (congrArg (fun c : Component F => c.operations.interactionsWith channel.toRaw) ((raw_registered w id).trans (compiledSource_registered run routed data hint packets id).symm))
   have cell := WriteMixedFixedResources.original_arrays run routed data hint packets header remaining (.permission false)
-  have inside : slot.index.val < w.tables.length := w.same_length ▸ slot.index.isLt
   change (w.tables.map Table.table)[slot.index.val]? = some _ at cell
-  rw [List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some] at cell
+  rw [slot.rows_lookup w] at cell
   have guard := Table.interactionsWith_eq_of_rows (slot.table w) (MixedPermissionDemand.guardTable run.1 routed data) channel.toRaw
     (Option.some.inj cell) (congrArg (fun c : Component F => c.operations.interactionsWith channel.toRaw) (slot.table_component w))
   exact ⟨guard,eqSource⟩

@@ -50,7 +50,7 @@ private theorem hint_channels (ens : Ensemble F SP1PublicIO) (slot : TableSlot e
   intro ch used
   rw [HintSource.channels] at used
   rcases List.mem_append.mp used with prior | new
-  · exact ens.tables_channels _ (List.mem_of_getElem? (List.getElem?_eq_some_iff.mpr ⟨slot.index.isLt,slot.component_eq⟩)) prior
+  · exact ens.tables_channels _ (List.mem_of_getElem? slot.lookup) prior
   · exact List.mem_singleton.mp new ▸ charge
 
 attribute [local irreducible] withEventCounter SpatialReads.assembly NativeShard.assembly

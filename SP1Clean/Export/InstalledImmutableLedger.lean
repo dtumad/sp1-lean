@@ -39,9 +39,7 @@ private theorem word_rows (last : Bool) :
   let id := WriteProbe.AccessInventory.Source.host (.word last)
   let sl := originalSlot image source target finish id
   have h := compiledSource_rows run routed data hint packets finish header prior id
-  have physical : (w.tables.map Table.table)[sl.index.val]? = some (raw w id).table := by
-    rw [List.getElem?_map,List.getElem?_eq_getElem (by rw [← w.same_length]; exact sl.index.isLt)]
-    rfl
+  have physical : (w.tables.map Table.table)[sl.index.val]? = some (raw w id).table := sl.rows_lookup w
   have loc : sl.index.val = (if last then 85 else 84) := by cases last <;> rfl
   rw [← loc,physical,h]
   rfl

@@ -70,7 +70,7 @@ private noncomputable def memory (id : Source) : grid run routed finish data hin
   intro rest
   let w := supervisor run routed finish data hint header packets rest
   let ref := originalSlot image initial final finish id
-  have got : w.tables[ref.index.val]? = some (raw w id) := List.getElem?_eq_getElem (by rw [← w.same_length]; exact ref.index.isLt)
+  have got : w.tables[ref.index.val]? = some (raw w id) := ref.table_lookup w
   change w.tables[(originalSlot image initial final finish id).index.val]? = _ at got
   rw [originalSlot_index] at got
   change (w.tables.map Table.table)[position id]? = some t.table

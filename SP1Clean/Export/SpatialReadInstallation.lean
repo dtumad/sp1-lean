@@ -182,7 +182,7 @@ theorem retained_at {i : ℕ} (later : 3 ≤ i) (inside : i < 118) :
 def programSlot : TableSlot (assembly ctx).tables (FixedProgramProvider.Preprocessed.component ctx.image) := by
   apply TableSlot.ofGetElem? (i := 6)
   rw [retained_at ctx (by decide) (by decide)]
-  exact (NativeShard.programSlot ctx).component_eq ▸ List.getElem?_eq_getElem (NativeShard.programSlot ctx).index.isLt
+  exact (NativeShard.programSlot ctx).lookup
 
 /-- The full spatial and event-counted public registry. -/
 def withEventCounter : Ensemble F SP1PublicIO :=

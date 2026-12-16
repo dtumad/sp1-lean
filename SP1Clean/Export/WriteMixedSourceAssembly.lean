@@ -146,7 +146,7 @@ theorem raw_rows (stream : List MemoryHistoryAccess) (requested : List ℕ) (can
     rw [EnsembleWitness.ofTables_tables, withDerivedData_map_table]
   let slot := originalSlot image source target finish id
   have got : w.tables[slot.index.val]? = some (raw w id) :=
-    List.getElem?_eq_getElem (by rw [← w.same_length]; exact slot.index.isLt)
+    slot.table_lookup w
   rw [show slot.index.val = position id from originalSlot_index ..] at got
   have located := congrArg (fun xs : List (List (Array F)) => xs[position id]?) arrays
   simp only [List.getElem?_map, got, Option.map_some] at located

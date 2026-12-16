@@ -30,10 +30,7 @@ private theorem prefix_ledger (w : EnsembleWitness (prior ctx)) (data : ProverDa
   let slot := markedAllocator ctx
   let t := slot.table retagged
   have actual := congrArg (fun rs => rs[114]?) ((preserved ctx).symm.arrays w)
-  have within : slot.index.val < retagged.tables.length := retagged.same_length ▸ slot.index.isLt
-  have loc : (retagged.tables.map Table.table)[slot.index.val]? = some t.table := by
-    rw [List.getElem?_map,List.getElem?_eq_getElem within,Option.map_some]
-    rfl
+  have loc := slot.rows_lookup retagged
   have original : t.table = (WriteAllocation.stepTable (inputs entries).nodes data fit).table :=
     Option.some.inj (loc.symm.trans (actual.trans cells))
   have inputsMatch : t.table.map (fun a => WriteAllocation.stepComponent.rowInput (Environment.fromArray a t.data)) =

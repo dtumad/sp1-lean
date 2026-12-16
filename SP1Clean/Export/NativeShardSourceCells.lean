@@ -91,10 +91,7 @@ theorem funded_source_arrays (id : Source) :
   let typed := WriteGeneratedByteClients.reads run routed finish data hint ctx.header packets limbs suffix prepared.byteReads
   let prior := supervisorFromReads run routed finish data hint ctx.header packets inputs typed
   let slot := originalSlot ctx.image ctx.source ctx.target finish id
-  have inside : position id < prior.tables.length := by
-    rw [← prior.same_length,← originalSlot_index ctx.image ctx.source ctx.target finish id]
-    exact slot.index.isLt
-  have first : prior.tables[slot.index.val]? = some (raw prior id) := List.getElem?_eq_getElem _
+  have first : prior.tables[slot.index.val]? = some (raw prior id) := slot.table_lookup prior
   change prior.tables[(originalSlot ctx.image ctx.source ctx.target finish id).index.val]? = _ at first
   rw [originalSlot_index] at first
   have cells : (raw prior id).table = (WriteMixedSourceTables.compiledSource run routed data hint packets id).table := by

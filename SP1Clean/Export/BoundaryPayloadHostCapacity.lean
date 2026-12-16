@@ -6,11 +6,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat WitnessGeneration Semantics Soundness Machine TraceGen FormalModel.Shard BoundaryPayload
 private abbrev F := ZMod SP1Prime
 
-private theorem slot_array {ens : Ensemble F SP1PublicIO} {c : Component F} (s : TableSlot ens.tables c) (w : EnsembleWitness ens) :
-    (w.tables.map Table.table)[s.index.val]? = some (s.table w).table := by
-  rw [List.getElem?_map,List.getElem?_eq_getElem (w.same_length ▸ s.index.isLt),Option.map_some]
-  rfl
-
 /-- The exact physical heights are the independently padded HINT_READ and WRITE call
 counts. In the installed shard preset each publisher has at most 65,536 sites. -/
 theorem compiled_host_sites {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -27,15 +22,15 @@ theorem compiled_host_sites {ctx : InstalledAssembly.Context} {events : List Exe
       (index : slot.index.val = position (.inr f)) : (hostOccurrences ctx w f).length = (slot.table base).length := by
     have bounds : position (.inr f) < 109 ∧ 55 ≤ position (.inr f) := by cases f <;> decide
     have kept := compiled_publisher_cells execution preset (computed rfl rfl) made _ bounds.1 (Or.inr bounds.2)
-    have left := slot_array (sourceSlot ctx (.inr f)) w
-    have right := slot_array slot base
+    have left := (sourceSlot ctx (.inr f)).rows_lookup w
+    have right := slot.rows_lookup base
     rw [show (sourceSlot ctx (.inr f)).index.val = position (.inr f) from TableSlot.ofGetElem?_index _] at left
     rw [index] at right
     exact (List.length_map ..).trans (congrArg List.length (Option.some.inj (left.symm.trans (kept.trans right))))
   have readAt := same .hintRead (HostResources.hintSlot ctx) rfl
   have writeAt := same .write (dispatchSlot ctx) rfl
   have named := (rows.hintRows.heights (w := base)).1
-  have located := congrArg (Option.map List.length) (slot_array (HostResources.hintSlot ctx) base)
+  have located := congrArg (Option.map List.length) ((HostResources.hintSlot ctx).rows_lookup base)
   rw [show (HostResources.hintSlot ctx).index.val = 63 from TableSlot.ofGetElem?_index _] at located
   have height : base.heights[63]? = some ((HostResources.hintSlot ctx).table base).length := by
     simpa only [EnsembleWitness.heights,List.getElem?_map,Option.map_map,Option.map_some,Function.comp_def,Table.length] using located

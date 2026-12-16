@@ -22,11 +22,6 @@ structure EventLedger (ctx : InstalledAssembly.Context) (events : List Execution
   debit : (w.interactionsWith (counter ctx)).getLast? =
     some (WeightedCounter.occurrence (ProgramCounterInstallation.name (assembly ctx)) .pull (events.length : F))
 
-private theorem slot_cells {ens : Ensemble F SP1PublicIO} {c : Component F} (slot : TableSlot ens.tables c) (w : EnsembleWitness ens) :
-    (w.tables.map Table.table)[slot.index.val]? = some (slot.table w).table := by
-  rw [List.getElem?_map,List.getElem?_eq_getElem (w.same_length ▸ slot.index.isLt)]
-  rfl
-
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
@@ -51,9 +46,9 @@ theorem event_ledger (block extraRows : List (Table F)) (roles added) :
   intro native original ordered spatial full
   let first := NativeShard.programSlot ctx
   let final := programSlot ctx
-  have originalAt := slot_cells first original
+  have originalAt := first.rows_lookup original
   change (original.tables.map Table.table)[6]? = some (first.table original).table at originalAt
-  have spatialAt := slot_cells final spatial
+  have spatialAt := final.rows_lookup spatial
   change (spatial.tables.map Table.table)[6]? = some (final.table spatial).table at spatialAt
   have retained := OrderedGaps.retained_arrays ctx (run execution preset).1 routed data hint packets original 6 (by decide) (by decide)
   have copied := install_original ctx ordered block extraRows roles added 6 (by decide)
