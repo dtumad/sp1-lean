@@ -227,19 +227,16 @@ import SP1Clean.FormalModel.ShardRetirement
 import SP1Clean.FormalModel.ShardAccess
 import SP1Clean.FormalModel.ShardResources
 import SP1Clean.FormalModel.ShardRelease
-import SP1Clean.FormalModel.TraceGen.AluGenerator
 import SP1Clean.FormalModel.TraceGen.Arith
 import SP1Clean.FormalModel.TraceGen.Bump
 import SP1Clean.FormalModel.TraceGen.ClockBridge
 import SP1Clean.FormalModel.TraceGen.Events
-import SP1Clean.FormalModel.TraceGen.GenState
 import SP1Clean.FormalModel.TraceGen.Inputs
 import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 import SP1Clean.FormalModel.TraceGen.Memory
 import SP1Clean.FormalModel.TraceGen.MemoryRecord
 import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.FormalModel.TraceGen.SailAlu
 import SP1Clean.Math.Address
 import SP1Clean.Math.Bitwise
 import SP1Clean.Math.ByteWord
@@ -712,6 +709,7 @@ import SP1Clean.Proofs.Chips.ShiftLeftChip.Core
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Defs
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Populate
+import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Row
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Sll
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Sllw
 import SP1Clean.Proofs.Chips.ShiftRightChip.Complete
@@ -722,6 +720,7 @@ import SP1Clean.Proofs.Chips.ShiftRightChip.Flags
 import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
 import SP1Clean.Proofs.Chips.ShiftRightChip.Math
 import SP1Clean.Proofs.Chips.ShiftRightChip.Populate
+import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Row
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sra
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sraw
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Srl
