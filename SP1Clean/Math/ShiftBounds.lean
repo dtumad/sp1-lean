@@ -34,24 +34,58 @@ lemma cb4sum_natCast {b0 b1 b2 b3 : ZMod p} :
   push_cast
   ring
 
-/-- Word shifts ignore bit five. The selector equations kill every limb offset
-except the one given by bit four, so the active selector is one. -/
+/-- The selector equations kill every nonmatching offset. The sum then pins
+the matching selector to one without needing separate bit assumptions on it. -/
+private lemma activeSelector [Fact p.Prime] {k s0 s1 s2 s3 : ZMod p}
+    (h0 : s0 * (k - 0) = 0) (h1 : s1 * (k - 1) = 0)
+    (h2 : s2 * (k - 2) = 0) (h3 : s3 * (k - 3) = 0)
+    (total : s0 + s1 + s2 + s3 = 1) :
+    (k = 0 → s0 = 1) ∧ (k = 1 → s1 = 1) ∧ (k = 2 → s2 = 1) ∧ (k = 3 → s3 = 1) := by
+  have inactive {s x y : ZMod p} (hs : s * (x - y) = 0) (hy : x.val ≠ y.val) : s = 0 := by
+    have h : x - y ≠ 0 := sub_ne_zero.mpr (fun e => hy (congrArg ZMod.val e))
+    exact mul_right_cancel₀ h (by rw [hs, zero_mul])
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro hk
+    rw [hk] at h1 h2 h3
+    rw [inactive h1 (by simp), inactive h2 (by simp), inactive h3 (by simp)] at total
+    simpa only [add_zero] using total
+  · intro hk
+    rw [hk] at h0 h2 h3
+    rw [inactive h0 (by simp), inactive h2 (by simp), inactive h3 (by simp)] at total
+    simpa only [zero_add, add_zero] using total
+  · intro hk
+    rw [hk] at h0 h1 h3
+    rw [inactive h0 (by simp), inactive h1 (by simp), inactive h3 (by simp)] at total
+    simpa only [zero_add, add_zero] using total
+  · intro hk
+    rw [hk] at h0 h1 h2
+    rw [inactive h0 (by simp), inactive h1 (by simp), inactive h2 (by simp)] at total
+    simpa only [zero_add] using total
+
+/-- Word shifts ignore bit five. Bit four alone selects the limb. -/
 lemma wordSelector [Fact p.Prime] {b s0 s1 s2 s3 : ZMod p}
     (bit : b = 0 ∨ b = 1)
     (h0 : s0 * (b - 0) = 0) (h1 : s1 * (b - 1) = 0)
     (h2 : s2 * (b - 2) = 0) (h3 : s3 * (b - 3) = 0)
     (total : s0 + s1 + s2 + s3 = 1) :
     (b = 0 ∧ s0 = 1) ∨ (b = 1 ∧ s1 = 1) := by
-  have inactive {s x k : ZMod p} (hs : s * (x - k) = 0) (hk : x.val ≠ k.val) : s = 0 := by
-    have h : x - k ≠ 0 := sub_ne_zero.mpr (fun e => hk (congrArg ZMod.val e))
-    exact mul_right_cancel₀ h (by rw [hs, zero_mul])
-  rcases bit with hb | hb
-  · rw [hb] at h1 h2 h3
-    rw [inactive h1 (by simp), inactive h2 (by simp), inactive h3 (by simp)] at total
-    exact Or.inl ⟨hb, by simpa only [add_zero] using total⟩
-  · rw [hb] at h0 h2 h3
-    rw [inactive h0 (by simp), inactive h2 (by simp), inactive h3 (by simp)] at total
-    exact Or.inr ⟨hb, by simpa only [zero_add, add_zero] using total⟩
+  obtain ⟨at0, at1, -⟩ := activeSelector h0 h1 h2 h3 total
+  exact bit.imp (fun h => ⟨h, at0 h⟩) (fun h => ⟨h, at1 h⟩)
+
+/-- Bits four and five select one of four limb offsets in a 64-bit shift. -/
+lemma limbSelector [Fact p.Prime] {b4 b5 s0 s1 s2 s3 : ZMod p}
+    (low : b4 = 0 ∨ b4 = 1) (high : b5 = 0 ∨ b5 = 1)
+    (h0 : s0 * (b4 + b5 * 2 - 0) = 0) (h1 : s1 * (b4 + b5 * 2 - 1) = 0)
+    (h2 : s2 * (b4 + b5 * 2 - 2) = 0) (h3 : s3 * (b4 + b5 * 2 - 3) = 0)
+    (total : s0 + s1 + s2 + s3 = 1) :
+    (b4 = 0 ∧ b5 = 0 ∧ s0 = 1) ∨ (b4 = 1 ∧ b5 = 0 ∧ s1 = 1) ∨
+    (b4 = 0 ∧ b5 = 1 ∧ s2 = 1) ∨ (b4 = 1 ∧ b5 = 1 ∧ s3 = 1) := by
+  obtain ⟨at0, at1, at2, at3⟩ := activeSelector h0 h1 h2 h3 total
+  rcases high with h5 | h5 <;> rcases low with h4 | h4
+  · exact Or.inl ⟨h4, h5, at0 (by rw [h4, h5]; ring)⟩
+  · exact Or.inr (Or.inl ⟨h4, h5, at1 (by rw [h4, h5]; ring)⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨h4, h5, at2 (by rw [h4, h5]; ring)⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨h4, h5, at3 (by rw [h4, h5]; ring)⟩))
 
 /-- Replicating a bit across a limb gives a 16-bit value. -/
 lemma signFill_lt [NeZero p] {b : ZMod p} (hb : b = 0 ∨ b = 1) :
