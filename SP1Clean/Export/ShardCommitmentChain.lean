@@ -72,11 +72,9 @@ private theorem compiled_selectors {pieces : List (Context × List ExecutionEven
   apply made.2.imp
   intro piece s pair
   obtain ⟨ctxEq, w, _, head, _, checked⟩ := pair
-  obtain ⟨fit, ok, paid, path⟩ := (checkExecution_iff piece.1 w piece.2).mp checked
-  obtain ⟨es, facts, _⟩ := Payload.soundness piece.1 (heights := w.heights) ⟨fit, w, head, rfl, ok, paid⟩
-  have eq := (facts.executes.2.deterministic_of_final_clock path rfl).1
-  have bound : ExecutionFacts s.context s.header piece.2 := by rwa [ctxEq, ← eq]
-  exact execution_bit bound
+  apply execution_bit (s := s) (events := piece.2)
+  rw [ctxEq]
+  exact (checkExecution_sound piece.1 head checked).1
 
 private theorem any_execution {tapes : List (List ExecutionEvent)} {records : List (SP1PublicValues Fp)}
     (paired : List.Forall₂ (fun (es : List ExecutionEvent) (v : SP1PublicValues Fp) =>

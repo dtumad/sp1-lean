@@ -167,9 +167,10 @@ start marker needs its own position.
 2. [`realizes`](../SP1Clean/Export/NativeShardRealization.lean) gives the
    installed Clean assembly a checked compiler and the reverse implication from
    arbitrary accepting tables. `formalEnsemble` projects the resulting Clean
-   specification. The compiler takes execution labels. The
-   [boot compiler](../SP1Clean/Export/BootExecution.lean) obtains them by running
-   the guest within its event budget.
+   specification. `checkExecution_sound` recovers the release execution on the
+   exact submitted tape even for rows supplied independently of the compiler.
+   The [boot compiler](../SP1Clean/Export/BootExecution.lean) obtains the labels
+   by running the guest within its event budget.
 3. [`compiled_slots_fit`](../SP1Clean/Export/BootSlotCapacity.lean) and
    [`compileEdits?_release_iff`](../SP1Clean/Export/BootEditWitness.lean)
    give sufficient public storage for every execution in the preset. These

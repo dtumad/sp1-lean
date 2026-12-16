@@ -24,11 +24,45 @@ def checkedCompiler (header : SP1PublicIO F) (events : List ExecutionEvent) : Op
     some witness
   else none
 
+/-- The checked compiler retains the exact generated rows and tests both the
+claimed header and the supplied event tape. -/
+theorem checkedCompiler_eq_some_iff {header : SP1PublicIO F} {events : List ExecutionEvent}
+    {w : EnsembleWitness (assembly ctx)} :
+    checkedCompiler ctx header events = some w ↔
+      TraceGen.SparseTape.compileBoundary? ctx events = some w ∧
+        w.publicInput = header ∧ checkExecution ctx w events = true := by
+  constructor
+  · intro built
+    unfold checkedCompiler at built
+    obtain ⟨generated, made, test⟩ := Option.bind_eq_some_iff.mp built
+    split at test
+    next ok =>
+      cases Option.some.inj test
+      exact ⟨made, ProvableType.toElements_inj_iff.mp ok.1, ok.2⟩
+    next => contradiction
+  · rintro ⟨made, head, checked⟩
+    simp [checkedCompiler, made, head, checked]
+
+/-- Arbitrary checked rows recover a release execution on the submitted tape.
+The final clock identifies that tape with the one recovered by raw soundness.
+This direction needs no bound on the compiler's input. -/
+theorem checkExecution_sound {header : SP1PublicIO F} {events : List ExecutionEvent}
+    {w : EnsembleWitness (assembly ctx)} (head : w.publicInput = header)
+    (checked : checkExecution ctx w events = true) :
+    ExecutionFacts ctx header events ∧
+      ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ∧
+      w.Valid .logUp header := by
+  obtain ⟨fit, constraints, balanced, path⟩ := (checkExecution_iff ctx w events).mp checked
+  have valid : w.Valid .logUp header := ⟨fit, head, constraints, balanced⟩
+  obtain ⟨_, facts, release⟩ := soundness ctx valid.statement
+  have same := (facts.executes.2.deterministic_of_final_clock path rfl).1
+  exact ⟨same ▸ facts, same ▸ release, valid⟩
+
 /-- Raw acceptance binds the actual public header and an admissible complete PolyFun trace. -/
 theorem soundnessTarget : Soundness.Shard.SoundnessTarget (assembly ctx) ctx.limits ctx.commitments ctx.image ctx.source ctx.target := by
   intro header heights _ raw
-  obtain ⟨events,facts,run⟩ := soundness ctx raw
-  exact ⟨events,Soundness.Shard.interpretation_iff.mpr ⟨facts.header_eq,run⟩⟩
+  obtain ⟨events, facts, run⟩ := soundness ctx raw
+  exact ⟨events, Soundness.Shard.interpretation_iff.mpr ⟨facts.header_eq, run⟩⟩
 
 /-- A proof-independent compiler for the canonical raw ensemble, with exact labels even on untrusted submissions. -/
 def compilerTarget (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
@@ -36,36 +70,22 @@ def compilerTarget (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset
   compile := checkedCompiler ctx
   sound := by
     intro header events w built
-    unfold checkedCompiler at built
-    cases produced : TraceGen.SparseTape.compileBoundary? ctx events with
-    | none => simp [produced] at built
-    | some generated =>
-      rw [produced] at built
-      change (if ProvableType.toElements generated.publicInput = ProvableType.toElements header ∧
-        checkExecution ctx generated events = true then some generated else none) = some w at built
-      split at built
-      next good =>
-        obtain rfl := Option.some.inj built
-        have head := ProvableType.toElements_inj_iff.mp good.1
-        obtain ⟨fit,ok,paid,path⟩ := (checkExecution_iff ctx generated events).mp good.2
-        have valid : generated.Valid .logUp header := ⟨fit,head,ok,paid⟩
-        obtain ⟨actual,facts,release⟩ := soundness ctx valid.statement
-        have same := (facts.executes.2.deterministic_of_final_clock path rfl).1
-        exact ⟨Soundness.Shard.interpretation_iff.mpr ⟨facts.header_eq,same ▸ release⟩,valid⟩
-      next => contradiction
+    obtain ⟨_, head, checked⟩ := (checkedCompiler_eq_some_iff ctx).mp built
+    obtain ⟨facts, execution, valid⟩ := checkExecution_sound ctx head checked
+    exact ⟨Soundness.Shard.interpretation_iff.mpr ⟨facts.header_eq, execution⟩, valid⟩
   complete := by
     intro header events semantic
-    obtain ⟨header_eq,run⟩ := Soundness.Shard.interpretation_iff.mp semantic
+    obtain ⟨header_eq, run⟩ := Soundness.Shard.interpretation_iff.mp semantic
     change header = ctx.header at header_eq
     subst header
-    obtain ⟨w,built,head,ok⟩ := complete ctx run preset
-    exact ⟨w,by simp [checkedCompiler,built,head,ok]⟩
+    obtain ⟨w, built⟩ := complete ctx run preset
+    exact ⟨w, (checkedCompiler_eq_some_iff ctx).mpr built⟩
 
 /-- The 130-table native AIR realizes the labeled machine that takes the complete Sail/host/clock transition. -/
 def realizes (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     Realizes (sp1Machine SP1Prime ctx.image) (assembly ctx) .logUp (Soundness.Shard.boundary ctx.source ctx.target)
       (Soundness.Shard.admissible ctx.limits ctx.commitments ctx.image ctx.source ctx.target) :=
-  ⟨soundnessTarget ctx,compilerTarget ctx preset⟩
+  ⟨soundnessTarget ctx, compilerTarget ctx preset⟩
 
 /-- The sound and complete Clean specification, forgetting the witness compiler. -/
 def formalEnsemble (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) : CompleteEnsemble F SP1PublicIO .logUp :=
@@ -78,12 +98,11 @@ theorem exact_execution (preset : ctx.limits.LE InstalledAssembly.fixedProviderP
     (∃ w : EnsembleWitness (assembly ctx), w.publicInput = header ∧ checkExecution ctx w events = true) ↔
       header = ctx.header ∧ ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events := by
   constructor
-  · rintro ⟨w,head,checked⟩
-    obtain ⟨fit,ok,paid,path⟩ := (checkExecution_iff ctx w events).mp checked
-    obtain ⟨_,facts,release⟩ := soundness ctx (heights := w.heights) ⟨fit,w,head,rfl,ok,paid⟩
-    exact ⟨facts.header_eq,(facts.executes.2.deterministic_of_final_clock path rfl).1 ▸ release⟩
-  · rintro ⟨rfl,run⟩
-    obtain ⟨w,_,head,ok⟩ := complete ctx run preset
-    exact ⟨w,head,ok⟩
+  · rintro ⟨w, head, checked⟩
+    obtain ⟨facts, execution, _⟩ := checkExecution_sound ctx head checked
+    exact ⟨facts.header_eq, execution⟩
+  · rintro ⟨rfl, run⟩
+    obtain ⟨w, _, head, ok⟩ := complete ctx run preset
+    exact ⟨w, head, ok⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

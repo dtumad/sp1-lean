@@ -141,12 +141,7 @@ theorem Witness.execution_of_check {c : BootClaim} (w : Witness c) (checked : w.
       c.observes w.target.host w.events = true := by
   simp only [Witness.check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff] at checked
   obtain ⟨⟨obs, head⟩, checks⟩ := checked
-  let ctx := context c w.hints w.target
-  obtain ⟨fit, constraints, balanced, path⟩ := (checkExecution_iff ctx w.rows w.events).mp checks
-  obtain ⟨_, facts, run⟩ := soundness ctx (heights := w.rows.heights)
-    ⟨fit, w.rows, head, rfl, constraints, balanced⟩
-  have same := (facts.executes.2.deterministic_of_final_clock path rfl).1
-  exact ⟨same ▸ run, obs⟩
+  exact ⟨(checkExecution_sound (context c w.hints w.target) head checks).2.1, obs⟩
 
 /-- Acceptance of arbitrary physical rows implies the claim for the supplied hints. -/
 theorem Witness.sound {c : BootClaim} (w : Witness c) (checked : w.check = true) : c.Executes w.hints :=
@@ -267,16 +262,10 @@ theorem compileOpened?_accepted {c : BootClaim} {hints : List Bytes} {w : Opened
     change (w.endpoint.snapshot c).host = target.host
     rw [endpoint]
     exact BootClaim.TargetOpening.snapshot_host c target obs
-  unfold checkedCompiler at made
-  obtain ⟨rows, _, test⟩ := Option.bind_eq_some_iff.mp made
-  split at test
-  next ok =>
-    have same := Option.some.inj test
-    subst rows
-    refine ⟨by rw [endpoint]; exact BootClaim.TargetOpening.minimal c target, ?_⟩
-    simp only [Witness.check, Bool.and_eq_true]
-    exact ⟨⟨(congrArg (fun h => c.observes h w.events) host).trans obs, decide_eq_true ok.1⟩, ok.2⟩
-  next => contradiction
+  obtain ⟨_, head, checked⟩ := (checkedCompiler_eq_some_iff _).mp made
+  refine ⟨by rw [endpoint]; exact BootClaim.TargetOpening.minimal c target, ?_⟩
+  simp only [Witness.check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
+  exact ⟨⟨(congrArg (fun h => c.observes h w.events) host).trans obs, head⟩, checked⟩
 
 /-- Every compiled native witness passes the arbitrary-row checker. -/
 theorem compile?_accepted {c : BootClaim} {hints : List Bytes} {w : Witness c}

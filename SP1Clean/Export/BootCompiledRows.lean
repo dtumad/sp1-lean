@@ -17,13 +17,8 @@ attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.a
 /-- Recover the very same sparse compiler run from the opening returned to the prover. -/
 theorem compileOpened?_rows {c : BootClaim} {hs : List Bytes} {w : OpenedWitness c}
     (built : compileOpened? c hs = some w) :
-    SparseTape.compileBoundary? (context c w.hints w.native.target) w.events = some w.rows := by
-  have made := (compileOpened?_source built).2.2
-  unfold Payload.checkedCompiler at made
-  obtain ⟨_, generated, test⟩ := Option.bind_eq_some_iff.mp made
-  split at test
-  next => cases Option.some.inj test; exact generated
-  next => contradiction
+    SparseTape.compileBoundary? (context c w.hints w.native.target) w.events = some w.rows :=
+  ((Payload.checkedCompiler_eq_some_iff _).mp (compileOpened?_source built).2.2).1
 
 /-- Physical rows at every prior slot survive payload installation, including padding. -/
 theorem compiled_prior_cells {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}

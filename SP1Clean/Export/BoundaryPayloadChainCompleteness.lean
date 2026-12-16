@@ -1,5 +1,5 @@
 import SP1Clean.Export.BoundaryPayloadChain
-import SP1Clean.Export.BoundaryPayloadCompleteness
+import SP1Clean.Export.NativeShardRealization
 
 /-! # Constructing accepted native shard chains from exact release tapes
 
@@ -60,14 +60,10 @@ theorem Compiles.admitted {image : ProgramImage} {commitments : CommitmentStatem
   induction pairs generalizing source with
   | nil => exact accepted
   | @cons p s _ _ entry _ ih =>
-    obtain ⟨ctxEq,w,_,_,_,checked⟩ := entry
-    obtain ⟨imageEq,banksEq,joined,raw,rest⟩ := accepted
-    rw [ctxEq] at imageEq banksEq joined raw rest
-    obtain ⟨actual,facts,statement⟩ := Payload.soundness p.1 raw
-    have submitted := ((checkExecution_iff p.1 w p.2).mp checked).2.2.2
-    have labels := (facts.executes.2.deterministic_of_final_clock submitted rfl).1
-    rw [labels] at statement
-    exact ⟨imageEq,banksEq,joined,statement,ih rest⟩
+    obtain ⟨ctxEq, w, _, head, _, checked⟩ := entry
+    obtain ⟨imageEq, banksEq, joined, _, rest⟩ := accepted
+    rw [ctxEq] at imageEq banksEq joined rest
+    exact ⟨imageEq, banksEq, joined, (checkExecution_sound p.1 head checked).2.1, ih rest⟩
 
 /-- In the installed per-shard capacity, linked exact release tapes are equivalent to a chain
 of the corresponding constructed and raw-accepted native witnesses. -/
