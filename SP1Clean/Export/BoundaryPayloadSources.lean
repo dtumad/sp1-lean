@@ -52,10 +52,8 @@ def publisher : Publisher → Component F
 
 /-- The two allocation decorations preserve each earlier host-resource component. -/
 theorem retains {i : ℕ} (small : i < 109) :
-    (prior ctx).tables[i]? = (HostResources.assembly ctx).tables[i]? := by
-  change ((((HostResources.assembly ctx).tables.set 109 _).set 114 _ ++ _)[i]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,List.length_set,HostResources.table_count]; omega),
-    List.getElem?_set_ne (by omega),List.getElem?_set_ne (by omega)]
+    (prior ctx).tables[i]? = (HostResources.assembly ctx).tables[i]? :=
+  HintPeaks.retains_host ctx (by omega) (by omega) (by omega)
 
 private theorem ram_index (f : RamSources.Family) :
     7 ≤ WriteSourceRegistry.position (ramSource f) ∧ WriteSourceRegistry.position (ramSource f) < 98 ∧
@@ -74,12 +72,7 @@ theorem original_at (f : Publisher) : (prior ctx).tables[position f]? = some (or
     change 7 ≤ i at lower
     change i < 98 at upper
     change i ≠ 63 at other
-    rw [retains ctx (by omega)]
-    change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[i]?) = _
-    rw [List.getElem?_set_ne (by omega),List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; omega),
-      List.getElem?_set_ne (by omega)]
-    change ((((SpatialReads.assembly ctx).tables.set 6 _ ++ _)[i]?)) = _
-    rw [List.getElem?_append_left (by rw [List.length_set,SpatialReads.table_count]; omega),List.getElem?_set_ne (by omega)]
+    rw [retains ctx (by omega), HostResources.retains_spatial ctx (by omega) (by omega) other (by omega)]
     refine (spatial_component_at ctx ⟨i,upper⟩ (show 3 ≤ i by omega)).trans ?_
     rw [WriteSourceRegistry.publisher_at]
     cases ram <;> rfl
@@ -88,16 +81,11 @@ theorem original_at (f : Publisher) : (prior ctx).tables[position f]? = some (or
     | hintRead =>
       change (prior ctx).tables[63]? = _
       rw [retains ctx (by decide)]
-      change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[63]?) = _
-      rw [List.getElem?_set_self (by rw [List.length_append,List.length_set,withEventCounter_count]; omega)]
-      rfl
+      exact ((HostResources.appended ctx).prefixSlot (HostResources.hintMeter ctx)).lookup
     | write =>
       change (prior ctx).tables[106]? = _
       rw [retains ctx (by decide)]
-      change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[106]?) = _
-      rw [List.getElem?_set_ne (by decide),List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; decide),
-        List.getElem?_set_self (by rw [withEventCounter_count]; decide)]
-      rfl
+      exact ((HostResources.appended ctx).prefixSlot (HostResources.readMeter ctx)).lookup
 
 /-- The source name and circuit remain the originals on every previously registered channel. -/
 theorem sameRows (f : Publisher) :

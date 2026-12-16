@@ -24,10 +24,9 @@ private theorem selected (f : Publisher) : atPosition (position f) = some f := b
 attribute [local irreducible] HintPeaks.assembly
 
 private theorem marked_at (f : Publisher) : (marked ctx).tables[position f]? = some (publisher ctx f) := by
-  have within := (List.getElem?_eq_some_iff.mp (original_at ctx f)).1
-  change ((prior ctx).tables.mapIdx (decorate ctx))[position f]? = _
-  rw [List.getElem?_eq_getElem (by simpa only [List.length_mapIdx] using within),List.getElem_mapIdx]
-  simp only [decorate,selected,Option.elim_some]
+  have found : (marked ctx).tables[position f]? = some (decorate ctx (position f) (original ctx f)) :=
+    ((sourceSlot ctx f).mapIdx (decorate ctx)).lookup
+  simpa only [decorate, selected, Option.elim_some] using found
 
 attribute [local irreducible] marked
 

@@ -1,39 +1,11 @@
 import SP1Clean.Export.BootProviderRows
 import ToClean.Air.TableRegistry
 
-/-! # Retained physical tables of the boot verifier
+/-! # Delegate installed boot tables to a bounded Clean registry
 
-Instruction rows and Byte lookup providers occupy the original supervisor registry.
-The final payload installation preserves their positions and applies its registered
-publication to the component already installed there.
+Each selected slot still names its original physical rows. The native checker
+retains responsibility for all other tables and every channel ledger.
 -/
-
-namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics FormalModel Machine
-private abbrev Fp := ZMod SP1Prime
-attribute [local irreducible] SpatialReads.assembly WriteSourceRegistry.base WriteSourceRegistry.withSources Payload.assembly
-
-/-- Resolve an original slot through resource accounting and the final payload publications. -/
-theorem retained_component (ctx : InstalledAssembly.Context) {i : Nat} (lower : 3 ≤ i) (upper : i < 98)
-    (rom : i ≠ 6) (hint : i ≠ 63) (oldComponent : Component Fp)
-    (registered : (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target
-      (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints)).tables[i]? = some oldComponent) :
-    (Payload.assembly ctx).tables[i]? = some (Payload.decorate ctx i oldComponent) := by
-  have base := (spatial_component_at ctx ⟨i,upper⟩ lower).trans registered
-  have old : (Payload.prior ctx).tables[i]? = some oldComponent := by
-    rw [Payload.retains ctx (by omega)]
-    change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[i]?) = _
-    rw [List.getElem?_set_ne (by omega),List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; omega),
-      List.getElem?_set_ne (by omega)]
-    change ((((NativeShard.SpatialReads.assembly ctx).tables.set 6 _ ++ _)[i]?)) = _
-    rw [List.getElem?_append_left (by rw [List.length_set,NativeShard.SpatialReads.table_count]; omega),
-      List.getElem?_set_ne (by omega),base]
-  rw [(Payload.appended ctx).tables]
-  change (((Payload.prior ctx).tables.mapIdx (Payload.decorate ctx) ++ Payload.extra ctx)[i]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_mapIdx,HintPeaks.table_count]; omega),
-    List.getElem?_mapIdx,old,Option.map_some]
-
-end SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics FormalModel Machine NativeShard.SpatialReads

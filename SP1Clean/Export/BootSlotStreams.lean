@@ -38,10 +38,8 @@ private theorem observerAt (i : Nat) (inside : i < 19) (other : i ≠ 8 ∧ i �
 
 /-- The original allocation check in the complete physical registry. -/
 theorem sealAt : (Payload.assembly ctx).tables[109]? = some (HostResources.allocationSeal ctx) := by
-  rw [priorAt ctx (by decide) rfl]
-  change ((((HostResources.assembly ctx).tables.set 109 _).set 114 _ ++ _)[109]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,List.length_set,HostResources.table_count]; decide),
-    List.getElem?_set_ne (by decide),List.getElem?_set_self (by rw [HostResources.table_count]; decide)]
+  rw [priorAt ctx (by decide) rfl, HintPeaks.retains_prior ctx (by decide) (by decide)]
+  exact (HostResources.boundedSealSlot ctx).lookup
 
 private theorem declarationsAt : (Payload.assembly ctx).tables[117]? = some (CommitmentDeclaration.source ctx.commitments) := by
   rw [spatialAt ctx (by decide) rfl (by decide),retained_at ctx (by decide) (by decide),NativeShard.tables_eq]
@@ -57,26 +55,24 @@ private theorem quietAt (j : Fin 2) :
 
 private theorem countedAt : (Payload.assembly ctx).tables[120]? =
     some (WeightedCounter.component (ProgramCounterInstallation.name (SpatialReads.assembly ctx)) ctx.limits.events) := by
-  rw [priorAt ctx (by decide) rfl]
-  change ((((HostResources.assembly ctx).tables.set 109 _).set 114 _ ++ _)[120]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,List.length_set,HostResources.table_count]; decide),
-    List.getElem?_set_ne (by decide),List.getElem?_set_ne (by decide)]
-  change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[120]?) = _
-  rw [List.getElem?_set_ne (by decide),List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; decide),
-    List.getElem?_set_ne (by decide)]
-  change (((SpatialReads.assembly ctx).tables.set 6 _ ++ _)[120]?) = _
-  rw [List.getElem?_append_right (by rw [List.length_set,SpatialReads.table_count]),List.length_set,SpatialReads.table_count]
+  let slot := SpatialReads.programSlot ctx
+  let spatial := SpatialReads.assembly ctx
+  have size : (ProgramCounterInstallation.recorded spatial ctx.image slot).tables.length = 120 :=
+    (ProgramCounterInstallation.decoration spatial ctx.image slot).length.symm.trans (SpatialReads.table_count ctx)
+  rw [priorAt ctx (by decide) rfl, HintPeaks.retains_host ctx (by decide) (by decide) (by decide),
+    HostResources.retains_event ctx (by decide) (by decide) (by decide), SpatialReads.withEventCounter,
+    (ProgramCounterInstallation.appended spatial ctx.image slot ctx.limits.events).tables,
+    List.getElem?_append_right (by omega), size]
   rfl
 
 private theorem totalsAt : (Payload.assembly ctx).tables[122]? =
     some (CumulativeBudget.terminalComponent (HostResources.names ctx) (HostResources.limits ctx) (by decide)) := by
-  rw [priorAt ctx (by decide) rfl]
-  change ((((HostResources.assembly ctx).tables.set 109 _).set 114 _ ++ _)[122]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,List.length_set,HostResources.table_count]; decide),
-    List.getElem?_set_ne (by decide),List.getElem?_set_ne (by decide)]
-  change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[122]?) = _
-  rw [List.getElem?_set_ne (by decide),List.getElem?_append_right (by rw [List.length_set,withEventCounter_count]; decide),
-    List.length_set,withEventCounter_count]
+  have size : (HostResources.sources ctx).tables.length = 121 :=
+    (HostResources.retained ctx).length.symm.trans
+      ((CumulativeInstallation.retained (HostResources.base ctx) (dispatchSlot ctx)).length.symm.trans
+        (withEventCounter_count ctx))
+  rw [priorAt ctx (by decide) rfl, HintPeaks.retains_host ctx (by decide) (by decide) (by decide),
+    (HostResources.appended ctx).tables, List.getElem?_append_right (by omega), size]
   rfl
 
 /-- Fixed row position of the WRITE metadata provider. -/

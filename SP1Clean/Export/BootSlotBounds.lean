@@ -44,8 +44,7 @@ theorem ofSlot {component : Component Fp}
     (slot : TableSlot (Payload.assembly (context c w.hints (w.endpoint.snapshot c))).tables component)
     (index : slot.index.val = i) (bound : (slot.table w.rows).length ≤ n) : At w i n := by
   intro h found
-  have inside : slot.index.val < w.rows.tables.length := by rw [← w.rows.same_length]; exact slot.index.isLt
-  rw [← index,EnsembleWitness.heights,List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some] at found
+  rw [← index, EnsembleWitness.heights, List.getElem?_map, slot.table_lookup w.rows, Option.map_some] at found
   exact (Option.some.inj found).symm.trans_le bound
 
 /-- Retained arrays have the height of the original generated rows. -/

@@ -21,60 +21,36 @@ variable (ctx : InstalledAssembly.Context)
 /-- Payload publishing leaves these positions unchanged. -/
 theorem priorAt {i : Nat} (small : i < 125) (other : Payload.atPosition i = none) :
     (Payload.assembly ctx).tables[i]? = (Payload.prior ctx).tables[i]? := by
-  rw [(Payload.appended ctx).tables]
-  change (((Payload.prior ctx).tables.mapIdx (Payload.decorate ctx) ++ Payload.extra ctx)[i]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_mapIdx,HintPeaks.table_count]; omega),
-    List.getElem?_mapIdx]
-  rw [List.getElem?_eq_getElem (by rw [HintPeaks.table_count]; exact small),Option.map_some]
-  simp only [Payload.decorate,other,Option.elim_none]
+  rw [Payload.decorated_at ctx small, List.getElem?_eq_getElem (by rw [HintPeaks.table_count]; exact small),
+    Option.map_some]
+  simp only [Payload.decorate, other, Option.elim_none]
 
 /-- All non-decorated spatial components survive both resource passes. -/
 theorem spatialAt {i : Nat} (small : i < 120) (other : Payload.atPosition i = none)
     (unchanged : i ≠ 6 ∧ i ≠ 63 ∧ i ≠ 106 ∧ i ≠ 109 ∧ i ≠ 114) :
     (Payload.assembly ctx).tables[i]? = (SpatialReads.assembly ctx).tables[i]? := by
-  rw [priorAt ctx (by omega) other]
-  change ((((HostResources.assembly ctx).tables.set 109 _).set 114 _ ++ _)[i]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,List.length_set,HostResources.table_count]; omega),
-    List.getElem?_set_ne (by omega),List.getElem?_set_ne (by omega)]
-  change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[i]?) = _
-  rw [List.getElem?_set_ne (by omega),List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; omega),
-    List.getElem?_set_ne (by omega)]
-  change (((SpatialReads.assembly ctx).tables.set 6 _ ++ _)[i]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,SpatialReads.table_count]; omega),
-    List.getElem?_set_ne (by omega)]
+  rw [priorAt ctx (by omega) other, HintPeaks.retains_host ctx (by omega) (by omega) (by omega),
+    HostResources.retains_spatial ctx small (by omega) (by omega) (by omega)]
 
 private theorem programAt :
     (Payload.assembly ctx).tables[6]? =
       some (FixedProgramProvider.EventCount.component (ProgramCounterInstallation.name (SpatialReads.assembly ctx)) ctx.image) := by
-  rw [priorAt ctx (by decide) rfl,Payload.retains ctx (by decide)]
-  change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[6]?) = _
-  rw [List.getElem?_set_ne (by decide),List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; decide),
-    List.getElem?_set_ne (by decide)]
-  change (((SpatialReads.assembly ctx).tables.set 6 _ ++ _)[6]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,SpatialReads.table_count]; decide),
-    List.getElem?_set_self (by rw [SpatialReads.table_count]; decide)]
+  rw [priorAt ctx (by decide) rfl, Payload.retains ctx (by decide),
+    HostResources.retains_event ctx (by decide) (by decide) (by decide)]
+  let slot := SpatialReads.programSlot ctx
+  let rom := ProgramCounterInstallation.recordedSlot (SpatialReads.assembly ctx) ctx.image slot
+  let layout := ProgramCounterInstallation.appended (SpatialReads.assembly ctx) ctx.image slot ctx.limits.events
+  exact (layout.prefixSlot rom).lookup
 
 /-- The event counter preserves the preprocessed ROM height. -/
 def program : Rule where
-  position := 6
+  position := WriteMixedFixedResources.position .program
   height c := FixedProgramProvider.Preprocessed.height (p := SP1Prime) c.image
   covers := by
     intro c hs w _ _
     apply ofFixed (programAt _)
     intro rows fixed
     exact fixed.1.le
-
-open WriteMixedFixedResources in
-private theorem fixedAt (k : Index) (keep : ∃ tag, k = .initial tag ∨ k = .permission tag) :
-    (Payload.assembly ctx).tables[position k]? = some (component ctx.image ctx.source ctx.target k) := by
-  obtain ⟨tag,kind⟩ := keep
-  have slots : 59 ≤ position k ∧ position k ≤ 62 := by rcases kind with rfl | rfl <;> cases tag <;> decide
-  have prior := registered_at ctx.image ctx.source ctx.target
-    (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints) k
-  rw [spatialAt ctx (by omega) (by rcases kind with rfl | rfl <;> cases tag <;> rfl) (by omega),
-    spatial_component_at ctx ⟨position k,by omega⟩ (by change 3 ≤ position k; omega)]
-  rw [WriteSourceRegistry.tables_eq,List.getElem?_mapIdx,prior,Option.map_some]
-  rcases kind with rfl | rfl <;> cases tag <;> rfl
 
 /-- Public boot register inventory and the byte-interval inventory of the loaded image. -/
 def initial (ram : Bool) : Rule where
@@ -84,7 +60,7 @@ def initial (ram : Bool) : Rule where
     else 32
   covers := by
     intro c hs w _ _
-    apply ofFixed (fixedAt _ (.initial ram) ⟨ram, Or.inl rfl⟩)
+    apply ofFixed (Payload.fixed_provider_at _ (.initial ram) (by simp))
     intro rows fixed
     cases ram
     · refine fixed.1.trans_le ?_
@@ -95,11 +71,11 @@ def initial (ram : Bool) : Rule where
 
 /-- The public program determines its own table of byte write permissions. -/
 def permissions : Rule where
-  position := 62
+  position := WriteMixedFixedResources.position (.permission true)
   height c := (c.image.writePermissionTable (p := SP1Prime)).height
   covers := by
     intro c hs w _ _
-    apply ofFixed (fixedAt _ (.permission true) ⟨true, Or.inr rfl⟩)
+    apply ofFixed (Payload.fixed_provider_at _ (.permission true) (by decide))
     intro rows fixed
     exact fixed.1.le
 

@@ -186,25 +186,12 @@ private theorem spatial_at (ctx : InstalledAssembly.Context) (i : Fin 5) :
 
 attribute [local irreducible] SpatialReads.assembly OrderedGaps.assembly
 
-private theorem prior_at (ctx : InstalledAssembly.Context) (i : Fin 5) :
-    (Payload.prior ctx).tables[i.val]? = (SpatialReads.assembly ctx).tables[i.val]? := by
-  have small := i.isLt
-  rw [Payload.retains ctx (by omega)]
-  change (((((HostResources.base ctx).tables.set 106 _) ++ _).set 63 _)[i.val]?) = _
-  rw [List.getElem?_set_ne (by omega),List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; omega),
-    List.getElem?_set_ne (by omega)]
-  change (((SpatialReads.assembly ctx).tables.set 6 _ ++ _)[i.val]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,SpatialReads.table_count]; omega),
-    List.getElem?_set_ne (by omega)]
-
 private theorem component_at (ctx : InstalledAssembly.Context) (i : Fin 5) :
     (Payload.assembly ctx).tables[i.val]? = (initialComponents ctx.source.sail.memorySnapshot)[i.val]? := by
   have small := i.isLt
   have same (c : Component Fp) : Payload.decorate ctx i.val c = c := by fin_cases i <;> rfl
-  rw [(Payload.appended ctx).tables]
-  change (((Payload.prior ctx).tables.mapIdx (Payload.decorate ctx) ++ Payload.extra ctx)[i.val]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_mapIdx,HintPeaks.table_count]; omega), List.getElem?_mapIdx,
-    prior_at ctx i, spatial_at ctx i]
+  rw [Payload.decorated_at ctx (by omega), Payload.retains ctx (by omega),
+    HostResources.retains_spatial ctx (by omega) (by omega) (by omega) (by omega), spatial_at ctx i]
   cases (initialComponents ctx.source.sail.memorySnapshot)[i.val]? <;> simp [same]
 
 theorem tables_prefix (ctx : InstalledAssembly.Context) :

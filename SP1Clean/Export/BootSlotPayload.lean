@@ -27,11 +27,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (made : SparseTape.compileHintPeaks? ctx events = some prior)
 
 private theorem sourceCells (f : Payload.Publisher) :
-    (prior.tables.map Table.table)[Payload.position f]? = some ((Payload.sourceSlot ctx f).table prior).table := by
-  let slot := Payload.sourceSlot ctx f
-  have index : slot.index.val = Payload.position f := TableSlot.ofGetElem?_index _
-  rw [← index,List.getElem?_map,List.getElem?_eq_getElem (prior.same_length ▸ slot.index.isLt),Option.map_some]
-  rfl
+    (prior.tables.map Table.table)[Payload.position f]? = some ((Payload.sourceSlot ctx f).table prior).table :=
+  (Payload.sourceSlot ctx f).rows_lookup prior
 
 private def calls (limits : ResourceLimits) := min (2^16) (demandHeight limits.events)
 
