@@ -80,7 +80,7 @@ def replay (m : fieldPair F) : List Access → Option (fieldPair F)
 theorem replay_iff (start finish : fieldPair F) (events : List Access) :
     replay start events = some finish ↔ machine.Trace start events finish := by
   induction events generalizing start with
-  | nil => simp only [replay, Option.some.injEq, Labeled.Trace.nil_iff]
+  | nil => rw [replay, Option.some.injEq, Labeled.Trace.nil_iff]
   | cons a rest ih =>
     rw [replay, Labeled.Trace.cons_iff]
     constructor
@@ -88,7 +88,8 @@ theorem replay_iff (start finish : fieldPair F) (events : List Access) :
       next enabled => exact fun ok => ⟨⟨a, enabled⟩, rfl, (ih _).mp ok⟩
       next => simp
     · rintro ⟨d, rfl, tail⟩
-      rw [ite_eq_left d.property]
+      have enabled : (machine.event start d : Access).enabled start = true := d.property
+      rw [ite_eq_left enabled]
       exact (ih _).mpr tail
 
 /-- Input fields of one physical row, grouped as state and request. -/
