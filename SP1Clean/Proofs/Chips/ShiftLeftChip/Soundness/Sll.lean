@@ -1,4 +1,5 @@
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Defs
+import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Row
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Core
 import SP1Clean.Proofs.CircuitProofStart
 
