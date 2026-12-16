@@ -1,3 +1,4 @@
+import SP1CleanTest.Alignment.Core.LocalAssertion
 import SP1Clean.Export.BootChangeCheck
 import ToClean.Air.EnsembleCheck
 
@@ -24,11 +25,7 @@ private def inspect (x : Input 4 Fp) (ram : Fp := 2) : Bool × Bool × Bool :=
   let wires := varFromOffset (Input 4) 0
   let program := (circuit 4).main wires
   let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements x).toList).toEnvironment
-  let localChecks := (program.operations (size (Input 4))).toFlat.all fun op =>
-    match op with
-    | .assert e => env e == 0
-    | .witness .. => true
-    | _ => false
+  let localChecks := checkLocal (circuit 4) x
   let reads := BootChangeSource.ports zeroSnapshot (const (M := Counts zeroSnapshot) (weights ram))
     (BootChangeRows.queries wires.1)
   let copies := BootChangeOrder.ports wires.1.1 wires.2

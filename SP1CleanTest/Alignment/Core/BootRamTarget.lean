@@ -1,3 +1,4 @@
+import SP1CleanTest.Alignment.Core.LocalAssertion
 import SP1Clean.Export.BootRamTarget
 import ToClean.Air.EnsembleCheck
 
@@ -13,15 +14,6 @@ open Air.Flat Circuit SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1
 open SP1Clean.Export.BootRamShape
 private abbrev Fp := ZMod SP1Prime
 
-private def checked {I : TypeMap} [ProvableType I] (a : FormalAssertion Fp I) (x : I Fp) : Bool :=
-  let program := a.main (varFromOffset I 0)
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements x).toList).toEnvironment
-  (program.operations (size I)).toFlat.all fun op =>
-    match op with
-    | .witness .. => true
-    | .assert e => env e == 0
-    | _ => false
-
 private def edit (v : Fp) : BootRamBytes.Input 1 Fp :=
   let old := ((BootChangeSource.bank zeroSnapshot)[32]!).2
   let bytes : BootRamBytes.Witness Fp :=
@@ -35,7 +27,7 @@ private def bank (b : BitVec 8) : BootRamShape.Input 5 Fp :=
 private def inspect {n m : Nat} (x : BootRamBytes.Input n Fp) (y : BootRamShape.Input m Fp) : Bool × Bool × Bool :=
   let ports := BootRamTarget.ports zeroSnapshot (const (M := BootRamBytes.Input n) x)
     (const (M := BootRamShape.Input m) y)
-  (checked (BootRamBytes.circuit n) x, checked (BootRamShape.circuit m) y,
+  (checkLocal (BootRamBytes.circuit n) x, checkLocal (BootRamShape.circuit m) y,
     checkLogUpBalance (ports.map (AbstractInteraction.eval (Environment.fromArray #[] (.empty Fp)))))
 
 example : inspect (edit 7) (bank 7) = (true, true, true) := by native_decide
