@@ -1,6 +1,6 @@
 import SP1Clean.Export.WriteObservationBuild
 import SP1Clean.Export.WriteObservationHandoff
-import ToClean.Air.TableEvaluation
+import ToClean.Air.TableLedgerSlices
 
 /-! # Physical channel occurrences at each canonically installed observer slot -/
 
@@ -17,24 +17,14 @@ theorem build_slot_ledger (w : EnsembleWitness (base image source target final))
     (registry : suffix.map Table.component = tables source target) (i : Fin 19) (t : Table F)
     (atSuffix : suffix[i.val]? = some t) (ch : RawChannel F) :
     ((slot image source target final i).table (build w suffix registry)).interactionsWith ch = t.interactionsWith ch := by
-  let full := build w suffix registry
-  let atSlot := slot image source target final i
-  have own := congrArg (fun cs : List (Component F) => cs[i.val]?) registry
-  simp only [List.getElem?_map,atSuffix,Option.map_some,List.getElem?_eq_getElem (show i.val < (tables source target).length from i.isLt),
-    Option.some.injEq] at own
-  have same := (atSlot.table_component full).trans own.symm
-  apply Table.interactionsWith_eq_of_rows _ t ch _ (congrArg (fun c : Component F => c.operations.interactionsWith ch) same)
-  have arrays : full.tables.map Table.table = ((installSources w).tables ++ suffix).map Table.table := by
-    dsimp only [full,build,Ensemble.AppendedTables.extend]
-    rw [EnsembleWitness.ofTables_tables,withDerivedData_map_table]
-  have whereAt : atSlot.index.val = (installSources w).tables.length + i.val := by
-    rw [← (installSources w).same_length]; rfl
-  have physical := congrArg (fun rs : List (List (Array F)) => rs[atSlot.index.val]?) arrays
-  simp only [List.getElem?_map,List.getElem?_eq_getElem (show atSlot.index.val < full.tables.length from
-    full.same_length ▸ atSlot.index.isLt),Option.map_some] at physical
-  have old : ((installSources w).tables ++ suffix)[atSlot.index.val]? = some t := by
-    rw [whereAt,List.getElem?_append_right (by omega),Nat.add_sub_cancel_left,atSuffix]
-  rw [old,Option.map_some] at physical
+  let selected := slot image source target final i
+  have position : selected.index.val = ((installSources w).tables.map (·.interactionsWith ch)).length + i.val := by
+    rw [List.length_map, ← (installSources w).same_length]
+    rfl
+  have ledgers := (appended image source target final).extend_tableLedgers (installSources w) suffix registry ch
+  have physical := congrArg (fun ls : List (List (Interaction F)) => ls[selected.index.val]?) ledgers
+  rw [List.getElem?_map, selected.table_lookup, Option.map_some, position,
+    List.getElem?_append_right (by omega), Nat.add_sub_cancel_left, List.getElem?_map, atSuffix, Option.map_some] at physical
   exact Option.some.inj physical
 
 /-- A channel registered on exactly two observer components has the complete original

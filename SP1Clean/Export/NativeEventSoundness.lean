@@ -17,9 +17,6 @@ local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 private abbrev program := (programChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context}
 
-private theorem observer_length : (observer ctx).tables.length = 117 :=
-  WriteObservationAssembly.table_count ctx.image ctx.source ctx.target _
-
 private theorem registered_observer {ch : RawChannel F}
     (used : ch ∈ (preprocessing ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).channels) :
     ch ∈ (observer ctx).channels := List.mem_append_left _ used

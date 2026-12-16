@@ -261,38 +261,34 @@ def slot (index : Fin 19) : TableSlot (preprocessing image source target final).
   (TableSlot.ofIndex (tables source target) ⟨index.val, index.isLt⟩).appendRight
     (withSources image source target final).tables
 
+/-- The observer starts immediately after the complete original source registry. -/
+theorem slot_index (index : Fin 19) :
+    (slot image source target final index).index.val = 98 + index.val := by
+  change (withSources image source target final).tables.length + index.val = _
+  rw [WriteSourceRegistry.tables_eq, List.length_mapIdx, base_length]
+
+private theorem slot_at (index : Fin 19) :
+    (preprocessing image source target final).tables[98 + index.val]? = some (tables source target)[index.val] := by
+  rw [← slot_index image source target final index]
+  exact (slot image source target final index).lookup
+
 /-- The same queue snapshot and seal registrations occupy original physical slots 108 and 109. -/
 theorem queue_slots :
     (preprocessing image source target final).tables[108]? = some (HostHintSnapshot.component target.host.io.hints) ∧
-    (preprocessing image source target final).tables[109]? = some (HostHintSnapshot.Seal.component target.host.io.hints) := by
-  have size : (decorated image source target final).tables.length = 98 := by
-    rw [decorated,WriteSourceRegistry.tables_eq,List.length_mapIdx,base_length]
-  change (_ ++ tables source target)[108]? = _ ∧ (_ ++ tables source target)[109]? = _
-  simp only [List.getElem?_append_right (by omega : (decorated image source target final).tables.length ≤ 108),
-    List.getElem?_append_right (by omega : (decorated image source target final).tables.length ≤ 109),size]
-  exact ⟨rfl,rfl⟩
+    (preprocessing image source target final).tables[109]? = some (HostHintSnapshot.Seal.component target.host.io.hints) :=
+  ⟨slot_at image source target final 10, slot_at image source target final 11⟩
 
 /-- The demand-mode ticket and fresh-node receivers are installed immediately after the stream terminal. -/
 theorem allocation_slots :
     (preprocessing image source target final).tables[113]? = some WriteAllocation.openComponent ∧
-    (preprocessing image source target final).tables[114]? = some WriteAllocation.stepComponent := by
-  have size : (decorated image source target final).tables.length = 98 := by
-    rw [decorated,WriteSourceRegistry.tables_eq,List.length_mapIdx,base_length]
-  change (_ ++ tables source target)[113]? = _ ∧ (_ ++ tables source target)[114]? = _
-  simp only [List.getElem?_append_right (by omega : (decorated image source target final).tables.length ≤ 113),
-    List.getElem?_append_right (by omega : (decorated image source target final).tables.length ≤ 114),size]
-  exact ⟨rfl,rfl⟩
+    (preprocessing image source target final).tables[114]? = some WriteAllocation.stepComponent :=
+  ⟨slot_at image source target final 15, slot_at image source target final 16⟩
 
 /-- Each fresh node's contents ticket starts the actual padded immutable word producer. -/
 theorem allocation_word_slots :
     (preprocessing image source target final).tables[115]? = some WriteAllocation.Words.seedComponent ∧
-    (preprocessing image source target final).tables[116]? = some WriteAllocation.Words.wordComponent := by
-  have size : (decorated image source target final).tables.length = 98 := by
-    rw [decorated,WriteSourceRegistry.tables_eq,List.length_mapIdx,base_length]
-  change (_ ++ tables source target)[115]? = _ ∧ (_ ++ tables source target)[116]? = _
-  simp only [List.getElem?_append_right (by omega : (decorated image source target final).tables.length ≤ 115),
-    List.getElem?_append_right (by omega : (decorated image source target final).tables.length ≤ 116),size]
-  exact ⟨rfl,rfl⟩
+    (preprocessing image source target final).tables[116]? = some WriteAllocation.Words.wordComponent :=
+  ⟨slot_at image source target final 17, slot_at image source target final 18⟩
 
 /-- The public verifier emits the initial cursor and consumes the expected final ticket.
 The singleton close table checks the intervening physical terminal cursor. -/

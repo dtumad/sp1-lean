@@ -20,16 +20,8 @@ attribute [local irreducible] WriteObservationAssembly.preprocessing WriteObserv
   HostLocalCore.tables LocalCore.tables
 
 /-- The genuine WRITE dispatcher in the original observation and declaration inventory. -/
-theorem dispatcher_at : (assembly ctx).tables[106]? = some dispatchComponent := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  let prior := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final
-  have size : prior.tables.length = 98 := by
-    rw [show prior.tables = _ from WriteSourceRegistry.tables_eq ..,List.length_mapIdx,WriteSourceRegistry.base_length]
-  rw [tables_eq,observer_tables]
-  change ((prior.tables ++ WriteObservationAssembly.tables ctx.source ctx.target) ++ [_])[106]? = _
-  rw [List.getElem?_append_left (by rw [List.length_append,size]; change 106 < 98 + 19; decide)]
-  rw [List.getElem?_append_right (by omega : prior.tables.length ≤ 106),size]
-  rfl
+theorem dispatcher_at : (assembly ctx).tables[106]? = some dispatchComponent :=
+  (observer_component ctx 8 (by decide)).trans rfl
 
 private theorem dispatch_119 : (withEventCounter ctx).tables[106]? = some dispatchComponent := by
   have original := dispatcher_at ctx

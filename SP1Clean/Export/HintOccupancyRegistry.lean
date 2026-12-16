@@ -16,12 +16,9 @@ variable (ctx : InstalledAssembly.Context)
 abbrev prior := withAllocationLimit ctx
 
 private theorem allocator_registered : (prior ctx).tables[114]? = some WriteAllocation.stepComponent := by
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   rw [allocation_retains ctx (by decide), retains_spatial ctx (by decide) (by decide) (by decide) (by decide),
-    retained_at ctx (by decide) (by decide), NativeShard.tables_eq]
-  have count : (observer ctx).tables.length = 117 := WriteObservationAssembly.table_count ctx.image ctx.source ctx.target final
-  rw [List.getElem?_append_left (by omega)]
-  exact (WriteObservationAssembly.allocation_slots ctx.image ctx.source ctx.target final).2
+    retained_at ctx (by decide) (by decide)]
+  exact (NativeShard.observer_component ctx 16 (by decide)).trans rfl
 
 /-- The installed source of every unit suffix-obligation ticket. -/
 def allocator : TableSlot (prior ctx).tables WriteAllocation.stepComponent := TableSlot.ofGetElem? (allocator_registered ctx)

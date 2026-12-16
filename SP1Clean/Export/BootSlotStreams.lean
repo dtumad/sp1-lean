@@ -26,15 +26,7 @@ private theorem observerAt (i : Nat) (inside : i < 19) (other : i ≠ 8 ∧ i �
     (silent : Payload.atPosition (98 + i) = none) :
     (Payload.assembly ctx).tables[98 + i]? = (WriteObservationAssembly.tables ctx.source ctx.target)[i]? := by
   rw [spatialAt ctx (by omega) silent (by omega),retained_at ctx (by omega) (by omega)]
-  let last := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  let src := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target last
-  have size : src.tables.length = 98 := by
-    rw [show src.tables = _ from WriteSourceRegistry.tables_eq ..,List.length_mapIdx,WriteSourceRegistry.base_length]
-  rw [original_components]
-  change ((src.tables ++ WriteObservationAssembly.tables ctx.source ctx.target) ++ [_])[98 + i]? = _
-  rw [List.getElem?_append_left (by rw [List.length_append,size]; change 98 + i < 98 + 19; omega),
-    List.getElem?_append_right (by omega),size]
-  simp
+  exact NativeShard.observer_component ctx i inside
 
 /-- The original allocation check in the complete physical registry. -/
 theorem sealAt : (Payload.assembly ctx).tables[109]? = some (HostResources.allocationSeal ctx) := by
@@ -43,7 +35,7 @@ theorem sealAt : (Payload.assembly ctx).tables[109]? = some (HostResources.alloc
 
 private theorem declarationsAt : (Payload.assembly ctx).tables[117]? = some (CommitmentDeclaration.source ctx.commitments) := by
   rw [spatialAt ctx (by decide) rfl (by decide),retained_at ctx (by decide) (by decide),NativeShard.tables_eq]
-  have size : (observer ctx).tables.length = 117 := WriteObservationAssembly.table_count ..
+  have size := NativeShard.observer_length ctx
   rw [List.getElem?_append_right (by omega),size]
   rfl
 

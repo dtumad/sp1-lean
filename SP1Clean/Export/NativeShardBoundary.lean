@@ -45,17 +45,30 @@ def assembly : Ensemble F SP1PublicIO :=
   ResourceEnsemble.install ctx.limits ctx.source ctx.target
     (CommitmentEnsemble.install ctx.commitments (observer ctx) (source_fresh ctx) (declarations_registered ctx))
 
+/-- Public checks leave the original source and observation registry intact. -/
+theorem observer_length : (observer ctx).tables.length = 117 :=
+  WriteObservationAssembly.table_count ctx.image ctx.source ctx.target _
+
 /-- The 118th physical component is the immutable declaration source for precisely this statement. -/
 theorem tables_eq : (assembly ctx).tables = (observer ctx).tables ++ [CommitmentDeclaration.source ctx.commitments] := rfl
 
 theorem table_count : (assembly ctx).tables.length = 118 := by
   rw [tables_eq, List.length_append]
-  change (preprocessing ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables.length + 1 = _
-  rw [WriteObservationAssembly.table_count]
+  change (observer ctx).tables.length + 1 = _
+  rw [observer_length]
 
 /-- Appending the immutable provider preserves every original row and the original verifier. -/
 theorem declarationLayout : Ensemble.AppendedTables (observer ctx) (withDeclarations ctx)
     [CommitmentDeclaration.source ctx.commitments] := ⟨rfl, rfl⟩
+
+/-- Appending declarations preserves each of the nineteen observer roles at its installed index. -/
+theorem observer_component (i : ℕ) (inside : i < 19) :
+    (assembly ctx).tables[98 + i]? = (WriteObservationAssembly.tables ctx.source ctx.target)[i]? := by
+  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let old := slot ctx.image ctx.source ctx.target final ⟨i, inside⟩
+  have position : old.index.val = 98 + i := slot_index ctx.image ctx.source ctx.target final ⟨i, inside⟩
+  rw [← position, List.getElem?_eq_getElem (show i < (WriteObservationAssembly.tables ctx.source ctx.target).length from inside)]
+  exact ((declarationLayout ctx).prefixSlot old).lookup
 
 /-- Rebind the observer and declaration rows to the same committed data store. -/
 def appendDeclaration (w : EnsembleWitness (observer ctx)) (table : Table F)

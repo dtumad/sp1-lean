@@ -17,12 +17,9 @@ variable (ctx : InstalledAssembly.Context)
 def allocationLimit := ctx.source.host.io.hints.length + ctx.limits.allocatedHints
 
 private theorem seal_registered : (assembly ctx).tables[109]? = some (Seal.component ctx.target.host.io.hints) := by
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   rw [retains_spatial ctx (by decide) (by decide) (by decide) (by decide),
-    retained_at ctx (by decide) (by decide),NativeShard.tables_eq]
-  have count : (observer ctx).tables.length = 117 := WriteObservationAssembly.table_count ctx.image ctx.source ctx.target final
-  rw [List.getElem?_append_left (by omega)]
-  exact (WriteObservationAssembly.queue_slots ctx.image ctx.source ctx.target final).2
+    retained_at ctx (by decide) (by decide)]
+  exact (NativeShard.observer_component ctx 11 (by decide)).trans rfl
 
 /-- The in-place singleton holding the committed outgoing queue state. -/
 def sealSlot : TableSlot (assembly ctx).tables (Seal.component ctx.target.host.io.hints) :=

@@ -19,18 +19,6 @@ private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 variable (ctx : InstalledAssembly.Context)
 
-private theorem observer_at (i : ℕ) (inside : i < 19) :
-    (NativeShard.assembly ctx).tables[98 + i]? = (WriteObservationAssembly.tables ctx.source ctx.target)[i]? := by
-  let last := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  let src := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target last
-  have size : src.tables.length = 98 := by
-    rw [show src.tables = _ from WriteSourceRegistry.tables_eq ..,List.length_mapIdx,WriteSourceRegistry.base_length]
-  rw [original_components]
-  change ((src.tables ++ WriteObservationAssembly.tables ctx.source ctx.target) ++ [_])[98 + i]? = _
-  rw [List.getElem?_append_left (by rw [List.length_append,size]; change 98 + i < 98 + 19; omega),
-    List.getElem?_append_right (by omega),size]
-  simp
-
 attribute [local irreducible] NativeShard.assembly assembly withEventCounter withCumulativeResources
 
 /-- Every spatial resource witness has an empty Byte ledger at its untouched-memory opening. -/
@@ -68,8 +56,8 @@ theorem shared_byte_widths :
       fourth,Option.map_some,fin,resource_component_at ctx 95 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),
       show (NativeShard.assembly ctx).tables[95]? = some (MixedTargetMemory.checkComponent ctx.target.sail.memorySnapshot true)
         from SnapshotClients.registered ctx .check true,Option.map_some,check,
-      resource_component_at ctx 102 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),observer_at ctx 4 (by decide),
-      resource_component_at ctx 104 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),observer_at ctx 6 (by decide)]
+      resource_component_at ctx 102 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),NativeShard.observer_component ctx 4 (by decide),
+      resource_component_at ctx 104 (by decide) (by decide) (by decide),retained_at ctx (by decide) (by decide),NativeShard.observer_component ctx 6 (by decide)]
   exact ⟨rfl,rfl,rfl,word,octet⟩
 
 /-- The physical heights of the three RAM clients and the two aligned-word clients. -/

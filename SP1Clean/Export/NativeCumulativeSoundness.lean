@@ -42,15 +42,9 @@ theorem observer_slot_arrays (w : EnsembleWitness (assembly ctx)) (k : Fin 19) :
     ((slot ctx.image ctx.source ctx.target _ k).table (observed (projectObserver (declarationsOf w)))).table =
       (w.tables[98+k.val]'(by rw [← w.same_length,table_count]; omega)).table := by
   let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  let supplied := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final
   let dis := slot ctx.image ctx.source ctx.target final k
-  have size : supplied.tables.length = 98 := by
-    rw [show supplied.tables = _ from WriteSourceRegistry.tables_eq ..,List.length_mapIdx,WriteSourceRegistry.base_length]
-  have idx : dis.index.val = 98 + k.val := by
-    change supplied.tables.length + k.val = 98 + k.val
-    rw [size]
-  have obsSize : (observer ctx).tables.length = 117 := by
-    rw [observer_tables,List.length_append,size]; rfl
+  have idx : dis.index.val = 98 + k.val := slot_index ctx.image ctx.source ctx.target final k
+  have obsSize := observer_length ctx
   have iObs : 98 + k.val < (observer ctx).tables.length := by omega
   have a := (declarationLayout ctx).rows (declarationsOf w) ⟨98+k.val,iObs⟩
   have inside : dis.index.val < (observed (projectObserver (declarationsOf w))).tables.length := by
