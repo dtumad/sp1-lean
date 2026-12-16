@@ -12,7 +12,7 @@ Common to `srl_within_byte_shift*` (`Proofs/Chips/ShiftRightChip/Core.lean`) and
 the ~100 `nlinarith` call sites to `exact`/one-liners. This is the opaque-helper pattern documented
 in `docs/agents/proof-patterns.md`.
 
-Every lemma is generic over byte-decomposition radices `M`, `N` with `M * N = 65536`. -/
+The arithmetic lemmas use the 16-bit limb decomposition radices `M`, `N` with `M * N = 65536`. -/
 
 @[expose] public section
 
@@ -20,6 +20,11 @@ namespace SP1Clean.ShiftBounds
 open SP1Clean
 
 variable {p : ℕ} [Fact (2 ^ 17 < p)]
+
+/-- The four low bits of the shift count give the displacement within a 16-bit limb.
+Both chips use this expression and its complement to size their Byte lookups. -/
+def withinLimb (bits : Vector (ZMod p) 6) : ZMod p :=
+  bits[0] * 1 + bits[1] * 2 + bits[2] * 4 + bits[3] * 8
 
 /-- A factor of `65536` is at most `65536`. -/
 private lemma factor_le {M N : ℕ} (h_MN : M * N = 65536) : M ≤ 65536 :=

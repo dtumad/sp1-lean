@@ -1394,264 +1394,102 @@ lemma srlw_sraw_a_isU64 {e13 cb4 a0 a1 a2 a3 su0 su1 su2 su3 lr0 lr1f bmsbFill s
         ZMod.val_natCast_of_lt (by omega)]; norm_num
   exact ⟨ha0, ha1, by rw [ha2]; exact hsrwfill, by rw [ha3]; exact hsrwfill⟩
 
-/-- **Result range-check.** On a variant-active row (`sum = is_srl + is_sra + is_srlw + is_sraw = 1`, SP1's
-`is_real`, `sr/mod.rs:335`) the committed result word `cols.a` is `U64`. This is the obligation the op_a
-write `RegisterWrite` push owes (Option B memory flip): the shift result is range-checked exactly when a
-variant fires, so the push's `isU64 a` requirement is sound on those rows. Proved as a standalone
-`Soundness` (over the same `main`) so the four split per-variant `Soundness/<Op>.lean` files can each
-discharge their `RegisterWrite` requirement via `(isU64_sound …).1` without re-deriving the bound. -/
-def IsU64Spec (_ : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  cols.is_srl + cols.is_sra + cols.is_srlw + cols.is_sraw = 1 → Word.isU64 cols.a
+open ShiftBounds (withinLimb)
 
-/-- **Result range-check (callable lemma).** On a variant-active row
-(`is_srl + is_sra + is_srlw + is_sraw = 1`, SP1's `is_real`) the committed result word `cols.a` is `U64`
-— the obligation the op_a write `RegisterWrite` push owes (W11 Option B memory flip). Packaged as a plain
-lemma over the destructured `h_holds` hypotheses so each split per-variant `Soundness/<Op>.lean` can
-discharge its `RegisterWrite` requirement by applying it, mirroring green `ShiftLeftChip`'s `sll_a_isU64`. -/
-lemma resultA_isU64
-    (i₀ : ℕ) (env : Environment (ZMod p))
-    {input_isSrl input_isSra input_isSrlw input_isSraw : ZMod p}
-    {input_adapter_op_b_memory_prev_value : Word (ZMod p)}
-    (h_rs1U : input_adapter_op_b_memory_prev_value.isU64)
-    (h_msb1 : U16MSBOperation.circuit.Assumptions { a := input_adapter_op_b_memory_prev_value[3], cols := { msb := env.get (i₀ + 4) }, is_real := input_isSra } → U16MSBOperation.circuit.Spec { a := input_adapter_op_b_memory_prev_value[3], cols := { msb := env.get (i₀ + 4) }, is_real := input_isSra })
-    (h_msb3 : U16MSBOperation.circuit.Assumptions { a := env.get (i₀ + 1), cols := { msb := env.get (i₀ + 4 + 1) }, is_real := input_isSrlw + input_isSraw } → U16MSBOperation.circuit.Spec { a := env.get (i₀ + 1), cols := { msb := env.get (i₀ + 4 + 1) }, is_real := input_isSrlw + input_isSraw })
-    (h_srl_b : input_isSrl * (input_isSrl + -1) = 0)
-    (h_sra_b : input_isSra * (input_isSra + -1) = 0)
-    (h_srlw_b : input_isSrlw * (input_isSrlw + -1) = 0)
-    (h_sraw_b : input_isSraw * (input_isSraw + -1) = 0)
-    (h_sum_b : (input_isSrl + input_isSra + input_isSrlw + input_isSraw) * (input_isSrl + input_isSra + input_isSrlw + input_isSraw + -1) = 0)
-    (h_b0 : env.get (i₀ + 4 + 1 + 1) * (env.get (i₀ + 4 + 1 + 1) + -1) = 0)
-    (h_b1 : env.get (i₀ + 4 + 1 + 1 + 1) * (env.get (i₀ + 4 + 1 + 1 + 1) + -1) = 0)
-    (h_b2 : env.get (i₀ + 4 + 1 + 1 + 2) * (env.get (i₀ + 4 + 1 + 1 + 2) + -1) = 0)
-    (h_b3 : env.get (i₀ + 4 + 1 + 1 + 3) * (env.get (i₀ + 4 + 1 + 1 + 3) + -1) = 0)
-    (h_b4 : env.get (i₀ + 4 + 1 + 1 + 4) * (env.get (i₀ + 4 + 1 + 1 + 4) + -1) = 0)
-    (h_s0w : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) * (env.get (i₀ + 4 + 1 + 1 + 4) + env.get (i₀ + 4 + 1 + 1 + 5) * 2 * (input_isSrl + input_isSra)) = 0)
-    (h_s0b : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) + -1) = 0)
-    (h_s1w : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) * (env.get (i₀ + 4 + 1 + 1 + 4) + env.get (i₀ + 4 + 1 + 1 + 5) * 2 * (input_isSrl + input_isSra) + -1) = 0)
-    (h_s1b : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) + -1) = 0)
-    (h_s2w : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) * (env.get (i₀ + 4 + 1 + 1 + 4) + env.get (i₀ + 4 + 1 + 1 + 5) * 2 * (input_isSrl + input_isSra) + -2) = 0)
-    (h_s2b : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) + -1) = 0)
-    (h_s3w : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 3) * (env.get (i₀ + 4 + 1 + 1 + 4) + env.get (i₀ + 4 + 1 + 1 + 5) * 2 * (input_isSrl + input_isSra) + -3) = 0)
-    (h_onehot : (input_isSrl + input_isSra + input_isSrlw + input_isSraw) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 3) + -1) = 0)
-    (h_v01 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 2) + -((1 + -env.get (i₀ + 4 + 1 + 1) + 1) * 2 * ((1 + -env.get (i₀ + 4 + 1 + 1 + 1)) * 3 + 1)) = 0)
-    (h_v012 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 1) + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 2) * ((1 + -env.get (i₀ + 4 + 1 + 1 + 2)) * 15 + 1)) = 0)
-    (h_v0123 : env.get (i₀ + 4 + 1 + 1 + 6 + 1) + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 1) * ((1 + -env.get (i₀ + 4 + 1 + 1 + 3)) * 255 + 1)) = 0)
-    (h_split2 : input_adapter_op_b_memory_prev_value[2] * env.get (i₀ + 4 + 1 + 1 + 6 + 1) * (input_isSrl + input_isSra) + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 2) * 65536 + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 2) * env.get (i₀ + 4 + 1 + 1 + 6 + 1)) = 0)
-    (h_lr0 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4) + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4) + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 1) * env.get (i₀ + 4 + 1 + 1 + 6 + 1)) = 0)
-    (h_lr1 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 1) + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 1) + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 2) * env.get (i₀ + 4 + 1 + 1 + 6 + 1)) = 0)
-    (h_lr2 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 2) + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 2) + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 3) * env.get (i₀ + 4 + 1 + 1 + 6 + 1)) = 0)
-    (h_lr3 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 3) + -env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 3) = 0)
-    (h_smv : env.get (i₀ + 4 + 1 + 1 + 6) + -(env.get (i₀ + 4) * env.get (i₀ + 4 + 1 + 1 + 6 + 1)) = 0)
-    (h_o0 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) * (env.get i₀ + -env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4))) = 0)
-    (h_o1 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) * (env.get (i₀ + 1) + -env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 1))) = 0)
-    (h_o2 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) * (env.get (i₀ + 2) + -env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 2))) = 0)
-    (h_o3 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) * (env.get (i₀ + 3) + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 3) + (env.get (i₀ + 4) * 65536 + -env.get (i₀ + 4 + 1 + 1 + 6))))) = 0)
-    (h_o4 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) * (env.get i₀ + -env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 1))) = 0)
-    (h_o5 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) * (env.get (i₀ + 1) + -env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 2))) = 0)
-    (h_o6 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) * (env.get (i₀ + 2) + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 3) + (env.get (i₀ + 4) * 65536 + -env.get (i₀ + 4 + 1 + 1 + 6))))) = 0)
-    (h_o7 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) * (env.get (i₀ + 3) + -(env.get (i₀ + 4) * 65535))) = 0)
-    (h_o8 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) * (env.get i₀ + -env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 2))) = 0)
-    (h_o9 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) * (env.get (i₀ + 1) + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 3) + (env.get (i₀ + 4) * 65536 + -env.get (i₀ + 4 + 1 + 1 + 6))))) = 0)
-    (h_o10 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) * (env.get (i₀ + 2) + -(env.get (i₀ + 4) * 65535))) = 0)
-    (h_o11 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) * (env.get (i₀ + 3) + -(env.get (i₀ + 4) * 65535))) = 0)
-    (h_o12 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 3) * (env.get i₀ + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 3) + (env.get (i₀ + 4) * 65536 + -env.get (i₀ + 4 + 1 + 1 + 6))))) = 0)
-    (h_o13 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 3) * (env.get (i₀ + 1) + -(env.get (i₀ + 4) * 65535))) = 0)
-    (h_o14 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 3) * (env.get (i₀ + 2) + -(env.get (i₀ + 4) * 65535))) = 0)
-    (h_o15 : (input_isSrl + input_isSra) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 3) * (env.get (i₀ + 3) + -(env.get (i₀ + 4) * 65535))) = 0)
-    (h_w0 : (input_isSrlw + input_isSraw) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) * (env.get i₀ + -env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4))) = 0)
-    (h_w1 : (input_isSrlw + input_isSraw) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) * (env.get (i₀ + 1) + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 1) + (env.get (i₀ + 4) * 65536 + -env.get (i₀ + 4 + 1 + 1 + 6))))) = 0)
-    (h_w2 : (input_isSrlw + input_isSraw) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) * (env.get i₀ + -(env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 1) + (env.get (i₀ + 4) * 65536 + -env.get (i₀ + 4 + 1 + 1 + 6))))) = 0)
-    (h_w3 : (input_isSrlw + input_isSraw) * (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) * (env.get (i₀ + 1) + -(env.get (i₀ + 4) * 65535))) = 0)
-    (h_w4 : (input_isSrlw + input_isSraw) * (env.get (i₀ + 2) + -(env.get (i₀ + 4 + 1) * 65535)) = 0)
-    (h_w5 : (input_isSrlw + input_isSraw) * (env.get (i₀ + 3) + -(env.get (i₀ + 4 + 1) * 65535)) = 0)
-    (h_byte1 : (input_isSrl + input_isSra + input_isSrlw + input_isSraw) = 1 → byteChannel.Guarantees { opcode := 6, a := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3), b := env.get (i₀ + 4 + 1 + 1) * 1 + env.get (i₀ + 4 + 1 + 1 + 1) * 2 + env.get (i₀ + 4 + 1 + 1 + 2) * 4 + env.get (i₀ + 4 + 1 + 1 + 3) * 8, c := 0 } env.data)
-    (h_byte2 : (input_isSrl + input_isSra + input_isSrlw + input_isSraw) = 1 → byteChannel.Guarantees { opcode := 6, a := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4), b := 16 + -(env.get (i₀ + 4 + 1 + 1) * 1 + env.get (i₀ + 4 + 1 + 1 + 1) * 2 + env.get (i₀ + 4 + 1 + 1 + 2) * 4 + env.get (i₀ + 4 + 1 + 1 + 3) * 8), c := 0 } env.data)
-    (h_byte3 : (input_isSrl + input_isSra + input_isSrlw + input_isSraw) = 1 → byteChannel.Guarantees { opcode := 6, a := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 1), b := env.get (i₀ + 4 + 1 + 1) * 1 + env.get (i₀ + 4 + 1 + 1 + 1) * 2 + env.get (i₀ + 4 + 1 + 1 + 2) * 4 + env.get (i₀ + 4 + 1 + 1 + 3) * 8, c := 0 } env.data)
-    (h_byte4 : (input_isSrl + input_isSra + input_isSrlw + input_isSraw) = 1 → byteChannel.Guarantees { opcode := 6, a := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 1), b := 16 + -(env.get (i₀ + 4 + 1 + 1) * 1 + env.get (i₀ + 4 + 1 + 1 + 1) * 2 + env.get (i₀ + 4 + 1 + 1 + 2) * 4 + env.get (i₀ + 4 + 1 + 1 + 3) * 8), c := 0 } env.data)
-    (h_byte5 : (input_isSrl + input_isSra + input_isSrlw + input_isSraw) = 1 → byteChannel.Guarantees { opcode := 6, a := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 2), b := env.get (i₀ + 4 + 1 + 1) * 1 + env.get (i₀ + 4 + 1 + 1 + 1) * 2 + env.get (i₀ + 4 + 1 + 1 + 2) * 4 + env.get (i₀ + 4 + 1 + 1 + 3) * 8, c := 0 } env.data)
-    (h_byte6 : (input_isSrl + input_isSra + input_isSrlw + input_isSraw) = 1 → byteChannel.Guarantees { opcode := 6, a := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 2), b := 16 + -(env.get (i₀ + 4 + 1 + 1) * 1 + env.get (i₀ + 4 + 1 + 1 + 1) * 2 + env.get (i₀ + 4 + 1 + 1 + 2) * 4 + env.get (i₀ + 4 + 1 + 1 + 3) * 8), c := 0 } env.data)
-    (h_byte7 : (input_isSrl + input_isSra + input_isSrlw + input_isSraw) = 1 → byteChannel.Guarantees { opcode := 6, a := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 3), b := env.get (i₀ + 4 + 1 + 1) * 1 + env.get (i₀ + 4 + 1 + 1 + 1) * 2 + env.get (i₀ + 4 + 1 + 1 + 2) * 4 + env.get (i₀ + 4 + 1 + 1 + 3) * 8, c := 0 } env.data)
-    (h_byte8 : (input_isSrl + input_isSra + input_isSrlw + input_isSraw) = 1 → byteChannel.Guarantees { opcode := 6, a := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 3), b := 16 + -(env.get (i₀ + 4 + 1 + 1) * 1 + env.get (i₀ + 4 + 1 + 1 + 1) * 2 + env.get (i₀ + 4 + 1 + 1 + 2) * 4 + env.get (i₀ + 4 + 1 + 1 + 3) * 8), c := 0 } env.data)
-    :
-    input_isSrl + input_isSra + input_isSrlw + input_isSraw = 1 →
-      Word.isU64 (Vector.mapRange 4 fun i => env.get (i₀ + i) : Word (ZMod p)) := by
-  -- Reduce the committed result column `cols.a` to its four `env.get`s.
-  have hcolsa : (Vector.mapRange 4 fun i => env.get (i₀ + i) : Word (ZMod p))
-      = #v[env.get i₀, env.get (i₀ + 1), env.get (i₀ + 2), env.get (i₀ + 3)] := by
-    apply Vector.ext; intro i hi
-    simp only [Vector.getElem_mapRange, circuit_norm]
-    interval_cases i <;> rfl
-  -- **The result range-check.** On a variant-active row the four output limbs are each `< 2^16`. Proved
-  -- once here; `spec`/`regwriteA` lift it to `isU64 cols.a` and `msb3A` reads off the `a[1]` bound.
-  have hbounds :
-      input_isSrl +
-            input_isSra +
-            input_isSrlw +
-          input_isSraw = 1 →
-        (env.get i₀).val < 2 ^ 16 ∧ (env.get (i₀ + 1)).val < 2 ^ 16 ∧
-          (env.get (i₀ + 2)).val < 2 ^ 16 ∧ (env.get (i₀ + 3)).val < 2 ^ 16 := by
-    intro hsum1
-    -- Normalize the hand-written `x * (x + -1) = 0` boolean-gate parameters to the `- 1` form
-    -- `bool_of_mul_pred` now expects (Lean 4.30 `circuit_norm` canonicalized subtraction form).
-    simp only [← sub_eq_add_neg] at h_srl_b h_sra_b h_srlw_b h_sraw_b h_sum_b h_b0 h_b1 h_b2 h_b3 h_b4 h_s0b h_s1b h_s2b
-    have hp17 : 2 ^ 17 < p := Fact.out
-    -- The variant flag-sum is 1, so the nine byte-pull guarantees fire (gated by `-(flag-sum) = -1`).
-    have hsumneg : (input_isSrl +
-          input_isSra +
-          input_isSrlw +
-        input_isSraw) = 1 := by rw [hsum1]
-    have hbyte_fact : ∀ {v w : ZMod p},
-        ((input_isSrl +
-            input_isSra +
-            input_isSrlw +
-            input_isSraw) = 1 →
-          byteChannel.Guarantees (⟨6, v, w, 0⟩ : ByteRow (ZMod p)) env.data) → v.val < 2 ^ w.val := by
-      intro v w hb
-      exact byteRowSpec_range_val (hb hsumneg)
-    have lt_ll0 := hbyte_fact h_byte1
-    have lt_lh0 := hbyte_fact h_byte2
-    have lt_ll1 := hbyte_fact h_byte3
-    have lt_lh1 := hbyte_fact h_byte4
-    have lt_ll2 := hbyte_fact h_byte5
-    have lt_lh2 := hbyte_fact h_byte6
-    have lt_ll3 := hbyte_fact h_byte7
-    have lt_lh3 := hbyte_fact h_byte8
-    have b_cb0 := bool_of_mul_pred h_b0
-    have b_cb1 := bool_of_mul_pred h_b1
-    have b_cb2 := bool_of_mul_pred h_b2
-    have b_cb3 := bool_of_mul_pred h_b3
-    -- The three inverted `v_*` power encodings, in `limb_result_lt`'s form.
-    have eq_v01 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 2)
-        = (1 + -env.get (i₀ + 4 + 1 + 1) + 1) * 2 * ((1 + -env.get (i₀ + 4 + 1 + 1 + 1)) * 3 + 1) := by
-      linear_combination h_v01
-    have eq_v012 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 1)
-        = env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 2) * ((1 + -env.get (i₀ + 4 + 1 + 1 + 2)) * 15 + 1) := by
-      linear_combination h_v012
-    have eq_v0123 : env.get (i₀ + 4 + 1 + 1 + 6 + 1)
-        = env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 1) * ((1 + -env.get (i₀ + 4 + 1 + 1 + 3)) * 255 + 1) := by
-      linear_combination h_v0123
-    -- Bridge the byte-pull range facts to the `limb_result_lt`/`sign_fill_lt` exponent form.
-    rw [cb4sum_natCast] at lt_ll0 lt_ll1 lt_ll2 lt_ll3
-    rw [cb4sum_sub_natCast] at lt_lh0 lt_lh1 lt_lh2 lt_lh3
-    -- limb_result reassemblies + `sra_msb_v0123` witness.
-    have eq_lr0 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4)
-        = env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4)
-          + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 1) * env.get (i₀ + 4 + 1 + 1 + 6 + 1) := by
-      linear_combination h_lr0
-    have eq_lr1 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 1)
-        = env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 1)
-          + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 2) * env.get (i₀ + 4 + 1 + 1 + 6 + 1) := by
-      linear_combination h_lr1
-    have eq_lr2 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 2)
-        = env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 2)
-          + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 3) * env.get (i₀ + 4 + 1 + 1 + 6 + 1) := by
-      linear_combination h_lr2
-    have eq_lr3 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 3)
-        = env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 3) := by linear_combination h_lr3
-    have eq_smv : env.get (i₀ + 4 + 1 + 1 + 6)
-        = env.get (i₀ + 4) * env.get (i₀ + 4 + 1 + 1 + 6 + 1) := by linear_combination h_smv
-    -- The byte-shift one-hot of the `shift_u16` selectors.
-    have honehot1 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) +
-          env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) +
-          env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) +
-        env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 3) = 1 := by
-      have hh := h_onehot; rw [hsum1] at hh; linear_combination hh
-    -- `b_msb ∈ {0,1}` unconditionally (the `U16MSBOperation` gadget's ungated booleanness).
-    have hbmsb_bool : env.get (i₀ + 4) = 0 ∨ env.get (i₀ + 4) = 1 :=
-      (h_msb1 ⟨fun _ => h_rs1U 3, bool_of_mul_pred h_sra_b⟩).1
-    -- The four `limb_result` atomic `u16` bounds (`lr0`/`lr1`/`lr2` via `limb_result_lt`; the bare high
-    -- limbs `hl1`/`hl3` via the `ll = 0` specialisation).
-    have B_hl1 : (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 1)).val < 2 ^ 16 := by
-      have h := ShiftRightMath.limb_result_lt (hl := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 1))
-        (ll := 0) b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123 lt_lh1 (by rw [ZMod.val_zero]; positivity)
-      rw [show (2 : ℕ) ^ 16 = 65536 from by norm_num]; simpa using h
-    have B_hl3 : (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 3)).val < 2 ^ 16 := by
-      have h := ShiftRightMath.limb_result_lt (hl := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 3))
-        (ll := 0) b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123 lt_lh3 (by rw [ZMod.val_zero]; positivity)
-      rw [show (2 : ℕ) ^ 16 = 65536 from by norm_num]; simpa using h
-    have B_lr0 : (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4)).val < 2 ^ 16 := by
-      rw [show (2 : ℕ) ^ 16 = 65536 from by norm_num, eq_lr0]
-      exact ShiftRightMath.limb_result_lt b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123 lt_lh0 lt_ll1
-    have B_lr1 : (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 1)).val < 2 ^ 16 := by
-      rw [show (2 : ℕ) ^ 16 = 65536 from by norm_num, eq_lr1]
-      exact ShiftRightMath.limb_result_lt b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123 lt_lh1 lt_ll2
-    have B_lr2 : (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 2)).val < 2 ^ 16 := by
-      rw [show (2 : ℕ) ^ 16 = 65536 from by norm_num, eq_lr2]
-      exact ShiftRightMath.limb_result_lt b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123 lt_lh2 lt_ll3
-    have B_bmsbFill : (env.get (i₀ + 4) * 65535).val < 2 ^ 16 := by
-      rcases hbmsb_bool with h | h <;> rw [h]
-      · rw [zero_mul, ZMod.val_zero]; norm_num
-      · rw [one_mul, show ((65535 : ZMod p)) = ((65535 : ℕ) : ZMod p) from by push_cast; rfl,
-          ZMod.val_natCast_of_lt (by omega)]; norm_num
-    -- The sign-fill `lr3 + (b_msb·65536 - sra_msb_v0123)` is `u16` (`lr3 = hl3`; `b_msb = 0 ⇒ hl3`,
-    -- `b_msb = 1 ⇒ hl3 + (65536 - v0123)` via `sign_fill_lt`).
-    have B_lr3_fill : (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 3)
-        + (env.get (i₀ + 4) * 65536 - env.get (i₀ + 4 + 1 + 1 + 6))).val < 2 ^ 16 := by
-      rcases hbmsb_bool with h0 | h1
-      · rw [eq_lr3, h0, show env.get (i₀ + 4 + 1 + 1 + 6) = 0 from by rw [eq_smv, h0, zero_mul]]
-        simp only [zero_mul, sub_zero, add_zero]; exact B_hl3
-      · rw [eq_lr3, h1, show env.get (i₀ + 4 + 1 + 1 + 6) = env.get (i₀ + 4 + 1 + 1 + 6 + 1) from by
-            rw [eq_smv, h1, one_mul],
-          show (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 3) + ((1 : ZMod p) * 65536
-                - env.get (i₀ + 4 + 1 + 1 + 6 + 1)))
-              = (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 3)
-                + (((65536 : ℕ) : ZMod p) - env.get (i₀ + 4 + 1 + 1 + 6 + 1))) from by push_cast; ring,
-          show (2 : ℕ) ^ 16 = 65536 from by norm_num]
-        exact ShiftRightMath.sign_fill_lt b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123 lt_lh3
-    -- Dispatch on `e13 = is_srlw + is_sraw ∈ {0,1}`; `e14 = 1` (SRL/SRA) or `e13 = 1` (SRLW/SRAW).
-    rcases pair_flag (bool_of_mul_pred h_srl_b) (bool_of_mul_pred h_sra_b) (bool_of_mul_pred h_srlw_b)
-      (bool_of_mul_pred h_sraw_b) (bool_of_mul_pred h_sum_b) with he13 | he13
-    · -- `e13 = 0 ⇒ e14 = 1` (SRL/SRA): the 16 `e14`-gated placement asserts + atomic bounds.
-      have he14 : input_isSrl
-          + input_isSra = 1 := by
-        linear_combination hsum1 - he13
-      simp only [← sub_eq_add_neg] at h_o0 h_o1 h_o2 h_o3 h_o4 h_o5 h_o6 h_o7 h_o8 h_o9 h_o10 h_o11 h_o12 h_o13 h_o14 h_o15
-      exact srl_sra_a_isU64 he14 (bool_of_mul_pred h_s0b) (bool_of_mul_pred h_s1b)
-        (bool_of_mul_pred h_s2b) honehot1 B_lr0 B_lr1 B_lr2 B_lr3_fill B_bmsbFill
-        h_o0 h_o1 h_o2 h_o3 h_o4 h_o5 h_o6 h_o7 h_o8 h_o9 h_o10 h_o11 h_o12 h_o13 h_o14 h_o15
-    · -- `e13 = 1` (SRLW/SRAW): the low-two placement + the de-gated `a2 = a3 = srw_msb·65535`.
-      have he14_0 : input_isSrl
-          + input_isSra = 0 := by
-        linear_combination hsum1 - he13
-      -- On a word row the limb-2 split is de-gated (`e14 = 0`), forcing `ll2 = 0`.
-      have h_split2_dec : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 2) * 65536
-          + env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 2) * env.get (i₀ + 4 + 1 + 1 + 6 + 1) = 0 := by
-        have h := h_split2; rw [he14_0] at h; linear_combination -h
-      obtain ⟨-, h_ll2_0⟩ := ShiftRightMath.higher_lower_zero b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012
-        eq_v0123 lt_lh2 lt_ll2 h_split2_dec
-      -- The sign-fill `lr1 + (b_msb·65536 - sra_msb_v0123)` (with `ll2 = 0`, so `lr1 = hl1`) is `u16`.
-      have B_lr1_fill : (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 1)
-          + (env.get (i₀ + 4) * 65536 - env.get (i₀ + 4 + 1 + 1 + 6))).val < 2 ^ 16 := by
-        rw [eq_lr1, h_ll2_0, zero_mul, add_zero]
-        rcases hbmsb_bool with h0 | h1
-        · rw [h0, show env.get (i₀ + 4 + 1 + 1 + 6) = 0 from by rw [eq_smv, h0, zero_mul]]
-          simp only [zero_mul, sub_zero, add_zero]; exact B_hl1
-        · rw [h1, show env.get (i₀ + 4 + 1 + 1 + 6) = env.get (i₀ + 4 + 1 + 1 + 6 + 1) from by
-              rw [eq_smv, h1, one_mul],
-            show (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 1) + ((1 : ZMod p) * 65536
-                  - env.get (i₀ + 4 + 1 + 1 + 6 + 1)))
-                = (env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 1)
-                  + (((65536 : ℕ) : ZMod p) - env.get (i₀ + 4 + 1 + 1 + 6 + 1))) from by push_cast; ring,
-            show (2 : ℕ) ^ 16 = 65536 from by norm_num]
-          exact ShiftRightMath.sign_fill_lt b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123 lt_lh1
-      -- `srw_msb ∈ {0,1}` from the `srw_msb` gadget once `a[1] < 2^16` is in hand (supplied by the lemma).
-      have hsrw_of : (env.get (i₀ + 1)).val < 2 ^ 16 → env.get (i₀ + 4 + 1) = 0 ∨ env.get (i₀ + 4 + 1) = 1 :=
-        fun ha1 => (h_msb3 ⟨fun _ => by show (env.get (i₀ + 1)).val < 2 ^ 16; exact ha1, Or.inr he13⟩).1
-      -- The `cb4` byte-shift selectors, de-gated to `e14 = 0`.
-      have hs0sel : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) * (env.get (i₀ + 4 + 1 + 1 + 4) - 0) = 0 := by
-        have h := h_s0w; rw [he14_0] at h; linear_combination h
-      have hs1sel : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) * (env.get (i₀ + 4 + 1 + 1 + 4) - 1) = 0 := by
-        have h := h_s1w; rw [he14_0] at h; linear_combination h
-      have hs2sel : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) * (env.get (i₀ + 4 + 1 + 1 + 4) - 2) = 0 := by
-        have h := h_s2w; rw [he14_0] at h; linear_combination h
-      have hs3sel : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 3) * (env.get (i₀ + 4 + 1 + 1 + 4) - 3) = 0 := by
-        have h := h_s3w; rw [he14_0] at h; linear_combination h
-      simp only [← sub_eq_add_neg] at h_w0 h_w1 h_w2 h_w3 h_w4 h_w5
-      exact srlw_sraw_a_isU64 he13 (bool_of_mul_pred h_b4) hs0sel hs1sel hs2sel hs3sel honehot1
-        B_lr0 B_lr1_fill B_bmsbFill hsrw_of h_w0 h_w1 h_w2 h_w3 h_w4 h_w5
-  intro hsum1
-  obtain ⟨c0, c1, c2, c3⟩ := hbounds hsum1
-  rw [hcolsa]
-  exact Word.isU64_of_cases c0 c1 c2 c3
+/-- On any active right shift the value committed to RegisterWrite is a word. The low
+part of limb zero is discarded. The other seven Byte lookups bound the surviving parts
+before the selectors place them and the MSB gadgets supply the sign bits. -/
+lemma CoreSpec.result_isU64 {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
+    (hsrc : cols.adapter.op_b_memory.prev_value.isU64)
+    (hmsb : U16MSBOperation.circuit.Assumptions
+        ⟨cols.adapter.op_b_memory.prev_value[3], cols.b_msb, cols.is_sra⟩ →
+      U16MSBOperation.circuit.Spec ⟨cols.adapter.op_b_memory.prev_value[3], cols.b_msb, cols.is_sra⟩)
+    (hword : U16MSBOperation.circuit.Assumptions ⟨cols.a[1], cols.srw_msb, cols.is_srlw + cols.is_sraw⟩ →
+      U16MSBOperation.circuit.Spec ⟨cols.a[1], cols.srw_msb, cols.is_srlw + cols.is_sraw⟩)
+    (hsrl : cols.is_srl * (cols.is_srl - 1) = 0)
+    (hsra : cols.is_sra * (cols.is_sra - 1) = 0)
+    (hsrlw : cols.is_srlw * (cols.is_srlw - 1) = 0)
+    (hsraw : cols.is_sraw * (cols.is_sraw - 1) = 0)
+    (active : cols.is_srl + cols.is_sra + cols.is_srlw + cols.is_sraw = 1)
+    (hhi0 : ByteRowSpec ⟨6, cols.higher_limb[0], 16 - withinLimb cols.c_bits, 0⟩)
+    (hlo1 : ByteRowSpec ⟨6, cols.lower_limb[1], withinLimb cols.c_bits, 0⟩)
+    (hhi1 : ByteRowSpec ⟨6, cols.higher_limb[1], 16 - withinLimb cols.c_bits, 0⟩)
+    (hlo2 : ByteRowSpec ⟨6, cols.lower_limb[2], withinLimb cols.c_bits, 0⟩)
+    (hhi2 : ByteRowSpec ⟨6, cols.higher_limb[2], 16 - withinLimb cols.c_bits, 0⟩)
+    (hlo3 : ByteRowSpec ⟨6, cols.lower_limb[3], withinLimb cols.c_bits, 0⟩)
+    (hhi3 : ByteRowSpec ⟨6, cols.higher_limb[3], 16 - withinLimb cols.c_bits, 0⟩) :
+    Word.isU64 cols.a := by
+  obtain ⟨-, b0, b1, b2, b3, b4, -,
+    s0w, s0b, s1w, s1b, s2w, s2b, s3w, -, onehot, v01, v012, v0123,
+    -, -, split2, -, lr0, lr1, lr2, lr3, -, fill, -,
+    o0, o1, o2, o3, o4, o5, o6, o7, o8, o9, o10, o11, o12, o13, o14, o15,
+    w0, w1, w2, w3, w4, w5, -⟩ := hcore
+  have bit0 := bool_of_mul_pred b0
+  have bit1 := bool_of_mul_pred b1
+  have bit2 := bool_of_mul_pred b2
+  have bit3 := bool_of_mul_pred b3
+  have ev01 := sub_eq_zero.mp v01
+  have ev012 := sub_eq_zero.mp v012
+  have ev0123 := sub_eq_zero.mp v0123
+  simp only [sub_eq_add_neg] at ev01 ev012 ev0123
+  have hi0 := byteRowSpec_range_val hhi0
+  have lo1 := byteRowSpec_range_val hlo1
+  have hi1 := byteRowSpec_range_val hhi1
+  have lo2 := byteRowSpec_range_val hlo2
+  have hi2 := byteRowSpec_range_val hhi2
+  have lo3 := byteRowSpec_range_val hlo3
+  simp only [withinLimb, cb4sum_natCast] at hi0 lo1 hi1 lo2 hi2 lo3
+  rw [active, one_mul] at onehot
+  have sum := sub_eq_zero.mp onehot
+  have msb : cols.b_msb.msb = 0 ∨ cols.b_msb.msb = 1 :=
+    (hmsb ⟨fun _ => hsrc 3, bool_of_mul_pred hsra⟩).1
+  have hsign : (cols.b_msb.msb * 65535).val < 2 ^ 16 := ShiftRightMath.bool_mul_65535_lt msb
+  have bound0 : cols.limb_result[0].val < 2 ^ 16 := by
+    rw [sub_eq_zero.mp lr0]
+    exact ShiftRightMath.limb_result_lt bit0 bit1 bit2 bit3 ev01 ev012 ev0123 hi0 lo1
+  -- Both widths sign-fill the highest surviving limb in exactly the same way.
+  have filled {x : ZMod p} (hx : x.val < 2 ^ (16 - withinLimb cols.c_bits).val) :
+      (x + (cols.b_msb.msb * 65536 - cols.sra_msb_v0123)).val < 2 ^ 16 := by
+    rw [sub_eq_zero.mp fill]
+    simp only [withinLimb, cb4sum_natCast] at hx
+    rcases msb with h | h
+    · simp only [h, zero_mul, sub_zero, add_zero]
+      have bound := ShiftRightMath.limb_result_lt (ll := 0) bit0 bit1 bit2 bit3 ev01 ev012 ev0123 hx
+        (by rw [ZMod.val_zero]; positivity)
+      rw [zero_mul, add_zero] at bound
+      exact bound
+    · rw [h, one_mul, one_mul, show (65536 : ZMod p) = ((65536 : ℕ) : ZMod p) by push_cast; rfl]
+      exact ShiftRightMath.sign_fill_lt bit0 bit1 bit2 bit3 ev01 ev012 ev0123 hx
+  suffices cols.a[0].val < 2 ^ 16 ∧ cols.a[1].val < 2 ^ 16 ∧
+      cols.a[2].val < 2 ^ 16 ∧ cols.a[3].val < 2 ^ 16 by
+    exact Word.isU64_of_cases this.1 this.2.1 this.2.2.1 this.2.2.2
+  rcases pair_flag (bool_of_mul_pred hsrl) (bool_of_mul_pred hsra)
+      (bool_of_mul_pred hsrlw) (bool_of_mul_pred hsraw) (Or.inr active) with word | word
+  · have full : cols.is_srl + cols.is_sra = 1 := by linear_combination active - word
+    have bound1 : cols.limb_result[1].val < 2 ^ 16 := by
+      rw [sub_eq_zero.mp lr1]
+      exact ShiftRightMath.limb_result_lt bit0 bit1 bit2 bit3 ev01 ev012 ev0123 hi1 lo2
+    have bound2 : cols.limb_result[2].val < 2 ^ 16 := by
+      rw [sub_eq_zero.mp lr2]
+      exact ShiftRightMath.limb_result_lt bit0 bit1 bit2 bit3 ev01 ev012 ev0123 hi2 lo3
+    have bound3 : (cols.limb_result[3] + (cols.b_msb.msb * 65536 - cols.sra_msb_v0123)).val < 2 ^ 16 := by
+      rw [sub_eq_zero.mp lr3]
+      exact filled (byteRowSpec_range_val hhi3)
+    exact srl_sra_a_isU64 full (bool_of_mul_pred s0b) (bool_of_mul_pred s1b)
+      (bool_of_mul_pred s2b) sum bound0 bound1 bound2 bound3 hsign
+      o0 o1 o2 o3 o4 o5 o6 o7 o8 o9 o10 o11 o12 o13 o14 o15
+  · have full : cols.is_srl + cols.is_sra = 0 := by linear_combination active - word
+    -- The inactive upper half forces the carry from limb two into limb one to vanish.
+    rw [full, mul_zero, zero_sub, neg_eq_zero] at split2
+    obtain ⟨-, lo2zero⟩ := ShiftRightMath.higher_lower_zero bit0 bit1 bit2 bit3 ev01 ev012 ev0123
+      hi2 lo2 split2
+    have bound1 : (cols.limb_result[1] + (cols.b_msb.msb * 65536 - cols.sra_msb_v0123)).val < 2 ^ 16 := by
+      rw [sub_eq_zero.mp lr1, lo2zero, zero_mul, add_zero]
+      exact filled (byteRowSpec_range_val hhi1)
+    have wordBit : cols.a[1].val < 2 ^ 16 → cols.srw_msb.msb = 0 ∨ cols.srw_msb.msb = 1 :=
+      fun ha1 => (hword ⟨fun _ => ha1, Or.inr word⟩).1
+    simp only [full, mul_zero, add_zero] at s0w s1w s2w s3w
+    exact srlw_sraw_a_isU64 word (bool_of_mul_pred b4) s0w s1w s2w s3w sum
+      bound0 bound1 hsign wordBit w0 w1 w2 w3 w4 w5
 
 end SP1Clean.ShiftRightChip

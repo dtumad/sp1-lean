@@ -243,18 +243,4 @@ lemma cb4sum_natCast {cb0 cb1 cb2 cb3 : ZMod p} :
     (cb0 * 1 + cb1 * 2 + cb2 * 4 + cb3 * 8 : ZMod p)
       = cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 := by push_cast; ring
 
-set_option linter.unusedSectionVars false in
-/-- The complement form of `cb4sum_natCast` (`16 - …`), for the higher-limb range bridges. -/
-lemma cb4sum_sub_natCast {cb0 cb1 cb2 cb3 : ZMod p} :
-    (16 + -(cb0 * 1 + cb1 * 2 + cb2 * 4 + cb3 * 8) : ZMod p)
-      = 16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8) := by push_cast; ring
-
-set_option linter.unusedSectionVars false in
-/-- The `c_bits` shift-count bridge: rewrite the `is_mod_64` quotient `(c0 - Σ cbᵢ·2^i)·64⁻¹` into the
-assert's `+ -(Σ cbᵢ·1·2^i)` form. -/
-lemma c0mod_inv_bridge {c0 cb0 cb1 cb2 cb3 cb4 cb5 : ZMod p} :
-    (c0 - (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32) : ZMod p) * (64 : ZMod p)⁻¹
-      = (c0 + -(cb0 * 1 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32)) * (64 : ZMod p)⁻¹ := by
-  ring
-
 end SP1Clean.ShiftRightChip

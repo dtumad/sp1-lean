@@ -26,7 +26,7 @@ def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZM
 set_option linter.unusedVariables false in
 set_option linter.unusedTactic false in
 set_option linter.unreachableTactic false in
-/-- Soundness of the `srlw` conjunct (verbatim slice of the monolithic proof + the shared tail). -/
+/-- Soundness of the `srlw` conjunct. -/
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start_early_struct
   simp only [Inputs.is_real] at h_assumptions ⊢
@@ -34,8 +34,15 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
     h_srl_b, h_sra_b, h_srlw_b, h_sraw_b, h_core,
     h_byte0, h_byte1, h_byte2, h_byte3, h_byte4, h_byte5, h_byte6, h_byte7, h_byte8⟩ := h_holds
   have h_core' := h_core trivial
-  simp only [ShiftRightCore.circuit, ShiftRightChip.CoreSpec,
-    Vector.getElem_mapRange, circuit_norm] at h_core'
+  simp only [ShiftRightCore.circuit, circuit_norm] at h_core'
+  have rangeProof := CoreSpec.result_isU64 h_core'
+  simp only [ShiftBounds.withinLimb, Vector.getElem_mapRange, circuit_norm] at rangeProof
+  have hregW := fun active =>
+    rangeProof h_assumptions.1 h_msb1 h_msb3 h_srl_b h_sra_b h_srlw_b h_sraw_b active
+      (h_byte2 active) (h_byte3 active) (h_byte4 active) (h_byte5 active)
+      (h_byte6 active) (h_byte7 active) (h_byte8 active)
+  clear rangeProof
+  simp only [ShiftRightChip.CoreSpec, Vector.getElem_mapRange, circuit_norm] at h_core'
   obtain ⟨h_wimm, h_b0, h_b1, h_b2, h_b3, h_b4, h_b5,
     h_s0w, h_s0b, h_s1w, h_s1b, h_s2w, h_s2b, h_s3w, h_s3b, h_onehot,
     h_v01, h_v012, h_v0123,
@@ -46,43 +53,6 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
     h_o8, h_o9, h_o10, h_o11, h_o12, h_o13, h_o14, h_o15,
     h_w0, h_w1, h_w2, h_w3, h_w4, h_w5,
     h_opa0⟩ := h_core'
-  -- W11 Option B: the op_a write `RegisterWrite` push's `isU64 a` requirement, via the shared result
-  -- range-check `resultA_isU64` applied to this row's destructured constraints.
-  -- `resultA_isU64` deliberately keeps its `x * (x + -1) = 0` parameter forms (shared by all four
-  -- Soundness files); `h_holds`'s destructured hyps are now `x - y` form (4.30 circuit_norm), and the
-  -- rest of this proof relies on that `-` form downstream, so convert local COPIES (never mutate the
-  -- originals) just for this one call.
-  have h_srl_b2 := h_srl_b; have h_sra_b2 := h_sra_b; have h_srlw_b2 := h_srlw_b
-  have h_sraw_b2 := h_sraw_b; have h_sum_b2 := h_sum_b; have h_b0_2 := h_b0
-  have h_b1_2 := h_b1; have h_b2_2 := h_b2; have h_b3_2 := h_b3; have h_b4_2 := h_b4
-  have h_s0b2 := h_s0b; have h_s1w2 := h_s1w; have h_s1b2 := h_s1b; have h_s2w2 := h_s2w
-  have h_s2b2 := h_s2b; have h_s3w2 := h_s3w; have h_s3b2 := h_s3b
-  have h_onehot2 := h_onehot; have h_v01_2 := h_v01; have h_v012_2 := h_v012
-  have h_v0123_2 := h_v0123; have h_split2_2 := h_split2
-  have h_lr0_2 := h_lr0; have h_lr1_2 := h_lr1; have h_lr2_2 := h_lr2; have h_lr3_2 := h_lr3
-  have h_smv2 := h_smv
-  have h_o0_2 := h_o0; have h_o1_2 := h_o1; have h_o2_2 := h_o2; have h_o3_2 := h_o3
-  have h_o4_2 := h_o4; have h_o5_2 := h_o5; have h_o6_2 := h_o6; have h_o7_2 := h_o7
-  have h_o8_2 := h_o8; have h_o9_2 := h_o9; have h_o10_2 := h_o10; have h_o11_2 := h_o11
-  have h_o12_2 := h_o12; have h_o13_2 := h_o13; have h_o14_2 := h_o14; have h_o15_2 := h_o15
-  have h_w0_2 := h_w0; have h_w1_2 := h_w1; have h_w2_2 := h_w2
-  have h_w3_2 := h_w3; have h_w4_2 := h_w4; have h_w5_2 := h_w5
-  have h_byte2_2 := h_byte2; have h_byte4_2 := h_byte4
-  have h_byte6_2 := h_byte6; have h_byte8_2 := h_byte8
-  simp only [sub_eq_add_neg] at h_srl_b2 h_sra_b2 h_srlw_b2 h_sraw_b2 h_sum_b2 h_b0_2 h_b1_2 h_b2_2
-  simp only [sub_eq_add_neg] at h_b3_2 h_b4_2 h_s0b2 h_s1w2 h_s1b2 h_s2w2 h_s2b2 h_s3w2 h_s3b2
-  simp only [sub_eq_add_neg] at h_onehot2 h_v01_2 h_v012_2 h_v0123_2 h_split2_2 h_lr0_2 h_lr1_2
-  simp only [sub_eq_add_neg] at h_lr2_2 h_lr3_2 h_smv2 h_o0_2 h_o1_2 h_o2_2 h_o3_2 h_o4_2 h_o5_2
-  simp only [sub_eq_add_neg] at h_o6_2 h_o7_2 h_o8_2 h_o9_2 h_o10_2 h_o11_2 h_o12_2 h_o13_2 h_o14_2
-  simp only [sub_eq_add_neg] at h_o15_2 h_w0_2 h_w1_2 h_w2_2 h_w3_2 h_w4_2 h_w5_2
-  simp only [sub_eq_add_neg] at h_byte2_2 h_byte4_2 h_byte6_2 h_byte8_2
-  have hregW := resultA_isU64 i₀ env h_assumptions.1 h_msb1 h_msb3 h_srl_b2 h_sra_b2
-    h_srlw_b2 h_sraw_b2 h_sum_b2 h_b0_2 h_b1_2 h_b2_2 h_b3_2 h_b4_2 (by simpa using h_s0w)
-    h_s0b2 h_s1w2 h_s1b2 h_s2w2
-    h_s2b2 h_s3w2 h_onehot2 h_v01_2 h_v012_2 h_v0123_2 h_split2_2 h_lr0_2 h_lr1_2 h_lr2_2 h_lr3_2
-    h_smv2 h_o0_2 h_o1_2 h_o2_2 h_o3_2 h_o4_2 h_o5_2 h_o6_2 h_o7_2 h_o8_2 h_o9_2 h_o10_2 h_o11_2
-    h_o12_2 h_o13_2 h_o14_2 h_o15_2 h_w0_2 h_w1_2 h_w2_2 h_w3_2 h_w4_2 h_w5_2 h_byte1 h_byte2_2
-    h_byte3 h_byte4_2 h_byte5 h_byte6_2 h_byte7 h_byte8_2
   -- CPU, reader and write interactions share the explicit selector sum.
   -- CPUState's clock bounds therefore supply the reader and write guarantees.
   have h_clk := Readers.ClkDiscipline.of_cpuState_spec (h_cpu (bool_of_mul_pred h_sum_b))
@@ -122,32 +92,14 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       set hl1 := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 1) with hhl1_def
       set hl2 := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 2) with hhl2_def
       set hl3 := env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 3) with hhl3_def
-      have hsum1 : input_isSrl
-          + input_isSra
-          + input_isSrlw
-          + input_isSraw = 1 := by
-        rw [h_srl0, h_sra0, hsrlw, h_sraw0]; ring
-      have hsumneg : (input_isSrl
-          + input_isSra
-          + input_isSrlw
-          + input_isSraw) = 1 := by rw [hsum1]
-      have hbyte_fact : ∀ {v w : ZMod p},
-          ((input_isSrl
-              + input_isSra
-              + input_isSrlw
-              + input_isSraw) = 1 →
-            byteChannel.Guarantees (⟨6, v, w, 0⟩
-              : ByteRow (ZMod p)) env.data) → v.val < 2 ^ w.val := by
-        intro v w hb
-        exact byteRowSpec_range_val (hb hsumneg)
-      have lt_ll0 := hbyte_fact h_byte1
-      have lt_lh0 := hbyte_fact h_byte2
-      have lt_ll1 := hbyte_fact h_byte3
-      have lt_lh1 := hbyte_fact h_byte4
-      have lt_ll2 := hbyte_fact h_byte5
-      have lt_lh2 := hbyte_fact h_byte6
-      have lt_ll3 := hbyte_fact h_byte7
-      have lt_lh3 := hbyte_fact h_byte8
+      have lt_ll0 := byteRowSpec_range_val (h_byte1 hreal)
+      have lt_lh0 := byteRowSpec_range_val (h_byte2 hreal)
+      have lt_ll1 := byteRowSpec_range_val (h_byte3 hreal)
+      have lt_lh1 := byteRowSpec_range_val (h_byte4 hreal)
+      have lt_ll2 := byteRowSpec_range_val (h_byte5 hreal)
+      have lt_lh2 := byteRowSpec_range_val (h_byte6 hreal)
+      have lt_ll3 := byteRowSpec_range_val (h_byte7 hreal)
+      have lt_lh3 := byteRowSpec_range_val (h_byte8 hreal)
       have b_cb0 := bool_of_mul_pred h_b0
       have b_cb1 := bool_of_mul_pred h_b1
       have b_cb2 := bool_of_mul_pred h_b2
@@ -174,9 +126,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       have h_split2_dec : hl2 * 65536 + ll2 * v0123 = 0 := by
         have h := h_split2; rw [h_srl0, h_sra0] at h; linear_combination -h
       -- Bridge the byte-pull range facts to the `srlw_close_su16_*_case`/`limb_result_lt` exponent form.
-      rw [cb4sum_natCast] at lt_ll0 lt_ll1 lt_ll2 lt_ll3
-      simp only [sub_eq_add_neg] at lt_lh0 lt_lh1 lt_lh2 lt_lh3
-      rw [cb4sum_sub_natCast] at lt_lh0 lt_lh1 lt_lh2 lt_lh3
+      rw [cb4sum_natCast] at lt_ll0 lt_ll1 lt_ll2 lt_ll3 lt_lh0 lt_lh1 lt_lh2 lt_lh3
       have hp17 : 2 ^ 17 < p := Fact.out
       have hne2 : (2 : ZMod p) ≠ 0 := by
         intro h; have := val_2_zmod_p (p := p); rw [h, ZMod.val_zero] at this; exact absurd this (by norm_num)
@@ -190,7 +140,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       have h_c0mod32 : input_adapter_op_c_memory_prev_value[0].val % 32
           = (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 : ZMod p).val := by
         refine ShiftRightMath.is_mod_32 b_cb0 b_cb1 b_cb2 b_cb3 b_cb4 b_cb5 (by simpa using h_rs2U 0) ?_
-        have he := hbyte_fact h_byte0
+        have he := byteRowSpec_range_val (h_byte0 hreal)
         have h10v : ((10 : ZMod p)).val = 10 := by
           rw [show (10 : ZMod p) = ((10 : ℕ) : ZMod p) by push_cast; rfl]
           exact ZMod.val_natCast_of_lt (by omega)
@@ -209,7 +159,8 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       set srwmsb := env.get (i₀ + 5) with hsrwmsb_def
       clear_value su0 su1 su2 su3 lr0 lr1 lr2 lr3 smv srwmsb
       have honehot1 : su0 + su1 + su2 + su3 = 1 := by
-        have hh := h_onehot; rw [hsum1] at hh; linear_combination hh
+        rw [hreal, one_mul] at h_onehot
+        exact sub_eq_zero.mp h_onehot
       have eq_lr0 : lr0 = hl0 + ll1 * v0123 := by
         linear_combination h_lr0
       have eq_lr1 : lr1 = hl1 + ll2 * v0123 := by
