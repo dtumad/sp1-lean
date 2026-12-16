@@ -76,6 +76,13 @@ import SP1Clean.Export.BootHostCheck
 import SP1Clean.Export.BootPayload
 import SP1Clean.Export.BootPayloadTerminal
 import SP1Clean.Export.BootRetirement
+import SP1Clean.Export.BootFrame
+import SP1Clean.Export.BootRegistry
+import SP1Clean.Export.BootRetained
+import SP1Clean.Export.BootResourceGuard
+import SP1Clean.Export.BootSailGuard
+import SP1Clean.Export.BootStreamGuard
+import SP1Clean.Export.BootVerifier
 import SP1Clean.Export.BootRamPublications
 import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.PrivateRamBatch

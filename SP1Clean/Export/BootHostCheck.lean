@@ -36,7 +36,7 @@ private theorem tape_live (xs : List Bytes) (pad : Nat) :
       omega
     simp only [block, len, Nat.cast_add, Nat.cast_one, ByteChunks.marker]
 
-private theorem queue {n : Nat} (x : ByteChunks.Input n Fp)
+theorem queue {n : Nat} (x : ByteChunks.Input n Fp)
     (ok : (ByteChunks.circuit n byte_lt).Spec x) :
     (BootQueueCounts.counts x).2 = ((ByteChunks.opened x).length : Fp) ∧
       x.1.1.toList.sum = (ByteChunks.cost (ByteChunks.opened x) : Fp) ∧
@@ -47,7 +47,7 @@ private theorem queue {n : Nat} (x : ByteChunks.Input n Fp)
   rw [ByteChunks.opened_pack byte_lt room, ← live, ByteChunks.slots_pack room]
   exact ⟨BootQueueCounts.buffers_pack xs room, tape_live .., room⟩
 
-private theorem stream {n : Nat} (x : ByteBuffer.Input n Fp)
+theorem stream {n : Nat} (x : ByteBuffer.Input n Fp)
     (ok : (ByteBuffer.circuit n byte_lt).Spec x) :
     x.1.toList.sum = ((ByteBuffer.opened x).length : Fp) ∧ (ByteBuffer.opened x).length ≤ n := by
   obtain ⟨bs, room, rfl⟩ := ok
