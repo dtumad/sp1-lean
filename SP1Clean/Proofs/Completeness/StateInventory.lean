@@ -19,8 +19,8 @@ orders separate:
 * `physicalStateLinks_perm_chronological` proves that the chip-bucketed instruction links followed
   by the separate bump-table links are a permutation of that chronological stream.
 
-No channel balance or AIR witness is used in the construction. The separate `StateHistory`
-adapter connects these projections to built tables. Keeping the semantic inventory below assembly
+No channel balance or AIR witness is used in the construction. The `ChipLedger` proofs
+connect these projections to built tables. Keeping the semantic inventory below assembly
 lets the native compiler derive physical capacity from the existing execution limit.
 -/
 

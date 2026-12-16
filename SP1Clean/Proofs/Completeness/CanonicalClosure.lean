@@ -680,51 +680,29 @@ theorem fullLedger_mod_skeleton_provider
     LookupAccessList.multiplicitySum_append, LookupAccessList.multiplicitySum_append,
     Int.cast_add, Int.cast_add, trace.actualProviderLedger_mod_providerLedger key]
 
-/-- The natural-demand ledger cancels a selected consumer key exactly over `ℤ`. -/
-theorem skeleton_providerLedger_balanced
-    (hsupply : trace.SuppliesDemand)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
-      multiplicitySum trace.skeletonLedger key ≤ 0)
-    {key : LookupKey} (hsel : preprocessedKey key = true) :
-    multiplicitySum (trace.skeletonLedger ++ trace.providerLedger) key = 0 := by
-  rw [LookupAccessList.multiplicitySum_append, hsupply key]
-  by_cases hkey : key ∈ trace.closingKeyList
-  · rw [ite_eq_left hkey]
-    have hbalanced := trace.closingAccesses_balances hnonpos hsel
-    rw [LookupAccessList.multiplicitySum_append, closingAccesses,
-      LookupAccessList.multiplicitySum_closingAccesses _
-        (LookupAccessList.closingKeys_nodup _ _) hkey] at hbalanced
-    exact hbalanced
-  · rw [ite_eq_right hkey, add_zero]
-    have hnot : key ∉ LookupAccessList.closingKeys trace.skeletonLedger preprocessedKey := hkey
-    have hbalanced := trace.closingAccesses_balances hnonpos hsel
-    rw [LookupAccessList.multiplicitySum_append, closingAccesses,
-      LookupAccessList.multiplicitySum_closingAccesses_of_not_mem _ hnot, add_zero] at hbalanced
-    exact hbalanced
-
 /-- Field-native cancellation at every Byte or Program key in the actual full ledger. -/
 theorem fullLedger_intCast_zero
     (hwf : trace.WellFormed)
     (hromKeys : ∀ entry ∈ trace.providerOccurrences .program, RomKeyFits entry)
     (hsupply : trace.SuppliesDemand)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
-      multiplicitySum trace.skeletonLedger key ≤ 0)
-    {key : LookupKey} (hsel : preprocessedKey key = true) :
+    {key : LookupKey} (hsel : preprocessedKey key = true)
+    (hnonpos : key ∈ trace.closingKeyList → multiplicitySum trace.skeletonLedger key ≤ 0) :
     ((multiplicitySum trace.fullLedger key : ℤ) : ZMod p) = 0 := by
   rw [trace.fullLedger_mod_skeleton_provider hwf hromKeys key,
-    trace.skeleton_providerLedger_balanced hsupply hnonpos hsel, Int.cast_zero]
+    trace.skeleton_providerLedger_balanced hsupply hsel hnonpos, Int.cast_zero]
 
-/-- Canonical providers cancel each Byte/Program key in the actual LogUp field equation.
-No centered-count bound is imposed on aggregated provider multiplicities. -/
+/-- Canonical providers cancel each key on the requested Byte or Program channel.
+Only that channel needs a polarity proof. The field equation tolerates aggregated
+provider multiplicities outside the centered range. -/
 theorem canonicalClosure_logUpBalanced
     (hwf : (trace.canonicalClosure capacity).WellFormed)
     (hserv : trace.DemandServable)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
-      multiplicitySum trace.skeletonLedger key ≤ 0)
     (channel : RawChannel (ZMod p))
     (hchannel : channel ∈ (sp1Ensemble (p := p)).channels)
     (hkind : kindOf channel.name = InteractionKind.Byte ∨
-      kindOf channel.name = InteractionKind.Program) :
+      kindOf channel.name = InteractionKind.Program)
+    (hnonpos : ∀ key ∈ trace.closingKeyList, key.1 = kindOf channel.name →
+      multiplicitySum trace.skeletonLedger key ≤ 0) :
     LogUpBalanced ((trace.canonicalClosure capacity).witness.interactionsWith channel) := by
   let closed := (trace.canonicalClosure capacity)
   change LogUpBalanced (closed.witness.interactionsWith channel)
@@ -734,12 +712,6 @@ theorem canonicalClosure_logUpBalanced
     exact trace.canonicalClosure_closureRealized capacity
   have hsupply : closed.SuppliesDemand :=
     closed.suppliesDemand_of_closureRealized hreal hservClosed
-  have hnonposClosed : ∀ key ∈ closed.closingKeyList,
-      multiplicitySum closed.skeletonLedger key ≤ 0 := by
-    intro key hkey
-    rw [canonicalClosure_closingKeyList] at hkey
-    rw [canonicalClosure_skeletonLedger]
-    exact hnonpos key hkey
   have hromKeys : ∀ entry ∈ closed.providerOccurrences .program, RomKeyFits entry :=
     trace.canonicalClosure_romKeyFits capacity hserv
   intro message
@@ -750,13 +722,13 @@ theorem canonicalClosure_logUpBalanced
       (closed.witness.interactionsWith channel) channel
       (fun i hi => Air.Flat.EnsembleWitness.channel_eq_of_mem_interactionsWith hi)
       interaction hinteraction]
-    rw [closed.fullLedger_multiplicitySum_channel channel hchannel (by
-      have hch := Air.Flat.EnsembleWitness.channel_eq_of_mem_interactionsWith hinteraction
-      simp only [Interaction.toAccess, hch])]
-    refine closed.fullLedger_intCast_zero hwf hromKeys hsupply hnonposClosed ?_
     have hch := Air.Flat.EnsembleWitness.channel_eq_of_mem_interactionsWith hinteraction
-    simp only [preprocessedKey, Interaction.toAccess, hch]
-    rcases hkind with hkind | hkind <;> rw [hkind]
+    rw [closed.fullLedger_multiplicitySum_channel channel hchannel (by simp only [Interaction.toAccess, hch])]
+    refine closed.fullLedger_intCast_zero hwf hromKeys hsupply ?_ ?_
+    · simp only [preprocessedKey, Interaction.toAccess, hch]
+      rcases hkind with hkind | hkind <;> rw [hkind]
+    · rw [canonicalClosure_closingKeyList, canonicalClosure_skeletonLedger]
+      exact fun member => hnonpos _ member (by simp only [keyOf, Interaction.toAccess, hch])
   · unfold balanceOf
     apply List.sum_eq_zero
     intro value present
@@ -769,44 +741,31 @@ theorem canonicalClosure_logUpBalanced
 theorem canonicalClosure_balancedInteractions
     (hwf : (trace.canonicalClosure capacity).WellFormed)
     (hserv : trace.DemandServable)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
-      multiplicitySum trace.skeletonLedger key ≤ 0)
     (channel : RawChannel (ZMod p))
     (hchannel : channel ∈ (sp1Ensemble (p := p)).channels)
     (hkind : kindOf channel.name = InteractionKind.Byte ∨
       kindOf channel.name = InteractionKind.Program)
+    (hnonpos : ∀ key ∈ trace.closingKeyList, key.1 = kindOf channel.name →
+      multiplicitySum trace.skeletonLedger key ≤ 0)
     (hlen : ((trace.canonicalClosure capacity).witness.interactionsWith channel).length < p) :
     BalancedInteractions ((trace.canonicalClosure capacity).witness.interactionsWith channel) := by
   apply (Balance.logUp (F := ZMod p)).balancedInteractions_of_balanced _
     (by simpa only [Balance.logUp, ComputableRingChar.char_eq, ZMod.ringChar_zmod_n,
       decide_eq_true_eq] using hlen)
-  exact trace.canonicalClosure_logUpBalanced capacity hwf hserv hnonpos channel hchannel hkind
+  exact trace.canonicalClosure_logUpBalanced capacity hwf hserv channel hchannel hkind hnonpos
 
 /-- Byte-channel specialization of `canonicalClosure_balancedInteractions`. -/
 theorem canonicalClosure_byte_balancedInteractions
     (hwf : (trace.canonicalClosure capacity).WellFormed)
     (hserv : trace.DemandServable)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
+    (hnonpos : ∀ key ∈ trace.closingKeyList, key.1 = InteractionKind.Byte →
       multiplicitySum trace.skeletonLedger key ≤ 0)
     (hlen : ((trace.canonicalClosure capacity).witness.interactionsWith
       Channels.byteChannel.toRaw).length < p) :
     BalancedInteractions
       ((trace.canonicalClosure capacity).witness.interactionsWith Channels.byteChannel.toRaw) :=
-  trace.canonicalClosure_balancedInteractions capacity hwf hserv hnonpos _
-    (by simp [sp1Ensemble_channels]) (Or.inl rfl) hlen
-
-/-- Program-channel specialization of `canonicalClosure_balancedInteractions`. -/
-theorem canonicalClosure_program_balancedInteractions
-    (hwf : (trace.canonicalClosure capacity).WellFormed)
-    (hserv : trace.DemandServable)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
-      multiplicitySum trace.skeletonLedger key ≤ 0)
-    (hlen : ((trace.canonicalClosure capacity).witness.interactionsWith
-      Channels.programChannel.toRaw).length < p) :
-    BalancedInteractions
-      ((trace.canonicalClosure capacity).witness.interactionsWith Channels.programChannel.toRaw) :=
-  trace.canonicalClosure_balancedInteractions capacity hwf hserv hnonpos _
-    (by simp [sp1Ensemble_channels]) (Or.inr rfl) hlen
+  trace.canonicalClosure_balancedInteractions capacity hwf hserv Channels.byteChannel.toRaw
+    (by simp [sp1Ensemble_channels]) (Or.inl rfl) hnonpos hlen
 
 end SupportedCoreTraceWitness
 

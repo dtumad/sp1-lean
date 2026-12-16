@@ -939,7 +939,6 @@ import SP1Clean.Proofs.Completeness.WriteProbeInputs
 import SP1Clean.Proofs.Completeness.WriteProbeTable
 import SP1Clean.Proofs.Completeness.WriteProbeBatchLedger
 import SP1Clean.Proofs.Completeness.WriteProbeTables
-import SP1Clean.Proofs.Completeness.StateHistory
 import SP1Clean.Proofs.Completeness.StateInventory
 import SP1Clean.Proofs.Sail.Advance
 import SP1Clean.Proofs.Sail.InstructionDecode

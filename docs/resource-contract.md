@@ -101,13 +101,19 @@ inactive padding all spend capacity. No deduplication or multiplicity filter is 
 `PhysicalFits` checks every table height and every registered channel against numeric ceilings;
 `ChannelCapacity` is precisely Clean's existing strict field-characteristic bound.
 
-The retained ordinary compiler consumes `ChannelCapacity` in `NativeTraceAdmissible` and its
-functional completeness proof. `Proofs/Completeness/PhysicalFootprint.lean` proves its exact
-height and demand formulas from the existing event buckets and provider occurrence lists:
-one row per instruction event or provider occurrence, one mandatory Halt padding row, an empty
-ordinary SyscallInstrs table, and the separate public verifier ledger. Provider closure and refresh occurrences are
-already in those lists. The resulting `physicalFits_iff` and `channelCapacity_iff` are exact
-arithmetic equivalences; they do not replace the accepted language with an upper estimate.
+For the ordinary trace compiler, `Proofs/Completeness/PhysicalFootprint.lean` derives exact
+heights and channel counts from instruction events and provider occurrences. Each contributes
+one row, including every refresh and rebuilt provider entry. Halt has one mandatory padding
+row, SyscallInstrs is empty, and the verifier contributes its own interactions.
+`physicalFits_iff` and `channelCapacity_iff` relate these counts to the witness checks.
+
+`ChipLedger.lean` uses these counts for State and Memory balance. State requires well-formed
+rows and agreement with a chronological history. Memory requires a regrouping into chains
+by location. `ConsumerClosure.lean` proves Program polarity directly from the ordinary
+tables. Program balance requires no Byte polarity proof. Byte balance still assumes
+nonpositive signed multiplicities for the relevant keys on the provider-free ledger.
+Both proofs require well-formed rows, servable demand and capacity for the rebuilt
+providers. Each checks its channel count **after** those providers are installed.
 
 `Soundness/ResourceFootprint.lean` applies the same accounting to the installed host assembly.
 Raw balance gives the native `p-1` occurrence ceiling on **every registered channel**, including

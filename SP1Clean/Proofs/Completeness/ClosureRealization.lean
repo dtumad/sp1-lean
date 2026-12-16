@@ -532,9 +532,8 @@ end SupportedCoreTraceWitness
 
 /-! ## The closure is realized
 
-The eight contributions add up to the closure, so a trace whose provider lists are the ones its own
-demand determines supplies exactly `closingAccesses` — and Byte/Program balance follows from
-`closingAccesses_balances` with no per-shard evaluation.
+The eight contributions supply the exact demand at each closing key. The integer and field
+balance proofs both use `skeleton_providerLedger_balanced` for this cancellation.
 -/
 
 theorem selByte_eq_true_iff {s : ℕ} {k : LookupKey} :
@@ -653,33 +652,30 @@ theorem suppliesDemand_of_keys
     exact LookupAccessList.multiplicitySum_eq_zero_of_keyOf_ne
       fun a ha hka => hk.1 (hka ▸ List.mem_map_of_mem ha)
 
-/-- **Byte and Program balance.**
+/-- The supplied demand cancels a selected key. Its own signed sum is the only polarity
+condition, so one channel can be closed independently of the other. -/
+theorem skeleton_providerLedger_balanced (hsupply : trace.SuppliesDemand)
+    {key : LookupKey} (selected : preprocessedKey key = true)
+    (nonpos : key ∈ trace.closingKeyList → multiplicitySum trace.skeletonLedger key ≤ 0) :
+    multiplicitySum (trace.skeletonLedger ++ trace.providerLedger) key = 0 := by
+  rw [LookupAccessList.multiplicitySum_append, hsupply key]
+  by_cases present : key ∈ trace.closingKeyList
+  · rw [ite_eq_left present, providerDemand, providerRecount,
+      Int.toNat_of_nonneg (neg_nonneg.mpr (nonpos present)), add_neg_cancel]
+  · rw [ite_eq_right present, add_zero]
+    by_contra touched
+    exact present (LookupAccessList.mem_closingKeys_of_multiplicitySum_ne_zero
+      trace.skeletonLedger preprocessedKey selected touched)
 
-The theorem this whole file exists for: given only that the providers supply the demand and that no
-consumer key is already net-supplied, the ledger the ensemble sees cancels on both preprocessed
-buses. No compiled evaluation, no concrete shard. State and Memory are untouched and remain
-explicit — `closingAccesses_state` / `closingAccesses_memory` record that. -/
+/-- With centered provider counts, the actual integer ledger inherits cancellation. -/
 theorem byteProgram_balanced (hwf : trace.WellFormed) (hfit : trace.CountsFit)
     (hsupply : trace.SuppliesDemand)
     (hnonpos : ∀ key ∈ trace.closingKeyList,
       multiplicitySum trace.skeletonLedger key ≤ 0)
     {k : LookupKey} (hsel : preprocessedKey k = true) :
     multiplicitySum trace.fullLedger k = 0 := by
-  rw [fullLedger_multiplicitySum trace hwf hfit,
-    LookupAccessList.multiplicitySum_append, hsupply k]
-  by_cases hk : k ∈ trace.closingKeyList
-  · rw [ite_eq_left hk]
-    have hbal := trace.closingAccesses_balances hnonpos hsel
-    rw [LookupAccessList.multiplicitySum_append, closingAccesses,
-      LookupAccessList.multiplicitySum_closingAccesses _
-        (LookupAccessList.closingKeys_nodup _ _) hk] at hbal
-    exact hbal
-  · rw [ite_eq_right hk, add_zero]
-    have hk' : k ∉ LookupAccessList.closingKeys trace.skeletonLedger preprocessedKey := hk
-    have hbal := trace.closingAccesses_balances hnonpos hsel
-    rw [LookupAccessList.multiplicitySum_append, closingAccesses,
-      LookupAccessList.multiplicitySum_closingAccesses_of_not_mem _ hk', add_zero] at hbal
-    exact hbal
+  rw [fullLedger_multiplicitySum trace hwf hfit]
+  exact trace.skeleton_providerLedger_balanced hsupply hsel (hnonpos k)
 
 /-! ## Channel projection
 
