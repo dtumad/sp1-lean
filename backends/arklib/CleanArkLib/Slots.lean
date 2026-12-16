@@ -113,16 +113,16 @@ def Local (pub : P F) (cells : Vector F (width ens caps)) : Prop :=
 /-- A verifier may install several public checks on a single shared assignment.
 Positions distinguish different occurrences of the same component. -/
 structure FixedCheck where
-  /-- Physical table position in the registry. -/
-  position : Nat
-  /-- The check at that position, evaluated on the same opening and cells. -/
+  /-- All physical positions sharing the same certificate. -/
+  positions : List Nat
+  /-- The joint check at these positions on the same opening and cells. -/
   valid : Prop
 
 /-- All selected checks must pass. Every unselected position retains all of
 its original equations. Overlapping selections cannot drop an obligation. -/
 def ReplaceFixed (cells : Array F) (checks : List FixedCheck) : Prop :=
   (∀ check ∈ checks, check.valid) ∧
-    ∀ i b, (blocks ens caps)[i]? = some b → (∀ check ∈ checks, check.position ≠ i) →
+    ∀ i b, (blocks ens caps)[i]? = some b → (∀ check ∈ checks, i ∉ check.positions) →
       ∀ e ∈ b.fixed, value cells e = 0
 
 /-- Each check must account for the native height and all fixed columns.
@@ -133,42 +133,94 @@ def MatchesFixed (cells : Array F) (pos : Nat) (check : Prop) : Prop :=
       (eval (Environment.fromArray cells (.empty F)) b.input).1 →
     (check ↔ WitnessGeneration.Fits b.component (b.rows (Environment.fromArray cells (.empty F))))
 
+/-- Check a provider on public offsets. The three arguments of the predicate
+are the capacity, every mask bit and the full rectangular array of rows. -/
+def Provider (layout : List (Block F)) (pos : Nat) (cells : Array F)
+    (check : Nat → List F → List (Array F) → Prop) : Prop :=
+  ∃ b, layout[pos]? = some b ∧
+    let x := eval (Environment.fromArray cells (.empty F)) b.input
+    check b.capacity x.1.toList (x.2.toList.map Vector.toArray)
+
+omit [ComputableRingChar F] in
+/-- A public provider sees the original cells even if the component stored
+at this position in the reference assembly depends on private data. -/
+theorem matches_provider (layout : List (Block F)) (pos : Nat) (cells : Array F)
+    (check : Nat → List F → List (Array F) → Prop)
+    (geometry : (layout.map fun b => (b.offset, b.capacity, b.component.width)) =
+      ((blocks ens caps).map fun b => (b.offset, b.capacity, b.component.width)))
+    (b : Block F) (found : (blocks ens caps)[pos]? = some b)
+    (same : (Gadgets.PrefixMask.circuit b.capacity).Spec
+        (eval (Environment.fromArray cells (.empty F)) b.input).1 →
+      let env := Environment.fromArray cells (.empty F)
+      let x := eval env b.input
+      check b.capacity x.1.toList (x.2.toList.map Vector.toArray) ↔
+        WitnessGeneration.Fits b.component (b.rows env)) :
+    MatchesFixed ens caps cells pos (Provider layout pos cells check) := by
+  have posEq := congrArg (fun xs => xs[pos]?) geometry
+  simp only [List.getElem?_map, found, Option.map_some] at posEq
+  obtain ⟨a, source, geom⟩ := Option.map_eq_some_iff.mp posEq
+  have cap : a.capacity = b.capacity := congrArg (fun t => t.2.1) geom
+  obtain ⟨bits, rows⟩ := same_input a b (Environment.fromArray cells (.empty F)) geom
+  refine ⟨b, found, fun _ mask => ?_⟩
+  simp only [Provider, source, Option.some.injEq, exists_eq_left', bits, rows, cap]
+  exact same mask
+
+/-- The common slot checks supply the prerequisites for opening any block. -/
+def Masked (cells : Array F) : Prop :=
+  ∀ b ∈ blocks ens caps, b.capacity ≤ UInt64.size ∧
+    (Gadgets.PrefixMask.circuit b.capacity).Spec (eval (Environment.fromArray cells (.empty F)) b.input).1
+
+/-- The original fixed equations at one physical registry position. -/
+def FixedAt (cells : Array F) (i : Nat) : Prop :=
+  ∀ b, (blocks ens caps)[i]? = some b → ∀ e ∈ b.fixed, value cells e = 0
+
+/-- A shared certificate can replace several providers together, including
+providers that individually cannot recover all its auxiliary columns. -/
+def MatchesGroup (cells : Array F) (check : FixedCheck) : Prop :=
+  Masked ens caps cells → (check.valid ↔ ∀ i ∈ check.positions, FixedAt ens caps cells i)
+
+omit [ComputableRingChar F] in
+theorem MatchesFixed.fixedAt {cells : Array F} {pos : Nat} {check : Prop}
+    (same : MatchesFixed ens caps cells pos check) (masked : Masked ens caps cells) :
+    check ↔ FixedAt ens caps cells pos := by
+  obtain ⟨b, found, fits⟩ := same
+  obtain ⟨cap, mask⟩ := masked b (List.mem_of_getElem? found)
+  have eq : check ↔ ∀ e ∈ b.fixed, value cells e = 0 := by
+    simp only [value_eq]
+    exact (fits cap mask).trans (b.fixed_iff _ cap mask).symm
+  simp only [FixedAt, found, Option.some.injEq, forall_eq', eq]
+
+omit [ComputableRingChar F] in
+theorem MatchesFixed.covers {cells : Array F} {pos : Nat} {check : Prop}
+    (same : MatchesFixed ens caps cells pos check) :
+    MatchesGroup ens caps cells ⟨[pos], check⟩ := by
+  intro masked
+  simpa using same.fixedAt ens caps masked
+
 omit [ComputableRingChar F] in
 /-- Restore fixed columns simultaneously, without rechecking the shared gates
 or imposing an order on the replacements. -/
 theorem replace_fixed_iff (pub : P F) (cells : Vector F (width ens caps))
-    (checks : List FixedCheck) (same : ∀ check ∈ checks,
-      MatchesFixed ens caps cells.toArray check.position check.valid) :
+    (checks : List FixedCheck) (same : ∀ check ∈ checks, MatchesGroup ens caps cells.toArray check) :
     LocalWith ens caps pub cells (ReplaceFixed ens caps cells.toArray checks) ↔
       Local ens caps pub cells := by
   refine and_congr_right fun _ => and_congr_right fun bound =>
     and_congr_right fun _ => and_congr_right fun gates => ?_
-  have equiv (check : FixedCheck) (hc : check ∈ checks) :
-      ∃ b, (blocks ens caps)[check.position]? = some b ∧
-        (check.valid ↔ ∀ e ∈ b.fixed, value cells.toArray e = 0) := by
-    obtain ⟨b, found, fits⟩ := same check hc
-    have mem := List.mem_of_getElem? found
-    have cap := bound b.capacity (blocks_capacities ens caps ▸ List.mem_map_of_mem mem)
-    have mask : (Gadgets.PrefixMask.circuit b.capacity).Spec
-        (eval (Environment.fromArray cells.toArray (.empty F)) b.input).1 := by
-      simpa only [circuit_norm] using (mask_iff b _).mp (gates b mem).1
-    refine ⟨b, found, ?_⟩
-    simp only [value_eq]
-    exact (fits cap mask).trans (b.fixed_iff _ cap mask).symm
+  have masked : Masked ens caps cells.toArray := by
+    intro b mem
+    refine ⟨bound b.capacity (blocks_capacities ens caps ▸ List.mem_map_of_mem mem), ?_⟩
+    simpa only [circuit_norm] using (mask_iff b _).mp (gates b mem).1
   constructor
   · rintro ⟨valid, rest⟩ a ha
     obtain ⟨i, atIndex⟩ := List.mem_iff_getElem?.mp ha
-    by_cases h : ∃ check ∈ checks, check.position = i
-    · obtain ⟨check, hc, rfl⟩ := h
-      obtain ⟨b, found, eq⟩ := equiv check hc
-      rw [found, Option.some.injEq] at atIndex
-      exact atIndex ▸ eq.mp (valid check hc)
+    by_cases h : ∃ check ∈ checks, i ∈ check.positions
+    · obtain ⟨check, hc, hit⟩ := h
+      exact (same check hc masked).mp (valid check hc) i hit a atIndex
     · exact rest i a atIndex fun check hc pos => h ⟨check, hc, pos⟩
   · intro fixed
     refine ⟨?_, fun _ a hit _ => fixed a (List.mem_of_getElem? hit)⟩
     intro check hc
-    obtain ⟨b, found, eq⟩ := equiv check hc
-    exact eq.mpr (fixed b (List.mem_of_getElem? found))
+    exact (same check hc masked).mpr fun _ _ b found => fixed b (List.mem_of_getElem? found)
 
 /-- There is one field assignment, shared by header, masks, fixed columns,
 local polynomial tests, occurrence bounds and exact channel balance. -/

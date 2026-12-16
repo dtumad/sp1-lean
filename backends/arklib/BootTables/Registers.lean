@@ -87,11 +87,11 @@ private def pattern (cap : Nat) : List F :=
 limbs, tag one and the same private multiplicity. The remaining slots are
 vacant. An allocation smaller than 32 never accepts. -/
 def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n F) (cells : Array F) : Prop :=
-  ∃ b, block? (context c [] (c.boot [])) caps = some b ∧
-    let x := eval (Environment.fromArray cells (.empty F)) b.input
-    32 ≤ b.capacity ∧ x.1.toList = pattern b.capacity ∧
+  let ctx := context c [] (c.boot [])
+  Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) position cells fun m flags rows =>
+    32 ≤ m ∧ flags = pattern m ∧
     ∃ rs, (PrivateRegisterProvider.circuit c.image.memorySnapshot n).Spec (words, rs) ∧
-      (x.2.toList.map Vector.toArray).take 32 = PrivateRegisterProvider.cells rs
+      rows.take 32 = PrivateRegisterProvider.cells rs
 
 private theorem mask_and_rows (b : Block F) (env : Environment F)
     (mask : (Gadgets.PrefixMask.circuit b.capacity).Spec (eval env b.input).1)
@@ -130,20 +130,15 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
       c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
     Slots.MatchesFixed (assembly ctx) (capacities ctx caps) cells.toArray position
       (Installed c caps words cells.toArray) := by
-  obtain ⟨a, publicBlock, _⟩ := registered (context c [] (c.boot [])) caps
-  obtain ⟨b, found, reg⟩ := registered ctx caps
-  have geom := congrArg (fun xs => xs[position]?)
-    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events)
-  unfold block? at publicBlock found
-  simp only [List.getElem?_map, publicBlock, found, Option.map_some, Option.some.injEq] at geom
-  refine ⟨b, found, ?_⟩
-  intro _ mask
+  obtain ⟨b, found, component⟩ := registered ctx caps
+  unfold Installed
+  refine Slots.matches_provider _ _ _ _ _ _
+    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events) b found ?_
+  intro mask
   let env := Environment.fromArray cells.toArray (.empty F)
-  have cap : a.capacity = b.capacity := congrArg (fun t => t.2.1) geom
-  obtain ⟨bits, rows⟩ := Slots.same_input a b env geom
-  dsimp only [env] at bits rows
-  simp only [Installed, block?, publicBlock, Option.some.injEq, exists_eq_left', bits, rows, cap,
-    reg, ← registers_iff _ _ _ good decoded]
+  dsimp only
+  simp only [component]
+  rw [← registers_iff _ _ _ good decoded]
   constructor
   · rintro ⟨room, flags, rs, check, vals⟩
     exact ⟨rs, check, (mask_and_rows b env mask _ (List.length_ofFn ..)).mp ⟨room, flags, vals⟩⟩

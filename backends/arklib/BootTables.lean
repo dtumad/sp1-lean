@@ -1,4 +1,5 @@
-import BootTables.Controls
+import BootTables.HintNodes
+import BootTables.Streams
 import BootTables.Declarations
 import BootTables.Registers
 import BootTables.Ram
@@ -49,14 +50,14 @@ variable (ctx : InstalledAssembly.Context) (caps : Vector Nat 130)
 
 /-- The opening occupies the first public range of the joint input. All
 physical table variables live in the second range. -/
-def WithChanges (c : BootClaim) (header : SP1PublicIO F) : Prop :=
+def WithChanges (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) : Prop :=
   let ens := assembly ctx
   let hs := capacities ctx caps
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
   let wires : Var (Opening n) F := varFromOffset (Opening n) 0
   let fixed := ReplaceFixed ens hs cells.toArray
-    [⟨Registers.position, Registers.Installed c caps words cells.toArray⟩,
-     ⟨Ram.position, Ram.Installed c caps words cells.toArray⟩]
+    (⟨[Registers.position], Registers.Installed c caps words cells.toArray⟩ ::
+     ⟨[Ram.position], Ram.Installed c caps words cells.toArray⟩ :: extra)
   Remaining ens hs ch header cells fixed ∧
     WithExternalDemand ens hs ch (BootChangePorts.ports wires) (BootChangePorts.count words)
       (toElements (M := Opening n) words) cells
@@ -64,11 +65,11 @@ def WithChanges (c : BootClaim) (header : SP1PublicIO F) : Prop :=
 /-- The RAM substitution already checks the shared opening. The register bank
 and the symbolic pulls may therefore use the same edits without another check. -/
 theorem WithChanges.accepts {c : BootClaim} {header : SP1PublicIO F}
-    (ok : WithChanges ctx caps cells words c header) :
+    {extra : List FixedCheck} (ok : WithChanges ctx caps cells words c header extra) :
     BootChangeCheck.Accepts c.image.memorySnapshot words := by
   obtain ⟨⟨⟨_, _, _, _, checked, _⟩, _⟩, _⟩ := ok
   apply Ram.Installed.accepts (caps := caps) (cells := cells.toArray)
-  exact checked ⟨Ram.position, Ram.Installed c caps words cells.toArray⟩
+  exact checked ⟨[Ram.position], Ram.Installed c caps words cells.toArray⟩
     (List.mem_cons_of_mem _ List.mem_cons_self)
 
 /-- The verifier pays for live edits once. No equality of the changed addresses
@@ -78,8 +79,9 @@ theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
     (source : ctx.source.sail.memorySnapshot = c.image.memorySnapshot)
     (good : BootChangeCheck.Accepts c.image.memorySnapshot words)
     (decoded : ctx.target.sail.memorySnapshot =
-      c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
-    WithChanges ctx caps cells words c header ↔
+      c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words))
+    (extra : List FixedCheck) (ok : ∀ check ∈ extra, MatchesGroup (assembly ctx) (capacities ctx caps) cells.toArray check) :
+    WithChanges ctx caps cells words c header extra ↔
       (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) header () cells := by
   let wires : Var (Opening n) F := varFromOffset (Opening n) 0
   let x := toElements (M := Opening n) words
@@ -104,10 +106,11 @@ theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
       Ensemble.verifier_filter_name _ _ _ (change_registered ctx), change_verifier]
   refine replace_external_iff _ _ _ _ x cells (replace_fixed_iff _ _ _ _ _ ?_) (change_registered ctx) ?_
   · intro check member
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at member
-    rcases member with rfl | rfl
-    · exact Registers.matches c caps ctx events words cells good decoded
-    · exact Ram.matches c caps ctx events words cells good decoded
+    simp only [List.mem_cons] at member
+    rcases member with rfl | rfl | mem
+    · exact (Registers.matches c caps ctx events words cells good decoded).covers _ _
+    · exact (Ram.matches c caps ctx events words cells good decoded).covers _ _
+    · exact ok _ mem
   exact ⟨(BootChangePorts.layout wires).2,
     ((congrArg BootChangePorts.count read.symm).trans (same native).1).trans (congrArg List.length eq.symm),
     fun key => ((same native).2 key).trans (congrArg (fun xs => balanceOf xs key) eq.symm)⟩
@@ -390,6 +393,21 @@ abbrev Policy := BootClaim → BootExecution.Layout
 
 variable (layout : Policy)
 
+private def providers (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array F) :
+    List TableSystem.Slots.FixedCheck :=
+  HintNodes.checks c (layout c).tables w.advice.source cells ++
+    Streams.checks c (layout c).tables w.advice cells
+
+private theorem providers_cover (c : BootClaim) (w : EditWitness c (layout c)) (good : w.Controls) :
+    let ctx := context c w.packed.hints w.packed.target
+    ∀ check ∈ providers layout c w w.packed.installed.toArray,
+      TableSystem.Slots.MatchesGroup (assembly ctx) (capacities ctx (layout c).tables)
+        w.packed.installed.toArray check := by
+  intro ctx check member
+  rcases List.mem_append.mp member with h | h
+  · exact HintNodes.covers w good ctx rfl rfl w.packed.installed check h
+  · exact Streams.covers w good check h
+
 /-- Only one vector of memory edits enters the assignment. All register and
 RAM observations use that vector, including the symbolic change pulls. -/
 def Satisfies (c : BootClaim) (w : EditWitness c (layout c)) : Prop :=
@@ -397,7 +415,8 @@ def Satisfies (c : BootClaim) (w : EditWitness c (layout c)) : Prop :=
   let ctx := context c v.hints v.target
   let header := SlotEnsemble.header SP1PublicIO
     (Environment.fromArray w.cells.toArray (.empty F))
-  Controls w ∧ WithChanges ctx (layout c).tables v.installed w.edits c header ∧
+  Controls w ∧ WithChanges ctx (layout c).tables v.installed w.edits c header
+    (providers layout c w v.installed.toArray) ∧
     Declarations.Installed c (layout c).tables w.cells.toArray
 
 /-- The full relation with symbolic change pulls and a decoded target projects
@@ -408,12 +427,13 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
   let ctx := context c v.hints v.target
   let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
   suffices replace : Satisfies layout c w ↔ w.Valid ∧
-      WithChanges ctx (layout c).tables v.installed w.edits c header ∧
+      WithChanges ctx (layout c).tables v.installed w.edits c header
+        (providers layout c w v.installed.toArray) ∧
         Declarations.Installed c (layout c).tables w.cells.toArray by
     refine replace.trans (and_congr_right fun good => and_congr ?_ Iff.rfl)
     have src : ctx.source.sail.memorySnapshot = c.image.memorySnapshot := source_memory c v.hints
     refine (checked_changes_iff ctx (layout c).tables v.installed w.edits c _ rfl src good.1
-      (w.memory good)).trans ?_
+      (w.memory good) _ (providers_cover layout c w good.2)).trans ?_
     have same : v.installed.toArray = w.cells.toArray := fields_eq v
     rw [show header = SlotEnsemble.header SP1PublicIO
         (Environment.fromArray v.installed.toArray (.empty F)) by rw [same]]
@@ -423,6 +443,69 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
     exact ⟨⟨WithChanges.accepts _ _ _ _ changes, (controls_iff w).mp controls⟩, changes, decls⟩
   · rintro ⟨good, rest⟩
     exact ⟨(controls_iff w).mpr good.2, rest⟩
+
+/-- Public address-width checks for the two queue providers and the metadata
+provider. The checks depend only on the boot claim and the chosen layout. -/
+def InRange (c : BootClaim) (l : Layout) : Prop :=
+  Gadgets.ByteChunks.cost c.publicInputs.hints + l.advice.queue < 2^48 ∧
+    BootStreamRows.publicCost c l.advice < 2^48
+
+private theorem payload_lt {s : ExecutionSnapshot} {c : BootClaim} (ok : s.resources.Fits c.limits)
+    (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) : s.host.payloadCost < SP1Prime := by
+  have b : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
+  have fit : s.resources .boundaryBytes ≤ c.limits.boundaryBytes := ok .boundaryBytes
+  simp only [ExecutionSnapshot.resources] at fit
+  have limit : 2^29 + 124 < SP1Prime := by decide
+  omega
+
+/-- Even an arbitrary accepting release assignment forces the public checks
+to fit. There is no need to assume a representable hint tape, a small set of
+public replies, a particular endpoint or honest compilation. -/
+theorem release_in_range (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (w : EditWitness c (releaseLayout c)) (ok : Satisfies releaseLayout c w) :
+    InRange c (releaseLayout c) := by
+  have slots := ((satisfies_iff releaseLayout c w).mp ok).2
+  have phys := ((slot_satisfies_iff c _ _).mp slots).2.2
+  obtain ⟨rows, _, _, _, checked⟩ := (BootTables.satisfies_iff c _).mp phys
+  obtain ⟨events, valid⟩ := (checkRows_iff ..).mp checked
+  have bounds := ((Witness.mk w.hints events w.packed.target rows).execution_of_check valid).1.1.1.boundaryBounds
+  have incoming : (c.boot w.hints).resources.Fits c.limits := bounds.1
+  have outgoing : w.packed.target.resources.Fits c.limits := bounds.2.1
+  constructor
+  · have nodes : (c.publicInputs.hints ++ w.hints).length ≤ c.limits.liveHints := incoming .liveHints
+    have bytes : ((c.publicInputs.hints ++ w.hints).map List.length).sum ≤ c.limits.liveHintBytes :=
+      incoming .liveHintBytes
+    apply HintNodes.release_fits c preset
+    simp only [List.length_append, List.map_append, List.sum_append] at nodes bytes
+    unfold Gadgets.ByteChunks.cost
+    omega
+  · have room : c.limits.outputBytes ≤ SP1Prime - 1 := preset.2.2.2.2.2.2.2.2.1
+    have space : c.limits.outputBytes < SP1Prime :=
+      room.trans_lt (Nat.sub_lt (by decide : 0 < SP1Prime) (by decide))
+    exact BootStreamRows.publicCost_lt c (releaseLayout c).advice w.hints w.endpoint haltPc
+      (endpointClock w.cells.toArray) (BootChangeCheck.entries w.edits) space
+      (payload_lt incoming preset) (payload_lt outgoing preset)
+
+/-- The release relation can reject an oversized public claim immediately.
+On every other claim it installs all three substitutions unconditionally. -/
+theorem release_providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
+    (w : EditWitness c (releaseLayout c)) :
+    Satisfies releaseLayout c w ↔
+      let ctx := context c w.hints w.packed.target
+      let cells := w.packed.installed.toArray
+      let caps := (releaseLayout c).tables
+      let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
+      InRange c (releaseLayout c) ∧ Controls w ∧ WithChanges ctx caps w.packed.installed w.edits c header
+        [⟨[HintNodes.position, HintNodes.suffixPosition],
+          HintNodes.Installed c caps w.advice.source cells (HintNodes.suffix c caps cells)⟩,
+         ⟨[Streams.position], Streams.Installed c caps w.advice cells⟩] ∧
+        Declarations.Installed c caps w.cells.toArray := by
+  refine (iff_and_self.mpr (release_in_range c preset w)).trans ?_
+  apply and_congr_right
+  intro range
+  simp only [Satisfies, providers, HintNodes.checks, Streams.checks, ite_eq_left range.1,
+    ite_eq_left range.2, List.cons_append, List.nil_append]
+  rfl
 
 /-- An invalid file has no assignment. -/
 def Assignment : Option BootClaim → Type

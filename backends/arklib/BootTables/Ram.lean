@@ -38,9 +38,9 @@ variable {n : Nat}
 /-- This wiring consults only the public boot claim, public capacities and
 the original word and table openings. -/
 def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n F) (cells : Array F) : Prop :=
-  ∃ b, block? (context c [] (c.boot [])) caps = some b ∧
-    let x := eval (Environment.fromArray cells (.empty F)) b.input
-    BootRamCells.Installed c.image.memorySnapshot words b.capacity x.1.toList (x.2.toList.map Vector.toArray)
+  let ctx := context c [] (c.boot [])
+  Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) position cells fun m flags rows =>
+    BootRamCells.Installed c.image.memorySnapshot words m flags rows
 
 /-- The checked words used by RAM can be shared with the other providers. -/
 theorem Installed.accepts {c : BootClaim} {caps : Vector Nat 130} {words : Opening n F} {cells : Array F}
@@ -56,19 +56,14 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
     (decoded : ctx.target.sail.memorySnapshot = c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
     Slots.MatchesFixed (assembly ctx) (capacities ctx caps) cells.toArray position
       (Installed c caps words cells.toArray) := by
-  obtain ⟨a, publicBlock, _⟩ := registered (context c [] (c.boot [])) caps
   obtain ⟨b, found, component⟩ := registered ctx caps
-  have geom := congrArg (fun xs => xs[position]?)
-    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events)
-  unfold block? at publicBlock found
-  simp only [List.getElem?_map, publicBlock, found, Option.map_some, Option.some.injEq] at geom
-  refine ⟨b, found, ?_⟩
-  intro _ mask
+  unfold Installed
+  refine Slots.matches_provider _ _ _ _ _ _
+    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events) b found ?_
+  intro mask
   let env := Environment.fromArray cells.toArray (.empty F)
-  have cap : a.capacity = b.capacity := congrArg (fun t => t.2.1) geom
-  obtain ⟨bits, rows⟩ := Slots.same_input a b env geom
-  dsimp only [env] at bits rows
-  simp only [Installed, block?, publicBlock, Option.some.injEq, exists_eq_left', bits, rows, cap, component]
+  dsimp only
+  simp only [component]
   rw [b.rows_eq_opened env mask]
   exact BootRamCells.installed_iff _ _ _ good decoded _ mask
 
