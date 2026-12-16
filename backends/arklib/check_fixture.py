@@ -39,6 +39,8 @@ def check_modules():
         "CleanArkLib.CommittedCounter": ["Counter.degree_eq", "Counter.degree_le", "Counter.falseStatement",
                                          "Counter.perfectCompleteness"],
         "CleanArkLib.Table": ["TableSystem.balance_iff", "TableSystem.satisfies_iff_native"],
+        "CleanArkLib.Wiring": ["TableSystem.Wiring.Same.balance", "TableSystem.Wiring.Row.ledger",
+                               "TableSystem.Wiring.Row.gated_iff"],
         "CleanArkLib.Assertion": ["AssertionR1CS.checkWith_iff", "AssertionR1CS.check_of_spec", "AssertionR1CS.language_with_iff",
                                   "AssertionR1CS.private_language_with_iff", "AssertionR1CS.language_iff",
                                   "AssertionR1CS.spec_iff"],
