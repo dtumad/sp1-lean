@@ -1,3 +1,4 @@
+import SP1Clean.Math.Gate
 import SP1Clean.Proofs.Chips.DivRemChip.Math
 import SP1Clean.Math.Word
 
@@ -14,13 +15,6 @@ open SP1Clean
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
-
-/-- A boolean field element has `val ≤ 1`. A file-local copy of `SP1Clean.bool_val_le`: importing
-`Math/Gate.lean` for it would drag that module's blanket `Mathlib.Tactic` import into this
-(DivRem-class, import-cost-sensitive) module's closure. -/
-private lemma bool_val_le_aux {x : ZMod p} (h : x = 0 ∨ x = 1) : x.val ≤ 1 := by
-  have : Fact (1 < p) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-  rcases h with h | h <;> simp [h, ZMod.val_one]
 
 /-- **Unsigned carry-chain reassembly.** The chip pins `c·quotient + remainder = b` through an
 eight-limb base-`2^16` carry chain. On the unsigned, non-overflow branch the high four limbs carry no
@@ -76,14 +70,14 @@ lemma euclid_identity_unsigned
   have H7 := limb_lift ctq[7] 0 0 carry[6] carry[7] hv7 (by simp) (by simp) hc6 hc7
     (by rw [add_zero, zero_add]; exact hh7)
   simp only [ZMod.val_zero] at L0 H4 H5 H6 H7
-  have C0 : (carry[0]).val ≤ 1 := bool_val_le_aux hc0
-  have C1 : (carry[1]).val ≤ 1 := bool_val_le_aux hc1
-  have C2 : (carry[2]).val ≤ 1 := bool_val_le_aux hc2
-  have C3 : (carry[3]).val ≤ 1 := bool_val_le_aux hc3
-  have C4 : (carry[4]).val ≤ 1 := bool_val_le_aux hc4
-  have C5 : (carry[5]).val ≤ 1 := bool_val_le_aux hc5
-  have C6 : (carry[6]).val ≤ 1 := bool_val_le_aux hc6
-  have C7 : (carry[7]).val ≤ 1 := bool_val_le_aux hc7
+  have C0 : (carry[0]).val ≤ 1 := bool_val_le hc0
+  have C1 : (carry[1]).val ≤ 1 := bool_val_le hc1
+  have C2 : (carry[2]).val ≤ 1 := bool_val_le hc2
+  have C3 : (carry[3]).val ≤ 1 := bool_val_le hc3
+  have C4 : (carry[4]).val ≤ 1 := bool_val_le hc4
+  have C5 : (carry[5]).val ≤ 1 := bool_val_le hc5
+  have C6 : (carry[6]).val ≤ 1 := bool_val_le hc6
+  have C7 : (carry[7]).val ≤ 1 := bool_val_le hc7
   -- the product is bounded by `(2^64-1)^2`, ruling out the top carry.
   have hpb : cn * qn ≤ (2 ^ 64 - 1) * (2 ^ 64 - 1) := Nat.mul_le_mul (by omega) (by omega)
   rw [Word.toNat_def, Word.toNat_def]
@@ -162,33 +156,6 @@ lemma hid_of_carry_chain
       rwhi[0], rwhi[1], rwhi[2], rwhi[3]]) (carry := carry)
     l0 l1 l2 l3 g0 g1 g2 g3 hrU hbU hc0 hc1 hc2 hc3 hc4 hc5 hc6 hc7
     hl0 hl1 hl2 hl3 hh4 hh5 hh6 hh7 hprod (toNat_lt_2_64 hqU) (toNat_lt_2_64 hcU)
-
-/-- **One-hot flag sum.** The eight boolean variant flags summing to `1` in `ZMod p` means their `.val`s
-sum to `1` over `ℕ` (no wraparound, since `8 < p`). Combined with a known active flag (`.val = 1`) this
-forces every other flag to `0` — the lever that collapses the cross-variant terms in soundness. -/
-lemma flags_val_sum {f0 f1 f2 f3 f4 f5 f6 f7 : ZMod p}
-    (b0 : f0 = 0 ∨ f0 = 1) (b1 : f1 = 0 ∨ f1 = 1) (b2 : f2 = 0 ∨ f2 = 1) (b3 : f3 = 0 ∨ f3 = 1)
-    (b4 : f4 = 0 ∨ f4 = 1) (b5 : f5 = 0 ∨ f5 = 1) (b6 : f6 = 0 ∨ f6 = 1) (b7 : f7 = 0 ∨ f7 = 1)
-    (hsum : f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7 = 1) :
-    f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val = 1 := by
-  have : Fact (1 < p) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-  have hp : 8 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
-  have e0 : f0.val ≤ 1 := bool_val_le_aux b0
-  have e1 : f1.val ≤ 1 := bool_val_le_aux b1
-  have e2 : f2.val ≤ 1 := bool_val_le_aux b2
-  have e3 : f3.val ≤ 1 := bool_val_le_aux b3
-  have e4 : f4.val ≤ 1 := bool_val_le_aux b4
-  have e5 : f5.val ≤ 1 := bool_val_le_aux b5
-  have e6 : f6.val ≤ 1 := bool_val_le_aux b6
-  have e7 : f7.val ≤ 1 := bool_val_le_aux b7
-  have hlt : f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val < p := by omega
-  have key : ((f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val : ℕ) : ZMod p)
-      = 1 := by push_cast [ZMod.natCast_zmod_val]; linear_combination hsum
-  calc f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val
-      = (((f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val : ℕ) : ZMod p)).val :=
-        (ZMod.val_natCast_of_lt hlt).symm
-    _ = (1 : ZMod p).val := by rw [key]
-    _ = 1 := ZMod.val_one p
 
 /-! ## Signed `DIV`/`REM` bridges
 
@@ -345,16 +312,16 @@ lemma euclid_identity_signed
   have hbnv : (b_neg*65535 : ZMod p).val = b_neg.val * 65535 := by
     rcases hbn_bin with h | h <;> rw [h] <;> simp [val_65535_zmod_p, ZMod.val_one]
   rw [hrnv, hbnv] at H4 H5 H6 H7
-  have C0 : carry[0].val ≤ 1 := bool_val_le_aux hc0
-  have C1 : carry[1].val ≤ 1 := bool_val_le_aux hc1
-  have C2 : carry[2].val ≤ 1 := bool_val_le_aux hc2
-  have C3 : carry[3].val ≤ 1 := bool_val_le_aux hc3
-  have C4 : carry[4].val ≤ 1 := bool_val_le_aux hc4
-  have C5 : carry[5].val ≤ 1 := bool_val_le_aux hc5
-  have C6 : carry[6].val ≤ 1 := bool_val_le_aux hc6
-  have C7 : carry[7].val ≤ 1 := bool_val_le_aux hc7
-  have BN : b_neg.val ≤ 1 := bool_val_le_aux hbn_bin
-  have RN : rem_neg.val ≤ 1 := bool_val_le_aux hrn_bin
+  have C0 : carry[0].val ≤ 1 := bool_val_le hc0
+  have C1 : carry[1].val ≤ 1 := bool_val_le hc1
+  have C2 : carry[2].val ≤ 1 := bool_val_le hc2
+  have C3 : carry[3].val ≤ 1 := bool_val_le hc3
+  have C4 : carry[4].val ≤ 1 := bool_val_le hc4
+  have C5 : carry[5].val ≤ 1 := bool_val_le hc5
+  have C6 : carry[6].val ≤ 1 := bool_val_le hc6
+  have C7 : carry[7].val ≤ 1 := bool_val_le hc7
+  have BN : b_neg.val ≤ 1 := bool_val_le hbn_bin
+  have RN : rem_neg.val ≤ 1 := bool_val_le hrn_bin
   have hsplit := prod128_toNat_split hlo hhi
   rw [Word.toBitVec64_toNat hloU, Word.toBitVec64_toNat hhiU] at hsplit
   -- **Heavy telescoping in pure ℕ** (the unsigned-style step that omega handles without the kernel
@@ -634,7 +601,7 @@ lemma euclid_identity_word_unsigned
     (by rw [hb2]; simp [ZMod.val_zero]) hcb1 hcb2 hl2
   have L3 := limb_lift ctqlo[3] rem[3] b[3] carry[2] carry[3] l3 (by rw [hr3]; simp [ZMod.val_zero])
     (by rw [hb3]; simp [ZMod.val_zero]) hcb2 hcb3 hl3
-  have C3 : carry[3].val ≤ 1 := bool_val_le_aux hcb3
+  have C3 : carry[3].val ≤ 1 := bool_val_le hcb3
   have hbv2 : b[2].val = 0 := by rw [hb2, ZMod.val_zero]
   have hbv3 : b[3].val = 0 := by rw [hb3, ZMod.val_zero]
   have hrv2 : rem[2].val = 0 := by rw [hr2, ZMod.val_zero]
@@ -740,7 +707,7 @@ lemma euclid_identity_word_signed
   have eR := toNat_eq_toInt_add64 remc.toBitVec64
   rw [Word.toBitVec64_toNat hrU] at eR
   have hc3v : (carry[3].val : ℤ) = 0 ∨ (carry[3].val : ℤ) = 1 := by
-    have := bool_val_le_aux hcb3; omega
+    have := bool_val_le hcb3; omega
   zify at hT
   rw [eQ, eB, eR] at hT
   -- clear the carry-chain / sign-fill clutter so the integrality `omega` runs in a minimal context

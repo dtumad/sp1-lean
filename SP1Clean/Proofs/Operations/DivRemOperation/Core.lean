@@ -2,7 +2,9 @@ import ToClean.Circuit.ComputableWitnesses
 import SP1Clean.Native.Operations.DivRemOperation.Core
 import SP1Clean.Semantics.Specs.DivRem
 import SP1Clean.Circuits.Gadgets.DivRem.CoreContract
-import SP1Clean.Proofs.Chips.DivRemChip.Extract
+import SP1Clean.Circuits.Gadgets.DivRem.Selection
+import SP1Clean.Circuits.Channels.ByteTable
+import SP1Clean.Math.Gate
 import SP1Clean.Proofs.CircuitProofStart
 
 /-! # `DivRemCore` — the `FormalAssertion` bundle (soundness / completeness / contract)
@@ -25,15 +27,6 @@ open SP1Clean.Channels (byteChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
-private lemma evalSub (env : Environment (ZMod p)) (a b : Expression (ZMod p)) :
-    Expression.eval env (a - b) = Expression.eval env a - Expression.eval env b := by
-  show Expression.eval env (.add a (.mul (.const (-1)) b)) = _
-  simp only [Expression.eval]
-  ring
-
-omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Pointwise form of a `Eval.eval env` pin, i.e. one of the vector-valued
 `circuit_proof_start` `h_input` components read at a single index. The three transport proofs below
 need 176 such instances between them; each is only ever consumed as a `simp only` rewrite rule, so
@@ -115,7 +108,7 @@ theorem ownAsserts_map_eval (env : Environment (ZMod p)) (colsV : Var DivRemChip
   have gvRnegV := eval_getElem vRnegV
   have gvCtq := eval_getElem vCtq
   have gvCarry := eval_getElem vCarry
-  simp only [DivRemChip.ownAsserts, List.map_cons, List.map_nil, evalSub, Expression.eval,
+  simp only [DivRemChip.ownAsserts, List.map_cons, List.map_nil, eval_sub, Expression.eval,
     pDiv, pDivu, pRem, pRemu, pDivw, pRemw, pDivuw, pRemuw, pIr, pIrnw, pOv, pBn, pBnno, pBnnno,
     pRn, pCn, pAce, pAre, pRcm, pBm, pRm, pCm, pQm, pOvb, pOvc, pIsc0, pLtb, pOpa0,
     gvBpv, gvCpv, gvA, gvB, gvC, gvQ, gvQC, gvR, gvRC, gvAR, gvAC, gvMax, gvCnegV, gvRnegV,
@@ -236,60 +229,6 @@ theorem forall_of_ownAssertsHold (env : Environment (ZMod p)) {colsV : Var DivRe
   rw [ownAsserts_map_eval env colsV cols pDiv pDivu pRem pRemu pDivw pRemw pDivuw pRemuw pIr pIrnw pOv pBn pBnno pBnnno pRn pCn pAce pAre pRcm pBm pRm pCm pQm pOvb pOvc pIsc0 pLtb pOpa0 vBpv vCpv vA vB vC vQ vQC vR vRC vAR vAC vMax vCnegV vRnegV vCtq vCarry] at hx
   exact h _ hx
 
-
-set_option linter.unusedSectionVars false in
-/-- One-hot flags select a committed case: with all eight variant flags binary and their `val`s
-summing to one, some `Case` carries flag `1` and every other flag is `0`. -/
-theorem selection_of_flags {cols : DivRemChip.Columns (ZMod p)}
-    (b0 : cols.is_div = 0 ∨ cols.is_div = 1) (b1 : cols.is_divu = 0 ∨ cols.is_divu = 1)
-    (b2 : cols.is_rem = 0 ∨ cols.is_rem = 1) (b3 : cols.is_remu = 0 ∨ cols.is_remu = 1)
-    (b4 : cols.is_divw = 0 ∨ cols.is_divw = 1) (b5 : cols.is_remw = 0 ∨ cols.is_remw = 1)
-    (b6 : cols.is_divuw = 0 ∨ cols.is_divuw = 1) (b7 : cols.is_remuw = 0 ∨ cols.is_remuw = 1)
-    (hsum : cols.is_div.val + cols.is_divu.val + cols.is_rem.val + cols.is_remu.val
-      + cols.is_divw.val + cols.is_remw.val + cols.is_divuw.val + cols.is_remuw.val = 1) :
-    ∃ case, DivRemContract.Selected cols case := by
-  have hval1 : ∀ x : ZMod p, (x = 0 ∨ x = 1) → x.val = 1 → x = 1 := by
-    rintro x (rfl | rfl) h
-    · simp [ZMod.val_zero] at h
-    · rfl
-  have hval0 : ∀ x : ZMod p, x.val = 0 → x = 0 := fun x h => (ZMod.val_eq_zero x).mp h
-  have h0 := bool_val_le b0
-  have h1 := bool_val_le b1
-  have h2 := bool_val_le b2
-  have h3 := bool_val_le b3
-  have h4 := bool_val_le b4
-  have h5 := bool_val_le b5
-  have h6 := bool_val_le b6
-  have h7 := bool_val_le b7
-  have hcase : cols.is_div.val = 1 ∨ cols.is_divu.val = 1 ∨ cols.is_rem.val = 1 ∨
-      cols.is_remu.val = 1 ∨ cols.is_divw.val = 1 ∨ cols.is_remw.val = 1 ∨
-      cols.is_divuw.val = 1 ∨ cols.is_remuw.val = 1 := by omega
-  rcases hcase with h | h | h | h | h | h | h | h
-  · refine ⟨.div, hval1 _ b0 h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact hval0 _ (by omega)
-  · refine ⟨.divu, hval1 _ b1 h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact hval0 _ (by omega)
-  · refine ⟨.rem, hval1 _ b2 h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact hval0 _ (by omega)
-  · refine ⟨.remu, hval1 _ b3 h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact hval0 _ (by omega)
-  · refine ⟨.divw, hval1 _ b4 h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact hval0 _ (by omega)
-  · refine ⟨.remw, hval1 _ b5 h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact hval0 _ (by omega)
-  · refine ⟨.divuw, hval1 _ b6 h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact hval0 _ (by omega)
-  · refine ⟨.remuw, hval1 _ b7 h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact hval0 _ (by omega)
-
 /-- The core cluster is self-contained. Its composed multiplications recover operand limb bounds
 from their own safe byte-decomposition pulls, while the gate/flag facts come from the core's
 own-assert tail. No range fact has to be assumed by the parent chip. -/
@@ -360,7 +299,7 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions CoreSpec
   have e337 := hOwn _ (DivRemChip.isDivuw_gate_mem_ownAsserts _)
   have e339 := hOwn _ (DivRemChip.isRemuw_gate_mem_ownAsserts _)
   have e367 := hOwn _ (DivRemChip.flagsSum_mem_ownAsserts _)
-  simp only [circuit_norm, evalSub, hdiv, hdivu, hrem, hremu, hdivw, hremw, hdivuw, hremuw, hir,
+  simp only [circuit_norm, hdiv, hdivu, hrem, hremu, hdivw, hremw, hdivuw, hremuw, hir,
     hirnw] at e355 e343 e325 e327 e329 e331 e333 e335 e337 e339 e367
   have bIr := bool_of_mul_pred e355
   have bIrnw := bool_of_mul_pred e343
@@ -378,14 +317,15 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions CoreSpec
   have hsum2 : input_is_div.val + input_is_divu.val + input_is_rem.val + input_is_remu.val
       + input_is_divw.val + input_is_remw.val + input_is_divuw.val + input_is_remuw.val = 1 := by
     omega
-  have bDR := DivRemChip.group_binary2 bDiv bRem (by omega)
-  have bDRu := DivRemChip.group_binary2 bDivu bRemu (by omega)
+  have bDR := bool_add_of_val_le_one (a := input_is_div) (b := input_is_rem) (by omega)
+  have bDRu := bool_add_of_val_le_one (a := input_is_divu) (b := input_is_remu) (by omega)
   -- the two composed Mul contracts
   have hSpecLo := hMulLo ⟨bIr, fun h => absurd h zero_ne_one, bIr, Or.inl rfl,
     Or.inl rfl, Or.inl rfl, Or.inl rfl, by simpa using bIr⟩
   have hSpecUp := hMulUp ⟨bIrnw, fun h => absurd h zero_ne_one, Or.inl rfl, bDR,
     bDRu, Or.inl rfl, Or.inl rfl, by
-      rcases DivRemChip.group_binary4 bDiv bRem bDivu bRemu (by omega) with h | h
+      rcases bool_add_four_of_val_le_one (a := input_is_div) (b := input_is_rem)
+        (c := input_is_divu) (d := input_is_remu) (by omega) with h | h
       · left; linear_combination h
       · right; linear_combination h⟩
   have eCtq := eval_getElem hctq
@@ -404,54 +344,54 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions CoreSpec
   · -- the binary gates, one-hot equation, and committed case selection
     simp only [SelectionEvidenceSpec]
     exact ⟨bIr, bIrnw, bDiv, bDivu, bRem, bRemu, bDivw, bRemw, bDivuw, bRemuw, hsum1,
-      fun _ => selection_of_flags bDiv bDivu bRem bRemu bDivw bRemw bDivuw bRemuw hsum2⟩
+      fun _ => selection_of_flags hsum2⟩
   · -- the byte-range evidence
     simp only [RangeSpec, Nat.cast_ofNat]
     intro hr1
     have hneg : input_is_real = 1 := hr1
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simpa only [eCtq, eRc, eCar] using DivRemChip.isU16_of_byteRowSpec (hp0 hneg)
-    · simpa only [eCtq, eRc, eCar] using DivRemChip.isU16_of_byteRowSpec (hp1 hneg)
-    · simpa only [eCtq, eRc, eCar] using DivRemChip.isU16_of_byteRowSpec (hp2 hneg)
-    · simpa only [eCtq, eRc, eCar] using DivRemChip.isU16_of_byteRowSpec (hp3 hneg)
-    · simpa only [eCtq, eCar] using DivRemChip.isU16_of_byteRowSpec (hp4 hneg)
-    · simpa only [eCtq, eCar] using DivRemChip.isU16_of_byteRowSpec (hp5 hneg)
-    · simpa only [eCtq, eCar] using DivRemChip.isU16_of_byteRowSpec (hp6 hneg)
-    · simpa only [eCtq, eCar] using DivRemChip.isU16_of_byteRowSpec (hp7 hneg)
+    · simpa only [eCtq, eRc, eCar] using (byteRowSpec_u16 _).mp (hp0 hneg)
+    · simpa only [eCtq, eRc, eCar] using (byteRowSpec_u16 _).mp (hp1 hneg)
+    · simpa only [eCtq, eRc, eCar] using (byteRowSpec_u16 _).mp (hp2 hneg)
+    · simpa only [eCtq, eRc, eCar] using (byteRowSpec_u16 _).mp (hp3 hneg)
+    · simpa only [eCtq, eCar] using (byteRowSpec_u16 _).mp (hp4 hneg)
+    · simpa only [eCtq, eCar] using (byteRowSpec_u16 _).mp (hp5 hneg)
+    · simpa only [eCtq, eCar] using (byteRowSpec_u16 _).mp (hp6 hneg)
+    · simpa only [eCtq, eCar] using (byteRowSpec_u16 _).mp (hp7 hneg)
     · intro i hi
       interval_cases i
-      · simpa only [eAc] using DivRemChip.isU16_of_byteRowSpec (hp8 hneg)
-      · simpa only [eAc] using DivRemChip.isU16_of_byteRowSpec (hp9 hneg)
-      · simpa only [eAc] using DivRemChip.isU16_of_byteRowSpec (hp10 hneg)
-      · simpa only [eAc] using DivRemChip.isU16_of_byteRowSpec (hp11 hneg)
+      · simpa only [eAc] using (byteRowSpec_u16 _).mp (hp8 hneg)
+      · simpa only [eAc] using (byteRowSpec_u16 _).mp (hp9 hneg)
+      · simpa only [eAc] using (byteRowSpec_u16 _).mp (hp10 hneg)
+      · simpa only [eAc] using (byteRowSpec_u16 _).mp (hp11 hneg)
     · intro i hi
       interval_cases i
-      · simpa only [eAr] using DivRemChip.isU16_of_byteRowSpec (hp12 hneg)
-      · simpa only [eAr] using DivRemChip.isU16_of_byteRowSpec (hp13 hneg)
-      · simpa only [eAr] using DivRemChip.isU16_of_byteRowSpec (hp14 hneg)
-      · simpa only [eAr] using DivRemChip.isU16_of_byteRowSpec (hp15 hneg)
+      · simpa only [eAr] using (byteRowSpec_u16 _).mp (hp12 hneg)
+      · simpa only [eAr] using (byteRowSpec_u16 _).mp (hp13 hneg)
+      · simpa only [eAr] using (byteRowSpec_u16 _).mp (hp14 hneg)
+      · simpa only [eAr] using (byteRowSpec_u16 _).mp (hp15 hneg)
     · intro i hi
       interval_cases i
-      · simpa only [eQ] using DivRemChip.isU16_of_byteRowSpec (hp16 hneg)
-      · simpa only [eQ] using DivRemChip.isU16_of_byteRowSpec (hp17 hneg)
-      · simpa only [eQ] using DivRemChip.isU16_of_byteRowSpec (hp18 hneg)
-      · simpa only [eQ] using DivRemChip.isU16_of_byteRowSpec (hp19 hneg)
+      · simpa only [eQ] using (byteRowSpec_u16 _).mp (hp16 hneg)
+      · simpa only [eQ] using (byteRowSpec_u16 _).mp (hp17 hneg)
+      · simpa only [eQ] using (byteRowSpec_u16 _).mp (hp18 hneg)
+      · simpa only [eQ] using (byteRowSpec_u16 _).mp (hp19 hneg)
     · intro i hi
       interval_cases i
-      · simpa only [eR] using DivRemChip.isU16_of_byteRowSpec (hp20 hneg)
-      · simpa only [eR] using DivRemChip.isU16_of_byteRowSpec (hp21 hneg)
-      · simpa only [eR] using DivRemChip.isU16_of_byteRowSpec (hp22 hneg)
-      · simpa only [eR] using DivRemChip.isU16_of_byteRowSpec (hp23 hneg)
+      · simpa only [eR] using (byteRowSpec_u16 _).mp (hp20 hneg)
+      · simpa only [eR] using (byteRowSpec_u16 _).mp (hp21 hneg)
+      · simpa only [eR] using (byteRowSpec_u16 _).mp (hp22 hneg)
+      · simpa only [eR] using (byteRowSpec_u16 _).mp (hp23 hneg)
     · intro i hi
       interval_cases i
-      · simpa only [eCtq] using DivRemChip.isU16_of_byteRowSpec (hp24 hneg)
-      · simpa only [eCtq] using DivRemChip.isU16_of_byteRowSpec (hp25 hneg)
-      · simpa only [eCtq] using DivRemChip.isU16_of_byteRowSpec (hp26 hneg)
-      · simpa only [eCtq] using DivRemChip.isU16_of_byteRowSpec (hp27 hneg)
-      · simpa only [eCtq] using DivRemChip.isU16_of_byteRowSpec (hp28 hneg)
-      · simpa only [eCtq] using DivRemChip.isU16_of_byteRowSpec (hp29 hneg)
-      · simpa only [eCtq] using DivRemChip.isU16_of_byteRowSpec (hp30 hneg)
-      · simpa only [eCtq] using DivRemChip.isU16_of_byteRowSpec (hp31 hneg)
+      · simpa only [eCtq] using (byteRowSpec_u16 _).mp (hp24 hneg)
+      · simpa only [eCtq] using (byteRowSpec_u16 _).mp (hp25 hneg)
+      · simpa only [eCtq] using (byteRowSpec_u16 _).mp (hp26 hneg)
+      · simpa only [eCtq] using (byteRowSpec_u16 _).mp (hp27 hneg)
+      · simpa only [eCtq] using (byteRowSpec_u16 _).mp (hp28 hneg)
+      · simpa only [eCtq] using (byteRowSpec_u16 _).mp (hp29 hneg)
+      · simpa only [eCtq] using (byteRowSpec_u16 _).mp (hp30 hneg)
+      · simpa only [eCtq] using (byteRowSpec_u16 _).mp (hp31 hneg)
   · -- the requirements tail: subcircuits owe nothing; the pulls' off-gate cases are vacuous
     and_intros <;>
       first
@@ -514,8 +454,8 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Co
   simp only [RangeSpec, Nat.cast_ofNat] at hRange
   let hByte := hRange
   have hvals := DivRemChip.flags_val_sum bDivu bRemu bDiv bRem bDivw bRemw bDivuw bRemuw hsum1
-  have bDR := DivRemChip.group_binary2 bDiv bRem (by omega)
-  have bDRu := DivRemChip.group_binary2 bDivu bRemu (by omega)
+  have bDR := bool_add_of_val_le_one (a := input_is_div) (b := input_is_rem) (by omega)
+  have bDRu := bool_add_of_val_le_one (a := input_is_divu) (b := input_is_remu) (by omega)
   have eCtq := eval_getElem hctq
   have eCar := eval_getElem hcarry
   have eRc := eval_getElem hrc
@@ -527,7 +467,8 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Co
       Or.inl rfl, Or.inl rfl, by simpa using bIr⟩, by simpa only [eCtq] using hSpecLo⟩,
     ⟨⟨bIrnw, fun h => absurd h zero_ne_one, Or.inl rfl, bDR, bDRu, Or.inl rfl,
       Or.inl rfl, by
-        rcases DivRemChip.group_binary4 bDiv bRem bDivu bRemu (by omega) with h | h
+        rcases bool_add_four_of_val_le_one (a := input_is_div) (b := input_is_rem)
+          (c := input_is_divu) (d := input_is_remu) (by omega) with h | h
         · left; linear_combination h
         · right; linear_combination h⟩, by simpa only [eCtq] using hSpecUp⟩, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -572,6 +513,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Co
   · exact (byteRowSpec_u16 _).mpr (by simpa only [eCtq] using fCtq 5 (by norm_num))
   · exact (byteRowSpec_u16 _).mpr (by simpa only [eCtq] using fCtq 6 (by norm_num))
   · exact (byteRowSpec_u16 _).mpr (by simpa only [eCtq] using fCtq 7 (by norm_num))
+
 private theorem main_requirementsChannelsLawful (input_var : Var DivRemChip.Columns (ZMod p)) (i₀ : ℕ) :
     ((main input_var).operations i₀).RequirementsChannelsLawful
       (elaborated (p := p)).channelsWithGuarantees [] := by
@@ -607,29 +549,9 @@ private theorem main_requirementsChannelsLawful (input_var : Var DivRemChip.Colu
     simp only [ConstraintsHold.Shallow, Operations.forAllNoOffset_append,
       Operations.forAllNoOffset, DivRemChip.forAllNoOffset_map_assert, true_and,
       and_true] at h_constraints
-    have h_all := h_constraints
-    have e355 := h_all _ (DivRemChip.isReal_gate_mem_ownAsserts _)
-    have e325 := h_all _ (DivRemChip.isDiv_gate_mem_ownAsserts _)
-    have e327 := h_all _ (DivRemChip.isDivu_gate_mem_ownAsserts _)
-    have e329 := h_all _ (DivRemChip.isRem_gate_mem_ownAsserts _)
-    have e331 := h_all _ (DivRemChip.isRemu_gate_mem_ownAsserts _)
-    have e333 := h_all _ (DivRemChip.isDivw_gate_mem_ownAsserts _)
-    have e335 := h_all _ (DivRemChip.isRemw_gate_mem_ownAsserts _)
-    have e337 := h_all _ (DivRemChip.isDivuw_gate_mem_ownAsserts _)
-    have e339 := h_all _ (DivRemChip.isRemuw_gate_mem_ownAsserts _)
-    have e367 := h_all _ (DivRemChip.flagsSum_mem_ownAsserts _)
-    simp only [circuit_norm, evalSub] at e355 e325 e327 e329 e331 e333 e335 e337 e339 e367
-    have bIr := bool_of_mul_pred e355
-    have bDiv := bool_of_mul_pred e325
-    have bDivu := bool_of_mul_pred e327
-    have bRem := bool_of_mul_pred e329
-    have bRemu := bool_of_mul_pred e331
-    have bDivw := bool_of_mul_pred e333
-    have bRemw := bool_of_mul_pred e335
-    have bDivuw := bool_of_mul_pred e337
-    have bRemuw := bool_of_mul_pred e339
-    have hvals := DivRemChip.flags_val_sum bDivu bRemu bDiv bRem bDivw bRemw bDivuw bRemuw
-      (by linear_combination - e367)
+    have real := h_constraints _ (DivRemChip.isReal_gate_mem_ownAsserts _)
+    simp only [circuit_norm] at real
+    have bIr := bool_of_mul_pred real
     have h_pull_ir (msg : ByteRow (Expression (ZMod p))) :
         (byteChannel.pulledIf input_var.is_real msg).toRaw.Requirements env := by
       simpa only [circuit_norm] using bIr
@@ -656,11 +578,9 @@ def circuit : FormalAssertion (ZMod p) DivRemChip.Columns :=
     channelsWithRequirements := [],
     requirementsChannelsLawful := main_requirementsChannelsLawful }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq :
     (circuit (p := p)).channelsWithRequirements = [] := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var DivRemChip.Columns (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

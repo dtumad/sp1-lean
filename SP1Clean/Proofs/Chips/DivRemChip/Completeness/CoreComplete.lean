@@ -1,3 +1,4 @@
+import SP1Clean.Proofs.Chips.DivRemChip.Extract
 import SP1Clean.Proofs.Chips.DivRemChip.Defs
 import SP1Clean.Proofs.Chips.DivRemChip.Completeness.SubSpecs
 import SP1Clean.Proofs.Chips.DivRemChip.Completeness.OwnComplete
@@ -698,11 +699,7 @@ theorem evaluatedSelectionEvidenceSpec
     by simpa only [eF2] using hf2, by simpa only [eF3] using hf3,
     by simpa only [eF4] using hf4, by simpa only [eF5] using hf5,
     by simpa only [eF6] using hf6, by simpa only [eF7] using hf7, hsumField,
-    fun _ => DivRemCore.selection_of_flags
-      (by simpa only [eF0] using hf0) (by simpa only [eF1] using hf1)
-      (by simpa only [eF2] using hf2) (by simpa only [eF3] using hf3)
-      (by simpa only [eF4] using hf4) (by simpa only [eF5] using hf5)
-      (by simpa only [eF6] using hf6) (by simpa only [eF7] using hf7) hsumVal⟩
+    fun _ => DivRemCore.selection_of_flags hsumVal⟩
 
 /-- Honest arithmetic witness vectors satisfy every range fact exposed by the folded core
 contract.  The populate values are all in range unconditionally; the AIR-facing gates only weaken

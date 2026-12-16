@@ -165,6 +165,7 @@ import SP1Clean.Semantics.Specs.U16toU8Safe
 import SP1Clean.Semantics.Specs.DivRem
 import SP1Clean.Circuits.Gadgets.DivRem.CompareContract
 import SP1Clean.Circuits.Gadgets.DivRem.CoreContract
+import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Circuits.Types.DivRem
 import SP1Clean.FormalModel.Contracts.FinalRam
 import SP1Clean.FormalModel.Contracts.FinalRamValue

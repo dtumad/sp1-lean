@@ -1,5 +1,6 @@
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
-import SP1Clean.Proofs.Chips.DivRemChip.Soundness
+import SP1Clean.Circuits.Gadgets.DivRem.Selection
+import SP1Clean.Math.Gate
 
 /-! # `DivRemChip` populate value bundles — constraint shapes
 
@@ -18,21 +19,6 @@ open Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-! ## The one-hot flag destructor -/
-
-omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
-/-- A field element with zero `val` is zero. -/
-private lemma eq_zero_of_val {x : ZMod p} (h : x.val = 0) : x = 0 := by
-  rw [← ZMod.natCast_zmod_val x, h, Nat.cast_zero]
-
-omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
-/-- A boolean field element with `val = 1` is one. -/
-private lemma eq_one_of_val {x : ZMod p} (hx : x = 0 ∨ x = 1) (h : x.val = 1) : x = 1 := by
-  rcases hx with h0 | h1
-  · rw [h0, ZMod.val_zero] at h
-    simp at h
-  · exact h1
 
 /-- **The 8-way one-hot destructor.** Eight boolean flags summing to `1` are exactly one of the
 eight one-hot vectors `[div, divu, rem, remu, divw, remw, divuw, remuw]`. Proved by the val route
@@ -54,22 +40,22 @@ lemma flags_cases {f : Vector (ZMod p) 8}
   rcases (by omega :
       f[0].val = 1 ∨ f[1].val = 1 ∨ f[2].val = 1 ∨ f[3].val = 1 ∨ f[4].val = 1 ∨
       f[5].val = 1 ∨ f[6].val = 1 ∨ f[7].val = 1) with h | h | h | h | h | h | h | h
-  · refine Or.inl ⟨eq_one_of_val hf0 h, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      exact eq_zero_of_val (by omega)
-  · refine Or.inr <| Or.inl ⟨?_, eq_one_of_val hf1 h, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      exact eq_zero_of_val (by omega)
-  · refine Or.inr <| Or.inr <| Or.inl ⟨?_, ?_, eq_one_of_val hf2 h, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      exact eq_zero_of_val (by omega)
+  · refine Or.inl ⟨(ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      exact (ZMod.val_eq_zero _).mp (by omega)
+  · refine Or.inr <| Or.inl ⟨?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      exact (ZMod.val_eq_zero _).mp (by omega)
+  · refine Or.inr <| Or.inr <| Or.inl ⟨?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      exact (ZMod.val_eq_zero _).mp (by omega)
   · refine Or.inr <| Or.inr <| Or.inr <| Or.inl
-      ⟨?_, ?_, ?_, eq_one_of_val hf3 h, ?_, ?_, ?_, ?_⟩ <;> exact eq_zero_of_val (by omega)
+      ⟨?_, ?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_, ?_, ?_⟩ <;> exact (ZMod.val_eq_zero _).mp (by omega)
   · refine Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl
-      ⟨?_, ?_, ?_, ?_, eq_one_of_val hf4 h, ?_, ?_, ?_⟩ <;> exact eq_zero_of_val (by omega)
+      ⟨?_, ?_, ?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_, ?_⟩ <;> exact (ZMod.val_eq_zero _).mp (by omega)
   · refine Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl
-      ⟨?_, ?_, ?_, ?_, ?_, eq_one_of_val hf5 h, ?_, ?_⟩ <;> exact eq_zero_of_val (by omega)
+      ⟨?_, ?_, ?_, ?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_⟩ <;> exact (ZMod.val_eq_zero _).mp (by omega)
   · refine Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl
-      ⟨?_, ?_, ?_, ?_, ?_, ?_, eq_one_of_val hf6 h, ?_⟩ <;> exact eq_zero_of_val (by omega)
+      ⟨?_, ?_, ?_, ?_, ?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_⟩ <;> exact (ZMod.val_eq_zero _).mp (by omega)
   · refine Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr
-      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, eq_one_of_val hf7 h⟩ <;> exact eq_zero_of_val (by omega)
+      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h⟩ <;> exact (ZMod.val_eq_zero _).mp (by omega)
 
 /-- The five flag sums consumed throughout the DivRem circuit are boolean under the one-hot flag
 contract.  Factoring the one-hot case split here keeps it out of the whole-chip completeness term. -/
@@ -83,10 +69,10 @@ lemma flagSums_bool {f : Vector (ZMod p) 8}
       (f[0] + f[1] + f[2] + f[3] = 0 ∨ f[0] + f[1] + f[2] + f[3] = 1) ∧
       (f[0] + f[2] = 0 ∨ f[0] + f[2] = 1) ∧
       (f[1] + f[3] = 0 ∨ f[1] + f[3] = 1) := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h <;>
-    obtain ⟨g0, g1, g2, g3, g4, g5, g6, g7⟩ := h <;>
-    rw [g0, g1, g2, g3, g4, g5, g6, g7] <;>
-    norm_num
+  have total := flags_val_sum hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum
+  exact ⟨bool_add_four_of_val_le_one (by omega), bool_add_four_of_val_le_one (by omega),
+    bool_add_four_of_val_le_one (by omega), bool_add_of_val_le_one (by omega),
+    bool_add_of_val_le_one (by omega)⟩
 
 /-! ## Operand ties (E20–E47) -/
 

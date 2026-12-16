@@ -129,7 +129,8 @@ theorem compareAssumptionsOfCore {input : Inputs (ZMod p)} {cols : Columns (ZMod
   obtain ⟨bIr, bIrnw, bDiv, bDivu, bRem, bRemu, bDivw, bRemw, bDivuw, bRemuw,
     hsum, hselected⟩ := hselection
   have hvals := flags_val_sum bDivu bRemu bDiv bRem bDivw bRemw bDivuw bRemuw hsum
-  have bE2 := group_binary4 bDivw bRemw bDivuw bRemuw (by omega)
+  have bE2 := bool_add_four_of_val_le_one (a := cols.is_divw) (b := cols.is_remw)
+    (c := cols.is_divuw) (d := cols.is_remuw) (by omega)
   have bAce := bool_of_mul_pred e357
   have bAre := bool_of_mul_pred e359
   have bCneg := bool_of_mul_pred e353
