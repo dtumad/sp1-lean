@@ -41,11 +41,6 @@ theorem on_byte (suffix : List (Table F)) : ∀ i ∈ demand w suffix, i.channel
 theorem split_rows (suffix : List (Table F)) :
     (w.interactionsWith bus ++ suffix.flatMap (·.interactionsWith bus)).Perm
       (demand w suffix ++ (providers w).flatMap (·.interactionsWith bus)) := by
-  have parts (ts : List (Table F)) :
-      ts = ts.take 32 ++ ((ts.drop 32).take 23 ++ ts.drop 55) := by
-    have tail := List.take_append_drop 23 (ts.drop 32)
-    rw [List.drop_drop] at tail
-    rw [show 55 = 32+23 by decide,tail,List.take_append_drop]
   have reorder {α : Type} (publicRows first supplied last observer : List α) :
       (((publicRows ++ (first ++ (supplied ++ last))) ++ observer)).Perm
         ((publicRows ++ ((first ++ last) ++ observer)) ++ supplied) := by
@@ -53,7 +48,7 @@ theorem split_rows (suffix : List (Table F)) :
     simpa only [List.append_assoc] using
       ((List.perm_append_comm (l₁ := supplied) (l₂ := last ++ observer)).append_left first).append_left publicRows
   change ((w.verifierInteractionsWith bus ++ w.tables.flatMap (·.interactionsWith bus)) ++ _).Perm _
-  conv_lhs => rw [parts w.tables]
+  conv_lhs => rw [← List.take_append_drop 32 w.tables, ← List.drop_take_append_drop w.tables 32 23]
   simp only [demand,clients,providers,List.flatMap_append]
   exact reorder ..
 

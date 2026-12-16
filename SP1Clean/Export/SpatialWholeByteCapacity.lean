@@ -15,8 +15,7 @@ private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 theorem reader_sites_le (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
     (ByteFunding.readers ctx w).length ≤
       instructionAndReadByteSites ctx w + originalResidualByteSites ctx w + observerAndVerifierByteSites w := by
-  have tail := List.take_append_drop 43 (w.tables.drop 55)
-  rw [List.drop_drop] at tail
+  have tail := List.drop_take_append_drop w.tables 55 43
   have clients := original_reader_sites_le ctx w
   simp only [List.flatMap_append,List.length_append] at clients
   have cover := congrArg (fun ts : List (Table (ZMod SP1Prime)) => (ts.flatMap (·.interactionsWith byte)).length) tail

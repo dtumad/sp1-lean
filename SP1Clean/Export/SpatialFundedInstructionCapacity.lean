@@ -20,14 +20,10 @@ private noncomputable abbrev atSlot (w : EnsembleWitness (withCumulativeResource
 
 private theorem preserved (i : Fin 123) (outside : i.val < 32 ∨ 55 ≤ i.val) :
     atSlot (ByteFunding.replace ctx w typed) i = atSlot w i := by
-  let next := ByteFunding.replace ctx w typed
-  have inside (v : EnsembleWitness (withCumulativeResources ctx)) : i.val < v.tables.length := by
-    rw [← v.same_length,withCumulativeResources_count]
-    exact i.isLt
-  have same := ByteFunding.slot_ledger ctx w typed i.val outside byte
-  change (next.tables[i.val]?).map _ = _ at same
-  rw [List.getElem?_eq_getElem (inside next),List.getElem?_eq_getElem (inside w),Option.map_some,Option.map_some] at same
-  exact Option.some.inj same
+  let slot := TableSlot.ofIndex (withCumulativeResources ctx).tables ⟨i.val, by
+    rw [withCumulativeResources_count]
+    exact i.isLt⟩
+  exact ByteFunding.table_ledger ctx w typed slot outside byte
 
 /-- Funding the 23 Byte providers leaves the 35-table physical reservation exactly unchanged. -/
 theorem instructionAndReadByteSites_after_funding :

@@ -38,11 +38,10 @@ theorem originalResidualByteSites_after_funding (w : EnsembleWitness (withCumula
   intro i member
   have allOutside : originalResidualSlots.all (fun j => decide (j.val < 32 ∨ 55 ≤ j.val)) = true := by decide +kernel
   have outside := of_decide_eq_true (List.all_eq_true.mp allOutside i member)
-  have same := ByteFunding.slot_ledger ctx w typed i.val outside byte
-  have inside (v : EnsembleWitness (withCumulativeResources ctx)) : i.val < v.tables.length := by
-    rw [← v.same_length,withCumulativeResources_count]; omega
-  rw [List.getElem?_eq_getElem (inside _),List.getElem?_eq_getElem (inside w),Option.map_some,Option.map_some] at same
-  exact congrArg List.length (Option.some.inj same)
+  let slot := TableSlot.ofIndex (withCumulativeResources ctx).tables ⟨i.val, by
+    rw [withCumulativeResources_count]
+    omega⟩
+  exact congrArg List.length (ByteFunding.table_ledger ctx w typed slot outside byte)
 
 variable {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)

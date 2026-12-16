@@ -113,15 +113,7 @@ theorem observerAndVerifierByteSites_replace (w : EnsembleWitness (withCumulativ
     (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx w)) :
     observerAndVerifierByteSites (ByteFunding.replace ctx w typed) = observerAndVerifierByteSites w := by
   let full := ByteFunding.replace ctx w typed
-  have sameSize := full.same_length.symm.trans w.same_length
-  have same : ((full.tables.drop 98).map (·.interactionsWith byte)) = ((w.tables.drop 98).map (·.interactionsWith byte)) := by
-    apply List.ext_getElem
-    · simp only [List.length_map,List.length_drop,sameSize]
-    · intro i new old
-      apply Option.some.inj
-      rw [← List.getElem?_eq_getElem new,← List.getElem?_eq_getElem old,
-        List.getElem?_map,List.getElem?_map,List.getElem?_drop,List.getElem?_drop]
-      exact ByteFunding.slot_ledger ctx w typed _ (Or.inr (by omega)) byte
+  have same := ByteFunding.drop_ledgers ctx w typed 98 (by decide) byte
   change (full.verifierInteractionsWith byte).length + _ = _
   rw [verifier_byte_count,observerAndVerifierByteSites,verifier_byte_count]
   exact congrArg (fun xs : List (List (Interaction F)) => 12 + xs.flatten.length) same

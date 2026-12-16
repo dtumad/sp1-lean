@@ -61,12 +61,6 @@ theorem original_packet_window (w : EnsembleWitness (OrderedGaps.assembly ctx)) 
     ((w.tables.drop 98).take 5).map Table.component = packetComponents := by
   rw [List.map_take,List.map_drop,w.tables_map_component,packet_component_window]
 
-private theorem parts {α : Type*} (ts : List α) :
-    ts.take 98 ++ ((ts.drop 98).take 5 ++ ts.drop 103) = ts := by
-  have step := List.take_append_drop 5 (ts.drop 98)
-  rw [List.drop_drop] at step
-  rw [show 103 = 98 + 5 by decide,step,List.take_append_drop]
-
 private def updated (ts block : List (Table F)) := ts.take 98 ++ (block ++ ts.drop 103)
 
 /-- Use the five new original-role arrays, then append the two new canonical tables. -/
@@ -77,7 +71,7 @@ def install (w : EnsembleWitness (OrderedGaps.assembly ctx))
     rw [(appended ctx).tables,List.map_append,suffix]
     apply congrArg (· ++ extra ctx)
     rw [updated,List.map_append,List.map_append,List.map_take,List.map_drop,w.tables_map_component,registered,
-      ← packet_component_window ctx,parts])
+      ← packet_component_window ctx, List.drop_take_append_drop _ 98 5, List.take_append_drop])
 
 /-- The two appended components and the widened incoming providers preserve lookup freedom. -/
 theorem spatial_lookupFree : LookupFree (assembly ctx).tables := by
@@ -135,10 +129,9 @@ those five arrays have the same channel traffic before and after replacement. -/
 theorem retain_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix)
     (ch : RawChannel F) (same : ((w.tables.drop 98).take 5).flatMap (·.interactionsWith ch) = block.flatMap (·.interactionsWith ch)) :
     (install ctx w block extraRows registered suffix).interactionsWith ch = w.interactionsWith ch ++ extraRows.flatMap (·.interactionsWith ch) := by
-  have original := congrArg (List.flatMap (fun t : Table F => t.interactionsWith ch)) (parts w.tables)
-  rw [List.flatMap_append,List.flatMap_append,same] at original
-  rw [install_ledger,original,← List.append_assoc]
-  rfl
+  change _ = (w.verifierInteractionsWith ch ++ w.tables.flatMap (·.interactionsWith ch)) ++ _
+  rw [install_ledger, ← same, ← List.flatMap_append, ← List.flatMap_append,
+    List.drop_take_append_drop w.tables 98 5, List.take_append_drop, ← List.append_assoc]
 
 /-- Every earlier publisher and the fixed ROM keep their exact canonical arrays. -/
 theorem install_original (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix)

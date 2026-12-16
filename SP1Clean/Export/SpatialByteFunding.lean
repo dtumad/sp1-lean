@@ -1,5 +1,6 @@
 import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.WriteByteLedger
+import ToClean.Air.TableLedgerSlices
 
 /-! # Rebuilding the Byte providers from the complete spatial witness
 
@@ -31,13 +32,16 @@ theorem registry_window : ((withCumulativeResources ctx).tables.drop 32).take 23
     (sp1ProviderTables (p := SP1Prime)).take 23 :=
   WriteByteProviderInstallation.window_of_registered (provider_at ctx)
 
-private theorem parts {α : Type*} (ts : List α) :
-    ts.take 32 ++ ((ts.drop 32).take 23 ++ ts.drop 55) = ts := by
-  have tail := List.take_append_drop 23 (ts.drop 32)
-  rw [List.drop_drop] at tail
-  rw [show 55 = 32 + 23 by decide,tail,List.take_append_drop]
-
 variable (w : EnsembleWitness (withCumulativeResources ctx))
+
+/-- Install a bank in the verified order. Native and proof-driven funding share this
+constructor so both retain exactly the same physical clients and public input. -/
+def installBank (bank : List (Table F))
+    (roles : bank.map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23) :
+    EnsembleWitness (withCumulativeResources ctx) :=
+  EnsembleWitness.ofTables _ (w.tables.take 32 ++ (bank ++ w.tables.drop 55)) w.publicInput (by
+    rw [List.map_append, List.map_append, List.map_take, List.map_drop, w.tables_map_component,
+      roles, ← registry_window ctx, List.drop_take_append_drop _ 32 23, List.take_append_drop])
 
 /-- Every Byte occurrence outside the provider window, including verifier traffic and padding. -/
 noncomputable def readers : List (Interaction F) :=
@@ -63,9 +67,7 @@ private theorem providers_components : (providers ctx w typed).map Table.compone
 
 /-- Replace just the registered provider window and commit the complete resulting array list. -/
 noncomputable def replace : EnsembleWitness (withCumulativeResources ctx) :=
-  EnsembleWitness.ofTables _ (w.tables.take 32 ++ (providers ctx w typed ++ w.tables.drop 55)) w.publicInput (by
-    rw [List.map_append,List.map_append,List.map_take,List.map_drop,w.tables_map_component,providers_components,
-      ← registry_window ctx,parts])
+  installBank ctx w (providers ctx w typed) (providers_components ctx w typed)
 
 /-- The regenerated physical witness retains its verifier header. -/
 theorem header : (replace ctx w typed).publicInput = w.publicInput := EnsembleWitness.ofTables_publicInput ..
@@ -73,7 +75,7 @@ theorem header : (replace ctx w typed).publicInput = w.publicInput := EnsembleWi
 /-- Every physical cell outside the provider window is retained in its original order. -/
 theorem arrays : (replace ctx w typed).tables.map Table.table =
     (w.tables.take 32 ++ (providers ctx w typed ++ w.tables.drop 55)).map Table.table := by
-  simp only [replace,EnsembleWitness.ofTables_tables,withDerivedData_map_table]
+  simp only [replace,installBank,EnsembleWitness.ofTables_tables,withDerivedData_map_table]
 
 private theorem generated_heights (requests : List LookupKey) (count : LookupKey → ℕ)
     (valid : ∀ k ∈ requests, ByteServable k) (data : ProverData F) :
@@ -105,59 +107,58 @@ theorem provider_height_le (id : Id) : WitnessGeneration.demandHeight (keys (req
   rw [← height (requested (readers ctx w)) (readerCount (readers ctx w)) id]
   exact height_bound _ _ _ (requested_servable _ (fun i m => (typed i m).2))
 
-/-- At every index outside the provider window the exact committed row array is preserved. -/
-theorem slot_arrays (i : ℕ) (outside : i < 32 ∨ 55 ≤ i) :
-    ((replace ctx w typed).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
+private theorem retained (i : ℕ) (outside : i < 32 ∨ 55 ≤ i) :
+    (w.tables.take 32 ++ (providers ctx w typed ++ w.tables.drop 55))[i]? = w.tables[i]? := by
   have size := w.same_length.symm.trans (withCumulativeResources_count ctx)
   have front : (w.tables.take 32).length = 32 := by rw [List.length_take,size]; rfl
   have bank : (providers ctx w typed).length = 23 :=
     (List.length_map _).symm.trans (congrArg List.length (providers_components ctx w typed))
-  rw [arrays,List.getElem?_map,List.getElem?_map]
   rcases outside with before | after
   · rw [List.getElem?_append_left (by omega),List.getElem?_take_of_lt before]
   · rw [List.getElem?_append_right (by omega),List.getElem?_append_right (by omega),List.getElem?_drop]
     rw [show 55 + (i - (w.tables.take 32).length - (providers ctx w typed).length) = i by omega]
 
+/-- At every index outside the provider window the exact committed row array is preserved. -/
+theorem slot_arrays (i : ℕ) (outside : i < 32 ∨ 55 ≤ i) :
+    ((replace ctx w typed).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
+  rw [arrays, List.getElem?_map, retained ctx w typed i outside, List.getElem?_map]
+
+private theorem table_ledgers (ch : RawChannel F) :
+    (replace ctx w typed).tables.map (·.interactionsWith ch) =
+      (w.tables.take 32 ++ (providers ctx w typed ++ w.tables.drop 55)).map (·.interactionsWith ch) := by
+  rw [replace, installBank, EnsembleWitness.ofTables_tables, withDerivedData_tableLedgers]
+
 /-- A nonprovider table retains its full ordered ledger on every channel at its original slot. -/
 theorem slot_ledger (i : ℕ) (outside : i < 32 ∨ 55 ≤ i) (ch : RawChannel F) :
     ((replace ctx w typed).tables[i]?).map (·.interactionsWith ch) =
       (w.tables[i]?).map (·.interactionsWith ch) := by
-  let new := replace ctx w typed
-  have cells := slot_arrays ctx w typed i outside
-  have components := congrArg (fun cs : List (Component F) => cs[i]?)
-    (new.tables_map_component.trans w.tables_map_component.symm)
-  have size : new.tables.length = w.tables.length := new.same_length.symm.trans w.same_length
-  rw [List.getElem?_map,List.getElem?_map] at cells components
-  change (new.tables[i]?).map _ = _
-  by_cases inside : i < w.tables.length
-  · have inside' : i < new.tables.length := by omega
-    change (new.tables[i]?).map _ = _ at cells
-    rw [List.getElem?_eq_getElem inside',List.getElem?_eq_getElem inside,Option.map_some,Option.map_some] at cells components ⊢
-    exact congrArg some (Table.interactionsWith_eq_of_rows _ _ ch (Option.some.inj cells)
-      (congrArg (fun c : Component F => c.operations.interactionsWith ch) (Option.some.inj components)))
-  · rw [List.getElem?_eq_none (by omega),List.getElem?_eq_none (by omega)]
+  rw [← List.getElem?_map, table_ledgers, List.getElem?_map, retained ctx w typed i outside]
+
+/-- A typed client slot keeps every occurrence under the regenerated prover data. -/
+theorem table_ledger {component : Component F} (slot : TableSlot (withCumulativeResources ctx).tables component)
+    (outside : slot.index.val < 32 ∨ 55 ≤ slot.index.val) (ch : RawChannel F) :
+    (slot.table (replace ctx w typed)).interactionsWith ch = (slot.table w).interactionsWith ch := by
+  have same := slot_ledger ctx w typed slot.index.val outside ch
+  rw [slot.table_lookup, slot.table_lookup, Option.map_some, Option.map_some] at same
+  exact Option.some.inj same
+
+/-- Every suffix after the provider bank preserves its complete per-table ledgers. -/
+theorem drop_ledgers (start : ℕ) (later : 55 ≤ start) (ch : RawChannel F) :
+    ((replace ctx w typed).tables.drop start).map (·.interactionsWith ch) =
+      (w.tables.drop start).map (·.interactionsWith ch) := by
+  rw [List.map_drop, List.map_drop]
+  apply List.ext_getElem?
+  intro i
+  rw [List.getElem?_drop, List.getElem?_drop, List.getElem?_map, List.getElem?_map]
+  exact slot_ledger ctx w typed _ (Or.inr (by omega)) ch
 
 /-- Rebuilding the providers leaves the complete demand unchanged. Even at the new
 canonical environment, the public verifier and every original client issue the same reads. -/
 theorem readers_replace : readers ctx (replace ctx w typed) = readers ctx w := by
   let new := replace ctx w typed
-  have cell (i : ℕ) (outside : i < 32 ∨ 55 ≤ i) :
-      (new.tables.map (·.interactionsWith byte))[i]? = (w.tables.map (·.interactionsWith byte))[i]? := by
-    simpa only [List.getElem?_map] using slot_ledger ctx w typed i outside byte
   have first : (new.tables.take 32).map (·.interactionsWith byte) = (w.tables.take 32).map (·.interactionsWith byte) := by
-    rw [List.map_take,List.map_take]
-    apply List.ext_getElem?
-    intro i
-    simp only [List.getElem?_take]
-    split
-    · next inside => exact cell i (Or.inl inside)
-    · rfl
-  have later : (new.tables.drop 55).map (·.interactionsWith byte) = (w.tables.drop 55).map (·.interactionsWith byte) := by
-    rw [List.map_drop,List.map_drop]
-    apply List.ext_getElem?
-    intro i
-    rw [List.getElem?_drop,List.getElem?_drop]
-    exact cell _ (Or.inr (by omega))
+    have front : (w.tables.take 32).length = 32 := by rw [List.length_take, ← w.same_length, withCumulativeResources_count]; rfl
+    rw [List.map_take, table_ledgers, ← List.map_take, List.take_left' front]
   have verifier : new.verifierInteractionsWith byte = w.verifierInteractionsWith byte := by
     apply Operations.interactionValuesWith_congr
     rfl
@@ -166,7 +167,8 @@ theorem readers_replace : readers ctx (replace ctx w typed) = readers ctx w := b
   apply congrArg (List.append _)
   change ((new.tables.take 32 ++ new.tables.drop 55).map (·.interactionsWith byte)).flatten =
     ((w.tables.take 32 ++ w.tables.drop 55).map (·.interactionsWith byte)).flatten
-  simp only [List.map_append,first,later]
+  have later := drop_ledgers ctx w typed 55 le_rfl byte
+  rw [List.map_append, List.map_append, first, later]
 
 /-- The literal complete ledger after insertion of the regenerated window, for any channel. -/
 theorem ledger (ch : RawChannel F) : (replace ctx w typed).interactionsWith ch =
@@ -177,7 +179,7 @@ theorem ledger (ch : RawChannel F) : (replace ctx w typed).interactionsWith ch =
     rfl
   change (replace ctx w typed).verifierInteractionsWith ch ++ (replace ctx w typed).tables.flatMap _ = _
   rw [verifier]
-  simp only [replace,EnsembleWitness.ofTables_tables,withDerivedData_interactionsWith,List.flatMap_append]
+  simp only [replace,installBank,EnsembleWitness.ofTables_tables,withDerivedData_interactionsWith,List.flatMap_append]
 
 /-- Rebuilding the Byte providers preserves the entire ordered raw ledger on every other channel. -/
 theorem other_ledger (ch : RawChannel F) (other : ch ≠ byte) :
@@ -190,10 +192,9 @@ theorem other_ledger (ch : RawChannel F) (other : ch ≠ byte) :
       (NativeCore.byteProvider_channel_silent _ (reg ▸ List.mem_map_of_mem (f := Table.component) seen) ch other)
   have old := quiet ((w.tables.drop 32).take 23) (by rw [List.map_take,List.map_drop,w.tables_map_component,registry_window])
   have new := quiet _ (providers_components ctx w typed)
-  have original := congrArg (List.flatMap (fun t : Table F => t.interactionsWith ch)) (parts w.tables)
-  rw [List.flatMap_append,List.flatMap_append,old,List.nil_append] at original
   change _ = w.verifierInteractionsWith ch ++ w.tables.flatMap _
-  rw [ledger,new,List.nil_append,original]
+  rw [ledger, ← old.trans new.symm, ← List.flatMap_append, ← List.flatMap_append,
+    List.drop_take_append_drop w.tables 32 23, List.take_append_drop]
 
 private theorem reorder : ((replace ctx w typed).interactionsWith byte).Perm
     (readers ctx w ++ (providers ctx w typed).flatMap (·.interactionsWith byte)) := by

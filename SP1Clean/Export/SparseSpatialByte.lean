@@ -32,25 +32,12 @@ theorem physicalReaders_eq : physicalReaders ctx w = readers ctx w := by
   have original : t ∈ w.tables := (List.mem_append.mp member).elim List.mem_of_mem_take List.mem_of_mem_drop
   exact ens.table_filter_name byte t (w.tables_map_component ▸ List.mem_map_of_mem (f := Table.component) original) bus
 
-private theorem replace_layout (bank : List (Table F))
-    (roles : bank.map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23) :
-    (w.tables.take 32 ++ (bank ++ w.tables.drop 55)).map Table.component = (withCumulativeResources ctx).tables := by
-  rw [List.map_append,List.map_append,List.map_take,List.map_drop,w.tables_map_component,roles,← registry_window ctx]
-  let ts := (withCumulativeResources ctx).tables
-  have rest := List.take_append_drop 23 (ts.drop 32)
-  rw [List.drop_drop] at rest
-  change ts.take 32 ++ ((ts.drop 32).take 23 ++ ts.drop 55) = ts
-  rw [show 55 = 32 + 23 by decide,rest,List.take_append_drop]
-
 /-- Rebuild the exact 23 provider buckets and bind every retained table to the final data.
 Construction takes the physical witness and the public context. -/
 def replace? : Option (EnsembleWitness (withCumulativeResources ctx)) :=
   match built : WriteByteProviderInstallation.tables? (physicalReaders ctx w) w.data with
   | none => none
-  | some paid =>
-    let bank := List.ofFn paid
-    some (EnsembleWitness.ofTables _ (w.tables.take 32 ++ (bank ++ w.tables.drop 55)) w.publicInput
-      (replace_layout ctx w bank (WriteByteProviderInstallation.tables?_components built)))
+  | some paid => some (installBank ctx w (List.ofFn paid) (WriteByteProviderInstallation.tables?_components built))
 
 attribute [local irreducible] withCumulativeResources replace WriteByteProviderInstallation.tables? ByteProviderDemand.table
 
@@ -74,8 +61,9 @@ theorem replace?_of_readers (typed : WriteByteConsumers.Reads (readers ctx w)) :
     cases Option.some.inj (built.symm.trans hit)
     apply congrArg some
     apply EnsembleWitness.eq_of_cells
-    · rw [EnsembleWitness.ofTables_publicInput, header]
-    · rw [arrays,EnsembleWitness.ofTables_tables,withDerivedData_map_table,WriteByteProviderInstallation.ofFn_provider tables]
+    · rw [installBank, EnsembleWitness.ofTables_publicInput, header]
+    · rw [installBank, arrays, EnsembleWitness.ofTables_tables, withDerivedData_map_table,
+        WriteByteProviderInstallation.ofFn_provider tables]
       rfl
 
 end SP1Clean.Export.NativeShard.SpatialReads.ByteFunding
