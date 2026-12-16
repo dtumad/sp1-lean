@@ -1291,12 +1291,10 @@ theorem requirementsChannelsLawful_main (input : Var Inputs (ZMod p)) (offset : 
       Operations.forAllNoOffset_append, Operations.forAllNoOffset,
       true_and] using postResult
 
-/-! ## Pure-field result-word range (`isU64 a`) helpers for the op_a `RegisterWrite` push
+/-! ## Result-word range for RegisterWrite
 
-The W11 Option-B memory flip composes `RegisterWrite` *after* the shift placement; its push owes
-`isU64` of the placed result word `a`. These pure-field lemmas range-check the placed limbs from the
-`e14`/`e13`-gated placement asserts and the per-limb atomic bounds (each `a_i` is `0`, a `limb_result`
-entry, a sign-fill, or `msb·65535`). Shared by `isU64_sound` and all four `Soundness/<Op>.lean` tails. -/
+Every variant selects its placed limbs from bounded reassembled pieces or sign
+fills. The shared result bound also supplies the operand for the word MSB gadget. -/
 
 set_option linter.unusedSectionVars false in
 /-- **SRL/SRA result range** (`e14 = is_srl + is_sra = 1`). From the one-hot byte-shift selectors
@@ -1464,5 +1462,120 @@ lemma CoreSpec.result_isU64 {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
     simp only [full, mul_zero, add_zero] at s0w s1w s2w s3w
     exact srlw_sraw_a_isU64 word (bool_of_mul_pred b4) s0w s1w s2w s3w sum
       bound0 bound1 hsign wordBit w0 w1 w2 w3 w4 w5
+
+/-- A word right shift is determined by the low five shift bits and the source sign
+bit. SRLW and nonnegative SRAW use the same quotient. Negative SRAW uses the quotient
+of the complemented low word. All three paths sign-extend the second result limb. -/
+lemma CoreSpec.wordSemantics {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
+    (hsrc : cols.adapter.op_b_memory.prev_value.isU64)
+    (hcount : cols.adapter.op_c_memory.prev_value.isU64)
+    (hreg : cols.a.isU64)
+    (hmsb : U16MSBOperation.circuit.Assumptions
+        ⟨cols.adapter.op_b_memory.prev_value[1], cols.b_msb, cols.is_sraw⟩ →
+      U16MSBOperation.circuit.Spec ⟨cols.adapter.op_b_memory.prev_value[1], cols.b_msb, cols.is_sraw⟩)
+    (hword : U16MSBOperation.circuit.Assumptions ⟨cols.a[1], cols.srw_msb, cols.is_srlw + cols.is_sraw⟩ →
+      U16MSBOperation.circuit.Spec ⟨cols.a[1], cols.srw_msb, cols.is_srlw + cols.is_sraw⟩)
+    (hsrl : cols.is_srl = 0) (hsra : cols.is_sra = 0)
+    (active : cols.is_srl + cols.is_sra + cols.is_srlw + cols.is_sraw = 1)
+    (count : ByteRowSpec ⟨6, (cols.adapter.op_c_memory.prev_value[0] -
+      (withinLimb cols.c_bits + cols.c_bits[4] * 16 + cols.c_bits[5] * 32)) * 64⁻¹, 10, 0⟩)
+    (hlo0 : ByteRowSpec ⟨6, cols.lower_limb[0], withinLimb cols.c_bits, 0⟩)
+    (hhi0 : ByteRowSpec ⟨6, cols.higher_limb[0], 16 - withinLimb cols.c_bits, 0⟩)
+    (hlo1 : ByteRowSpec ⟨6, cols.lower_limb[1], withinLimb cols.c_bits, 0⟩)
+    (hhi1 : ByteRowSpec ⟨6, cols.higher_limb[1], 16 - withinLimb cols.c_bits, 0⟩)
+    (hlo2 : ByteRowSpec ⟨6, cols.lower_limb[2], withinLimb cols.c_bits, 0⟩)
+    (hhi2 : ByteRowSpec ⟨6, cols.higher_limb[2], 16 - withinLimb cols.c_bits, 0⟩) :
+    (cols.is_srlw = 1 → Word.toBitVec64 cols.a =
+      RV64.srlw (Word.toBitVec64 cols.adapter.op_c_memory.prev_value)
+        (Word.toBitVec64 cols.adapter.op_b_memory.prev_value)) ∧
+    (cols.is_sraw = 1 → Word.toBitVec64 cols.a =
+      RV64.sraw (Word.toBitVec64 cols.adapter.op_c_memory.prev_value)
+        (Word.toBitVec64 cols.adapter.op_b_memory.prev_value)) := by
+  obtain ⟨-, b0, b1, b2, b3, b4, b5, s0, -, s1, -, s2, -, s3, -, onehot,
+    v01, v012, v0123, split0, split1, split2, -, lr0, lr1, -, -, logicalSign, fill, -,
+    -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
+    w0, w1, w2, w3, w4, w5, -⟩ := hcore
+  have bit0 := bool_of_mul_pred b0
+  have bit1 := bool_of_mul_pred b1
+  have bit2 := bool_of_mul_pred b2
+  have bit3 := bool_of_mul_pred b3
+  have bit4 := bool_of_mul_pred b4
+  have ev01 := sub_eq_zero.mp v01
+  have ev012 := sub_eq_zero.mp v012
+  have ev0123 := sub_eq_zero.mp v0123
+  simp only [sub_eq_add_neg] at ev01 ev012 ev0123
+  have lo0 := byteRowSpec_range_val hlo0
+  have hi0 := byteRowSpec_range_val hhi0
+  have lo1 := byteRowSpec_range_val hlo1
+  have hi1 := byteRowSpec_range_val hhi1
+  have lo2 := byteRowSpec_range_val hlo2
+  have hi2 := byteRowSpec_range_val hhi2
+  simp only [withinLimb, ShiftBounds.cb4sum_natCast] at lo0 hi0 lo1 hi1 lo2 hi2
+  have shift : cols.adapter.op_c_memory.prev_value[0].val % 32 =
+      (cols.c_bits[0] + cols.c_bits[1] * 2 + cols.c_bits[2] * 4 +
+        cols.c_bits[3] * 8 + cols.c_bits[4] * 16).val := by
+    refine ShiftRightMath.is_mod_32 bit0 bit1 bit2 bit3 bit4 (bool_of_mul_pred b5) (hcount 0) ?_
+    have bound := (byteRowSpec_range (n := 10) _ (by decide)).mp count
+    rw [withinLimb, mul_one, show (2 : ℕ) ^ 10 = 1024 by norm_num] at bound
+    exact bound
+  -- Only two source limbs survive. The disabled third split contributes no carry.
+  have dec0 := sub_eq_zero.mp split0
+  have dec1 := sub_eq_zero.mp split1
+  have cast16 : (65536 : ZMod p) = ((65536 : ℕ) : ZMod p) := by push_cast; rfl
+  rw [cast16] at dec0 dec1
+  rw [hsrl, hsra, zero_add, mul_zero, zero_sub, neg_eq_zero] at split2
+  obtain ⟨-, lo2zero⟩ := ShiftRightMath.higher_lower_zero bit0 bit1 bit2 bit3 ev01 ev012 ev0123
+    hi2 lo2 split2
+  have result0 := sub_eq_zero.mp lr0
+  have result1 := sub_eq_zero.mp lr1
+  rw [lo2zero, zero_mul, add_zero] at result1
+  have word : cols.is_srlw + cols.is_sraw = 1 := by simpa only [hsrl, hsra, zero_add] using active
+  rw [active, one_mul] at onehot
+  simp only [hsrl, hsra, zero_add, mul_zero, add_zero] at s0 s1 s2 s3
+  have position := ShiftBounds.wordSelector bit4 s0 s1 s2 s3 (sub_eq_zero.mp onehot)
+  rw [word, one_mul] at w0 w1 w2 w3 w4 w5
+  have msb := (hword ⟨fun _ => hreg 1, Or.inr word⟩).2 word
+  have logical (sign : cols.b_msb.msb = 0) :
+      (HWord.toBitVec32 #v[cols.a[0], cols.a[1]]).toNat =
+        (HWord.toBitVec32 #v[cols.adapter.op_b_memory.prev_value[0],
+          cols.adapter.op_b_memory.prev_value[1]]).toNat / 2 ^ (cols.adapter.op_c_memory.prev_value[0].val % 32) := by
+    rw [shift]
+    simp only [sub_eq_zero.mp fill, sign, zero_mul, sub_zero, add_zero] at w1 w2 w3
+    rcases position with ⟨bit, sel⟩ | ⟨bit, sel⟩
+    · rw [sel, one_mul] at w0 w1
+      rw [sub_eq_zero.mp w0, sub_eq_zero.mp w1, result0, result1]
+      exact ShiftRightMath.srlw_dispatch_0 bit0 bit1 bit2 bit3 bit ev01 ev012 ev0123
+        lo0 hi0 lo1 hi1 dec0 dec1
+    · rw [sel, one_mul] at w2 w3
+      rw [sub_eq_zero.mp w2, w3, result1]
+      exact ShiftRightMath.srlw_dispatch_1 bit0 bit1 bit2 bit3 bit ev01 ev012 ev0123
+        lo0 hi0 lo1 hi1 dec0 dec1
+  constructor
+  · intro srlw
+    rw [hsrl, srlw, zero_add, one_mul] at logicalSign
+    exact srlw_div_to_bitvec cols.a _ _ hsrc hcount _ (hreg 0) (hreg 1) msb
+      (sub_eq_zero.mp w4) (sub_eq_zero.mp w5) (logical logicalSign)
+  · intro sraw
+    have sourceSign := (hmsb ⟨fun _ => hsrc 1, Or.inr sraw⟩).2 sraw
+    have lowSign := low32_msb_eq_b1 hsrc
+    by_cases negative : cols.adapter.op_b_memory.prev_value[1].val ≥ 32768
+    · refine sraw_div_to_bitvec_true cols.a _ _ hsrc hcount _ (hreg 0) (hreg 1) msb
+        (sub_eq_zero.mp w4) (sub_eq_zero.mp w5) (by rw [lowSign]; simp [negative]) ?_
+      have sign : cols.b_msb.msb = 1 := sourceSign.trans (ite_eq_left negative)
+      rw [shift]
+      simp only [sub_eq_zero.mp fill, sign, one_mul] at w1 w2 w3
+      rcases position with ⟨bit, sel⟩ | ⟨bit, sel⟩
+      · rw [sel, one_mul] at w0 w1
+        rw [sub_eq_zero.mp w0, sub_eq_zero.mp w1, result0, result1, cast16]
+        exact ShiftRightMath.sraw_dispatch_0_msb1 bit0 bit1 bit2 bit3 bit ev01 ev012 ev0123
+          lo0 hi0 lo1 hi1 dec0 dec1
+      · rw [sel, one_mul] at w2 w3
+        rw [sub_eq_zero.mp w2, sub_eq_zero.mp w3, result1, cast16,
+          show (65535 : ZMod p) = ((65535 : ℕ) : ZMod p) by push_cast; rfl]
+        exact ShiftRightMath.sraw_dispatch_1_msb1 bit0 bit1 bit2 bit3 bit ev01 ev012 ev0123
+          lo0 hi0 lo1 hi1 dec0 dec1
+    · have sign : cols.b_msb.msb = 0 := sourceSign.trans (ite_eq_right negative)
+      exact sraw_div_to_bitvec_false cols.a _ _ hsrc hcount _ (hreg 0) (hreg 1) msb
+        (sub_eq_zero.mp w4) (sub_eq_zero.mp w5) (by rw [lowSign]; simp [negative]) (logical sign)
 
 end SP1Clean.ShiftRightChip
