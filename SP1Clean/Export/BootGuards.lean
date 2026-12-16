@@ -26,9 +26,10 @@ def Checked (add : AddressSum.Inputs Fp → Prop) (c : BootClaim) {cap : AdviceC
 /-- Both commitment banks, the exit code and the parked PC come from the
 claim. The remaining nonconstant entries are field expressions over the
 checked advice, terminal values and header. -/
-def values (c : BootClaim) {cap : AdviceCapacity} (x : Advice cap c.publicInputs.replies.length Fp)
-    (h : SP1PublicIO Fp) (q : BootQueueSeal.Counters Fp) : BootVerifier.Terms where
-  queue := BootQueueSeal.literals q
+def bind (c : BootClaim) (q : Var BootQueueSeal.Counters Fp)
+    (high low : Expression Fp) (last : Var OrdinaryObservation.State Fp)
+    (stop : Var WriteEffects.StreamCursor Fp) : BootVerifier.Terms where
+  queue := q
   queueError := .const 0
   bank d := const (M := ProvableVector Word 8)
     ((if d then c.commitments.deferred else c.commitments.committed).map fun v =>
@@ -36,14 +37,20 @@ def values (c : BootClaim) {cap : AdviceCapacity} (x : Advice cap c.publicInputs
   exited := .const 1
   exitCode := const (HostExitBoundary.encode c.exitCode)
   sailError := .const 0
-  clockHigh := .const h.final_clk_high
-  clockLow := .const h.final_clk_low
+  clockHigh := high
+  clockLow := low
   pc := Vector.ofFn fun i : Fin 3 => .const ((Target.bitVecToWord (p := SP1Prime) haltPc)[i.val])
   execution := .const 1
-  retirement := const (BootSailGuard.terminal x)
-  cursor := const (cursor c x (parts h).address)
+  retirement := last
+  cursor := stop
   streamError := .const 0
   resourceError := .const 0
+
+/-- Evaluated arguments before the local row and header variables are bound. -/
+def values (c : BootClaim) {cap : AdviceCapacity} (x : Advice cap c.publicInputs.replies.length Fp)
+    (h : SP1PublicIO Fp) (q : BootQueueSeal.Counters Fp) : BootVerifier.Terms :=
+  bind c (BootQueueSeal.literals q) (.const h.final_clk_high) (.const h.final_clk_low)
+    (const (BootSailGuard.terminal x)) (const (cursor c x (parts h).address))
 
 variable {c : BootClaim} {l : Layout} (w : EditWitness c l)
 

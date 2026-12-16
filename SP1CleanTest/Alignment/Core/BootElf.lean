@@ -10,8 +10,9 @@ import SP1CleanTest.Alignment.Core.BootExecution
 
 The loader constructs both ROM and initial memory from the same bytes. A private
 HINT_READ decides whether to skip one ADDI. Both paths publish byte 42 and commit
-the same native word. These checks share physical capacities across two native
-installations whose provider data still depends on the witness.
+the same native word. Both submissions pass the same public layout checks.
+The separate BootPublic proofs connect this decision procedure to the
+public ArkLib relation without linking the adapter into the native runner.
 -/
 
 namespace SP1CleanTest.Core.BootElf

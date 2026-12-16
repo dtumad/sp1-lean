@@ -1,5 +1,5 @@
 import BootTables.Packed
-import BootTables.RowInstallation
+import BootTables.Parameters
 
 /-! # A public field assignment for bounded SP1 boot
 
@@ -40,12 +40,10 @@ private theorem covers (cells : Array F) :
 /-- The sole demand outside the ordinary verifier ports. Its count charges
 only live entries. The same edits are checked against the source and target banks. -/
 def Tables : Prop :=
-  let s := RowInstallation.setup c (layout c).tables
-    (BootGuards.values c w.advice (BootGuards.header w) q)
-    (const (M := fields 3) z.1, const (M := fields 3) z.2)
-  let wires := varFromOffset (F := F) (FinalMemoryChange.Opening (layout c).words) 0
+  let program := Parameters.program c (layout c)
+  let s := program.bind (Parameters.assignment w q z)
   s.Holds (size SP1PublicIO) FinalMemoryChange.channel.toRaw (checks layout c w z w.cells.toArray)
-    (BootChangePorts.ports wires) (BootChangePorts.count w.edits)
+    program.memory (BootChangePorts.count w.edits)
     (toElements (M := FinalMemoryChange.Opening (layout c).words) w.edits) w.cells
 
 /-- All values of this relation are bounded field objects. No decoded
@@ -97,8 +95,8 @@ private theorem tables_iff (safe : (layout c).Safe c)
       (Environment.fromArray opened.toArray (.empty F)) := by rw [same]
   have alignment := RowInstallation.aligned c (layout c).tables w.hints w.packed.target small pre
     _ (covers layout c w z opened.toArray) measured
-  unfold Tables
-  rw [BootGuards.values_eq w controls valid space range.2 queues]
+  dsimp only [Tables]
+  rw [Parameters.bind_eq, BootGuards.values_eq w controls valid space range.2 queues]
   refine (transport (fun cells => install.Holds (size SP1PublicIO) ch
     (checks layout c w z cells.toArray) ports (BootChangePorts.count w.edits) x cells)
     w.cells opened same.symm).trans ?_
@@ -166,6 +164,34 @@ exit code and limits. The verifier chooses the capacity policy once. -/
 def system : ConstraintSystem :=
   ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
     (W := fun c => Packed.Assignment layout c.resolve?) fun c _ => accepts layout c.resolve?
+
+local instance (a b : ResourceLimits) : Decidable (a.LE b) := by
+  unfold ResourceLimits.LE
+  infer_instance
+
+/-- The executable path first checks both public bounds, including on
+layouts too large for an occurrence guard. The loader runs once. -/
+def check : (b : Option BootClaim) → Packed.Assignment layout b → Bool
+  | none, v => PEmpty.elim v
+  | some c, v => decide (c.limits.LE InstalledAssembly.fixedProviderPreset) && decide ((layout c).Safe c) && v.check
+
+/-- The ELF decision procedure rejects unsafe budgets and out-of-preset
+claims itself. Its correctness has no hypothesis about the caller. -/
+theorem checkAssignment_iff (elf : ElfBootClaim) (v : Packed.Assignment layout elf.resolve?) :
+    check layout elf.resolve? v = true ↔ (system layout).satisfies elf () () v := by
+  change _ ↔ accepts layout elf.resolve? v
+  generalize elf.resolve? = b at *
+  cases b with
+  | none => cases v
+  | some c =>
+    change (decide (c.limits.LE InstalledAssembly.fixedProviderPreset) && decide ((layout c).Safe c) && (v : EditWitness c (layout c)).check) = true ↔
+      Satisfies layout c v
+    rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq]
+    constructor
+    · rintro ⟨⟨preset, safe⟩, ok⟩
+      exact (check_iff layout c v preset safe).mp ok
+    · intro ok
+      exact ⟨⟨ok.1, ok.2.1⟩, (check_iff layout c v ok.1 ok.2.1).mpr ok⟩
 
 private theorem preserves (b : Option BootClaim) (v : Packed.Assignment layout b)
     (ok : accepts layout b v) : Packed.accepts layout b v := by
