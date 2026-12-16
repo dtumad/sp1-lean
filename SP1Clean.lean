@@ -55,6 +55,8 @@ import SP1Clean.Export.BootRamPartition
 import SP1Clean.Export.BootRamBytes
 import SP1Clean.Export.BootRamTarget
 import SP1Clean.Export.BootRamCells
+import SP1Clean.Export.BootRamSupport
+import SP1Clean.Export.BootRetirement
 import SP1Clean.Export.BootRamPublications
 import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.PrivateRamBatch

@@ -19,8 +19,9 @@ def liveOctets (word : BitVec 64) : ℕ :=
 private abbrev cells : Nat := 2 ^ 45
 private abbrev key (i : Nat) : MemLoc := .ram (BitVec.ofNat 61 i)
 
-/-- The complete represented RAM window, used only to identify the semantic measure. -/
-private noncomputable def total (values : LocationValues) : ℕ :=
+/-- Count the live bytes in the complete represented RAM window, ignoring registers.
+Both physical transfer histories and sparse snapshot edits use this measure. -/
+noncomputable def wordPayload (values : LocationValues) : ℕ :=
   ∑ i ∈ Finset.range cells, liveOctets ((values (key i)).getD 0)
 
 /-- Only the RAM part of a touched record can change the represented memory payload. -/
@@ -28,14 +29,15 @@ def payloadCost : MemLoc → BitVec 64 → ℕ
   | .reg _, _ => 0
   | .ram cell, word => if cell.toNat < cells then liveOctets word else 0
 
-private theorem update_total (values : LocationValues) (loc : MemLoc) (old new : BitVec 64)
+/-- Replacing one known location changes the live byte count by its exact payload delta. -/
+theorem wordPayload_update (values : LocationValues) (loc : MemLoc) (old new : BitVec 64)
     (read : values loc = some old) :
-    total (Function.update values loc (some new)) + payloadCost loc old =
-      total values + payloadCost loc new := by
+    wordPayload (Function.update values loc (some new)) + payloadCost loc old =
+      wordPayload values + payloadCost loc new := by
   classical
   cases loc with
   | reg r =>
-    simp [total, key, payloadCost, Function.update_of_ne]
+    simp [wordPayload, key, payloadCost, Function.update_of_ne]
   | ram cell =>
     let n := cell.toNat
     have atKey : key n = .ram cell := by simp [key,n]
@@ -50,11 +52,11 @@ private theorem update_total (values : LocationValues) (loc : MemLoc) (old new :
         intro i member
         rcases Finset.mem_erase.mp member with ⟨other, bound⟩
         rw [Function.update_of_ne (fun eq => other (inject bound eq))]
-      unfold total
+      unfold wordPayload
       rw [← Finset.sum_erase_add _ _ inside, ← Finset.sum_erase_add _ (fun i => liveOctets ((values (key i)).getD 0)) inside,
         saved, atKey, Function.update_self, read]
       simp [payloadCost, show cell.toNat < cells from Finset.mem_range.mp inside, Nat.add_right_comm]
-    · have saved : total (Function.update values (.ram cell) (some new)) = total values := by
+    · have saved : wordPayload (Function.update values (.ram cell) (some new)) = wordPayload values := by
         apply Finset.sum_congr rfl
         intro i member
         rw [Function.update_of_ne (by intro equal; exact inside ((inject member equal) ▸ member))]
@@ -62,7 +64,7 @@ private theorem update_total (values : LocationValues) (loc : MemLoc) (old new :
 
 private theorem total_eq (state : ExecutionState)
     (present : ∀ a < NativeLayout.sailMemory.upper, (state.sail.mem.get? a).isSome) :
-    state.memorySupport.card = total (locContent state.sail) := by
+    state.memorySupport.card = wordPayload (locContent state.sail) := by
   classical
   have below {a : Nat} (member : a ∈ state.memorySupport) : a < 2^48 :=
     Finset.mem_range.mp (Finset.mem_filter.mp member).1
@@ -126,6 +128,6 @@ theorem Transfers.memorySupport_balance {before after : ExecutionState} {f g : A
     after.memorySupport.card + (records.map fun r => payloadCost r.loc r.pulled).sum =
       before.memorySupport.card + (records.map fun r => payloadCost r.loc r.pushed).sum := by
   rw [total_eq before incoming, total_eq after outgoing]
-  exact valid.account total payloadCost update_total
+  exact valid.account wordPayload payloadCost wordPayload_update
 
 end SP1Clean.TraceGen.MemoryHistoryAccess
