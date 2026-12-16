@@ -54,6 +54,7 @@ def values (c : BootClaim) {cap : AdviceCapacity} (x : Advice cap c.publicInputs
 
 variable {c : BootClaim} {l : Layout} (w : EditWitness c l)
 
+/-- Read the public I/O header from the same cells used by the table equations. -/
 abbrev header (w : EditWitness c l) :=
   SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty Fp))
 

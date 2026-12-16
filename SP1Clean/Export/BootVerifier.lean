@@ -67,19 +67,33 @@ private theorem names_eq (x y : InstalledAssembly.Context) (image : x.image = y.
 /-- Endpoint expressions shared between the verifier and the terminal tables. The
 clock halves are reused by both the Sail and resource checks. -/
 structure Terms where
+  /-- Queue counters shared by the host boundary and the terminal seal. -/
   queue : Var BootQueueSeal.Counters Fp
+  /-- Nonzero when the initial hint count exceeds the 48-bit queue limit. -/
   queueError : Expression Fp
+  /-- Final digest words, selecting the deferred bank when the argument is true. -/
   bank : Bool → Var (ProvableVector Word 8) Fp
+  /-- Enables the exit channel pull when the host recorded an exit. -/
   exited : Expression Fp
+  /-- Host exit code, defaulting to zero when the pull is disabled. -/
   exitCode : Var Word Fp
+  /-- Nonzero when the endpoint fails the static Sail boundary check. -/
   sailError : Expression Fp
+  /-- Final clock divided by 2^24. -/
   clockHigh : Expression Fp
+  /-- Low 24 bits of the final clock. -/
   clockLow : Expression Fp
+  /-- The three limbs of the final PC compared with the public header. -/
   pc : fields 3 (Expression Fp)
+  /-- Expected execution-shard flag in the public header. -/
   execution : Expression Fp
+  /-- Final state pulled from the ordinary instruction observation channel. -/
   retirement : Var OrdinaryObservation.State Fp
+  /-- Final cursor of the host write streams at the closing clock. -/
   cursor : Var WriteEffects.StreamCursor Fp
+  /-- Nonzero when the host write streams fail their endpoint check. -/
   streamError : Expression Fp
+  /-- Nonzero when execution exceeds the declared resource bounds. -/
   resourceError : Expression Fp
 
 /-- The exact literals of the native installation, before using any acceptance facts. -/

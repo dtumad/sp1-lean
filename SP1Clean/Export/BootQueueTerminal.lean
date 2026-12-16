@@ -29,6 +29,7 @@ def ports (z : Var Counters Fp) : List (AbstractInteraction Fp) :=
 def boundary (z : Var Counters Fp) : List (AbstractInteraction Fp) :=
   [(stateChannel.pushed (rebase z.incoming)).toRaw, (stateChannel.pulled (rebase z.outgoing)).toRaw]
 
+/-- Embed all four queue counters as constants for both the seal and the verifier. -/
 def literals (x : Counters Fp) : Var Counters Fp :=
   ⟨const (M := fields 3) x.incoming, const (M := fields 3) x.outgoing,
    const (M := fields 3) x.words, const (M := fields 3) x.ceiling⟩
