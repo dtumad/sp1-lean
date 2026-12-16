@@ -882,15 +882,8 @@ private theorem rTypeEvent?_wellFormed {decoded : instruction}
       split at generated
       · rename_i cSlot bSlot aSlot
         cases Option.some.inj generated
-        have cTime := ordered c (by simp)
-        have bTime := ordered b (by simp)
-        have aTime := ordered a (by simp)
-        simp only [StampedTouch.current, PlannedTouch.recordTime, cSlot, bSlot, aSlot,
-          AccessSlot.recordOffset_opC, AccessSlot.recordOffset_opB, AccessSlot.recordOffset_opA] at cTime bTime aTime
-        exact ⟨⟨phase, pcBound, registers.2.2.isLt, registers.2.1.isLt, registers.1.isLt,
-          decide_eq_false_iff_not.mp ((cbaRegisters?_destination registersEq keyEq).trans nonzero),
-          b.touch.pulled.isLt, c.touch.pulled.isLt, a.touch.pulled.isLt,
-          aTime, bTime, cTime⟩, rfl⟩
+        have rd := decide_eq_false_iff_not.mp ((cbaRegisters?_destination registersEq keyEq).trans nonzero)
+        exact ⟨rTypeEventOf_wellFormed phase pcBound rd cSlot bSlot aSlot ordered, rfl⟩
       · contradiction
     · contradiction
 private theorem projected_instruction_fields {program : GuestProgram} {located : Machine.LocatedTransition}
@@ -1380,7 +1373,7 @@ private theorem rType_predecessors {decoded : instruction} {stamped : List Stamp
     · cases made
       simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true] at shape
       obtain ⟨c, b, a⟩ := shape
-      simp [RTypeEvent.predecessors, predecessor_register c, predecessor_register b, predecessor_register a]
+      simp [RTypeEvent.predecessors, rTypeEventOf, predecessor_register c, predecessor_register b, predecessor_register a]
     · contradiction
   · contradiction
 

@@ -35,6 +35,38 @@ def cbaRegisters? : instruction → Option (BitVec 5 × BitVec 5 × BitVec 5)
   | .REMW (rs2, rs1, rd, _) => some (regidxBits rs2, regidxBits rs1, regidxBits rd)
   | _ => none
 
+/-- Pack an R-type row once its register indices and three stamped reads are known. -/
+def rTypeEventOf (registers : BitVec 5 × BitVec 5 × BitVec 5)
+    (c b a : StampedTouch) (clk pc opcode : ℕ) : RTypeEvent where
+  clk := clk
+  pc := pc
+  opcode := opcode
+  opA := registers.2.2.toNat
+  opB := registers.2.1.toNat
+  opC := registers.1.toNat
+  b := b.touch.pulled.toNat
+  c := c.touch.pulled.toNat
+  prevA := a.touch.pulled.toNat
+  prevTsA := a.previous
+  prevTsB := b.previous
+  prevTsC := c.previous
+
+/-- R-type adapter validity depends on the slots and prior times of the three reads.
+The caller separately justifies the opcode, program and memory transitions. -/
+theorem rTypeEventOf_wellFormed {registers : BitVec 5 × BitVec 5 × BitVec 5}
+    {c b a : StampedTouch} {clk pc opcode : ℕ}
+    (phase : clk % 8 = 1) (pcBound : pc < 2 ^ 48) (nonzero : registers.2.2.toNat ≠ 0)
+    (cSlot : c.touch.slot = .opC) (bSlot : b.touch.slot = .opB) (aSlot : a.touch.slot = .opA)
+    (ordered : ∀ touch ∈ [c, b, a], touch.previous < touch.current clk) :
+    (rTypeEventOf registers c b a clk pc opcode).WellFormed := by
+  have cTime := ordered c (by simp)
+  have bTime := ordered b (by simp)
+  have aTime := ordered a (by simp)
+  simp only [StampedTouch.current, PlannedTouch.recordTime, cSlot, bSlot, aSlot,
+    AccessSlot.recordOffset_opC, AccessSlot.recordOffset_opB, AccessSlot.recordOffset_opA] at cTime bTime aTime
+  exact ⟨phase, pcBound, registers.2.2.isLt, registers.2.1.isLt, registers.1.isLt, nonzero,
+    b.touch.pulled.isLt, c.touch.pulled.isLt, a.touch.pulled.isLt, aTime, bTime, cTime⟩
+
 /-- Build an R-type family event from the canonical C/B/A stamped shape. -/
 def rTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
     (clk pc opcode : ℕ) : Option RTypeEvent := do
@@ -42,20 +74,7 @@ def rTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
   match stamped with
   | [c, b, a] =>
       match c.touch.slot, b.touch.slot, a.touch.slot with
-      | .opC, .opB, .opA =>
-          pure
-            { clk := clk
-              pc := pc
-              opcode := opcode
-              opA := registers.2.2.toNat
-              opB := registers.2.1.toNat
-              opC := registers.1.toNat
-              b := b.touch.pulled.toNat
-              c := c.touch.pulled.toNat
-              prevA := a.touch.pulled.toNat
-              prevTsA := a.previous
-              prevTsB := b.previous
-              prevTsC := c.previous }
+      | .opC, .opB, .opA => pure (rTypeEventOf registers c b a clk pc opcode)
       | _, _, _ => none
   | _ => none
 

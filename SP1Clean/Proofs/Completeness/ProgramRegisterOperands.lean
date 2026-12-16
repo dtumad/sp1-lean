@@ -46,7 +46,8 @@ theorem rtype_program {e : RTypeEvent}
   rw [register_decode registers rom,code]
   repeat' split at built
   all_goals cases built
-  simp only [InstructionProgram.rtype,InstructionProgram.Fields.message,rTypeReaderCols,Circuits.Types.RTypeReader.toAdapterView,
+  simp only [InstructionProgram.rtype,InstructionProgram.Fields.message,rTypeEventOf,rTypeReaderCols,
+    Circuits.Types.RTypeReader.toAdapterView,
     operands,packed_pc,zero_bits]
   rfl
 
