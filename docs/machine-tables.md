@@ -174,6 +174,13 @@ start marker needs its own position.
    vector of auxiliaries. The [boot controls](../backends/arklib/BootTables/Controls.lean)
    apply this to the zero register and the canonical queue, control and stream
    encodings characterized by [`Advice.valid_iff`](../SP1Clean/Export/BootAdvice.lean).
+   The [node and suffix checks](../backends/arklib/BootTables/HintNodes.lean)
+   share those length columns. The [word check](../backends/arklib/BootTables/HintWords.lean)
+   uses the same byte tape for the complete incoming queue, including unread
+   hints and mandatory padding words. The [WRITE metadata check](../backends/arklib/BootTables/Streams.lean)
+   reads the public reply list at the same cursor used by the endpoint.
+   The [block check](../SP1Clean/Export/BootBlockCells.lean) compares the
+   same streams with the physical payload cells in their original order.
 5. [`Slots.statement_of_satisfies`](../backends/arklib/CleanArkLib/Slots.lean) recovers
    a LogUp statement at the occupied heights from any accepting cells.
    `BootTables.physical_header_iff` uses shard soundness to force the physical

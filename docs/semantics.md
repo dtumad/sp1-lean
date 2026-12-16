@@ -320,9 +320,11 @@ The auxiliary endpoint balance is separate from the native occurrence bound.
 
 The [host opening](../SP1Clean/Export/BootAdvice.lean) has a public size even
 when the private suffix includes unread hints. Each of the two queues has
-`liveHints + liveHintBytes` positions in the release layout. A [start marker](../ToClean/Gadgets/ByteChunks.lean)
+`min (liveHints + liveHintBytes) boundaryBytes` positions in the release layout.
+A [start marker](../ToClean/Gadgets/ByteChunks.lean)
 distinguishes an empty string from a string containing a zero byte. Each of
-stdout and stderr fits in `outputBytes` positions. `compiled_advice_fits` derives
+stdout and stderr fits in `min outputBytes boundaryBytes` positions.
+`compiled_advice_fits` derives
 these bounds from the actual incoming and outgoing execution resources.
 The small two-branch layout uses two positions per queue and one per stream.
 
@@ -333,10 +335,52 @@ auxiliary fields. Soundness allows an arbitrary suffix. For completeness,
 Clean’s own witness generator supplies one. [`controls_iff`](../backends/arklib/BootTables/Controls.lean)
 applies this result to the advice and each zero-register check.
 
+The initial queue has two different orders. A guest consumes the first hint
+first. Physical node one represents the **last** hint. For lengths `[2, 3]`,
+the [marker positions](../ToClean/Gadgets/ChunkCuts.lean) are `[0, 3, 7]`,
+including the final boundary. [Position 86](../SP1Clean/Export/BootHintCells.lean)
+orders its length rows as `[3, 2]`. A reverse scan checks two nonwrapping
+address additions per row. Exact signed balance at each marker binds all the
+lengths to the incoming queue, even when a hint is empty or never read.
+[Position 123](../SP1Clean/Export/BootHintSuffix.lean) reuses these same rows
+to accumulate the unpadded byte totals `[0, 3, 5]` from the empty root in
+increasing pointer order. Its physical capacity can differ from that at 86.
+
+[Position 87](../SP1Clean/Export/BootWordCells.lean) reads the very same
+tape. A [forward scan](../SP1Clean/Export/BootWordScan.lean) starts a word
+at each marker and after every eighth byte. That last rule supplies a final
+padding word even for an aligned hint. The next eight bytes are gated by the
+intervening data bits, so a word never borrows bytes from the following hint.
+A reverse count of markers supplies the pointer. The seven-field channel
+carries pointer, word index, four value limbs and the final flag.
+[Two range checks and strict order](../backends/arklib/BootTables/HintWords.lean)
+rule out field aliases and permutations. [Executable cases](../SP1CleanTest/Alignment/Core/BootHintWords.lean)
+demonstrate why balance alone misses both faults. In the release preset at
+most `2^26` word slots are needed. The public count check includes all tape
+and destination slots, even the unused ones.
+
+[WRITE metadata at 105](../SP1Clean/Export/BootStreamCells.lean) starts with
+three length records for stdout, stderr and public output. The consumed
+prefix of the public reply list determines the remaining entries, including
+lengths of empty returned buffers. A final overflow test rules out a table
+too short for the complete prefix. [WRITE blocks at 110](../SP1Clean/Export/BootBlockRows.lean)
+use three ranges for stdout, stderr, and the public output followed by hook
+buffers. Each range checks its first omitted block. [One channel](../ToClean/Air/PackedRows.lean)
+indexes active blocks by the sum of preceding gates and compares them with
+the occupied prefix of the destination. This preserves order across gaps
+and charges every candidate, including disabled rows. With capacity `m` the
+extra channel has at most `4m` sites, strictly below the characteristic.
+
+[`Packed.release_providers_iff`](../backends/arklib/BootTables.lean) allows
+the verifier to check public representability before reading a witness and
+then use the queue and WRITE substitutions throughout the release preset.
+Oversized custom layouts can still use the original providers. The claim
+covers all submitted assignments, including malformed edits and masks.
+
 The full verifier still decodes the assignment to specialize its installation.
-The private hint providers, WRITE streams, resource counters and endpoint-dependent
-verifier expressions still need fixed public wiring. A fixed number of fields
-alone does not justify applying the public opening protocol to the boot claim.
+The outgoing queue walk, resource counters and endpoint-dependent verifier
+expressions still need fixed public wiring. A fixed number of fields alone does not justify applying the public
+opening protocol to the boot claim.
 
 ### Endpoint openings
 
