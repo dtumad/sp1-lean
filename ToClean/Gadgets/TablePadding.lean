@@ -7,6 +7,8 @@ public import Mathlib.Data.Nat.Log
 
 /-! # Exact power-of-two padding at a public capacity
 
+A Clean static table needs both the real-row prefix and its padded height
+when a single public layout supports several private table lengths.
 At index zero the table is always occupied. At every positive index i, the
 physical mask copies the eligible bit at the largest power of two below or
 equal to i. One extra equality at the public capacity excludes a truncated
@@ -15,12 +17,12 @@ final power-of-two block. All indices are independent of the private length.
 
 @[expose] public section
 
-namespace SP1Clean.Export.BootRamPadding
+namespace Gadgets.TablePadding
 open Circuit
 
 variable {m : Nat} {F : Type} [FiniteField F]
 
-/-- Physical occupancy flags and the prefix of real interval rows. -/
+/-- Physical occupancy flags and the prefix of real rows. -/
 abbrev Masks (m : Nat) := ProvablePair (fields m) (fields m)
 
 private def flag {R : Type} [Zero R] (bits : Vector R m) (i : Nat) : R :=
@@ -106,4 +108,16 @@ theorem circuit_spec (x : Masks m F) :
     refine ⟨⟨n, fit, bits⟩, fun i => ?_⟩
     rw [rhs _ fit bits, at_flag _ _ pad flags]
 
-end SP1Clean.Export.BootRamPadding
+/-- The list representation used in row recurrences. -/
+theorem prefix_eq (mask : Vector F m) {k : Nat} (hk : k ≤ m)
+    (entries : ∀ i : Fin m, mask[i.val] = if i.val < k then 1 else 0) :
+    mask.toList = List.replicate k 1 ++ List.replicate (m - k) 0 := by
+  apply List.ext_getElem
+  · simp [hk]
+  · intro i left right
+    have inside : i < m := by simpa using left
+    have mi : mask[i] = if i < k then 1 else 0 := entries ⟨i, inside⟩
+    rw [Vector.getElem_toList, mi, List.getElem_append]
+    by_cases h : i < k <;> simp [h]
+
+end Gadgets.TablePadding

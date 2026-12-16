@@ -198,7 +198,7 @@ private theorem eval_neighbors (env : Environment Fp) (x : Var (Input m) Fp) (i 
     simp only [List.map_append, List.map_cons, List.map_nil, ProvableType.eval_const]
     simp [i.isLt]
 
-private def masks {R : Type} (x : Input m R) : BootRamPadding.Masks m R := (x.1, x.2.map Prod.fst)
+private def masks {R : Type} (x : Input m R) : Gadgets.TablePadding.Masks m R := (x.1, x.2.map Prod.fst)
 
 private theorem eval_masks (env : Environment Fp) (x : Var (Input m) Fp) :
     eval env (masks x) = masks (eval env x) := by
@@ -212,7 +212,7 @@ private theorem eval_masks (env : Environment Fp) (x : Var (Input m) Fp) :
 /-- One public circuit, parameterized only by capacity. Every neighbor
 is checked, including the last interval when the bank has no padding. -/
 def circuit (m : Nat) : FormalAssertion Fp (Input m) :=
-  ((BootRamPadding.circuit m).contramap masks masks eval_masks).conjunction
+  ((Gadgets.TablePadding.circuit m).contramap masks masks eval_masks).conjunction
     ((FormalAssertion.all (List.ofFn fun i : Fin m =>
       row.contramap (J := Input m) (fun x => x.2[i.val]) (fun x => x.2[i.val])
         (fun _ _ => by simp only [circuit_norm, getElem_eval_vector (α := Mark)]))).conjunction
@@ -221,7 +221,7 @@ def circuit (m : Nat) : FormalAssertion Fp (Input m) :=
           (fun x => neighbors first blank x.2 i) (fun env x => eval_neighbors env x i))))
 
 theorem assumptions (x : Input m Fp) : (circuit m).Assumptions x := by
-  refine ⟨BootRamPadding.assumptions _, ?_, ?_⟩
+  refine ⟨Gadgets.TablePadding.assumptions _, ?_, ?_⟩
   all_goals
     rw [FormalAssertion.all_assumptions, List.forall_mem_ofFn_iff]
     exact fun _ => trivial
@@ -236,7 +236,7 @@ private theorem pointwise (a : Mark Fp) (es : List (Mark Fp)) :
     tauto
 
 private theorem circuit_chain (x : Input m Fp) :
-    (circuit m).Spec x ↔ (BootRamPadding.circuit m).Spec (masks x) ∧ Chain first x.2.toList := by
+    (circuit m).Spec x ↔ (Gadgets.TablePadding.circuit m).Spec (masks x) ∧ Chain first x.2.toList := by
   simp only [circuit, FormalAssertion.conjunction, FormalAssertion.all_spec, List.forall_mem_ofFn_iff,
     FormalAssertion.contramap, pointwise]
   apply and_congr_right
@@ -282,7 +282,7 @@ theorem circuit_spec (x : Input m Fp) :
       x.2.toList = rs.map active ++ List.replicate (m-rs.length) blank := by
   have head : Header first 0 none :=
     ⟨rfl, isU64_bitVecToWord _, endpoint_toNat _ (by decide), rfl⟩
-  rw [circuit_chain, BootRamPadding.circuit_spec]
+  rw [circuit_chain, Gadgets.TablePadding.circuit_spec]
   constructor
   · rintro ⟨⟨n, fit, live, padded, occupied⟩, shape⟩
     obtain ⟨rs, part, rfl, pad⟩ := (chain_iff head ((flags x fit).mp live)).mp shape

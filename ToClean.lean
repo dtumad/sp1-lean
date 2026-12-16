@@ -53,6 +53,7 @@ public import ToClean.Air.StaticPayloadCells
 public import ToClean.Air.WeightedPayloadTable
 public import ToClean.Air.StaticMembershipTable
 public import ToClean.Air.StaticMembershipCells
+public import ToClean.Air.StaticProviderCells
 public import ToClean.Air.MembershipPorts
 public import ToClean.Air.MembershipReplacement
 public import ToClean.Air.StaticMembershipReaders
@@ -72,9 +73,11 @@ public import ToClean.Gadgets.BitwiseByte
 public import ToClean.Gadgets.UInt16Octets
 public import ToClean.Gadgets.OneHot
 public import ToClean.Gadgets.PrefixMask
+public import ToClean.Gadgets.TablePadding
 public import ToClean.Gadgets.PrefixLookup
 public import ToClean.Gadgets.ByteBuffer
 public import ToClean.Gadgets.ByteChunks
+public import ToClean.Gadgets.ChunkCuts
 public import ToClean.Gadgets.VariableRange
 public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry

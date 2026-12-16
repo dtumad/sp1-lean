@@ -1,4 +1,4 @@
-import SP1Clean.Export.BootRamPadding
+import ToClean.Gadgets.TablePadding
 import SP1Clean.Export.PrivateRamCut
 import SP1Clean.Native.Operations.WordOrder
 import SP1Clean.Native.Operations.WordRangeCheck
