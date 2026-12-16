@@ -1,6 +1,5 @@
-import CleanArkLib.Slots
+import BootTables.Provider
 import SP1Clean.Export.BootRamCells
-import SP1Clean.Export.BootGeometry
 import SP1Clean.Export.BootHintSource
 
 /-! # RAM provider columns at public offsets
@@ -21,25 +20,12 @@ private abbrev F := ZMod SP1Prime
 /-- The final RAM provider follows the fixed physical registry. -/
 def position := WriteMixedFixedResources.position (.final true)
 
-private def block? (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :=
-  (blocks (assembly ctx) (capacities ctx caps))[position]?
-
-private theorem registered (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
-    ∃ b, block? ctx caps = some b ∧ b.component = BootRamCells.provider ctx.target.sail.memorySnapshot.memory := by
-  let slot := targetMemorySlot ctx true
-  have found : (assembly ctx).tables[position]? =
-      some (BootRamCells.provider ctx.target.sail.memorySnapshot.memory) :=
-    (List.getElem?_eq_getElem slot.index.isLt).trans (congrArg some slot.component_eq)
-  rw [← blocks_components _ (capacities ctx caps), List.getElem?_map] at found
-  exact Option.map_eq_some_iff.mp found
-
 variable {n : Nat}
 
 /-- This wiring consults only the public boot claim, public capacities and
 the original word and table openings. -/
 def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n F) (cells : Array F) : Prop :=
-  let ctx := context c [] (c.boot [])
-  Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) position cells fun m flags rows =>
+  publicProvider c caps position cells fun m flags rows =>
     BootRamCells.Installed c.image.memorySnapshot words m flags rows
 
 /-- The checked words used by RAM can be shared with the other providers. -/
@@ -56,15 +42,13 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
     (decoded : ctx.target.sail.memorySnapshot = c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
     Slots.MatchesFixed (assembly ctx) (capacities ctx caps) cells.toArray position
       (Installed c caps words cells.toArray) := by
-  obtain ⟨b, found, component⟩ := registered ctx caps
+  let slot := targetMemorySlot ctx true
+  have found : (assembly ctx).tables[position]? =
+      some (BootRamCells.provider ctx.target.sail.memorySnapshot.memory) :=
+    (List.getElem?_eq_getElem slot.index.isLt).trans (congrArg some slot.component_eq)
   unfold Installed
-  refine Slots.matches_provider _ _ _ _ _ _
-    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events) b found ?_
-  intro mask
-  let env := Environment.fromArray cells.toArray (.empty F)
-  dsimp only
-  simp only [component]
-  rw [b.rows_eq_opened env mask]
+  refine provider_matches c caps ctx events cells position (by decide) _ found _ ?_
+  intro width m input mask _
   exact BootRamCells.installed_iff _ _ _ good decoded _ mask
 
 end SP1Clean.Export.BootTables.Ram

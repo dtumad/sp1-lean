@@ -1,5 +1,5 @@
 import BootTables.Controls
-import CleanArkLib.Slots
+import BootTables.Provider
 import SP1Clean.Export.BootHintCells
 import SP1Clean.Export.BootHintSuffix
 import SP1Clean.Export.BootHintSource
@@ -22,15 +22,6 @@ private abbrev F := ZMod SP1Prime
 /-- Physical position of the one-based node identities. -/
 def position := WriteMixedFixedResources.position (.hint false)
 
-private theorem registered (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
-    ∃ b, (blocks (assembly ctx) (capacities ctx caps))[position]? = some b ∧
-      b.component = HostHintQueue.source ctx.source.host.io.hints := by
-  let slot := hintNodeSlot ctx
-  have found : (assembly ctx).tables[position]? = some (HostHintQueue.source ctx.source.host.io.hints) :=
-    (List.getElem?_eq_getElem slot.index.isLt).trans (congrArg some slot.component_eq)
-  rw [← blocks_components _ (capacities ctx caps), List.getElem?_map] at found
-  exact Option.map_eq_some_iff.mp found
-
 /-- Both steps of a node use the complete arithmetic adder, including its carry bits. -/
 def add (x : AddressSum.Inputs F) : Prop := ∃ aux, Gates.Holds AddressSum.circuit x aux
 
@@ -52,8 +43,7 @@ def markers (c : BootClaim) (source : ByteChunks.Input n F) :=
 /-- No argument contains the source snapshot or the decoded hint suffix. -/
 def Installed (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n F) (cells : Array F)
     (next : ∀ m, BootHintShape.Bank m → Prop) : Prop :=
-  let ctx := context c [] (c.boot [])
-  Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) position cells
+  publicProvider c caps position cells
     (BootHintCells.Installed add (markers c source) next)
 
 theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
@@ -64,18 +54,16 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
     (same : ctx.source.host.io.hints = c.publicInputs.hints ++ xs) :
     Slots.MatchesFixed (assembly ctx) (capacities ctx caps) cells.toArray position
       (Installed c caps source cells.toArray (fun _ _ => True)) := by
-  obtain ⟨b, found, component⟩ := registered ctx caps
+  let slot := hintNodeSlot ctx
+  have found : (assembly ctx).tables[position]? = some (HostHintQueue.source ctx.source.host.io.hints) :=
+    (List.getElem?_eq_getElem slot.index.isLt).trans (congrArg some slot.component_eq)
   unfold Installed
-  refine Slots.matches_provider _ _ _ _ _ _
-    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events) b found ?_
-  intro mask
-  let env := Environment.fromArray cells.toArray (.empty F)
-  dsimp only
+  refine provider_matches c caps ctx events cells position (by decide) _ found _ ?_
+  intro width m input mask _
   have fit : ByteChunks.cost (c.publicInputs.hints ++ xs) ≤ ByteChunks.cost c.publicInputs.hints + n := by
     simp only [ByteChunks.cost, List.length_append, List.map_append, List.sum_append] at room ⊢
     omega
-  simp only [component]
-  rw [same, b.rows_eq_opened env mask, add_eq, pack]
+  rw [same, add_eq, pack]
   exact BootHintCells.installed_iff _ fit small _ (ByteChunks.weights_append_pack _ room) _ mask
 
 /-- Physical suffix count and byte-total provider, including the empty root. -/
@@ -85,8 +73,7 @@ def suffixPosition : Nat := 123
 The second provider can have a different capacity from the node table. -/
 def suffix (c : BootClaim) (caps : Vector Nat 130) (cells : Array F)
     (m : Nat) (bank : BootHintShape.Bank m) : Prop :=
-  let ctx := context c [] (c.boot [])
-  Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) suffixPosition cells
+  publicProvider c caps suffixPosition cells
     (BootHintSuffix.Installed add bank)
 
 theorem suffix_matches (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
@@ -100,15 +87,10 @@ theorem suffix_matches (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledA
   have found : (assembly ctx).tables[suffixPosition]? =
       some (HintNodeOccupancy.source ctx.source.host.io.hints) :=
     (List.getElem?_eq_getElem slot.index.isLt).trans (congrArg some slot.component_eq)
-  rw [← blocks_components _ (capacities ctx caps), List.getElem?_map] at found
-  obtain ⟨b, hit, component⟩ := Option.map_eq_some_iff.mp found
   unfold suffix
-  refine Slots.matches_provider _ _ _ _ _ _
-    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events) b hit ?_
-  intro mask
-  dsimp only
-  simp only [component]
-  rw [b.rows_eq_opened _ mask, add_eq]
+  refine provider_matches c caps ctx events cells suffixPosition (by decide) _ found _ ?_
+  intro width capacity input mask _
+  rw [add_eq]
   exact BootHintSuffix.installed_iff _ fit ok _ mask
 
 private theorem jointly (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
@@ -131,7 +113,7 @@ private theorem jointly (c : BootClaim) (caps : Vector Nat 130) (ctx : Installed
     exact ByteChunks.weights_append_pack _ room
   simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
   rw [← nodes]
-  unfold Installed Slots.Provider
+  unfold Installed publicProvider Slots.Provider
   simp only [add_eq]
   rw [← exists_and_right]
   apply exists_congr

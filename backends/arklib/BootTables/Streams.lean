@@ -1,4 +1,4 @@
-import CleanArkLib.Slots
+import BootTables.Provider
 import SP1Clean.Export.BootEditWitness
 import SP1Clean.Export.BootSlotStreams
 import SP1Clean.Export.BootStreamCells
@@ -26,8 +26,7 @@ variable {cap : AdviceCapacity}
 /-- Read only the public block and the submitted masks and counts. -/
 def Installed (c : BootClaim) (caps : Vector Nat 130)
     (x : Advice cap c.publicInputs.replies.length F) (cells : Array F) : Prop :=
-  let ctx := context c [] (c.boot [])
-  Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) position cells (BootStreamCells.Installed c x)
+  publicProvider c caps position cells (BootStreamCells.Installed c x)
 
 /-- Entire metadata provider, including the last row at zero demand. -/
 theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
@@ -38,16 +37,9 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
       BootStreamRows.streams c (Advice.endpoint c x)) :
     Slots.MatchesFixed (assembly ctx) (capacities ctx caps) cells.toArray position
       (Installed c caps x cells.toArray) := by
-  have found := SlotCapacity.streamAt ctx
-  rw [← blocks_components _ (capacities ctx caps), List.getElem?_map] at found
-  obtain ⟨b, hit, component⟩ := Option.map_eq_some_iff.mp found
   unfold Installed
-  refine Slots.matches_provider _ _ _ _ _ _
-    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events) b hit ?_
-  intro mask
-  dsimp only
-  simp only [component]
-  rw [b.rows_eq_opened _ mask]
+  refine provider_matches c caps ctx events cells position (by decide) _ (SlotCapacity.streamAt ctx) _ ?_
+  intro width m input mask _
   exact BootStreamCells.installed_iff _ _ _ mask valid small _ _ same
 
 /-- Physical position of the eight-byte stream blocks. -/
@@ -56,8 +48,7 @@ def blockPosition : Nat := 110
 /-- The stream keys and all byte lanes are recovered in the original order. -/
 def Blocks (c : BootClaim) (caps : Vector Nat 130)
     (x : Advice cap c.publicInputs.replies.length F) (cells : Array F) : Prop :=
-  let ctx := context c [] (c.boot [])
-  Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) blockPosition cells (BootBlockCells.Installed c x)
+  publicProvider c caps blockPosition cells (BootBlockCells.Installed c x)
 
 theorem blocks_match (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
     (events : c.limits.events = ctx.limits.events)
@@ -67,21 +58,10 @@ theorem blocks_match (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAss
       BootStreamRows.streams c (Advice.endpoint c x)) :
     Slots.MatchesFixed (assembly ctx) (capacities ctx caps) cells.toArray blockPosition
       (Blocks c caps x cells.toArray) := by
-  have found := SlotCapacity.blocksAt ctx
-  rw [← blocks_components _ (capacities ctx caps), List.getElem?_map] at found
-  obtain ⟨b, hit, component⟩ := Option.map_eq_some_iff.mp found
-  have bound : b.capacity ≤ 2^27 := by
-    have n := congrArg (fun ns => ns[110]?) (blocks_capacities (assembly ctx) (capacities ctx caps))
-    simp only [List.getElem?_map, hit, Option.map_some] at n
-    have eq : b.capacity = caps[110] := by simpa [capacities] using n
-    exact eq.trans_le limit
   unfold Blocks
-  refine Slots.matches_provider _ _ _ _ _ _
-    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events) b hit ?_
-  intro mask
-  dsimp only
-  simp only [component]
-  rw [b.rows_eq_opened _ mask]
+  refine provider_matches c caps ctx events cells blockPosition (by decide) _ (SlotCapacity.blocksAt ctx) _ ?_
+  intro width m input mask capEq
+  have bound : m ≤ 2^27 := capEq.trans_le limit
   exact BootBlockCells.installed_iff _ _ _ mask valid small bound _ _ same
 
 /-- Select the public substitution from the declared capacity, independently of private usage. -/

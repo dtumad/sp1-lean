@@ -1,7 +1,6 @@
-import CleanArkLib.Slots
+import BootTables.Provider
 import SP1Clean.Export.BootChangeCheck
 import SP1Clean.Export.BootHintSource
-import SP1Clean.Export.BootGeometry
 import SP1Clean.Export.PrivateRegisterProvider
 import ToClean.Air.StaticMembershipCells
 
@@ -68,17 +67,6 @@ open SlotEnsemble
 /-- The final register bank follows its physical registry position. -/
 def position := WriteMixedFixedResources.position (.final false)
 
-private def block? (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :=
-  (blocks (assembly ctx) (capacities ctx caps))[position]?
-
-private theorem registered (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
-    ∃ b, block? ctx caps = some b ∧ b.component = provider ctx.target.sail.memorySnapshot := by
-  let slot := targetMemorySlot ctx false
-  have found : (assembly ctx).tables[position]? = some (provider ctx.target.sail.memorySnapshot) :=
-    (List.getElem?_eq_getElem slot.index.isLt).trans (congrArg some slot.component_eq)
-  rw [← blocks_components _ (capacities ctx caps), List.getElem?_map] at found
-  exact Option.map_eq_some_iff.mp found
-
 -- Only the offset, capacity and width determine the fields to read.
 private def pattern (cap : Nat) : List F :=
   List.ofFn fun i : Fin cap => if i.val < 32 then 1 else 0
@@ -87,25 +75,24 @@ private def pattern (cap : Nat) : List F :=
 limbs, tag one and the same private multiplicity. The remaining slots are
 vacant. An allocation smaller than 32 never accepts. -/
 def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n F) (cells : Array F) : Prop :=
-  let ctx := context c [] (c.boot [])
-  Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) position cells fun m flags rows =>
+  publicProvider c caps position cells fun m flags rows =>
     32 ≤ m ∧ flags = pattern m ∧
     ∃ rs, (PrivateRegisterProvider.circuit c.image.memorySnapshot n).Spec (words, rs) ∧
       rows.take 32 = PrivateRegisterProvider.cells rs
 
-private theorem mask_and_rows (b : Block F) (env : Environment F)
-    (mask : (Gadgets.PrefixMask.circuit b.capacity).Spec (eval env b.input).1)
+private theorem mask_and_rows {width m : Nat} (input : TableSlots.Input width m F)
+    (mask : (Gadgets.PrefixMask.circuit m).Spec input.1)
     (rs : List (Array F)) (len : rs.length = 32) :
-    (32 ≤ b.capacity ∧ (eval env b.input).1.toList = pattern b.capacity ∧
-      ((eval env b.input).2.toList.map Vector.toArray).take 32 = rs) ↔ b.rows env = rs := by
-  rw [b.rows_eq_opened env mask]
+    (32 ≤ m ∧ input.1.toList = pattern m ∧
+      (input.2.toList.map Vector.toArray).take 32 = rs) ↔
+      (TableSlots.opened input).map Vector.toArray = rs := by
   obtain ⟨k, room, flags⟩ := mask
   rw [TableSlots.opened, TableSlots.height_eq _ room flags, List.map_take]
   constructor
   · rintro ⟨fit, bits, values⟩
     have eq : k = 32 := by
-      have prefixMask (i : Fin b.capacity) :
-          (eval env b.input).1[i] = if i.val < 32 then 1 else 0 := by
+      have prefixMask (i : Fin m) :
+          input.1[i] = if i.val < 32 then 1 else 0 := by
         have atIndex := congrArg (fun xs : List F => xs[i.val]?) bits
         simpa [pattern, i.isLt] using atIndex
       exact (TableSlots.height_eq _ room flags).symm.trans (TableSlots.height_eq _ fit prefixMask)
@@ -130,20 +117,18 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
       c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
     Slots.MatchesFixed (assembly ctx) (capacities ctx caps) cells.toArray position
       (Installed c caps words cells.toArray) := by
-  obtain ⟨b, found, component⟩ := registered ctx caps
+  let slot := targetMemorySlot ctx false
+  have found : (assembly ctx).tables[position]? = some (provider ctx.target.sail.memorySnapshot) :=
+    (List.getElem?_eq_getElem slot.index.isLt).trans (congrArg some slot.component_eq)
   unfold Installed
-  refine Slots.matches_provider _ _ _ _ _ _
-    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events) b found ?_
-  intro mask
-  let env := Environment.fromArray cells.toArray (.empty F)
-  dsimp only
-  simp only [component]
+  refine provider_matches c caps ctx events cells position (by decide) _ found _ ?_
+  intro width m input mask _
   rw [← registers_iff _ _ _ good decoded]
   constructor
   · rintro ⟨room, flags, rs, check, vals⟩
-    exact ⟨rs, check, (mask_and_rows b env mask _ (List.length_ofFn ..)).mp ⟨room, flags, vals⟩⟩
+    exact ⟨rs, check, (mask_and_rows input mask _ (List.length_ofFn ..)).mp ⟨room, flags, vals⟩⟩
   · rintro ⟨rs, check, vals⟩
-    obtain ⟨room, flags, eq⟩ := (mask_and_rows b env mask _ (List.length_ofFn ..)).mpr vals
+    obtain ⟨room, flags, eq⟩ := (mask_and_rows input mask _ (List.length_ofFn ..)).mpr vals
     exact ⟨room, flags, rs, check, eq⟩
 
 end SP1Clean.Export.BootTables.Registers

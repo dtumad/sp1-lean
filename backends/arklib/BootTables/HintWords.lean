@@ -28,15 +28,16 @@ def ordered (m : Nat) (b : PackedRows.Bank WordRecord m F) : Prop :=
     coordinate (b.2[i.val].index.map (b.1[i.val] * ·))) ∧
   ∀ i : Fin (m-1), ∃ aux, Gates.Holds (WordOrder.circuit true) (BootWordCheck.pair b i) aux
 
+theorem coordinate_eq : coordinate = BootWordCheck.coordinate := by
+  unfold coordinate
+  rw [HintNodes.add_eq]
+  rfl
+
 theorem ordered_iff {m : Nat} (b : PackedRows.Bank WordRecord m F)
     (mask : (PrefixMask.circuit m).Spec b.1) : ordered m b ↔ BootWordCheck.check b := by
   have localOrder : Gates.Local (WordOrder.circuit (p := SP1Prime) true) :=
     ⟨WordOrder.lookups .., WordOrder.interactions ..⟩
-  have eq : coordinate = BootWordCheck.coordinate := by
-    unfold coordinate
-    rw [HintNodes.add_eq]
-    rfl
-  simp only [ordered, eq, BootWordCheck.check, BootWordCheck.keys]
+  simp only [ordered, coordinate_eq, BootWordCheck.check, BootWordCheck.keys]
   apply and_congr_right
   intro bounds
   exact forall_congr' fun i =>
@@ -46,10 +47,9 @@ variable {n : Nat}
 
 /-- The context used here is public. Only the advice and the table cells are private. -/
 def Installed (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n F) (cells : Array F) : Prop :=
-  let ctx := context c [] (c.boot [])
   let pre := c.publicInputs.hints
   let tape := ByteChunks.append (ByteChunks.pack (ByteChunks.cost pre) pre) source
-  Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) position cells
+  publicProvider c caps position cells
     (BootWordCells.Installed ordered tape)
 
 theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
@@ -63,23 +63,13 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
   let slot := hintSourceSlot ctx
   have found : (assembly ctx).tables[position]? = some (HostHintQueue.sourceWord ctx.source.host.io.hints) :=
     (List.getElem?_eq_getElem slot.index.isLt).trans (congrArg some slot.component_eq)
-  rw [← blocks_components _ (capacities ctx caps), List.getElem?_map] at found
-  obtain ⟨b, hit, component⟩ := Option.map_eq_some_iff.mp found
-  have cap : b.capacity = caps[87] := by
-    have eq := congrArg (fun ns => ns[position]?) (blocks_capacities (assembly ctx) (capacities ctx caps))
-    simp only [List.getElem?_map, hit, Option.map_some] at eq
-    change some b.capacity = (capacities ctx caps).toList[87]? at eq
-    simpa [capacities] using eq
   unfold Installed
-  refine Slots.matches_provider _ _ _ _ _ _
-    (slot_geometry_eq (context c [] (c.boot [])) ctx caps events) b hit ?_
-  intro mask
-  dsimp only
+  refine provider_matches c caps ctx events cells position (by decide) _ found _ ?_
+  intro width m input mask cap
   have fit : ByteChunks.cost (c.publicInputs.hints ++ xs) ≤ ByteChunks.cost c.publicInputs.hints + n := by
     simp only [ByteChunks.cost, List.length_append, List.map_append, List.sum_append] at room ⊢
     omega
-  simp only [component]
-  rw [same, b.rows_eq_opened _ mask, pack, ByteChunks.append_pack]
+  rw [same, pack, ByteChunks.append_pack]
   exact BootWordCells.installed_iff ordered ordered_iff _ fit (by rw [cap]; exact small) _ mask
 
 /-- The count test is public and includes the entire allocation, even on an empty tape. -/
