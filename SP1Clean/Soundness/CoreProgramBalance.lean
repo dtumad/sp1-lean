@@ -14,8 +14,6 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- A structural Program consumer contributes only disabled interactions or unit pulls. -/
 def ProgramPulls (component : Component (ZMod p)) : Prop :=
   ∀ data physical, component.operations.ConstraintsHold (Environment.fromArray physical data) →

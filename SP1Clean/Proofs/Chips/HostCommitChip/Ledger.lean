@@ -14,8 +14,6 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Guarding preserves the complete HostCall occurrence at its physical activity. -/
 theorem guarded_host_values (deferred : Bool) (slot : Fin 8) (input : Var RowInput (ZMod p))
     (offset : ℕ) (env : Environment (ZMod p)) :

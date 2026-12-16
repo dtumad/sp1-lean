@@ -23,7 +23,7 @@ open SP1Clean.Channels (byteChannel memoryChannel MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- The cross-block inputs: the write access timestamp (`clk_high`, `clk_low` = the recombined clock `+ 4`),
 the destination register index `op_a`, the written `value : Word` (the ALU result / loaded word), and the row

@@ -26,7 +26,7 @@ selector is `is_signed = is_blt + is_bge = b2 + b3`; `is_eq = 1 - sum` where `su
 namespace SP1Clean.BranchChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-! ## Field micro-lemmas (binary-element algebra) -/
 

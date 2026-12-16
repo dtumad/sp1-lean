@@ -14,9 +14,6 @@ open Circuit Air.Flat Soundness Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 private theorem ordinary_binary (id : InstructionChipId) : NativeCore.MemoryBinary (ProtectedOrdinaryReceipt.component (p := p) id) := by
   have original := NativeCore.instruction_memoryBinary (supportedChipFor (p := p) id).table
     (List.mem_map.mpr ⟨_, List.mem_map.mpr ⟨id, InstructionChipId.mem_all id, rfl⟩, rfl⟩)

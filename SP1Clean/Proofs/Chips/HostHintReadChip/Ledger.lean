@@ -16,8 +16,6 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 omit [Fact (2 ^ 25 < p)] in
 private theorem equality_empty (k : ℕ) (target : RawChannel (ZMod p))
     (input : Var (ProvablePair (fields k) (fields k)) (ZMod p)) (offset : ℕ) :

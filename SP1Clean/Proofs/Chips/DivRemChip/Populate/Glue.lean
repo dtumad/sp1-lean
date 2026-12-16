@@ -17,7 +17,7 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 set_option linter.unusedSectionVars false in
 /-- Two `isU64` words with the same 64-bit value are equal (per-limb base-2^16 uniqueness). -/

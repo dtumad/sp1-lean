@@ -85,7 +85,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 -- `local` so this convenience instance does not leak into importing files (a global `NeZero p`
 -- derived from `Fact (2^17 < p)` would make downstream `omit [Fact (2^17 < p)] in` clauses illegal).
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- The opcode indices `0..6` are distinct mod `p` (since `p > 2^17 > 6`): two indices `≤ 6` equal mod
 `p` are equal as naturals. The injectivity that lets a row's opcode column pin the `ByteOpcode`. -/

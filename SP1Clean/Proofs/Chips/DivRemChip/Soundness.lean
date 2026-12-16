@@ -13,7 +13,7 @@ open SP1Clean
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-local instance neZeroP_soundness : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- A boolean field element has `val ≤ 1`. A file-local copy of `SP1Clean.bool_val_le`: importing
 `Math/Gate.lean` for it would drag that module's blanket `Mathlib.Tactic` import into this

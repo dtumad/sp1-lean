@@ -16,7 +16,7 @@ open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- The byte-table meaning of AluX0's dynamic-opcode lookup.  This is an equivalence, not merely
 the completeness direction: soundness uses the same trusted Byte table row to recover

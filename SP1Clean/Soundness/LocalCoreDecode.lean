@@ -14,8 +14,6 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- The ordinary instruction batch, after the two inventories and the fixed ROM table. -/
 def instructionTables {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source)) :
     List (Table (ZMod p)) := (witness.tables.drop 7).take 25

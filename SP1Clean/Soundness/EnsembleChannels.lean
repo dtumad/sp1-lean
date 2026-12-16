@@ -32,8 +32,6 @@ open SP1Clean.Channels (stateChannel byteChannel programChannel memoryChannel ex
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- The five core buses. `SyscallInstrs` additionally uses the syscall and public-values buses;
 all other physical tables and the public verifier stay within this list. -/
 def sp1CoreChannels : List (RawChannel (ZMod p)) :=
@@ -709,7 +707,6 @@ theorem channel_eq_of_name_eq {c₁ c₂ : RawChannel (ZMod p)}
          simp only [Channel.toRaw_name, stateChannel, byteChannel, programChannel, memoryChannel,
            exitChannel, Channels.syscallChannel, Channels.publicValuesChannel]
          decide)
-
 
 /-- **The seven buses have seven distinct kinds too**, so an access's `InteractionKind` identifies
 its channel just as its name does. This is the form the ledger's kind-filter needs — and it is the

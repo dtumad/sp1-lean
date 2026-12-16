@@ -11,8 +11,6 @@ namespace SP1Clean.WriteProbe.Counted
 open Circuit Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 theorem supply_lookupFree : (ReadbackSupply.component (p := p)).operations.lookups = [] := by
   apply Component.lookups_eq_nil_of_main

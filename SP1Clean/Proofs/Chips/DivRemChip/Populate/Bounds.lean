@@ -14,7 +14,7 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- Every `wordOfNat` limb value is its u16 residue (the cast is below `p`). -/
 lemma wordOfNat_val (n : ℕ) (i : ℕ) (hi : i < 4) :

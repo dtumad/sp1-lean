@@ -15,8 +15,6 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- Every physical Memory interaction is disabled or has unit multiplicity. -/
 def MemoryBinary (component : Component (ZMod p)) : Prop :=
   ∀ data physical, component.operations.ConstraintsHold (Environment.fromArray physical data) →
@@ -223,7 +221,6 @@ theorem memoryBoundary_records_perm (initial final : List (ZMod p × MemoryMsg (
     (initial_activeMessages _ initialBinary).1, (initial_activeMessages _ initialBinary).2,
     (final_activeMessages _ finalBinary).1, (final_activeMessages _ finalBinary).2,
     List.append_nil, List.nil_append] using paired
-
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 private theorem optMS_records_frontier (records : List (MemoryMsg (ZMod p)))

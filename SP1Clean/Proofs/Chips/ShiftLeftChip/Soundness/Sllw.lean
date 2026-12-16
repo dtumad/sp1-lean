@@ -16,7 +16,7 @@ open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- `RV64.sllw` bridged to the `HWord` 32-bit shift + sign-extension form that `ShiftLeftCore.sllw_assembly`
 concludes. Lifted to a top-level lemma (the `2 ^ N`/`signExtend` reductions kernel-checked once here, off

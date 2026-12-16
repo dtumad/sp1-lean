@@ -21,7 +21,7 @@ open SP1Clean.Channels (memoryChannel byteChannel MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 omit [Fact p.Prime] in
 /-- `32 < p`, the register-index round-trip bound (from `2^17 < p`). -/

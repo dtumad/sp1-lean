@@ -32,7 +32,7 @@ open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 -- `Assumptions` (the soundness operand-`isU64` contract) lives in `Defs` so the per-op
 -- `Soundness/<Op>.lean` split files can import it without a cycle through `Formal`.

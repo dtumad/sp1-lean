@@ -108,7 +108,7 @@ def srwMsb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : ZMod p :=
 
 section ValueLemmas
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- The small field numerals `2`/`3`/`4` are neither `0` nor `1` (`p > 2^17`) — the one-hot
 contradiction kernel for the four-flag case bashes. -/

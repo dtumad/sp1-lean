@@ -15,9 +15,6 @@ open Circuit Air.Flat Channels Semantics NativeCore
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Exact active-row projection identifies every wrapper call with a distinct actual CPU event.
 It neither assumes handler uniqueness nor changes the local shard's arbitrary endpoints. -/
 theorem hostCalls_clocks_nodup_of_orderingChannels {image : ProgramImage} {source : ExecutionSnapshot}

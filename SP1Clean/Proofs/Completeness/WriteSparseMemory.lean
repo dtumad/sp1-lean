@@ -13,7 +13,6 @@ namespace SP1Clean.WriteProbe.SparseBoundary
 open Circuit Air.Flat Semantics Channels TraceGen Soundness
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem same_snapshot {snapshot : MemorySnapshot} {key : ℕ} {l r : MemoryMsg (ZMod p)}

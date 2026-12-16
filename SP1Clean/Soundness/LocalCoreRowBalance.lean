@@ -23,8 +23,6 @@ open TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- Reordering the exact mixed inventory and aligning each occurrence's Memory messages preserves
 the authenticated balance. No ordinary-row currency restriction is imposed on system rows. -/
 theorem memory_balance_of_row_projection {image : ProgramImage} {source : ExecutionSnapshot}

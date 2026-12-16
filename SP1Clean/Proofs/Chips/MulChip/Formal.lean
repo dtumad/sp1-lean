@@ -15,7 +15,7 @@ open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- Soundness needs no input assumption: the arithmetic and reader subcircuits derive the
 operand bounds from their byte and memory channel contracts. -/

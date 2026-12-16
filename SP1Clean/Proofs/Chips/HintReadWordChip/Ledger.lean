@@ -18,8 +18,6 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 private theorem ram_main : (HostRamAccessChip.circuit (p := p)).main = HostRamAccessChip.main := rfl
 private theorem step_main (last : Bool) : (HintReadStep.circuit (p := p) last).main = HintReadStep.main last := rfl
 

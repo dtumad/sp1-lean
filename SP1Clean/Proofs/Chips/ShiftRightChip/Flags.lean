@@ -17,7 +17,7 @@ namespace SP1Clean.ShiftRightChip
 open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- The shared `.val` bridge for four binary flags: each is `≤ 1`, and the four-way field sum's `.val`
 is the `ℕ` sum (no wrap, since `4 < p`). Every flag lemma below opens with it. -/

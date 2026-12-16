@@ -14,8 +14,6 @@ open SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def State.decode (state : State (ZMod p)) : Vector (BitVec 32) 8 :=
   state.values.map fun word => (Word.toBitVec64 word).setWidth 32
 

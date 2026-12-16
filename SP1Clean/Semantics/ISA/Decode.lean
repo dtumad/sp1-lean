@@ -25,7 +25,7 @@ open SP1Clean.ProgramChip (ProgramRow)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-! ## The decode projection: LeanRV64D `instruction` → committed Program-bus columns -/
 

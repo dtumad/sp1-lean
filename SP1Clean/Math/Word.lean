@@ -19,6 +19,12 @@ namespace SP1Clean
 
 variable {p : ℕ}
 
+/-- A limb bound suffices for modular arithmetic without assuming primality.
+Activate this instance locally where the bound is the intended premise.
+Using it globally would add the bound to definitions that only assume primality. -/
+theorem neZero_of_limb_bound [Fact (2 ^ 17 < p)] : NeZero p :=
+  ⟨(Nat.zero_lt_of_lt (Fact.out : 2 ^ 17 < p)).ne'⟩
+
 /-- The `Mul`/`DivRem`/capstone strong field bound subsumes the project-standard `2^17` bound. -/
 instance instFact_2_17_of_2_24 [Fact (2 ^ 24 < p)] : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 

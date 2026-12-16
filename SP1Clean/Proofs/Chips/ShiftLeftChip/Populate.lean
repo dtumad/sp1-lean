@@ -109,7 +109,7 @@ goal's `circuit_norm` (`+ -`) normal form so the in-context proof is assembly on
 
 section ValueLemmas
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- ℕ core of the `v_01` encoding: `2^(x mod 4)` from the two low bits. -/

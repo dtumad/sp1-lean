@@ -13,7 +13,7 @@ open SP1Clean
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- **Unsigned family core (`DIVU`/`REMU`).** From the eight unsigned carry-chain limb equations (on
 the `mul_lower`/`mul_upper` result words `rwlo`/`rwhi`, non-overflow branch with sign fills `0`), the
