@@ -28,10 +28,11 @@ structure Layout where
   /-- Independent space for each queue and each output stream. -/
   advice : AdviceCapacity
 
-/-- Cover all runs in the original preset, using only public data. -/
+/-- Each queue and output also fits inside the complete boundary byte budget. -/
 def releaseLayout (c : BootClaim) : Layout :=
   ⟨releaseSlotBudget c, (BootProviders.releaseCapacity c).words,
-    ⟨c.limits.liveHints + c.limits.liveHintBytes, c.limits.outputBytes⟩⟩
+    ⟨min (c.limits.liveHints + c.limits.liveHintBytes) c.limits.boundaryBytes,
+      min c.limits.outputBytes c.limits.boundaryBytes⟩⟩
 
 /-- The complete assignment. Only `edits` carries final memory advice. -/
 structure EditWitness (c : BootClaim) (layout : Layout) where
@@ -197,25 +198,48 @@ theorem compileEdits?_source {hs : List Bytes} {w : EditWitness c layout}
     next => contradiction
   next => contradiction
 
-/-- The two FIFO bounds account for every start marker and every data byte.
-Each diagnostic stream fits by the terminal sum bound, even when all output
-is sent to just one file descriptor. -/
+/-- The host is one summand of the complete endpoint payload. -/
+theorem host_cost_le {s : ExecutionSnapshot} {l : ResourceLimits} (h : s.resources.Fits l) :
+    s.host.payloadCost ≤ l.boundaryBytes := by
+  have total := h .boundaryBytes
+  rw [ExecutionSnapshot.resources, ResourceLimits.ceiling] at total
+  omega
+
+/-- Each hint's eight-byte length prefix pays for its single tape marker,
+including when the hint is empty. -/
+theorem queue_cost_le {s : ExecutionSnapshot} {l : ResourceLimits} (h : s.resources.Fits l) :
+    Gadgets.ByteChunks.cost s.host.io.hints ≤ l.boundaryBytes := by
+  have paid (hs : List Bytes) : Gadgets.ByteChunks.cost hs ≤ hintPayloadCost hs := by
+    change hs.length + (hs.map List.length).sum ≤ 8 + (hs.map fun bs => 8 + bs.length).sum
+    rw [List.sum_map_add, List.map_const', List.sum_replicate_nat]
+    omega
+  have host := host_cost_le h
+  unfold HostState.payloadCost at host
+  exact (paid s.host.io.hints).trans (by omega)
+
+private theorem advice_bounds (c : BootClaim) {s : ExecutionSnapshot} (h : s.resources.Fits c.limits) :
+    Gadgets.ByteChunks.cost s.host.io.hints ≤ (releaseLayout c).advice.queue ∧
+    s.host.stdout.length + s.host.stderr.length ≤ (releaseLayout c).advice.output := by
+  refine ⟨le_min (Nat.add_le_add (h .liveHints) (h .liveHintBytes)) (queue_cost_le h), le_min ?_ ?_⟩
+  · have total := h .outputBytes
+    rw [ExecutionSnapshot.resources, ResourceLimits.ceiling] at total
+    omega
+  · have host := host_cost_le h
+    simp only [HostState.payloadCost, bytePayloadCost] at host
+    omega
+
+/-- The private suffix fits in the incoming queue's allocation. The outgoing
+queue and both diagnostic streams fit independently at the same public bounds. -/
 theorem compiled_advice_fits {hs : List Bytes} {w : OpenedWitness c}
     (made : compileOpened? c hs = some w) :
     Advice.Fits (releaseLayout c).advice w.hints (EndpointData.ofOpening c w.endpoint) := by
   have run := (w.native.execution_of_check (compileOpened?_accepted made).2).1.1.1
-  have incoming := run.boundaryBounds.1
-  have outgoing := run.boundaryBounds.2.1
-  have nodes : (c.publicInputs.hints ++ w.hints).length ≤ c.limits.liveHints := incoming .liveHints
-  have bytes : ((c.publicInputs.hints ++ w.hints).map List.length).sum ≤ c.limits.liveHintBytes :=
-    incoming .liveHintBytes
-  have retained : w.endpoint.remaining.hints.length ≤ c.limits.liveHints := outgoing .liveHints
-  have payload : (w.endpoint.remaining.hints.map List.length).sum ≤ c.limits.liveHintBytes :=
-    outgoing .liveHintBytes
-  have output : c.output.length + w.endpoint.stdout.length + w.endpoint.stderr.length ≤
-      c.limits.outputBytes := outgoing .outputBytes
-  simp only [List.length_append, List.map_append, List.sum_append] at nodes bytes
-  simp only [Advice.Fits, Gadgets.ByteChunks.cost, releaseLayout, EndpointData.ofOpening]
+  have incoming : Gadgets.ByteChunks.cost (c.publicInputs.hints ++ w.hints) ≤
+      (releaseLayout c).advice.queue := (advice_bounds c run.boundaryBounds.1).1
+  obtain ⟨retained, output⟩ := advice_bounds c run.boundaryBounds.2.1
+  refine ⟨le_trans ?_ incoming, retained, (Nat.le_add_right ..).trans output,
+    (Nat.le_add_left ..).trans output⟩
+  simp only [Gadgets.ByteChunks.cost, List.length_append, List.map_append, List.sum_append]
   omega
 
 /-- The independent public bounds suffice for every executing suffix. -/

@@ -52,6 +52,16 @@ oversized input limits outside the admitted release preset. -/
 def releaseSlotBudget (c : BootClaim) : Vector Nat 130 :=
   ⟨(registry.map (fun rule => min UInt64.size (rule.height c))).toArray,by simp only [List.size_toArray,List.length_map,count]⟩
 
+/-- The block provider has enough room for every stream in the release
+preset and its separate four-site compaction ledger fits the field. -/
+theorem releaseSlotBudget_blocks (c : BootClaim) : (releaseSlotBudget c)[110] = 2^27 := by
+  have registered : registry[110]? = some blocks := by rfl
+  have cell : (releaseSlotBudget c).toList[110]? = some (2^27) := by
+    change (registry.map (fun rule => min UInt64.size (rule.height c)))[110]? = _
+    rw [List.getElem?_map, registered]
+    rfl
+  simpa using cell
+
 theorem releaseSlotBudget_bounded (c : BootClaim) : ∀ n ∈ (releaseSlotBudget c).toList, n ≤ UInt64.size := by
   intro n member
   simp only [releaseSlotBudget,Vector.toList_mk,List.mem_map] at member

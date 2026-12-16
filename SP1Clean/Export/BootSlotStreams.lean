@@ -120,6 +120,11 @@ def queueSeal : Rule where
     intro rows fixed
     exact fixed.1.le
 
+/-- Registered position of the packed stream block provider. -/
+theorem blocksAt : (Payload.assembly ctx).tables[110]? =
+    some (WriteEffects.blockComponent ctx.source.host ctx.target.host) :=
+  (observerAt ctx 12 (by decide) (by decide) rfl).trans rfl
+
 /-- Eight-byte blocks of the fixed transcript, including independent padding. -/
 def blocks : Rule where
   position := 110
@@ -129,7 +134,7 @@ def blocks : Rule where
     let ctx := context c w.hints w.native.target
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1.1.1
     apply ofFixed (component := WriteEffects.blockComponent ctx.source.host ctx.target.host)
-      ((observerAt ctx 12 (by decide) (by decide) rfl).trans rfl)
+      (blocksAt ctx)
     intro rows fixed
     exact fixed.1.trans_le (InstalledAssembly.fixedProviderPreset_block_height (ctx := ctx) run preset)
 

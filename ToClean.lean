@@ -54,6 +54,8 @@ public import ToClean.Air.WeightedPayloadTable
 public import ToClean.Air.StaticMembershipTable
 public import ToClean.Air.StaticMembershipCells
 public import ToClean.Air.StaticProviderCells
+public import ToClean.Air.PackedRows
+public import ToClean.Air.PackedProvider
 public import ToClean.Air.MembershipPorts
 public import ToClean.Air.MembershipReplacement
 public import ToClean.Air.StaticMembershipReaders

@@ -168,12 +168,10 @@ theorem covers {c : BootClaim} {l : Layout} (w : EditWitness c l) (good : w.Cont
 
 /-- The public branch is available for every admissible release prefix. -/
 theorem release_fits (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
-    (pre : ByteChunks.cost c.publicInputs.hints ≤ c.limits.liveHints + c.limits.liveHintBytes) :
+    (pre : ByteChunks.cost c.publicInputs.hints ≤ c.limits.boundaryBytes) :
     ByteChunks.cost c.publicInputs.hints + (releaseLayout c).advice.queue < 2^48 := by
-  have nmax : c.limits.liveHints ≤ SP1Prime - 1 := preset.2.2.2.2.2.1
-  have bmax : c.limits.liveHintBytes ≤ SP1Prime - 1 := preset.2.2.2.2.2.2.1
-  have size : 4 * (SP1Prime - 1) < 2^48 := by decide
-  change ByteChunks.cost c.publicInputs.hints + (c.limits.liveHints + c.limits.liveHintBytes) < 2^48
+  have bound : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
+  have cap : (releaseLayout c).advice.queue ≤ c.limits.boundaryBytes := Nat.min_le_right _ _
   omega
 
 end SP1Clean.Export.BootTables.HintNodes

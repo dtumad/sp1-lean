@@ -81,6 +81,9 @@ import SP1Clean.Export.BootHintCells
 import SP1Clean.Export.BootHintSuffix
 import SP1Clean.Export.BootStreamRows
 import SP1Clean.Export.BootStreamCells
+import SP1Clean.Export.BootBlockKeys
+import SP1Clean.Export.BootBlockRows
+import SP1Clean.Export.BootBlockCells
 import SP1Clean.Export.PrivateHintRead
 import SP1Clean.Export.PrivateHintSource
 import SP1Clean.Export.BootExecution

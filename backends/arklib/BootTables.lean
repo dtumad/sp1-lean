@@ -450,14 +450,6 @@ def InRange (c : BootClaim) (l : Layout) : Prop :=
   Gadgets.ByteChunks.cost c.publicInputs.hints + l.advice.queue < 2^48 ∧
     BootStreamRows.publicCost c l.advice < 2^48
 
-private theorem payload_lt {s : ExecutionSnapshot} {c : BootClaim} (ok : s.resources.Fits c.limits)
-    (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) : s.host.payloadCost < SP1Prime := by
-  have b : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
-  have fit : s.resources .boundaryBytes ≤ c.limits.boundaryBytes := ok .boundaryBytes
-  simp only [ExecutionSnapshot.resources] at fit
-  have limit : 2^29 + 124 < SP1Prime := by decide
-  omega
-
 /-- Even an arbitrary accepting release assignment forces the public checks
 to fit. There is no need to assume a representable hint tape, a small set of
 public replies, a particular endpoint or honest compilation. -/
@@ -471,23 +463,21 @@ theorem release_in_range (c : BootClaim) (preset : c.limits.LE InstalledAssembly
   have bounds := ((Witness.mk w.hints events w.packed.target rows).execution_of_check valid).1.1.1.boundaryBounds
   have incoming : (c.boot w.hints).resources.Fits c.limits := bounds.1
   have outgoing : w.packed.target.resources.Fits c.limits := bounds.2.1
+  have limit : c.limits.boundaryBytes < SP1Prime :=
+    Nat.lt_of_le_of_lt preset.2.2.2.2.2.2.2.2.2.1 (by decide)
   constructor
-  · have nodes : (c.publicInputs.hints ++ w.hints).length ≤ c.limits.liveHints := incoming .liveHints
-    have bytes : ((c.publicInputs.hints ++ w.hints).map List.length).sum ≤ c.limits.liveHintBytes :=
-      incoming .liveHintBytes
+  · have full : Gadgets.ByteChunks.cost (c.publicInputs.hints ++ w.hints) ≤ c.limits.boundaryBytes :=
+      queue_cost_le incoming
     apply HintNodes.release_fits c preset
-    simp only [List.length_append, List.map_append, List.sum_append] at nodes bytes
-    unfold Gadgets.ByteChunks.cost
+    simp only [Gadgets.ByteChunks.cost, List.length_append, List.map_append, List.sum_append] at full ⊢
     omega
-  · have room : c.limits.outputBytes ≤ SP1Prime - 1 := preset.2.2.2.2.2.2.2.2.1
-    have space : c.limits.outputBytes < SP1Prime :=
-      room.trans_lt (Nat.sub_lt (by decide : 0 < SP1Prime) (by decide))
-    exact BootStreamRows.publicCost_lt c (releaseLayout c).advice w.hints w.endpoint haltPc
-      (endpointClock w.cells.toArray) (BootChangeCheck.entries w.edits) space
-      (payload_lt incoming preset) (payload_lt outgoing preset)
+  · exact BootStreamRows.publicCost_lt c (releaseLayout c).advice w.hints w.endpoint haltPc
+      (endpointClock w.cells.toArray) (BootChangeCheck.entries w.edits)
+      ((Nat.min_le_right _ _).trans_lt limit)
+      ((host_cost_le incoming).trans_lt limit) ((host_cost_le outgoing).trans_lt limit)
 
 /-- The release relation can reject an oversized public claim immediately.
-On every other claim it installs all three substitutions unconditionally. -/
+On every other claim it installs the queue and WRITE substitutions unconditionally. -/
 theorem release_providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
     (w : EditWitness c (releaseLayout c)) :
     Satisfies releaseLayout c w ↔
@@ -498,12 +488,14 @@ theorem release_providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAss
       InRange c (releaseLayout c) ∧ Controls w ∧ WithChanges ctx caps w.packed.installed w.edits c header
         [⟨[HintNodes.position, HintNodes.suffixPosition],
           HintNodes.Installed c caps w.advice.source cells (HintNodes.suffix c caps cells)⟩,
-         ⟨[Streams.position], Streams.Installed c caps w.advice cells⟩] ∧
+         ⟨[Streams.position], Streams.Installed c caps w.advice cells⟩,
+         ⟨[Streams.blockPosition], Streams.Blocks c caps w.advice cells⟩] ∧
         Declarations.Installed c caps w.cells.toArray := by
   refine (iff_and_self.mpr (release_in_range c preset w)).trans ?_
   apply and_congr_right
   intro range
-  simp only [Satisfies, providers, HintNodes.checks, Streams.checks, ite_eq_left range.1,
+  have bound : (releaseLayout c).tables[110] ≤ 2^27 := (releaseSlotBudget_blocks c).le
+  simp only [Satisfies, providers, HintNodes.checks, Streams.checks, ite_eq_left bound, ite_eq_left range.1,
     ite_eq_left range.2, List.cons_append, List.nil_append]
   rfl
 
