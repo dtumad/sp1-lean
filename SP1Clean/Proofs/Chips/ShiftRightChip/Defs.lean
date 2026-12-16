@@ -1337,9 +1337,6 @@ lemma srl_sra_a_isU64 {e14 a0 a1 a2 a3 su0 su1 su2 su3 lr0 lr1 lr2 lr3f bmsbFill
     exact ⟨by rw [sub_eq_zero.mp h0]; exact hb0, by rw [sub_eq_zero.mp h1]; exact hb1,
       by rw [sub_eq_zero.mp h2]; exact hb2, by rw [sub_eq_zero.mp h3]; exact hbf⟩
 
-set_option linter.unusedSectionVars false in
-set_option linter.unusedTactic false in
-set_option linter.unreachableTactic false in
 /-- **SRLW/SRAW result range** (`e13 = is_srlw + is_sraw = 1`). The byte shift is `cb4 ∈ {0,1}` (so only
 `su0`/`su1` are hot); `a0`/`a1` come from the low-two placement asserts (`lr0`, the sign-fill `lr1f`,
 `bmsbFill`); `a2 = a3 = srwmsb·65535` (the de-gated word sign fill). The `srw_msb` bit is supplied by
@@ -1359,39 +1356,15 @@ lemma srlw_sraw_a_isU64 {e13 cb4 a0 a1 a2 a3 su0 su1 su2 su3 lr0 lr1f bmsbFill s
   simp only [one_mul] at hw0 hw1 hw2 hw3 hw4 hw5
   have ha2 : a2 = srwmsb * 65535 := sub_eq_zero.mp hw4
   have ha3 : a3 = srwmsb * 65535 := sub_eq_zero.mp hw5
-  have hp : 2 ^ 17 < p := Fact.out
-  have hv2 : (2 : ZMod p).val = 2 := val_2_zmod_p
-  have hv3 : (3 : ZMod p).val = 3 := val_3_zmod_p
-  have n2 : (2 : ZMod p) ≠ 0 := fun h => by rw [h, ZMod.val_zero] at hv2; omega
-  have n3 : (3 : ZMod p) ≠ 0 := fun h => by rw [h, ZMod.val_zero] at hv3; omega
-  have key : a0.val < 2 ^ 16 ∧ a1.val < 2 ^ 16 := by
-    rcases hcb4 with h4 | h4
-    · rw [h4] at hs1sel hs2sel hs3sel
-      have hs1 : su1 = 0 := by
-        have hh := hs1sel; simp at hh; first | exact hh | exact hh.resolve_right (by norm_num [n2])
-      have hs2 : su2 = 0 := by
-        have hh := hs2sel; simp at hh; first | exact hh | exact hh.resolve_right (by norm_num [n2])
-      have hs3 : su3 = 0 := by
-        have hh := hs3sel; simp at hh; first | exact hh | exact hh.resolve_right (by norm_num [n3])
-      have hs0 : su0 = 1 := by rw [hs1, hs2, hs3] at hsum; linear_combination hsum
-      rw [hs0, one_mul] at hw0 hw1
+  have low : a0.val < 2 ^ 16 ∧ a1.val < 2 ^ 16 := by
+    rcases ShiftBounds.wordSelector hcb4 hs0sel hs1sel hs2sel hs3sel hsum with
+      ⟨-, hs0⟩ | ⟨-, hs1⟩
+    · rw [hs0, one_mul] at hw0 hw1
       exact ⟨by rw [sub_eq_zero.mp hw0]; exact hb0, by rw [sub_eq_zero.mp hw1]; exact hb1f⟩
-    · rw [h4] at hs0sel hs2sel hs3sel
-      have hs0 : su0 = 0 := by
-        have hh := hs0sel; simp at hh; first | exact hh | exact hh.resolve_right (by norm_num [n2])
-      have hs2 : su2 = 0 := by
-        have hh := hs2sel; simp at hh; first | exact hh | exact hh.resolve_right (by norm_num [n2])
-      have hs3 : su3 = 0 := by
-        have hh := hs3sel; simp at hh; first | exact hh | exact hh.resolve_right (by norm_num [n2])
-      have hs1 : su1 = 1 := by rw [hs0, hs2, hs3] at hsum; linear_combination hsum
-      rw [hs1, one_mul] at hw2 hw3
+    · rw [hs1, one_mul] at hw2 hw3
       exact ⟨by rw [sub_eq_zero.mp hw2]; exact hb1f, by rw [sub_eq_zero.mp hw3]; exact hbm⟩
-  obtain ⟨ha0, ha1⟩ := key
-  have hsrwfill : (srwmsb * 65535).val < 2 ^ 16 := by
-    rcases hsrw_of ha1 with h | h <;> rw [h]
-    · rw [zero_mul, ZMod.val_zero]; norm_num
-    · rw [one_mul, show ((65535 : ZMod p)) = ((65535 : ℕ) : ZMod p) from by push_cast; rfl,
-        ZMod.val_natCast_of_lt (by omega)]; norm_num
+  obtain ⟨ha0, ha1⟩ := low
+  have hsrwfill := ShiftBounds.signFill_lt (hsrw_of ha1)
   exact ⟨ha0, ha1, by rw [ha2]; exact hsrwfill, by rw [ha3]; exact hsrwfill⟩
 
 open ShiftBounds (withinLimb)
@@ -1438,12 +1411,12 @@ lemma CoreSpec.result_isU64 {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
   have lo2 := byteRowSpec_range_val hlo2
   have hi2 := byteRowSpec_range_val hhi2
   have lo3 := byteRowSpec_range_val hlo3
-  simp only [withinLimb, cb4sum_natCast] at hi0 lo1 hi1 lo2 hi2 lo3
+  simp only [withinLimb, ShiftBounds.cb4sum_natCast] at hi0 lo1 hi1 lo2 hi2 lo3
   rw [active, one_mul] at onehot
   have sum := sub_eq_zero.mp onehot
   have msb : cols.b_msb.msb = 0 ∨ cols.b_msb.msb = 1 :=
     (hmsb ⟨fun _ => hsrc 3, bool_of_mul_pred hsra⟩).1
-  have hsign : (cols.b_msb.msb * 65535).val < 2 ^ 16 := ShiftRightMath.bool_mul_65535_lt msb
+  have hsign : (cols.b_msb.msb * 65535).val < 2 ^ 16 := ShiftBounds.signFill_lt msb
   have bound0 : cols.limb_result[0].val < 2 ^ 16 := by
     rw [sub_eq_zero.mp lr0]
     exact ShiftRightMath.limb_result_lt bit0 bit1 bit2 bit3 ev01 ev012 ev0123 hi0 lo1
@@ -1451,7 +1424,7 @@ lemma CoreSpec.result_isU64 {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
   have filled {x : ZMod p} (hx : x.val < 2 ^ (16 - withinLimb cols.c_bits).val) :
       (x + (cols.b_msb.msb * 65536 - cols.sra_msb_v0123)).val < 2 ^ 16 := by
     rw [sub_eq_zero.mp fill]
-    simp only [withinLimb, cb4sum_natCast] at hx
+    simp only [withinLimb, ShiftBounds.cb4sum_natCast] at hx
     rcases msb with h | h
     · simp only [h, zero_mul, sub_zero, add_zero]
       have bound := ShiftRightMath.limb_result_lt (ll := 0) bit0 bit1 bit2 bit3 ev01 ev012 ev0123 hx

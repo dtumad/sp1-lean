@@ -236,11 +236,4 @@ lemma cbsum_val_lt_64 {cb0 cb1 cb2 cb3 cb4 cb5 : ZMod p}
   have e3 := bool_val_le b_cb3; have e4 := bool_val_le b_cb4; have e5 := bool_val_le b_cb5
   omega
 
-set_option linter.unusedSectionVars false in
-/-- Recast the four-bit byte-shift count `Σ cbᵢ·2^i` to the `((·:ℕ):ZMod p)`-cast form the
-`srl_close_su16_*` exponents expect. -/
-lemma cb4sum_natCast {cb0 cb1 cb2 cb3 : ZMod p} :
-    (cb0 * 1 + cb1 * 2 + cb2 * 4 + cb3 * 8 : ZMod p)
-      = cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 := by push_cast; ring
-
 end SP1Clean.ShiftRightChip

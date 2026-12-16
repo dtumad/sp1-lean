@@ -185,7 +185,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       have h_split2_dec : hl2 * 65536 + ll2 * v0123 = 0 := by
         have h := h_split2; rw [h_srl0, h_sra0] at h; linear_combination -h
       clear h_split0 h_split1 h_split2
-      rw [cb4sum_natCast] at lt_ll0 lt_ll1 lt_ll2 lt_ll3 lt_lh0 lt_lh1 lt_lh2 lt_lh3
+      rw [ShiftBounds.cb4sum_natCast] at lt_ll0 lt_ll1 lt_ll2 lt_ll3 lt_lh0 lt_lh1 lt_lh2 lt_lh3
       have hp17 : 2 ^ 17 < p := Fact.out
       have hne2 : (2 : ZMod p) ≠ 0 := by
         intro h; have := val_2_zmod_p (p := p); rw [h, ZMod.val_zero] at this; exact absurd this (by norm_num)

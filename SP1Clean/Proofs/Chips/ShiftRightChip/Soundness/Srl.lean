@@ -155,7 +155,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
         simpa using he
       rw [h_c0mod]
       -- Bridge the byte-pull range facts to the `srl_close_su16_*_case` exponent form.
-      rw [cb4sum_natCast] at lt_ll0 lt_ll1 lt_ll2 lt_ll3 lt_lh0 lt_lh1 lt_lh2 lt_lh3
+      rw [ShiftBounds.cb4sum_natCast] at lt_ll0 lt_ll1 lt_ll2 lt_ll3 lt_lh0 lt_lh1 lt_lh2 lt_lh3
       have hp17 : 2 ^ 17 < p := Fact.out
       have hne2 : (2 : ZMod p) ≠ 0 := by
         intro h; have := val_2_zmod_p (p := p); rw [h, ZMod.val_zero] at this; exact absurd this (by norm_num)

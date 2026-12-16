@@ -1141,34 +1141,12 @@ lemma sllw_a1_bound
     (h_ll0 : ll0.val < N) (h_hl0 : hl0.val < M) (h_ll1 : ll1.val < N)
     (h_p01 : s0 * (a1 - lr1) = 0) (h_p11 : s1 * (a1 - lr0) = 0) :
     a1.val < 65536 := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  have hv2 : (2 : ZMod p).val = 2 := val_2_zmod_p
-  have hv3 : (3 : ZMod p).val = 3 := val_3_zmod_p
-  have n1 : (1 : ZMod p) ≠ 0 := one_ne_zero
-  have n2 : (2 : ZMod p) ≠ 0 := fun h => by rw [h, ZMod.val_zero] at hv2; omega
-  have n3 : (3 : ZMod p) ≠ 0 := fun h => by rw [h, ZMod.val_zero] at hv3; omega
-  rcases hb_cb4 with h4 | h4
-  · rw [h4] at h_s1sel h_s2sel h_s3sel
-    have hs1 : s1 = 0 := eq_zero_of_mul_const (h := h_s1sel)
-      (hk := by rw [show ((0:ZMod p) - 1) = -1 from by ring]; exact neg_ne_zero.mpr n1)
-    have hs2 : s2 = 0 := eq_zero_of_mul_const (h := h_s2sel)
-      (hk := by rw [show ((0:ZMod p) - 2) = -2 from by ring]; exact neg_ne_zero.mpr n2)
-    have hs3 : s3 = 0 := eq_zero_of_mul_const (h := h_s3sel)
-      (hk := by rw [show ((0:ZMod p) - 3) = -3 from by ring]; exact neg_ne_zero.mpr n3)
-    have hs0 : s0 = 1 := by rw [hs1, hs2, hs3] at h_ssum; linear_combination h_ssum
-    have ha1 : a1 = ll1 * v0123 + hl0 := by
+  rcases wordSelector hb_cb4 h_s0sel h_s1sel h_s2sel h_s3sel h_ssum with
+    ⟨-, hs0⟩ | ⟨-, hs1⟩
+  · have ha1 : a1 = ll1 * v0123 + hl0 := by
       rw [hs0, one_mul, h_lr1] at h_p01; linear_combination h_p01
     rw [ha1, mul_v_add_val hMN h_v0123_val h_ll1 h_hl0]; nlinarith [h_ll1, h_hl0, hMN]
-  · rw [h4] at h_s0sel h_s2sel h_s3sel
-    have hs0 : s0 = 0 := eq_zero_of_mul_const (h := h_s0sel)
-      (hk := by rw [show ((1:ZMod p) - 0) = 1 from by ring]; exact n1)
-    have hs2 : s2 = 0 := eq_zero_of_mul_const (h := h_s2sel)
-      (hk := by rw [show ((1:ZMod p) - 2) = -1 from by ring]; exact neg_ne_zero.mpr n1)
-    have hs3 : s3 = 0 := eq_zero_of_mul_const (h := h_s3sel)
-      (hk := by rw [show ((1:ZMod p) - 3) = -2 from by ring]; exact neg_ne_zero.mpr n2)
-    have hs1 : s1 = 1 := by rw [hs0, hs2, hs3] at h_ssum; linear_combination h_ssum
-    have ha1 : a1 = ll0 * v0123 := by
+  · have ha1 : a1 = ll0 * v0123 := by
       rw [hs1, one_mul, h_lr0] at h_p11; linear_combination h_p11
     rw [ha1, mul_v_val hMN h_v0123_val h_ll0]; nlinarith [h_ll0, hMN]
 
@@ -1205,12 +1183,7 @@ lemma sllw_assembly
                               BitVec.setWidth 5 (HWord.toBitVec32 #v[c0, c1])) := by
   have hp : 2 ^ 17 < p := Fact.out
   have : NeZero p := ⟨by omega⟩
-  have hv2 : (2 : ZMod p).val = 2 := val_2_zmod_p
-  have hv3 : (3 : ZMod p).val = 3 := val_3_zmod_p
   have hv32 : (32 : ZMod p).val = 32 := val_32_zmod_p
-  have n1 : (1 : ZMod p) ≠ 0 := one_ne_zero
-  have n2 : (2 : ZMod p) ≠ 0 := fun h => by rw [h, ZMod.val_zero] at hv2; omega
-  have n3 : (3 : ZMod p) ≠ 0 := fun h => by rw [h, ZMod.val_zero] at hv3; omega
   -- The shift amount: c0 mod 64 equals the 6-bit cb-sum.
   have h_mod64 : c0.val % 64 = (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val :=
     is_mod_64 h_cb_sum_lt h_c0_lt h_diff
@@ -1225,17 +1198,9 @@ lemma sllw_assembly
   have h_inner_plain : cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 = ((S : ℕ) : ZMod p) := by
     push_cast at h_inner ⊢; linear_combination h_inner
   -- Dispatch on the byte-shift position `cb4` (placement) and `cb5` (the `c0 % 32` projection).
-  rcases hb_cb4 with h4 | h4
-  · -- cb4 = 0 (byte_shift = 0) → s0 = 1.
-    rw [h4] at h_s1sel h_s2sel h_s3sel
-    have hs1 : s1 = 0 := eq_zero_of_mul_const (h := h_s1sel)
-      (hk := by rw [show ((0:ZMod p) - 1) = -1 from by ring]; exact neg_ne_zero.mpr n1)
-    have hs2 : s2 = 0 := eq_zero_of_mul_const (h := h_s2sel)
-      (hk := by rw [show ((0:ZMod p) - 2) = -2 from by ring]; exact neg_ne_zero.mpr n2)
-    have hs3 : s3 = 0 := eq_zero_of_mul_const (h := h_s3sel)
-      (hk := by rw [show ((0:ZMod p) - 3) = -3 from by ring]; exact neg_ne_zero.mpr n3)
-    have hs0 : s0 = 1 := by rw [hs1, hs2, hs3] at h_ssum; linear_combination h_ssum
-    have ha0 : a0 = lr0 := by rw [hs0, one_mul] at h_p00; linear_combination h_p00
+  rcases wordSelector hb_cb4 h_s0sel h_s1sel h_s2sel h_s3sel h_ssum with
+    ⟨h4, hs0⟩ | ⟨h4, hs1⟩
+  · have ha0 : a0 = lr0 := by rw [hs0, one_mul] at h_p00; linear_combination h_p00
     have ha1 : a1 = lr1 := by rw [hs0, one_mul] at h_p01; linear_combination h_p01
     have h_total : cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 = ((S : ℕ) : ZMod p) := by
       rw [h4]
@@ -1251,16 +1216,7 @@ lemma sllw_assembly
     exact sllw_subcase_cb4_zero S hS_le M N hMN hM_pos hM_eq hN_eq h_v0123_val h_inner h_total
       hll0' hhl0' hll1' hhl1' h_b0dec h_b1dec h_b0_lt h_b1_lt h_c0_lt h_c1_lt
       h_msb' h_a2 h_a3 h_c_mod_32
-  · -- cb4 = 1 (byte_shift = 1) → s1 = 1.
-    rw [h4] at h_s0sel h_s2sel h_s3sel
-    have hs0 : s0 = 0 := eq_zero_of_mul_const (h := h_s0sel)
-      (hk := by rw [show ((1:ZMod p) - 0) = 1 from by ring]; exact n1)
-    have hs2 : s2 = 0 := eq_zero_of_mul_const (h := h_s2sel)
-      (hk := by rw [show ((1:ZMod p) - 2) = -1 from by ring]; exact neg_ne_zero.mpr n1)
-    have hs3 : s3 = 0 := eq_zero_of_mul_const (h := h_s3sel)
-      (hk := by rw [show ((1:ZMod p) - 3) = -2 from by ring]; exact neg_ne_zero.mpr n2)
-    have hs1 : s1 = 1 := by rw [hs0, hs2, hs3] at h_ssum; linear_combination h_ssum
-    have ha0 : a0 = 0 := by rw [hs1, one_mul] at h_p10; exact h_p10
+  · have ha0 : a0 = 0 := by rw [hs1, one_mul] at h_p10; exact h_p10
     have ha1 : a1 = lr0 := by rw [hs1, one_mul] at h_p11; linear_combination h_p11
     have h_total : cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 = (((S + 16) : ℕ) : ZMod p) := by
       rw [h4]; push_cast at h_inner_plain ⊢; linear_combination h_inner_plain

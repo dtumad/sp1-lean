@@ -17,7 +17,7 @@ Pure-arithmetic lemmas for SP1's `ShiftRight` proof, stated against bare `ZMod p
 + `SP1Clean.Word.toBitVec64` (layout-agnostic). Local `val_N` field-constant helpers are defined below.
 
 Carries the **SRL** chain: `is_mod_64`, `cancel_mul_65536(_zero)`, `cb_sum_val_eq`,
-`bool_mul_65535_lt`, the four `srl_within_byte_shift*` division identities, and the four
+the four `srl_within_byte_shift*` division identities, and the four
 `srl_close_su16_*_case` wrappers (`(toBitVec64 limb_result).toNat = (toBitVec64 b).toNat / 2^shamt`).
 The SRA/SRLW/SRAW chains (needing the `HWord` 32-bit half-word and the sign-fill identities) follow. -/
 
@@ -206,18 +206,6 @@ lemma is_mod_32 {c0 cb0 cb1 cb2 cb3 cb4 cb5 : ZMod p}
   have h64 := is_mod_64 h_sum6_lt h_c0_lt h_diff
   have h_dvd : c0.val % 32 = c0.val % 64 % 32 := by rw [Nat.mod_mod_of_dvd]; exact ⟨2, rfl⟩
   rw [h_dvd, h64, h6, h5]; omega
-
-/-- For booleans b ∈ {0, 1}, the product b · 65535 has val < 65536. -/
-lemma bool_mul_65535_lt {b : ZMod p} (hb : b = 0 ∨ b = 1) :
-    (b * 65535).val < 65536 := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  rcases hb with h | h
-  · rw [h, zero_mul]; simp [ZMod.val_zero]
-  · rw [h, one_mul]
-    have : ((65535 : ℕ) : ZMod p).val = 65535 := ZMod.val_natCast_of_lt (by omega)
-    have h_cast : (65535 : ZMod p) = ((65535 : ℕ) : ZMod p) := by push_cast; rfl
-    rw [h_cast, this]; omega
 
 /-- Within-byte right-shift identity for byte_shift=0. Given the cancellation
 decomposition `b_j = hl_j * N + ll_j` (with `hl_j < M`, `ll_j < N`, `M*N=65536`,
