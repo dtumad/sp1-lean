@@ -14,7 +14,7 @@ it does not assert an execution order or host semantics.
 namespace SP1Clean.Soundness.LocalCore
 
 open SP1Clean.Soundness.NativeCore (ExecutionRow typedTableInteractions_nil byteProvider_channel_silent
-  flatMap_split flatMap_filter_inactive pushesAt_flatMap pullsAt_flatMap verifier_state_interactions_of_values)
+  flatMap_split pushesAt_flatMap pullsAt_flatMap verifier_state_interactions_of_values)
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 open TimedGrounding
 
@@ -182,9 +182,9 @@ theorem activeInstructionRows_memory {image : ProgramImage} {source : ExecutionS
       (instructionRows_constraints witness constraints row member) disabled
   rw [ledger, producedMessages_flatMap, consumedMessages_flatMap]
   constructor
-  · exact (flatMap_filter_inactive _ _ _ (fun row member inactive =>
+  · exact (List.flatMap_filter_of_eq_nil _ _ _ (fun row member inactive =>
       (padding row member (by simpa using inactive)).1)).symm
-  · exact (flatMap_filter_inactive _ _ _ (fun row member inactive =>
+  · exact (List.flatMap_filter_of_eq_nil _ _ _ (fun row member inactive =>
       (padding row member (by simpa using inactive)).2)).symm
 
 /-- The mixed execution carrier plus the separate refresh pairs accounts for exactly the

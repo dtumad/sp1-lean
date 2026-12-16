@@ -2,7 +2,11 @@ module
 
 public import Mathlib.Data.List.Nodup
 
-/-! # Distinct decoded keys from distinct source keys
+/-! # Preserving occurrences and distinct keys under list filtering
+
+Lean and Mathlib distribute a filter over the output of `flatMap`. The input-side
+identity below gives an exact ordered list when unused inputs emit no entries.
+It belongs alongside `List.filter_flatMap` upstream.
 
 Mathlib's `List.Nodup.filterMap` requires the decoder itself to be injective on successful
 inputs. A witness decoder commonly forgets columns instead: a separate source key is distinct
@@ -13,6 +17,24 @@ not require the encoding function to be injective. It belongs beside `Nodup.filt
 public section
 
 namespace List
+
+/-- Filtering inputs skips exactly the output lists of the rejected inputs. -/
+theorem flatMap_filter {α β : Type*} (xs : List α) (keep : α → Bool) (f : α → List β) :
+    (xs.filter keep).flatMap f = xs.flatMap (fun x => if keep x then f x else []) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => by_cases h : keep x <;> simp [h, ih]
+
+/-- Inputs with empty output can be omitted without changing order or multiplicities. -/
+theorem flatMap_filter_of_eq_nil {α β : Type*} (xs : List α) (keep : α → Bool) (f : α → List β)
+    (empty : ∀ x ∈ xs, keep x = false → f x = []) :
+    (xs.filter keep).flatMap f = xs.flatMap f := by
+  rw [flatMap_filter]
+  apply flatMap_congr
+  intro x member
+  cases h : keep x
+  · exact (empty x member h).symm
+  · rfl
 
 theorem nodup_filterMap_of_nodup_map {Row Key Code : Type*} (rows : List Row)
     (key : Row → Code) (decode : Row → Option Key) (encode : Key → Code)

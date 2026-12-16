@@ -66,15 +66,6 @@ private theorem silent {cs : List (Component F)} {ch : RawChannel F}
     ∀ c ∈ cs, ch ∉ c.circuit.channels :=
   fun c member used => absent (List.mem_flatMap.mpr ⟨c, member, List.mem_map_of_mem used⟩)
 
-private theorem flatMap_selected {α β : Type} (xs : List α) (used : α → Bool) (ledger : α → List β)
-    (absent : ∀ x ∈ xs, used x = false → ledger x = []) :
-    xs.flatMap ledger = (xs.filter used).flatMap ledger := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    have tail := ih (fun y member => absent y (List.mem_cons_of_mem x member))
-    cases enabled : used x <;> simp [enabled, tail, absent x List.mem_cons_self]
-
 /-- Physical suffix slots declaring a channel, in installation order. -/
 def selectedSlots (source target : ExecutionSnapshot) (ch : RawChannel F) : List (Fin 19) :=
   (List.finRange 19).filter fun i => ((tables source target)[i.val].circuit.channels.map RawChannel.name).contains ch.name
@@ -101,7 +92,8 @@ theorem selected_suffix_ledger {source target : ExecutionSnapshot} (xs : List (T
       conv_lhs => rw [← rows]
       rw [List.flatMap_map]
     _ = (selectedSlots source target ch).flatMap (fun i => (row i).interactionsWith ch) := by
-      apply flatMap_selected
+      symm
+      apply List.flatMap_filter_of_eq_nil
       intro i _ missing
       apply Table.interactionsWith_nil_of_channel_not_mem
       rw [component]
@@ -126,7 +118,8 @@ theorem selected_ledger (w : EnsembleWitness (preprocessing image source target 
       rfl
   rw [install.ledger, rows, List.flatMap_map]
   apply congrArg₂ List.append (project_ledger _ ch distinct).symm
-  apply flatMap_selected
+  symm
+  apply List.flatMap_filter_of_eq_nil
   intro i _ missing
   apply Table.interactionsWith_nil_of_channel_not_mem
   rw [(slot image source target final i).table_component w]

@@ -138,15 +138,6 @@ def index (id : Source) : Fin 118 := ⟨position id,(publisherIndex id).isLt.tra
 def atIndex {ctx : InstalledAssembly.Context} (w : EnsembleWitness (OrderedGaps.assembly ctx)) (i : Fin 118) : Table F :=
   w.tables[i.val]'(by rw [← w.same_length, OrderedGaps.table_count]; exact i.isLt)
 
-private theorem filter_silent {α β : Type} (ids : List α) (keep : α → Bool) (f : α → List β)
-    (silent : ∀ i ∈ ids, keep i = false → f i = []) : ids.flatMap f = (ids.filter keep).flatMap f := by
-  induction ids with
-  | nil => rfl
-  | cons i ids ih =>
-    have rest := ih (fun j h => silent j (List.mem_cons_of_mem _ h))
-    cases h : keep i <;> simp only [List.filter_cons,h,↓reduceIte,Bool.false_eq_true,List.flatMap_cons,rest]
-    rw [silent i List.mem_cons_self h,List.nil_append]
-
 /-- Reordering the literal non-silent slots into the two boundary pairs, checkpoint,
 and mixed interior preserves every evaluated occurrence. -/
 theorem participants {ctx : InstalledAssembly.Context} (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
@@ -168,7 +159,7 @@ theorem participants {ctx : InstalledAssembly.Context} (w : EnsembleWitness (Ord
   have same : ((List.finRange 118).filter fun i => reads i.val).Perm entries := by decide
   change (w.verifierInteractionsWith bus ++ w.tables.flatMap _).Perm _
   rw [show w.verifierInteractionsWith bus = [] from verifier ctx _,List.nil_append,← rows,List.flatMap_map,
-    filter_silent _ _ _ silent]
+    ← List.flatMap_filter_of_eq_nil _ _ _ silent]
   exact same.flatMap_right _
 
 end SP1Clean.Export.NativeShard.SpatialReads.MemoryFunding

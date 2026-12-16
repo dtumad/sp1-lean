@@ -158,15 +158,6 @@ private theorem verifier_no_program (ctx : InstalledAssembly.Context) (env : Env
   rw [LocalCore.ensemble, PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels])] at quiet
   exact quiet
 
-private theorem filter_silent {α β : Type*} (ids : List α) (keep : α → Bool) (ledger : α → List β)
-    (silent : ∀ i ∈ ids, keep i = false → ledger i = []) : ids.flatMap ledger = (ids.filter keep).flatMap ledger := by
-  induction ids with
-  | nil => rfl
-  | cons i ids ih =>
-    have after := ih (fun j m => silent j (List.mem_cons_of_mem _ m))
-    cases test : keep i <;> simp only [List.filter_cons,test,↓reduceIte,Bool.false_eq_true,List.flatMap_cons,after]
-    rw [silent i List.mem_cons_self test,List.nil_append]
-
 /-- A physical position among the 120 spatial tables, before the two resource installations. -/
 def spatialTable {ctx : InstalledAssembly.Context} (w : EnsembleWitness (assembly ctx)) (i : Fin 120) : Table F :=
   w.tables[i.val]'(by rw [← w.same_length,table_count]; exact i.isLt)
@@ -196,7 +187,7 @@ theorem spatial_program_ledger {ctx : InstalledAssembly.Context} (w : EnsembleWi
       (6 : Fin 120) :: InstructionChipId.all.map ordinaryPosition ++ [57,58] := by decide
   change w.verifierInteractionsWith program ++ w.tables.flatMap _ = _
   rw [show w.verifierInteractionsWith program = [] from verifier_no_program ctx _,List.nil_append,← rows,List.flatMap_map,
-    filter_silent _ _ _ scope,selected]
+    ← List.flatMap_filter_of_eq_nil _ _ _ scope,selected]
   simp only [List.flatMap_cons,List.flatMap_append,List.flatMap_map,List.flatMap_nil]
 
 end SP1Clean.Export.NativeShard.SpatialReads

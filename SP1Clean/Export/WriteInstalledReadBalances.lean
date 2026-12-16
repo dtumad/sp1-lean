@@ -22,17 +22,13 @@ private def uses (ch : RawChannel F) (t : Table F) : Bool := (t.component.circui
 
 private theorem active_ledger (ch : RawChannel F) (xs : List (Table F)) :
     xs.flatMap (·.interactionsWith ch) = (xs.filter (uses ch)).flatMap (·.interactionsWith ch) := by
-  induction xs with
-  | nil => rfl
-  | cons t rest ih =>
-    cases contains : uses ch t
-    · have quiet : ch ∉ t.component.circuit.channels := by
-        intro member
-        have actual : uses ch t = true := List.contains_iff_mem.mpr (List.mem_map_of_mem member)
-        exact Bool.noConfusion (actual.symm.trans contains)
-      rw [List.flatMap_cons, t.interactionsWith_nil_of_channel_not_mem quiet, List.nil_append, List.filter_cons, contains]
-      exact ih
-    · simp only [List.filter_cons, contains, List.flatMap_cons, ↓reduceIte, ih]
+  symm
+  apply List.flatMap_filter_of_eq_nil
+  intro t _ missing
+  apply Table.interactionsWith_nil_of_channel_not_mem
+  intro member
+  have actual : uses ch t = true := List.contains_iff_mem.mpr (List.mem_map_of_mem member)
+  exact Bool.noConfusion (actual.symm.trans missing)
 
 private theorem filter_registry (ch : RawChannel F) (xs : List (Table F)) :
     xs.filter (uses ch) = ((xs.zip (xs.map (·.component))).filter fun pair =>

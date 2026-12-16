@@ -1,5 +1,6 @@
 import SP1Clean.Soundness.TypedMemoryBalance
 import SP1Clean.Soundness.SyscallGrounding
+import SP1ToMathlib.ListFilterMap
 
 /-! # System rows as exact Memory access pairs
 
@@ -40,14 +41,6 @@ private theorem memoryPairInteractions_active (gate : ZMod p)
       Channel.pulledIfValue, Channel.pushedIfValue, ProvableType.fromElements_toElements,
       ← List.map_eq_flatMap]
 
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
-private theorem flatMap_filter_ite {α β : Type*} (items : List α) (keep : α → Bool) (f : α → List β) :
-    (items.filter keep).flatMap f = items.flatMap (fun item => if keep item then f item else []) := by
-  induction items with
-  | nil => rfl
-  | cons item items ih =>
-    by_cases active : keep item <;> simp [active, ih]
-
 omit [Fact (2 ^ 24 < p)] in
 private theorem activeSystemRows_projection {α : Type} (table : Table (ZMod p))
     (decode : Array (ZMod p) → α) (gate : α → ZMod p)
@@ -71,10 +64,10 @@ private theorem activeSystemRows_projection {α : Type} (table : Table (ZMod p))
     fun physical member => (memoryPairInteractions_active _ (binary physical member) _).2
   constructor
   · rw [List.flatMap_congr pushes]
-    simp only [activeSystemRows, flatMap_filter_ite, List.flatMap_map,
+    simp only [activeSystemRows, List.flatMap_filter, List.flatMap_map,
       decide_eq_true_eq]
   · rw [List.flatMap_congr pulls]
-    simp only [activeSystemRows, flatMap_filter_ite, List.flatMap_map,
+    simp only [activeSystemRows, List.flatMap_filter, List.flatMap_map,
       decide_eq_true_eq]
 
 /-- A register refresh changes the timestamp while retaining location and value. -/

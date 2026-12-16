@@ -49,18 +49,6 @@ theorem flatMap_split {α β : Type*} (items : List α) (f : α → List β) (st
   simpa only [List.flatMap_append, List.drop_drop, Nat.add_comm] using split.symm
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
-theorem flatMap_filter_inactive {α β : Type*} (rows : List α) (keep : α → Bool)
-    (f : α → List β) (inactive : ∀ row ∈ rows, keep row = false → f row = []) :
-    (rows.filter keep).flatMap f = rows.flatMap f := by
-  induction rows with
-  | nil => rfl
-  | cons row rows ih =>
-    have rest := ih (fun item member => inactive item (List.mem_cons_of_mem _ member))
-    cases active : keep row
-    · simp [active, rest, inactive row List.mem_cons_self active]
-    · simp [active, rest]
-
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem pushesAt_flatMap (rows : List (RowFacts p)) (loc : MemLoc) :
     pushesAt rows loc = Multiset.filter (fun message => MemoryMsg.locOf message = loc)
       (↑(rows.flatMap (·.memPushes)) : Multiset (MemoryMsg (ZMod p))) := by
