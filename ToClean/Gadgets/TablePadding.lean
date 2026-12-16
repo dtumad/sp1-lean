@@ -25,10 +25,12 @@ variable {m : Nat} {F : Type} [FiniteField F]
 /-- Physical occupancy flags and the prefix of real rows. -/
 abbrev Masks (m : Nat) := ProvablePair (fields m) (fields m)
 
-private def flag {R : Type} [Zero R] (bits : Vector R m) (i : Nat) : R :=
+/-- Read an occupancy bit, with a zero sentinel beyond the last slot. -/
+def flag {R : Type} [Zero R] (bits : Vector R m) (i : Nat) : R :=
   if h : i < m then bits[i] else 0
 
-private def expected {R : Type} [Zero R] [One R] (bits : Vector R m) (i : Nat) : R :=
+/-- Occupancy of the padded table, read directly from the prefix of real rows. -/
+def expected {R : Type} [Zero R] [One R] (bits : Vector R m) (i : Nat) : R :=
   if i = 0 then 1 else flag bits (2 ^ Nat.log 2 i)
 
 private theorem eval_flag (env : Environment F) (bits : Var (fields m) F) (i : Nat) :
@@ -119,5 +121,42 @@ theorem prefix_eq (mask : Vector F m) {k : Nat} (hk : k ≤ m)
     have mi : mask[i] = if i < k then 1 else 0 := entries ⟨i, inside⟩
     rw [Vector.getElem_toList, mi, List.getElem_append]
     by_cases h : i < k <;> simp [h]
+
+/-- A fixed family of field equations. The final index is an overflow
+sentinel, so a padded suffix cannot extend beyond the public capacity. -/
+def Equations (x : Masks m F) : Prop :=
+  (∀ i : Fin m, x.2[i.val] * (x.2[i.val] - 1) = 0) ∧
+    (∀ i : Fin (m - 1), x.2[i.val + 1] * (1 - x.2[i.val]) = 0) ∧
+    ∀ i : Fin (m + 1), flag x.1 i.val - expected x.2 i.val = 0
+
+theorem equations_iff (x : Masks m F) : Equations x ↔ (circuit m).Spec x := by
+  have prefixTest :
+      ((∀ i : Fin m, x.2[i.val] * (x.2[i.val] - 1) = 0) ∧
+      ∀ i : Fin (m - 1), x.2[i.val + 1] * (1 - x.2[i.val]) = 0) ↔
+        (Gadgets.PrefixMask.circuit m).Spec x.2 := by
+    constructor
+    · rintro ⟨binary, step⟩
+      exact Gadgets.PrefixMask.of_constraints (fun i => x.2[i.val])
+        (fun i => IsBool.iff_mul_sub_one.mpr (binary i)) step
+    · rintro ⟨k, _, flags⟩
+      change ∀ i : Fin m, x.2[i.val] = if i.val < k then 1 else 0 at flags
+      constructor
+      · intro i
+        rw [flags i]
+        split <;> simp
+      · intro i
+        rw [flags ⟨i.val + 1, by omega⟩, flags ⟨i.val, by omega⟩]
+        split <;> split <;> simp_all
+        omega
+  rw [Equations, ← and_assoc, prefixTest]
+  simp only [sub_eq_zero, circuit, FormalAssertion.conjunction, FormalAssertion.all_spec, List.forall_mem_ofFn_iff]
+  rfl
+
+/-- The equations characterize exactly the canonical padded length. -/
+theorem equations_spec (x : Masks m F) :
+    Equations x ↔ ∃ n ≤ m,
+      (∀ i : Fin m, x.2[i.val] = if i.val < n then 1 else 0) ∧
+      2 ^ Nat.clog 2 n ≤ m ∧ (∀ i : Fin m, x.1[i.val] = if i.val < 2 ^ Nat.clog 2 n then 1 else 0) :=
+  (equations_iff x).trans (circuit_spec x)
 
 end Gadgets.TablePadding

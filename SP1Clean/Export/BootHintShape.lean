@@ -25,7 +25,7 @@ variable {n m : Nat}
 /-- The adder relation can equivalently be supplied by polynomial evaluation. -/
 def Valid (add : AddressSum.Inputs Fp → Prop) (weights : Vector Fp (n+1))
     (flags : Vector Fp m) (bank : Bank m) : Prop :=
-  (TablePadding.circuit m).Spec (flags, bank.tags) ∧
+  TablePadding.Equations (flags, bank.tags) ∧
   Scan add bank.tags.toList bank.spans.toList ∧
   LogUpBalanced (ledger bank.tags.toList bank.spans.toList ++ marked weights)
 
@@ -41,7 +41,7 @@ theorem valid_iff (flags : Vector Fp m) (bank : Bank m) (ns : List Nat) (room : 
     (small : n < 2^48) (weights : Vector Fp (n+1))
     (bits : weights = Vector.ofFn fun i => if i.val ∈ ByteChunks.cuts ns then 1 else 0) :
     Valid AddressSum.Spec weights flags bank ↔ Canonical ns flags bank := by
-  rw [Valid, bits, TablePadding.circuit_spec]
+  rw [Valid, bits, TablePadding.equations_spec]
   constructor
   · rintro ⟨⟨k, fit, tags, bound, mask⟩, ok⟩
     rw [TablePadding.prefix_eq bank.tags fit tags] at ok

@@ -66,7 +66,7 @@ private theorem fixed (c : BootClaim) (x : Advice cap c.publicInputs.replies.len
 /-- Check the first omitted tag as well as the exact physical occupancy. -/
 def Valid (bank : Array Entry) (bits : Vector Fp m) : Prop :=
   (entry bank m).eligible = 0 ∧
-    (TablePadding.circuit m).Spec (bits, Vector.ofFn fun i => (entry bank i.val).eligible)
+    TablePadding.Equations (bits, Vector.ofFn fun i => (entry bank i.val).eligible)
 
 private theorem shape (bank : Array Entry) (bits : Vector Fp m) (t : StaticTable Fp Record)
     (tags : ∀ i, (entry bank i).eligible = if i < t.length then 1 else 0) :
@@ -80,7 +80,7 @@ private theorem shape (bank : Array Entry) (bits : Vector Fp m) (t : StaticTable
   let real := Vector.ofFn fun i : Fin m => (entry bank i.val).eligible
   have realBits (i : Fin m) : real[i.val] = if i.val < t.length then 1 else 0 := by
     simp only [real, Vector.getElem_ofFn, tags]
-  rw [Valid, sentinel, TablePadding.circuit_spec]
+  rw [Valid, sentinel, TablePadding.equations_spec]
   constructor
   · rintro ⟨room, k, bound, pattern, pad, flags⟩
     have eq := (PrefixMask.count_eq real bound pattern).symm.trans

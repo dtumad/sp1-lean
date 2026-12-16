@@ -82,7 +82,7 @@ variable (ch : Channel F (ProvablePair field Row)) (src : List (F × Row F))
 
 /-- The right side of the channel always has the public capacity. -/
 def Valid (flags : Vector F m) (bank : Bank Row m F) : Prop :=
-  (TablePadding.circuit m).Spec (flags, bank.1) ∧
+  TablePadding.Equations (flags, bank.1) ∧
   LogUpBalanced (ledger ch src (bank.1.toList.zip bank.2.toList))
 
 /-- The proof uses this description only after opening the ranked ledger. -/
@@ -97,9 +97,9 @@ omit [ProvableType Row] in
 /-- With the padding relation, ordered recovery of the active rows is enough
 to force both masks, even when the active list is empty. -/
 theorem canonical_spec (xs : List (Row F)) (flags : Vector F m) (bank : Bank Row m F) :
-    Canonical xs flags bank ↔ (TablePadding.circuit m).Spec (flags, bank.1) ∧
+    Canonical xs flags bank ↔ TablePadding.Equations (flags, bank.1) ∧
       selected (bank.1.toList.zip bank.2.toList) = xs := by
-  rw [TablePadding.circuit_spec]
+  rw [TablePadding.equations_spec]
   constructor
   · rintro ⟨fit, tags, bound, mask, rows⟩
     refine ⟨⟨_, fit, tags, bound, mask⟩, ?_⟩
@@ -116,7 +116,7 @@ private theorem valid_iff (binary : Binary src) (small : src.length + m < ringCh
   rw [Valid, canonical_spec]
   apply and_congr_right
   intro padding
-  obtain ⟨_, _, tags, _, _⟩ := (TablePadding.circuit_spec _).mp padding
+  obtain ⟨_, _, tags, _, _⟩ := (TablePadding.equations_spec _).mp padding
   rw [ledger_iff ch _ _ binary (tags_binary _ _ tags) (by simpa using small), eq_comm]
 
 theorem canonical_iff (xs : List (Row F)) (flags : Vector F m) :

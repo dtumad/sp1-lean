@@ -35,7 +35,7 @@ variable [ProvableType Msg] (ch : Channel F Msg) (src : List (F × Msg F)) (f : 
 /-- The order check can inspect the whole bank. Only the projected messages
 participate in the auxiliary balance. -/
 def Ordered (check : Bank Row m F → Prop) (flags : Vector F m) (bank : Bank Row m F) : Prop :=
-  (TablePadding.circuit m).Spec (flags, bank.1) ∧ check bank ∧
+  TablePadding.Equations (flags, bank.1) ∧ check bank ∧
     LogUpBalanced (messages ch src (project f bank))
 
 variable [ProvableType Row]
@@ -79,7 +79,7 @@ theorem wiredOrder_iff [DecidableEq (Row F)] (check : Bank Row m F → Prop)
     rw [Ordered, Valid]
     apply and_congr_right
     intro padding
-    obtain ⟨k, fit, tags, _, _⟩ := (TablePadding.circuit_spec _).mp padding
+    obtain ⟨k, fit, tags, _, _⟩ := (TablePadding.equations_spec _).mp padding
     have projected : Binary (project f bank) := by
       simpa only [project, Vector.toList_map] using tags_binary bank.1 (bank.2.map f) tags
     rw [messages_iff ch _ _ binary projected (by simpa [project] using small), selected_project,

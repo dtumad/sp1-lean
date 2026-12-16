@@ -101,7 +101,7 @@ private theorem full_keys (xs ys : List (Payload Fp)) (left : ∀ x ∈ xs, Boot
 /-- Padding, bounded coordinates and a fixed-length channel. -/
 def Valid (coord : fields 3 Fp → Prop) (x : ByteChunks.Input n Fp)
     (flags : Vector Fp m) (b : PackedRows.Bank Payload m Fp) : Prop :=
-  (TablePadding.circuit m).Spec (flags, b.1) ∧
+  TablePadding.Equations (flags, b.1) ∧
     (∀ i : Fin m, keys coord b.1[i.val] b.2[i.val]) ∧
     LogUpBalanced (PackedRows.ledger channel (source x) (PackedRows.project compact b))
 
@@ -121,7 +121,7 @@ theorem valid_iff (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) (small : n
   rw [Valid, PackedRows.canonical_spec]
   apply and_congr_right
   intro padding
-  obtain ⟨k, fit, tags, _, _⟩ := (TablePadding.circuit_spec _).mp padding
+  obtain ⟨k, fit, tags, _, _⟩ := (TablePadding.equations_spec _).mp padding
   have projected : PackedRows.Binary (PackedRows.project compact b) := by
     simpa only [PackedRows.project, Vector.toList_map] using
       PackedRows.tags_binary b.1 (b.2.map compact) tags

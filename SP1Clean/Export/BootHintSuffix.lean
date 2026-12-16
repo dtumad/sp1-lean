@@ -43,7 +43,7 @@ def entry (bank : Bank m) (bytes : Vector (fields 3 Fp) q) (i : Fin q) :
 def Valid (add : AddressSum.Inputs Fp → Prop) (bank : Bank m) (flags : Vector Fp q)
     (bytes : Vector (fields 3 Fp) q) : Prop :=
   (tag bank q = 0 ∧
-    (TablePadding.circuit q).Spec (flags, Vector.ofFn fun i => tag bank i.val)) ∧
+    TablePadding.Equations (flags, Vector.ofFn fun i => tag bank i.val)) ∧
   ∀ i : Fin q, add (step bank bytes i)
 
 /-- Supply one byte total and the original provider multiplicity at each slot. -/
@@ -68,14 +68,14 @@ private theorem tag_at (ok : Canonical ns nodeFlags bank) (i : Nat) :
       rw [dite_eq_right h, ite_eq_right outside]
 
 private theorem shape_iff (ok : Canonical ns nodeFlags bank) (flags : Vector Fp q) :
-    (tag bank q = 0 ∧ (TablePadding.circuit q).Spec (flags, Vector.ofFn fun i => tag bank i.val)) ↔
+    (tag bank q = 0 ∧ TablePadding.Equations (flags, Vector.ofFn fun i => tag bank i.val)) ↔
       2 ^ Nat.clog 2 (ns.length + 1) ≤ q ∧
         ∀ i : Fin q, flags[i.val] = if i.val < 2 ^ Nat.clog 2 (ns.length + 1) then 1 else 0 := by
   let tags := Vector.ofFn fun i : Fin q => tag bank i.val
   have real (i : Fin q) : tags[i.val] = if i.val < ns.length + 1 then 1 else 0 := by
     simp only [tags, Vector.getElem_ofFn]
     exact tag_at ok _
-  rw [TablePadding.circuit_spec]
+  rw [TablePadding.equations_spec]
   constructor
   · rintro ⟨stop, k, fit, bits, room, mask⟩
     have full : ns.length + 1 ≤ q := by
