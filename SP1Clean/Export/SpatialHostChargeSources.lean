@@ -28,15 +28,14 @@ abbrev readWork (w : EnsembleWitness (base ctx)) := CumulativeInstallation.readS
 attribute [local irreducible] withEventCounter SpatialReads.assembly NativeShard.assembly valueFromOffset
   HintSource.receipt ReadSource.receipt
 
-private def hintMeter : TableSlot (sources ctx).tables (HintSource.component (names ctx)) where
-  index := ⟨63,by change 63 < ((readPrefix ctx).tables.set 63 _).length; rw [List.length_set]; exact (prefixHint ctx).index.isLt⟩
-  component_eq := List.getElem_set_self _
+/-- The original HINT_READ position after adding its charge. -/
+def hintMeter : TableSlot (sources ctx).tables (HintSource.component (names ctx)) :=
+  (prefixHint ctx).setSelf (HintSource.component (names ctx))
 
-private def readMeter : TableSlot (sources ctx).tables (ReadSource.component (names ctx)) :=
-  let old : TableSlot (readPrefix ctx).tables (ReadSource.component (names ctx)) := {
-    index := ⟨106,by change 106 < ((base ctx).tables.set 106 _).length; rw [List.length_set]; exact (dispatchSlot ctx).index.isLt⟩
-    component_eq := List.getElem_set_self _ }
-  old.setOther 63 _ (by change (63 : ℕ) ≠ 106; decide)
+/-- The WRITE charge stays at its original position when HINT_READ is decorated. -/
+def readMeter : TableSlot (sources ctx).tables (ReadSource.component (names ctx)) :=
+  (CumulativeInstallation.markedSlot (base ctx) (dispatchSlot ctx)).setOther
+    (prefixHint ctx).index.val (HintSource.component (names ctx)) (by change (63 : ℕ) ≠ 106; decide)
 
 private theorem quiet_verifier (w : EnsembleWitness (sources ctx)) :
     w.verifierInteractionsWith (charge ctx).toRaw = [] := by

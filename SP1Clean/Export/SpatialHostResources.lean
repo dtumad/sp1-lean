@@ -25,8 +25,7 @@ def limits : Vector ℕ 2 := #v[ctx.limits.readBytes, ctx.limits.writeBytes / 8]
 
 private theorem hint_registered : (base ctx).tables[63]? = some HostHintReadChip.component := by
   let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  change (((SpatialReads.assembly ctx).tables.set 6 _ ++ [_])[63]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,table_count]; decide),List.getElem?_set_ne (by decide)]
+  rw [event_retains ctx (by decide) (by decide)]
   refine (spatial_component_at ctx (63 : Fin 98) (by decide)).trans ?_
   rw [WriteSourceRegistry.tables_eq,List.getElem?_mapIdx]
   have found := WriteMixedControlTables.registered_at ctx.image ctx.source ctx.target final .hintRead
@@ -43,7 +42,7 @@ def hintSlot : TableSlot (base ctx).tables HostHintReadChip.component := TableSl
 
 /-- The original HINT_READ handler slot after the dispatcher decoration. -/
 def prefixHint : TableSlot (readPrefix ctx).tables HostHintReadChip.component :=
-  (hintSlot ctx).setOther 106 _ (by change (106 : ℕ) ≠ 63; decide)
+  (hintSlot ctx).setOther (dispatchSlot ctx).index.val _ (by change (106 : ℕ) ≠ 63; decide)
 
 private theorem hint_channels (ens : Ensemble F SP1PublicIO) (slot : TableSlot ens.tables HostHintReadChip.component)
     (charge : (chargeChannel (names ctx)).toRaw ∈ ens.channels) : (HintSource.component (names ctx)).circuit.channels ⊆ ens.channels := by
@@ -83,6 +82,19 @@ theorem appended : Ensemble.AppendedTables (sources ctx) (assembly ctx) (Cumulat
 theorem table_count : (assembly ctx).tables.length = 123 := by
   change ((CumulativeInstallation.assembly (base ctx) (dispatchSlot ctx) (limits ctx) (by decide)).tables.set _ _).length = 123
   rw [List.length_set,CumulativeInstallation.table_count,withEventCounter_count]
+
+/-- The two charge publishers are the only replacements in the event-counted registry. -/
+theorem retains_event {i : ℕ} (inside : i < 121) (hint : i ≠ 63) (dispatch : i ≠ 106) :
+    (assembly ctx).tables[i]? = (withEventCounter ctx).tables[i]? := by
+  let old := TableSlot.ofIndex (withEventCounter ctx).tables ⟨i, by rwa [withEventCounter_count]⟩
+  let read := old.setOther (dispatchSlot ctx).index.val (ReadSource.component (names ctx)) dispatch.symm
+  let both := read.setOther (prefixHint ctx).index.val (HintSource.component (names ctx)) hint.symm
+  exact ((appended ctx).prefixSlot both).lookup.trans old.lookup.symm
+
+/-- Original spatial components survive both counter installations off the three publishers. -/
+theorem retains_spatial {i : ℕ} (inside : i < 120) (rom : i ≠ 6) (hint : i ≠ 63) (dispatch : i ≠ 106) :
+    (assembly ctx).tables[i]? = (SpatialReads.assembly ctx).tables[i]? :=
+  (retains_event ctx (by omega) hint dispatch).trans (event_retains ctx inside rom)
 
 /-- Erase the HINT publication in place while preserving every physical constraint and other channel. -/
 theorem retained : Ensemble.SameRows (fun ch => ch ≠ (chargeChannel (names ctx)).toRaw) (readPrefix ctx) (sources ctx) := by

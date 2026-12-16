@@ -191,4 +191,13 @@ def withEventCounter : Ensemble F SP1PublicIO :=
 theorem withEventCounter_count : (withEventCounter ctx).tables.length = 121 := by
   rw [withEventCounter,ProgramCounterInstallation.table_count,table_count]
 
+/-- Counting events alters just the program ROM among the existing spatial slots. -/
+theorem event_retains {i : ℕ} (inside : i < 120) (other : i ≠ 6) :
+    (withEventCounter ctx).tables[i]? = (assembly ctx).tables[i]? := by
+  let old := TableSlot.ofIndex (assembly ctx).tables ⟨i, by rwa [table_count]⟩
+  let kept := old.setOther (programSlot ctx).index.val
+    (FixedProgramProvider.EventCount.component (ProgramCounterInstallation.name (assembly ctx)) ctx.image) other.symm
+  let layout := ProgramCounterInstallation.appended (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
+  exact (layout.prefixSlot kept).lookup.trans old.lookup.symm
+
 end SP1Clean.Export.NativeShard.SpatialReads

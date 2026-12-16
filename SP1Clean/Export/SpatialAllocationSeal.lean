@@ -18,10 +18,7 @@ def allocationLimit := ctx.source.host.io.hints.length + ctx.limits.allocatedHin
 
 private theorem seal_registered : (assembly ctx).tables[109]? = some (Seal.component ctx.target.host.io.hints) := by
   let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  change ((((base ctx).tables.set 106 _ ++ _).set 63 _)[109]?) = _
-  rw [List.getElem?_set_ne (by decide),List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; decide),List.getElem?_set_ne (by decide)]
-  change ((((SpatialReads.assembly ctx).tables.set 6 _ ++ _)[109]?)) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,SpatialReads.table_count]; decide),List.getElem?_set_ne (by decide),
+  rw [retains_spatial ctx (by decide) (by decide) (by decide) (by decide),
     retained_at ctx (by decide) (by decide),NativeShard.tables_eq]
   have count : (observer ctx).tables.length = 117 := WriteObservationAssembly.table_count ctx.image ctx.source ctx.target final
   rw [List.getElem?_append_left (by omega)]
@@ -56,9 +53,13 @@ private abbrev erasure := Seal.Allocations.strengthening (p := SP1Prime) ctx.tar
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
 
 /-- The very same physical slot after adding the local comparator. -/
-def boundedSealSlot : TableSlot (withAllocationLimit ctx).tables (allocationSeal ctx) where
-  index := ⟨(sealSlot ctx).index.val,by change _ < ((assembly ctx).tables.set _ _).length; rw [List.length_set]; exact (sealSlot ctx).index.isLt⟩
-  component_eq := List.getElem_set_self _
+def boundedSealSlot : TableSlot (withAllocationLimit ctx).tables (allocationSeal ctx) :=
+  (sealSlot ctx).setSelf (allocationSeal ctx)
+
+/-- Bounding allocations only widens the outgoing queue seal. -/
+theorem allocation_retains {i : ℕ} (other : i ≠ 109) :
+    (withAllocationLimit ctx).tables[i]? = (assembly ctx).tables[i]? :=
+  List.getElem?_set_ne (l := (assembly ctx).tables) (a := allocationSeal ctx) other.symm
 
 /-- Project the comparison's private witness suffix, keeping every prior protocol and the public header. -/
 def allocationObserver (w : EnsembleWitness (withAllocationLimit ctx)) : EnsembleWitness (assembly ctx) :=

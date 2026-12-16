@@ -18,8 +18,7 @@ variable (ctx : InstalledAssembly.Context)
 /-- The index of the original dispatcher is preserved by both spatial reads and event accounting. -/
 def dispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent := by
   apply TableSlot.ofGetElem? (i := 106)
-  change (((assembly ctx).tables.set 6 _ ++ [_])[106]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,table_count]; decide),List.getElem?_set_ne (by decide),
+  rw [event_retains ctx (by decide) (by decide),
     retained_at ctx (by decide) (by decide),NativeShard.dispatcher_at]
 
 /-- The spatial native verifier with an authenticated event count and the shared read-byte accounting tables. -/
@@ -37,10 +36,11 @@ def accountReads {ctx : InstalledAssembly.Context} (base : EnsembleWitness (with
 /-- Both counter decorations preserve every other installed spatial component at its original index. -/
 theorem resource_component_at (i : ℕ) (inside : i < 120) (rom : i ≠ 6) (dispatcher : i ≠ 106) :
     (withCumulativeResources ctx).tables[i]? = (assembly ctx).tables[i]? := by
-  change (((withEventCounter ctx).tables.set 106 _ ++ [_,_])[i]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,withEventCounter_count]; omega),List.getElem?_set_ne dispatcher.symm]
-  change (((assembly ctx).tables.set 6 _ ++ [_])[i]?) = _
-  rw [List.getElem?_append_left (by rw [List.length_set,table_count]; omega),List.getElem?_set_ne rom.symm]
+  let old := TableSlot.ofIndex (withEventCounter ctx).tables ⟨i, by rw [withEventCounter_count]; omega⟩
+  let kept := old.setOther (dispatchSlot ctx).index.val
+    (CumulativeBudget.ReadSource.component (CumulativeInstallation.names (withEventCounter ctx))) dispatcher.symm
+  let layout := CumulativeInstallation.appended (withEventCounter ctx) (dispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
+  exact (layout.prefixSlot kept).lookup.trans (old.lookup.symm.trans (event_retains ctx inside rom))
 
 /-- The untouched-memory opening at its actual position after both resource installations. -/
 def openingSlot : TableSlot (withCumulativeResources ctx).tables (WriteProbe.QuietOpening.component ctx.source.sail.memory) := by

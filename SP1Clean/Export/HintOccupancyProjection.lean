@@ -88,7 +88,7 @@ theorem project_valid (w : EnsembleWitness (assembly ctx)) (checked : w.Constrai
 
 /-- The same 114th indexed physical role after registration and decoration. -/
 def markedAllocator : TableSlot (marked ctx).tables AllocationSource.component :=
-  ⟨⟨(allocator ctx).index.val,by change _ < ((prior ctx).tables.set (allocator ctx).index.val AllocationSource.component).length; rw [List.length_set]; exact (allocator ctx).index.isLt⟩,List.getElem_set_self _⟩
+  (allocator ctx).setSelf AllocationSource.component
 
 private theorem verifier_silent (ch : RawChannel F) (fresh : ∀ c ∈ (prior ctx).channels, c ≠ ch)
     (w : EnsembleWitness (marked ctx)) : w.verifierInteractionsWith ch = [] := by

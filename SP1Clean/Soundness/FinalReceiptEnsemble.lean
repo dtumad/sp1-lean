@@ -64,9 +64,8 @@ theorem install_lookupFree (free : LookupFree ens.tables) :
 
 /-- The receipt-bearing component occupies exactly the original slot. -/
 def slot : TableSlot (install ens ram provider source receiptRegistered).tables
-    { circuit := FinalMemoryReceipt.circuit ram provider, generation, Assumptions := provider.Assumptions } where
-  index := ⟨source.index.val, by simpa only [install, Ensemble.replaceComponent, List.length_set] using source.index.isLt⟩
-  component_eq := List.getElem_set_self (by simpa only [install, Ensemble.replaceComponent, List.length_set] using source.index.isLt)
+    { circuit := FinalMemoryReceipt.circuit ram provider, generation, Assumptions := provider.Assumptions } :=
+  source.setSelf _
 
 variable (witness : EnsembleWitness (install ens ram provider source receiptRegistered))
 

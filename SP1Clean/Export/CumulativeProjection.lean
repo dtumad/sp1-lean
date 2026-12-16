@@ -98,9 +98,9 @@ theorem project_balance (w : EnsembleWitness (assembly base slot limits fits)) {
   rw [project_ledger base slot w ch old]
   exact raw ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old))
 
-private def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (names base)) :=
-  ⟨⟨slot.index.val,by change _ < (base.tables.set _ _).length; rw [List.length_set]; exact slot.index.isLt⟩,
-    List.getElem_set_self _⟩
+/-- The original dispatcher slot after adding the read-charge publication. -/
+def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (names base)) :=
+  slot.setSelf _
 
 /-- Read the exact published charge of every original row, retaining duplicates and zero gates. -/
 def sourceRows (w : EnsembleWitness base) : List (ReadSource.Input (ZMod p)) :=

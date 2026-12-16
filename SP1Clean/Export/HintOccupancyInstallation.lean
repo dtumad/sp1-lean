@@ -74,10 +74,22 @@ def assembly : Ensemble F SP1PublicIO :=
         simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at used ⊢
         tauto)
 
-attribute [local irreducible] registered marked HintNodeOccupancy.source HintNodeOccupancy.stepComponent
-
 /-- Every earlier row survives in original order. -/
 theorem appended : Ensemble.AppendedTables (marked ctx) (assembly ctx) (extra ctx) := ⟨rfl,rfl⟩
+
+/-- Adding the occupancy check leaves all earlier roles except the allocator intact. -/
+theorem retains_prior {i : ℕ} (inside : i < 123) (other : i ≠ 114) :
+    (assembly ctx).tables[i]? = (prior ctx).tables[i]? := by
+  let old := TableSlot.ofIndex (prior ctx).tables ⟨i, by rwa [HostResources.allocation_table_count]⟩
+  let kept := old.setOther (allocator ctx).index.val AllocationSource.component other.symm
+  exact ((appended ctx).prefixSlot kept).lookup.trans old.lookup.symm
+
+/-- Every unmodified slot of the host-resource installation keeps its physical component. -/
+theorem retains_host {i : ℕ} (inside : i < 123) (seal : i ≠ 109) (alloc : i ≠ 114) :
+    (assembly ctx).tables[i]? = (HostResources.assembly ctx).tables[i]? :=
+  (retains_prior ctx inside alloc).trans (HostResources.allocation_retains ctx seal)
+
+attribute [local irreducible] registered marked HintNodeOccupancy.source HintNodeOccupancy.stepComponent
 
 theorem table_count : (assembly ctx).tables.length = 125 := by
   rw [(appended ctx).tables,List.length_append]

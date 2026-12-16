@@ -115,9 +115,9 @@ theorem project_statement {limit : ℕ} (free : LookupFree base.tables)
   exact ⟨prior.heights,(prior.interactionsFit_iff balance).mpr (project_fit base image slot w fit),prior,
     publicAt,rfl,project_constraints base image slot w free checked,project_balance base image slot w balanced⟩
 
-private def recordedSlot : TableSlot (recorded base image slot).tables (EventCount.component (name base) image) :=
-  ⟨⟨slot.index.val,by change _ < (base.tables.set _ _).length; rw [List.length_set]; exact slot.index.isLt⟩,
-    List.getElem_set_self _⟩
+/-- The original ROM slot after adding the event-count publication. -/
+def recordedSlot : TableSlot (recorded base image slot).tables (EventCount.component (name base) image) :=
+  slot.setSelf _
 
 include slot in
 omit [Fact (2 < p)] in
