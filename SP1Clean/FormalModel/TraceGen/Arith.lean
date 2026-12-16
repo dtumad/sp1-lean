@@ -32,13 +32,6 @@ namespace SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
-/-- Four-cell eta for the `Word` carrier: the word a chip rebuilds limb-by-limb out of a reader
-block *is* the block's word. (The jump chips spell their `AddOperation` operands this way.) -/
-lemma word_eta (w : Word (ZMod p)) : (#v[w[0], w[1], w[2], w[3]] : Word (ZMod p)) = w := by
-  refine Vector.ext (fun i hi => ?_)
-  interval_cases i <;> rfl
-
 omit [Fact (2 ^ 24 < p)] in
 /-- **`Word.toNat` is injective on u64 words.** Each limb is a `< 2 ^ 16` residue, so the base-2^16
 sum determines them, and `ZMod.val` is injective. -/

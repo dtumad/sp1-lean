@@ -79,7 +79,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       obtain ⟨h_rs1U, h_rs2U⟩ := h_assumptions
       -- Reduce the `RV64.srl` Spec to the Nat division form (shift count `c0.val % 64`), via the lifted
       -- `srl_div_to_bitvec` (kernel-safe); then `cols.a → env.gets`.
-      refine srl_div_to_bitvec _ _ _ h_rs2U ?_
+      refine srl_div_to_bitvec _ _ _ ?_
       rw [hcolsa]
       -- Alias the committed columns (exact `env.get` index forms — Lean does not reduce the `i₀+4+1+…`).
       set cb0 := env.get (i₀ + 4 + 1 + 1) with hcb0_def
@@ -187,11 +187,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       have eq_lr3 : lr3 = hl3 := by linear_combination h_lr3
       have hsmv0 : smv = 0 := by
         have hh := h_smv; rw [h_bmsb0] at hh; linear_combination hh
-      -- `rs1` eta, so the goal's `rs1.toBitVec64` matches the close lemma's `#v[rs1[0],…]`.
-      have hrs1eta : (input_adapter_op_b_memory_prev_value : Word (ZMod p))
-          = #v[input_adapter_op_b_memory_prev_value[0], input_adapter_op_b_memory_prev_value[1],
-              input_adapter_op_b_memory_prev_value[2], input_adapter_op_b_memory_prev_value[3]] := by
-        apply Vector.ext; intro i hi; interval_cases i <;> rfl
+      have hrs1eta := (Word.eta input_adapter_op_b_memory_prev_value).symm
       rw [hrs1eta]
       rcases b_cb5 with hcb5 | hcb5 <;> rcases b_cb4 with hcb4 | hcb4
       · -- byte_shift = 0 (cb4 = cb5 = 0): su0 = 1, the result is the within-byte limb_result word.

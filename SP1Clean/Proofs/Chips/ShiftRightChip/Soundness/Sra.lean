@@ -235,11 +235,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       have eq_smv : smv = env.get (i₀ + 4) * v0123 := by
         have hh := h_smv; linear_combination hh
       clear h_smv
-      -- `rs1` eta, so the goal's `rs1.toBitVec64` matches the close lemma's `#v[rs1[0],…]`.
-      have hrs1eta : (input_adapter_op_b_memory_prev_value : Word (ZMod p))
-          = #v[input_adapter_op_b_memory_prev_value[0], input_adapter_op_b_memory_prev_value[1],
-              input_adapter_op_b_memory_prev_value[2], input_adapter_op_b_memory_prev_value[3]] := by
-        apply Vector.ext; intro i hi; interval_cases i <;> rfl
+      have hrs1eta := (Word.eta input_adapter_op_b_memory_prev_value).symm
       -- Derive `b_msb = if op_b[3] ≥ 2^15 then 1 else 0` from the `U16MSBOperation` gadget `Spec`.
       have h_msb_eq : env.get (i₀ + 4)
           = if input_adapter_op_b_memory_prev_value[3].val ≥ 32768 then 1 else 0 := by
@@ -255,7 +251,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
         have hmsbtrue : (Word.toBitVec64 input_adapter_op_b_memory_prev_value).msb = true := by
           rw [h_bvmsb]; simp [hb3]
         have eq_smv1 : smv = v0123 := by rw [eq_smv, hbmsb1, one_mul]
-        refine sra_div_to_bitvec_true _ _ _ h_rs2U hmsbtrue ?_
+        refine sra_div_to_bitvec_true _ _ _ hmsbtrue ?_
         rw [hcolsa, hrs1eta, h_c0mod]
         rcases b_cb5 with hcb5 | hcb5 <;> rcases b_cb4 with hcb4 | hcb4
         · -- byte_shift = 0: su0 = 1, sign-extended.
@@ -365,7 +361,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
         have hsmv0 : smv = 0 := by rw [eq_smv, h_bmsb0, zero_mul]
         have hmsbfalse : (Word.toBitVec64 input_adapter_op_b_memory_prev_value).msb = false := by
           rw [h_bvmsb]; simp [hb3]
-        refine sra_div_to_bitvec_false _ _ _ h_rs2U hmsbfalse ?_
+        refine sra_div_to_bitvec_false _ _ _ hmsbfalse ?_
         rw [hcolsa, hrs1eta, h_c0mod]
         rcases b_cb5 with hcb5 | hcb5 <;> rcases b_cb4 with hcb4 | hcb4
         · -- byte_shift = 0 (cb4 = cb5 = 0): su0 = 1, the result is the within-byte limb_result word.

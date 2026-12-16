@@ -53,6 +53,12 @@ abbrev Word (F : Type) := Vector F 4
 
 namespace Word
 
+/-- Rebuilding a word from its four limbs recovers the original word. -/
+lemma eta {F : Type} (w : Word F) : (#v[w[0], w[1], w[2], w[3]] : Word F) = w := by
+  refine Vector.ext (fun i hi => ?_)
+  have hcases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl <;> rfl
+
 /-- Each limb is a genuine 16-bit value. -/
 def isU64 [NeZero p] (w : Word (ZMod p)) : Prop :=
   ∀ i : Fin 4, w[i].val < 2 ^ 16
@@ -83,18 +89,32 @@ lemma toBitVec64_toNat [NeZero p] {w : Word (ZMod p)} (hw : w.isU64) :
   have := lt_cases_of_isU64 hw
   omega
 
-/-- The 64-bit value's residue mod 4 is the low limb's residue mod 4 (the higher limbs all carry a
-factor `2^16`, hence `4 ∣`). No `isU64` hypothesis needed: `2^64` is itself a multiple of 4, so the
-`BitVec.ofNat` wrap-around drops out. Used by the JALR/Jal/Branch alignment bridges to lift the
-in-circuit low-limb divisibility to the committed `next_pc` word. -/
+/-- Only the low limb contributes modulo a divisor of the limb radix. This
+holds even for unbounded limbs because the outer bit-vector reduction also
+preserves the low 16 bits. -/
+lemma toBitVec64_toNat_mod_low [NeZero p] (w : Word (ZMod p)) {m : ℕ} (hm : m ∣ 65536) :
+    w.toBitVec64.toNat % m = w[0].val % m := by
+  have low : w.toBitVec64.toNat % 65536 = w[0].val % 65536 := by
+    simp only [toBitVec64, BitVec.toNat_ofNat, toNat,
+      show (2 : ℕ) ^ 16 = 65536 from by norm_num,
+      show (2 : ℕ) ^ 32 = 4294967296 from by norm_num,
+      show (2 : ℕ) ^ 48 = 281474976710656 from by norm_num]
+    rw [Nat.mod_mod_of_dvd _ (show (65536 : ℕ) ∣ 2 ^ 64 from by norm_num)]
+    omega
+  calc
+    _ = w.toBitVec64.toNat % 65536 % m := (Nat.mod_mod_of_dvd _ hm).symm
+    _ = w[0].val % 65536 % m := by rw [low]
+    _ = _ := Nat.mod_mod_of_dvd _ hm
+
+/-- Instruction alignment is determined by the low limb. -/
 lemma toBitVec64_toNat_mod_four [NeZero p] (w : Word (ZMod p)) :
-    w.toBitVec64.toNat % 4 = w[0].val % 4 := by
-  simp only [toBitVec64, BitVec.toNat_ofNat, toNat,
-    show (2 : ℕ) ^ 16 = 65536 from by norm_num,
-    show (2 : ℕ) ^ 32 = 4294967296 from by norm_num,
-    show (2 : ℕ) ^ 48 = 281474976710656 from by norm_num]
-  rw [Nat.mod_mod_of_dvd _ (show (4 : ℕ) ∣ 2 ^ 64 from by norm_num)]
-  omega
+    w.toBitVec64.toNat % 4 = w[0].val % 4 :=
+  toBitVec64_toNat_mod_low w (by norm_num)
+
+/-- Both directions of RV64 shifts read the low six bits of the shift amount. -/
+lemma toBitVec64_toNat_mod64 [NeZero p] (w : Word (ZMod p)) :
+    w.toBitVec64.toNat % 64 = w[0].val % 64 :=
+  toBitVec64_toNat_mod_low w (by norm_num)
 
 /-- The 128-bit zero-extension of a (64-bit) word's value. Used for the `MULH*`
 high-half product specs, where the schoolbook 16-byte product is the full 128-bit

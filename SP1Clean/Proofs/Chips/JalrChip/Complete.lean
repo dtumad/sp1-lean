@@ -40,7 +40,7 @@ lemma rs1WordI_toJalrInputs (e : ITypeEvent) :
   rw [rs1WordI]
   simp only [ITypeEvent.toJalrInputs_adapter, iTypeReaderCols_op_b_memory,
     registerAccessCols_prev_value]
-  exact word_eta _
+  exact Word.eta _
 
 omit [Fact (2 ^ 24 < p)] in
 /-- The released event enables its physical link addition exactly on a nonzero destination. -/

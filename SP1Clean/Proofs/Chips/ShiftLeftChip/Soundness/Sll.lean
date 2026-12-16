@@ -226,10 +226,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       apply Vector.ext; intro i hi
       simp only [Vector.getElem_mapRange, circuit_norm]
       interval_cases i <;> rfl
-    have hbword : Word.toBitVec64 input_adapter_op_b_memory_prev_value
-        = Word.toBitVec64 (#v[input_adapter_op_b_memory_prev_value[0], input_adapter_op_b_memory_prev_value[1], input_adapter_op_b_memory_prev_value[2], input_adapter_op_b_memory_prev_value[3]] : Word (ZMod p)) := by
-      congr 1; apply Vector.ext; intro i hi; interval_cases i <;> rfl
-    rw [hLHS, sll_rv64_eq, ShiftLeftCore.toBitVec64_toNat_mod64 hc_u64, hbword]
+    rw [hLHS, sll_rv64_eq, Word.toBitVec64_toNat_mod64, ← Word.eta input_adapter_op_b_memory_prev_value]
     exact ShiftLeftCore.sll_assembly S hSle (2^S) (2^(16-S))
       (by rw [← pow_add, Nat.add_sub_cancel' (show S ≤ 16 by omega)]; norm_num) (by positivity) rfl rfl
       hv0123val h_inner (bool_of_mul_pred hcb4b) (bool_of_mul_pred hcb5b) h_c0_lt

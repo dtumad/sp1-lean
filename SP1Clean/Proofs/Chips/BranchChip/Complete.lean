@@ -80,7 +80,7 @@ lemma rs1WordInput_toBranchInputs (e : ITypeEvent) :
   rw [BranchChip.rs1WordInput]
   simp only [ITypeEvent.toBranchInputs_adapter, iTypeReaderCols_op_a_memory,
     registerAccessCols_prev_value]
-  exact word_eta _
+  exact Word.eta _
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The `rs2` operand of a built row is the built word of the `op_b` source read. -/
@@ -89,7 +89,7 @@ lemma rs2WordInput_toBranchInputs (e : ITypeEvent) :
   rw [BranchChip.rs2WordInput]
   simp only [ITypeEvent.toBranchInputs_adapter, iTypeReaderCols_op_b_memory,
     registerAccessCols_prev_value]
-  exact word_eta _
+  exact Word.eta _
 
 /-- The two operand words of a built row mean the event's two register values. -/
 lemma rs1BV_toBranchInputs (e : ITypeEvent) :

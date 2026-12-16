@@ -656,18 +656,6 @@ lemma cb_sum6_val_lt_64 {cb0 cb1 cb2 cb3 cb4 cb5 : ZMod p}
     rw [ZMod.val_add_of_lt] <;> omega
   rw [ZMod.val_add_of_lt] <;> omega
 
-omit [Fact (2 ^ 17 < p)] in
-/-- `(toBitVec64 w).toNat % 64 = w[0].val % 64` — the low-6-bit shift amount depends only on the bottom
-limb. Lifted to a top-level lemma so the kernel walks the `2 ^ 16/32/48` literals once (keeps the chip
-soundness term clear of the inline `2 ^ N` deep-recursion landmine). -/
-lemma toBitVec64_toNat_mod64 {w : Word (ZMod p)} (hw : Word.isU64 w) :
-    (Word.toBitVec64 w).toNat % 64 = w[0].val % 64 := by
-  have : NeZero p := ⟨(Fact.out (p := p.Prime)).pos.ne'⟩
-  rw [Word.toBitVec64_toNat hw, Word.toNat_def,
-    show (2:ℕ)^16 = 65536 from by norm_num, show (2:ℕ)^32 = 4294967296 from by norm_num,
-    show (2:ℕ)^48 = 281474976710656 from by norm_num]
-  omega
-
 /-- **SLL placement assembly.** Given the witnessed shift columns satisfying the inline constraints
 (bit decomposition, `v0123` power `M = 2^S`, the one-hot byte-shift selector, the per-limb bit-splits and
 `limb_result` reassembly, and the `is_sll`-collapsed output placements), the output word equals
