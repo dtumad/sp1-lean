@@ -22,8 +22,6 @@ open SP1Clean.Soundness.Target
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- The core components after the initialization inventory. -/
 def afterInitialTables (image : ProgramImage) : List (Component (ZMod p)) :=
   FinalMemoryEnsemble.inventory.views.map (·.component) ++

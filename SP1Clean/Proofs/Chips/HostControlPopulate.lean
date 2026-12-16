@@ -17,8 +17,6 @@ open SP1Clean.Semantics SP1Clean.Soundness.Target
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Canonical control-call fields; neither control call uses WRITE's length register. -/
 def message (clock : ℕ) (execution : HostExecution) : HostCallChip.Message (ZMod p) :=
   ⟨(clock / 2 ^ 24 : ℕ), (clock % 2 ^ 24 : ℕ), bitVecToWord execution.kind.code,

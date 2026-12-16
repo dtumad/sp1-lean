@@ -98,7 +98,6 @@ private theorem preserve_along_walk {α V : Type} (edge : α → V × V) (P : V 
         (preserves row List.mem_cons_self (same ▸ start))
 
 variable [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance memoryFrameLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Transport a source value across the same carrier when its original event inventory never
 pushes this location. No new trajectory, replay or access-order representation is introduced. -/

@@ -14,9 +14,6 @@ open SP1Clean.Channels SP1Clean.Semantics Multiset.RankedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Bounds needed to preserve State time and PC values under canonical re-limbing. -/
 def Good (message : StateMsg (ZMod p)) : Prop :=
   message.clk_high.val < 2 ^ 24 ∧ message.pc1.val < 2 ^ 16 ∧ message.pc2.val < 2 ^ 16

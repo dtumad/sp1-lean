@@ -25,9 +25,6 @@ open Air.Flat (Table)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance canonicalClosureFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 open LookupAccessList (LookupKey keyOf multOf multiplicitySum)
 
 /-! ## The field-valued provider ledger

@@ -14,8 +14,6 @@ namespace SP1Clean.HintReadWordChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def populate (last : Bool) (ram : HostRamAccessChip.Inputs (ZMod p))
     (pointer index : fields 3 (ZMod p)) : RowInput (ZMod p) :=
   let step := HintReadStep.populate last ⟨pointer, index, ram.new_value, if last then 1 else 0⟩

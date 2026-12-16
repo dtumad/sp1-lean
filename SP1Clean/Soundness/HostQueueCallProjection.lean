@@ -22,8 +22,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 /-- Use Clean's field equality when projecting the original physical balance. -/
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
 
-local instance projectionLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def project (message : HostCallChip.Message (ZMod p)) : Option HintQueue.Event :=
   queueCallEvent? (Word.toBitVec64 message.code) (Word.toBitVec64 message.arg2)
     (Word.toBitVec64 message.result)

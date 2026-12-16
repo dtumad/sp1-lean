@@ -15,8 +15,6 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance coreRowBalanceField17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- Per-row Memory equivalence, leaving read currency points and State normalization independent. -/
 structure RowMemoryPermutation (left right : RowFacts p) : Prop where
   pushes : left.memPushes.Perm right.memPushes
@@ -127,6 +125,5 @@ theorem refresh_free_of_balance (rows : List (RowFacts p))
   · intro loc message present
     obtain ⟨earlier, present, same, time⟩ := finalRewrite loc message present
     exact ⟨earlier, present, congrArg Prod.fst same, congrArg Prod.snd same, time⟩
-
 
 end SP1Clean.Soundness.NativeCore

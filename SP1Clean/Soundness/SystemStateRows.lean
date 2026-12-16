@@ -12,8 +12,6 @@ open Circuit Air.Flat SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- One State transition, including its exact physical selector. -/
 def statePairInteractions (gate : ZMod p) (edge : StateMsg (ZMod p) × StateMsg (ZMod p)) :
     List (TypedInteraction (stateChannel (p := p))) :=

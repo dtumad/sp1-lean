@@ -16,8 +16,6 @@ open Circuit Air.Flat Semantics Semantics.HintQueue HostHintReadCoverage HostHin
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance executionLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_records (env : Environment (ZMod p)) (row : Var HostHintReadChip.Inputs (ZMod p)) :
     eval env row.node = (eval env row).node ∧

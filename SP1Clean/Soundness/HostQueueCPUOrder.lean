@@ -17,9 +17,6 @@ open Circuit Air.Flat Semantics HostHintQueue HostQueueOrder HostHintReadLocal N
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-local instance cpuClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance cpuLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The complete handoff read from the same physical queue-handler row. -/
 def call (row : Row (p := p)) : HostCallChip.Message (ZMod p) :=
   match row.1 with
@@ -287,7 +284,6 @@ private theorem ordered_history
     (by simpa only [edgeData, publicInput] using cpuWalk)
   simp_rw [ExecutionRow.edge_setData _ (HostLocalCore.localWitness witness).data witness.data] at cpuSorted
   exact ⟨included, currentQueues_of_order witness.data history queueSorted cpuSorted included⟩
-
 
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]

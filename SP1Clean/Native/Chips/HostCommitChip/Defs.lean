@@ -19,8 +19,6 @@ open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 theorem bound_fits (p : ℕ) (deferred : Bool) : bound p deferred < 2 ^ 64 := by
   cases deferred <;> simp only [bound, Bool.false_eq_true, ↓reduceIte, min_lt_iff]

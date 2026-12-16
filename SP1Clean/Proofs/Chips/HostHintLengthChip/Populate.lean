@@ -17,8 +17,6 @@ open SP1Clean.Semantics SP1Clean.Soundness.Target
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def populate (store : HintQueue.Store) (head previousClock clock : ℕ)
     (executed : HostExecution) : Inputs (ZMod p) :=
   ⟨HostControl.message clock executed,

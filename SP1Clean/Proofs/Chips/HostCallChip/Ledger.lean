@@ -13,8 +13,6 @@ open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Raw constraints retain the original instruction and its full-register code check. -/
 theorem instruction_of_constraints (input : Var SyscallInstrsChip.Inputs (ZMod p)) (offset : ℕ)
     (env : Environment (ZMod p)) (constraints : ((main input).operations offset).ConstraintsHold env) :

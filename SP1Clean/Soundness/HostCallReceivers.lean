@@ -18,8 +18,6 @@ open Circuit Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def halt : ReceiverView (HostCallChip.channel (p := p)) where
   component := {
     circuit := HostHaltChip.circuit

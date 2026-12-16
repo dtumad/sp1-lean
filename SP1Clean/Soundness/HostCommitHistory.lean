@@ -19,8 +19,6 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_previous (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
     Eval.eval env input.previous = (Eval.eval env input).previous := by

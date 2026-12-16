@@ -15,9 +15,6 @@ open SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance stateHistoryFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The sole remaining representation bridge for State completeness.
 
 The first two fields identify the actual links decoded from the built instruction/StateBump tables

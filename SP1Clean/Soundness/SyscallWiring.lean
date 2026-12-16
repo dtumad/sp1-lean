@@ -23,11 +23,6 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance syscallWiring_fact_24 : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance syscallWiring_fact_17 : Fact (2 ^ 17 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 theorem RowWiring.valueOperandsBound_of_pullCurrency
     {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
     (wiring : RowWiring view rf) {traj : Semantics.Trajectory} {initial state : SailState}

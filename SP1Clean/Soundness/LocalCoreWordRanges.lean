@@ -13,9 +13,6 @@ open Circuit Air.Flat Channels Semantics NativeCore
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] {image : ProgramImage} {source : ExecutionSnapshot}
 
-local instance wordRangeGt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance wordRangeGt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The decoded instruction inherits its original component constraints, Byte and Program guarantees. -/
 theorem instruction_staticInputs
     (witness : EnsembleWitness (LocalCore.ensemble (p := p) image source))

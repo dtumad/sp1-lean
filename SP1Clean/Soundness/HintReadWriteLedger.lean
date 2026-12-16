@@ -14,8 +14,6 @@ open Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_memory (env : Environment (ZMod p)) (input : Var HintReadWordChip.Inputs (ZMod p)) :
     Eval.eval env input.ram.prior = (Eval.eval env input).ram.prior ∧

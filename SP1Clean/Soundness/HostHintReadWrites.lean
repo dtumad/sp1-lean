@@ -17,8 +17,6 @@ open Circuit Air.Flat Semantics Semantics.HintQueue HostHintReadCoverage
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The handler's authenticated node fixes its complete padded write inventory before the
 execution walk identifies that node with the current host queue. -/
 theorem writes_of_records (env : Environment (ZMod p)) (rows : List (HintReadCoverage.Row (p := p)))

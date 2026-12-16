@@ -14,8 +14,6 @@ open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def populate (prior : MemoryMsg (ZMod p)) (clkHigh clk0 clk1 : ZMod p)
     (newValue : Word (ZMod p)) : Inputs (ZMod p) :=
   let sameHigh := prior.clk_high = clkHigh

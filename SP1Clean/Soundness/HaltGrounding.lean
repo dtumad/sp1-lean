@@ -14,9 +14,6 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding LeanRV
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance haltFieldLowerBound : Fact (2 ^ 17 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 private theorem halt_code_assert_mem (input : Var HaltChip.Inputs (ZMod p)) (offset : ℕ)
     (idx : Fin 4) : input.is_real * input.x5_memory.prev_value[idx.val] ∈
       ((HaltChip.main input).operations offset).shallowConstraints := by

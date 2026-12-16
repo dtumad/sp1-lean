@@ -13,9 +13,6 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance coreMemoryChronologyField24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance coreMemoryChronologyField17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Both limbs of a Memory record represent genuine 24-bit clocks. -/
 def MemoryClockBounds (message : MemoryMsg (ZMod p)) : Prop :=
   MemoryMsg.ClkBound message ∧ message.clk_high.val < 2 ^ 24

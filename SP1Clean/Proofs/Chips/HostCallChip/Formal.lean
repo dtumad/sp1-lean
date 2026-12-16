@@ -13,8 +13,6 @@ open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def circuit : GeneralFormalCircuit (ZMod p) SyscallInstrsChip.Inputs unit where
   name := "sp1.native.host_call"
   main

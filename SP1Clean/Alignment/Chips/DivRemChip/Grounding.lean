@@ -17,9 +17,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 variable [Fact (2 ^ 25 < p)]
 
-local instance divRemContractFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 -- Check the destination guard while the view is abstract, before substituting
 -- the division circuit's full physical output.
 private theorem routed {view : Trace.RowView (ZMod p)} {prog : GuestProgram}
@@ -69,6 +66,5 @@ theorem divRemChip_rtypeGroundingData :
 theorem divRemChip_groundingContracts :
     ChipGroundingContracts (divRemChipDescriptor (p := p)) :=
   divRemChip_rtypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

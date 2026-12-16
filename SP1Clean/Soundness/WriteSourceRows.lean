@@ -12,7 +12,6 @@ open Circuit Air.Flat Soundness Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 /-- Use the input type installed by the ordinary chip registry. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := p) id).kind.Inputs :=
   (supportedChipFor (p := p) id).kind.provableInputs

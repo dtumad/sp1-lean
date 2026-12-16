@@ -18,8 +18,6 @@ open Circuit Air.Flat Channels HostRamAccessChip Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 omit [Fact (2 ^ 25 < p)] in
 private theorem byte_children (ops : Operations (ZMod p)) (env : Environment (ZMod p))
     (lawful : ops.SubcircuitChannelsLawful) (constraints : ops.ConstraintsHold env)

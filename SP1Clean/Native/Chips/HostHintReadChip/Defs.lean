@@ -17,8 +17,6 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion (Gadgets.Equality.circuit Word) (input.call.code, const codeWord)
   assertion (Gadgets.Equality.circuit Word) (input.call.result, const codeWord)

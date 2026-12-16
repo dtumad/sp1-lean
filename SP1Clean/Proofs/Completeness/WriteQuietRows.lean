@@ -21,7 +21,6 @@ def compiledOpening (keys : Array ℕ) (clock : fields 3 (ZMod p)) (span : Memor
     Address.ofNat span.address, Address.ofNat ((span.pastLastCell - 1) * 8)⟩⟩
 
 variable [Fact (2^25 < p)]
-local instance : Fact (2^17 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 /-- Compiling a selected opening discharges every prover assumption of its physical table
 and identifies the exact original register, RAM or terminal edge used by the gap lookup. -/

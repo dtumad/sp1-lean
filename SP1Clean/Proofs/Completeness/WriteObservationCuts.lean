@@ -24,8 +24,6 @@ variable [HostFinalMemory.Registration image source extra HostCallReceivers.avai
   {sourceNames : HostFinalMemory.UniqueNames image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints)}
 
-private local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Original physical event footprints in the order authenticated by the State channel, including
 guest RAM pushes owned by earlier HINT_READ transfers. -/
 noncomputable def physicalRows {witness : HostHintQueueBoundary.SourceWitness image source final

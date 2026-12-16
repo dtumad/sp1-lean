@@ -14,8 +14,6 @@ open SP1Clean.Semantics SP1Clean.Channels TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 noncomputable def start (state : Circuits.Types.CPUState (ZMod p)) : ℕ :=
   clkNat state.clk_high (state.clk_0_16 + state.clk_16_24 * 65536)
 

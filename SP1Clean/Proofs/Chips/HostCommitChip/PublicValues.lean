@@ -31,7 +31,6 @@ private theorem eval_digest (env : Environment (ZMod p)) (r : Var Inputs (ZMod p
   interval_cases i <;> simp [Inputs.digest,circuit_norm]
 
 variable [Fact (2^25 < p)]
-local instance : Fact (2^17 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 private theorem active_public (deferred : Bool) (slot : Fin 8) (r : Var Inputs (ZMod p)) (env : Environment (ZMod p)) (offset : ℕ) :
     ((main deferred slot r).operations offset).interactionValuesWith publicValuesChannel.toRaw env =

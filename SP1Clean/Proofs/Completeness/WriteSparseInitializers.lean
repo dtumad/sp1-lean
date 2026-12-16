@@ -13,7 +13,6 @@ namespace SP1Clean.WriteProbe.SparseBoundary
 open Circuit Air.Flat Semantics TraceGen Channels Soundness
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact (2 ^ 25 < p)] in
 /-- An actual register terminal has one of the 32 register keys. -/

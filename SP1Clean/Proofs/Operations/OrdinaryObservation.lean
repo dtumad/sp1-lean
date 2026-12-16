@@ -16,9 +16,6 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-/-- The existing word gadgets need only the weaker field bound. -/
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 private theorem main_nonbyte (input : Var Inputs (ZMod p))
     (offset : ℕ) (target : RawChannel (ZMod p)) (different : target ≠ byteChannel.toRaw) :
     ((main input).operations offset).interactionsWith target =

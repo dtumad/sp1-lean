@@ -17,9 +17,6 @@ open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGroun
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-local instance executionClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance executionLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The original CPU event and its complete additional hint-word footprint. -/
 noncomputable def eventFacts (data : ProverData (ZMod p)) (words : List (HintReadCoverage.Row (p := p)))
     (event : ExecutionRow p) : RowFacts p :=

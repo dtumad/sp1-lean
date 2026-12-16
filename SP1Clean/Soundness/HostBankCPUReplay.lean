@@ -19,8 +19,6 @@ variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
 /-- Use Clean's field equality when projecting the original physical balance. -/
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
-local instance replayLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance replayClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 def label (message : HostCallChip.Message (ZMod p)) : ℕ × (BitVec 64 × BitVec 64) :=
   (clkNat message.clk_high message.clk_low, Word.toBitVec64 message.arg1, Word.toBitVec64 message.arg2)

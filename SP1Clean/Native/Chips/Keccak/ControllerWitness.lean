@@ -8,7 +8,6 @@ import SP1Clean.Semantics.Host.Keccak
 namespace SP1Clean.Native.Keccak.Controller
 open Specs.Keccak256
 variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 24 < p)]
-local instance : Fact (2 ^ 17 < p) := ⟨by have := large.out; omega⟩
 
 local instance : Fact (2 ^ 16 < p) := ⟨by have := large.out; omega⟩
 

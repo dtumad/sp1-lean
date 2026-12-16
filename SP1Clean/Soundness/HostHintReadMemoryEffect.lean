@@ -76,8 +76,6 @@ private theorem hint_write_frame {execution : HostExecution} {address : ℕ} {by
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-local instance effectLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 omit [Fact (2 ^ 25 < p)] in
 private theorem word_cell (row : HintReadCoverage.Row (p := p))
     (facts : HostRamTouches.AccessFacts (HintReadCoverage.rowInput row).ram) :
@@ -800,7 +798,6 @@ theorem GroundingCarrier.hintRead_engineFacts (valid : image.Valid)
     (fun pull currency => carrier.hintRead_step valid constraints balanced event member env handler clock pull currency)
   apply (handler_mem_queue (HostHintQueueBoundary.projected witness) env).mpr
   rwa [HostHintQueueBoundary.projected_data]
-
 
 /-- Both physical HINT_LEN variants supply the existing timed engine's complete step and
 frame obligations on paired replay. Register, RAM, ROM, and configuration effects are derived

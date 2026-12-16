@@ -6,7 +6,6 @@ namespace SP1Clean.Soundness.ByteProviderDemand
 open Air.Flat LookupAccessList
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
-private local instance providerTablesWordBound : Fact (2^24 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 /-- Registered physical table at a position in the original Byte provider window. -/
 def component (id : Id) : Component (ZMod p) := providerTableFor (slot id)

@@ -16,8 +16,6 @@ open Circuit Air.Flat HostHintReadCoverage
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_call (row : Var HostHintReadChip.Inputs (ZMod p)) (env : Environment (ZMod p)) :
     eval env row.call = (eval env row).call := by
@@ -41,8 +39,6 @@ def receiver : HostLocalHandoff.Receiver (p := p) where
   activity_of_constraints env valid := Guarded.activity_of_constraints HostHintReadChip.circuit inferInstance
     (varFromOffset HostHintReadChip.RowInput 0) (size HostHintReadChip.RowInput) env ((Component.constraintsHold_iff env).mp valid)
   interactions := handler_values
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The real handler and both RAM-writing consumer variants satisfy the chronology interface.
 Queue/word authentication and their remaining channel balances are separate obligations. -/

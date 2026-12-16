@@ -20,9 +20,6 @@ open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-/-- The existing word gadgets need only the weaker field bound. -/
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- An instruction receipt advances the observation chain and retirement counter by the chain's
 Boolean flag. -/
 def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do

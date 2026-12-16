@@ -28,8 +28,6 @@ private theorem mapped_frontier {α : Type*} (records : List α) (location : α 
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-local instance snapshotClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance snapshotLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}
@@ -204,6 +202,5 @@ theorem source_execution_with_memory (valid : image.Valid)
   · exact carrier.other_registers valid ordinary path.replay
   · exact fun _ running halted => carrier.final_exit valid constraints balanced path running halted
   · exact fun candidate => carrier.checkFinal_iff valid constraints balanced candidate path.replay
-
 
 end SP1Clean.Soundness.HostHintReadCPU

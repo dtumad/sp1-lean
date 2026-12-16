@@ -13,7 +13,6 @@ namespace SP1Clean.Soundness.HostRegisteredCalls
 open Circuit Air.Flat Semantics HostHintReadLocal
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 attribute [local instance] FiniteField.instDecidableEq
 
 /-- The complete host boundary and target-validator registration for the selected no-effect slot. -/

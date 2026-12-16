@@ -6,7 +6,6 @@ import SP1Clean.FormalModel.Contracts.WritePermission
 namespace SP1Clean.Native.Keccak.Permission
 open Circuit Air.Flat Semantics
 variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 24 < p)]
-local instance : Fact (2 ^ 17 < p) := ⟨by have := large.out; omega⟩
 
 /-- Address of one byte in the 25 actual aligned Memory writes. -/
 def byteAddress {α : Type} [Add α] (c : Controller.Inputs α) (i : Fin 200) (offset : α) : fields 3 α :=

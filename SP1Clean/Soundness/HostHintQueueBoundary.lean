@@ -21,8 +21,6 @@ open Circuit Air.Flat Semantics HostHintQueue HostHintReadLocal HostHintReadHand
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance boundaryLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 abbrev boundary (source : ExecutionSnapshot) (final : State (ZMod p)) (bankFinal : HostState) :=
   SP1Clean.HostBoundary.closed source.host.io.hints final
     (fun deferred => HostCommitEnsemble.sourceValues deferred source.host)

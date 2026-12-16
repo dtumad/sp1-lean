@@ -24,9 +24,6 @@ open Circuit Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-/-- The composed word gadgets require only the weaker field bound. -/
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 namespace OrdinaryObservation
 
 variable {generation : WitnessGeneration.DemandMode (ZMod p) Inputs}

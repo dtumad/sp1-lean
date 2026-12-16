@@ -12,8 +12,6 @@ namespace SP1Clean.Soundness.HostFinalMemory
 open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance finalLedgerLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance finalLedgerClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The only protocols introduced by complete outgoing Memory validation. -/
 def privateChannels (target : MemorySnapshot) : List (RawChannel (ZMod p)) :=

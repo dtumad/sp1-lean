@@ -20,8 +20,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 /-- Match the field equality used by Clean's gated balance filters. -/
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def producer : Component (ZMod p) := { circuit := HostCallChip.circuit, Assumptions := (HostCallChip.circuit).Assumptions, generation := HostCallChip.generation }
 
 def input (env : Environment (ZMod p)) : SyscallInstrsChip.Inputs (ZMod p) :=

@@ -15,7 +15,6 @@ namespace SP1Clean.Soundness.LocalCore
 open Circuit Air.Flat Channels Semantics NativeCore
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-local instance exitLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 
 /-- Match the field equality used by Clean's gated balance filters. -/
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq

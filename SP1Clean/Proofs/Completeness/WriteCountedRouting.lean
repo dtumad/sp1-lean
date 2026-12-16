@@ -10,8 +10,6 @@ namespace SP1Clean.WriteProbe.Counted
 open Circuit Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- A candidate must certify the incoming clock and return the entire requested key and word. -/
 def Covers (record : Readback (ZMod p)) (read : Read (ZMod p)) : Prop :=

@@ -18,9 +18,6 @@ open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def tables (image : ProgramImage) (source : ExecutionSnapshot) (auxiliary : List (Component (ZMod p))) :=
   (ProtectedLocalCore.tables image source).set 58 HostCallLedger.producer ++ auxiliary
 
@@ -227,7 +224,6 @@ private theorem suffix_components (image : ProgramImage) (source : ExecutionSnap
     simp only [List.length_set, ProtectedLocalCore.tables_length]; omega),
     List.drop_set_of_lt (by decide), suffix]
   rfl
-
 
 private theorem component_width_eq (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) (index : Fin 61) (unchanged : 58 ≠ index.val) :

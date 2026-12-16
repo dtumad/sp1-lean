@@ -15,9 +15,6 @@ open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The fixed image provider is still the only possible positive permission contributor. -/
 theorem component_permission_source (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p)))

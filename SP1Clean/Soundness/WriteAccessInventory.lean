@@ -39,9 +39,6 @@ theorem sources_length : sources.length = 31 := by decide
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Original component before publishing predecessor observations. -/
 def original : Source → Component (ZMod p)
   | .ordinary id => ProtectedOrdinaryReceipt.component id

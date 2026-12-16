@@ -15,8 +15,6 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 omit [Fact (2 ^ 24 < p)] in
 theorem typedTableInteractions_nil {Message : TypeMap} [ProvableType Message]
     (table : Table (ZMod p)) (channel : Channel (ZMod p) Message)

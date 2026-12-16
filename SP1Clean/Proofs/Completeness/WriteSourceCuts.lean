@@ -13,8 +13,6 @@ namespace SP1Clean.WriteProbe.Counted
 open Circuit Air.Flat Channels Semantics TraceGen Soundness Soundness.TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 /-- The existing low-limb handle and the public timestamp bound imply both 24-bit bounds. -/

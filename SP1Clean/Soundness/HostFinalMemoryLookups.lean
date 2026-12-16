@@ -17,9 +17,6 @@ open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness SP1Clean.Ch
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 -- The host leaves normalize their rows through these circuits and readers.
 attribute [local circuit_norm]
   AddrAddOperation.circuit AddrAddOperation.main AddressDiv8.circuit AddressDiv8.main

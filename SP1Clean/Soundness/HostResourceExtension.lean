@@ -13,7 +13,6 @@ namespace SP1Clean.Soundness
 open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance extensionLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Channel names excluded from the resource suffix by the seven-handler grounding proof. -/
 def groundingChannels : List (RawChannel (ZMod p)) :=

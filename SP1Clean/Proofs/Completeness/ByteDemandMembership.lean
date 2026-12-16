@@ -6,7 +6,6 @@ import ToClean.Air.GuardedDemandTable
 namespace SP1Clean.Soundness
 open Circuit Air.Flat Channels LookupAccessList
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-private local instance byteDemandLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 /-- The four canonical field cells read by the native provider dispatcher. -/
 def byteLookupKey (r : ByteRow (ZMod p)) : LookupKey :=
@@ -96,7 +95,6 @@ theorem byteRowSpec_iff_servable (r : ByteRow (ZMod p)) : ByteRowSpec r ↔ Byte
     have tag : (op.idx : ZMod p) = r.opcode := by rw [index]; exact ZMod.natCast_zmod_val _
     refine ⟨op,tag,(tagged op r.a r.b r.c).mp ?_⟩
     simpa only [tag] using served
-
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem pushed_access (r : ByteRow (ZMod p)) (m : ZMod p) :

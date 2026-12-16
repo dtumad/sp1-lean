@@ -17,9 +17,6 @@ open Circuit Air.Flat Channels Semantics HostHintReadHandoff
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-local instance memoryLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance memoryLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 private theorem word_access (last : Bool) (input : Var HintReadWordChip.Inputs (ZMod p))
     (offset : ℕ) (env : Environment (ZMod p))
     (constraints : ((HintReadWordChip.main last input).operations offset).ConstraintsHold env)
@@ -268,7 +265,6 @@ theorem source_boundary_silent (source : ExecutionSnapshot)
 
 variable {image : ProgramImage} {source : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState}
   {channels : List (RawChannel (ZMod p))}
-
 
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]

@@ -100,8 +100,6 @@ open SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance traceAssemblyFieldBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-! ## The generated trace -/
 
 /-- Semantic events and provider occurrences routed by the ensemble's two registries.

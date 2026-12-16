@@ -16,9 +16,6 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance coreRowTransportField24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance coreRowTransportField17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 private theorem syscall_readsInWindow (row : SyscallInstrsChip.Inputs (ZMod p))
     (opB : row.op_b = 10) (opC : row.op_c = 11) : ReadsInWindow (syscallRowFacts row) := by
   have bLoc := (syscallRow_locOf_reg row (i := 10#5)

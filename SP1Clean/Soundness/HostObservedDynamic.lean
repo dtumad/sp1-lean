@@ -18,8 +18,6 @@ open SP1Clean.OrdinaryObservation (Inputs State Mode TerminalInputs startFor fin
 open LeanRV64D (Register)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
 
 private theorem OrderedHistory.dynamicMatch {header : SP1PublicIO (ZMod p)} {events : List ExecutionEvent}

@@ -14,8 +14,6 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def ProverAssumptions (last : Bool) (input : Inputs (ZMod p)) : Prop :=
   HostRamAccessChip.ProverAssumptions input.ram ∧ HintReadStep.Spec last (input.step last)
 

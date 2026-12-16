@@ -17,8 +17,6 @@ open Semantics Semantics.HintQueue Soundness.Target
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def populate (store : Store) (head previousClock clock : ℕ) (executed : HostExecution) : Inputs (ZMod p) :=
   let node := (node? store head).getD default
   ⟨HostControl.message clock executed, HostHintQueue.State.encode previousClock head store.size,

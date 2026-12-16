@@ -16,8 +16,6 @@ open Circuit Air.Flat Semantics HostHintReadLocal HostHintReadHandoff HostCommit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))}
 
-local instance registryLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Existing receivers and source resources followed by the registered extension block. -/
 def auxiliary (hints : List Bytes) (extra : List (Component (ZMod p))) : List (Component (ZMod p)) :=
   (receiver :: HostCallReceivers.available).map (·.component) ++

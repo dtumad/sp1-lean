@@ -14,7 +14,6 @@ namespace SP1Clean.WriteProbe.SparseBoundary
 open Circuit Air.Flat Semantics TraceGen Channels WriteProbe.AccessInventory
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Complete payload and owning original register/RAM finalizer at an ordered key. -/
 structure Terminal (F : Type) where

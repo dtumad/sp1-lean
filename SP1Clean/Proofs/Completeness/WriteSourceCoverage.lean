@@ -14,8 +14,6 @@ namespace SP1Clean.WriteProbe.Counted
 open Circuit Air.Flat Semantics TraceGen Soundness Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The native circuit accepts the full desired read directly from its original physical
 split-clock receipt at every covered incoming clock. -/

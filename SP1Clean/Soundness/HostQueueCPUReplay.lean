@@ -17,8 +17,6 @@ open NativeCore Semantics HostQueueCallProjection
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance replayLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 noncomputable def stampedCPU (data : ProverData (ZMod p)) (row : ExecutionRow p) :
     Option (ℕ × HintQueue.Event) :=
   (queueEvent? row.event).map fun event => (StateMsg.timeNat (row.edge data).1, event)

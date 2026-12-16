@@ -18,8 +18,6 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 abbrev Index := Option (Fin 8)
 def indices : List Index := (List.finRange 8).map some ++ [none]
 
@@ -53,7 +51,6 @@ def RowSpec (deferred : Bool) (index : Index) (env : Environment (ZMod p)) : Pro
   match index with
   | some slot => Spec deferred slot (valueFromOffset RowInput 0 env).1
   | none => (terminalView deferred).component.Spec env
-
 
 def views (deferred : Bool) := indices.map (view (p := p) deferred)
 def components (deferred : Bool) := (views (p := p) deferred).map (·.component)

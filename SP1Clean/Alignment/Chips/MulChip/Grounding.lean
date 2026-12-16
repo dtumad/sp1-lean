@@ -18,9 +18,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 variable [Fact (2 ^ 25 < p)]
 
-local instance mulContractFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- MUL's chip-specific residue for the common R-type grounding constructor.  Its additional
 five-way readiness fact is derived from the seven chip-owned physical control assertions. -/
 theorem mulChip_rtypeGroundingData :
@@ -88,6 +85,5 @@ theorem mulChip_rtypeGroundingData :
 theorem mulChip_groundingContracts :
     ChipGroundingContracts (mulChipDescriptor (p := p)) :=
   mulChip_rtypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

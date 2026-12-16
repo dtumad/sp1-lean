@@ -42,7 +42,6 @@ theorem checks_of_admissible {limits : ResourceLimits} {image : ProgramImage}
   (ResourceBoundary.checks_iff ..).mpr ⟨execution.boundaryBounds, clock⟩
 
 variable [Fact (2 ^ 25 < p)]
-local instance resourceClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The current seven-call complete-memory assembly with actual endpoint-resource enforcement. -/
 def ensemble (limits : ResourceLimits) (image : ProgramImage) (source target : ExecutionSnapshot)

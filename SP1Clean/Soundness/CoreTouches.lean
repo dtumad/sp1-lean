@@ -17,9 +17,6 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance coreTouchesField24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance coreTouchesField17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Local touch alignment, with the prior-clock conditions explicitly retained for grounding. -/
 structure AlignedFacts (aligned original : RowFacts p) : Prop where
   statePull : aligned.statePull = original.statePull

@@ -17,8 +17,6 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def main (last : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← HostRamAccessChip.circuit input.ram
   let _ ← HintReadStep.circuit last (input.step last)

@@ -14,8 +14,6 @@ open Circuit Air.Flat Semantics Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- The actual public boundary verifier speaks only on registered base channels. -/
 theorem boundaryVerifier_channels_subset (image : ProgramImage) (source : ExecutionSnapshot) :
     (boundaryVerifier (p := p)).circuitOperations.interactions.map (·.channel) ⊆

@@ -23,8 +23,6 @@ open LeanRV64D (Register)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-local instance finalMemoryLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance finalMemoryLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}
@@ -131,6 +129,5 @@ theorem GroundingCarrier.final_memory_domain (valid : image.Valid)
     target.sail.mem.get? address = none := by
   rw [carrier.memory_outside valid (carrier.ordinarySteps valid constraints balanced) replay address outside]
   exact (source.sail.memory.toSailMemory_get? (2 ^ 48) address).trans (ite_eq_right (by omega))
-
 
 end SP1Clean.Soundness.HostHintReadCPU

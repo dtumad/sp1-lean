@@ -14,7 +14,6 @@ namespace SP1Clean.WriteProbe.SparseBoundary
 open Circuit Air.Flat Semantics Soundness OrderedMemoryGapProviders
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
-local instance : Fact (2^17 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 private abbrev gap (p : ℕ) := OrderedMemoryGap.channel (p := p)
 private abbrev Edge (p : ℕ) := Word (ZMod p) × Word (ZMod p)

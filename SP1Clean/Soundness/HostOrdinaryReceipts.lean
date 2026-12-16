@@ -16,7 +16,6 @@ namespace SP1Clean.Soundness.HostOrdinaryReceipts
 open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance receiptClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The physical registration retains the original input representation. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := p) id).kind.Inputs :=
@@ -450,7 +449,6 @@ theorem baseWitness_channelGuarantees
   apply Operations.channelGuarantees_of_interactionsWith_subset _ _ _ ?_ _ valid
   simpa only [ensemble, List.getElem_mapIdx, (component_projection index).2.2 channel different] using
     (List.Subset.refl _)
-
 
 /-- Data-only construction preserves all original channel occurrences as well as local checks. -/
 theorem construct_interactions (witness : EnsembleWitness

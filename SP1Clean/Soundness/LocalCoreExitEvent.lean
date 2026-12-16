@@ -10,7 +10,6 @@ physical CPU inventory.
 namespace SP1Clean.Soundness.LocalCore
 open Circuit Air.Flat Channels Semantics NativeCore
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-local instance exitEventClockBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 
 private theorem real_of_halt (input : Var SyscallInstrsChip.Inputs (ZMod p)) (offset : ℕ)
     (env : Environment (ZMod p))

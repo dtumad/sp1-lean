@@ -5,7 +5,6 @@ import SP1Clean.Proofs.Completeness.ByteReaderTally
 namespace SP1Clean.Soundness.ByteProviderDemand
 open Circuit Air.Flat LookupAccessList Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
-private local instance providerBalanceWidth : Fact (2^24 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 private theorem op_bound (op : ByteProviderId) : (operation op).idx < 6 := by cases op <;> decide
 

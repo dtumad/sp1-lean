@@ -14,8 +14,6 @@ namespace SP1Clean.Soundness.HostSailBoundary
 open Circuit Air.Flat Semantics Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance sailLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance sailClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Bind the public endpoint and preserved Sail fields to the same target as the Memory checks. -/
 def ensemble (image : ProgramImage) (source target : ExecutionSnapshot)

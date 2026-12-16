@@ -16,8 +16,6 @@ open SP1Clean.Channels SP1Clean.Semantics TimedGrounding LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 private theorem halt_register_current {row : HaltChip.Inputs (ZMod p)}
     {trajectory : Trajectory} {initial state : SailState} {timeline : Timeline} {n : ℕ}
     (before : trajectory n = some state)

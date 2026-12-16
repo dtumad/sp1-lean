@@ -10,8 +10,6 @@ namespace SP1Clean.HostCommitChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def populate (deferred : Bool) (call : HostCallChip.Message (ZMod p)) (previous : State (ZMod p)) :
     Inputs (ZMod p) :=
   ⟨call, previous, LtOperationUnsigned.populate call.arg2 (BoundedWord.limit (bound p deferred)),

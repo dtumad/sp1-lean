@@ -19,8 +19,6 @@ open Circuit Air.Flat HostCommitChip Semantics HostCommitBank
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Canonical field words for the selected bank of the actual incoming host. -/
 def sourceValues (deferred : Bool) (source : HostState) : Vector (Word (ZMod p)) 8 :=
   (if deferred then source.deferred else source.committed).map fun value =>

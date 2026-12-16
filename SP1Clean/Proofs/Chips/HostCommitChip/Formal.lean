@@ -15,8 +15,6 @@ open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def ProverAssumptions (deferred : Bool) (slot : Fin 8) (input : Inputs (ZMod p)) : Prop :=
   Spec deferred slot input ∧ input.comparison =
     LtOperationUnsigned.populate input.call.arg2 (BoundedWord.limit (bound p deferred))

@@ -215,9 +215,6 @@ section Mul
 
 variable [Fact (2 ^ 25 < p)]
 
-local instance mulFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The five-opcode multiplication descriptor in the supported Core registry. -/
 def mulChipDescriptor : SupportedChip p :=
   ⟨.mul, MulChip.kind, MulChip.circuit, MulChip.generation, rfl⟩
@@ -362,9 +359,6 @@ end Mul
 section DivRem
 
 variable [Fact (2 ^ 25 < p)]
-
-local instance divRemFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The eight-opcode divide/remainder descriptor in the supported Core registry. -/
 def divRemChipDescriptor : SupportedChip p :=

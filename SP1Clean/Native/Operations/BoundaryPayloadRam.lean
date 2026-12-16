@@ -43,7 +43,6 @@ def Ram.receipt {F} [Add F] [Mul F] [Zero F] [OfNat F 256] (r : Ram F) (old new 
   ⟨⟨r.clock.address,0,0,r.address⟩,#v[old,0,0],#v[new,0,0]⟩
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^24 < p)]
-local instance : Fact (2^17 < p) := ⟨by have := Fact.out (p := 2^24 < p); omega⟩
 
 /-- The old and new byte counts share the same raw transfer and event clock. -/
 def ramMain (r : Var Ram (ZMod p)) : Circuit (ZMod p) (Var Contribution (ZMod p)) := do

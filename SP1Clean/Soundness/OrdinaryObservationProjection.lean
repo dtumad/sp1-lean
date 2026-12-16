@@ -14,7 +14,6 @@ namespace SP1Clean.Soundness.OrdinaryObservation
 open Circuit Air.Flat Channels NativeCore Semantics Machine
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Each ordinary CPU row carries its raw receipt, and host rows carry none. -/
 noncomputable def cpuReceipt (data : ProverData (ZMod p)) : ExecutionRow p → Option (StateMsg (ZMod p))

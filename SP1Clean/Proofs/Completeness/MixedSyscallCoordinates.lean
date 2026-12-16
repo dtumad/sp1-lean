@@ -6,8 +6,6 @@ namespace SP1Clean.TraceGen
 
 open Machine Semantics Soundness.Target FormalModel.Shard
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact p.Prime] in
 private theorem clock_decode (clk pc : ℕ) (fits : clk < 2 ^ 48) :

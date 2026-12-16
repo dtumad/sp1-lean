@@ -18,8 +18,6 @@ open NativeCore Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-local instance currentLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 private theorem filter_projection {Row Label : Type*} (clock : Row → ℕ)
     (project : Row → Option (ℕ × Label)) (rows : List Row) (keys : List ℕ)
     (time : ∀ row stamp, project row = some stamp → stamp.1 = clock row) :
@@ -116,7 +114,6 @@ theorem of_prefix
     (split ▸ clocks_sublist witness interface constraints calls ordering specs queueExhaustive queueWalk cpuExhaustive cpuWalk) clock
   have equal : hints = current.host.io.hints := Option.some.inj (observed.symm.trans actual)
   exact ⟨store, bounded, equal ▸ binding⟩
-
 
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]

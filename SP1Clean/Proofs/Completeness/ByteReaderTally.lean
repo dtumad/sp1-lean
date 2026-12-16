@@ -6,7 +6,6 @@ import ToClean.Air.PayloadReadCounts
 namespace SP1Clean.Soundness.ByteProviderDemand
 open Circuit Air.Flat Air.Flat.WitnessGeneration LookupAccessList Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
-private local instance byteReaderBound : Fact (2^17 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 /-- The normal native generator's demand tally on these evaluated reader interactions. -/
 def tally (reads : List (Interaction (ZMod p))) : Tally (ZMod p) := Tally.empty.addInteractions reads
@@ -111,7 +110,6 @@ theorem requested_servable (reads : List (Interaction (ZMod p)))
   have msg : i.msg = d.message := congrArg Prod.snd same
   rw [← msg]
   exact valid i inside nonzero
-
 
 omit [Fact (2^25 < p)] in
 /-- The original multiplicity tally at a message casts back to its literal signed field balance. -/

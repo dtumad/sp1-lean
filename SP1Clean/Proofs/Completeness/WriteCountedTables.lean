@@ -17,9 +17,6 @@ open Circuit Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Select live original receipts in physical order. -/
 def live (rows : List (ZMod p × Readback (ZMod p))) := (rows.filter (fun r => r.1 = 1)).map Prod.snd
 

@@ -16,7 +16,6 @@ open Circuit Air.Flat Semantics NativeCore HostHintReadLocal
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-local instance terminalAgreementLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem wrapper_receipt (input : SyscallInstrsChip.Inputs (ZMod p)) :
     hostExitAfter none (ExecutionRow.syscall input).event =

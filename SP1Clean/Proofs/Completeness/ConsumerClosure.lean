@@ -25,9 +25,6 @@ open SP1Clean.Channels (programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance consumerClosureFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 namespace SupportedCoreTraceWitness
 
 variable (trace : SupportedCoreTraceWitness p)

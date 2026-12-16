@@ -19,8 +19,6 @@ open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The existing native semantic boundary limits preserve every immutable source word.
 This is a consequence of the admitted hint and byte counts, not an extra compiler premise. -/
 theorem source_word_inventory_of_native_resources (source : ExecutionSnapshot)

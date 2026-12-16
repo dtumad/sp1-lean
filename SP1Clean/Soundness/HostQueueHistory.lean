@@ -18,8 +18,6 @@ open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue HostQueueOrder
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def event (row : Row (p := p)) : Event :=
   match row.1 with
   | none => .read (Word.toNat (HostHintReadCoverage.input row.2).call.arg2)

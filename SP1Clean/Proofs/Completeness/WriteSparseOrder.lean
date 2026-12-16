@@ -12,7 +12,6 @@ namespace SP1Clean.WriteProbe.SparseBoundary
 open Circuit Air.Flat Semantics TraceGen Channels Soundness
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Encode the ordered verifier cursor in its four little-endian 16-bit limbs. -/
 def cursor (n : ℕ) : Word (ZMod p) := Target.bitVecToWord (BitVec.ofNat 64 n)

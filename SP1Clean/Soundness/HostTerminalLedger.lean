@@ -18,7 +18,6 @@ variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
 /-- Use Clean's field equality when projecting the original physical balance. -/
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
-local instance terminalLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Select the complete exit word from a HALT call. -/
 def receipt? (message : HostCallChip.Message (ZMod p)) : Option (Word (ZMod p)) :=

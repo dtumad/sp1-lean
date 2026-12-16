@@ -16,9 +16,6 @@ open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-local instance memoryClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance memoryLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 def wordTime (row : HintReadCoverage.Row (p := p)) : ℕ :=
   clkNat (HintReadCoverage.rowInput row).ram.clk_high (HintReadCoverage.rowInput row).ram.clockLow
 
@@ -268,7 +265,6 @@ theorem wordsAt_locations_nodup
   simpa only [List.map_map, Function.comp_def] using distinct
 
 variable {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState}
-
 
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]
