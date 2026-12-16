@@ -110,6 +110,32 @@ theorem u8Range_interactionsWith_byte :
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]
   rfl
 
+/-- The evaluated push, before projecting it to a ledger key. Decoding the typed input works
+even when the assembled table is evaluated against different committed data. -/
+theorem u8Range_buildRow_interactions
+    (input : ByteChip.U8Range.Inputs (ZMod p)) (data evaluationData : ProverData (ZMod p))
+    (hint : ProverHint (ZMod p)) :
+    ByteChip.U8Range.component.operations.interactionValues
+      (Environment.fromArray (ByteChip.U8Range.component.buildRow input data hint) evaluationData) =
+      [byteChannel.pushedIfValue input.multiplicity ⟨3, 0, input.b, input.c⟩] := by
+  let env := Environment.fromArray (ByteChip.U8Range.component.buildRow input data hint) evaluationData
+  have read : Eval.eval env (varFromOffset (F := ZMod p) ByteChip.U8Range.Inputs 0) = input := by
+    rw [eval_varFromOffset_valueFromOffset]
+    exact Component.rowInput_buildRow ByteChip.U8Range.component input data evaluationData hint
+  have push (x : Var ByteChip.U8Range.Inputs (ZMod p)) :
+      (byteChannel.pushedIf x.multiplicity
+        (⟨3, 0, x.b, x.c⟩ : ByteRow (Expression (ZMod p)))).toRaw.eval env =
+        byteChannel.pushedIfValue (Eval.eval env x).multiplicity
+          ⟨3, 0, (Eval.eval env x).b, (Eval.eval env x).c⟩ := by
+    rw [Channel.eval_pushedIf]
+    simp only [circuit_norm]
+  have evaluated := push (varFromOffset (F := ZMod p) ByteChip.U8Range.Inputs 0)
+  rw [read, ProvableStruct.varFromOffset_eq_varFromOffset] at evaluated
+  rw [Operations.interactionValues,
+    interactions_eq_interactionsWith_of_onlyChannel _ byteChannel.toRaw Ledger.onlyChannel_U8Range,
+    u8Range_interactionsWith_byte, List.map_cons, List.map_nil]
+  exact congrArg (fun i => [i]) evaluated
+
 /-- **A built `U8Range` row emits exactly one access, and this is it.**
 
 The Tier-1 shape: exactly the `rowAccess` hypothesis of `tableCleanAccesses_build_map_singleton`,
@@ -126,21 +152,13 @@ theorem u8Range_buildRow_cleanAccesses
       [(InteractionKind.Byte, "SP1Byte",
         [(3 : ZMod p).val, (0 : ZMod p).val, input.b.val, input.c.val],
         signedVal input.multiplicity)] := by
-  rw [interactions_eq_interactionsWith_of_onlyChannel _ byteChannel.toRaw
-      Ledger.onlyChannel_U8Range, u8Range_interactionsWith_byte]
-  unfold ByteChip.U8Range.component
-  simp only [List.map_cons, List.map_nil, toAccess_pushIf_byte]
-  rw [eval_var_buildRow_input_get ({ circuit := ByteChip.U8Range.circuit, Assumptions := (ByteChip.U8Range.circuit).Assumptions, generation := ByteChip.U8Range.generation } : Component (ZMod p)) input data hint 0
-        (by change 0 < 3; omega),
-    eval_var_buildRow_input_get ({ circuit := ByteChip.U8Range.circuit, Assumptions := (ByteChip.U8Range.circuit).Assumptions, generation := ByteChip.U8Range.generation } : Component (ZMod p)) input data hint 1
-        (by change 1 < 3; omega),
-    eval_var_buildRow_input_get ({ circuit := ByteChip.U8Range.circuit, Assumptions := (ByteChip.U8Range.circuit).Assumptions, generation := ByteChip.U8Range.generation } : Component (ZMod p)) input data hint 2
-        (by change 2 < 3; omega)]
-  -- The goal's `input` is at `component.Input`, the lemmas' at `Inputs`: with the component
-  -- unfolded the two agree syntactically, and the cells are read off the destructured input.
-  cases input
-  simp only [toElements, ProvableStruct.structToElements_eq, ProvableStruct.toComponents]
-  simp only [components, ProvableStruct.componentsToElements]
+  have row := congrArg (List.map Interaction.toAccess)
+    (u8Range_buildRow_interactions input data data hint)
+  simp only [Operations.interactionValues, List.map_map, Function.comp_def,
+    interactionToAccess_eval] at row
+  rw [row]
+  simp only [List.map_cons, List.map_nil, toAccess_pushedIfValue, LookupAccessList.accessAt,
+    msgToken, byteRow_toList, byteChannel, kindOf]
   rfl
 
 omit [Fact (2 ^ 24 < p)] in

@@ -99,32 +99,8 @@ theorem providerRow_interactions (input : Inputs (ZMod p)) (data evaluationData 
     ByteChip.U8Range.component.operations.interactionValues
       (Environment.fromArray
         (ByteChip.U8Range.component.buildRow (selectedProviderInput input) data hint) evaluationData) =
-      [selectedPush input] := by
-  trans ByteChip.U8Range.component.operations.interactionValues (Environment.fromArray
-    (ByteChip.U8Range.component.buildRow (selectedProviderInput input) data hint) data)
-  · exact Operations.interactionValues_congr rfl
-  rw [Operations.interactionValues,
-    interactions_eq_interactionsWith_of_onlyChannel _ byteChannel.toRaw
-      Ledger.onlyChannel_U8Range, u8Range_interactionsWith_byte]
-  unfold ByteChip.U8Range.component
-  simp only [List.map_cons, List.map_nil]
-  rw [← Channel.pushedIf, Channel.eval_pushedIf]
-  have roweval (env : Environment (ZMod p)) (a b : Expression (ZMod p)) :
-      eval env (⟨3, 0, a, b⟩ : ByteRow (Expression (ZMod p))) =
-        (⟨3, 0, env a, env b⟩ : ByteRow (ZMod p)) := by
-    simp only [circuit_norm]
-  rw [roweval]
-  simp only [ProvableType.eval_field]
-  rw [eval_var_buildRow_input_get ({ circuit := ByteChip.U8Range.circuit, Assumptions := (ByteChip.U8Range.circuit).Assumptions, generation := ByteChip.U8Range.generation } : Component (ZMod p))
-      (selectedProviderInput input) data hint 0 (by change 0 < 3; omega),
-    eval_var_buildRow_input_get ({ circuit := ByteChip.U8Range.circuit, Assumptions := (ByteChip.U8Range.circuit).Assumptions, generation := ByteChip.U8Range.generation } : Component (ZMod p))
-      (selectedProviderInput input) data hint 1 (by change 1 < 3; omega),
-    eval_var_buildRow_input_get ({ circuit := ByteChip.U8Range.circuit, Assumptions := (ByteChip.U8Range.circuit).Assumptions, generation := ByteChip.U8Range.generation } : Component (ZMod p))
-      (selectedProviderInput input) data hint 2 (by change 2 < 3; omega)]
-  simp only [selectedProviderInput, toElements, ProvableStruct.structToElements_eq,
-    ProvableStruct.toComponents]
-  simp only [components, ProvableStruct.componentsToElements]
-  rfl
+      [selectedPush input] :=
+  u8Range_buildRow_interactions (selectedProviderInput input) data evaluationData hint
 
 /-- The original physical consumer row is exactly the replacement row plus the named pull,
 up to ordering. Every other occurrence (including zero multiplicities) is preserved. -/
