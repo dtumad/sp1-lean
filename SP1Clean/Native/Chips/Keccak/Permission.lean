@@ -51,19 +51,11 @@ def component : Component (ZMod p) where
 def request (c : Var Controller.Inputs (ZMod p)) (i : Fin 200) :=
   (WritePermissionProvider.channel.pulledIf c.real (byteAddress c i (.const ((i.val % 8 : ℕ) : ZMod p)))).toRaw
 
-private theorem flatten_singletons {α : Type} {n : ℕ} (f : Fin n → α) :
-    (List.ofFn fun i => [f i]).flatten = List.ofFn f := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [List.ofFn_succ, List.flatten_cons, List.singleton_append]
-    exact congrArg (List.cons _) (ih _)
-
 /-- The original stock interaction list is followed by exactly 200 byte requests, even on padding. -/
 theorem row_interactions (c : Var Controller.Inputs (ZMod p)) (offset : ℕ) :
     ((main c).operations offset).interactions =
       ((Controller.main c).operations offset).interactions ++ List.ofFn (request c) := by
-  simp only [main, circuit_norm, GeneralFormalCircuit.toSubcircuit_interactions, flatten_singletons]
+  simp only [main, circuit_norm, GeneralFormalCircuit.toSubcircuit_interactions]
   rfl
 
 private theorem byte_at {c : Controller.Inputs (ZMod p)} (valid : Controller.Spec c) (live : c.real = 1)

@@ -39,8 +39,6 @@ open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-instance : NeZero p := ⟨(Fact.out : p.Prime).pos.ne'⟩
-
 /-- Literal meaning of SP1's `AddressOperation` constraint list at `is_real = 1`: the composed
 `AddrAddOperation.RawSpec`, the three boolean offset bits, the top-two-limb inverse gate, and the
 low-3-bits range check. -/

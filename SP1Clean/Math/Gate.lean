@@ -70,17 +70,9 @@ lemma bool_eq_one_sub [Fact p.Prime] {x y : ZMod p} (hx : x = 0 ∨ x = 1) (hy :
   · rw [sub_zero]; exact h.mpr rfl
   · rw [sub_self]; exact hx.resolve_right fun hx1 => one_ne_zero (h.mp hx1)
 
-/-- `BitVec.slt` as a signed-`toInt` comparison. -/
-lemma slt_true_iff {w : ℕ} (x y : BitVec w) : x.slt y = true ↔ x.toInt < y.toInt := by
-  simp [BitVec.slt]
-
 /-- `BitVec.slt` false as the negated signed comparison. -/
 lemma slt_false_iff {w : ℕ} (x y : BitVec w) : x.slt y = false ↔ ¬ x.toInt < y.toInt := by
   simp [BitVec.slt]
-
-/-- `BitVec.ult` as an unsigned-`toNat` comparison. -/
-lemma ult_true_iff {w : ℕ} (x y : BitVec w) : x.ult y = true ↔ x.toNat < y.toNat := by
-  simp [BitVec.ult]
 
 /-- `BitVec.ult` false as the negated unsigned comparison. -/
 lemma ult_false_iff {w : ℕ} (x y : BitVec w) : x.ult y = false ↔ ¬ x.toNat < y.toNat := by

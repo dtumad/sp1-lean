@@ -24,8 +24,6 @@ open SP1Clean.Circuits.Types
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-instance : NeZero p := ⟨(Fact.out : p.Prime).pos.ne'⟩
-
 /-- Four boolean flags whose field sum is `0` or `1` have **at most one** set: the assignment is
 one of the five all-but-one-zero patterns. The key step lifts the field sum-bound to `ℕ`
 (`f0.val + … + f3.val ≤ 1`, no wrap since the sum is `< 2^17 < p`); the sixteen flag assignments

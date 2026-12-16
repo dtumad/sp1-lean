@@ -216,7 +216,7 @@ lemma branch_conditions_of_decision_eq {rs1 rs2 : Word (ZMod p)}
     have hsig1 : b2 + b3 = 1 := by rw [hf, e3]; simp
     rw [hf, e0, e1, e3, e4, e5] at hbrdec
     simp only [ite_eq_left hsig1] at h_bit
-    rw [slt_true_iff]
+    rw [BitVec.slt_iff_toInt_lt]
     exact eq_one_iff_of_ite (x := br) (by linear_combination hbrdec + h_bit)
   · -- BGE: `br = 1 - bit`; `is_signed = 1`; `br = 1 ↔ ¬ rs1 <ₛ rs2`.
     obtain ⟨e0, e1, e2, e4, e5⟩ := rest_zero hf hb0 hb1 hb2 hb4 hb5 (by linear_combination hone)
@@ -232,7 +232,7 @@ lemma branch_conditions_of_decision_eq {rs1 rs2 : Word (ZMod p)}
     have hsig0 : ¬ (b2 + b3 = 1) := by rw [e2, e3, add_zero]; exact zero_ne_one'
     rw [hf, e0, e1, e2, e3, e5] at hbrdec
     simp only [ite_eq_right hsig0] at h_bit
-    rw [ult_true_iff, Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U]
+    rw [BitVec.ult_iff_toNat_lt, Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U]
     exact eq_one_iff_of_ite (x := br) (by linear_combination hbrdec + h_bit)
   · -- BGEU: `br = 1 - bit`; `is_signed = 0`; `br = 1 ↔ ¬ rs1 <ᵤ rs2`.
     obtain ⟨e0, e1, e2, e3, e4⟩ := rest_zero hf hb0 hb1 hb2 hb3 hb4 (by linear_combination hone)
@@ -279,7 +279,7 @@ lemma branch_decision_eq_of_conditions {rs1 rs2 : Word (ZMod p)}
   · -- BLT (`b2 = 1`): `br = bit`, `is_signed = 1`.
     have hsig1 : b2 + b3 = 1 := by rw [hf2, e3, add_zero]
     simp only [eq_true hsig1] at h_bit
-    have hbreq := (bool_eq_ite_of_iff hbr ((hd2 hf2).trans (slt_true_iff _ _))).trans h_bit.symm
+    have hbreq := (bool_eq_ite_of_iff hbr ((hd2 hf2).trans BitVec.slt_iff_toInt_lt)).trans h_bit.symm
     rw [e0, e1, hf2, e3, e4, e5]
     linear_combination hbreq
   · -- BGE (`b3 = 1`): `br = 1 - bit`, `is_signed = 1`.
@@ -290,7 +290,7 @@ lemma branch_decision_eq_of_conditions {rs1 rs2 : Word (ZMod p)}
   · -- BLTU (`b4 = 1`): `br = bit`, `is_signed = 0`.
     have hsigne : ¬ (b2 + b3 = 1) := by rw [e2, e3, add_zero]; exact zero_ne_one'
     simp only [eq_false hsigne] at h_bit
-    have hiff := (hd4 hf4).trans (ult_true_iff _ _)
+    have hiff := (hd4 hf4).trans BitVec.ult_iff_toNat_lt
     rw [Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U] at hiff
     rw [e0, e1, e2, e3, hf4, e5]
     linear_combination (bool_eq_ite_of_iff hbr hiff).trans h_bit.symm
