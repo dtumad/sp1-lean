@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Export.SparseNativeCells
+meta import SP1CleanTest.Alignment.Core.SparseQueueRows
 import SP1Clean.Export.SparseNativeCells
 public import SP1CleanTest.Alignment.Core.SparseQueueRows
 
@@ -48,7 +50,7 @@ private def blockReads (suffix : List (Table SP1Field)) : Option Bool :=
       blocks words .push == [direct] && blocks words .pull == [short, first, last])
   | _, _, _ => none
 
-private def physical? : Option (Nat × Nat × Bool × Bool × Bool × Bool) := do
+def physical? : Option (Nat × Nat × Bool × Bool × Bool × Bool) := do
   let target ← source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events
   guard (target.host.io.hints == replies ++ [guest] && target.host.stdout == guest && target.host.replies.isEmpty)
   let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩

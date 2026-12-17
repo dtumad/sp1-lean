@@ -1,5 +1,8 @@
 module
 
+public import SP1Clean.Semantics.Execution.CommitmentStatement
+meta import SP1Clean.Export.SparseNativeCells
+meta import SP1CleanTest.Alignment.Core.SparseQueueRows
 import SP1Clean.Export.SparseNativeCells
 import SP1CleanTest.Alignment.Core.SparseQueueRows
 
@@ -37,7 +40,7 @@ private def tape? : Option (ExecutionSnapshot × List ExecutionEvent) := do
   let (target,events) ← [true,false,true,false,false,false,true].foldlM step (source,[])
   return (target,events.reverse)
 
-private def counts? (claim : CommitmentStatement) : Option (List Nat) := do
+def counts? (claim : CommitmentStatement) : Option (List Nat) := do
   let (target,calls) ← tape?
   let ctx : InstalledAssembly.Context := ⟨image,source,target,claim,InstalledAssembly.fixedProviderPreset⟩
   match SparseTape.declarations? ctx calls (.empty _) with
