@@ -69,6 +69,31 @@ private def shiftedCheck (e : F) : Option Bool :=
 #guard shiftedCheck 5 == some true
 #guard shiftedCheck 4 == some false
 
+-- The last operand is a local witness after all four private inputs. Its repeated
+-- linear check is deduplicated at O0. The nested product still allocates one wire.
+private def privateLocal (submitted : F) : Option Bool := do
+  let stored : FlatOperation F := .witness 1 (.ir [] (.lit #v[.const 5]))
+  let eqFive : FlatOperation F := .assert (.add (.var ⟨4⟩) (.const (-5)))
+  let ops := [stored, eqFive, eqFive] ++ shiftedProduct
+  let inputs : Array F := #[2, 3, 4, 1]
+  let plan ← (prepareCircuitPlanFromFlat "privateLocal" 7 4 [] [] ops 1 4).toOption
+  let cc ← (compileConstraintsFromPlan plan).toOption
+  let z ← ProductWitness.assertionAssignment? 7 1 ops inputs (numPrvInputs := 4)
+  let publicCut ← ProductWitness.assertionAssignment? 7 1 ops inputs
+  if cc.nPubInputs == 0 && cc.nPrvInputs == 4 && cc.nVars == 7 && cc.constraints.length == 3 &&
+      z == #[1, 2, 3, 4, 1, 5, 6] && z == publicCut then
+    some (check (x := 0) (w := 6) cc.constraints (fun i => i.elim0)
+      (fun i => if i.val == 4 then submitted else z[i.val + 1]!))
+  else none
+
+#guard privateLocal 5 == some true
+#guard privateLocal 4 == some false
+
+-- A missing fifth input cannot alias the intermediate wire allocated at signal 5.
+#guard (ProductWitness.assertionAssignment? 7 1 shiftedProduct #[2, 3, 4, 1]).isNone
+#guard (ProductWitness.assertionAssignment? 7 1 shiftedProduct #[2, 3, 4, 1, 5]
+  (numPrvInputs := 6)).isNone
+
 -- Repeated coefficients at one signal contribute independently. Signal zero is one.
 private def duplicates : List (Constraint F) := [([(1, 1), (1, 2)], [(0, 1)], [(2, 1)])]
 #guard check (x := 1) (w := 1) duplicates (fun _ => 2) (fun _ => 6)
