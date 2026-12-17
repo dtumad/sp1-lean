@@ -1,17 +1,23 @@
+module
+
 import SP1Clean.Native.Readers.CPUState.ChannelProjection
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.AddChip.Defs
-import SP1Clean.FormalModel.Contracts.ChipAssumptions
+public import SP1Clean.Native.Chips.AddChip.Defs
+public import SP1Clean.FormalModel.Contracts.ChipAssumptions
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
+import ToClean.Circuit.ComputableWitnesses
+import ToClean.Circuit.InteractionRecovery
 
 /-! # `SP1Clean.AddChip` — contract: `Assumptions` / soundness / completeness / `circuit`
 
 This is the canonical "template" chip for the porting recipe (`docs/agents/porting-recipe.md`). When
 golfing / cleaning proofs here or in any sibling chip, follow `docs/agents/proof-patterns.md` §
 "Golf & cleanup discipline". -/
+
+public section
 
 namespace SP1Clean.AddChip
 
@@ -92,7 +98,7 @@ theorem completeness :
 
 /-- Add's exact Memory-channel interaction list.  Keeping this list beside `circuit` makes Clean's
 exposure interface the single structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -133,7 +139,7 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 
 /-- The Add chip row as a `GeneralFormalCircuit`: semantic contract, composing the
 witnessed gadget; output is the native `Columns` row. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns where
   name := "sp1.native.add"
   main
   computableWitnesses := by computable_witnesses [Inputs.op_b_val, Inputs.op_c_val]
@@ -246,7 +252,7 @@ theorem lookups_empty :
     AddOperation.circuit, AddOperation.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 

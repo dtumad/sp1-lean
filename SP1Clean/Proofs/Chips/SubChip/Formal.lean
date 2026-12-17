@@ -1,13 +1,19 @@
+module
+
 import SP1Clean.Native.Readers.CPUState.ChannelProjection
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.SubChip.Defs
-import SP1Clean.FormalModel.Contracts.ChipAssumptions
+public import SP1Clean.Native.Chips.SubChip.Defs
+public import SP1Clean.FormalModel.Contracts.ChipAssumptions
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
+import ToClean.Circuit.ComputableWitnesses
+import ToClean.Circuit.InteractionRecovery
 
 /-! # `SP1Clean.SubChip` — contract: `Assumptions` / soundness / completeness / `circuit` -/
+
+public section
 
 namespace SP1Clean.SubChip
 
@@ -84,7 +90,7 @@ theorem completeness :
 
 /-- Sub's exact Memory-channel interaction list.  Keeping this list beside `circuit` makes Clean's
 exposure interface the single structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -125,7 +131,7 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 
 /-- The Sub chip row as a `GeneralFormalCircuit`: semantic contract, composing the witnessed
 gadget + the two readers; output is the native `Columns` row. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { computableWitnesses := by computable_witnesses [Inputs.op_b_val, Inputs.op_c_val],
     name := "sp1.native.sub", main, elaborated,
     Assumptions := Assumptions, Spec := Spec,
@@ -233,7 +239,7 @@ theorem lookups_empty :
     SubOperation.circuit, SubOperation.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 

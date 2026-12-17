@@ -1,14 +1,17 @@
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.RTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import ToClean.Circuit.WitnessCombinator
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.RTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Circuit.WitnessCombinator
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
+public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # The Add chip row as a `GeneralFormalCircuit`
 
@@ -26,6 +29,8 @@ supplied by the trace/grounding layer, not witnessed here.
 (`main` + `ElaboratedCircuit` here; `Assumptions`/`Spec`/soundness/completeness/`circuit` in `Formal`,
 the Sail bridge in `Bridge`.) -/
 
+public section
+
 namespace SP1Clean.AddChip
 
 open Circuit
@@ -37,7 +42,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 `is_real`, and assembles the native `Columns` struct from their outputs. `RTypeReader` reads Add's
 fixed `opcode := 0`, `is_trusted := is_real`, the low clock recombined from the state block, and the
 ALU result `add_op.value` as `op_a_write_value`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   -- `CPUState` is a `GeneralFormalCircuit`, composed via the GFC `CoeFun` while discarding its `unit`
   -- output. Its State pull is structural; reachability is proved only by the global grounding engine.
   let _ ← Readers.CPUState.circuit

@@ -22,9 +22,6 @@ open LookupAccessList
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance stateHistoryFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Filtering by a declared bus's kind retains exactly that channel's evaluated occurrences. -/
 theorem busLedger_eq_channelLedger (trace : SupportedCoreTraceWitness p)
     (channel : RawChannel (ZMod p)) (hchannel : channel ∈ (sp1Ensemble (p := p)).channels)

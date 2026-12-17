@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.Operations
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import Clean.Circuit.Basic
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.FormalModel.Contracts.Operations
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Local subtraction gadget circuit
@@ -12,15 +14,17 @@ limbs. Its bundled contract specifies word subtraction. Rust comparisons test as
 instruction rows with adapters for their physical layouts.
 -/
 
+public section
+
 namespace SP1Clean.SubOperation
 
 open Circuit
 open SP1Clean.Channels (byteChannel)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- Four-limb subtraction through `a + (2^64 - b)`, gated by `is_real`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let c0 :=
     (input.a[0] + (65536 : Expression (ZMod p)) - (1 : Expression (ZMod p)) - input.b[0] -
       input.cols.value[0] + (1 : Expression (ZMod p))) *
@@ -59,7 +63,6 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     (elaborated (p := p)).channelsWithGuarantees =
       ([(byteChannel (p := p)).toRaw, byteChannel.toRaw, byteChannel.toRaw,

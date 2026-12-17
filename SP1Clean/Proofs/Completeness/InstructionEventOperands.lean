@@ -1,6 +1,8 @@
-import SP1Clean.Semantics.Sail.ExecutionFootprint
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.Semantics.Transition.AccessSchedule
+module
+
+public import SP1Clean.Semantics.Sail.ExecutionFootprint
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.Semantics.Transition.AccessSchedule
 
 /-! # Packing decoded instruction operands into chronological execution events
 
@@ -9,22 +11,24 @@ and its scheduled register and memory accesses. The Program proof uses the same 
 to relate the packed register and immediate operands to the committed ROM.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.InstructionEvent
 open Sail LeanRV64D LeanRV64D.Functions Semantics Soundness.Target
 
 /-- Preserve the decoded immediate width: branches use thirteen bits, while I-type and memory
 operands use twelve. Narrowing before sign extension changes valid branch targets. -/
-def sextNat {width : ℕ} (immediate : BitVec width) : ℕ :=
+@[expose] def sextNat {width : ℕ} (immediate : BitVec width) : ℕ :=
   (immediate.signExtend 64).toNat
 
 /-- The shifted, sign-extended U-type immediate stored in both Program operands. -/
-def utypeImmediateNat (immediate : BitVec 20) : ℕ :=
+@[expose] def utypeImmediateNat (immediate : BitVec 20) : ℕ :=
   ((immediate.signExtend 64) <<< 12).toNat
 
 /-! ## Adapter-family event constructors -/
 
 /-- Extract the register indices of a C/B/A-shaped instruction. -/
-def cbaRegisters? : instruction → Option (BitVec 5 × BitVec 5 × BitVec 5)
+@[expose] def cbaRegisters? : instruction → Option (BitVec 5 × BitVec 5 × BitVec 5)
   | .RTYPE (rs2, rs1, rd, _) => some (regidxBits rs2, regidxBits rs1, regidxBits rd)
   | .RTYPEW (rs2, rs1, rd, _) => some (regidxBits rs2, regidxBits rs1, regidxBits rd)
   | .MUL (rs2, rs1, rd, _) => some (regidxBits rs2, regidxBits rs1, regidxBits rd)
@@ -36,7 +40,7 @@ def cbaRegisters? : instruction → Option (BitVec 5 × BitVec 5 × BitVec 5)
   | _ => none
 
 /-- Pack an R-type row once its register indices and three stamped reads are known. -/
-def rTypeEventOf (registers : BitVec 5 × BitVec 5 × BitVec 5)
+@[expose] def rTypeEventOf (registers : BitVec 5 × BitVec 5 × BitVec 5)
     (c b a : StampedTouch) (clk pc opcode : ℕ) : RTypeEvent where
   clk := clk
   pc := pc
@@ -68,7 +72,7 @@ theorem rTypeEventOf_wellFormed {registers : BitVec 5 × BitVec 5 × BitVec 5}
     b.touch.pulled.isLt, c.touch.pulled.isLt, a.touch.pulled.isLt, aTime, bTime, cTime⟩
 
 /-- Build an R-type family event from the canonical C/B/A stamped shape. -/
-def rTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
+@[expose] def rTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
     (clk pc opcode : ℕ) : Option RTypeEvent := do
   let registers ← cbaRegisters? decoded
   match stamped with
@@ -79,7 +83,7 @@ def rTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
   | _ => none
 
 /-- Build the register-register form of the ALU-type family. -/
-def aluRegisterEvent? (decoded : instruction) (stamped : List StampedTouch)
+@[expose] def aluRegisterEvent? (decoded : instruction) (stamped : List StampedTouch)
     (clk pc opcode : ℕ) : Option ALUTypeEvent := do
   let registers ← cbaRegisters? decoded
   match stamped with
@@ -104,7 +108,7 @@ def aluRegisterEvent? (decoded : instruction) (stamped : List StampedTouch)
   | _ => none
 
 /-- Build the immediate-C form of the ALU-type family. -/
-def aluImmediateEventOf? (stamped : List StampedTouch) (clk pc opcode : ℕ)
+@[expose] def aluImmediateEventOf? (stamped : List StampedTouch) (clk pc opcode : ℕ)
     (rs1 rd : regidx) (immediate : BitVec 64) : Option ALUTypeEvent :=
   match stamped with
   | [b, a] =>
@@ -128,7 +132,7 @@ def aluImmediateEventOf? (stamped : List StampedTouch) (clk pc opcode : ℕ)
   | _ => none
 
 /-- Build whichever ALU-type shape the decoded instruction carries. -/
-def aluTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
+@[expose] def aluTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
     (clk pc opcode : ℕ) : Option ALUTypeEvent :=
   match decoded with
   | .ITYPE (imm, rs1, rd, _) =>
@@ -142,7 +146,7 @@ def aluTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
   | other => aluRegisterEvent? other stamped clk pc opcode
 
 /-- Preserve the decoded immediate width on the two-register I/branch adapter. -/
-def iOperands? {width : ℕ} (stamped : List StampedTouch) (clk pc opcode : ℕ)
+@[expose] def iOperands? {width : ℕ} (stamped : List StampedTouch) (clk pc opcode : ℕ)
     (rs1 rd : regidx) (immediate : BitVec width) : Option ITypeEvent :=
   match stamped with
   | [b, a] =>
@@ -163,7 +167,7 @@ def iOperands? {width : ℕ} (stamped : List StampedTouch) (clk pc opcode : ℕ)
   | _ => none
 
 /-- Build the shared I-type record in its ADDI, JALR, or immutable branch interpretation. -/
-def iTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
+@[expose] def iTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
     (clk pc opcode : ℕ) : Option ITypeEvent :=
   match decoded with
   | .ITYPE (imm, rs1, rd, _) => iOperands? stamped clk pc opcode rs1 rd imm
@@ -172,7 +176,7 @@ def iTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
   | _ => none
 
 /-- Build the one-register J/U adapter shape. -/
-def jTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
+@[expose] def jTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
     (clk pc opcode : ℕ) : Option JTypeEvent :=
   match stamped with
   | [a] =>
@@ -205,7 +209,7 @@ def jTypeEvent? (decoded : instruction) (stamped : List StampedTouch)
   | _ => none
 
 /-- The common RAM/B/A adapter fields for loads and stores. -/
-def memoryOperands (ram b a : StampedTouch) (clk pc opcode : ℕ)
+@[expose] def memoryOperands (ram b a : StampedTouch) (clk pc opcode : ℕ)
     (imm : BitVec 12) (rs1 opA : regidx) : MemoryEvent where
   clk := clk
   pc := pc
@@ -221,7 +225,7 @@ def memoryOperands (ram b a : StampedTouch) (clk pc opcode : ℕ)
   prevTsMem := ram.previous
 
 /-- Build the RAM/B/A memory-family record. -/
-def memoryEvent? (decoded : instruction) (stamped : List StampedTouch)
+@[expose] def memoryEvent? (decoded : instruction) (stamped : List StampedTouch)
     (clk pc opcode : ℕ) : Option MemoryEvent :=
   match stamped with
   | [ram, b, a] =>
@@ -238,7 +242,7 @@ def memoryEvent? (decoded : instruction) (stamped : List StampedTouch)
 
 /-- Select the event constructor for a registry identity. The transition compiler determines
 the identity with `instructionRouteId` before calling this function. -/
-def instructionEventFor? (id : InstructionChipId) (decoded : instruction)
+@[expose] def instructionEventFor? (id : InstructionChipId) (decoded : instruction)
     (stamped : List StampedTouch) (clk pc opcode : ℕ) : Option id.Event :=
   match id with
   | .add => rTypeEvent? decoded stamped clk pc opcode

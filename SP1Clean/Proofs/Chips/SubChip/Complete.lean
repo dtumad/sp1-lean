@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.SubChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Proofs.Chips.SubChip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
 
 /-! # `SP1Clean.SubChip` — from trace events to a valid AIR table
 
@@ -16,6 +18,8 @@ file is the family template applied verbatim: the only per-chip content is the t
 
 Every one of the eleven bullets is a single citation — ten of a shared lemma from
 `FormalModel/TraceGen/Readers.lean`, one of `Or.inr rfl`. -/
+
+public section
 
 namespace SP1Clean.SubChip
 
@@ -76,13 +80,13 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
 /-- The Sub chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The rows a trace builds: one input row per event, then `padding` zero rows. -/
-def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map RTypeEvent.toSubInputs ++ List.replicate padding subPaddingInputs
 
 /-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
@@ -141,7 +145,7 @@ namespace SP1Clean.SubChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .sub) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .sub) (ProverAssumptions (p := SP1Prime)) where
   active := RTypeEvent.toSubInputs
   padding := subPaddingInputs
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid data hint

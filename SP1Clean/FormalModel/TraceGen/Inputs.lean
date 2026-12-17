@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.TraceGen.Events
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Circuits.Types.MemoryAccess
+module
+
+public import SP1Clean.FormalModel.TraceGen.Events
+public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Circuits.Types.MemoryAccess
 
 /-! # Trace generation — events to typed chip inputs
 
@@ -40,6 +42,8 @@ new chip into this layer costs one `def` here and one `ProverAssumptions` lemma 
 timestamp columns perform has to be non-wrapping in the field, which a `2 ^ 17` bound does not
 give. SP1's own prime is 31-bit, and the grounding engine already carries `Fact (2 ^ 25 < p)`. -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 -- The builders are pure column arithmetic: they need no field bound at all (only `Readers.lean`,
@@ -54,7 +58,7 @@ of every 64-bit value in a row.
 (A duplicate of `SP1Clean.DivRemChip.wordOfNat`, which is chip-scoped and sits three layers above
 this one. The shared home for both is `Math/Word.lean`; hoisting it there is a follow-up, since
 that file is imported by essentially the whole project.) -/
-def wordOfNat (n : ℕ) : Word (ZMod p) :=
+@[expose] def wordOfNat (n : ℕ) : Word (ZMod p) :=
   #v[((n % 2 ^ 16 : ℕ) : ZMod p), ((n / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p),
      ((n / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p), ((n / 2 ^ 48 % 2 ^ 16 : ℕ) : ZMod p)]
 
@@ -75,7 +79,7 @@ lemma wordOfNat_three (n : ℕ) :
 
 /-- SP1's `CPUState::populate`: the clock as `clk_high`/`clk_16_24`/`clk_0_16` and the program
 counter as three u16 limbs. -/
-def cpuStateCols (clk pc : ℕ) : Circuits.Types.CPUState (ZMod p) where
+@[expose] def cpuStateCols (clk pc : ℕ) : Circuits.Types.CPUState (ZMod p) where
   clk_high := ((clk >>> 24 : ℕ) : ZMod p)
   clk_16_24 := ((clk >>> 16 % 256 : ℕ) : ZMod p)
   clk_0_16 := ((clk % 2 ^ 16 : ℕ) : ZMod p)
@@ -107,18 +111,18 @@ lemma cpuStateCols_pc_two (clk pc : ℕ) :
 happened in the same 24-bit window as this access, and `0` otherwise (a cross-window previous
 access is not comparable to this one, and the memory argument carries the window in `clk_high`
 instead). -/
-def prevLowOf (prevTs currTs : ℕ) : ℕ :=
+@[expose] def prevLowOf (prevTs currTs : ℕ) : ℕ :=
   if prevTs >>> 24 = currTs >>> 24 then prevTs % 2 ^ 24 else 0
 
 /-- SP1's `populate_timestamp` low difference limb: the low 16 bits of `currTs - prevLow - 1`,
 the strictly-positive gap between the previous access and this one. -/
-def diffLowOf (prevTs currTs : ℕ) : ℕ :=
+@[expose] def diffLowOf (prevTs currTs : ℕ) : ℕ :=
   (currTs % 2 ^ 24 - prevLowOf prevTs currTs - 1) % 2 ^ 16
 
 /-- SP1's `RegisterAccessCols::populate`: the previous value of the register as a committed word,
 plus the previous-access timestamp block. `currTs` is the clock of *this* row's access to the
 register (`clk + 4` for the `op_a` write, `clk + 3` / `clk + 2` for the `op_b` / `op_c` reads). -/
-def registerAccessCols (value prevTs currTs : ℕ) : Circuits.Types.RegisterAccessCols (ZMod p) where
+@[expose] def registerAccessCols (value prevTs currTs : ℕ) : Circuits.Types.RegisterAccessCols (ZMod p) where
   prev_value := wordOfNat value
   access_timestamp :=
     { prev_low := ((prevLowOf prevTs currTs : ℕ) : ZMod p)
@@ -147,20 +151,20 @@ the register families do not — the cross-window branch really does subtract hi
 /-- SP1's `populate_timestamp` comparison selector: `1` when the previous access happened in the
 same 24-bit clock window as this one (so the *low* halves are compared), `0` when it did not (so
 the *high* halves are). -/
-def memCompareLow (prevTs currTs : ℕ) : ℕ :=
+@[expose] def memCompareLow (prevTs currTs : ℕ) : ℕ :=
   if prevTs >>> 24 = currTs >>> 24 then 1 else 0
 
 /-- SP1's `populate_timestamp` gap `current_time_value - prev_time_value - 1`, at whichever of the
 two comparison halves `memCompareLow` selects. Committed as the limb pair
 `diff_low_limb + diff_high_limb · 2^16`. -/
-def memDiffOf (prevTs currTs : ℕ) : ℕ :=
+@[expose] def memDiffOf (prevTs currTs : ℕ) : ℕ :=
   if prevTs >>> 24 = currTs >>> 24 then currTs % 2 ^ 24 - prevTs % 2 ^ 24 - 1
   else currTs >>> 24 - prevTs >>> 24 - 1
 
 /-- SP1's `MemoryAccessCols::populate`: the cell's previous value as a committed word, the previous
 access's two clock halves, the comparison selector, and the gap's two limbs. `currTs` is this row's
 RAM access clock (`clk + 1`, `MemoryAccessPosition::Memory = 1`). -/
-def memoryAccessCols (value prevTs currTs : ℕ) : Circuits.Types.MemoryAccessCols (ZMod p) where
+@[expose] def memoryAccessCols (value prevTs currTs : ℕ) : Circuits.Types.MemoryAccessCols (ZMod p) where
   prev_value := wordOfNat value
   access_timestamp :=
     { prev_high := ((prevTs >>> 24 : ℕ) : ZMod p)
@@ -200,7 +204,7 @@ def zeroMemoryAccessCols : Circuits.Types.MemoryAccessCols (ZMod p) where
 
 /-- SP1's `RTypeReader::populate`: the three register indices, their access blocks at the
 `MemoryAccessPosition` offsets `A = 4` / `B = 3` / `C = 2`, and the `rd = x0` flag. -/
-def rTypeReaderCols (e : RTypeEvent) : Circuits.Types.RTypeReader (ZMod p) where
+@[expose] def rTypeReaderCols (e : RTypeEvent) : Circuits.Types.RTypeReader (ZMod p) where
   op_a := ((e.opA : ℕ) : ZMod p)
   op_a_memory := registerAccessCols e.prevA e.prevTsA (e.clk + 4)
   op_a_0 := if e.opA = 0 then 1 else 0
@@ -230,7 +234,7 @@ lemma rTypeReaderCols_op_c_memory (e : RTypeEvent) :
 /-- SP1's `ITypeReader::populate`: the two register indices and their access blocks at the
 `MemoryAccessPosition` offsets `A = 4` / `B = 3`, the `rd = x0` flag, and the decoded immediate as
 a committed word (`self.op_c_imm = Word::from(record.op_c)`) — no `op_c` register access. -/
-def iTypeReaderCols (e : ITypeEvent) : Circuits.Types.ITypeReader (ZMod p) where
+@[expose] def iTypeReaderCols (e : ITypeEvent) : Circuits.Types.ITypeReader (ZMod p) where
   op_a := ((e.opA : ℕ) : ZMod p)
   op_a_memory := registerAccessCols e.prevA e.prevTsA (e.clk + 4)
   op_a_0 := if e.opA = 0 then 1 else 0
@@ -260,7 +264,7 @@ lemma iTypeReaderCols_op_c_imm (e : ITypeEvent) :
 file. On an immediate row (`imm_c = 1`) the populate copies the committed `op_c` word into
 `prev_value` and zeroes both timestamp columns; on a register row it fills the block from the
 `rs2` read record at `MemoryAccessPosition::C = 2`, exactly as the R-type adapter does. -/
-def aluTypeOpCCols (e : ALUTypeEvent) : Circuits.Types.RegisterAccessCols (ZMod p) :=
+@[expose] def aluTypeOpCCols (e : ALUTypeEvent) : Circuits.Types.RegisterAccessCols (ZMod p) :=
   if e.immC = 1 then
     { prev_value := wordOfNat e.opC, access_timestamp := { prev_low := 0, diff_low_limb := 0 } }
   else registerAccessCols e.c e.prevTsC (e.clk + 2)
@@ -274,7 +278,7 @@ lemma aluTypeOpCCols_of_reg {e : ALUTypeEvent} (h : e.immC = 0) :
 /-- SP1's `ALUTypeReader::populate`: as the R-type block, but the `op_c` slot is the committed
 word `Word::from(record.op_c)` plus the row-dependent access block above, and the row commits the
 `imm_c` flag. -/
-def aluTypeReaderCols (e : ALUTypeEvent) : Circuits.Types.ALUTypeReader (ZMod p) where
+@[expose] def aluTypeReaderCols (e : ALUTypeEvent) : Circuits.Types.ALUTypeReader (ZMod p) where
   op_a := ((e.opA : ℕ) : ZMod p)
   op_a_memory := registerAccessCols e.prevA e.prevTsA (e.clk + 4)
   op_a_0 := if e.opA = 0 then 1 else 0
@@ -312,7 +316,7 @@ lemma aluTypeReaderCols_imm_c (e : ALUTypeEvent) :
 /-- SP1's `JTypeReader::populate`: the destination index, its write access block at
 `MemoryAccessPosition::A = 4`, the `rd = x0` flag, and the two decoded immediates as committed
 words — a J-type row makes no other register access. -/
-def jTypeReaderCols (e : JTypeEvent) : Circuits.Types.JTypeReader (ZMod p) where
+@[expose] def jTypeReaderCols (e : JTypeEvent) : Circuits.Types.JTypeReader (ZMod p) where
   op_a := ((e.opA : ℕ) : ZMod p)
   op_a_memory := registerAccessCols e.prevA e.prevTsA (e.clk + 4)
   op_a_0 := if e.opA = 0 then 1 else 0
@@ -338,7 +342,7 @@ One `def` per chip. The chip's `Inputs` is the `is_real` selector plus the share
 adapter blocks (and, for `UType`, the variant flag), so there is nothing chip-specific to build. -/
 
 /-- The `Add` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-def RTypeEvent.toAddInputs (e : RTypeEvent) : AddChip.Inputs (ZMod p) where
+@[expose] def RTypeEvent.toAddInputs (e : RTypeEvent) : AddChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := rTypeReaderCols e
@@ -353,25 +357,25 @@ lemma RTypeEvent.toAddInputs_adapter (e : RTypeEvent) :
     (e.toAddInputs (p := p)).adapter = rTypeReaderCols e := rfl
 
 /-- The `Sub` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-def RTypeEvent.toSubInputs (e : RTypeEvent) : SubChip.Inputs (ZMod p) where
+@[expose] def RTypeEvent.toSubInputs (e : RTypeEvent) : SubChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := rTypeReaderCols e
 
 /-- The `Subw` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-def RTypeEvent.toSubwInputs (e : RTypeEvent) : SubwChip.Inputs (ZMod p) where
+@[expose] def RTypeEvent.toSubwInputs (e : RTypeEvent) : SubwChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := rTypeReaderCols e
 
 /-- The `Addi` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-def ITypeEvent.toAddiInputs (e : ITypeEvent) : AddiChip.Inputs (ZMod p) where
+@[expose] def ITypeEvent.toAddiInputs (e : ITypeEvent) : AddiChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := iTypeReaderCols e
 
 /-- The `Addw` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-def ALUTypeEvent.toAddwInputs (e : ALUTypeEvent) : AddwChip.Inputs (ZMod p) where
+@[expose] def ALUTypeEvent.toAddwInputs (e : ALUTypeEvent) : AddwChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := aluTypeReaderCols e
@@ -383,7 +387,7 @@ lemma ALUTypeEvent.toAddwInputs_adapter (e : ALUTypeEvent) :
 extra committed column beyond the two shared blocks is the variant selector, read off the event's
 own opcode discriminant (`Opcode::AUIPC = 48`, `Opcode::LUI = 49`; the chip's `Spec` recombines it
 as `is_auipc * 48 + (1 - is_auipc) * 49`). -/
-def JTypeEvent.toUTypeInputs (e : JTypeEvent) : UTypeChip.Inputs (ZMod p) where
+@[expose] def JTypeEvent.toUTypeInputs (e : JTypeEvent) : UTypeChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := jTypeReaderCols e
@@ -392,7 +396,7 @@ def JTypeEvent.toUTypeInputs (e : JTypeEvent) : UTypeChip.Inputs (ZMod p) where
 /-- The `Jal` chip's committed input row for one event — a **real** row (`is_real = 1`). Same three
 fields as `UType`'s, minus the variant selector: the two chips share the whole `JTypeReader` block
 and differ only in what the immediates mean. -/
-def JTypeEvent.toJalInputs (e : JTypeEvent) : JalChip.Inputs (ZMod p) where
+@[expose] def JTypeEvent.toJalInputs (e : JTypeEvent) : JalChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := jTypeReaderCols e
@@ -406,7 +410,7 @@ lemma JTypeEvent.toJalInputs_adapter (e : JTypeEvent) :
 /-- The `Jalr` chip's committed input row for one event — a **real** row (`is_real = 1`). The
 `ITypeReader` block is the very one `Addi` and the memory chips build; `Jalr`'s jump base is the
 `op_b` register read carried inside it. -/
-def ITypeEvent.toJalrInputs (e : ITypeEvent) : JalrChip.Inputs (ZMod p) where
+@[expose] def ITypeEvent.toJalrInputs (e : ITypeEvent) : JalrChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := iTypeReaderCols e
@@ -431,12 +435,12 @@ row carries almost no obligation. It is a separate builder rather than an event,
 row corresponds to no execution step. -/
 
 /-- The all-zero register-access block of a padding row. -/
-def zeroAccessCols : Circuits.Types.RegisterAccessCols (ZMod p) where
+@[expose] def zeroAccessCols : Circuits.Types.RegisterAccessCols (ZMod p) where
   prev_value := #v[0, 0, 0, 0]
   access_timestamp := { prev_low := 0, diff_low_limb := 0 }
 
 /-- The all-zero R-type adapter block of a padding row. -/
-def zeroRTypeReaderCols : Circuits.Types.RTypeReader (ZMod p) where
+@[expose] def zeroRTypeReaderCols : Circuits.Types.RTypeReader (ZMod p) where
   op_a := 0
   op_a_memory := zeroAccessCols
   op_a_0 := 0
@@ -446,7 +450,7 @@ def zeroRTypeReaderCols : Circuits.Types.RTypeReader (ZMod p) where
   op_c_memory := zeroAccessCols
 
 /-- The all-zero I-type adapter block of a padding row. -/
-def zeroITypeReaderCols : Circuits.Types.ITypeReader (ZMod p) where
+@[expose] def zeroITypeReaderCols : Circuits.Types.ITypeReader (ZMod p) where
   op_a := 0
   op_a_memory := zeroAccessCols
   op_a_0 := 0
@@ -455,7 +459,7 @@ def zeroITypeReaderCols : Circuits.Types.ITypeReader (ZMod p) where
   op_c_imm := #v[0, 0, 0, 0]
 
 /-- The all-zero ALU-type adapter block of a padding row. -/
-def zeroALUTypeReaderCols : Circuits.Types.ALUTypeReader (ZMod p) where
+@[expose] def zeroALUTypeReaderCols : Circuits.Types.ALUTypeReader (ZMod p) where
   op_a := 0
   op_a_memory := zeroAccessCols
   op_a_0 := 0
@@ -466,7 +470,7 @@ def zeroALUTypeReaderCols : Circuits.Types.ALUTypeReader (ZMod p) where
   imm_c := 0
 
 /-- The all-zero J-type adapter block of a padding row. -/
-def zeroJTypeReaderCols : Circuits.Types.JTypeReader (ZMod p) where
+@[expose] def zeroJTypeReaderCols : Circuits.Types.JTypeReader (ZMod p) where
   op_a := 0
   op_a_memory := zeroAccessCols
   op_a_0 := 0
@@ -474,39 +478,39 @@ def zeroJTypeReaderCols : Circuits.Types.JTypeReader (ZMod p) where
   op_c_imm := #v[0, 0, 0, 0]
 
 /-- The all-zero `CPUState` block of a padding row. -/
-def zeroCPUStateCols : Circuits.Types.CPUState (ZMod p) where
+@[expose] def zeroCPUStateCols : Circuits.Types.CPUState (ZMod p) where
   clk_high := 0
   clk_16_24 := 0
   clk_0_16 := 0
   pc := #v[0, 0, 0]
 
 /-- The `Add` chip's padding row: every column zero, `is_real = 0`. -/
-def addPaddingInputs : AddChip.Inputs (ZMod p) where
+@[expose] def addPaddingInputs : AddChip.Inputs (ZMod p) where
   is_real := 0
   state := zeroCPUStateCols
   adapter := zeroRTypeReaderCols
 
 /-- The `Sub` chip's padding row: every column zero, `is_real = 0`. -/
-def subPaddingInputs : SubChip.Inputs (ZMod p) where
+@[expose] def subPaddingInputs : SubChip.Inputs (ZMod p) where
   is_real := 0
   state := zeroCPUStateCols
   adapter := zeroRTypeReaderCols
 
 /-- The `Subw` chip's padding row: every column zero, `is_real = 0`. -/
-def subwPaddingInputs : SubwChip.Inputs (ZMod p) where
+@[expose] def subwPaddingInputs : SubwChip.Inputs (ZMod p) where
   is_real := 0
   state := zeroCPUStateCols
   adapter := zeroRTypeReaderCols
 
 /-- The `Addi` chip's padding row: every column zero, `is_real = 0`. -/
-def addiPaddingInputs : AddiChip.Inputs (ZMod p) where
+@[expose] def addiPaddingInputs : AddiChip.Inputs (ZMod p) where
   is_real := 0
   state := zeroCPUStateCols
   adapter := zeroITypeReaderCols
 
 /-- The `Addw` chip's padding row: every column zero, `is_real = 0` (and `imm_c = 0`, the
 register-row form the chip's `ProverAssumptions` asks for). -/
-def addwPaddingInputs : AddwChip.Inputs (ZMod p) where
+@[expose] def addwPaddingInputs : AddwChip.Inputs (ZMod p) where
   is_real := 0
   state := zeroCPUStateCols
   adapter := zeroALUTypeReaderCols
@@ -514,14 +518,14 @@ def addwPaddingInputs : AddwChip.Inputs (ZMod p) where
 /-- The `Jal` chip's padding row: every column zero, `is_real = 0`. The two `value[3] = 0` conjuncts
 the chip carries **ungated** hold on it, since a zero row's two `AddOperation` results are `0 + 0`
 and `0 + 4`. -/
-def jalPaddingInputs : JalChip.Inputs (ZMod p) where
+@[expose] def jalPaddingInputs : JalChip.Inputs (ZMod p) where
   is_real := 0
   state := zeroCPUStateCols
   adapter := zeroJTypeReaderCols
 
 /-- The `Jalr` chip's padding row: every column zero, `is_real = 0` (same two ungated
 `value[3] = 0` conjuncts as `Jal`). -/
-def jalrPaddingInputs : JalrChip.Inputs (ZMod p) where
+@[expose] def jalrPaddingInputs : JalrChip.Inputs (ZMod p) where
   is_real := 0
   state := zeroCPUStateCols
   adapter := zeroITypeReaderCols
@@ -529,7 +533,7 @@ def jalrPaddingInputs : JalrChip.Inputs (ZMod p) where
 /-- The `UType` chip's padding row: every column zero, `is_real = 0` (so `is_auipc = 0`, the LUI
 form — and the decode relation the chip's `ProverAssumptions` carries **ungated** holds on it,
 since `RV64.lui 0 = 0` is the zero word's value). -/
-def uTypePaddingInputs : UTypeChip.Inputs (ZMod p) where
+@[expose] def uTypePaddingInputs : UTypeChip.Inputs (ZMod p) where
   is_real := 0
   state := zeroCPUStateCols
   adapter := zeroJTypeReaderCols

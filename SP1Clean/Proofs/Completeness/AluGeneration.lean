@@ -1,7 +1,9 @@
-import SP1Clean.Semantics.Execution.SailStep
-import SP1Clean.Proofs.Completeness.InstructionEventOperands
-import SP1Clean.Proofs.Chips.AddChip.Complete
-import SP1Clean.Proofs.Chips.SubChip.Complete
+module
+
+public import SP1Clean.Semantics.Execution.SailStep
+public import SP1Clean.Proofs.Completeness.InstructionEventOperands
+public import SP1Clean.Proofs.Chips.AddChip.Complete
+public import SP1Clean.Proofs.Chips.SubChip.Complete
 
 /-! # ADD and SUB tables from a prefix of readable Sail states
 
@@ -14,6 +16,8 @@ timestamp ordering. Only the input values and their previous accesses matter her
 actual instruction retirement, refreshes, global channel balance and program agreement
 requires the complete execution compiler.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.AluPrefix
 

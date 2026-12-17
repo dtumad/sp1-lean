@@ -1,7 +1,9 @@
-import SP1Clean.Proofs.Completeness.InstructionEventOperands
-import SP1Clean.FormalModel.TraceGen.Inputs
-import SP1Clean.Semantics.Execution.ProgramTable
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Proofs.Completeness.InstructionEventOperands
+public import SP1Clean.FormalModel.TraceGen.Inputs
+public import SP1Clean.Semantics.Execution.ProgramTable
+public import SP1Clean.Math.SP1Field
 
 /-! # Agreement of the instruction and ROM operand encodings
 
@@ -9,9 +11,10 @@ A packed event and a decoded ROM row use the same PC, register and word limbs.
 The five-bit register bound also makes the natural and field x0 tests agree.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.InstructionEvent
 open Semantics Soundness.Target LeanRV64D
-private abbrev F := ZMod SP1Prime
 
 /-- Retaining the three physical PC limbs agrees with the fixed ROM encoding. -/
 theorem packed_pc (clock : ℕ) (pc : BitVec 64) :
@@ -20,7 +23,7 @@ theorem packed_pc (clock : ℕ) (pc : BitVec 64) :
   rfl
 
 /-- The natural register index used by the reader is the Sail register field. -/
-theorem packed_register (r : regidx) : ((regidxBits r).toNat : F) = regidxVal r := by
+theorem packed_register (r : regidx) : ((regidxBits r).toNat : SP1Field) = regidxVal r := by
   cases r
   rfl
 
@@ -28,7 +31,7 @@ theorem packed_register (r : regidx) : ((regidxBits r).toNat : F) = regidxVal r 
 theorem packed_zero (r : regidx) : (regidxBits r).toNat = 0 ↔ regidxVal (p := SP1Prime) r = 0 := by
   obtain ⟨bits⟩ := r
   have bound : bits.toNat < SP1Prime := bits.isLt.trans (by decide)
-  change bits.toNat = 0 ↔ (bits.toNat : F) = 0
+  change bits.toNat = 0 ↔ (bits.toNat : SP1Field) = 0
   rw [← ZMod.val_eq_zero,ZMod.val_natCast_of_lt bound]
 
 /-- A register in an ALU word operand has three zero high limbs. -/

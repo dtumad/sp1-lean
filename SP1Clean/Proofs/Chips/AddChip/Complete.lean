@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.AddChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Proofs.Chips.AddChip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
 
 /-! # `SP1Clean.AddChip` — from trace events to a valid AIR table (the completeness pilot)
 
@@ -28,6 +30,8 @@ The chain, and where each link lives:
 Rolling the next chip of the family into this layer is steps 2 and 3 only: a three-field `def`
 beside `toAddInputs`, and a copy of `proverAssumptions_of_event` with its chip's conjunct list.
 -/
+
+public section
 
 namespace SP1Clean.AddChip
 
@@ -95,14 +99,14 @@ A plain `def`, deliberately not an `abbrev`: a reducible spelling makes the elab
 `component.provableInput` against the derived `ProvableType Inputs` instance structurally (a
 `whnf` blow-up on `ProvableStruct.combinedSize`), where the opaque one lets it iota-reduce the
 projection instead. Same shape as the perf doctrine's "make dangerous values opaque". -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The rows a trace builds: one input row per event, then `padding` zero rows. Kept as a
 definition so the theorems below share one spelling. -/
-def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map RTypeEvent.toAddInputs ++ List.replicate padding addPaddingInputs
 
 /-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
@@ -169,7 +173,7 @@ namespace SP1Clean.AddChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .add) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .add) (ProverAssumptions (p := SP1Prime)) where
   active := RTypeEvent.toAddInputs
   padding := addPaddingInputs
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid data hint

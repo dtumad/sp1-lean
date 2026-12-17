@@ -1,8 +1,10 @@
-import SP1Clean.Proofs.Completeness.InstructionEventOperands
-import SP1Clean.Semantics.Transition.TransitionView
-import SP1Clean.Semantics.Transition.AccessSchedule
-import SP1Clean.Semantics.Execution.ExecutionEncoding
-import SP1Clean.Proofs.Completeness.InstructionPredecessors
+module
+
+public import SP1Clean.Proofs.Completeness.InstructionEventOperands
+public import SP1Clean.Semantics.Transition.TransitionView
+public import SP1Clean.Semantics.Transition.AccessSchedule
+public import SP1Clean.Semantics.Execution.ExecutionEncoding
+public import SP1Clean.Proofs.Completeness.InstructionPredecessors
 
 /-!
 # One-transition instruction-event compilation
@@ -23,6 +25,8 @@ not contain `InstructionChipId.Valid` (or an existential table witness) as a pre
 alignment, and control-flow-target facts needed for full per-chip validity remain semantic facts of
 the official Sail step and can be proved at the later execution-fold boundary.
 -/
+
+public section
 
 open LeanRV64D
 
@@ -442,15 +446,15 @@ structure CompiledInstructionEvent where
 namespace CompiledInstructionEvent
 
 /-- The role-ordered timestamps copied into the instruction table's semantic event. -/
-def stamped (compiled : CompiledInstructionEvent) : List StampedTouch :=
+@[expose] def stamped (compiled : CompiledInstructionEvent) : List StampedTouch :=
   compiled.schedule.stampedTouches
 
 /-- Register refreshes which must precede this instruction row. -/
-def memoryBumps (compiled : CompiledInstructionEvent) : List MemoryBumpEvent :=
+@[expose] def memoryBumps (compiled : CompiledInstructionEvent) : List MemoryBumpEvent :=
   compiled.schedule.memoryBumps
 
 /-- The last-access frontier after every instruction role. -/
-def nextFrontier (compiled : CompiledInstructionEvent) : AccessFrontier :=
+@[expose] def nextFrontier (compiled : CompiledInstructionEvent) : AccessFrontier :=
   compiled.schedule.outgoing
 
 end CompiledInstructionEvent
@@ -464,7 +468,7 @@ refresh-naive `stampPlan` schedule.
 Failure means exactly one of: the raw Sail constructor is outside the decoder image, the source
 PC/value image is absent, routing is unsupported, or the canonical adapter shape no longer agrees
 with the selected registry family. -/
-def compileInstructionEvent? (view : SP1TransitionView)
+@[expose] def compileInstructionEvent? (view : SP1TransitionView)
     (frontier : AccessFrontier) (clk : ℕ) : Option CompiledInstructionEvent :=
   match view.accessPlan? with
   | none => none
@@ -481,7 +485,7 @@ def compileInstructionEvent? (view : SP1TransitionView)
 
 /-- The narrow transparent readiness boundary for one instruction event.  No row-validity theorem
 or Clean witness is hidden here. -/
-def InstructionEventReady (view : SP1TransitionView)
+@[expose] def InstructionEventReady (view : SP1TransitionView)
     (frontier : AccessFrontier) (clk : ℕ) : Prop :=
   (compileInstructionEvent? view frontier clk).isSome
 
@@ -1043,7 +1047,7 @@ private theorem jTypeEvent?_adapter_fields {decoded : instruction} {stamped : Li
 
 /-- Target conditions selected by the three released control-flow adapters. The remaining
 instruction tables do not use a control-flow successor as a witness input. -/
-def RoutedEvent.ControlTargets : RoutedEvent → Prop
+@[expose] def RoutedEvent.ControlTargets : RoutedEvent → Prop
   | ⟨.jal, e⟩ => e.JalTargets
   | ⟨.jalr, e⟩ => e.JalrTargets
   | ⟨.branch, e⟩ => e.BranchTargets
@@ -1517,7 +1521,7 @@ theorem compileInstructionEvent?_predecessors {program : GuestProgram} {located 
     | exact memory_predecessors shape aligned built
 
 /-- The byte footprint of the four physical store families, before any permission lookups. -/
-def RoutedEvent.storeSpan? : RoutedEvent → Option MemorySpan
+@[expose] def RoutedEvent.storeSpan? : RoutedEvent → Option MemorySpan
   | ⟨.storeByte, e⟩ => some ⟨e.addr, 1⟩
   | ⟨.storeHalf, e⟩ => some ⟨e.addr, 2⟩
   | ⟨.storeWord, e⟩ => some ⟨e.addr, 4⟩
@@ -1525,7 +1529,7 @@ def RoutedEvent.storeSpan? : RoutedEvent → Option MemorySpan
   | _ => none
 
 /-- Ordered byte addresses of the store, or the empty footprint on other ordinary instructions. -/
-def RoutedEvent.storeBytes (row : RoutedEvent) : List ℕ :=
+@[expose] def RoutedEvent.storeBytes (row : RoutedEvent) : List ℕ :=
   row.storeSpan?.toList.flatMap (fun span => List.range' span.address span.length)
 
 private def storeSize : Soundness.Opcode → Option ℕ

@@ -1,9 +1,11 @@
-import SP1Clean.Circuits.Types.RTypeReader
-import SP1Clean.Circuits.Types.ALUTypeReader
-import SP1Clean.Circuits.Types.JTypeReader
-import SP1Clean.Circuits.Types.ITypeReader
-import SP1Clean.Circuits.Types.CPUState
-import SP1Clean.Machine.Ledger.ProgramChip
+module
+
+public import SP1Clean.Circuits.Types.RTypeReader
+public import SP1Clean.Circuits.Types.ALUTypeReader
+public import SP1Clean.Circuits.Types.JTypeReader
+public import SP1Clean.Circuits.Types.ITypeReader
+public import SP1Clean.Circuits.Types.CPUState
+public import SP1Clean.Machine.Ledger.ProgramChip
 
 /-! # Row-view adapter infrastructure (the chip-agnostic trace row)
 
@@ -18,6 +20,8 @@ bundles that adapter with the CPUState, the committed `next_pc`, the `is_real` s
 write value, and the Program-bus opcode. Each chip maps its `(inputs, cols)` to a `RowView` in its
 `ChipKind.view` (`Soundness/ChipRow.lean`). The live normalized access vocabulary is kept beside the
 view below: `StateAccess`/`stateAccess` and `ProgramAccess`/`programAccess`/`ProgramAccess.toRow`. -/
+
+public section
 
 namespace SP1Clean.Trace
 
@@ -65,7 +69,7 @@ structure RamAccessView (F : Type) where
 /-- The `RTypeReader` (scalar `op_c`, no immediate) projection: widen `op_c` to `#v[op_c, 0, 0, 0]`
 and pin `imm_c := 0`. The op_c gating `is_real - imm_c` and the `op_c[1..3]`/`imm_c` Program slots
 then collapse to the scalar R-type behaviour. -/
-def _root_.SP1Clean.Circuits.Types.RTypeReader.toAdapterView {F : Type} [Zero F]
+@[expose] def _root_.SP1Clean.Circuits.Types.RTypeReader.toAdapterView {F : Type} [Zero F]
     (c : Circuits.Types.RTypeReader F) : AdapterView F :=
   { op_a := c.op_a, op_a_memory := c.op_a_memory, op_a_0 := c.op_a_0,
     op_b := #v[c.op_b, 0, 0, 0], op_b_memory := c.op_b_memory, imm_b := 0,
@@ -73,7 +77,7 @@ def _root_.SP1Clean.Circuits.Types.RTypeReader.toAdapterView {F : Type} [Zero F]
 
 /-- The `ALUTypeReader` (immediate-capable, `Word`-typed `op_c`) projection: op_b is still a scalar
 register read (`#v[op_b, 0, 0, 0]`, `imm_b := 0`); op_c/imm_c are identity. -/
-def _root_.SP1Clean.Circuits.Types.ALUTypeReader.toAdapterView {F : Type} [Zero F]
+@[expose] def _root_.SP1Clean.Circuits.Types.ALUTypeReader.toAdapterView {F : Type} [Zero F]
     (c : Circuits.Types.ALUTypeReader F) : AdapterView F :=
   { op_a := c.op_a, op_a_memory := c.op_a_memory, op_a_0 := c.op_a_0,
     op_b := #v[c.op_b, 0, 0, 0], op_b_memory := c.op_b_memory, imm_b := 0,
@@ -83,7 +87,7 @@ def _root_.SP1Clean.Circuits.Types.ALUTypeReader.toAdapterView {F : Type} [Zero 
 are immediate `Word`s (`imm_b := imm_c := 1`), so their register accesses are gated off on every
 row. J-type has no op_b/op_c memory columns, so the (gated-to-zero) memory slots reuse
 `op_a_memory` as a harmless placeholder. -/
-def _root_.SP1Clean.Circuits.Types.JTypeReader.toAdapterView {F : Type} [One F]
+@[expose] def _root_.SP1Clean.Circuits.Types.JTypeReader.toAdapterView {F : Type} [One F]
     (c : Circuits.Types.JTypeReader F) : AdapterView F :=
   { op_a := c.op_a, op_a_memory := c.op_a_memory, op_a_0 := c.op_a_0,
     op_b := c.op_b_imm, op_b_memory := c.op_a_memory, imm_b := 1,
@@ -93,7 +97,7 @@ def _root_.SP1Clean.Circuits.Types.JTypeReader.toAdapterView {F : Type} [One F]
 register read (rs1, `#v[op_b, 0, 0, 0]`, `imm_b := 0`), and op_c is the **immediate** `op_c_imm`
 (`imm_c := 1`), so the op_c register access is gated off on every row. I-type has no op_c memory
 column, so the (gated-to-zero) op_c memory slot reuses `op_b_memory` as a harmless placeholder. -/
-def _root_.SP1Clean.Circuits.Types.ITypeReader.toAdapterView {F : Type} [Zero F] [One F]
+@[expose] def _root_.SP1Clean.Circuits.Types.ITypeReader.toAdapterView {F : Type} [Zero F] [One F]
     (c : Circuits.Types.ITypeReader F) : AdapterView F :=
   { op_a := c.op_a, op_a_memory := c.op_a_memory, op_a_0 := c.op_a_0,
     op_b := #v[c.op_b, 0, 0, 0], op_b_memory := c.op_b_memory, imm_b := 0,
@@ -123,16 +127,16 @@ structure CommitEffect (F : Type) where
 
 namespace CommitEffect
 /-- The common case — ALU / jump / normal load: write `op_a := rdWrite`, no memory write. -/
-def regWrite {F : Type} : CommitEffect F := ⟨true, none⟩
+@[expose] def regWrite {F : Type} : CommitEffect F := ⟨true, none⟩
 /-- No register write, no memory write — Branch (`op_a = rs1` source), AluX0 / LoadX0
 (`op_a = x0`). -/
-def noWrite {F : Type} : CommitEffect F := ⟨false, none⟩
+@[expose] def noWrite {F : Type} : CommitEffect F := ⟨false, none⟩
 /-- A destination-writing reader whose table also accepts `rd = x0`.  SP1's canonical Program row
 uses `op_a_0 = 0` exactly for a nonzero destination and `op_a_0 = 1` for `x0`; the Program-grounding
 premise establishes that provenance before the effect is consumed.  JAL, JALR, and U-type share one
 physical table across both cases, so their architectural effect is selected here rather than by
 inventing separate chip kinds. -/
-def destination {F : Type} [DecidableEq F] [Zero F] (opA0 : F) : CommitEffect F :=
+@[expose] def destination {F : Type} [DecidableEq F] [Zero F] (opA0 : F) : CommitEffect F :=
   if opA0 = 0 then regWrite else noWrite
 /-- Either outcome of the destination register selector leaves RAM unchanged. -/
 theorem destination_memWrite {F : Type} [DecidableEq F] [Zero F] (flag : F) :
@@ -142,7 +146,7 @@ theorem destination_memWrite {F : Type} [DecidableEq F] [Zero F] (flag : F) :
 
 /-- No register write, one contiguous memory write — the stores (`op_a = rs2` is a read-back
 self-write). -/
-def store {F : Type} (mw : MemWrite F) : CommitEffect F := ⟨false, some mw⟩
+@[expose] def store {F : Type} (mw : MemWrite F) : CommitEffect F := ⟨false, some mw⟩
 end CommitEffect
 
 /-- The **chip-agnostic** per-row columns the four interaction-bus projections read: the CPUState
@@ -195,7 +199,7 @@ structure StateAccess (F : Type) where
   is_real : F
 
 /-- Project a chip-independent row view to the State access consumed by the execution layer. -/
-def stateAccess (r : Trace.RowView (ZMod p)) : StateAccess (ZMod p) :=
+@[expose] def stateAccess (r : Trace.RowView (ZMod p)) : StateAccess (ZMod p) :=
   { clk_high := r.state.clk_high
     clk_low := r.state.clk_0_16 + r.state.clk_16_24 * 65536
     pc := r.state.pc
@@ -216,7 +220,7 @@ structure ProgramAccess (F : Type) where
   is_real : F
 
 /-- Project a chip-independent row view to the Program access consumed by decode grounding. -/
-def programAccess (r : Trace.RowView (ZMod p)) : ProgramAccess (ZMod p) :=
+@[expose] def programAccess (r : Trace.RowView (ZMod p)) : ProgramAccess (ZMod p) :=
   { pc := r.state.pc
     opcode := r.opcode
     op_a := r.adapter.op_a
@@ -228,7 +232,7 @@ def programAccess (r : Trace.RowView (ZMod p)) : ProgramAccess (ZMod p) :=
     is_real := r.is_real }
 
 /-- Drop the activity gate to obtain the canonical Program-table row. -/
-def ProgramAccess.toRow (pa : ProgramAccess (ZMod p)) : ProgramRow (ZMod p) :=
+@[expose] def ProgramAccess.toRow (pa : ProgramAccess (ZMod p)) : ProgramRow (ZMod p) :=
   { pc0 := pa.pc[0]
     pc1 := pa.pc[1]
     pc2 := pa.pc[2]

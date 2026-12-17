@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Tactic.NormNum.Prime
 public import Mathlib.NumberTheory.LucasPrimality
 public import Mathlib.Tactic.ReduceModChar
@@ -18,6 +19,9 @@ namespace SP1Clean
 
 /-- The characteristic of SP1's KoalaBear field, `2^31 - 2^24 + 1`. -/
 abbrev SP1Prime : ℕ := 2130706433
+
+/-- The base field of the released SP1 configuration. Generic chips still use `ZMod p`. -/
+abbrev SP1Field := ZMod SP1Prime
 
 /-- KoalaBear's characteristic is prime, proved without the test-only compiled decision procedure.
 A Lucas certificate (`lucas_primality`: witness `3`, `p - 1 = 2 ^ 24 * 127`, the two prime-cofactor
