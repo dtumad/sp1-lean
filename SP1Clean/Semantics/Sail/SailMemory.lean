@@ -141,7 +141,6 @@ lemma update_elp_state_of_isInitialized (rs1 : regidx) (s : SailState)
     Sail.run_readReg_bind_of_isInitialized s _ hs, hs'.h_cur_privilege, hmlpe]
   rfl
 
-set_option linter.style.native false in
 /-- Read counterpart of `run_within_mmio_writable_mmio`. -/
 lemma run_within_mmio_readable_mmio (reg_val : BitVec 64) (offset : BitVec 64)
     (width : ℕ) (s : SailState) (hs : SailState.isInitialized s)
@@ -153,7 +152,6 @@ lemma run_within_mmio_readable_mmio (reg_val : BitVec 64) (offset : BitVec 64)
     Sail.BitVec.zeroExtend, Sail.BitVec.toNatInt, within_sig,
     Std.ExtDHashMap.get?_eq_some_get (hs _), h_htif]
 
-set_option linter.style.native false in
 /-- Write counterpart of `run_within_mmio_readable_mmio`. -/
 lemma run_within_mmio_writable_mmio (reg_val : BitVec 64) (offset : BitVec 64)
     (width : ℕ) (s : SailState) (hs : SailState.isInitialized s)

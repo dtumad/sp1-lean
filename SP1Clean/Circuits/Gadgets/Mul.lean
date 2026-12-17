@@ -791,7 +791,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
       have hs : input_is_mulhsu = 0 := hmhsu_b.resolve_right (fun h => hh (Or.inr (Or.inr h)))
       simp [hm, hu, hs]
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- `ProductSpec` holds at the all-zero column struct whenever the gate is off (`is_real = 0`) — the
 inactive-row discharge for composing chips whose populate leaves the struct zero (`DivRemChip`'s
 `c_times_quotient_upper` on word rows and padding rows). The variant flags are arbitrary. -/
@@ -836,12 +836,10 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 /-- Since Lean 4.32, class projections through `ProvableType`-derived instances no longer whnf-reduce
 at `.reducible` transparency (Clean `088a9287`), so `circuit_norm` can no longer cross
 `circuit.Spec` ↔ `Spec` on its own. Supply the bridge as a rewrite. -/
 @[circuit_norm] lemma circuit_Spec_eq : (circuit (p := p)).Spec = Spec := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

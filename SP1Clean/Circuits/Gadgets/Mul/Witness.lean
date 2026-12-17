@@ -399,7 +399,6 @@ the `combinedSize'` tower on a compound literal. Cell order: carry 0–15, produ
 `b_lower_byte` 32–35, `c_lower_byte` 36–39, `b_msb` 40, `c_msb` 41, `product_msb` 42,
 `b_sign_extend` 43, `c_sign_extend` 44. -/
 
-set_option linter.unusedSectionVars false in
 /-- Cell `k` (`k < 16`) of a flattened `MulOperation` struct is the `k`-th carry. -/
 private lemma toElements_cell_carry {F : Type} (s : Circuits.Types.MulOperation F)
     (k : ℕ) (hk : k < 16) :
@@ -411,7 +410,6 @@ private lemma toElements_cell_carry {F : Type} (s : Circuits.Types.MulOperation 
     ProvableStruct.componentsToElements]
      exact Vector.getElem_append_left (by decide))
 
-set_option linter.unusedSectionVars false in
 /-- Cell `16 + k` (`k < 16`) is the `k`-th product byte. -/
 private lemma toElements_cell_product {F : Type} (s : Circuits.Types.MulOperation F)
     (k : ℕ) (hk : k < 16) :
@@ -423,7 +421,6 @@ private lemma toElements_cell_product {F : Type} (s : Circuits.Types.MulOperatio
     ProvableStruct.componentsToElements]
      refine (Vector.getElem_append_right ?_ ?_).trans (Vector.getElem_append_left ?_) <;> decide)
 
-set_option linter.unusedSectionVars false in
 /-- Cell `32 + k` (`k < 4`) is the `k`-th `b` low byte. -/
 private lemma toElements_cell_bLower {F : Type} (s : Circuits.Types.MulOperation F)
     (k : ℕ) (hk : k < 4) :
@@ -438,7 +435,6 @@ private lemma toElements_cell_bLower {F : Type} (s : Circuits.Types.MulOperation
          ((Vector.getElem_append_left ?_).trans
            ((Vector.getElem_cast ?_).trans (Vector.getElem_append_left ?_)))) <;> decide)
 
-set_option linter.unusedSectionVars false in
 /-- Cell `36 + k` (`k < 4`) is the `k`-th `c` low byte. -/
 private lemma toElements_cell_cLower {F : Type} (s : Circuits.Types.MulOperation F)
     (k : ℕ) (hk : k < 4) :
@@ -454,7 +450,6 @@ private lemma toElements_cell_cLower {F : Type} (s : Circuits.Types.MulOperation
            ((Vector.getElem_append_left ?_).trans
              ((Vector.getElem_cast ?_).trans (Vector.getElem_append_left ?_))))) <;> decide)
 
-set_option linter.unusedSectionVars false in
 /-- Cell `40` is the `b` MSB. -/
 private lemma toElements_cell_bMsb {F : Type} (s : Circuits.Types.MulOperation F) :
     (toElements s)[40]'(by have h45 : size Circuits.Types.MulOperation = 45 := rfl; omega)
@@ -468,7 +463,6 @@ private lemma toElements_cell_bMsb {F : Type} (s : Circuits.Types.MulOperation F
         ((Vector.getElem_append_right ?_ ?_).trans
           (Vector.getElem_append_left ?_)))) <;> decide
 
-set_option linter.unusedSectionVars false in
 /-- Cell `41` is the `c` MSB. -/
 private lemma toElements_cell_cMsb {F : Type} (s : Circuits.Types.MulOperation F) :
     (toElements s)[41]'(by have h45 : size Circuits.Types.MulOperation = 45 := rfl; omega)
@@ -483,7 +477,6 @@ private lemma toElements_cell_cMsb {F : Type} (s : Circuits.Types.MulOperation F
           ((Vector.getElem_append_right ?_ ?_).trans
             (Vector.getElem_append_left ?_))))) <;> decide
 
-set_option linter.unusedSectionVars false in
 /-- Cell `42` is the gated product MSB. -/
 private lemma toElements_cell_productMsb {F : Type} (s : Circuits.Types.MulOperation F) :
     (toElements s)[42]'(by have h45 : size Circuits.Types.MulOperation = 45 := rfl; omega)
@@ -500,7 +493,6 @@ private lemma toElements_cell_productMsb {F : Type} (s : Circuits.Types.MulOpera
               ((Vector.getElem_append_left ?_).trans
                 ((Vector.getElem_cast ?_).trans (Vector.getElem_append_left ?_)))))))) <;> decide
 
-set_option linter.unusedSectionVars false in
 /-- Cell `43` is the `b` sign-extend selector. -/
 private lemma toElements_cell_bSignExtend {F : Type} (s : Circuits.Types.MulOperation F) :
     (toElements s)[43]'(by have h45 : size Circuits.Types.MulOperation = 45 := rfl; omega)
@@ -517,7 +509,6 @@ private lemma toElements_cell_bSignExtend {F : Type} (s : Circuits.Types.MulOper
               ((Vector.getElem_append_right ?_ ?_).trans
                 (Vector.getElem_append_left ?_))))))) <;> decide
 
-set_option linter.unusedSectionVars false in
 /-- Cell `44` is the `c` sign-extend selector. -/
 private lemma toElements_cell_cSignExtend {F : Type} (s : Circuits.Types.MulOperation F) :
     (toElements s)[44]'(by have h45 : size Circuits.Types.MulOperation = 45 := rfl; omega)

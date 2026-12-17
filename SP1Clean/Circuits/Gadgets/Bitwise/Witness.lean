@@ -86,7 +86,6 @@ private lemma decomp_high_eq {x : ZMod p} {v : ℕ} (hx : x = (v : ZMod p)) :
       Nat.cast_mul, Nat.cast_ofNat, mul_comm ((256 : ZMod p)) _, mul_assoc,
       mul_inv_cancel₀ h256, mul_one]
 
-set_option linter.unusedSectionVars false in
 /-- Cell `k` (`k < 4`) of a flattened `Columns` struct is the `k`-th `b` low byte. Stated over an
 opaque `s`, so instantiating at a compound literal only pattern-matches. -/
 private lemma toElements_cell_bLow {F : Type} (s : Columns F) (k : ℕ) (hk : k < 4) :
@@ -99,7 +98,6 @@ private lemma toElements_cell_bLow {F : Type} (s : Columns F) (k : ℕ) (hk : k 
      refine (Vector.getElem_append_left ?_).trans
        ((Vector.getElem_cast ?_).trans (Vector.getElem_append_left ?_)) <;> decide)
 
-set_option linter.unusedSectionVars false in
 /-- Cell `4 + k` (`k < 4`) of a flattened `Columns` struct is the `k`-th `c` low byte. -/
 private lemma toElements_cell_cLow {F : Type} (s : Columns F) (k : ℕ) (hk : k < 4) :
     (toElements s)[4 + k]'(by have h16 : size Columns = 16 := rfl; omega)
@@ -112,7 +110,6 @@ private lemma toElements_cell_cLow {F : Type} (s : Columns F) (k : ℕ) (hk : k 
        ((Vector.getElem_append_left ?_).trans
          ((Vector.getElem_cast ?_).trans (Vector.getElem_append_left ?_))) <;> decide)
 
-set_option linter.unusedSectionVars false in
 /-- Cell `8 + k` (`k < 8`) of a flattened `Columns` struct is the `k`-th result byte (the generic-`F`
 form of the chip-side `toElements_result_byte`). -/
 private lemma toElements_cell_result {F : Type} (s : Columns F) (k : ℕ) (hk : k < 8) :
