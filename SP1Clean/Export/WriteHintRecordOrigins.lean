@@ -20,9 +20,6 @@ open Circuit Air.Flat Semantics HintQueue Soundness WriteSourceRegistry HostHint
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
-private abbrev original (w : EnsembleWitness (preprocessing image source target final)) :
-    EnsembleWitness (HostObserved.ensemble image source target final) := supervisor w
-
 attribute [local irreducible] withSources preprocessing
 
 /-- Components of the original host receiver and resource block in registration order. -/
@@ -31,7 +28,7 @@ attribute [local irreducible] withSources preprocessing
      (HostHintReadHandoff.wordResources ++ (HostHintReadLocal.sourceResources source.host.io.hints ++ FinalMemoryChecks.checkTables target.sail.memorySnapshot))
 
 private def hostRows (w : EnsembleWitness (preprocessing image source target final)) :=
-  HostLocalCore.auxiliaryTables (hostWitness (original w))
+  HostLocalCore.auxiliaryTables (hostWitness (supervisor w))
 
 private theorem host_components (w : EnsembleWitness (preprocessing image source target final)) :
     (hostRows w).map (·.component) = hintHostComponents source target := HostLocalCore.auxiliaryTables_components _
@@ -58,10 +55,10 @@ theorem hintHostTable_cells (w : EnsembleWitness (preprocessing image source tar
   have eqn := congrArg (fun xs : List (List (Array SP1Field)) => xs[(5 : Nat) + i.val]?) (WriteSourceRegistry.host_arrays (supervisor w))
   simp only [List.map_drop,List.getElem?_drop] at eqn
   rw [← Nat.add_assoc] at eqn
-  change ((hostWitness (original w)).tables.map Table.table)[(63 : Nat) + i.val]? = _ at eqn
+  change ((hostWitness (supervisor w)).tables.map Table.table)[(63 : Nat) + i.val]? = _ at eqn
   rw [← eqn, List.getElem?_map, List.getElem?_eq_getElem (by
     have inside : i.val < (hostRows w).length := (host_size w).symm ▸ i.isLt
-    change i.val < ((hostWitness (original w)).tables.drop 63).length at inside
+    change i.val < ((hostWitness (supervisor w)).tables.drop 63).length at inside
     rw [List.length_drop] at inside
     omega),Option.map_some]
   simp only [hintHostTable,hostRows,HostLocalCore.auxiliaryTables,List.getElem_drop]
@@ -70,30 +67,16 @@ private theorem host_constraints (w : EnsembleWitness (preprocessing image sourc
     (i : Fin 35) : (hintHostTable w i).Constraints := by
   have valid := supervisor_constraints w checked
   have inner := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _
-    (HostObserved.baseWitness_constraints (original w) valid))
+    (HostObserved.baseWitness_constraints (supervisor w) valid))
   exact inner _ (List.mem_of_mem_drop (List.getElem_mem (l := hostRows w) _))
 
-private def hostUsed (source target : ExecutionSnapshot) (ch : RawChannel SP1Field) (i : Fin 35) : Bool :=
-  ((hintHostComponents source target)[i.val].circuit.channels.map RawChannel.name).contains ch.name
-
 private def hostSupport (source target : ExecutionSnapshot) (ch : RawChannel SP1Field) : List (Fin 35) :=
-  (List.finRange 35).filter (hostUsed source target ch)
+  Component.declaringSlots (hintHostComponents source target) rfl ch
 
 private theorem auxiliary_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field) :
     (hostRows w).flatMap (·.interactionsWith ch) =
       (hostSupport source target ch).flatMap (fun i => (hintHostTable w i).interactionsWith ch) := by
-  have rows : (List.finRange 35).map (hintHostTable w) = hostRows w := by
-    rw [← List.ofFn_eq_map, List.ofFn_congr (host_size w).symm]
-    exact List.ofFn_getElem (xs := hostRows w)
-  rw [← rows, List.flatMap_map]
-  symm
-  apply List.flatMap_filter_of_eq_nil
-  intro i _ missing
-  apply Table.interactionsWith_nil_of_channel_not_mem
-  rw [hintHostTable_component]
-  intro present
-  exact Bool.noConfusion ((List.contains_iff_mem.mpr
-    (List.mem_map_of_mem (f := RawChannel.name) present)).symm.trans missing)
+  exact Table.interactionsWith_declaringSlots (hostRows w) (host_components w) (n := 35) rfl ch
 
 /-- Only the original HALT table can publish the optional host-terminal word. -/
 theorem halt_auxiliary (w : EnsembleWitness (preprocessing image source target final)) :
@@ -109,7 +92,7 @@ private theorem host_ledger (w : EnsembleWitness (preprocessing image source tar
     (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw ∨ ch = HintReadWordChip.stateChannel.toRaw ∨ ch = CommitmentDeclaration.channel.toRaw) :
     (supervisor w).interactionsWith ch =
       (hostSupport source target ch).flatMap (fun i => (hintHostTable w i).interactionsWith ch) := by
-  let host := hostWitness (original w)
+  let host := hostWitness (supervisor w)
   have registered : ch ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw :: HostFinalMemory.sourceChannels target.sail.memorySnapshot) := by
     rcases which with rfl | rfl | rfl | rfl <;> simp [HostLocalCore.registry, HostFinalMemory.externalChannels, HostFinalMemory.sourceChannels]
   have fresh : ch ∉ (LocalCore.baseEnsemble (p := SP1Prime) image source).channels := by
@@ -124,9 +107,9 @@ private theorem host_ledger (w : EnsembleWitness (preprocessing image source tar
     intro used
     have found := List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)
     rcases which with rfl | rfl | rfl | rfl <;> exact Bool.noConfusion (show false = true from found)
-  have transport := host_protocol_ledger (original w) ch (by rcases which with rfl | rfl | rfl | rfl <;> simp)
-  change (original w).interactionsWith ch = _
-  rw [← transport,split,quiet,List.nil_append]
+  have transport := host_protocol_ledger (supervisor w) ch (by rcases which with rfl | rfl | rfl | rfl <;> simp)
+  refine transport.symm.trans (split.trans ?_)
+  rw [quiet, List.nil_append]
   exact auxiliary_ledger w ch
 
 /-- Physical offset of a public or deferred COMMIT receiver within the original host block. -/

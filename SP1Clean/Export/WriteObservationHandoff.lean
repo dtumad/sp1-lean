@@ -1,5 +1,6 @@
 module
 
+public import ToClean.Air.TableLedgerSlices
 import ToClean.Air.AppendedAuthentication
 public import SP1Clean.Export.WriteObservationSources
 
@@ -70,7 +71,7 @@ private theorem silent {cs : List (Component SP1Field)} {ch : RawChannel SP1Fiel
 
 /-- Physical suffix slots declaring a channel, in installation order. -/
 @[expose] def selectedSlots (source target : ExecutionSnapshot) (ch : RawChannel SP1Field) : List (Fin 19) :=
-  (List.finRange 19).filter fun i => ((tables source target)[i.val].circuit.channels.map RawChannel.name).contains ch.name
+  Component.declaringSlots (tables source target) rfl ch
 
 /-- Evaluate a generated observer suffix at every declaring slot in registry order.
 The selection preserves repeated and zero-weight row occurrences. -/
@@ -78,28 +79,12 @@ theorem selected_suffix_ledger {source target : ExecutionSnapshot} (xs : List (T
     (registry : xs.map Table.component = tables source target) (ch : RawChannel SP1Field) :
     xs.flatMap (·.interactionsWith ch) = (selectedSlots source target ch).flatMap
       (fun i => (xs[i.val]?.toList).flatMap (·.interactionsWith ch)) := by
+  refine (Table.interactionsWith_declaringSlots xs registry (n := 19) rfl ch).trans ?_
+  apply List.flatMap_congr
+  intro i _
   have size : xs.length = 19 := (List.length_map ..).symm.trans (congrArg List.length registry)
-  let row (i : Fin 19) := xs[i.val]'(size.symm ▸ i.isLt)
-  have rows : (List.finRange 19).map row = xs := by
-    rw [← List.ofFn_eq_map, List.ofFn_congr size.symm]
-    exact List.ofFn_getElem (xs := xs)
-  have slots (i : Fin 19) : xs[i.val]? = some (row i) := List.getElem?_eq_getElem (size.symm ▸ i.isLt)
-  have component (i : Fin 19) : (row i).component = (tables source target)[i.val] := by
-    have eq := congrArg (fun cs : List (Component SP1Field) => cs[i.val]?) registry
-    simpa only [List.getElem?_map,slots,Option.map_some,List.getElem?_eq_getElem (show i.val < (tables source target).length from i.isLt),Option.some.injEq] using eq
-  calc
-    _ = (List.finRange 19).flatMap (fun i => (row i).interactionsWith ch) := by
-      conv_lhs => rw [← rows]
-      rw [List.flatMap_map]
-    _ = (selectedSlots source target ch).flatMap (fun i => (row i).interactionsWith ch) := by
-      symm
-      apply List.flatMap_filter_of_eq_nil
-      intro i _ missing
-      apply Table.interactionsWith_nil_of_channel_not_mem
-      rw [component]
-      intro present
-      exact Bool.noConfusion ((List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) present)).symm.trans missing)
-    _ = _ := by simp only [slots,Option.toList_some,List.flatMap_singleton]
+  rw [List.getElem?_eq_getElem (size.symm ▸ i.isLt)]
+  simp only [Option.toList_some, List.flatMap_singleton]
 
 /-- The complete original supervisor ledger followed by all participating physical suffix tables. -/
 theorem selected_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field)

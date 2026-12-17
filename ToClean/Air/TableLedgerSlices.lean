@@ -18,6 +18,38 @@ open Circuit
 
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
 
+/-- Physical positions that declare the given channel name. The registry can contain
+other channels with that name. Filtering by name is only used to skip impossible matches. -/
+def Component.declaringSlots {n : ℕ} (cs : List (Component F)) (size : cs.length = n)
+    (ch : RawChannel F) : List (Fin n) :=
+  (List.finRange n).filter fun i =>
+    ((cs[i.val]'(size.symm ▸ i.isLt)).circuit.channels.map RawChannel.name).contains ch.name
+
+/-- Restrict a ledger to the declaring positions of the registered components. Each
+selected table still uses the raw channel, retaining all repeated and zero-weight rows. -/
+theorem Table.interactionsWith_declaringSlots {n : ℕ} (ts : List (Table F)) {cs : List (Component F)}
+    (registered : ts.map Table.component = cs) (size : cs.length = n) (ch : RawChannel F) :
+    ts.flatMap (·.interactionsWith ch) = (Component.declaringSlots cs size ch).flatMap fun i =>
+      (ts[i.val]'(by rw [← List.length_map (as := ts) Table.component, registered, size]; exact i.isLt)).interactionsWith ch := by
+  have len : ts.length = n := (List.length_map ..).symm.trans ((congrArg List.length registered).trans size)
+  let row (i : Fin n) := ts[i.val]'(len.symm ▸ i.isLt)
+  have rows : (List.finRange n).map row = ts := by
+    rw [← List.ofFn_eq_map, List.ofFn_congr len.symm]
+    exact List.ofFn_getElem (xs := ts)
+  conv_lhs => rw [← rows, List.flatMap_map]
+  symm
+  apply List.flatMap_filter_of_eq_nil
+  intro i _ missing
+  apply Table.interactionsWith_nil_of_channel_not_mem
+  intro present
+  have atSlot : (row i).component = cs[i.val]'(size.symm ▸ i.isLt) := by
+    have h := List.getElem_of_eq registered (i := i.val) (by rw [registered, size]; exact i.isLt)
+    exact (List.getElem_map ..).symm.trans h
+  change ch ∈ (row i).component.circuit.channels at present
+  rw [atSlot] at present
+  exact Bool.noConfusion ((List.contains_iff_mem.mpr
+    (List.mem_map_of_mem (f := RawChannel.name) present)).symm.trans missing)
+
 /-- Rebinding the prover data preserves the full ledger of each individual table in order. -/
 theorem withDerivedData_tableLedgers (tables : List (Table F)) (unique) (input : Array F) (ch : RawChannel F) :
     (withDerivedData tables unique input).map (·.interactionsWith ch) = tables.map (·.interactionsWith ch) := by
