@@ -23,24 +23,21 @@ theorem byte_readers_of_parts (ctx : InstalledAssembly.Context) (w : EnsembleWit
       WriteByteConsumers.Reads ((originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw))
     (rest : WriteByteConsumers.Reads (w.verifierInteractionsWith Channels.byteChannel.toRaw ++ (w.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw))) :
     WriteByteConsumers.Reads (ByteFunding.readers ctx w) := by
+  rw [ByteFunding.readers_parts]
   intro a member
-  rcases List.mem_append.mp member with publicSite | tableSite
+  rcases List.mem_append.mp member with publicSite | physical
   · exact rest a (List.mem_append_left _ publicSite)
-  obtain ⟨t,listed,used⟩ := List.mem_flatMap.mp tableSite
-  rcases List.mem_append.mp listed with first | later
-  · obtain ⟨i,h,rfl⟩ := List.mem_iff_getElem.mp first
-    have lo : i < 32 := by rw [List.length_take] at h; omega
-    exact front ⟨i,by omega⟩ (Or.inl lo) a (by simpa only [originalTable,List.getElem_take] using used)
-  · obtain ⟨j,h,rfl⟩ := List.mem_iff_getElem.mp later
-    simp only [List.getElem_drop] at used
-    by_cases original : 55 + j < 98
-    · exact front ⟨55+j,original⟩ (Or.inr (show 55 ≤ 55 + j by omega)) a used
-    have k : 98 + (55 + j - 98) = 55 + j := by omega
-    have inside : 55 + j - 98 < (w.tables.drop 98).length := by
-      simp only [List.length_drop] at h ⊢
-      omega
-    apply rest a (List.mem_append_right _ (List.mem_flatMap.mpr ⟨_,List.getElem_mem inside,?_⟩))
-    simpa only [List.getElem_drop,k] using used
+  rcases List.mem_append.mp physical with original | suffix
+  · obtain ⟨t, listed, used⟩ := List.mem_flatMap.mp original
+    rcases List.mem_append.mp listed with first | later
+    · obtain ⟨i, h, rfl⟩ := List.mem_iff_getElem.mp first
+      have lo : i < 32 := by rw [List.length_take] at h; omega
+      exact front ⟨i, by omega⟩ (.inl lo) a (by simpa only [originalTable, List.getElem_take] using used)
+    · obtain ⟨j, h, rfl⟩ := List.mem_iff_getElem.mp later
+      have hi : 55 + j < 98 := by rw [List.length_take] at h; omega
+      exact front ⟨55 + j, hi⟩ (.inr (by omega)) a
+        (by simpa only [originalTable, List.getElem_take, List.getElem_drop] using used)
+  · exact rest a (List.mem_append_right _ suffix)
 
 /-- The spatial construction determines the verifier and all 100 nonprovider tables before
 the bank is funded. Each enabled site has a valid native key, and every demand is a pull. -/

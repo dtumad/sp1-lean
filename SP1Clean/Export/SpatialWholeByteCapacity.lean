@@ -18,22 +18,9 @@ open Circuit Air.Flat
 theorem reader_sites_le (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
     (ByteFunding.readers ctx w).length ≤
       instructionAndReadByteSites ctx w + originalResidualByteSites ctx w + observerAndVerifierByteSites w := by
-  have tail := List.drop_take_append_drop w.tables 55 43
-  have clients := original_reader_sites_le ctx w
-  simp only [List.flatMap_append,List.length_append] at clients
-  have cover := congrArg (fun ts : List (Table (ZMod SP1Prime)) => (ts.flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length) tail
-  simp only [List.flatMap_append,List.length_append] at cover
-  change _ + ((w.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length =
-    ((w.tables.drop 55).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length at cover
-  simp only [ByteFunding.readers,observerAndVerifierByteSites,List.flatMap_append,List.length_append]
-  let count := fun ts : List (Table (ZMod SP1Prime)) => (ts.flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length
-  let publicSites := (w.verifierInteractionsWith Channels.byteChannel.toRaw).length
-  change count (w.tables.take 32) + count ((w.tables.drop 55).take 43) ≤
-    instructionAndReadByteSites ctx w + originalResidualByteSites ctx w at clients
-  change count ((w.tables.drop 55).take 43) + count (w.tables.drop 98) = count (w.tables.drop 55) at cover
-  change publicSites + (count (w.tables.take 32) + count (w.tables.drop 55)) ≤
-    instructionAndReadByteSites ctx w + originalResidualByteSites ctx w + (publicSites + count (w.tables.drop 98))
-  omega
+  rw [ByteFunding.readers_parts, List.length_append, List.length_append, observerAndVerifierByteSites,
+    Nat.add_left_comm]
+  exact Nat.add_le_add_right (original_reader_sites_le ctx w) _
 
 /-- The complete funded channel fits at the physical costs of the instruction, boundary,
 observer and verifier rows, including every occurrence in the regenerated provider bank. -/

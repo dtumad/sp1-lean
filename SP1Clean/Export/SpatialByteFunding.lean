@@ -65,6 +65,17 @@ private theorem on_byte : ∀ i ∈ readers ctx w, i.channel = byteChannel.toRaw
   · obtain ⟨t,_,member⟩ := List.mem_flatMap.mp seen
     exact t.channel_eq_of_mem_interactionsWith member
 
+/-- The verifier, original nonproviders and observer suffix contribute in that order,
+including every disabled request. The original provider bank occupies slots 32 through 54. -/
+theorem readers_parts : readers ctx w =
+    w.verifierInteractionsWith byteChannel.toRaw ++
+      (((w.tables.take 32 ++ (w.tables.drop 55).take 43).flatMap (·.interactionsWith byteChannel.toRaw)) ++
+        (w.tables.drop 98).flatMap (·.interactionsWith byteChannel.toRaw)) := by
+  have tail : (w.tables.drop 55).take 43 ++ w.tables.drop 98 = w.tables.drop 55 :=
+    List.drop_take_append_drop w.tables 55 43
+  unfold readers
+  rw [← tail, ← List.append_assoc, List.flatMap_append]
+
 variable (typed : WriteByteConsumers.Reads (readers ctx w))
 
 /-- Native provider rows generated from the literal demand and its natural per-message tallies. -/
