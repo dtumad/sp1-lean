@@ -13,7 +13,9 @@ table and construct the same row for an admissible total.
 -/
 
 @[expose] public section
-namespace Air.Flat.WeightedCounter
+open Clean
+
+namespace Clean.Air.Flat.WeightedCounter
 open Circuit WitnessGeneration
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 < p)]
@@ -99,4 +101,4 @@ theorem physical_iff (name : String) (limit : ℕ) (counts : List (ZMod p)) :
     exact ⟨table name limit counts.sum (.empty _),rfl,table_constraints name limit _ within _, by
       rw [table_ledger,balanced_iff]⟩
 
-end Air.Flat.WeightedCounter
+end Clean.Air.Flat.WeightedCounter

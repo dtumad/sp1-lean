@@ -12,7 +12,9 @@ each table's evaluated list so that a caller can select arbitrary physical windo
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 open Circuit
 
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
@@ -49,4 +51,4 @@ theorem Ensemble.AppendedTables.extend_tableLedgers {a b : Ensemble F Public} {e
       w.tables.map (·.interactionsWith ch) ++ suffix.map (·.interactionsWith ch) := by
   rw [Ensemble.AppendedTables.extend,EnsembleWitness.ofTables_tables,withDerivedData_tableLedgers,List.map_append]
 
-end Air.Flat
+end Clean.Air.Flat

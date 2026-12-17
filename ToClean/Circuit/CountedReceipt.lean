@@ -12,7 +12,9 @@ requested multiplicity. The original activity selector gates the count on every 
 
 @[expose] public section
 
-namespace Circuit.CountedReceipt
+open Clean
+
+namespace Clean.Circuit.CountedReceipt
 
 open Air.Flat
 
@@ -22,7 +24,7 @@ variable {F : Type} [FiniteField F]
 /-- A private count computed from the input and prover hint. -/
 structure CountHint (F : Type) [FiniteField F] (Input : TypeMap) [ProvableType Input] where
   /-- Clean witness program for this row's multiplicity. -/
-  expression : Var Input F → Witgen.FExpr F
+  expression : Var Input F → Clean.FExpr F
   /-- Value of the private tally at the decoded input. -/
   value : Input F → ProverHint F → F
   /-- Evaluation reads only the input and the prover hint. -/
@@ -143,4 +145,4 @@ theorem row_receipt (silent : channel.toRaw ∉ provider.channels) (env : Enviro
   rw [GeneralFormalCircuit.size_eq]
   rfl
 
-end Circuit.CountedReceipt
+end Clean.Circuit.CountedReceipt

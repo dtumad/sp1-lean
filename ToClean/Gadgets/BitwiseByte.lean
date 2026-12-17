@@ -14,6 +14,8 @@ IR. Move it upstream and remove this addition when Clean supplies the same inter
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.BitwiseByte
 
 open Circuit Utils.Bits

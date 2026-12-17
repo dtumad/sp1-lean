@@ -10,6 +10,8 @@ law exposes the resulting index as a function of the decoded UInt64 key and that
 
 @[expose] public section
 
+open Clean
+
 namespace Witgen.HintIndex
 
 variable {F : Type} [FiniteField F]

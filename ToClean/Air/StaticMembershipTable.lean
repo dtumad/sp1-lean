@@ -12,18 +12,20 @@ rows. Assigned request indices can only name eligible copies.
 
 @[expose] public section
 
-namespace StaticTable
+open Clean
+
+namespace Clean.StaticTable
 open Circuit Air.Flat Air.Flat.WitnessGeneration
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
 
 /-- Build the original tagged membership provider at its exact fixed height. -/
 def buildMembership (t : StaticTable F Row) (bounded : t.height < UInt64.size)
-    (counts : Fin t.height → F) (data : ProverData F) : Table F :=
+    (counts : Fin t.height → F) (data : ProverData F) : Air.Flat.Table F :=
   let c := t.component bounded
   let inputs := t.payloadInputs counts
   let localData := c.inputData inputs data
-  Table.build c inputs localData (.empty _) ((t.payloadInputs_length counts).trans_le bounded.le) (by
+  Air.Flat.Table.build c inputs localData (.empty _) ((t.payloadInputs_length counts).trans_le bounded.le) (by
     apply (c.fixedRowsMatch_buildRows _ _ _ (mode := t.generation bounded) rfl).mpr
     refine ⟨(t.payloadInputs_length counts).trans (UInt64.toNat_ofNatLT ..).symm, ?_⟩
     intro i inside
@@ -43,7 +45,7 @@ theorem buildMembership_valid (t : StaticTable F Row) (bounded : t.height < UInt
     obtain ⟨i,rfl⟩ := List.mem_ofFn.mp mem
     exact assigned i
   unfold buildMembership
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ all, Table.build_guarantees _ _ _ _ _ _ _ all⟩
+  exact ⟨Air.Flat.Table.build_constraints _ _ _ _ _ _ _ all, Air.Flat.Table.build_guarantees _ _ _ _ _ _ _ all⟩
 
 /-- Every provider row publishes the entire tagged input and its signed count. -/
 theorem membership_emits (t : StaticTable F Row) (bounded : t.height < UInt64.size) (env : Environment F) :
@@ -70,7 +72,7 @@ theorem buildMembership_interactions (t : StaticTable F Row) (bounded : t.height
     (t.buildMembership bounded counts data).interactionsWith t.channel.toRaw =
       List.ofFn (fun i : Fin t.height => t.channel.emittedValue (counts i) (t.fixedEntry i.val)) := by
   unfold buildMembership
-  refine (Table.build_interactions _ _ _ _ _ _ _ t.channel.toRaw).trans ?_
+  refine (Air.Flat.Table.build_interactions _ _ _ _ _ _ _ t.channel.toRaw).trans ?_
   simp only [membership_emits,Component.rowInput_buildRow]
   let emit (r : ProvablePair (Entry Row) field F) := t.channel.emittedValue r.2 r.1
   change (t.payloadInputs counts).flatMap (fun r => [emit r]) = _
@@ -100,4 +102,4 @@ theorem assignedMembership (t : StaticTable F Row) (bounded : t.height < UInt64.
   rw [show table.interactionsWith t.channel.toRaw = _ from t.buildMembership_interactions bounded _ data]
   exact ReaderCounts.balanced t.channel (fun i : Fin t.height => t.fixedEntry i.val) indices
 
-end StaticTable
+end Clean.StaticTable

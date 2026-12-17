@@ -13,7 +13,9 @@ LogUp sum their zero multiplicities leave just the chronologically populated uni
 
 @[expose] public section
 
-namespace Air.Flat.WitnessGeneration
+open Clean
+
+namespace Clean.Air.Flat.WitnessGeneration
 
 open Circuit
 
@@ -59,10 +61,10 @@ theorem guarded_emit_sum (ch : Channel F M) (rows : List I) (count : I → F) (r
     simp [Interaction.signedMult,Channel.emittedValue,balanceOf])
   simpa only [← List.map_eq_flatMap,one_mul] using cut
 
-end Air.Flat.WitnessGeneration
+end Clean.Air.Flat.WitnessGeneration
 
 /-- Matched typed unit messages have zero raw field sum for every payload. -/
-theorem Channel.logUp_unit_of_perm {F : Type} [FiniteField F] {M : TypeMap} [ProvableType M]
+theorem Clean.Channel.logUp_unit_of_perm {F : Type} [FiniteField F] {M : TypeMap} [ProvableType M]
     (ch : Channel F M) {puts gets : List (M F)} (paired : puts.Perm gets) :
     LogUpBalanced (puts.map ch.pushedValue ++ gets.map ch.pulledValue) := by
   apply ((ch.balanced_unit_iff puts gets).mpr paired).logUp_of_isBool

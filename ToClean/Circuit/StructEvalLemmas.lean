@@ -20,6 +20,8 @@ normalizing all of its fields for each projection.
 
 @[expose] public section
 
+open Clean
+
 namespace ProvableStruct
 
 variable {F : Type} [FiniteField F]
@@ -27,15 +29,15 @@ variable {F : Type} [FiniteField F]
 /-- The cell-wise reading of "the evaluated struct variable at `offset` is `w`" (the shape a
 `witnessVector`-style witness condition takes once `circuit_norm` has decomposed
 `varFromOffset α offset` into a literal): cell `j` of the environment is cell `j` of `w`'s
-flattening. Fold the literal back with `change ProvableStruct.eval env
-(ProvableStruct.varFromOffset α offset) = _ at h` (definitional) and apply. -/
+flattening. Fold the literal back with `change ProvableStruct.Clean.eval env
+(ProvableStruct.Clean.varFromOffset α offset) = _ at h` (definitional) and apply. -/
 theorem get_of_eval_varFromOffset_eq {α : TypeMap} [ProvableStruct α]
     (env : Environment F) (offset : ℕ) (w : α F)
-    (h : ProvableStruct.eval env (ProvableStruct.varFromOffset α offset) = w)
+    (h : ProvableStruct.Clean.eval env (ProvableStruct.Clean.varFromOffset α offset) = w)
     (j : ℕ) (hj : j < size α) : env.get (offset + j) = (toElements w)[j] := by
   subst h
-  rw [← ProvableStruct.eval_eq_eval, ← ProvableStruct.varFromOffset_eq_varFromOffset,
-    ProvableType.eval_varFromOffset, ProvableType.toElements_fromElements, Vector.getElem_mapRange]
+  rw [← ProvableStruct.Clean.eval_eq_eval, ← ProvableStruct.Clean.varFromOffset_eq_varFromOffset,
+    ProvableType.Clean.eval_varFromOffset, ProvableType.toElements_fromElements, Vector.getElem_mapRange]
 
 end ProvableStruct
 
@@ -43,7 +45,7 @@ open Lean Elab Command Meta
 
 namespace ProvableStruct
 
-/-- `provable_struct_eval_lemmas S` declares `S.eval_<field> : (ProvableStruct.eval env s).<field> =
+/-- `provable_struct_eval_lemmas S` declares `S.eval_<field> : (ProvableStruct.Clean.eval env s).<field> =
 Eval.eval env s.<field>` for every field of `S`, together with field-wise congruence
 consequences. The equations are explicit rewrite APIs, not normalization rules. -/
 elab "provable_struct_eval_lemmas " id:ident : command => do
@@ -72,7 +74,7 @@ elab "provable_struct_eval_lemmas " id:ident : command => do
           if body'.isAppOfArity ``Vector 2 then
             pure (if body'.getAppArgs[0]! == xs[0]! then 1 else 3)
           else pure 2
-    -- Proof: on the constructor literal `cases s` exposes, `ProvableStruct.eval` reduces
+    -- Proof: on the constructor literal `cases s` exposes, `ProvableStruct.Clean.eval` reduces
     -- definitionally (`toComponents` / `eval.go` / `fromComponents` all compute), so the
     -- projection is `rfl`. A `simp only [circuit_norm]` here normalises the WHOLE struct's
     -- evaluation before projecting — quadratic in the field count (45-field `DivRemChip.Columns`:
@@ -80,7 +82,7 @@ elab "provable_struct_eval_lemmas " id:ident : command => do
     let cmd ← `(
       theorem $lemmaIdent:ident {F : Type} [FiniteField F] (env : Environment F)
           (s : Var $structIdent F) :
-          (ProvableStruct.eval env s).$fieldIdent:ident = Eval.eval env s.$fieldIdent:ident := by
+          (ProvableStruct.Clean.eval env s).$fieldIdent:ident = Eval.eval env s.$fieldIdent:ident := by
         cases s
         rfl)
     elabCommand cmd
@@ -94,16 +96,16 @@ elab "provable_struct_eval_lemmas " id:ident : command => do
       | 0 => `(
         theorem $congrIdent:ident {F : Type} [FiniteField F] {env env' : Environment F}
             {s : Var $structIdent F}
-            (h : ProvableStruct.eval env s = ProvableStruct.eval env' s) :
+            (h : ProvableStruct.Clean.eval env s = ProvableStruct.Clean.eval env' s) :
             Expression.eval env s.$fieldIdent:ident = Expression.eval env' s.$fieldIdent:ident := by
           have := congrArg (fun r => r.$fieldIdent:ident) h
-          rw [$lemmaIdent:ident, $lemmaIdent:ident, ProvableType.eval_field,
-            ProvableType.eval_field] at this
+          rw [$lemmaIdent:ident, $lemmaIdent:ident, ProvableType.Clean.eval_field,
+            ProvableType.Clean.eval_field] at this
           exact this)
       | 1 => `(
         theorem $congrIdent:ident {F : Type} [FiniteField F] {env env' : Environment F}
             {s : Var $structIdent F}
-            (h : ProvableStruct.eval env s = ProvableStruct.eval env' s) :
+            (h : ProvableStruct.Clean.eval env s = ProvableStruct.Clean.eval env' s) :
             Eval.eval env s.$fieldIdent:ident
               = Eval.eval env' s.$fieldIdent:ident := by
           have := congrArg (fun r => r.$fieldIdent:ident) h
@@ -112,17 +114,17 @@ elab "provable_struct_eval_lemmas " id:ident : command => do
       | 2 => `(
         theorem $congrIdent:ident {F : Type} [FiniteField F] {env env' : Environment F}
             {s : Var $structIdent F}
-            (h : ProvableStruct.eval env s = ProvableStruct.eval env' s) :
-            ProvableStruct.eval env s.$fieldIdent:ident
-              = ProvableStruct.eval env' s.$fieldIdent:ident := by
+            (h : ProvableStruct.Clean.eval env s = ProvableStruct.Clean.eval env' s) :
+            ProvableStruct.Clean.eval env s.$fieldIdent:ident
+              = ProvableStruct.Clean.eval env' s.$fieldIdent:ident := by
           have := congrArg (fun r => r.$fieldIdent:ident) h
-          rw [$lemmaIdent:ident, $lemmaIdent:ident, ProvableStruct.eval_eq_eval,
-            ProvableStruct.eval_eq_eval] at this
+          rw [$lemmaIdent:ident, $lemmaIdent:ident, ProvableStruct.Clean.eval_eq_eval,
+            ProvableStruct.Clean.eval_eq_eval] at this
           exact this)
       | _ => `(
         theorem $congrIdent:ident {F : Type} [FiniteField F] {env env' : Environment F}
             {s : Var $structIdent F}
-            (h : ProvableStruct.eval env s = ProvableStruct.eval env' s) :
+            (h : ProvableStruct.Clean.eval env s = ProvableStruct.Clean.eval env' s) :
             Eval.eval env s.$fieldIdent:ident = Eval.eval env' s.$fieldIdent:ident := by
           have := congrArg (fun r => r.$fieldIdent:ident) h
           rw [$lemmaIdent:ident, $lemmaIdent:ident] at this

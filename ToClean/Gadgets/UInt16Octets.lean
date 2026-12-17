@@ -14,6 +14,8 @@ two-octet output and an interface independent of Byte tables.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.UInt16Octets
 open Circuit Utils.Bits
 

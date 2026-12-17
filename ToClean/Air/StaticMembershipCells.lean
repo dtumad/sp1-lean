@@ -13,7 +13,9 @@ even at ineligible duplicates and padding. This belongs beside StaticTable.compo
 
 @[expose] public section
 
-namespace StaticTable
+open Clean
+
+namespace Clean.StaticTable
 open Air.Flat Circuit
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
@@ -49,7 +51,7 @@ theorem membership_fits_iff (t : StaticTable F Row) (bound : t.height < UInt64.s
       ∃ counts : Vector F t.height, rs = t.payloadCells counts.toList := by
   constructor
   · intro fit
-    let physical : Table F := {
+    let physical : Air.Flat.Table F := {
       component := t.component bound
       table := rs
       data := { tables := fun _ n => (rs.map (rowPrefix n)).toArray, publicInput := #[] }
@@ -66,4 +68,4 @@ theorem membership_fits_iff (t : StaticTable F Row) (bound : t.height < UInt64.s
   · rintro ⟨counts, rfl⟩
     exact built t bound counts
 
-end StaticTable
+end Clean.StaticTable

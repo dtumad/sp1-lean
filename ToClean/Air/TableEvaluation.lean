@@ -13,7 +13,9 @@ Literal interaction values depend only on cells, while lookup constraints may de
 
 @[expose] public section
 
-namespace Air.Flat.Table
+open Clean
+
+namespace Clean.Air.Flat.Table
 
 variable {F : Type} [FiniteField F]
 
@@ -79,4 +81,4 @@ theorem buildAt_interactionValues (c : Component F) (inputs : List (c.Input F))
   rw [interactions_at _ evaluationData]
   exact List.flatMap_map ..
 
-end Air.Flat.Table
+end Clean.Air.Flat.Table

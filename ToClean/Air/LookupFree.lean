@@ -15,7 +15,9 @@ The intended upstream home is `Clean/Air/FlatComponent.lean`.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 
@@ -69,4 +71,4 @@ theorem constraintsHold_setData (free : LookupFree tables) (member : component â
 
 end LookupFree
 
-end Air.Flat
+end Clean.Air.Flat

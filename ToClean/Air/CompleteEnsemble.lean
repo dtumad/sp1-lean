@@ -18,7 +18,9 @@ These interfaces do not claim that an arbitrary Lean compiler can be exported to
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 variable {PublicIO : TypeMap} [ProvableType PublicIO]
@@ -98,4 +100,4 @@ def EnsembleCompiler.toCompleteEnsemble {ens : Ensemble F PublicIO} {balance : B
   soundness := soundness
   completeness := c.completeness
 
-end Air.Flat
+end Clean.Air.Flat

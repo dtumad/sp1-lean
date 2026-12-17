@@ -13,6 +13,8 @@ The pure contract is in `Semantics/Specs/IsZeroWord`.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.IsZeroWordOperation
 
 open Circuit
@@ -40,8 +42,8 @@ section FE
 
 /-- The witness-IR twin of `populate`: per-limb `IsZeroOperation.populateFE`, the two half
 products, and the result product — over computed word cells. -/
-def populateFE (a : Vector (Witgen.FExpr (ZMod p)) 4) :
-    Circuits.Types.IsZeroWordOperation (Witgen.FExpr (ZMod p)) :=
+def populateFE (a : Vector (Clean.FExpr (ZMod p)) 4) :
+    Circuits.Types.IsZeroWordOperation (Clean.FExpr (ZMod p)) :=
   let l0 := IsZeroOperation.populateFE a[0]
   let l1 := IsZeroOperation.populateFE a[1]
   let l2 := IsZeroOperation.populateFE a[2]
@@ -52,8 +54,8 @@ def populateFE (a : Vector (Witgen.FExpr (ZMod p)) 4) :
 
 /-- Evaluating the twin is `populate` on the evaluated word. -/
 theorem populateFE_eval (env : ProverEnvironment (ZMod p))
-    (a : Vector (Witgen.FExpr (ZMod p)) 4) (va : Word (ZMod p))
-    (hA : ∀ (i : ℕ) (_ : i < 4), Witgen.FExpr.eval { env := env } a[i] = va[i]) :
+    (a : Vector (Clean.FExpr (ZMod p)) 4) (va : Word (ZMod p))
+    (hA : ∀ (i : ℕ) (_ : i < 4), Witgen.FExprOver.eval { env := env } a[i] = va[i]) :
     Witgen.eval { env := env } (populateFE a) = populate va := by
   have h0 := hA 0 (by omega); have h1 := hA 1 (by omega)
   have h2 := hA 2 (by omega); have h3 := hA 3 (by omega)
@@ -65,9 +67,9 @@ theorem populateFE_eval (env : ProverEnvironment (ZMod p))
 
 /-- Environment-locality of the twin. -/
 theorem populateFE_congr (env env' : ProverEnvironment (ZMod p))
-    (a : Vector (Witgen.FExpr (ZMod p)) 4)
+    (a : Vector (Clean.FExpr (ZMod p)) 4)
     (hA : ∀ (i : ℕ) (_ : i < 4),
-      Witgen.FExpr.eval { env := env } a[i] = Witgen.FExpr.eval { env := env' } a[i]) :
+      Witgen.FExprOver.eval { env := env } a[i] = Witgen.FExprOver.eval { env := env' } a[i]) :
     Witgen.eval { env := env } (populateFE a) = Witgen.eval { env := env' } (populateFE a) := by
   simp [populateFE, IsZeroOperation.populateFE, circuit_norm, explicit_provable_type,
     hA 0 (by omega), hA 1 (by omega), hA 2 (by omega), hA 3 (by omega),

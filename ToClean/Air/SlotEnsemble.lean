@@ -12,7 +12,9 @@ The verifier operations and all blocks share one assignment.
 
 @[expose] public section
 
-namespace Air.Flat.SlotEnsemble
+open Clean
+
+namespace Clean.Air.Flat.SlotEnsemble
 open Circuit
 
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
@@ -71,11 +73,11 @@ theorem Block.mem_rows (b : Block F) (env : Environment F) (r : Array F) :
   simp only [Block.rows, Block.slots, List.mem_map, List.mem_filter, List.mem_finRange, true_and, beq_iff_eq]
   constructor
   · rintro ⟨_, ⟨⟨i, rfl⟩, active⟩, equal⟩
-    exact ⟨i, (ProvableType.getElem_eval_fields env _ i.val i.isLt).symm.trans active,
+    exact ⟨i, (ProvableType.Clean.getElem_eval_fields env _ i.val i.isLt).symm.trans active,
       (congrArg Vector.toArray (getElem_eval_vector env b.input.2 i.val i.isLt).symm).trans equal⟩
   · rintro ⟨i, active, rfl⟩
     refine ⟨(b.input.1[i], b.input.2[i]), ⟨⟨i, rfl⟩, ?_⟩, ?_⟩
-    · exact (ProvableType.getElem_eval_fields env _ i.val i.isLt).trans active
+    · exact (ProvableType.Clean.getElem_eval_fields env _ i.val i.isLt).trans active
     · exact congrArg Vector.toArray (getElem_eval_vector env b.input.2 i.val i.isLt)
 
 /-- Original arithmetic row semantics for precisely the occupied physical cells. -/
@@ -108,7 +110,7 @@ theorem Block.rows_eq_opened (b : Block F) (env : Environment F)
     b.rows env = (TableSlots.opened (eval env b.input)).map Vector.toArray := by
   rw [← TableSlots.select_eq_opened _ valid]
   simp [Block.rows, Block.slots, List.filter_map, List.map_map, Function.comp_def, circuit_norm,
-    ProvableType.getElem_eval_fields, getElem_eval_vector]
+    ProvableType.Clean.getElem_eval_fields, getElem_eval_vector]
 
 private theorem Block.binary (b : Block F) (env : Environment F) (checked : b.Checked env) :
     ∀ s ∈ b.slots, IsBool (env s.1) := by
@@ -118,7 +120,7 @@ private theorem Block.binary (b : Block F) (env : Environment F) (checked : b.Ch
   have choice := mask i
   change IsBool (Expression.eval env b.input.1[i])
   rw [show Expression.eval env b.input.1[i] = (eval env b.input.1)[i] from
-    ProvableType.getElem_eval_fields env _ i.val i.isLt]
+    ProvableType.Clean.getElem_eval_fields env _ i.val i.isLt]
   simp only [circuit_norm] at choice
   change IsBool ((eval env b.input.1)[i.val])
   rw [choice]
@@ -318,4 +320,4 @@ theorem accepts_iff [ComputableRingChar F] (ens : Ensemble F P) (free : LookupFr
     exact ⟨(WitnessGeneration.assembleCells?_isSome_iff ens (header P env) arrays).mp
       (Option.isSome_iff_exists.mpr ⟨w, built⟩), (bridge w built).mpr ⟨mask, valid⟩⟩
 
-end Air.Flat.SlotEnsemble
+end Clean.Air.Flat.SlotEnsemble

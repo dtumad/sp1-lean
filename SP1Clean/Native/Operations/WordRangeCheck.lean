@@ -24,6 +24,8 @@ bounds — a `FormalAssertion`'s completeness receives the `Spec` (the prover mu
 
 public section
 
+open Clean
+
 namespace SP1Clean.WordRangeCheck
 
 open Circuit

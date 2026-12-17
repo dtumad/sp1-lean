@@ -11,7 +11,9 @@ those values at a public capacity retains the tagged ledger and all signed weigh
 -/
 
 @[expose] public section
-namespace StaticTable
+open Clean
+
+namespace Clean.StaticTable
 open Circuit Air.Flat
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
@@ -20,12 +22,12 @@ variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
 abbrev MembershipPort (Row : TypeMap) := ProvablePair (Entry Row) field
 
 /-- Read every physical publication in row order. -/
-def membershipPorts (Row : TypeMap) [ProvableType Row] (physical : Table F) : List (MembershipPort Row F) :=
+def membershipPorts (Row : TypeMap) [ProvableType Row] (physical : Air.Flat.Table F) : List (MembershipPort Row F) :=
   physical.table.map fun r => valueFromOffset (MembershipPort Row) 0 (physical.environment r)
 
 /-- Serializing the native port recovers every original physical cell. The checked
 provider has no auxiliary columns beyond the tagged message and count. -/
-theorem membershipPorts_cells (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Table F)
+theorem membershipPorts_cells (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Air.Flat.Table F)
     (same : physical.component = t.component bound) :
     (membershipPorts Row physical).map (fun e => (toElements (M := MembershipPort Row) e).toArray) = physical.table := by
   unfold membershipPorts
@@ -44,15 +46,15 @@ theorem membershipPorts_cells (t : StaticTable F Row) (bound : t.height < UInt64
       simp [hi]
 
 /-- The native tagged channel emits exactly these messages, at their original field weights. -/
-theorem membershipPorts_ledger (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Table F)
+theorem membershipPorts_ledger (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Air.Flat.Table F)
     (same : physical.component = t.component bound) :
     physical.interactionsWith t.channel.toRaw = (membershipPorts Row physical).map fun e => t.channel.emittedValue e.2 e.1 := by
-  simp only [Table.interactionsWith,same,t.membership_emits bound,membershipPorts,
+  simp only [Air.Flat.Table.interactionsWith,same,t.membership_emits bound,membershipPorts,
     ← List.map_eq_flatMap,List.map_map,Function.comp_def]
   rfl
 
 /-- Every funded physical message carries the original eligibility tag and a native member. -/
-theorem membershipPorts_checked (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Table F)
+theorem membershipPorts_checked (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Air.Flat.Table F)
     (same : physical.component = t.component bound) (checked : physical.Constraints) :
     ∀ e ∈ membershipPorts Row physical, e.2 ≠ 0 → e.1.eligible = 1 ∧ t.Spec e.1.payload := by
   have req : physical.ChannelRequirements t.channel.toRaw := by
@@ -73,14 +75,14 @@ theorem membershipPorts_checked (t : StaticTable F Row) (bound : t.height < UInt
   simpa only [ProvableType.fromElements_toElements] using charged paid
 
 /-- Retain all native slots at a public capacity. Free positions have zero multiplicity. -/
-def packMembershipPorts (Row : TypeMap) [ProvableType Row] (cap : Nat) (physical : Table F) :
+def packMembershipPorts (Row : TypeMap) [ProvableType Row] (cap : Nat) (physical : Air.Flat.Table F) :
     ProvableVector (MembershipPort Row) cap F :=
   let es := membershipPorts Row physical
   Vector.ofFn fun i => es[i.val]?.getD (0,0)
 
 /-- Each typed slot serializes to the same cells as the native ensemble packer, including
 the zero-filled slots beyond the table. -/
-theorem packMembershipPorts_cells (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Table F)
+theorem packMembershipPorts_cells (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Air.Flat.Table F)
     (same : physical.component = t.component bound) {m : Nat} (i : Fin m) :
     (toElements (M := MembershipPort Row) (packMembershipPorts Row m physical)[i.val]).toArray =
       ((SlotEnsemble.encoded physical m).2[i.val]).toArray := by
@@ -100,17 +102,17 @@ theorem packMembershipPorts_cells (t : StaticTable F Row) (bound : t.height < UI
     simp [Array.replicate_succ]
   · exact eq
 
-theorem packMembershipPorts_list (cap : Nat) (physical : Table F) (fits : physical.length ≤ cap) :
+theorem packMembershipPorts_list (cap : Nat) (physical : Air.Flat.Table F) (fits : physical.length ≤ cap) :
     (packMembershipPorts Row cap physical).toList =
       membershipPorts Row physical ++ List.replicate (cap-physical.length) (0,0) := by
-  have len : (membershipPorts Row physical).length = physical.length := by simp [membershipPorts,Table.length]
+  have len : (membershipPorts Row physical).length = physical.length := by simp [membershipPorts,Air.Flat.Table.length]
   apply List.ext_getElem
   · simp only [Vector.length_toList,List.length_append,List.length_replicate,len]; omega
   · intro i _ hi
     by_cases h : i < (membershipPorts Row physical).length <;> simp [packMembershipPorts,List.getElem_append,h]
 
 /-- Packing adds only zero-occurrence weight to the native ledger, for every complete message. -/
-theorem packMembershipPorts_checked (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Table F)
+theorem packMembershipPorts_checked (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Air.Flat.Table F)
     (same : physical.component = t.component bound) (checked : physical.Constraints) {cap : Nat} (fits : physical.length ≤ cap) :
     let ps := packMembershipPorts Row cap physical
     (∀ e ∈ ps.toList, e.2 ≠ 0 → e.1.eligible = 1 ∧ t.Spec e.1.payload) ∧
@@ -133,4 +135,4 @@ theorem packMembershipPorts_checked (t : StaticTable F Row) (bound : t.height < 
         split <;> simp [Channel.emittedValue,Interaction.signedMult]
     simp only [zero,add_zero]
 
-end StaticTable
+end Clean.StaticTable

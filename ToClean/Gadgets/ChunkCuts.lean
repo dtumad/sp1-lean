@@ -17,6 +17,8 @@ prefix and a private suffix in the same allocation.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.ByteChunks
 open Circuit
 

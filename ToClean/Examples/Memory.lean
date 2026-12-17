@@ -22,7 +22,9 @@ also admits a single fixed-capacity verifier with vacant slots.
 
 @[expose] public section
 
-namespace Air.Flat.MemoryExample
+open Clean
+
+namespace Clean.Air.Flat.MemoryExample
 
 open Circuit PFunctor PFunctor.DynSystem
 
@@ -539,4 +541,4 @@ theorem chronology_eq {input : Header F} {events : List Access} {rows : List (Ro
   rw [sorted]
   exact events_of_emit _ _
 
-end Air.Flat.MemoryExample
+end Clean.Air.Flat.MemoryExample

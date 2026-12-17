@@ -12,7 +12,9 @@ final numerator is the only value tested for zero.
 
 @[expose] public section
 
-namespace Air.Flat.LogUpCircuit.Fingerprint
+open Clean
+
+namespace Clean.Air.Flat.LogUpCircuit.Fingerprint
 open Circuit
 
 variable {F : Type} [FiniteField F] {width slots : Nat}
@@ -114,4 +116,4 @@ def circuit (width slots : Nat) : FormalAssertion F (ScanInput width slots) wher
     · simpa [x, step, linear, circuit_norm, sub_eq_zero] using congrArg Prod.snd (transitions.2 i)
     · simpa [x, circuit_norm] using final
 
-end Air.Flat.LogUpCircuit.Fingerprint
+end Clean.Air.Flat.LogUpCircuit.Fingerprint

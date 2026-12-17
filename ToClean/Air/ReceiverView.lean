@@ -13,7 +13,9 @@ uniqueness to any registered table. These are pure additions for `Clean/Air/Flat
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 variable {Message : TypeMap} [ProvableType Message]
@@ -134,4 +136,4 @@ theorem tableMessages_keys_nodup {Key : Type*} (views : List (ReceiverView chann
   unique.sublist ((tableMessages_sublist views tables aligned index bound).map key)
 
 end ReceiverView
-end Air.Flat
+end Clean.Air.Flat

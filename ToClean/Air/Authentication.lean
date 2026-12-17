@@ -16,7 +16,9 @@ This addition belongs beside Clean's flat ensemble channel-closure rules.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 open Circuit
 
@@ -163,4 +165,4 @@ theorem EnsembleWitness.channelGuarantees_of_authenticated_pulls (witness : Ense
     exact guarantees interaction
       (EnsembleWitness.mem_interactionsWith.mpr (Or.inr ⟨table, member, emitted⟩))
 
-end Air.Flat
+end Clean.Air.Flat

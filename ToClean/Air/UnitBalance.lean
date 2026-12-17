@@ -15,9 +15,11 @@ counting lemmas. No existing Clean declaration is changed.
 
 @[expose] public section
 
+open Clean
+
 /-- Removing disabled interactions preserves exactly the abstract balance facts.
 Count bounds belong to the chosen verifier balance check, before this projection. -/
-theorem BalancedInteractions.filter_nonzero_iff {F : Type} [FiniteField F]
+theorem Clean.BalancedInteractions.filter_nonzero_iff {F : Type} [FiniteField F]
     {interactions : List (Interaction F)} :
     BalancedInteractions (interactions.filter fun i => decide (i.mult ≠ 0)) ↔
       BalancedInteractions interactions := by
@@ -56,20 +58,20 @@ theorem BalancedInteractions.filter_nonzero_iff {F : Type} [FiniteField F]
       · exact binary i (by simp [hi, zero]) hmsg
 
 /-- Erase zero occurrences only when projecting the physical ledger to active messages. -/
-theorem BalancedInteractions.filter_nonzero {F : Type} [FiniteField F]
+theorem Clean.BalancedInteractions.filter_nonzero {F : Type} [FiniteField F]
     {interactions : List (Interaction F)} (balanced : BalancedInteractions interactions) :
     BalancedInteractions (interactions.filter fun i => decide (i.mult ≠ 0)) :=
   filter_nonzero_iff.mpr balanced
 
 /-- Abstract balance also supplies signed field balance when every multiplicity is Boolean. -/
-theorem BalancedInteractions.logUp_of_isBool {F : Type} [FiniteField F]
+theorem Clean.BalancedInteractions.logUp_of_isBool {F : Type} [FiniteField F]
     {interactions : List (Interaction F)} (balanced : BalancedInteractions interactions)
     (binary : ∀ i ∈ interactions, IsBool i.mult) : LogUpBalanced interactions := by
   intro msg
   rw [balanceOf_eq_sub_of_isBool (fun i hi _ => binary i hi),
     balanced.activeCount_push_eq_activeCount_pull_of_isBool msg (fun i hi _ => binary i hi), sub_self]
 
-namespace Channel
+namespace Clean.Channel
 
 variable {F : Type} [FiniteField F]
 variable {Message : TypeMap} [ProvableType Message]
@@ -315,4 +317,4 @@ theorem gatedTransitionLedger_balanced_iff {Row : Type*} (channel : Channel F Me
     channel.gatedTransitionLedger_filter_nonzero initial final rows gate edge binary,
     channel.transitionLedger_balanced_iff]
 
-end Channel
+end Clean.Channel

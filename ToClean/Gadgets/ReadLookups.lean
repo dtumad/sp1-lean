@@ -11,10 +11,12 @@ operations. Project their lookup lists without reducing the vector width.
 
 @[expose] public section
 
+open Clean
+
 open Circuit
 
 /-- A fixed family of single operations has no lookups when each member has none. -/
-theorem Operations.lookups_ofFn_nil {F : Type} [FiniteField F] {m : Nat} (f : Fin m → Operation F)
+theorem Clean.Operations.lookups_ofFn_nil {F : Type} [FiniteField F] {m : Nat} (f : Fin m → Operation F)
     (each : ∀ i, Operations.lookups [f i] = []) : Operations.lookups (List.ofFn f) = [] := by
   induction m with
   | zero => rfl
@@ -30,7 +32,7 @@ theorem Gadgets.IsEqual.main_lookups {F : Type} [FiniteField F] [DecidableEq F]
     ((Gadgets.IsEqual.main (α := I) (F := F) x).operations n).lookups = [] := by
   rcases x with ⟨a, b⟩
   simp [Gadgets.IsEqual.main, Gadgets.IsZero.circuit, Gadgets.IsZero.main,
-    Circuit.foldlRange.operations_eq, circuit_norm]
+    Circuit.foldlDynamic.operations_eq, circuit_norm]
   apply Operations.lookups_ofFn_nil
   intro i
   simp [Gadgets.IsZeroField.circuit, Gadgets.Equality.circuit, Gadgets.Equality.main, circuit_norm]

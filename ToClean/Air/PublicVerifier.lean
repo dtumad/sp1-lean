@@ -20,7 +20,9 @@ an equivalent public-assertion interface.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 open Circuit
 
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO]
@@ -76,7 +78,7 @@ theorem checks_of_proverAssumptions (input : PublicIO F) (data : ProverData F) (
   apply (check.circuit.constraintsHold_of_usesLocalWitnesses (size PublicIO) env vars uses ?_).1
   rw [CircuitType.eval_var_prover_to_verifier]
   change check.circuit.ProverAssumptions (eval (Environment.fromInput input data) vars) data hint
-  rwa [ProvableType.eval_fromInput_varFromOffset_zero]
+  rwa [ProvableType.Clean.eval_fromInput_varFromOffset_zero]
 
 /-- Exact count bound for the added pull/push pairs, including repeated zero checks. -/
 def CountBound : Prop :=
@@ -351,4 +353,4 @@ theorem statement_iff [ComputableRingChar F] (ens : Ensemble F PublicIO)
     exact ((check.lift witness).interactionsFit_iff .logUp).mpr newFits
 
 end PublicVerifier
-end Air.Flat
+end Clean.Air.Flat

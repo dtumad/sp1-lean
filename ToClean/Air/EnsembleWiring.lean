@@ -12,7 +12,9 @@ ledger with Clean's native ensemble witness.
 
 @[expose] public section
 
-namespace Air.Flat.EnsembleWiring
+open Clean
+
+namespace Clean.Air.Flat.EnsembleWiring
 open Circuit
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
 
@@ -63,7 +65,7 @@ theorem readRight {env : Environment F} {off : Nat} {xs ys : List F}
 theorem eval_input {Q : TypeMap} [ProvableType Q] {env : Environment F} {off : Nat} (input : Q F)
     (read : Reads env off (toElements input).toList) :
     eval env (varFromOffset Q off : Var Q F) = input := by
-  rw [ProvableType.eval_varFromOffset, ← ProvableType.fromElements_toElements input]
+  rw [ProvableType.Clean.eval_varFromOffset, ← ProvableType.fromElements_toElements input]
   apply congrArg fromElements
   ext i hi
   rw [Vector.getElem_mapRange]
@@ -186,4 +188,4 @@ theorem checkWitness_iff [ComputableRingChar F] {ens : Ensemble F P} (descriptio
     (w : EnsembleWitness ens) : description.checkWitness w = true ↔ Holds description w := by
   rw [description.checkWitness_iff, Holds, RowConstraints.allRows_iff, allChannels_iff]
 
-end Air.Flat.EnsembleWiring
+end Clean.Air.Flat.EnsembleWiring

@@ -13,7 +13,9 @@ and the original public header when Clean derives the canonical prover data agai
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 open Circuit
 
@@ -87,4 +89,4 @@ theorem refillTables_balance (ch : RawChannel F) (key : Array F) :
     balanceOf_append,balanceOf_append,balance_flatMap,balance_flatMap,replacement_map w tables _ (fun i => (rs i).balance ch key)]
 
 end EnsembleWitness
-end Air.Flat
+end Clean.Air.Flat

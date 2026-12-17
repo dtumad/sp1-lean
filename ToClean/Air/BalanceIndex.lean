@@ -13,7 +13,9 @@ count independent of cancellation. It belongs beside Clean's balance predicate.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 
@@ -96,4 +98,4 @@ theorem check_index_iff (xs : List (Interaction F)) (name : String) (bound : ℕ
   simp [index, get_fold, count_fold, balanced_fold_iff]
 
 end ChannelTotals
-end Air.Flat
+end Clean.Air.Flat

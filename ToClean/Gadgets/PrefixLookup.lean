@@ -12,6 +12,8 @@ public allocation exceeds the characteristic of the circuit field.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.PrefixMask
 open Circuit
 variable {F : Type} [FiniteField F] {n : Nat}
@@ -27,7 +29,7 @@ def selectExpr (f : Nat → F) (mask : Var (fields n) F) : Expression F :=
 
 theorem eval_selectExpr (env : Environment F) (f : Nat → F) (mask : Var (fields n) F) :
     env (selectExpr f mask) = select f (eval env mask) := by
-  simp only [selectExpr, select, circuit_norm, Vector.getElem_ofFn, ProvableType.getElem_eval_fields]
+  simp only [selectExpr, select, circuit_norm, Vector.getElem_ofFn, ProvableType.Clean.getElem_eval_fields]
 
 /-- Prefix activity telescopes up to the exact private index, including zero and capacity. -/
 theorem select_eq {k : Nat} (f : Nat → F) (mask : Vector F n) (bound : k ≤ n)

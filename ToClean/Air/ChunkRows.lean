@@ -18,7 +18,9 @@ The output is parametric in the fields the consumer needs.
 
 @[expose] public section
 
-namespace Air.Flat.ChunkRows
+open Clean
+
+namespace Clean.Air.Flat.ChunkRows
 open Gadgets.ByteChunks PackedRows
 
 /-- One bit per byte position, and the current word index. -/
@@ -127,4 +129,4 @@ theorem frame_eq (bs : List (BitVec 8)) (xs : List (List (BitVec 8))) (pad j : N
     split_ifs <;> first | omega | simp
   simp only [frame, word, len, last, window_bytes, List.getElem?_drop, Nat.cast_add, Nat.cast_one]
 
-end Air.Flat.ChunkRows
+end Clean.Air.Flat.ChunkRows

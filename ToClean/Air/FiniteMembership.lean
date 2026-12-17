@@ -13,7 +13,9 @@ for any positive number of matches, including duplicates in small characteristic
 
 @[expose] public section
 
-namespace Air.Flat.FiniteLookup
+open Clean
+
+namespace Clean.Air.Flat.FiniteLookup
 open Circuit
 
 variable {F : Type} [FiniteField F] [DecidableEq F]
@@ -89,7 +91,7 @@ def weighted (width count : Nat) : FormalAssertion F (ProvablePair (Input width 
 /-- Compile authenticated table rows as constants, leaving only the query as a circuit input. -/
 def installed (table : FiniteLookup F) : FormalAssertion F (fields table.table.arity) where
   main query := assertion (circuit table.table.arity table.rows.length)
-    (query, ProvableType.const (M := ProvableVector (fields table.table.arity) table.rows.length)
+    (query, Clean.const (M := ProvableVector (fields table.table.arity) table.rows.length)
       ⟨table.rows.toArray, by simp⟩)
   Spec query := query ∈ table.rows
   soundness := by
@@ -105,4 +107,4 @@ theorem installed_iff (table : FiniteLookup F) (data : Array (Vector F table.tab
     (installed table).Spec query ↔ table.table.Contains data query :=
   (table.realizes data query).symm
 
-end Air.Flat.FiniteLookup
+end Clean.Air.Flat.FiniteLookup

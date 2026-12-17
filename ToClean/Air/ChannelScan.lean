@@ -13,7 +13,9 @@ for every message and multiplicity. Only the prefix scan is challenge-dependent.
 
 @[expose] public section
 
-namespace Air.Flat.ChannelWiring
+open Clean
+
+namespace Clean.Air.Flat.ChannelWiring
 open Circuit LogUpCircuit
 
 variable {F : Type} [FiniteField F] {width arity : Nat}
@@ -51,4 +53,4 @@ theorem scan_falseAcceptance [Fintype F] (xs : List (AbstractInteraction F)) (sh
   simpa [scan, FormalAssertion.contramap, Fingerprint.circuit] using
     Fingerprint.false_acceptance_le (mt (balanced_inputValues xs shape cells).mp bad)
 
-end Air.Flat.ChannelWiring
+end Clean.Air.Flat.ChannelWiring

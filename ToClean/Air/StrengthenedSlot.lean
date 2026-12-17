@@ -13,7 +13,9 @@ heights and ordered ledgers. This addition belongs beside Clean's physical prefi
 -/
 
 @[expose] public section
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 open Circuit
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
 
@@ -123,4 +125,4 @@ theorem installTable_ledger (w : EnsembleWitness ens) (table : Table F) (compone
   · simpa only [List.length_map] using bound
 
 end TableSlot
-end Air.Flat
+end Clean.Air.Flat

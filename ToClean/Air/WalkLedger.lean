@@ -13,6 +13,8 @@ Physical occurrence bounds are checked on the original ledger.
 
 @[expose] public section
 
+open Clean
+
 namespace Multiset.Walk
 open Circuit
 variable {F : Type} [FiniteField F] {Message : TypeMap} [ProvableType Message]

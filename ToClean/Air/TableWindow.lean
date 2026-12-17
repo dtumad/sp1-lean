@@ -17,7 +17,9 @@ to its representation of witnesses or its evaluation of channels.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 open Circuit
 
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
@@ -135,4 +137,4 @@ theorem EnsembleWitness.ofTables_ledger {base : Ensemble F Public} (w : Ensemble
   change full.verifierInteractionsWith ch ++ full.tables.flatMap _ = _
   rw [verifier, show full.tables = _ from EnsembleWitness.ofTables_tables .., withDerivedData_interactionsWith]
 
-end Air.Flat
+end Clean.Air.Flat

@@ -15,7 +15,9 @@ they use no application-specific messages or tables.
 
 @[expose] public section
 
-namespace Circuit.Operations
+open Clean
+
+namespace Clean.Circuit.Operations
 
 variable {F : Type} [FiniteField F]
 
@@ -31,9 +33,9 @@ theorem channelGuarantees_of_trivial (selected : RawChannel F)
   intro interaction _ same _
   exact transport interaction.channel same _ _ _
 
-end Circuit.Operations
+end Clean.Circuit.Operations
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 variable {PublicIO : TypeMap} [ProvableType PublicIO] {ens : Ensemble F PublicIO}
@@ -98,4 +100,4 @@ theorem EnsembleWitness.channelGuarantees_of_component_requirements (witness : E
   apply requirements table.component (EnsembleWitness.component_mem_tables_of_mem member)
   exact constraints table member row rowMember
 
-end Air.Flat
+end Clean.Air.Flat

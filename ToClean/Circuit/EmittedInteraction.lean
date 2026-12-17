@@ -12,7 +12,9 @@ These additions belong beside `Channel.pushedValue` in `Clean/Circuit/Channel.le
 
 @[expose] public section
 
-namespace Channel
+open Clean
+
+namespace Clean.Channel
 
 variable {F : Type} [FiniteField F] {Message : TypeMap} [ProvableType Message]
 
@@ -33,4 +35,4 @@ theorem eval_emitted {channel : Channel F Message} {mult : Expression F}
   rw [← ProvableType.fromElements_eq_iff, CircuitType.eval_var]
   rfl
 
-end Channel
+end Clean.Channel

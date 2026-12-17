@@ -13,7 +13,9 @@ the free columns to be unique.
 
 @[expose] public section
 
-namespace Air.Flat.TableSlots
+open Clean
+
+namespace Clean.Air.Flat.TableSlots
 
 variable {F A : Type} [FiniteField F] {width m : Nat}
 
@@ -54,4 +56,4 @@ theorem wired_iff (input : Input width m F) (mask : (Gadgets.PrefixMask.circuit 
     rw [opened, height_eq input fit tags, List.map_take, List.getElem?_take, ite_eq_left hi] at cell
     exact (same a ok i hi _).mpr cell
 
-end Air.Flat.TableSlots
+end Clean.Air.Flat.TableSlots

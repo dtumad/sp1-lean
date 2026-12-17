@@ -11,7 +11,9 @@ constructors which must supply a physical row-index bound.
 
 @[expose] public section
 
-namespace Air.Flat.WitnessGeneration
+open Clean
+
+namespace Clean.Air.Flat.WitnessGeneration
 
 /-- Physical height of a demand-generated table with this many active rows. -/
 def demandHeight (active : ℕ) : ℕ := if active = 0 then 0 else nextPowerOfTwo active
@@ -73,4 +75,4 @@ theorem add_demandPadding (active : ℕ) : active + demandPadding active = deman
   unfold demandPadding
   omega
 
-end Air.Flat.WitnessGeneration
+end Clean.Air.Flat.WitnessGeneration

@@ -12,6 +12,8 @@ read the same zero extension as a byte-indexed machine, including beyond the buf
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.ByteBuffer
 open Circuit
 
@@ -61,7 +63,7 @@ theorem read_byte {bytes : List (BitVec 8)} (room : bytes.length ≤ n) (i : Nat
 
 theorem eval_read (env : Environment (F p)) (v : Var (fields n) (F p)) (i : Nat) :
     env (read v i) = read (eval env v) i := by
-  by_cases h : i < n <;> simp [read, h, circuit_norm, ProvableType.getElem_eval_fields]
+  by_cases h : i < n <;> simp [read, h, circuit_norm, ProvableType.Clean.getElem_eval_fields]
 
 private theorem canonical (input : Input n (F p))
     (mask : (PrefixMask.circuit n).Spec input.1)
@@ -103,8 +105,8 @@ def circuit (n : Nat) (hp : 2^8 < p) : FormalAssertion (F p) (Input n) where
     subst input
     obtain ⟨mask, bounds, zeros⟩ := h_holds
     apply canonical _ mask
-    · simpa only [circuit_norm, ProvableType.getElem_eval_fields] using bounds
-    · simpa only [circuit_norm, ProvableType.getElem_eval_fields] using zeros
+    · simpa only [circuit_norm, ProvableType.Clean.getElem_eval_fields] using bounds
+    · simpa only [circuit_norm, ProvableType.Clean.getElem_eval_fields] using zeros
   completeness := by
     circuit_proof_start [PrefixMask.circuit, ToBits.rangeCheck]
     obtain ⟨bytes, room, rfl⟩ := h_spec

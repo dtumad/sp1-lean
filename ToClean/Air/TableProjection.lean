@@ -11,7 +11,9 @@ occupancy bit, so a channel client can disable the weight of every vacant row.
 
 @[expose] public section
 
-namespace Air.Flat.TableSlots
+open Clean
+
+namespace Clean.Air.Flat.TableSlots
 open Circuit
 
 variable {F : Type} [FiniteField F] {width capacity : Nat}
@@ -24,7 +26,7 @@ def readAt {R : Type} (M : TypeMap) [ProvableType M] (offset : Nat) (fits : offs
 theorem eval_readAt (M : TypeMap) [ProvableType M] (offset : Nat) (fits : offset + size M ≤ width)
     (env : Environment F) (row : Var (fields width) F) :
     eval env (readAt M offset fits row) = readAt M offset fits (eval env row) := by
-  simp only [readAt, ProvableType.eval_fromElements, Vector.map_ofFn]
+  simp only [readAt, ProvableType.Clean.eval_fromElements, Vector.map_ofFn]
   congr 1
   apply Vector.ext
   intro i hi
@@ -70,4 +72,4 @@ theorem project_packCells {α : Type} (f : F → Vector F width → α) (cells :
   · intro i hi _
     by_cases used : i < cells.length <;> simp [project, packCells, pack, List.getElem_append, used]
 
-end Air.Flat.TableSlots
+end Clean.Air.Flat.TableSlots

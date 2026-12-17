@@ -12,7 +12,9 @@ beside the lookup definitions; finite checking does not depend on an export form
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 
@@ -44,4 +46,4 @@ def FiniteLookup.ofStatic {Row : TypeMap} [ProvableType Row] (table : StaticTabl
   rows := List.ofFn (fun index => toElements (table.row index))
   realizes := staticTable_realizes table
 
-end Air.Flat
+end Clean.Air.Flat

@@ -24,7 +24,9 @@ Delete this addition when Clean supplies the corresponding static-provider API.
 
 @[expose] public section
 
-namespace StaticTable
+open Clean
+
+namespace Clean.StaticTable
 
 open Circuit Air.Flat Air.Flat.WitnessGeneration
 
@@ -41,7 +43,7 @@ deriving ProvableStruct
 
 /-- Evaluating a tagged entry preserves the original payload's own provable representation. -/
 theorem Entry.eval_payload (env : Environment F) (entry : Var (Entry Row) F) :
-    (ProvableStruct.eval env entry).payload = eval env entry.payload := by
+    (ProvableStruct.Clean.eval env entry).payload = eval env entry.payload := by
   cases entry
   rfl
 
@@ -134,8 +136,8 @@ theorem spec_iff_fixedEntry (table : StaticTable F Row) (row : Row F) :
     simpa only [equal] using valid.2
 
 /-- Enumerate every physical entry through Clean's typed witness IR. -/
-def fixedRow (table : StaticTable F Row) (index : Witgen.U64Expr F) :
-    Witgen.M F (Entry Row (Witgen.FExpr F)) :=
+def fixedRow (table : StaticTable F Row) (index : Clean.U64Expr F) :
+    Witgen.M F (Entry Row (Clean.FExpr F)) :=
   Witgen.literalRow (Vector.ofFn fun i : Fin table.height => table.fixedEntry i.val) index
 
 /-- The typed program recovers the original payload and eligibility, including padding. -/
@@ -149,7 +151,7 @@ theorem fixedRow_evalRow (table : StaticTable F Row) (bounded : table.height < U
 check. The channel and message-to-row map distinguish tagged membership from payload-only demand. -/
 def preallocated (table : StaticTable F Row) {Message : TypeMap} [ProvableType Message]
     (target : Channel F Message) (bounded : table.height < UInt64.size)
-    (locate : Var Message F → Witgen.U64Expr F) : PreallocatedMode F (ProvablePair (Entry Row) field) :=
+    (locate : Var Message F → Clean.U64Expr F) : PreallocatedMode F (ProvablePair (Entry Row) field) :=
   let indexed := Thunk.mk fun _ => ((table.fixedRow .idx) #[]).1
   { channel := target
     trigger := .pull
@@ -162,7 +164,7 @@ def preallocated (table : StaticTable F Row) {Message : TypeMap} [ProvableType M
 /-- Sharing the symbolic index preserves the witness IR at every index expression. -/
 theorem preallocated_input (table : StaticTable F Row) {Message : TypeMap} [ProvableType Message]
     (target : Channel F Message) (bounded : table.height < UInt64.size)
-    (locate : Var Message F → Witgen.U64Expr F) (index : Witgen.U64Expr F) :
+    (locate : Var Message F → Clean.U64Expr F) (index : Clean.U64Expr F) :
     (table.preallocated target bounded locate).input index = fixedWithMultiplicity (table.fixedRow index) := by
   cases index <;> rfl
 
@@ -190,13 +192,13 @@ def provider (table : StaticTable F Row) :
     rw [← h_input] at h_assumptions ⊢
     dsimp only at h_assumptions ⊢
     have active : Expression.eval env input_var.2 ≠ 0 →
-        (ProvableStruct.eval env input_var.1).eligible = 1 := by
+        (ProvableStruct.Clean.eval env input_var.1).eligible = 1 := by
       intro counted
       have := (mul_eq_zero.mp h_holds).resolve_right counted
       exact (sub_eq_zero.mp this).symm
     have valid : Expression.eval env input_var.2 ≠ 0 →
-        (ProvableStruct.eval env input_var.1).eligible = 1 ∧
-          table.Spec (ProvableStruct.eval env input_var.1).payload := by
+        (ProvableStruct.Clean.eval env input_var.1).eligible = 1 ∧
+          table.Spec (ProvableStruct.Clean.eval env input_var.1).payload := by
       intro counted
       exact h_assumptions (by rw [active counted]; exact one_ne_zero)
     exact ⟨fun counted => (valid counted).2, valid⟩
@@ -272,11 +274,11 @@ def payloadProvider (table : StaticTable F Row) (target : Channel F Row)
     rw [← h_input] at h_assumptions ⊢
     dsimp only at h_assumptions ⊢
     have active : Expression.eval env input_var.2 ≠ 0 →
-        (ProvableStruct.eval env input_var.1).eligible = 1 := by
+        (ProvableStruct.Clean.eval env input_var.1).eligible = 1 := by
       intro counted
       exact (sub_eq_zero.mp ((mul_eq_zero.mp h_holds).resolve_right counted)).symm
     have member : Expression.eval env input_var.2 ≠ 0 →
-        table.Spec (ProvableStruct.eval env input_var.1).payload := by
+        table.Spec (ProvableStruct.Clean.eval env input_var.1).payload := by
       intro counted
       exact (h_assumptions (by rw [active counted]; exact one_ne_zero)).2
     exact ⟨member, fun counted => valid _ (member counted) _⟩
@@ -319,7 +321,7 @@ def payloadComponent (table : StaticTable F Row) (target : Channel F Row)
 assuming arbitrary prover-selected environments already contain authenticated payloads. -/
 theorem payload_authenticates (table : StaticTable F Row) (target : Channel F Row)
     (valid : ∀ row, table.Spec row → ∀ data, target.Guarantees row data)
-    (bounded : table.height < UInt64.size) (physical : Table F)
+    (bounded : table.height < UInt64.size) (physical : Air.Flat.Table F)
     (same : physical.component = table.payloadComponent target valid bounded)
     (constraints : physical.Constraints) :
     physical.Authenticates target table.Spec := by
@@ -356,9 +358,9 @@ theorem payload_authenticates (table : StaticTable F Row) (target : Channel F Ro
   refine ⟨_, (congrArg Interaction.msg evaluated).trans ?_, sound ?_⟩
   · have payload := congrArg (fun input : ProvablePair (Entry Row) field F =>
       (toElements input.1.payload).toArray) inputEq
-    simpa only [Channel.pushedIfValue, ProvableStruct.eval_eq_eval, Entry.eval_payload] using payload
+    simpa only [Channel.pushedIfValue, ProvableStruct.Clean.eval_eq_eval, Entry.eval_payload] using payload
   · have active := push.1
     rw [(congrArg Interaction.mult evaluated).trans (congrArg Prod.snd inputEq)] at active
     exact active
 
-end StaticTable
+end Clean.StaticTable

@@ -38,6 +38,8 @@ Acceptance is a plain deletion here plus a repoint of importers to `Clean.*`. -/
 
 @[expose] public section
 
+open Clean
+
 namespace InteractionRecovery
 
 open Circuit Operations

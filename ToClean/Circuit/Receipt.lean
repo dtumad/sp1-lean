@@ -15,7 +15,9 @@ this to retain the original instruction decoder and whole-chip proof boundary.
 
 @[expose] public section
 
-namespace Circuit.Receipt
+open Clean
+
+namespace Clean.Circuit.Receipt
 
 open Air.Flat
 
@@ -136,4 +138,4 @@ theorem row_receipt (silent : channel.toRaw ∉ provider.channels) (env : Enviro
   rw [receipt_interactions, InteractionRecovery.interactionsWith_main_eq_nil provider.base _ _ _ silent]
   simp only [List.nil_append, List.map_cons, List.map_nil, Channel.eval_pushedIf]
 
-end Circuit.Receipt
+end Clean.Circuit.Receipt

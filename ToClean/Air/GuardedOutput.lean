@@ -13,7 +13,9 @@ even on padding. Arbitrary inactive AIR rows retain their ordinary guarded seman
 
 @[expose] public section
 
-namespace Air.Flat.Component
+open Clean
+
+namespace Clean.Air.Flat.Component
 open Circuit
 variable {F : Type} [FiniteField F]
 
@@ -38,7 +40,7 @@ theorem buildRow_proverSpec (c : Component F) (input : c.Input F) (data evaluati
   have generated := c.buildRow_usesLocalWitnesses input data hint
   have honest := env.can_replace_usesLocalWitnessesCompleteness (c.circuit.subcircuitsConsistent v (size c.Input)) generated
   have decoded : Eval.eval env v = input := by
-    rw [show v = varFromOffset c.Input 0 from rfl,ProvableType.eval_varFromOffset_prover]
+    rw [show v = varFromOffset c.Input 0 from rfl,ProvableType.Clean.eval_varFromOffset_prover]
     exact c.rowInput_buildRow input data data hint
   have result := (c.circuit.completeness (size c.Input) env v honest input decoded assumptions).2
   rw [c.rowOutput_congr (env := .fromArray (c.buildRow input data hint) evaluation)
@@ -48,9 +50,9 @@ theorem buildRow_proverSpec (c : Component F) (input : c.Input F) (data evaluati
   simpa only [env, v, ProverEnvironment.fromArray, Environment.fromArray,
     FormalCircuitBase.output, ← c.circuit.elaborated.output_eq] using result
 
-end Air.Flat.Component
+end Clean.Air.Flat.Component
 
-namespace Circuit.Guarded
+namespace Clean.Circuit.Guarded
 open Circuit
 variable {F : Type} [FiniteField F] {I O : TypeMap} [ProvableType I] [ProvableType O]
 
@@ -71,9 +73,9 @@ theorem generated_child_spec (provider : GeneralFormalCircuit F I O) (supported 
     rwa [CircuitType.eval_var_prover_to_verifier])
   exact (provider.spec_of_constraintsHold offset env.toEnvironment input.1 assumed valid.1 valid.2).1
 
-end Circuit.Guarded
+end Clean.Circuit.Guarded
 
-namespace Air.Flat.Table
+namespace Clean.Air.Flat.Table
 open Circuit
 variable {F : Type} [FiniteField F]
 
@@ -89,4 +91,4 @@ theorem ofInputs_built_ledger (c : Component F) (inputs : List (c.Input F)) (dat
   rw [build_interactions]
   exact List.flatMap_congr point
 
-end Air.Flat.Table
+end Clean.Air.Flat.Table

@@ -13,7 +13,9 @@ height vector and the original channel ledgers.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 variable {F : Type} [FiniteField F]
 
 /-- Copy a lookup-free table's local constraint proof to the same cells and component
@@ -67,4 +69,4 @@ theorem EnsembleCheck.checkSelected_splitTables (d : EnsembleCheck ens) (w : Ens
   · rintro ⟨rest,checked⟩
     exact (d.checkSelected_exceptTables w tables channels delegated installed checked).mpr rest
 
-end Air.Flat
+end Clean.Air.Flat

@@ -12,7 +12,9 @@ layout transport beside `Component.FixedRowsMatch`.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 
@@ -41,4 +43,4 @@ theorem Component.fixedRowsMatch_extract (component : Component F) (rows : List 
     simpa only [List.getElem_map, rowPrefix_extract _ bound] using
       fixed.2 i (by simpa only [List.length_map] using hi)
 
-end Air.Flat
+end Clean.Air.Flat

@@ -15,7 +15,9 @@ Delete this addition when Clean supplies this interface.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
 
@@ -193,4 +195,4 @@ theorem ledger (w : EnsembleWitness b) (ch : RawChannel F) (retained : keep ch) 
     simp
 
 end Ensemble.SameRows
-end Air.Flat
+end Clean.Air.Flat

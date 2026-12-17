@@ -16,6 +16,8 @@ allocation therefore zeroes the rest of the word.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.ByteChunks
 
 variable {R : Type} {p n : Nat}

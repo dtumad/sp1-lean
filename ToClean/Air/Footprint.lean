@@ -14,7 +14,9 @@ model or conservative admission predicate is introduced.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 open Circuit
 
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO]
@@ -214,4 +216,4 @@ theorem installed_channelOccurrences {registered : closed.circuit.channels ⊆ e
 
 end ClosedVerifier
 
-end Air.Flat
+end Clean.Air.Flat

@@ -11,7 +11,9 @@ verifier use exactly the same original witness.
 
 @[expose] public section
 
-namespace Air.Flat.Ensemble.SameRows
+open Clean
+
+namespace Clean.Air.Flat.Ensemble.SameRows
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P] {a b : Ensemble F P}
 
 private theorem ext_rows {x y : EnsembleWitness a} (tables : x.tables = y.tables) (pub : x.publicInput = y.publicInput) : x = y := by
@@ -35,4 +37,4 @@ theorem transport_symm {keep : RawChannel F → Prop} (same : Ensemble.SameRows 
     · exact (same.rows _ ⟨n,pos⟩).trans (same.symm.rows w ⟨n,same.length ▸ pos⟩)
     · exact (back.same_data _ (List.getElem_mem inside)).trans ((same.data _).trans ((same.symm.data w).trans (w.same_data _ (List.getElem_mem right)).symm))
 
-end Air.Flat.Ensemble.SameRows
+end Clean.Air.Flat.Ensemble.SameRows

@@ -16,14 +16,16 @@ extension and repoint imports when upstream supplies the corresponding API.
 
 @[expose] public section
 
-namespace Circuit
+open Clean
+
+namespace Clean.Circuit
 
 variable {F : Type} [FiniteField F]
 
 /-- Witness a vector of `m` field elements from a witness-IR program, keeping the cell count literal
 in the emitted operation (see the module docstring). -/
 @[circuit_norm]
-def witnessVectorIR (m : ℕ) (ir : Witgen.WitgenIR F m) : Circuit F (Vector (Expression F) m) :=
+def witnessVectorIR (m : ℕ) (ir : Clean.WitgenIR F m) : Circuit F (Vector (Expression F) m) :=
   fun offset => (varFromOffset (fields m) offset, [.witness m ir])
 
 /-- Explicit operations/length/output, so `elaborate_circuit` and the structural simp sets see this
@@ -37,7 +39,7 @@ instance {k : ℕ} : ExplicitCircuits (F := F) (witnessVectorIR k) where
 
 attribute [explicit_circuit_no_unfold] witnessVectorIR
 
-end Circuit
+end Clean.Circuit
 
 -- Mirrors Clean's own `export Circuit (witnessVar witnessField witnessVector …)`, so call sites
 -- write `witnessVectorIR` unqualified exactly as they write `witnessVector`.

@@ -14,7 +14,9 @@ including when two positions contain tables with identical data.
 
 @[expose] public section
 
-namespace Air.Flat.EnsembleWitness
+open Clean
+
+namespace Clean.Air.Flat.EnsembleWitness
 open Circuit
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO] {ens : Ensemble F PublicIO}
 
@@ -29,4 +31,4 @@ theorem selected_table_cost_le (w : EnsembleWitness ens) (ids : List (Fin w.tabl
   rw [(equal.map f).sum_eq,← List.ofFn_eq_map,List.ofFn_getElem_eq_map] at total
   exact total.trans (Nat.le_add_left _ _)
 
-end Air.Flat.EnsembleWitness
+end Clean.Air.Flat.EnsembleWitness

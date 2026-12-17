@@ -13,7 +13,9 @@ interaction for each demand. Only the final projection to field balance needs a 
 
 @[expose] public section
 
-namespace Air.Flat.WitnessGeneration.Tally
+open Clean
+
+namespace Clean.Air.Flat.WitnessGeneration.Tally
 
 section Direction
 
@@ -158,4 +160,4 @@ theorem intCast_net_addInteractions {p : ℕ} [Fact p.Prime]
       cases dir : i.direction <;> simp [signedCount, Interaction.signedMult, dir, FiniteField.val_F]
     · simp [h]
 
-end Air.Flat.WitnessGeneration.Tally
+end Clean.Air.Flat.WitnessGeneration.Tally

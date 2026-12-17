@@ -10,7 +10,9 @@ corollary lets callers account for channel-free arithmetic without expanding its
 
 @[expose] public section
 
-namespace FormalCircuitBase
+open Clean
+
+namespace Clean.FormalCircuitBase
 open Circuit
 
 variable {F : Type} [FiniteField F] {I O : TypeMap} [ProvableType I] [ProvableType O]
@@ -24,4 +26,4 @@ theorem interactions_eq_nil_of_channels_eq_nil (c : FormalCircuitBase F I O)
   rw [empty] at declared
   exact List.not_mem_nil declared
 
-end FormalCircuitBase
+end Clean.FormalCircuitBase

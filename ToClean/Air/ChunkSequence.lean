@@ -12,7 +12,9 @@ payload projection, without comparing or decoding field elements.
 
 @[expose] public section
 
-namespace Air.Flat.ChunkRows
+open Clean
+
+namespace Clean.Air.Flat.ChunkRows
 open Gadgets.ByteChunks PackedRows
 
 variable {A : Type} {p : Nat} [Fact p.Prime]
@@ -125,4 +127,4 @@ theorem candidates_spec (xs : List (List (BitVec 8))) (pad : Nat) :
       selected (candidates emit (tape xs pad)) = sequence emit xs :=
   (tape_reports emit xs pad (Vector.replicate 8 0, 0)).2.2
 
-end Air.Flat.ChunkRows
+end Clean.Air.Flat.ChunkRows

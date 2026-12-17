@@ -10,7 +10,9 @@ each occurrence and its symbolic multiplicity, including zero and repeated messa
 
 @[expose] public section
 
-namespace Circuit.Receipt
+open Clean
+
+namespace Clean.Circuit.Receipt
 
 variable {F : Type} [FiniteField F]
   {Input Output Message : TypeMap} [ProvableType Input] [ProvableType Output] [ProvableType Message]
@@ -94,4 +96,4 @@ theorem many_receipts (input : Var Input F) (offset : ℕ) :
     rw [ih, receipt_interactions]
     simp only [List.map_cons, List.append_assoc, List.singleton_append]
 
-end Circuit.Receipt
+end Clean.Circuit.Receipt

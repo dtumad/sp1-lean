@@ -12,18 +12,20 @@ the replacement needed by Clean's ensemble witness when the other rows are retai
 -/
 
 @[expose] public section
-namespace StaticTable
+open Clean
+
+namespace Clean.StaticTable
 open Circuit Air.Flat
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
 
 /-- Retain the order and multiplicity of every nonzero physical publication. -/
-def fundedMembershipPorts (Row : TypeMap) [ProvableType Row] (physical : Table F) : List (MembershipPort Row F) :=
+def fundedMembershipPorts (Row : TypeMap) [ProvableType Row] (physical : Air.Flat.Table F) : List (MembershipPort Row F) :=
   (membershipPorts Row physical).filter (fun e => decide (e.2 ≠ 0))
 
 /-- Nonzero ports, including cancelling occurrences, have the exact native balance. -/
 theorem fundedMembershipPorts_balance (t : StaticTable F Row) (bound : t.height < UInt64.size)
-    (physical : Table F) (same : physical.component = t.component bound) (key : Array F) :
+    (physical : Air.Flat.Table F) (same : physical.component = t.component bound) (key : Array F) :
     balanceOf ((fundedMembershipPorts Row physical).map fun e => t.channel.emittedValue e.2 e.1) key =
       balanceOf (physical.interactionsWith t.channel.toRaw) key := by
   rw [t.membershipPorts_ledger bound physical same]
@@ -33,13 +35,13 @@ theorem fundedMembershipPorts_balance (t : StaticTable F Row) (bound : t.height 
 
 /-- Build the native membership AIR directly from its authenticated tagged publications. -/
 def realizeMembership (t : StaticTable F Row) (bound : t.height < UInt64.size) (ports : List (MembershipPort Row F))
-    (valid : ∀ e ∈ ports, e.2 ≠ 0 → e.1.eligible = 1 ∧ t.Spec e.1.payload) (data : ProverData F) : Table F :=
+    (valid : ∀ e ∈ ports, e.2 ≠ 0 → e.1.eligible = 1 ∧ t.Spec e.1.payload) (data : ProverData F) : Air.Flat.Table F :=
   let counts := t.membershipCounts ports valid
   t.buildMembership bound (fun i => counts[i]) data
 
 /-- A membership provider can only publish on its own tagged channel. -/
 private theorem silent (t : StaticTable F Row) (bound : t.height < UInt64.size)
-    (physical : Table F) (same : physical.component = t.component bound) {ch : RawChannel F} (other : ch ≠ t.channel.toRaw) :
+    (physical : Air.Flat.Table F) (same : physical.component = t.component bound) {ch : RawChannel F} (other : ch ≠ t.channel.toRaw) :
     physical.interactionsWith ch = [] := by
   apply physical.interactionsWith_nil_of_channel_not_mem
   rw [same]
@@ -49,7 +51,7 @@ private theorem silent (t : StaticTable F Row) (bound : t.height < UInt64.size)
 /-- Any checked ledger at the native signed balances can replace the installed provider,
 even when several eligible rows contain the same payload. -/
 theorem realizeMembership_replacement (t : StaticTable F Row) (bound : t.height < UInt64.size)
-    (physical : Table F) (same : physical.component = t.component bound) (ports : List (MembershipPort Row F))
+    (physical : Air.Flat.Table F) (same : physical.component = t.component bound) (ports : List (MembershipPort Row F))
     (valid : ∀ e ∈ ports, e.2 ≠ 0 → e.1.eligible = 1 ∧ t.Spec e.1.payload)
     (balanced : ∀ key, balanceOf (ports.map fun e => t.channel.emittedValue e.2 e.1) key =
       balanceOf (physical.interactionsWith t.channel.toRaw) key) (data : ProverData F) :
@@ -68,4 +70,4 @@ theorem realizeMembership_replacement (t : StaticTable F Row) (bound : t.height 
   · change balanceOf (new.interactionsWith ch) key = _
     rw [silent t bound new newShape used,silent t bound physical same used]
 
-end StaticTable
+end Clean.StaticTable

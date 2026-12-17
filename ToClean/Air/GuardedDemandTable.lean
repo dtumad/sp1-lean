@@ -12,7 +12,9 @@ and build the table using its own consistent private-input columns.
 
 @[expose] public section
 
-namespace Air.Flat.WitnessGeneration
+open Clean
+
+namespace Clean.Air.Flat.WitnessGeneration
 open Circuit
 
 /-- Unit-weight inputs followed by zero-weight, zero-input rows at Clean's demand height. -/
@@ -34,9 +36,9 @@ theorem guardedRows_all {I F : Type} [Zero I] [FiniteField F] (P : I → Prop) {
   · obtain ⟨_, rfl⟩ := List.mem_replicate.mp padding
     exact ⟨Or.inl rfl, fun impossible => (zero_ne_one impossible).elim⟩
 
-end Air.Flat.WitnessGeneration
+end Clean.Air.Flat.WitnessGeneration
 
-namespace Air.Flat.Table
+namespace Clean.Air.Flat.Table
 open Circuit
 
 variable {F : Type} [FiniteField F]
@@ -72,4 +74,4 @@ theorem ofInputs_ledger (c : Component F) (inputs : List (c.Input F)) (data : Pr
   intro row _
   exact (point _).trans (congrArg values (c.rowInput_buildRow row _ _ _))
 
-end Air.Flat.Table
+end Clean.Air.Flat.Table

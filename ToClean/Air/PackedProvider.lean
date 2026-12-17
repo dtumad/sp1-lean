@@ -19,7 +19,9 @@ need a separate check for first occurrence before wiring eligibility.
 
 @[expose] public section
 
-namespace Air.Flat.PackedRows
+open Clean
+
+namespace Clean.Air.Flat.PackedRows
 open Circuit Gadgets
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row] {m : Nat}
@@ -192,4 +194,4 @@ theorem installed_iff (name : String) (xs : List (Row F)) (unique : xs.Nodup)
   · rintro ⟨b, cs, ok, wired⟩
     exact ⟨_, b, cs, rfl, (valid b).mpr ok, wired⟩
 
-end Air.Flat.PackedRows
+end Clean.Air.Flat.PackedRows

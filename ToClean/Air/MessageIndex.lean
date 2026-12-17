@@ -12,7 +12,9 @@ first-match index constructor. The linear expression is a correctness path, not 
 
 @[expose] public section
 
-namespace Witgen
+open Clean
+
+namespace Clean
 
 variable {F : Type}
 
@@ -30,4 +32,4 @@ def U64Expr.messageIndex {width : ℕ} : List (Vector F width) → UInt64 → UI
   | row :: rest, offset, missing =>
       .ite (BExpr.messageMatches row.toList 0) (.const offset) (messageIndex rest (offset + 1) missing)
 
-end Witgen
+end Clean

@@ -12,7 +12,9 @@ in the wider physical environment.
 
 @[expose] public section
 
-namespace ProverEnvironment
+open Clean
+
+namespace Clean.ProverEnvironment
 variable {F : Type} [FiniteField F]
 
 /-- An environment agreeing through the entire witness region retains all honest local
@@ -45,9 +47,9 @@ theorem usesLocalWitnesses_of_agrees {offset : ℕ} {ops : Operations F} (env en
   | assert _ _ ih | lookup _ _ ih | interact _ _ ih =>
     exact ⟨trivial,ih agree computes.2 honest.2⟩
 
-end ProverEnvironment
+end Clean.ProverEnvironment
 
-namespace Air.Flat.Component
+namespace Clean.Air.Flat.Component
 open Circuit
 variable {F : Type} [FiniteField F]
 
@@ -81,7 +83,7 @@ theorem buildRow_push_valid (c : Component F) (input : c.Input F) (data : Prover
     simp [env,env',ProverEnvironment.fromArray,Array.getElem?_push,ne_of_lt within]
   have uses' := env.usesLocalWitnesses_of_agrees env' agree (comp env env') honest
   have input' : Eval.eval env' iv = input := by
-    rw [show iv = varFromOffset c.Input 0 from rfl,ProvableType.eval_varFromOffset_prover]
+    rw [show iv = varFromOffset c.Input 0 from rfl,ProvableType.Clean.eval_varFromOffset_prover]
     trans c.rowInput env
     · apply ProvableType.valueFromOffset_congr
       intro i bound
@@ -90,4 +92,4 @@ theorem buildRow_push_valid (c : Component F) (input : c.Input F) (data : Prover
   have checks := c.circuit.constraintsHold_of_usesLocalWitnesses (size c.Input) env' iv uses' (by rw [input']; exact valid)
   exact ⟨(c.constraintsHold_iff _).mpr checks.1,(c.guarantees_iff _).mpr checks.2⟩
 
-end Air.Flat.Component
+end Clean.Air.Flat.Component

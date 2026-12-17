@@ -12,7 +12,9 @@ masked array with those inputs, including duplicate and padding rows.
 
 @[expose] public section
 
-namespace StaticTable
+open Clean
+
+namespace Clean.StaticTable
 open Air.Flat Circuit
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row] {m : Nat}
@@ -115,4 +117,4 @@ theorem wired_opened_iff (t : StaticTable F Row) {width : Nat}
     obtain ⟨cs', wired⟩ := (t.wired_iff _ _ fit flags (cells a ok) _ full).mpr ⟨cs, rows⟩
     exact ⟨a, cs', ok, wired⟩
 
-end StaticTable
+end Clean.StaticTable

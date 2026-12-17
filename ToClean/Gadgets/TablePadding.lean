@@ -17,6 +17,8 @@ final power-of-two block. All indices are independent of the private length.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.TablePadding
 open Circuit
 

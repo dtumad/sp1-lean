@@ -16,7 +16,9 @@ SP1's finalizer receipt installation and commitment-bank table selection.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 
@@ -239,4 +241,4 @@ theorem pair_ledger {first second : Component F} (left : TableSlot ens.tables fi
   rw [pair_ledger_with_verifier left right ordered w ch outside,verifier,List.nil_append]
 
 end TableSlot
-end Air.Flat
+end Clean.Air.Flat

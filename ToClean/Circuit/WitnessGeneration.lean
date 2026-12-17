@@ -12,7 +12,7 @@ returned by circuit witness generation.
 
 variable {F : Type} [FiniteField F] {α : Type}
 
-namespace Circuit
+namespace Clean.Circuit
 
 /-- Witness generation extends `init`: it appends exactly the circuit's local witnesses. -/
 theorem size_witgen (circuit : Circuit F α) (data : ProverData F) (hint : ProverHint F)
@@ -32,4 +32,4 @@ theorem getElem?_witgen_of_lt (circuit : Circuit F α) (data : ProverData F)
   rw [List.getElem?_toArray]
   exact FlatOperation.getElem?_dynamicWitnesses_of_lt (by simpa using hi)
 
-end Circuit
+end Clean.Circuit

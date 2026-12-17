@@ -18,7 +18,9 @@ State balance and a strict rank recover every physical transition occurrence.
 
 @[expose] public section
 
-namespace Air.Flat.CounterExample
+open Clean
+
+namespace Clean.Air.Flat.CounterExample
 
 open Air.Flat Circuit PFunctor PFunctor.DynSystem
 open scoped BigOperators
@@ -566,4 +568,4 @@ theorem compiled_interaction_bound (input : fieldPair F) (events : List Event)
   rw [witnessOfRows_interaction_count, consecutiveRows_length]
   exact ⟨rfl, by have bound := admitted.2.2; omega, by decide⟩
 
-end Air.Flat.CounterExample
+end Clean.Air.Flat.CounterExample

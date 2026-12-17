@@ -11,7 +11,9 @@ slots, so a gap in a prefix cannot be hidden by compacting its rows.
 
 @[expose] public section
 
-namespace Air.Flat.SlotEnsemble
+open Clean
+
+namespace Clean.Air.Flat.SlotEnsemble
 open Circuit
 
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
@@ -59,4 +61,4 @@ theorem check_iff (cells : Vector F (width ens caps)) :
     check ens caps free cells = true ↔ Accepts ens caps cells :=
   (checkWith_iff ..).trans (accepts_iff ens free caps cells).symm
 
-end Air.Flat.SlotEnsemble
+end Clean.Air.Flat.SlotEnsemble

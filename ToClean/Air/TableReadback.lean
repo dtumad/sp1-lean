@@ -11,7 +11,9 @@ constraints. Channel filtering and count bounds can then use the same physical l
 
 @[expose] public section
 
-namespace Air.Flat.Table
+open Clean
+
+namespace Clean.Air.Flat.Table
 open Circuit
 variable {F : Type} [FiniteField F]
 
@@ -28,4 +30,4 @@ theorem interactions_of_readback (t : Table F) (c : Component F) (same : t.compo
   rw [same]
   exact point _ (same ▸ checked row member)
 
-end Air.Flat.Table
+end Clean.Air.Flat.Table

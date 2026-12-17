@@ -23,6 +23,8 @@ equivalent proofs for its canonical witness generator.
 
 @[expose] public section
 
+open Clean
+
 variable {F : Type} [FiniteField F]
 
 /-! ## Environment congruence
@@ -31,7 +33,7 @@ variable {F : Type} [FiniteField F]
 evaluation data. Lookup containment and channel guarantees/requirements can read `env.data` and
 need separate transport proofs. The complete witness's canonical data still comes from its rows. -/
 
-theorem Expression.eval_congr {env env' : Environment F} (h : env.get = env'.get)
+theorem Clean.Expression.eval_congr {env env' : Environment F} (h : env.get = env'.get)
     (e : Expression F) : Expression.eval env e = Expression.eval env' e := by
   induction e with
   | var v => simp only [Expression.eval, h]
@@ -39,7 +41,7 @@ theorem Expression.eval_congr {env env' : Environment F} (h : env.get = env'.get
   | add x y ihx ihy => simp only [Expression.eval, ihx, ihy]
   | mul x y ihx ihy => simp only [Expression.eval, ihx, ihy]
 
-namespace Operations
+namespace Clean.Operations
 
 /-- `Operations.ConstraintsHold` transports across any change of environment that preserves the
 cells, provided the lookups still hold. The lookup premise is exactly the part of `ConstraintsHold`
@@ -72,14 +74,14 @@ theorem constraintsHold_congr_of_lookups_nil {ops : Operations F} {env env' : En
     (h : ops.ConstraintsHold env) : ops.ConstraintsHold env' :=
   constraintsHold_congr h_get (by simp [h_lookups]) h
 
-end Operations
+end Clean.Operations
 
 /-- Evaluating an interaction reads only the environment's cells. -/
-theorem AbstractInteraction.eval_congr {i : AbstractInteraction F} {env env' : Environment F}
+theorem Clean.AbstractInteraction.eval_congr {i : AbstractInteraction F} {env env' : Environment F}
     (h : env.get = env'.get) : i.eval env = i.eval env' := by
   simp only [AbstractInteraction.eval, Expression.eval_congr h]
 
-namespace Operations
+namespace Clean.Operations
 
 /-- Concrete interaction values depend on the environment's cells alone. The predicates
 `Interaction.Guarantees`/`Requirements` still take data as an explicit argument. -/
@@ -95,7 +97,7 @@ theorem interactionValuesWith_congr {ops : Operations F} {channel : RawChannel F
   simp only [interactionValuesWith]
   exact List.map_congr_left fun i _ => AbstractInteraction.eval_congr h_get
 
-end Operations
+end Clean.Operations
 
 namespace ProvableType
 variable {M : TypeMap} [ProvableType M]
@@ -126,7 +128,7 @@ theorem onlyAccessedBelow_varFromOffset_zero (M : TypeMap) [ProvableType M] (env
 
 end ProvableType
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 namespace Component
 
 /-! ## The row a component builds for one semantic input -/
@@ -218,7 +220,7 @@ theorem buildRow_constraintsHold (c : Component F) (input : c.Input F) (data : P
     simpa [h_env, buildRow, h_inputVar] using h
   -- the row decodes back to the semantic input
   have h_input : Eval.eval env inputVar = input := by
-    rw [h_inputVar, ProvableType.eval_varFromOffset_prover]
+    rw [h_inputVar, ProvableType.Clean.eval_varFromOffset_prover]
     exact c.rowInput_buildRow input data data hint
   have h := c.circuit.constraintsHold_of_usesLocalWitnesses (size c.Input) env inputVar h_uses
     (by rw [h_input]; exact h_prover)
@@ -470,4 +472,4 @@ still require their own data-transport proof; this equality concerns the literal
     _ = _ := congrArg List.flatten
       (List.attach_map_val (l := tables) (f := fun table => table.interactionsWith channel))
 
-end Air.Flat
+end Clean.Air.Flat

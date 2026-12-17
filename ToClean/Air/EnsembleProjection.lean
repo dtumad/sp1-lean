@@ -19,7 +19,9 @@ capability is physical projection with these layout and data obligations, beside
 
 @[expose] public section
 
-namespace Operations
+open Clean
+
+namespace Clean.Operations
 
 variable {F : Type} [FiniteField F]
 
@@ -41,9 +43,9 @@ theorem channelRequirements_of_interactionsWith_subset (original extended : Oper
   have selected : interaction ∈ original.interactionsWith channel := List.mem_filter.mpr ⟨member, by simp [same]⟩
   exact requirements interaction (List.mem_filter.mp (subset selected)).1 same
 
-end Operations
+end Clean.Operations
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO]
 
@@ -398,4 +400,4 @@ theorem projectPrefix_interactions (verifier : target.verifier = source.verifier
 
 end Prefix
 end EnsembleWitness
-end Air.Flat
+end Clean.Air.Flat

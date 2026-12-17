@@ -14,7 +14,9 @@ of native tables into it checks exactly the local equations on those tables.
 
 @[expose] public section
 
-namespace Air.Flat.TableRegistry
+open Clean
+
+namespace Clean.Air.Flat.TableRegistry
 open Circuit ProvableStruct
 variable {F α : Type} [FiniteField F] (component : α → Component F) (capacity : α → Nat)
 
@@ -81,4 +83,4 @@ theorem checkSelected_iff {P : TypeMap} [ProvableType P] [ComputableRingChar F] 
   exact split.trans (and_congr_right fun _ =>
     (pack_iff component capacity ids (fun i => (slot i).table w) (fun i _ => (slot i).table_component w) room free).symm)
 
-end Air.Flat.TableRegistry
+end Clean.Air.Flat.TableRegistry

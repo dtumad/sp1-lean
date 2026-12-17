@@ -13,7 +13,9 @@ entire input and all tables in order.
 
 @[expose] public section
 
-namespace Air.Flat.WitnessGeneration
+open Clean
+
+namespace Clean.Air.Flat.WitnessGeneration
 variable {F : Type} [FiniteField F]
 
 private theorem assembleTables_preserves {cs : List (Component F)} {ss : List (ComponentState F)}
@@ -114,9 +116,9 @@ theorem assembleCells?_isSome_iff {Public : TypeMap} [ProvableType Public] (ens 
     refine ⟨EnsembleWitness.ofTables ens ts header registry, (assembleCells?_eq_some_iff ..).mpr ⟨rfl, ?_⟩⟩
     simpa only [EnsembleWitness.ofTables_tables, withDerivedData_map_table] using cells
 
-end Air.Flat.WitnessGeneration
+end Clean.Air.Flat.WitnessGeneration
 
-namespace Air.Flat.EnsembleWiring
+namespace Clean.Air.Flat.EnsembleWiring
 variable {F : Type} [FiniteField F] [ComputableRingChar F] {P : TypeMap} [ProvableType P] {ens : Ensemble F P}
 
 /-- Complete assignment from unchecked arrays, in the same order as the verifier wires. -/
@@ -179,4 +181,4 @@ theorem acceptsArrays_iff (description : EnsembleCheck ens) (hs : Vector Nat ens
     obtain ⟨rfl, rfl⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
     exact (on_witness description w).mpr ok
 
-end Air.Flat.EnsembleWiring
+end Clean.Air.Flat.EnsembleWiring

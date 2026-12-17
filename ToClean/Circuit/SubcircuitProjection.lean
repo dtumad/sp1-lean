@@ -17,10 +17,12 @@ Flattening and loop projections compose these lists. Channel exposures compose o
 
 @[expose] public section
 
+open Clean
+
 variable {F : Type} [FiniteField F]
 variable {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
 
-namespace Circuit
+namespace Clean.Circuit
 
 variable {α β : Type}
 
@@ -75,41 +77,41 @@ theorem mem_subcircuits_bind_right
   rw [bind_subcircuits_eq]
   exact List.mem_append_right _ h
 
-end Circuit
+end Clean.Circuit
 
 /-- Exposing two lists of channels requires the exact interaction list for each exposure. -/
-theorem Operations.exposedChannelsLawful_append (ops : Operations F) (xs ys : List (ExposedChannel F)) :
+theorem Clean.Operations.exposedChannelsLawful_append (ops : Operations F) (xs ys : List (ExposedChannel F)) :
     ops.ExposedChannelsLawful (xs ++ ys) ↔ ops.ExposedChannelsLawful xs ∧ ops.ExposedChannelsLawful ys := by
   simp only [Operations.ExposedChannelsLawful, List.forall_mem_append]
 
 /-- Flattening discards a general subcircuit's proof-bearing wrapper. -/
-theorem GeneralFormalCircuit.toSubcircuit_toFlat
+theorem Clean.GeneralFormalCircuit.toSubcircuit_toFlat
     (circuit : GeneralFormalCircuit F Input Output) (input : Var Input F) (offset : ℕ) :
     (circuit.toSubcircuit offset input).ops.toFlat = (circuit.main input |>.operations offset).toFlat := by
   simp only [GeneralFormalCircuit.toSubcircuit, GeneralFormalCircuit.toWithHint,
     GeneralFormalCircuit.WithHint.toSubcircuit, Operations.toNested_toFlat]
 
 /-- The same flattening equation for a formal assertion, without unfolding its proof fields. -/
-theorem FormalAssertion.toSubcircuit_toFlat
+theorem Clean.FormalAssertion.toSubcircuit_toFlat
     (circuit : FormalAssertion F Input) (input : Var Input F) (offset : ℕ) :
     (circuit.toSubcircuit offset input).ops.toFlat = (circuit.main input |>.operations offset).toFlat := by
   simp only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat]
 
 /-- Flattening a formal circuit retains the complete original operation list. -/
-theorem FormalCircuit.toSubcircuit_toFlat
+theorem Clean.FormalCircuit.toSubcircuit_toFlat
     (circuit : FormalCircuit F Input Output) (input : Var Input F) (offset : ℕ) :
     (circuit.toSubcircuit offset input).ops.toFlat = (circuit.main input |>.operations offset).toFlat := by
   simp only [FormalCircuit.toSubcircuit, Operations.toNested_toFlat]
 
 /-- Fixed lookups survive a formal-circuit boundary without inspecting its proof fields. -/
-@[circuit_norm] theorem FormalCircuit.toSubcircuit_lookups
+@[circuit_norm] theorem Clean.FormalCircuit.toSubcircuit_lookups
     (circuit : FormalCircuit F Input Output) (input : Var Input F) (offset : ℕ) :
     FlatOperation.lookups (circuit.toSubcircuit offset input).ops.toFlat =
       (circuit.main input |>.operations offset |>.lookups) := by
   rw [FormalCircuit.toSubcircuit_toFlat, Operations.lookups_toFlat]
 
 /-- Fixed lookups survive a formal assertion's subcircuit wrapper. -/
-@[circuit_norm] theorem FormalAssertion.toSubcircuit_lookups
+@[circuit_norm] theorem Clean.FormalAssertion.toSubcircuit_lookups
     (circuit : FormalAssertion F Input) (input : Var Input F) (offset : ℕ) :
     FlatOperation.lookups (circuit.toSubcircuit offset input).ops.toFlat =
       (circuit.main input |>.operations offset |>.lookups) := by
@@ -120,14 +122,14 @@ section WithHint
 variable {HintInput HintOutput : TypeMap} [CircuitType HintInput] [CircuitType HintOutput]
 
 /-- A hint-bearing subcircuit has the same flattened operations as its underlying main circuit. -/
-theorem GeneralFormalCircuit.WithHint.toSubcircuit_toFlat
+theorem Clean.GeneralFormalCircuit.WithHint.toSubcircuit_toFlat
     (circuit : GeneralFormalCircuit.WithHint F HintInput HintOutput)
     (input : Var HintInput F) (offset : ℕ) :
     (circuit.toSubcircuit offset input).ops.toFlat = (circuit.main input |>.operations offset).toFlat := by
   simp only [GeneralFormalCircuit.WithHint.toSubcircuit, Operations.toNested_toFlat]
 
 /-- Hint-bearing wrappers preserve every fixed lookup occurrence and its original table. -/
-theorem GeneralFormalCircuit.WithHint.toSubcircuit_lookups
+theorem Clean.GeneralFormalCircuit.WithHint.toSubcircuit_lookups
     (circuit : GeneralFormalCircuit.WithHint F HintInput HintOutput)
     (input : Var HintInput F) (offset : ℕ) :
     FlatOperation.lookups (circuit.toSubcircuit offset input).ops.toFlat =
@@ -136,7 +138,7 @@ theorem GeneralFormalCircuit.WithHint.toSubcircuit_lookups
 
 end WithHint
 
-@[circuit_norm] theorem GeneralFormalCircuit.toSubcircuit_constraints
+@[circuit_norm] theorem Clean.GeneralFormalCircuit.toSubcircuit_constraints
     (circuit : GeneralFormalCircuit F Input Output) (input : Var Input F) (offset : ℕ) :
     FlatOperation.constraints (circuit.toSubcircuit offset input).ops.toFlat =
       (circuit.main input |>.operations offset |>.constraints) := by
@@ -144,7 +146,7 @@ end WithHint
     GeneralFormalCircuit.WithHint.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat]
 
-@[circuit_norm] theorem GeneralFormalCircuit.toSubcircuit_lookups
+@[circuit_norm] theorem Clean.GeneralFormalCircuit.toSubcircuit_lookups
     (circuit : GeneralFormalCircuit F Input Output) (input : Var Input F) (offset : ℕ) :
     FlatOperation.lookups (circuit.toSubcircuit offset input).ops.toFlat =
       (circuit.main input |>.operations offset |>.lookups) := by
@@ -153,20 +155,20 @@ end WithHint
     Operations.lookups_toFlat]
 
 /-- Assertions survive a formal-circuit boundary without inspecting its proof fields. -/
-@[circuit_norm] theorem FormalCircuit.toSubcircuit_constraints
+@[circuit_norm] theorem Clean.FormalCircuit.toSubcircuit_constraints
     (circuit : FormalCircuit F Input Output) (input : Var Input F) (offset : ℕ) :
     FlatOperation.constraints (circuit.toSubcircuit offset input).ops.toFlat =
       (circuit.main input |>.operations offset |>.constraints) := by
   rw [FormalCircuit.toSubcircuit_toFlat, Operations.constraints_toFlat]
 
 /-- A formal assertion contributes the assertion list of its underlying circuit. -/
-@[circuit_norm] theorem FormalAssertion.toSubcircuit_constraints
+@[circuit_norm] theorem Clean.FormalAssertion.toSubcircuit_constraints
     (circuit : FormalAssertion F Input) (input : Var Input F) (offset : ℕ) :
     FlatOperation.constraints (circuit.toSubcircuit offset input).ops.toFlat =
       (circuit.main input |>.operations offset |>.constraints) := by
   rw [FormalAssertion.toSubcircuit_toFlat, Operations.constraints_toFlat]
 
-@[circuit_norm] theorem Operations.constraints_flatten
+@[circuit_norm] theorem Clean.Operations.constraints_flatten
     {F : Type} [FiniteField F] (opss : List (Operations F)) :
     Operations.constraints opss.flatten = (opss.map Operations.constraints).flatten := by
   induction opss with
@@ -175,7 +177,7 @@ end WithHint
       simp only [List.flatten_cons, Operations.constraints_append, List.map_cons,
         List.flatten_cons, ih]
 
-@[circuit_norm] theorem Operations.lookups_flatten
+@[circuit_norm] theorem Clean.Operations.lookups_flatten
     {F : Type} [FiniteField F] (opss : List (Operations F)) :
     Operations.lookups opss.flatten = (opss.map Operations.lookups).flatten := by
   induction opss with
@@ -185,7 +187,7 @@ end WithHint
         List.flatten_cons, ih]
 
 /-- A fixed loop concatenates the original arithmetic constraints in iteration order. -/
-@[circuit_norm] theorem Circuit.mapFinRange_constraints
+@[circuit_norm] theorem Clean.Circuit.mapFinRange_constraints
     {F : Type} [FiniteField F] {β : Type} {m : ℕ} [NeZero m]
     (body : Fin m → Circuit F β) (constant : Circuit.ConstantLength body) (offset : ℕ) :
     ((Circuit.mapFinRange m body constant).operations offset).constraints =
@@ -195,7 +197,7 @@ end WithHint
   rfl
 
 /-- Mapping a fixed range preserves each iteration's lookup occurrences. -/
-@[circuit_norm] theorem Circuit.mapFinRange_lookups
+@[circuit_norm] theorem Clean.Circuit.mapFinRange_lookups
     {F : Type} [FiniteField F] {β : Type} {m : ℕ} [NeZero m]
     (body : Fin m → Circuit F β) (constant : Circuit.ConstantLength body) (offset : ℕ) :
     ((Circuit.mapFinRange m body constant).operations offset).lookups =
@@ -204,7 +206,7 @@ end WithHint
   rw [Circuit.mapFinRange.operations_eq, Operations.lookups_flatten, List.map_ofFn]
   rfl
 
-@[circuit_norm] theorem Circuit.forEach_constraints
+@[circuit_norm] theorem Clean.Circuit.forEach_constraints
     {F : Type} [FiniteField F] {α : Type} {m : ℕ} [Inhabited α]
     (xs : Vector α m) (body : α → Circuit F Unit) (constant : Circuit.ConstantLength body)
     (offset : ℕ) :
@@ -215,7 +217,7 @@ end WithHint
   rw [Circuit.forEach.operations_eq, Operations.constraints_flatten, List.map_ofFn]
   rfl
 
-@[circuit_norm] theorem Circuit.forEach_lookups
+@[circuit_norm] theorem Clean.Circuit.forEach_lookups
     {F : Type} [FiniteField F] {α : Type} {m : ℕ} [Inhabited α]
     (xs : Vector α m) (body : α → Circuit F Unit) (constant : Circuit.ConstantLength body)
     (offset : ℕ) :

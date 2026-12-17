@@ -20,7 +20,9 @@ need only the existential claim can use `Realizes.toCompleteEnsemble`.
 
 public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 open Air.Flat PFunctor PFunctor.DynSystem
 
@@ -74,4 +76,4 @@ theorem reachable_of_statement (r : Realizes m ens balance boundary admissible) 
 
 end Realizes
 
-end Air.Flat
+end Clean.Air.Flat

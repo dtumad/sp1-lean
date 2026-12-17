@@ -14,7 +14,9 @@ executable index search. Its defining predicate is independent of prover data.
 
 @[expose] public section
 
-namespace StaticTable
+open Clean
+
+namespace Clean.StaticTable
 
 variable {F : Type} {Row : TypeMap} [ProvableType Row] [DecidableEq (Row F)]
 
@@ -33,4 +35,4 @@ def ofRows (name : String) (rows : List (Row F)) : StaticTable F Row where
       obtain ⟨index, equal⟩ := List.mem_iff_get.mp member
       exact ⟨index, equal.symm⟩
 
-end StaticTable
+end Clean.StaticTable

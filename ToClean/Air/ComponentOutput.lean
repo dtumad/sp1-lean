@@ -15,7 +15,9 @@ The congruence theorem records that decoding depends on committed cells, not pro
 
 @[expose] public section
 
-namespace Air.Flat.Component
+open Clean
+
+namespace Clean.Air.Flat.Component
 
 open Circuit
 
@@ -31,6 +33,6 @@ theorem rowOutput_congr (component : Component F) {env env' : Environment F}
     (same : env.get = env'.get) : component.rowOutput env = component.rowOutput env' := by
   have values : Expression.eval env = Expression.eval env' :=
     funext (Expression.eval_congr same)
-  simp only [rowOutput, CircuitType.eval_var, ProvableType.eval, values]
+  simp only [rowOutput, CircuitType.eval_var, ProvableType.Clean.eval, values]
 
-end Air.Flat.Component
+end Clean.Air.Flat.Component

@@ -16,7 +16,9 @@ contract once the local check determines the ordered list.
 
 @[expose] public section
 
-namespace Air.Flat.PackedRows
+open Clean
+
+namespace Clean.Air.Flat.PackedRows
 open Circuit Gadgets
 
 variable {F : Type} [FiniteField F] {Row Msg : TypeMap} {m : Nat}
@@ -89,4 +91,4 @@ theorem wiredOrder_iff [DecidableEq (Row F)] (check : Bank Row m F → Prop)
   rw [← installed_iff full dense name xs unique bits bound all input mask]
   simp only [WiredOrder, Installed, compare]
 
-end Air.Flat.PackedRows
+end Clean.Air.Flat.PackedRows

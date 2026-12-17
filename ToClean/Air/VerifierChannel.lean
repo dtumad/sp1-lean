@@ -14,7 +14,9 @@ when upstream provides automatic channel separation.
 
 @[expose] public section
 
-namespace Air.Flat.VerifierChannel
+open Clean
+
+namespace Clean.Air.Flat.VerifierChannel
 open Circuit
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO]
 
@@ -142,4 +144,4 @@ theorem Fresh.empty_ledger (stem : String) {ens : Ensemble F PublicIO} (fresh : 
   intro row _
   exact fresh.tables table.component (EnsembleWitness.component_mem_tables_of_mem member) _
 
-end Air.Flat.VerifierChannel
+end Clean.Air.Flat.VerifierChannel

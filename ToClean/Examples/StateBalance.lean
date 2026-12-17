@@ -12,7 +12,7 @@ The production ranked-grounding theorem supplies the missing exhaustiveness argu
 
 @[expose] public section
 
-namespace Air.Flat.StateBalanceExample
+namespace Clean.Air.Flat.StateBalanceExample
 
 open Multiset.RankedGrounding
 
@@ -67,4 +67,4 @@ theorem noExhaustiveTrail : ¬ ExhaustiveTrail (↑edges) id 0 2 := by
   have impossible := small (10, 11) cyclePresent
   omega
 
-end Air.Flat.StateBalanceExample
+end Clean.Air.Flat.StateBalanceExample

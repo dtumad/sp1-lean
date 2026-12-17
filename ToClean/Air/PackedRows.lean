@@ -13,7 +13,9 @@ payloads. This extends the unit balance lemmas in `Clean.Air.Balance`.
 
 @[expose] public section
 
-namespace Air.Flat.PackedRows
+open Clean
+
+namespace Clean.Air.Flat.PackedRows
 open Circuit
 
 variable {F : Type} [FiniteField F] {R : Type}
@@ -167,4 +169,4 @@ theorem ledger_iff (xs ys : List (F × Row F)) (left : Binary xs) (right : Binar
   · intro same
     exact List.Perm.of_eq (by rw [same])
 
-end Air.Flat.PackedRows
+end Clean.Air.Flat.PackedRows

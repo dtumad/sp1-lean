@@ -16,6 +16,8 @@ instead of transporting large assertion expressions. Intended for `Clean/Gadgets
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.Equality
 
 /-- Scalar equality contributes the difference of its arguments at any offset. -/

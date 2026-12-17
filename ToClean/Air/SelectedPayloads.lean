@@ -14,7 +14,9 @@ a permutation of the selected payloads, including any repetitions.
 
 @[expose] public section
 
-namespace Air.Flat.PackedRows
+open Clean
+
+namespace Clean.Air.Flat.PackedRows
 
 variable {F : Type} [FiniteField F] {Msg : TypeMap} [ProvableType Msg]
   (ch : Channel F Msg) (xs ys : List (F × Msg F))
@@ -39,4 +41,4 @@ theorem messages_iff (left : Binary xs) (right : Binary ys)
        LogUpBalanced.activeCount_push_eq_activeCount_pull_of_isBool fit paid⟩
   · exact ch.gated_logUp_of_perm xs Prod.fst Prod.snd ys Prod.fst Prod.snd left right
 
-end Air.Flat.PackedRows
+end Clean.Air.Flat.PackedRows

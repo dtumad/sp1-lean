@@ -12,6 +12,8 @@ the characteristic of the field.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.PrefixMask
 open Circuit Air.Flat
 variable {F : Type} [FiniteField F] {n : Nat} {Row : TypeMap} [ProvableType Row]

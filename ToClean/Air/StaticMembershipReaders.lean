@@ -11,7 +11,9 @@ in the physical ledger and contribute zero to the proved balance.
 
 @[expose] public section
 
-namespace StaticTable
+open Clean
+
+namespace Clean.StaticTable
 open Circuit Air.Flat
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
@@ -102,7 +104,7 @@ theorem fromReaders (t : StaticTable F Row) (bounded : t.height < UInt64.size) (
 
 /-- Discharge the reader contract from the real component's local checks and its physical pull
 directions. The resulting provider counts are taken from that exact signed table ledger. -/
-theorem fromClient (t : StaticTable F Row) (bounded : t.height < UInt64.size) (client : Table F)
+theorem fromClient (t : StaticTable F Row) (bounded : t.height < UInt64.size) (client : Air.Flat.Table F)
     (assumptions : client.Assumptions) (checked : client.Constraints ∧ client.Guarantees)
     (directions : ∀ a ∈ client.component.operations.interactionsWith t.channel.toRaw, a.direction = .pull)
     (data : ProverData F) :
@@ -120,4 +122,4 @@ theorem fromClient (t : StaticTable F Row) (bounded : t.height < UInt64.size) (c
   obtain ⟨a, used, rfl⟩ := List.mem_map.mp emitted
   exact directions a used
 
-end StaticTable
+end Clean.StaticTable

@@ -14,7 +14,9 @@ A projection says nothing about traffic outside the block or the verifier itself
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 open Circuit
 
@@ -128,4 +130,4 @@ theorem ledger (w : EnsembleWitness new) (ch : RawChannel F) (kept : keep ch) :
 end
 end TableExtension
 
-end Air.Flat
+end Clean.Air.Flat

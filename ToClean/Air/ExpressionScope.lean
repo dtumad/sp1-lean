@@ -17,6 +17,8 @@ their own transport proofs. Remove these lemmas when upstream supplies the corre
 
 @[expose] public section
 
+open Clean
+
 namespace Backends
 
 variable {F : Type} [FiniteField F]

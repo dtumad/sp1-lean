@@ -14,7 +14,9 @@ The suffix's full ordered interaction list remains explicit.
 
 @[expose] public section
 
-namespace Air.Flat.Ensemble
+open Clean
+
+namespace Clean.Air.Flat.Ensemble
 
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
 
@@ -159,4 +161,4 @@ theorem ledger_first (w : EnsembleWitness whole) (ch : RawChannel F) {component 
   simpa only [inventory, List.drop_succ_cons, List.drop_zero] using silent
 
 end AppendedTables
-end Air.Flat.Ensemble
+end Clean.Air.Flat.Ensemble

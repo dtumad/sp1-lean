@@ -11,7 +11,9 @@ raw statement in both directions with the same public input, physical rows and h
 
 public section
 
-namespace Air.Flat.Ensemble
+open Clean
+
+namespace Clean.Air.Flat.Ensemble
 
 variable {F : Type} [FiniteField F] {PublicIO ProverInput : TypeMap}
   [ProvableType PublicIO] [ProvableType ProverInput]
@@ -26,4 +28,4 @@ theorem withProverInput_statement (ens : Ensemble F PublicIO) (hints : List Hint
   · exact ⟨fit, witness.withEnsemble (ens.withProverInput ProverInput hints) rfl,
       header, sizes, constraints, balanced⟩
 
-end Air.Flat.Ensemble
+end Clean.Air.Flat.Ensemble

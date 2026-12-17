@@ -20,7 +20,9 @@ Move this adapter upstream when Clean supplies equivalent circuit-to-verifier co
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 open Circuit
 
 variable {F : Type} [FiniteField F]
@@ -405,4 +407,4 @@ theorem mem_interactionsWith_of_project {ens : Ensemble F PublicIO}
   · exact EnsembleWitness.mem_interactionsWith.mpr (Or.inr ⟨table, tableMem, emitted⟩)
 
 end ClosedVerifier
-end Air.Flat
+end Clean.Air.Flat

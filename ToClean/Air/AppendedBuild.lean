@@ -12,7 +12,9 @@ original registry boundary, and lookup-free checked constraints survive the rebi
 
 @[expose] public section
 
-namespace Air.Flat.Ensemble.AppendedTables
+open Clean
+
+namespace Clean.Air.Flat.Ensemble.AppendedTables
 
 open Circuit
 
@@ -64,4 +66,4 @@ theorem extend_constraints (free : LookupFree whole.tables) (prior : w.Constrain
   intro t member
   exact (List.mem_append.mp member).elim (prior t) (added t)
 
-end Air.Flat.Ensemble.AppendedTables
+end Clean.Air.Flat.Ensemble.AppendedTables

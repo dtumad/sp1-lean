@@ -12,7 +12,9 @@ only row cells. This list-level rule belongs beside the upstream ensemble constr
 
 @[expose] public section
 
-namespace Air.Flat.EnsembleWitness
+open Clean
+
+namespace Clean.Air.Flat.EnsembleWitness
 
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
 
@@ -31,4 +33,4 @@ theorem ofTables_constraints {ens : Ensemble F P} {ts : List (Table F)} {header 
   rw [component] at holds
   exact t.component.constraintsHold_setData noLookups holds
 
-end Air.Flat.EnsembleWitness
+end Clean.Air.Flat.EnsembleWitness

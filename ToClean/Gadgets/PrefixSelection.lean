@@ -14,6 +14,8 @@ at length zero and one at full capacity.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.PrefixMask
 open Circuit
 

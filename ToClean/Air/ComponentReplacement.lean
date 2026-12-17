@@ -16,7 +16,9 @@ do not construct witnesses or supply another extraction path.
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 
@@ -154,4 +156,4 @@ def Ensemble.replaceComponent (ens : Ensemble F PublicIO) {component : Component
       · exact ens.tables_channels table old
       · exact registered }
 
-end Air.Flat
+end Clean.Air.Flat

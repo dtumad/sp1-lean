@@ -14,7 +14,9 @@ message class. Zero-weight slots may carry arbitrary messages.
 
 @[expose] public section
 
-namespace Air.Flat.LogUpCircuit
+open Clean
+
+namespace Clean.Air.Flat.LogUpCircuit
 open Circuit
 
 variable {F : Type} [FiniteField F] [DecidableEq F] {slots : Nat}
@@ -190,4 +192,4 @@ def circuit (width slots : Nat) : FormalAssertion F (Input width slots) where
     intro i
     simpa [Vector.getElem_mapIdx, circuit_norm, h_env, ite_mul] using h_spec i
 
-end Air.Flat.LogUpCircuit
+end Clean.Air.Flat.LogUpCircuit

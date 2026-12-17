@@ -11,6 +11,8 @@ a zero byte remains a byte, and no field element has to encode a length.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.ByteChunks
 open Circuit
 
@@ -193,9 +195,9 @@ def circuit (n : Nat) (hp : 2^8 < p) : FormalAssertion (F p) (Input n) where
     subst input
     obtain ⟨buf, flags, live, values, first⟩ := h_holds
     apply canonical _ buf _ _ _ _ hp
-    · simpa only [circuit_norm, ProvableType.getElem_eval_fields, IsBool.iff_mul_sub_one] using flags
-    · simpa only [circuit_norm, ProvableType.getElem_eval_fields] using live
-    · simpa only [circuit_norm, ProvableType.getElem_eval_fields] using values
+    · simpa only [circuit_norm, ProvableType.Clean.getElem_eval_fields, IsBool.iff_mul_sub_one] using flags
+    · simpa only [circuit_norm, ProvableType.Clean.getElem_eval_fields] using live
+    · simpa only [circuit_norm, ProvableType.Clean.getElem_eval_fields] using values
     · simpa only [circuit_norm, ByteBuffer.eval_read] using first
   completeness := by
     circuit_proof_start [ByteBuffer.circuit]

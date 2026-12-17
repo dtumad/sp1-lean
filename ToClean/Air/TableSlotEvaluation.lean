@@ -12,7 +12,9 @@ cells. Its intended upstream home is `Clean/Air/FlatEnsemble.lean`.
 
 @[expose] public section
 
-namespace Air.Flat.TableSlot
+open Clean
+
+namespace Clean.Air.Flat.TableSlot
 open Circuit
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
 
@@ -27,4 +29,4 @@ theorem interactionsWith_generated {ens : Ensemble F Public} (w : EnsembleWitnes
   apply Table.interactionsWith_eq_of_rows (slot.table w) t ch (Option.some.inj actual)
   exact congrArg (fun c : Component F => c.operations.interactionsWith ch) ((slot.table_component w).trans same.symm)
 
-end Air.Flat.TableSlot
+end Clean.Air.Flat.TableSlot

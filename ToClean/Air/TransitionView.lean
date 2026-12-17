@@ -14,7 +14,9 @@ semantic specifications. These are pure additions intended for `Clean/Air/FlatCo
 
 @[expose] public section
 
-namespace Air.Flat
+open Clean
+
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 variable {Message : TypeMap} [ProvableType Message]
@@ -250,4 +252,4 @@ theorem active_endpoints_perm {Index : Type*} (indices : List Index)
       (readIndexedRows_spec indices view tables aligned valid row member))).mp balanced
 
 end TransitionView
-end Air.Flat
+end Clean.Air.Flat
