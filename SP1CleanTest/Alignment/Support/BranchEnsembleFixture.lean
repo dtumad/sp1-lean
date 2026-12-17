@@ -176,7 +176,8 @@ theorem source_memory_realizes : source.sail.memorySnapshot.Realizes BranchCompi
 
 /-- The complete target snapshot realizes the same normally retiring official Sail target. -/
 theorem target_realizes : target.sail.memorySnapshot.Realizes BranchCompilerRoundTrip.target := by
-  have sameMemory : target.sail.memorySnapshot = source.sail.memorySnapshot := by native_decide
+  have sameMemory : target.sail.memorySnapshot = source.sail.memorySnapshot :=
+    retiredSnapshot_memorySnapshot source.sail source.sail.registers 69628
   rw [sameMemory]
   constructor
   · intro index

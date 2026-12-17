@@ -30,6 +30,21 @@ The fixture supplies the instruction's computed register writes and successor PC
     |>.insert .written_event_index none
   { source with registers := updated }
 
+/-- Retirement bookkeeping changes neither RAM nor the integer register file handed
+to the retirement step. The fixture may still supply new integer register values. -/
+theorem retiredSnapshot_memorySnapshot (source : SailSnapshot) (registers : SailRegisterFile.Map)
+    (nextPC : BitVec 64) :
+    (retiredSnapshot source registers nextPC).memorySnapshot =
+      ({ source with registers } : SailSnapshot).memorySnapshot := by
+  have read (i : BitVec 5) :
+      (retiredSnapshot source registers nextPC).registers.get? (reg_idx_to_Register i) =
+        registers.get? (reg_idx_to_Register i) := by
+    simp only [retiredSnapshot, Std.ExtDHashMap.get?_insert, beq_iff_eq]
+    unfold reg_idx_to_Register
+    split <;> simp only [reduceCtorEq, ↓reduceDIte]
+  simp only [SailSnapshot.memorySnapshot, SailSnapshot.skeleton, SailState.get_reg?, read]
+  rfl
+
 /-- One consumer input at its actual physical table position. -/
 structure Seed where
   /-- Position in the complete installed physical inventory. -/
