@@ -20,8 +20,6 @@ beside them. The former `riscv-lean` dependency carried private copies of the sa
 
 public section
 
-set_option linter.unusedSimpArgs false
-
 namespace BitVec
 
 /-- Truncating `ofInt w' x` to a narrower width `w ≤ w'` is `ofInt w x`. -/
@@ -54,7 +52,7 @@ theorem sshiftRight_eq_setWidth_extractLsb_signExtend {w : Nat} (n : Nat) (x : B
     x.sshiftRight n = ((x.signExtend (w + n)).extractLsb (w - 1 + n) n).setWidth w := by
   ext i hi
   simp only [BitVec.getElem_sshiftRight, BitVec.getElem_setWidth, BitVec.getLsbD_extractLsb,
-    BitVec.getLsbD_signExtend, Nat.add_sub_cancel, show i ≤ w - 1 by omega, decide_true,
+    BitVec.getLsbD_signExtend, Nat.add_sub_cancel, decide_true,
     Bool.true_and, show n + i < w + n by omega]
   split <;> simp_all <;> omega
 

@@ -769,7 +769,7 @@ def decodedInROM (prog : GuestProgram) (row : ProgramRow (ZMod p)) : Prop :=
     ConfiguredDecode w I ∧
     instrToProgramRow' (rowPcVec row) I = some row
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 17 < p)] in
 /-- **RV64 decode accessor.** Unpacks `decodedInROM` to the official LeanRV64D `ext_decode` result
 (the generated RV64 `encdec_backwards` decoder): the fetched ROM word `w` and, for any configured
 Sail state, the decoded `instruction` `i` with its `ext_decode` run and the `instrToProgramRow`

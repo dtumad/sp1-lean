@@ -26,7 +26,6 @@ The seam between the generated Sail model and this project's 5-bit register indi
 
 @[expose] public section
 
-set_option linter.unusedSimpArgs false
 
 open LeanRV64D
 /-- Every register has been initialized to some unspecified value. -/

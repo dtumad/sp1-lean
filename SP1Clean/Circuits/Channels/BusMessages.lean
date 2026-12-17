@@ -190,7 +190,7 @@ directories, so the `Readers.*` names resolve identically wherever the declarati
 
 namespace SP1Clean.Readers
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- The clock discipline at **one already-shifted** access clock: the caller applied the effect offset
 before handing the clock over, so only the single 24-bit bound remains. `Readers.RegisterWrite` is the
@@ -210,13 +210,12 @@ committed clock byte limbs (that contract file sits *above* this module, so the 
 rather than named); a chip obtains it in soundness by applying its `CPUState` sub-obligation to the
 `is_real` binary gate, and in completeness straight out of `ProverAssumptions`. The arithmetic is
 `Channels.MemoryMsg.clkBound_of_cpuState_bounds`, so this stays inside the standard `Fact (2 ^ 17 < p)`. -/
-theorem ClkDiscipline.of_cpuState_spec {clk0 clk1 is_real : ZMod p}
+theorem ClkDiscipline.of_cpuState_spec [Fact (2 ^ 17 < p)] {clk0 clk1 is_real : ZMod p}
     (h : is_real = 1 → ((clk0 - 1) * (8 : ZMod p)⁻¹).val < 2 ^ 13 ∧ clk1.val < 2 ^ 8) :
     ClkDiscipline (clk0 + clk1 * 65536) is_real :=
   fun _ k hk hk4 hr =>
     Channels.MemoryMsg.clkBound_of_cpuState_bounds _ _ _ k hk hk4 (h hr).1 (h hr).2
 
-set_option linter.unusedSectionVars false in
 /-- Transport the discipline along a gate identification. A chip that composes its readers at a
 *derived* selector (the shift chips' `is_sll + is_sllw` flag sum) while its `CPUState` block runs at the
 public `is_real` proves the two equal in-circuit; this re-gates the discipline once instead of at every
@@ -225,7 +224,6 @@ theorem ClkDiscipline.of_gate {clk_low is_real gate : ZMod p} (h : ClkDiscipline
     (hgate : gate = 1 → is_real = 1) : ClkDiscipline clk_low gate :=
   fun delta k hdelta hk hg => h delta k hdelta hk (hgate hg)
 
-set_option linter.unusedSectionVars false in
 /-- Specialize the discipline to one effect slot. -/
 theorem ClkDiscipline.slot {clk_low is_real : ZMod p} (h : ClkDiscipline clk_low is_real)
     (delta : ZMod p) (k : ℕ) (hdelta : delta.val = k) (hk : k ≤ 4) :
@@ -236,6 +234,8 @@ theorem ClkDiscipline.slot {clk_low is_real : ZMod p} (h : ClkDiscipline clk_low
 theorem ClkDiscipline.at_one {clk_low is_real : ZMod p} (h : ClkDiscipline clk_low is_real) :
     ClkDisciplineAt (clk_low + 1) is_real :=
   h.slot 1 1 (ZMod.val_one p) (by norm_num)
+
+variable [Fact (2 ^ 17 < p)]
 
 /-- The op_c operand slot. -/
 theorem ClkDiscipline.at_two {clk_low is_real : ZMod p} (h : ClkDiscipline clk_low is_real) :

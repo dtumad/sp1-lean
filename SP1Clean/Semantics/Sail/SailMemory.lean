@@ -6,7 +6,6 @@ public import SP1Clean.Math.Word
 
 @[expose] public section
 
-set_option linter.style.longLine false
 
 /-! # Configured memory execution through Sail
 
@@ -20,7 +19,6 @@ namespace SP1Clean.SailMem
 
 open LeanRV64D.Functions Sail Sail.ArchSem SailState SP1Clean.TryStepReduction
 
-set_option linter.style.setOption false
 
 attribute [local simp]
   regidxToRegister_inj

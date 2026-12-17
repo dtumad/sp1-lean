@@ -676,7 +676,6 @@ private theorem spec_iff_evidence {input : Inputs (ZMod p)} (ha : Assumptions in
     exact ⟨hbit, selection_of_evidence he,
       fun hr => result_of_evidence (ha.1 hr).1 (ha.1 hr).2 hr he⟩
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- The witnessed columns `populate b cc` satisfy the `is_real = 1`-form `Selectors`: the one-hot flag
 at the most-significant differing limb makes every prefix selector vanish, the comparison limbs are the
@@ -695,41 +694,41 @@ theorem sel_populate {b cc : Word (ZMod p)} :
       · by_cases h0 : b[0] = cc[0]
         · -- all limbs equal
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-            simp only [ne_eq, h3, h2, h1, h0, eq_self_iff_true, not_true_eq_false, not_false_eq_true,
-              true_or, or_true, ite_true, ite_false, Vector.getElem_mk, List.getElem_toArray,
+            simp only [ne_eq, h3, h2, h1, h0, not_true_eq_false,
+              true_or, ite_false, Vector.getElem_mk, List.getElem_toArray,
               List.getElem_cons_zero, List.getElem_cons_succ, sub_self, sub_zero, zero_sub, mul_zero,
-              zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero]
+              zero_mul, add_zero]
         · -- limb 0 differs
           have k := inv_mul_cancel₀ (sub_ne_zero.mpr h0)
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-            simp only [ne_eq, h3, h2, h1, h0, eq_self_iff_true, not_true_eq_false, not_false_eq_true,
+            simp only [ne_eq, h3, h2, h1, h0, not_true_eq_false, not_false_eq_true,
               true_or, or_true, ite_true, ite_false, Vector.getElem_mk, List.getElem_toArray,
               List.getElem_cons_zero, List.getElem_cons_succ, sub_self, sub_zero, zero_sub, mul_zero,
-              zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero] <;>
+              mul_one, add_zero, zero_add] <;>
             first | ring1 | linear_combination k | linear_combination -k
       · -- limb 1 differs
         have k := inv_mul_cancel₀ (sub_ne_zero.mpr h1)
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp only [ne_eq, h3, h2, h1, eq_self_iff_true, not_true_eq_false, not_false_eq_true,
+          simp only [ne_eq, h3, h2, h1, not_true_eq_false, not_false_eq_true,
             true_or, or_true, ite_true, ite_false, Vector.getElem_mk, List.getElem_toArray,
             List.getElem_cons_zero, List.getElem_cons_succ, sub_self, sub_zero, zero_sub, mul_zero,
-            zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero] <;>
+            mul_one, add_zero, zero_add] <;>
           first | ring1 | linear_combination k | linear_combination -k
     · -- limb 2 differs
       have k := inv_mul_cancel₀ (sub_ne_zero.mpr h2)
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-        simp only [ne_eq, h3, h2, eq_self_iff_true, not_true_eq_false, not_false_eq_true,
+        simp only [ne_eq, h3, h2, not_true_eq_false, not_false_eq_true,
           true_or, or_true, ite_true, ite_false, Vector.getElem_mk, List.getElem_toArray,
           List.getElem_cons_zero, List.getElem_cons_succ, sub_self, sub_zero, zero_sub, mul_zero,
-          zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero] <;>
+          mul_one, add_zero, zero_add] <;>
         first | ring1 | linear_combination k | linear_combination -k
   · -- limb 3 differs (most significant)
     have k := inv_mul_cancel₀ (sub_ne_zero.mpr h3)
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp only [ne_eq, h3, eq_self_iff_true, not_true_eq_false, not_false_eq_true,
-        true_or, or_true, ite_true, ite_false, Vector.getElem_mk, List.getElem_toArray,
-        List.getElem_cons_zero, List.getElem_cons_succ, sub_self, sub_zero, zero_sub, mul_zero,
-        zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero] <;>
+      simp only [ne_eq, h3, not_false_eq_true,
+        true_or, or_true, ite_true, Vector.getElem_mk, List.getElem_toArray,
+        List.getElem_cons_zero, List.getElem_cons_succ, sub_self, zero_sub, mul_zero,
+        mul_one, add_zero, zero_add] <;>
       first | ring1 | linear_combination k | linear_combination -k
 
 omit [Fact (2 ^ 17 < p)] in
