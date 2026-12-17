@@ -3,6 +3,7 @@ module
 public import SP1Clean.Soundness.HostOrdinaryReceipts
 import SP1Clean.Soundness.HostFinalMemoryDeclarations
 public import SP1Clean.Soundness.HostFinalMemoryLookups
+public import SP1Clean.Soundness.HostFinalMemoryInventory
 public import SP1Clean.Native.Operations.OrdinaryObservationEndpoint
 
 /-! # Installed ordinary receipts and verifier-owned observation endpoints
@@ -52,7 +53,7 @@ private theorem endpoint_registered (image : ProgramImage) (source target : Exec
 @[expose] def ensemble (image : ProgramImage) (source target : ExecutionSnapshot)
     (final : HostHintQueue.State (ZMod p)) : Ensemble (ZMod p) SP1PublicIO :=
   (endpoint (startFor source.sail) (finalFor source.sail target.sail)).withInteractions
-    (producers image source target final) (endpoint_registered image source target final)
+    (producers image source target final) (by exact endpoint_registered image source target final)
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
 
@@ -159,6 +160,11 @@ theorem producerWitness_interactions (witness : EnsembleWitness (ensemble image 
 @[expose] def baseWitness (witness : EnsembleWitness (ensemble image source target final)) :
     EnsembleWitness (HostFinalMemory.Installed image source target final) :=
   HostSailBoundary.baseWitness (HostOrdinaryReceipts.baseWitness (producerWitness witness))
+
+/-- Project the CPU rows of the host supervisor through its original memory witness.
+This is the same execution core used by the memory and host decoders. -/
+abbrev coreWitness (witness : EnsembleWitness (ensemble image source target final)) :=
+  HostFinalMemory.coreWitness (baseWitness witness)
 
 attribute [local irreducible] HostFinalMemory.ensemble in
 /-- The projected host assembly retains the canonical data map of the physical supervisor. -/

@@ -116,11 +116,7 @@ private theorem replacement_layout
       ⟨index.val - 7, by omega⟩
     simp only [show 7 + (index.val - 7) = index.val by omega] at selected
     rw [selected]
-    refine ⟨rfl, ProtectedOrdinaryReceipt.width _, ?_⟩
-    funext rows
-    dsimp only [ProtectedOrdinaryReceipt.component, Component.FixedRowsMatch]
-    cases (supportedChipFor (p := p) (InstructionChipId.all[index.val - 7]'(by
-      rw [InstructionChipId.all_length]; omega))).generation <;> rfl
+    exact ⟨rfl, ProtectedOrdinaryReceipt.width _, ProtectedOrdinaryReceipt.fixedRowsMatch _⟩
   · rw [show replace index.val _ = _ from dite_eq_right within]
     exact ⟨rfl, rfl, rfl⟩
 
@@ -332,8 +328,8 @@ private theorem construction_layout (index : Fin
     EnsembleWitness (ensemble image source target final others resources channels names) :=
   witness.projectPrefix (ensemble image source target final others resources channels names)
     (by rw [tables_length])
-    (fun index => (construction_layout index).2.1.le)
-    (fun index => (construction_layout index).2.2)
+    (fun index => by exact (construction_layout index).2.1.le)
+    (fun index => by exact (construction_layout index).2.2)
 
 /-- Receipt publication preserves the complete physical row arrays, including all padding. -/
 theorem baseWitness_rows (witness : EnsembleWitness

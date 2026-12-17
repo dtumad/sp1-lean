@@ -136,6 +136,13 @@ theorem lookups (id : InstructionChipId) : (component (p := p) id).operations.lo
 theorem width (id : InstructionChipId) : (component (p := p) id).width =
     ({ generation := (supportedChipFor id).generation, circuit := provider id, Assumptions := (provider id).Assumptions } : Component (ZMod p)).width := Receipt.width _ _ (fun _ _ => trivial) _
 
+/-- The receipt adds no fixed cells and preserves the original generation schedule. -/
+theorem fixedRowsMatch (id : InstructionChipId) : (component (p := p) id).FixedRowsMatch =
+    ({ generation := (supportedChipFor id).generation, circuit := provider id,
+       Assumptions := (provider id).Assumptions } : Component (ZMod p)).FixedRowsMatch :=
+  Component.fixedRowsMatch_eq (supportedChipFor id).generation
+    (InstructionReceipt.circuit (provider id) (OrdinaryStateReceipt.projection id)) (provider id)
+
 /-- In particular, every write-permission occurrence survives, including disabled requests. -/
 theorem interactions (id : InstructionChipId) (selected : RawChannel (ZMod p))
     (different : selected ≠ InstructionReceipt.channel.toRaw) :
@@ -147,10 +154,7 @@ theorem interactions (id : InstructionChipId) (selected : RawChannel (ZMod p))
 @[expose] def construct (id : InstructionChipId) (original : Table (ZMod p))
     (registered : original.component = { generation := (supportedChipFor id).generation, circuit := provider id, Assumptions := (provider id).Assumptions }) : Table (ZMod p) :=
   original.withComponent (component id) (by rw [registered]; exact width id)
-    (by
-      rw [registered]
-      exact Component.fixedRowsMatch_eq (supportedChipFor id).generation
-        (InstructionReceipt.circuit (provider id) (OrdinaryStateReceipt.projection id)) (provider id))
+    (by rw [registered]; exact fixedRowsMatch id)
     (by rw [registered]; rfl) (by rw [registered]; rfl)
 
 /-- Construction preserves all protected local checks at the same ensemble data. -/

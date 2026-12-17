@@ -60,7 +60,7 @@ attribute [local irreducible] ensemble HostFinalMemory.ensemble HostLocalCore.lo
 /-- The complete accepted observation ledger binds all five dynamic registers to the same
 physical State walk whose labels form the replayed Sail/host tape. -/
 theorem dynamicMatch_of_channels (witness : EnsembleWitness (ensemble image source target final))
-    (checked : witness.Constraints) (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (baseWitness witness)))
+    (checked : witness.Constraints) (ordering : LocalCore.OrderingChannels (coreWitness witness))
     (sail : SailBoundary.Spec source target witness.publicInput)
     (bytes : ((observationSlot 0).table witness).ChannelGuarantees byteChannel.toRaw)
     (receipts : witness.BalancedChannel InstructionReceipt.channel.toRaw)
