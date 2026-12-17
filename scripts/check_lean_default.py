@@ -60,7 +60,7 @@ def check_example(sources, root):
         if name.startswith(("Clean.Backends.", "Clean.Circuit.WitnessExport", "ToClean.Backends.")):
             raise ValueError(f"{root} imports an exporter via {name}")
         if name.split(".")[0] not in local:
-            if name.split(".")[0] not in {"Lean", "Std", "Mathlib", "Clean", "PolyFun", "VCVio", "ArkLib"}:
+            if name.split(".")[0] not in {"Lean", "Std", "Mathlib", "Cslib", "Clean", "PolyFun", "VCVio", "ArkLib"}:
                 raise ValueError(f"{root} imports {name} outside the standalone proof dependencies")
             continue
         if name not in sources or FOREIGN.search(sources[name]):

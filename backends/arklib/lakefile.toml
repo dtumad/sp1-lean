@@ -81,4 +81,5 @@ roots = [
   "ToClean.Examples.Memory",
   "ToClean.Examples.StateBalance",
   "ToClean.Gadgets.PrefixMask",
+  "ToClean.PolyFun.Trace",
 ]
