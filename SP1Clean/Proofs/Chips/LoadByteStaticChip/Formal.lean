@@ -15,6 +15,8 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
+local instance : Fact (p > 512) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+
 /-- Only this named occurrence is removed; equality of keys does not select occurrences. -/
 def selectedRange (input : Var Inputs (ZMod p)) : AbstractInteraction (ZMod p) :=
   (byteChannel.pulledIf (input.is_lb + input.is_lbu)
@@ -26,6 +28,34 @@ def selectedRange (input : Var Inputs (ZMod p)) : AbstractInteraction (ZMod p) :
 private theorem shallowInteractions_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((LoadByteChip.main input).operations offset).shallowInteractions =
       selectedRange input :: ((main input).operations offset).shallowInteractions := rfl
+
+-- Normalize just the four lists exposed by Clean's local soundness and completeness rules.
+-- Separate equations keep elaboration from unfolding the readers during unification.
+private theorem shallowConstraints_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
+    ((main input).operations offset).shallowConstraints =
+      ((LoadByteChip.main input).operations offset).shallowConstraints := rfl
+
+private theorem subcircuits_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
+    ((main input).operations offset).subcircuits =
+      ((LoadByteChip.main input).operations offset).subcircuits := rfl
+
+private theorem original_shallowLookups (input : Var Inputs (ZMod p)) (offset : ℕ) :
+    ((LoadByteChip.main input).operations offset).shallowLookups = [] := rfl
+
+private theorem shallowLookups_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
+    ((main input).operations offset).shallowLookups =
+      [{ table := Gadgets.ByteTable.toRaw,
+         entry := #v[(input.is_lb + input.is_lbu) * input.selected_limb_low_byte] },
+       { table := Gadgets.ByteTable.toRaw,
+         entry := #v[(input.is_lb + input.is_lbu) *
+           ((input.selected_limb - input.selected_limb_low_byte) *
+             Expression.const ((256 : ZMod p)⁻¹))] }] := rfl
+
+private theorem byte_soundness (env : Environment (ZMod p)) (x : Expression (ZMod p)) :
+    (Lookup.mk Gadgets.ByteTable.toRaw #v[x]).Soundness env ↔ (env x).val < 256 := Iff.rfl
+
+private theorem byte_completeness (env : Environment (ZMod p)) (x : Expression (ZMod p)) :
+    (Lookup.mk Gadgets.ByteTable.toRaw #v[x]).Completeness env ↔ (env x).val < 256 := Iff.rfl
 
 /-- For a binary gate, a U8Range guarantee says exactly that both gated lookup values
 are bytes. On padding rows this leaves the original limb and low byte unrestricted. -/
@@ -42,21 +72,32 @@ private theorem selectedRange_iff (input : Var Inputs (ZMod p)) (offset : ℕ)
   simp only [selectedRange, circuit_norm, byteChannel, byteRowSpec_u8range_pair] at gate ⊢
   rcases bool_of_mul_pred gate with h | h <;> simp [h]
 
+private theorem original_holds (input : Var Inputs (ZMod p)) (offset : ℕ)
+    (env : Environment (ZMod p))
+    (holds : ConstraintsHold.Soundness env ((main input).operations offset)) :
+    ConstraintsHold.Soundness env ((LoadByteChip.main input).operations offset) := by
+  rw [constraintsHold_soundness_iff_forall_mem, shallowConstraints_eq, subcircuits_eq,
+    shallowLookups_eq, List.forall_mem_cons, List.forall_mem_cons, byte_soundness,
+    byte_soundness] at holds
+  rw [constraintsHold_soundness_iff_forall_mem, original_shallowLookups,
+    shallowInteractions_eq, List.forall_mem_cons]
+  have range := (selectedRange_iff input offset env holds.1).mpr
+    ⟨holds.2.1.1, holds.2.1.2.1⟩
+  exact ⟨holds.1, fun _ h => (List.not_mem_nil h).elim, ⟨range, holds.2.2.1⟩, holds.2.2.2⟩
+
 /-- Reconstruct the original pull guarantee from both fixed lookups. The original proof
 then supplies the meaning of the row and every remaining channel requirement. -/
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start_core
-  obtain ⟨asserts, lookups, received, readers⟩ := constraintsHold_soundness_iff_forall_mem.mp h_holds
-  have range := (selectedRange_iff input_var i₀ env asserts).mpr
-    ⟨lookups _ List.mem_cons_self, lookups _ (List.mem_cons_of_mem _ List.mem_cons_self)⟩
-  have original : ConstraintsHold.Soundness env ((LoadByteChip.main input_var).operations i₀) := by
-    rw [constraintsHold_soundness_iff_forall_mem, shallowInteractions_eq, List.forall_mem_cons]
-    exact ⟨asserts, fun _ h => (List.not_mem_nil h).elim, ⟨range, received⟩, readers⟩
-  have result := LoadByteChip.soundness i₀ env input_var input h_input h_assumptions original
-  refine ⟨result.1, ?_⟩
-  have req := Operations.requirements_iff_forall_mem.mp result.2
-  rw [shallowInteractions_eq, List.forall_mem_cons] at req
-  exact Operations.requirements_iff_forall_mem.mpr ⟨req.1.2, req.2⟩
+  have result := LoadByteChip.soundness i₀ env input_var input h_input h_assumptions
+    (original_holds input_var i₀ env h_holds)
+  refine ⟨?_, ?_⟩
+  · rw [output_eq_original]
+    exact result.1
+  · have req := Operations.requirements_iff_forall_mem.mp result.2
+    rw [shallowInteractions_eq, List.forall_mem_cons] at req
+    rw [Operations.requirements_iff_forall_mem, subcircuits_eq]
+    exact ⟨req.1.2, req.2⟩
 
 /-- The original witness proof supplies both byte bounds on an active row and the activity
 gate on every row. The fixed lookups allocate no witnesses. -/
@@ -64,13 +105,15 @@ theorem completeness :
     GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun _ _ _ => True) := by
   circuit_proof_start_core
   have original := LoadByteChip.completeness i₀ env input_var h_env input h_input h_assumptions
-  obtain ⟨asserts, _, received, readers⟩ := constraintsHold_completeness_iff_forall_mem.mp original.1
-  rw [shallowInteractions_eq, List.forall_mem_cons] at received
-  have bytes := (selectedRange_iff input_var i₀ env asserts).mp received.1
-  refine ⟨constraintsHold_completeness_iff_forall_mem.mpr ⟨asserts, ?_, received.2, readers⟩, trivial⟩
-  apply List.forall_mem_cons.mpr
-  refine ⟨bytes.1, List.forall_mem_cons.mpr ⟨bytes.2, ?_⟩⟩
-  exact fun _ h => (List.not_mem_nil h).elim
+  have holds := constraintsHold_completeness_iff_forall_mem.mp original.1
+  rw [shallowInteractions_eq, List.forall_mem_cons] at holds
+  have bytes := (selectedRange_iff input_var i₀ env holds.1).mp holds.2.2.1.1
+  refine ⟨?_, trivial⟩
+  rw [constraintsHold_completeness_iff_forall_mem, shallowConstraints_eq, subcircuits_eq,
+    shallowLookups_eq, List.forall_mem_cons, List.forall_mem_cons, byte_completeness,
+    byte_completeness]
+  exact ⟨holds.1, ⟨bytes.1, bytes.2, fun _ h => (List.not_mem_nil h).elim⟩,
+    holds.2.2.1.2, holds.2.2.2⟩
 
 /-- The alternative circuit has exactly the existing semantic contract. -/
 def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns where
