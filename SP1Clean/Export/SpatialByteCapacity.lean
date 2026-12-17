@@ -81,13 +81,14 @@ private theorem cost_at {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitne
   rw [List.getElem?_map,List.getElem?_eq_getElem i.isLt] at height
   exact congrArg₂ Nat.mul (Option.some.inj height) (Option.some.inj width)
 
-private def slotIndex (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 123) : Fin w.tables.length :=
+@[expose] def cumulativeSlotIndex (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 123) : Fin w.tables.length :=
   ⟨i.val, by rw [w.same_length.symm.trans (withCumulativeResources_count ctx)]; exact i.isLt⟩
 
 /-- Original RAM initialization, finalization and target checks, followed by the two
 observer tables generated at the padded aligned-word height. -/
-def sharedByteSlots (w : EnsembleWitness (withCumulativeResources ctx)) : List (Fin w.tables.length) :=
-  [slotIndex ctx w 1, slotIndex ctx w 4, slotIndex ctx w 95, slotIndex ctx w 102, slotIndex ctx w 104]
+@[expose] def sharedByteSlots (w : EnsembleWitness (withCumulativeResources ctx)) : List (Fin w.tables.length) :=
+  let pos := cumulativeSlotIndex ctx w
+  [pos 1, pos 4, pos 95, pos 102, pos 104]
 
 /-- Exact number of evaluated Byte interactions on the five selected physical tables,
 including every disabled row. The observer widths come from the installed inventory. -/
@@ -95,7 +96,7 @@ theorem shared_byte_cost (w : EnsembleWitness (withCumulativeResources ctx)) {ra
     (heights : SharedByteHeights w.heights ram words) :
     ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)).sum =
       106 * ram + WriteObservationAssembly.alignedWordByteWidth * words := by
-  let pos := slotIndex ctx w
+  let pos := cumulativeSlotIndex ctx w
   let cost (i : Fin w.tables.length) := w.tables[i.val].length * w.tables[i.val].component.channelWidth Channels.byteChannel.toRaw
   obtain ⟨a,b,c,d,e⟩ := shared_byte_widths ctx
   simp only [Table.interactionsWith_length]

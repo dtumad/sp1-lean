@@ -50,7 +50,8 @@ private def Role.generated (s : MemorySnapshot) (rows : List (Terminal SP1Field)
 private theorem Role.selected (role : Role) (s : MemorySnapshot) (rows : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits opens) :
     (role.generated s rows data fits opens).component = role.component s := by
   cases role with
-  | incoming id => cases id <;> rfl
+  | incoming id =>
+    cases id <;> simp only [generated, fundedInitial_component, fundedTerminal_component] <;> rfl
   | terminal => rfl
 
 private theorem Role.small (role : Role) : role.index.val < 6 := by

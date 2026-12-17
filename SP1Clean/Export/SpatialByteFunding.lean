@@ -2,7 +2,6 @@ module
 
 public import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.WriteByteLedger
-import ToClean.Air.TableWindow
 import SP1Clean.Export.OrderedSnapshotClients
 import SP1Clean.Soundness.CoreTableProjection
 
@@ -36,7 +35,8 @@ theorem registry_window : ((withCumulativeResources ctx).tables.drop 32).take 23
     (sp1ProviderTables (p := SP1Prime)).take 23 :=
   WriteByteProviderInstallation.window_of_registered (provider_at ctx)
 
-private def providerWindow :
+/-- The 23 ordered Byte providers replaced by both native and proof-driven funding. -/
+@[expose] def providerWindow :
     TableWindow (withCumulativeResources ctx).tables ((sp1ProviderTables (p := SP1Prime)).take 23) where
   start := 32
   count := 23
@@ -74,7 +74,7 @@ theorem readers_parts : readers ctx w =
   have tail : (w.tables.drop 55).take 43 ++ w.tables.drop 98 = w.tables.drop 55 :=
     List.drop_take_append_drop w.tables 55 43
   unfold readers
-  rw [← tail, ← List.append_assoc, List.flatMap_append]
+  rw [← List.flatMap_append, List.append_assoc, tail]
 
 variable (typed : WriteByteConsumers.Reads (readers ctx w))
 
@@ -88,10 +88,11 @@ private theorem providers_components : (providers ctx w typed).map Table.compone
 
 /-- Replace just the registered provider window and commit the complete resulting array list. -/
 @[expose] noncomputable def replace : EnsembleWitness (withCumulativeResources ctx) :=
-  installBank ctx w (providers ctx w typed) (providers_components ctx w typed)
+  installBank ctx w (providers ctx w typed) (by exact providers_components ctx w typed)
 
 /-- The regenerated physical witness retains its verifier header. -/
-theorem header : (replace ctx w typed).publicInput = w.publicInput := EnsembleWitness.ofTables_publicInput ..
+theorem header : (replace ctx w typed).publicInput = w.publicInput := by
+  rw [replace,installBank,EnsembleWitness.ofTables_publicInput]
 
 /-- Every physical cell outside the provider window is retained in its original order. -/
 theorem arrays : (replace ctx w typed).tables.map Table.table =
@@ -130,7 +131,7 @@ theorem slot_arrays (i : ℕ) (outside : i < 32 ∨ 55 ≤ i) :
     ((replace ctx w typed).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
   rw [arrays, List.getElem?_map, List.getElem?_map]
   exact congrArg (Option.map Table.table)
-    ((providerWindow ctx).retained w _ (providers_components ctx w typed) outside)
+    ((providerWindow ctx).retained w _ (by exact providers_components ctx w typed) outside)
 
 private theorem table_ledgers (ch : RawChannel SP1Field) :
     (replace ctx w typed).tables.map (·.interactionsWith ch) =
@@ -142,7 +143,7 @@ theorem slot_ledger (i : ℕ) (outside : i < 32 ∨ 55 ≤ i) (ch : RawChannel S
     ((replace ctx w typed).tables[i]?).map (·.interactionsWith ch) =
       (w.tables[i]?).map (·.interactionsWith ch) := by
   rw [← List.getElem?_map, table_ledgers, List.getElem?_map,
-    (providerWindow ctx).retained w _ (providers_components ctx w typed) outside]
+    (providerWindow ctx).retained w _ (by exact providers_components ctx w typed) outside]
 
 /-- A typed client slot keeps every occurrence under the regenerated prover data. -/
 theorem table_ledger {component : Component SP1Field} (slot : TableSlot (withCumulativeResources ctx).tables component)
@@ -204,7 +205,7 @@ theorem other_ledger (ch : RawChannel SP1Field) (other : ch ≠ byteChannel.toRa
     exact t.interactionsWith_nil_of_channel_not_mem
       (NativeCore.byteProvider_channel_silent _ (reg ▸ List.mem_map_of_mem (f := Table.component) seen) ch other)
   have old := quiet _ ((providerWindow ctx).original w)
-  have new := quiet _ (providers_components ctx w typed)
+  have new := quiet _ (by exact providers_components ctx w typed)
   change _ = w.verifierInteractionsWith ch ++ w.tables.flatMap _
   rw [filled_ledger, (providerWindow ctx).ledger_of_eq w _ ch (old.trans new.symm)]
 
@@ -235,6 +236,7 @@ theorem length_le : ((replace ctx w typed).interactionsWith byteChannel.toRaw).l
 
 /-- Every retained and regenerated row satisfies its local constraints in the common final environment. -/
 theorem constraints (prior : w.Constraints) : (replace ctx w typed).Constraints := by
+  unfold replace installBank
   apply EnsembleWitness.ofTables_constraints
   · rw [withCumulativeResources]
     have eventFree : LookupFree (withEventCounter ctx).tables := by
