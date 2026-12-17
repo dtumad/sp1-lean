@@ -17,8 +17,6 @@ namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
-private abbrev original (w : EnsembleWitness (preprocessing image source target final)) :
-    EnsembleWitness (HostObserved.ensemble image source target final) := supervisor w
 
 attribute [local irreducible] withSources preprocessing
 
@@ -99,7 +97,7 @@ theorem packet_origin_of_calls (w : EnsembleWitness (assembly image source targe
       ((packetSlot image source target final).table (observed w)).interactionsWith HostCallChip.channel.toRaw))
     (p : WritePacket.Inputs SP1Field) (mp : p ∈ physicalPackets (observed w)) :
     let seen := observed w
-    let host := WriteSourceRegistry.hostWitness (original seen)
+    let host := WriteSourceRegistry.hostWitness (supervisor seen)
     WritePacket.Spec p ∧ ReadReceipt w p.read ∧
       ∃ env ∈ HostCallLedger.activeRows (HostLocalCore.hostCallTable host) host.data, HostCallLedger.call env = p.call := by
   let seen := observed w
@@ -125,7 +123,7 @@ theorem packet_origin_of_calls (w : EnsembleWitness (assembly image source targe
     apply List.mem_singleton.mpr
     change WriteProbe.readChannel.pulledValue input.1.read = WriteProbe.readChannel.pulledIfValue input.2 input.1.read
     rw [act]; rfl
-  · have all := eight_calls (original seen) (supervisor_constraints seen checks) (z.table seen) (z.table_component seen)
+  · have all := eight_calls (supervisor seen) (supervisor_constraints seen checks) (z.table seen) (z.table_component seen)
       (z.table_constraints seen checks) calls
     have received : input.1.call ∈ ReceiverView.tableMessages WritePacket.receiver (z.table seen) := by
       apply List.mem_map.mpr
@@ -139,9 +137,9 @@ theorem packet_origin_of_calls (w : EnsembleWitness (assembly image source targe
     exact List.mem_map.mp (all.mem_iff.mpr (List.mem_append_right _ received))
 
 /-- CPU, x12, and full-descriptor origins of a single physical chronological dispatcher. -/
-def DispatchOrigin (w : EnsembleWitness (assembly image source target final)) (d : Dispatch SP1Field) : Prop :=
+@[expose] def DispatchOrigin (w : EnsembleWitness (assembly image source target final)) (d : Dispatch SP1Field) : Prop :=
     let seen := observed w
-    let host := WriteSourceRegistry.hostWitness (original seen)
+    let host := WriteSourceRegistry.hostWitness (supervisor seen)
     d.request.Valid ∧ ∃ p ∈ physicalPackets seen, p.header = d.request.header ∧ WritePacket.Spec p ∧
       ReadReceipt w p.read ∧
       ∃ env ∈ HostCallLedger.activeRows (HostLocalCore.hostCallTable host) host.data, HostCallLedger.call env = p.call

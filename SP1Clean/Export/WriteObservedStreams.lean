@@ -62,8 +62,7 @@ theorem native_observed_write_tape (w : EnsembleWitness (native image source tar
   have valid (d) (m : d ∈ path) : d.Valid ∧ d.request.Valid :=
     ⟨(physical_dispatch_valid w ok fit raw d (all.mem_iff.mp m)).1,(each d m).1⟩
   have start : StreamCounts.ofCursor (initialCursor (p := SP1Prime) source.clock) = ⟨0,0,0,0⟩ := by
-    change StreamCounts.ofCursor (initialCursor (p := SP1Prime) 0) = _
-    decide
+    simp only [StreamCounts.ofCursor, initialCursor, Address.toNat_ofNat 0 (by decide)]
   obtain ⟨_,_,unique⟩ := native_persistent_queue_unique w ok fit raw
   refine ⟨store,⟨stored,path,all,sorted,(native_stream_boundary w fit raw).1,?_,each,?_,fun d md => native_public_slice w ok fit raw d (all.mem_iff.mp md),
     fun d md _ => native_hook_request w ok fit raw d (all.mem_iff.mp md),?_,?_⟩,

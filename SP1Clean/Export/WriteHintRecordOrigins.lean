@@ -40,14 +40,14 @@ private theorem host_size (w : EnsembleWitness (preprocessing image source targe
 
 /-- An original auxiliary table of the host supervisor. Its physical position in the full
 assembly is 63 plus the given index. -/
-def hintHostTable (w : EnsembleWitness (preprocessing image source target final)) (i : Fin 35) : Table SP1Field :=
-  (hostRows w)[i.val]'((host_size w).symm ▸ i.isLt)
+@[expose] def hintHostTable (w : EnsembleWitness (preprocessing image source target final)) (i : Fin 35) : Table SP1Field :=
+  (HostLocalCore.auxiliaryTables (hostWitness (supervisor w)))[i.val]'(by exact (host_size w).symm ▸ i.isLt)
 
 /-- Original component at the projected physical host slot. -/
 theorem hintHostTable_component (w : EnsembleWitness (preprocessing image source target final)) (i : Fin 35) :
     (hintHostTable w i).component = (hintHostComponents source target)[i.val] := by
   have h := List.getElem_of_eq (host_components w) (i := i.val) (by rw [List.length_map, host_size]; exact i.isLt)
-  simpa only [List.getElem_map, hintHostTable] using h
+  simpa only [List.getElem_map,hintHostTable,hostRows] using h
 
 /-- The projected host circuit reads the very same physical array at its supervisor offset. -/
 theorem hintHostTable_cells (w : EnsembleWitness (preprocessing image source target final)) (i : Fin 35) :
@@ -61,7 +61,7 @@ theorem hintHostTable_cells (w : EnsembleWitness (preprocessing image source tar
     change i.val < ((hostWitness (supervisor w)).tables.drop 63).length at inside
     rw [List.length_drop] at inside
     omega),Option.map_some]
-  simp only [hintHostTable,hostRows,HostLocalCore.auxiliaryTables,List.getElem_drop]
+  simp only [hintHostTable,HostLocalCore.auxiliaryTables,List.getElem_drop]
 
 private theorem host_constraints (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints)
     (i : Fin 35) : (hintHostTable w i).Constraints := by

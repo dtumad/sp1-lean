@@ -55,9 +55,6 @@ private theorem active_hint_values (w : EnsembleWitness (preprocessing image sou
   intro r member
   exact (HostQueueOrder.view r.1).activity_of_constraints r.2 (physicalHintHandler_constraints w checked r member)
 
-private abbrev original (w : EnsembleWitness (preprocessing image source target final)) :
-    EnsembleWitness (HostObserved.ensemble image source target final) := supervisor w
-
 attribute [local irreducible] withSources preprocessing
 
 private theorem supervisor_queue (w : EnsembleWitness (preprocessing image source target final)) :
@@ -65,7 +62,7 @@ private theorem supervisor_queue (w : EnsembleWitness (preprocessing image sourc
       ((physicalHintHandlerRows w).flatMap hintQueueValues ++
        [stateChannel.pushedValue (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints),
         stateChannel.pulledValue final]) := by
-  let orig := original w
+  let orig : EnsembleWitness (HostObserved.ensemble image source target final) := supervisor w
   let memory := HostObserved.baseWitness orig
   let boundary := HostFinalMemory.baseWitness memory
   let host := hostWitness orig
@@ -123,8 +120,7 @@ abbrev QueueOperation := HostQueueOrder.Row (p := SP1Prime) ⊕ Open SP1Field
 @[expose] def queueOperations (w : EnsembleWitness (preprocessing image source target final)) : List QueueOperation :=
   (hintHandlerRows w).map Sum.inl ++ (allocationInputs w).1.map Sum.inr
 
-private abbrev closing (target : ExecutionSnapshot) : State SP1Field :=
-  SP1Clean.HostHintQueueBoundary.initial target.host.io.hints
+local notation "closingQueue" => SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) target.host.io.hints
 
 private def pairValues (e : State SP1Field × State SP1Field) : List (Interaction SP1Field) :=
   [stateChannel.pulledValue e.1, stateChannel.pushedValue e.2]
@@ -146,23 +142,23 @@ private theorem two_sites {α : Type} (rows : List α) (f : α → List (Interac
 /-- Every physical handler and allocation row contributes two signed queue sites, even when
 disabled. Removing only zero multiplicities leaves the complete transition ledger, including
 the boundary rebase from the private terminal cursor to the published closing state. -/
-theorem physical_queue_inventory (w : EnsembleWitness (preprocessing image source target (closing target)))
+theorem physical_queue_inventory (w : EnsembleWitness (preprocessing image source target closingQueue))
     (checked : w.Constraints) :
     let ch := (stateChannel (p := SP1Prime)).toRaw
-    let edges := (finalQueue w,closing target) :: (queueOperations w).map queueEdge
+    let edges := (finalQueue w,closingQueue) :: (queueOperations w).map queueEdge
     (w.interactionsWith ch).length =
-        2 * (physicalHintHandlerRows w).length + 2 * ((slot image source target (closing target) 15).table w).length + 4 ∧
+        2 * (physicalHintHandlerRows w).length + 2 * ((slot image source target closingQueue 15).table w).length + 4 ∧
       ((w.interactionsWith ch).filter fun i => decide (i.mult ≠ 0)).Perm
-        (stateChannel.transitionLedger (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) (closing target) edges id) := by
-  let terminal := slot image source target (closing target) 11
-  let o := slot image source target (closing target) 15
+        (stateChannel.transitionLedger (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) closingQueue edges id) := by
+  let terminal := slot image source target closingQueue 11
+  let o := slot image source target closingQueue 15
   let ch := (stateChannel (p := SP1Prime)).toRaw
   let os := guardedInputs Open (o.table w)
   have grouped := allocation_queue_ledger w
   have sealed := HostHintSnapshot.Seal.physical_queue_ledger target.host.io.hints (terminal.table w)
     (terminal.table_component w) (terminal.table_constraints w checked)
   change (terminal.table w).interactionsWith ch =
-    [stateChannel.pulledValue (finalQueue w),stateChannel.pushedValue (closing target)] at sealed
+    [stateChannel.pulledValue (finalQueue w),stateChannel.pushedValue closingQueue] at sealed
   have ol : (o.table w).interactionsWith ch = os.flatMap queueValues := by
     simp only [Table.interactionsWith,os,guardedInputs,List.flatMap_map,o.table_component w]
     exact List.flatMap_congr fun row _ => openInput_queue _
@@ -206,22 +202,22 @@ theorem physical_queue_inventory (w : EnsembleWitness (preprocessing image sourc
           [stateChannel.pulledValue a,stateChannel.pushedValue b] := by simp [Channel.pulledValue,Channel.pushedValue]
     rw [ends,back]
     simpa only [hs,alloc,activeEq,List.flatMap_map,Function.comp_def,pairValues] using
-      (rebase_grouped (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) (closing target) (finalQueue w) hs alloc)
+      (rebase_grouped (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) closingQueue (finalQueue w) hs alloc)
 
 /-- Generated queue edges fund the full physical LogUp ledger whenever their endpoints telescope.
 The capacity test uses the two sites of every physical row, including zero multiplicities. -/
-theorem allocation_queue_funded (w : EnsembleWitness (preprocessing image source target (closing target)))
+theorem allocation_queue_funded (w : EnsembleWitness (preprocessing image source target closingQueue))
     (checked : w.Constraints)
     (links : (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints :: (queueOperations w).map (fun r => (queueEdge r).2)).Perm
       (finalQueue w :: (queueOperations w).map (fun r => (queueEdge r).1))) :
     LogUpBalanced (w.interactionsWith (stateChannel (p := SP1Prime)).toRaw) := by
   obtain ⟨_, grouped⟩ := physical_queue_inventory w checked
   let initial : State SP1Field := SP1Clean.HostHintQueueBoundary.initial source.host.io.hints
-  let edges := (finalQueue w,closing target) :: (queueOperations w).map queueEdge
-  have matched : (initial :: edges.map Prod.snd).Perm (closing target :: edges.map Prod.fst) := by
+  let edges := (finalQueue w,closingQueue) :: (queueOperations w).map queueEdge
+  have matched : (initial :: edges.map Prod.snd).Perm (closingQueue :: edges.map Prod.fst) := by
     simp only [edges,List.map_cons,List.map_map,Function.comp_def]
     exact (List.Perm.swap _ _ _).trans (links.cons _)
-  have unit := (stateChannel.transitionLedger_balanced_iff initial (closing target) edges id).mpr matched
+  have unit := (stateChannel.transitionLedger_balanced_iff initial closingQueue edges id).mpr matched
   have paid := unit.logUp_of_isBool (by
     intro i member
     simp only [Channel.transitionLedger,List.mem_append,List.mem_cons,List.not_mem_nil,or_false,List.mem_flatMap] at member
@@ -240,9 +236,9 @@ theorem native_queue_endpoints (w : EnsembleWitness (native image source target)
       (finalQueue seen :: (queueOperations seen).map (fun r => (queueEdge r).1)) := by
   let seen := observed w
   let ch := (stateChannel (p := SP1Prime)).toRaw
-  let terminal := slot image source target (closing target) 11
-  have used : ch ∈ (preprocessing image source target (closing target)).channels := by
-    apply (preprocessing image source target (closing target)).tables_channels _ (terminal.component_eq ▸ List.getElem_mem terminal.index.isLt)
+  let terminal := slot image source target closingQueue 11
+  have used : ch ∈ (preprocessing image source target closingQueue).channels := by
+    apply (preprocessing image source target closingQueue).tables_channels _ (terminal.component_eq ▸ List.getElem_mem terminal.index.isLt)
     exact List.mem_of_getElem? (i := 0) rfl
   have paid := observed_effect_balance w fit raw ch used (of_decide_eq_true rfl)
   obtain ⟨_,grouped⟩ := physical_queue_inventory seen ((observed_constraints w).mp checked)

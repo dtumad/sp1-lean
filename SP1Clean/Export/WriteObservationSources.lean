@@ -54,7 +54,6 @@ private theorem supply_position :
 /-- Decorating the physical supervisor sources introduces no legacy lookup operations. -/
 theorem supervisor_lookupFree : LookupFree (withSources image source target final).tables := by
   apply (sameRows image source target final).lookupFree
-  change LookupFree (base image source target final).tables
   unfold base
   exact HostObserved.lookupFree (image := image) (source := source) (target := target) (final := final)
 

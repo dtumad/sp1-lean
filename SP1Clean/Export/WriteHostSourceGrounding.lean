@@ -71,7 +71,7 @@ private theorem ecall_record_of_pull (cells : Array SP1Field) (data data' : Prov
 clock, including the x10/x11 reads whose individual access slots are later in the step. -/
 theorem syscall_predecessor (witness : EnsembleWitness (HostObserved.ensemble image source target final))
     {row : SyscallInstrsChip.Inputs SP1Field}
-    (member : ExecutionRow.syscall row ∈ LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (member : ExecutionRow.syscall row ∈ LocalCore.executionRows (HostObserved.coreWitness witness))
     {prior : MemoryMsg SP1Field} {time : ℕ} (pulled : (prior, time) ∈ (syscallRowFacts row).memPulls) :
     let state := SyscallInstrsChip.statePulledMessage row
     (1, AccessSupply.atClock (state.clk_high, state.clk_low) prior) ∈ records (raw witness) := by
@@ -164,7 +164,7 @@ private theorem host_record_of_origin (witness : EnsembleWitness (HostObserved.e
 real decoded syscall row, stamped with that row's incoming State. -/
 theorem syscall_event_of_origin (witness : EnsembleWitness (HostObserved.ensemble image source target final))
     (checked : witness.Constraints) {record : Readback SP1Field} (origin : Origin (raw witness) (.host .ecall) record) :
-    ∃ row, ExecutionRow.syscall row ∈ LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)) ∧
+    ∃ row, ExecutionRow.syscall row ∈ LocalCore.executionRows (HostObserved.coreWitness witness) ∧
       ∃ prior time, (prior, time) ∈ (syscallRowFacts row).memPulls ∧
         let state := SyscallInstrsChip.statePulledMessage row
         record = AccessSupply.atClock (state.clk_high, state.clk_low) prior := by
@@ -219,7 +219,7 @@ This combines ordinary accesses, ECALL operands, and HINT_READ words selected by
 clock. The constrained legacy HALT table has no real rows. -/
 theorem event_predecessor (witness : EnsembleWitness (HostObserved.ensemble image source target final))
     (checked : witness.Constraints) {event : ExecutionRow SP1Prime}
-    (present : event ∈ LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (present : event ∈ LocalCore.executionRows (HostObserved.coreWitness witness))
     (data : ProverData SP1Field) {prior : MemoryMsg SP1Field} {time : ℕ} :
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
       (HostHintReadLocal.wordTables (hostWitness witness))
@@ -253,8 +253,8 @@ theorem event_predecessor (witness : EnsembleWitness (HostObserved.ensemble imag
 contain every predecessor of the indexed event, stamped with its incoming clock. -/
 theorem ordered_predecessors (witness : EnsembleWitness (HostObserved.ensemble image source target final))
     (checked : witness.Constraints)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness))) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness)) :
+    let core := HostObserved.coreWitness witness
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
       (HostHintReadLocal.wordTables (hostWitness witness))
     ∃ ordered : List (ExecutionRow SP1Prime), ordered.Perm (LocalCore.executionRows core) ∧
