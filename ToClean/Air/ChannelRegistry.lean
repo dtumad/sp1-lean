@@ -1,6 +1,6 @@
 module
 
-public import ToClean.Air.EnsembleBuild
+public import ToClean.Air.EnsembleCheck
 
 /-! # Reindexing an ensemble's channel registry
 
@@ -43,5 +43,22 @@ theorem EnsembleWitness.withChannels_balanced {ens : Ensemble F PublicIO}
   change (∀ channel ∈ channels, witness.BalancedChannel channel) ↔
     ∀ channel ∈ ens.channels, witness.BalancedChannel channel
   simp only [same.mem_iff]
+
+/-- Reordering the raw channels leaves the Boolean decision unchanged for every
+selection of channel balances. Both sides still check the capacity of every channel. -/
+theorem EnsembleCheck.checkWitnessOn_withChannels [ComputableRingChar F]
+    {ens : Ensemble F PublicIO} (w : EnsembleWitness ens)
+    (channels : List (RawChannel F)) (perm : channels.Perm ens.channels)
+    (before : EnsembleCheck ens) (after : EnsembleCheck (ens.withChannels channels perm))
+    (selected : String → Bool) :
+    after.checkWitnessOn (w.withChannels channels perm) selected = before.checkWitnessOn w selected := by
+  have ledger (ch : RawChannel F) : (w.withChannels channels perm).interactionsWith ch =
+      w.interactionsWith ch := rfl
+  apply Bool.eq_iff_iff.mpr
+  rw [EnsembleCheck.checkWitnessOn_iff, EnsembleCheck.checkWitnessOn_iff,
+    EnsembleWitness.withChannels_constraints, EnsembleWitness.interactionsFit_iff,
+    EnsembleWitness.interactionsFit_iff]
+  simp only [EnsembleWitness.InteractionsFit, show (ens.withChannels channels perm).channels = channels from rfl,
+    perm.mem_iff, ledger]
 
 end Air.Flat
