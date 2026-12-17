@@ -59,39 +59,19 @@ private theorem private_not_local (channel : RawChannel (ZMod p))
       publicValuesChannel, MemorySnapshot.registerTable,
       StaticTable.ofRows, Channel.toRaw] at names
 
-private def fixedAdditions (image : ProgramImage) : List (Component (ZMod p)) :=
-  [{ circuit := ProtectedStore.byte
-     generation := StoreByteChip.generation
-     Assumptions := ProtectedStore.byte.Assumptions
-     circuit_assumptions_of_assumptions := fun _ _ _ _ _ h => h },
-   { circuit := ProtectedStore.half
-     generation := StoreHalfChip.generation
-     Assumptions := ProtectedStore.half.Assumptions
-     circuit_assumptions_of_assumptions := fun _ _ _ _ _ h => h },
-   { circuit := ProtectedStore.word
-     generation := StoreWordChip.generation
-     Assumptions := ProtectedStore.word.Assumptions
-     circuit_assumptions_of_assumptions := fun _ _ _ _ _ h => h },
-   { circuit := ProtectedStore.double
-     generation := StoreDoubleChip.generation
-     Assumptions := ProtectedStore.double.Assumptions
-     circuit_assumptions_of_assumptions := fun _ _ _ _ _ h => h },
-   WritePermissionProvider.component image,
-   WritePermissionProvider.membershipComponent image,
-   HostCallLedger.producer, HostHintReadHandoff.receiver.component] ++ HostHintReadHandoff.wordResources
+private def fixedAdditions : List (Component (ZMod p)) :=
+  [HostCallLedger.producer, HostHintReadHandoff.receiver.component] ++ HostHintReadHandoff.wordResources
 
 private theorem additions_private (channel : RawChannel (ZMod p))
     (privateChannel : channel ∈ privateChannels (p := p) target)
-    (component : Component (ZMod p)) (member : component ∈ fixedAdditions (p := p) image) :
+    (component : Component (ZMod p)) (member : component ∈ fixedAdditions (p := p)) :
     channel ∉ component.circuit.channels := by
   apply silent_of_names
-  have quiet : (fixedAdditions (p := p) image).all
+  have quiet : (fixedAdditions (p := p)).all
       (fun component => !(component.circuit.channels.map RawChannel.name).contains channel.name) = true := by
     simp only [privateChannels, List.mem_cons, List.not_mem_nil, or_false] at privateChannel
     rcases privateChannel with rfl | rfl | rfl | rfl | rfl <;>
-      unfold fixedAdditions WritePermissionProvider.component WritePermissionProvider.membershipComponent
-        WritePermissionProvider.circuit WritePermissionProvider.activeCircuit
-        WritePermissionProvider.activeElaborated WritePermissionProvider.activeMain ProgramImage.writePermissionTable <;> rfl
+      unfold fixedAdditions <;> rfl
   simpa using List.all_eq_true.mp quiet component member
 
 /-- Receipt freshness follows from the existing core inventory and the installed resource interface. -/
@@ -102,29 +82,25 @@ theorem beforeChecks_private (interface : PrivateInterface target others resourc
   change component ∈ (ProtectedLocalCore.tables image source).set 58 HostCallLedger.producer ++ _ at member
   rcases List.mem_append.mp member with core | auxiliary
   · rcases List.mem_or_eq_of_mem_set core with retained | rfl
-    · rcases List.mem_append.mp retained with stores | permission
-      · rcases List.mem_or_eq_of_mem_set stores with stores | rfl
-        · rcases List.mem_or_eq_of_mem_set stores with stores | rfl
-          · rcases List.mem_or_eq_of_mem_set stores with stores | rfl
-            · rcases List.mem_or_eq_of_mem_set stores with old | rfl
-              · exact fun used => private_not_local channel privateChannel
-                  (LocalCore.component_channels_subset image source component
-                    old used)
-              · exact additions_private (image := image) channel privateChannel _ (by simp [fixedAdditions])
-            · exact additions_private (image := image) channel privateChannel _ (by simp [fixedAdditions])
-          · exact additions_private (image := image) channel privateChannel _ (by simp [fixedAdditions])
-        · exact additions_private (image := image) channel privateChannel _ (by simp [fixedAdditions])
-      · simp only [List.mem_cons, List.not_mem_nil, or_false] at permission
-        rcases permission with rfl | rfl <;>
-          exact additions_private (image := image) channel privateChannel _ (by simp [fixedAdditions])
-    · exact additions_private (image := image) channel privateChannel _ (by simp [fixedAdditions])
+    · intro used
+      have registered := ProtectedLocalCore.component_channels_subset image source component retained used
+      simp only [List.mem_cons, ← or_assoc] at registered
+      rcases registered with permission | old
+      · rcases permission with rfl | rfl <;>
+          have names := List.mem_map_of_mem (f := RawChannel.name) privateChannel <;>
+          simp [privateChannels, FinalMemoryValue.channel, FinalMemoryChange.channel,
+            FinalRegisterValue.membership, InitialMemoryLookup.membership, StaticTable.channel,
+            StaticTable.ofRows, WritePermissionProvider.channel, ProgramImage.writePermissionTable,
+            Channel.toRaw] at names
+      · exact private_not_local channel privateChannel old
+    · exact additions_private channel privateChannel _ (by simp [fixedAdditions])
   · change component ∈ (HostHintReadHandoff.receiver :: others).map (fun view : HostLocalHandoff.Receiver (p := p) => view.component) ++
         (HostHintReadHandoff.wordResources ++ resources) at auxiliary
     simp only [List.map_cons, List.cons_append, List.mem_cons, List.mem_append] at auxiliary
     rcases auxiliary with rfl | other | word | resource
-    · exact additions_private (image := image) channel privateChannel _ (by simp [fixedAdditions])
+    · exact additions_private channel privateChannel _ (by simp [fixedAdditions])
     · exact interface channel privateChannel component (List.mem_append_left _ other)
-    · exact additions_private (image := image) channel privateChannel component (List.mem_append_right _ word)
+    · exact additions_private channel privateChannel component (List.mem_append_right _ word)
     · exact interface channel privateChannel component (List.mem_append_right _ resource)
 
 /-- The legacy padding restriction introduces no receipt-channel occurrence. -/

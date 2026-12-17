@@ -111,6 +111,30 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
     circuit_proof_start [WritePermissionProvider.channel, StoreDoubleChip.circuit]
     exact h_assumptions
 
+/-- Install the protected byte store with the original witness generator. -/
+@[expose] def byteComponent : Air.Flat.Component (ZMod p) where
+  circuit := byte
+  Assumptions := byte.Assumptions
+  generation := StoreByteChip.generation
+
+/-- Install the protected half store with the original witness generator. -/
+@[expose] def halfComponent : Air.Flat.Component (ZMod p) where
+  circuit := half
+  Assumptions := half.Assumptions
+  generation := StoreHalfChip.generation
+
+/-- Install the protected word store with the original witness generator. -/
+@[expose] def wordComponent : Air.Flat.Component (ZMod p) where
+  circuit := word
+  Assumptions := word.Assumptions
+  generation := StoreWordChip.generation
+
+/-- Install the protected double store with the original witness generator. -/
+@[expose] def doubleComponent : Air.Flat.Component (ZMod p) where
+  circuit := double
+  Assumptions := double.Assumptions
+  generation := StoreDoubleChip.generation
+
 /-- The permission requests preserve the original physical row width. -/
 theorem byte_width
     {generation : Air.Flat.WitnessGeneration.Generation (ZMod p) StoreByteChip.Inputs} :

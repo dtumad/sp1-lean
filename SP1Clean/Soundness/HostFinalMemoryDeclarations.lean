@@ -38,8 +38,14 @@ theorem external_not_local {channel : RawChannel (ZMod p)} (outside : channel �
       InitialMemoryLookup.membership, MemorySnapshot.registerTable, StaticTable.ofRows, Channel.toRaw] at used
 
 private theorem declaration_fresh :
-    CommitmentDeclaration.channel.toRaw ∉ (LocalCore.baseEnsemble (p := p) image source).channels :=
-  external_not_local (by simp [externalChannels])
+    CommitmentDeclaration.channel.toRaw ∉ (WritePermissionProvider.channel (p := p)).toRaw ::
+      image.writePermissionTable.channel.toRaw :: (LocalCore.baseEnsemble image source).channels := by
+  have old : CommitmentDeclaration.channel.toRaw ∉
+      (LocalCore.baseEnsemble (p := p) image source).channels :=
+    external_not_local (by simp [externalChannels])
+  simp only [List.mem_cons, old, or_false]
+  simp [StaticTable.channel, ProgramImage.writePermissionTable, StaticTable.ofRows,
+    WritePermissionProvider.channel, CommitmentDeclaration.channel, Channel.toRaw]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- A closed boundary that never mentions the declaration channel emits nothing on it. -/
@@ -188,32 +194,8 @@ theorem declaration_sources (property : CommitmentDeclaration.Row (ZMod p) → P
   · rcases List.mem_or_eq_of_mem_set core with core | rfl
     swap
     · exact authenticates_of_name _ rfl
-    rcases List.mem_append.mp core with stores | providers
-    · rcases List.mem_or_eq_of_mem_set stores with stores | rfl
-      swap
-      · exact authenticates_of_name _ rfl
-      rcases List.mem_or_eq_of_mem_set stores with stores | rfl
-      swap
-      · exact authenticates_of_name _ rfl
-      rcases List.mem_or_eq_of_mem_set stores with stores | rfl
-      swap
-      · exact authenticates_of_name _ rfl
-      rcases List.mem_or_eq_of_mem_set stores with original | rfl
-      swap
-      · exact authenticates_of_name _ rfl
-      exact Component.Authenticates.of_silent _ _ _ fun used =>
-        declaration_fresh (LocalCore.component_channels_subset image source component original used)
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at providers
-      rcases providers with rfl | rfl
-      · apply Component.Authenticates.of_silent
-        change CommitmentDeclaration.channel.toRaw ∉
-          [image.writePermissionTable.channel.toRaw, WritePermissionProvider.channel.toRaw]
-        simp [StaticTable.channel, ProgramImage.writePermissionTable, StaticTable.ofRows,
-          WritePermissionProvider.channel, CommitmentDeclaration.channel, Channel.toRaw]
-      · apply Component.Authenticates.of_silent
-        change CommitmentDeclaration.channel.toRaw ∉ [image.writePermissionTable.channel.toRaw]
-        simp [StaticTable.channel, ProgramImage.writePermissionTable, StaticTable.ofRows,
-          CommitmentDeclaration.channel, Channel.toRaw]
+    exact Component.Authenticates.of_silent _ _ _ fun used =>
+      declaration_fresh (ProtectedLocalCore.component_channels_subset image source component core used)
   · rcases List.mem_append.mp extra with receivers | resources
     · simp only [List.map_cons, List.mem_cons, List.mem_map] at receivers
       rcases receivers with rfl | ⟨view, viewMem, rfl⟩

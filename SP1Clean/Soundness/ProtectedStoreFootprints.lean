@@ -44,7 +44,7 @@ theorem byte_write_authorized_of_row {image : ProgramImage}
         rowComponent.operations.interactionsWith WritePermissionProvider.channel.toRaw →
       Expression.eval env gate = 1 →
       WritePermissionProvider.Permitted image (eval env address))
-    (component : rowComponent = ({ circuit := ProtectedStore.byte, Assumptions := (ProtectedStore.byte).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)))
+    (component : rowComponent = ProtectedStore.byteComponent)
     (active : ((StoreByteChip.component (p := p)).rowInput env).is_real = 1) :
     Soundness.RowWriteAuthorized image (StoreByteChip.rowView
       ((StoreByteChip.component (p := p)).rowInput env)
@@ -94,7 +94,7 @@ theorem half_write_authorized_of_row {image : ProgramImage}
         rowComponent.operations.interactionsWith WritePermissionProvider.channel.toRaw →
       Expression.eval env gate = 1 →
       WritePermissionProvider.Permitted image (eval env address))
-    (component : rowComponent = ({ circuit := ProtectedStore.half, Assumptions := (ProtectedStore.half).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)))
+    (component : rowComponent = ProtectedStore.halfComponent)
     (active : ((StoreHalfChip.component (p := p)).rowInput env).is_real = 1) :
     Soundness.RowWriteAuthorized image (StoreHalfChip.rowView
       ((StoreHalfChip.component (p := p)).rowInput env)
@@ -143,7 +143,7 @@ theorem word_write_authorized_of_row {image : ProgramImage}
         rowComponent.operations.interactionsWith WritePermissionProvider.channel.toRaw →
       Expression.eval env gate = 1 →
       WritePermissionProvider.Permitted image (eval env address))
-    (component : rowComponent = ({ circuit := ProtectedStore.word, Assumptions := (ProtectedStore.word).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)))
+    (component : rowComponent = ProtectedStore.wordComponent)
     (active : ((StoreWordChip.component (p := p)).rowInput env).is_real = 1) :
     Soundness.RowWriteAuthorized image (StoreWordChip.rowView
       ((StoreWordChip.component (p := p)).rowInput env)
@@ -192,7 +192,7 @@ theorem double_write_authorized_of_row {image : ProgramImage}
         rowComponent.operations.interactionsWith WritePermissionProvider.channel.toRaw →
       Expression.eval env gate = 1 →
       WritePermissionProvider.Permitted image (eval env address))
-    (component : rowComponent = ({ circuit := ProtectedStore.double, Assumptions := (ProtectedStore.double).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)))
+    (component : rowComponent = ProtectedStore.doubleComponent)
     (active : ((StoreDoubleChip.component (p := p)).rowInput env).is_real = 1) :
     Soundness.RowWriteAuthorized image (StoreDoubleChip.rowView
       ((StoreDoubleChip.component (p := p)).rowInput env)

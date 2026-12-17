@@ -24,10 +24,10 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 theorem tables_getElem (image : ProgramImage) (source : ExecutionSnapshot)
     (index : ℕ) (bound : index < 61) :
     (tables (p := p) image source)[index]'(by rw [tables_length]; omega) =
-      if 28 = index then { circuit := ProtectedStore.double, Assumptions := (ProtectedStore.double).Assumptions, generation := StoreDoubleChip.generation } else
-      if 27 = index then { circuit := ProtectedStore.word, Assumptions := (ProtectedStore.word).Assumptions, generation := StoreWordChip.generation } else
-      if 26 = index then { circuit := ProtectedStore.half, Assumptions := (ProtectedStore.half).Assumptions, generation := StoreHalfChip.generation } else
-      if 25 = index then { circuit := ProtectedStore.byte, Assumptions := (ProtectedStore.byte).Assumptions, generation := StoreByteChip.generation } else
+      if 28 = index then ProtectedStore.doubleComponent else
+      if 27 = index then ProtectedStore.wordComponent else
+      if 26 = index then ProtectedStore.halfComponent else
+      if 25 = index then ProtectedStore.byteComponent else
       (LocalCore.tables image source)[index]'(by rw [LocalCore.tables_length]; exact bound) := by
   simp only [tables]
   rw [List.getElem_append_left (by
@@ -46,15 +46,19 @@ theorem decoration (image : ProgramImage) (source : ExecutionSnapshot) (index : 
   apply Component.SameRows.symm
   split_ifs with double word half byte
   · subst index
+    unfold ProtectedStore.doubleComponent
     exact ⟨rfl, ProtectedStore.double_width, rfl, ProtectedStore.double_constraints,
       ProtectedStore.double_lookups, ProtectedStore.double_interactions⟩
   · subst index
+    unfold ProtectedStore.wordComponent
     exact ⟨rfl, ProtectedStore.word_width, rfl, ProtectedStore.word_constraints,
       ProtectedStore.word_lookups, ProtectedStore.word_interactions⟩
   · subst index
+    unfold ProtectedStore.halfComponent
     exact ⟨rfl, ProtectedStore.half_width, rfl, ProtectedStore.half_constraints,
       ProtectedStore.half_lookups, ProtectedStore.half_interactions⟩
   · subst index
+    unfold ProtectedStore.byteComponent
     exact ⟨rfl, ProtectedStore.byte_width, rfl, ProtectedStore.byte_constraints,
       ProtectedStore.byte_lookups, ProtectedStore.byte_interactions⟩
   · exact ⟨rfl, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
