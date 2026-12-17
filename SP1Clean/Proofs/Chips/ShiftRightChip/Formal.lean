@@ -1,13 +1,18 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Proofs.Chips.ShiftRightChip.Defs
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Defs
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Srl
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sra
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Srlw
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sraw
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
+import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Semantics.Specs.Chips.ShiftRight
+import ToClean.Gadgets.Equality
 
 /-! # `SP1Clean.ShiftRightChip` — contract: soundness / completeness / `circuit`
 
@@ -26,6 +31,8 @@ so the sub-theorems' raw `h_holds`/`h_input`/`h_assumptions` binders match direc
 The witness bounds discharge channel requirements. Both the legacy witness comparison and
 the built-in Rust export tests compare generated rows against SP1. -/
 
+public section
+
 namespace SP1Clean.ShiftRightChip
 
 open Circuit
@@ -41,7 +48,7 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 four binary selector inputs (their sum is `is_real`), `op_a_0 = 0`, the
 immediate-`c` machinery (verbatim `ALUTypeReader.Spec` conjuncts), the CPUState clock bounds, and the
 three register-access timestamp `Spec`s (op_c gated `is_real - imm_c`). -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_hint : ProverHint (ZMod p)) : Prop :=
   let f := #v[input.isSrl, input.isSra, input.isSrlw, input.isSraw]
   Word.isU64 input.adapter.op_b_memory.prev_value ∧
@@ -454,7 +461,7 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 /-- ShiftRight's exposed channels: the State pair through the canonical `CPUState` child interface,
 the Memory-channel closed form above, plus the Program-bus instruction fetch (descended from the
 composed `ALUTypeReader`, gate `is_trusted = is_real`, opcode = the committed flag encoding). -/
-def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
   Readers.CPUState.exposedState
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
@@ -538,7 +545,7 @@ deferred seam is closed).
 
 The former 4M ceiling was ~100× over: every field here is a reference to an already-elaborated theorem,
 so the bundle clears ≤40000 against the plain default. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.shift_right", main, elaborated,
     computableWitnesses := by
       preserve_tactic_target
@@ -631,7 +638,7 @@ theorem lookups_empty :
     ShiftRightCore.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 

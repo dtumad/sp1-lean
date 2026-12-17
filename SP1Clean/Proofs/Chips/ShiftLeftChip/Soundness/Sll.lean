@@ -1,12 +1,18 @@
-import SP1Clean.Proofs.Chips.ShiftLeftChip.Defs
+module
+
+public import SP1Clean.Proofs.Chips.ShiftLeftChip.Defs
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Row
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Core
-import SP1Clean.Proofs.CircuitProofStart
+meta import SP1Clean.Proofs.CircuitProofStart
+import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Semantics.ISA.RV64
 
 /-! # SLL soundness
 
 The shared core supplies the register bound and the lookup widths. The opcode
 proof assembles the selected limbs into the RV64 result. -/
+
+public section
 
 namespace SP1Clean.ShiftLeftChip.SoundSll
 
@@ -23,7 +29,7 @@ lemma sll_rv64_eq (c b : BitVec 64) : RV64.sll c b = b <<< (c.toNat % 64) := by
   simp only [RV64.sll]; rw [BitVec.shiftLeft_eq']; congr 1
 
 /-- The `sll` conjunct of `ShiftLeftChip.Spec`, as a standalone single-conjunct spec. -/
-def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   input.is_real = 1 →
     (cols.is_sll = 1 →
       Word.toBitVec64 cols.a = RV64.sll (Word.toBitVec64 input.op_c_val) (Word.toBitVec64 input.op_b_val))

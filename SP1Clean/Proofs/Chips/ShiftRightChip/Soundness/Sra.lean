@@ -1,13 +1,19 @@
-import SP1Clean.Proofs.Chips.ShiftRightChip.Defs
+module
+
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Defs
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Row
-import SP1Clean.Proofs.Chips.ShiftRightChip.Math
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Math
 import SP1Clean.Proofs.Chips.ShiftRightChip.Flags
-import SP1Clean.Proofs.CircuitProofStart
+meta import SP1Clean.Proofs.CircuitProofStart
+import SP1Clean.Native.Readers.RegisterWrite
+import SP1Clean.Proofs.Chips.ShiftRightChip.Dispatch
 
 /-! # `ShiftRightChip` — sra conjunct soundness (split for parallel compilation)
 
 Arithmetic right-shift (SRA) conjunct, proved as a standalone `GeneralFormalCircuit.Soundness`
 over a single-conjunct local `Spec`. -/
+
+public section
 
 namespace SP1Clean.ShiftRightChip.SoundSra
 
@@ -18,7 +24,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- The `sra` conjunct of `ShiftRightChip.Spec`, as a standalone single-conjunct spec. -/
-def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   input.is_real = 1 →
     (cols.is_sra = 1 →
       Word.toBitVec64 cols.a = RV64.sra (Word.toBitVec64 input.adapter.op_c_memory.prev_value)

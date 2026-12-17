@@ -1,6 +1,8 @@
-import SP1Clean.Circuits.Types.ShiftRightChip
-import Clean.Circuit.Basic
-import Clean.Gadgets.Equality
+module
+
+public import SP1Clean.Circuits.Types.ShiftRightChip
+public import Clean.Circuit.Basic
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # `ShiftRightCore` — the ShiftRight chip's inline assertion cluster
@@ -13,15 +15,17 @@ that upstream SP1 has a corresponding Rust operation.  Virtual subcircuit elabor
 original operation order.
 -/
 
+public section
+
 namespace SP1Clean.ShiftRightChip
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- The folded tail of the generated ShiftRight `asserts` list, beginning immediately after the four
 flag booleans and their combined boolean gate.  This is a genuine proof boundary, not a claimed Rust
 operation: the parent chip emits the five shallow gate constraints itself, then composes the tail
 without making parent proofs normalize the remaining 53 assertions. -/
-def CoreSpec (cols : Columns (ZMod p)) : Prop :=
+@[expose] def CoreSpec (cols : Columns (ZMod p)) : Prop :=
   let srl := cols.is_srl; let sra := cols.is_sra; let srlw := cols.is_srlw; let sraw := cols.is_sraw
   let e14 := srl + sra; let e13 := srlw + sraw; let sum := srl + sra + srlw + sraw
   let b0 := cols.c_bits[0]; let b1 := cols.c_bits[1]; let b2 := cols.c_bits[2]
@@ -97,11 +101,11 @@ namespace SP1Clean.ShiftRightCore
 
 open Circuit
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- Emit the folded tail of the chip-local ShiftRight assertion list over the committed row.  The
 circuit witnesses nothing and has no channel activity. -/
-def main (cols : Var ShiftRightChip.Columns (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (cols : Var ShiftRightChip.Columns (ZMod p)) : Circuit (ZMod p) Unit := do
   let srl := cols.is_srl
   let sra := cols.is_sra
   let srlw := cols.is_srlw
@@ -195,11 +199,9 @@ def main (cols : Var ShiftRightChip.Columns (ZMod p)) : Circuit (ZMod p) Unit :=
 instance elaborated : ElaboratedCircuit (ZMod p) ShiftRightChip.Columns unit main := by
   elaborate_circuit
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (cols : Var ShiftRightChip.Columns (ZMod p)) :
     (elaborated (p := p)).localLength cols = 0 := rfl
 

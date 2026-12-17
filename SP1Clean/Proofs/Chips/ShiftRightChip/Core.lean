@@ -1,6 +1,8 @@
-import SP1Clean.Math.Word
+module
+
+public import SP1Clean.Math.Word
 import SP1Clean.Math.ShiftBounds
-import SP1Clean.Math.HWord
+public import SP1Clean.Math.HWord
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -21,6 +23,8 @@ the four `srl_within_byte_shift*` division identities, and the four
 `srl_close_su16_*_case` wrappers (`(toBitVec64 limb_result).toNat = (toBitVec64 b).toNat / 2^shamt`).
 The SRA/SRLW/SRAW chains (needing the `HWord` 32-bit half-word and the sign-fill identities) follow. -/
 
+public section
+
 namespace SP1Clean.ShiftRightMath
 open SP1Clean
 open SP1Clean.ShiftBounds
@@ -37,14 +41,13 @@ open SP1Clean.ShiftBounds
 -- they do not re-elaborate every earlier alternative's `ring1` side conditions per goal.
 -- Some ported close-lemma signatures keep hypotheses (e.g. `h_v_val`) for interface uniformity
 -- across the byte-shift cases even where a given case's proof does not consume them.
-set_option linter.unusedVariables false
 
 variable {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 -- Field constants `val_4/8/16/32/64_zmod_p` now live in `Math/Word.lean`; `val_64_ne_zero` is local.
-lemma val_64_ne_zero : (64 : ZMod p) ≠ 0 := by
+private lemma val_64_ne_zero : (64 : ZMod p) ≠ 0 := by
   have h : (64 : ZMod p).val = 64 := val_64_zmod_p
   intro hz; rw [hz] at h; simp at h
 
@@ -217,7 +220,7 @@ The role of M/N is swapped from SLL: in SR, `v0123 = 2^(16-S) = M`, and the shif
 factor is `N = 2^S`. The output composes `hl_j + ll_{j+1}·v0123` (carries down for
 right-shift) instead of `ll_j·v0123 + hl_{j-1}` (carries up for left-shift). -/
 lemma srl_within_byte_shift {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
+    (M N : ℕ) (h_MN : M * N = 65536)
     {b0 b1 b2 b3 ll0 ll1 ll2 ll3 hl0 hl1 hl2 hl3 v0123 : ZMod p}
     (h_v_val : v0123.val = M)
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
@@ -284,7 +287,7 @@ lemma srl_within_byte_shift {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
 at byte index 1 of the within-byte result; the high byte is 0. Total shift = S+16,
 so divisor = N * 2^16. -/
 lemma srl_within_byte_shift_1 {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
+    (M N : ℕ) (h_MN : M * N = 65536)
     {b0 b1 b2 b3 ll0 ll1 ll2 ll3 hl0 hl1 hl2 hl3 v0123 : ZMod p}
     (h_v_val : v0123.val = M)
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
@@ -344,7 +347,7 @@ lemma srl_within_byte_shift_1 {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
 /-- Byte-shift=2 variant. Output starts at byte index 2; top two bytes are 0.
 Total shift = S + 32, so divisor = N * 2^32. -/
 lemma srl_within_byte_shift_2 {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
+    (M N : ℕ) (h_MN : M * N = 65536)
     {b0 b1 b2 b3 ll0 ll1 ll2 ll3 hl0 hl1 hl2 hl3 v0123 : ZMod p}
     (h_v_val : v0123.val = M)
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
@@ -400,9 +403,8 @@ lemma srl_within_byte_shift_2 {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
 /-- Byte-shift=3 variant. Output is just `hl_3` in byte 0; bytes 1, 2, 3 are 0.
 Total shift = S + 48, so divisor = N * 2^48. -/
 lemma srl_within_byte_shift_3 {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
-    {b0 b1 b2 b3 ll0 ll1 ll2 ll3 hl0 hl1 hl2 hl3 v0123 : ZMod p}
-    (h_v_val : v0123.val = M)
+    (M N : ℕ) (h_MN : M * N = 65536)
+    {b0 b1 b2 b3 ll0 ll1 ll2 ll3 hl0 hl1 hl2 hl3 : ZMod p}
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
     (lt_ll2 : ll2.val < N) (lt_ll3 : ll3.val < N)
     (lt_lh0 : hl0.val < M) (lt_lh1 : hl1.val < M)
@@ -561,7 +563,7 @@ lemma srl_close_su16_0_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
   have h_lt_lh2 : hl2.val < M := by rw [h_M_eq]; exact lt_lh2
   have h_lt_lh3 : hl3.val < M := by rw [h_M_eq]; exact lt_lh3
-  exact srl_within_byte_shift M N h_MN h_M_pos h_v_val
+  exact srl_within_byte_shift M N h_MN h_v_val
     h_lt_ll0 h_lt_ll1 h_lt_ll2 h_lt_ll3 h_lt_lh0 h_lt_lh1 h_lt_lh2 h_lt_lh3
     h_b0' h_b1' h_b2' h_b3'
 
@@ -633,7 +635,7 @@ lemma srl_close_su16_1_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
   have h_lt_lh2 : hl2.val < M := by rw [h_M_eq]; exact lt_lh2
   have h_lt_lh3 : hl3.val < M := by rw [h_M_eq]; exact lt_lh3
-  exact srl_within_byte_shift_1 M N h_MN h_M_pos h_v_val
+  exact srl_within_byte_shift_1 M N h_MN h_v_val
     h_lt_ll0 h_lt_ll1 h_lt_ll2 h_lt_ll3 h_lt_lh0 h_lt_lh1 h_lt_lh2 h_lt_lh3
     h_b0' h_b1' h_b2' h_b3'
 
@@ -704,7 +706,7 @@ lemma srl_close_su16_2_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
   have h_lt_lh2 : hl2.val < M := by rw [h_M_eq]; exact lt_lh2
   have h_lt_lh3 : hl3.val < M := by rw [h_M_eq]; exact lt_lh3
-  exact srl_within_byte_shift_2 M N h_MN h_M_pos h_v_val
+  exact srl_within_byte_shift_2 M N h_MN h_v_val
     h_lt_ll0 h_lt_ll1 h_lt_ll2 h_lt_ll3 h_lt_lh0 h_lt_lh1 h_lt_lh2 h_lt_lh3
     h_b0' h_b1' h_b2' h_b3'
 
@@ -775,7 +777,7 @@ lemma srl_close_su16_3_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
   have h_lt_lh2 : hl2.val < M := by rw [h_M_eq]; exact lt_lh2
   have h_lt_lh3 : hl3.val < M := by rw [h_M_eq]; exact lt_lh3
-  exact srl_within_byte_shift_3 M N h_MN h_M_pos h_v_val
+  exact srl_within_byte_shift_3 M N h_MN
     h_lt_ll0 h_lt_ll1 h_lt_ll2 h_lt_ll3 h_lt_lh0 h_lt_lh1 h_lt_lh2 h_lt_lh3
     h_b0' h_b1' h_b2' h_b3'
 
@@ -805,7 +807,7 @@ lemma toBitVec64_msb_eq_b3_ge {p : ℕ} [NeZero p]
 This is the poly analog of `limb_16_of_cancel` (Common.lean:81) but as a generic
 parameterized bound rather than a 16-way case split — callers supply (M, N) per
 sub-case. -/
-lemma limb_16_lt_aux {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
+private lemma limb_16_lt_aux {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
     {hl ll v0123 : ZMod p}
     (h_v0123_eq : v0123.val = M)
@@ -917,7 +919,7 @@ lemma limb_result_lt {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
 cb-shape high-limb bound to `(M, N)` form and bounds the complemented sum. -/
 lemma sf_blast_per_pattern {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     (S M N : ℕ) (h_S_le : S ≤ 16) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
-    (h_M_eq : M = 2 ^ (16 - S)) (h_N_eq : N = 2 ^ S)
+    (h_M_eq : M = 2 ^ (16 - S))
     {cb0 cb1 cb2 cb3 v0123 hl : ZMod p}
     (h_inner_eq : cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8
                   = ((S : ℕ) : ZMod p))
@@ -960,7 +962,7 @@ lemma sign_fill_lt {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
       cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 = ((S : ℕ) : ZMod p) →
       v0123 = ((M : ℕ) : ZMod p) → (hl + (((65536 : ℕ) : ZMod p) - v0123)).val < 65536 :=
     fun S M N h_S_le h_MN h_M_pos h_M_eq h_N_eq h_inner h_v =>
-      sf_blast_per_pattern S M N h_S_le h_MN h_M_pos h_M_eq h_N_eq h_inner h_v lt_hl
+      sf_blast_per_pattern S M N h_S_le h_MN h_M_pos h_M_eq h_inner h_v lt_hl
   rcases b_cb0 with rfl | rfl <;> rcases b_cb1 with rfl | rfl <;>
     rcases b_cb2 with rfl | rfl <;> rcases b_cb3 with rfl | rfl
   · exact key 0 65536 1 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
@@ -1171,7 +1173,7 @@ This was a byte-identical `have` block in each `sra_close_su16_*_case` /
 `sraw_close_su16_*_case_msb1`; it is pure `ZMod.val`/`Nat` arithmetic (no `2 ^ 64` / `BitVec`
 reduction), so hoisting it is kernel-neutral. Its conclusion is a downstream `rw` target — keep the
 statement form exactly as written. -/
-lemma sign_fill_limb_val {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
+private lemma sign_fill_limb_val {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     (S : ℕ) (h_S_le : S ≤ 15) (M : ℕ) (h_M_eq : M = 2 ^ (16 - S)) (h_M_lt_p : M < p)
     {cb0 cb1 cb2 cb3 v0123 hl : ZMod p}
     (h_v0123_explicit : v0123 = ((M : ℕ) : ZMod p))
@@ -1579,8 +1581,8 @@ lemma sra_close_su16_3_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
 -- `ShiftBounds.{N_lt_p, N_pos, mul_v_val, mul_N_val, hi_lo_val, lo_hi_val, hi_lo_lt, lo_hi_lt,
 -- lt_65536_of_lt_M}` one-liners drops the floor below 10000 -- >25x -- so the ceiling is gone.
 -- (`sra_close_su16_3_case`, once mis-attributed as the binding site, was never the owner.)
-lemma srlw_within_byte_shift {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
+private lemma srlw_within_byte_shift {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
+    (M N : ℕ) (h_MN : M * N = 65536)
     {b0 b1 ll0 ll1 hl0 hl1 v0123 : ZMod p}
     (h_v_val : v0123.val = M)
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
@@ -1634,8 +1636,7 @@ lemma srlw_within_byte_shift {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
 The output `[hl1, 0]` is `b / (N * 2^16) = hl1` when the b1 decomposition holds. -/
 lemma srlw_within_byte_shift_1 {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
-    {b0 b1 ll0 ll1 hl0 hl1 v0123 : ZMod p}
-    (h_v_val : v0123.val = M)
+    {b0 b1 ll0 ll1 hl0 hl1 : ZMod p}
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
     (lt_lh0 : hl0.val < M) (lt_lh1 : hl1.val < M)
     (h_b0 : b0 = hl0 * ((N : ℕ) : ZMod p) + ll0)
@@ -1733,7 +1734,7 @@ lemma srlw_close_su16_0_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
   have h_lt_ll1 : ll1.val < N := by rw [h_N_eq]; exact lt_ll1
   have h_lt_lh0 : hl0.val < M := by rw [h_M_eq]; exact lt_lh0
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
-  exact srlw_within_byte_shift M N h_MN h_M_pos h_v_val
+  exact srlw_within_byte_shift M N h_MN h_v_val
     h_lt_ll0 h_lt_ll1 h_lt_lh0 h_lt_lh1 h_b0' h_b1'
 
 /-- Wrapper for `spec.srlw`/`spec.srliw`'s `cb4=1` byte-shift case
@@ -1787,7 +1788,7 @@ lemma srlw_close_su16_1_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
   have h_lt_ll1 : ll1.val < N := by rw [h_N_eq]; exact lt_ll1
   have h_lt_lh0 : hl0.val < M := by rw [h_M_eq]; exact lt_lh0
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
-  exact srlw_within_byte_shift_1 M N h_MN h_M_pos h_v_val
+  exact srlw_within_byte_shift_1 M N h_MN h_M_pos
     h_lt_ll0 h_lt_ll1 h_lt_lh0 h_lt_lh1 h_b0' h_b1'
 
 /-- SRAW byte_shift=0 (su160=1) close wrapper for the msb_b=1 arm. 32-bit version

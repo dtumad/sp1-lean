@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Native.Operations.ShiftLeftOperation.Core
+public import SP1Clean.Native.Operations.ShiftLeftOperation.Core
 import ToClean.Circuit.InteractionRecovery
 import Clean.Utils.Tactics
 
@@ -9,29 +11,29 @@ The native circuit emits the chip-local constraint tail. Its folded public contr
 `ShiftLeftChip.CoreSpec`, so parent proofs need not repeatedly normalize the full assertion list.
 -/
 
+public section
+
 namespace SP1Clean.ShiftLeftCore
 
 open Circuit
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- The assertion block has no semantic precondition. -/
-def Assumptions (_ : ShiftLeftChip.Columns (ZMod p)) : Prop := True
+@[expose] def Assumptions (_ : ShiftLeftChip.Columns (ZMod p)) : Prop := True
 
-omit [Fact (2 ^ 17 < p)] in
 theorem soundness :
     FormalAssertion.Soundness (ZMod p) main Assumptions ShiftLeftChip.CoreSpec := by
   circuit_proof_start [ShiftLeftChip.CoreSpec]
   exact h_holds
 
-omit [Fact (2 ^ 17 < p)] in
 theorem completeness :
     FormalAssertion.Completeness (ZMod p) main Assumptions ShiftLeftChip.CoreSpec := by
   circuit_proof_start [ShiftLeftChip.CoreSpec]
   exact h_spec
 
 /-- The zero-witness ShiftLeft chip-local tail as a Clean `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) ShiftLeftChip.Columns where
+@[expose] def circuit : FormalAssertion (ZMod p) ShiftLeftChip.Columns where
   main
   elaborated
   computableWitnesses := by
@@ -44,15 +46,12 @@ def circuit : FormalAssertion (ZMod p) ShiftLeftChip.Columns where
   completeness := completeness
   channelsWithRequirements := []
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq :
     (circuit (p := p)).channelsWithRequirements = ([] : List (RawChannel (ZMod p))) := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (cols : Var ShiftLeftChip.Columns (ZMod p)) :
     circuit.localLength cols = 0 := rfl
 
-omit [Fact (2 ^ 17 < p)] in
 /-- The assertion-only core contributes no interaction on any channel when composed. -/
 theorem interactionsWith_subcircuit_eq_nil (channel : RawChannel (ZMod p))
     (cols : Var ShiftLeftChip.Columns (ZMod p)) (offset : ℕ) (ops : Operations (ZMod p)) :

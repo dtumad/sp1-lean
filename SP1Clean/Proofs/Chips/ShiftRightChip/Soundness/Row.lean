@@ -1,6 +1,9 @@
-import SP1Clean.Circuits.Gadgets.U16MSB
-import SP1Clean.Math.ShiftBounds
-import SP1Clean.Native.Operations.ShiftRightOperation.Core
+module
+
+public import SP1Clean.Semantics.ISA.RV64
+public import SP1Clean.Circuits.Gadgets.U16MSB
+public import SP1Clean.Math.ShiftBounds
+public import SP1Clean.Native.Operations.ShiftRightOperation.Core
 import SP1Clean.Proofs.Chips.ShiftRightChip.Core
 import SP1Clean.Proofs.Chips.ShiftRightChip.Dispatch
 import SP1Clean.Proofs.Chips.ShiftRightChip.Flags
@@ -12,11 +15,11 @@ Every variant selects its placed limbs from bounded reassembled pieces or sign
 fills. The shared result bound also supplies the operand for the word MSB gadget.
 -/
 
+public section
+
 namespace SP1Clean.ShiftRightChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
 
 /-- Placing the four reassembled limbs is independent of whether the shift
 is logical or arithmetic. Only the high partial limb and the padding depend
@@ -129,7 +132,7 @@ lemma CoreSpec.result_isU64 {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
   have lo2 := byteRowSpec_range_val hlo2
   have hi2 := byteRowSpec_range_val hhi2
   have lo3 := byteRowSpec_range_val hlo3
-  simp only [withinLimb, ShiftBounds.cb4sum_natCast] at hi0 lo1 hi1 lo2 hi2 lo3
+  simp only [ShiftBounds.withinLimb_eq] at hi0 lo1 hi1 lo2 hi2 lo3
   rw [active, one_mul] at onehot
   have sum := sub_eq_zero.mp onehot
   have msb : cols.b_msb.msb = 0 ∨ cols.b_msb.msb = 1 :=
@@ -142,7 +145,7 @@ lemma CoreSpec.result_isU64 {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
   have filled {x : ZMod p} (hx : x.val < 2 ^ (16 - withinLimb cols.c_bits).val) :
       (x + (cols.b_msb.msb * 65536 - cols.sra_msb_v0123)).val < 2 ^ 16 := by
     rw [sub_eq_zero.mp fill]
-    simp only [withinLimb, ShiftBounds.cb4sum_natCast] at hx
+    simp only [ShiftBounds.withinLimb_eq] at hx
     rcases msb with h | h
     · simp only [h, zero_mul, sub_zero, add_zero]
       have bound := ShiftRightMath.limb_result_lt (ll := 0) bit0 bit1 bit2 bit3 ev01 ev012 ev0123 hx
@@ -199,8 +202,8 @@ lemma CoreSpec.wordSemantics {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
       U16MSBOperation.circuit.Spec ⟨cols.a[1], cols.srw_msb, cols.is_srlw + cols.is_sraw⟩)
     (hsrl : cols.is_srl = 0) (hsra : cols.is_sra = 0)
     (active : cols.is_srl + cols.is_sra + cols.is_srlw + cols.is_sraw = 1)
-    (count : ByteRowSpec ⟨6, (cols.adapter.op_c_memory.prev_value[0] -
-      (withinLimb cols.c_bits + cols.c_bits[4] * 16 + cols.c_bits[5] * 32)) * 64⁻¹, 10, 0⟩)
+    (count : ByteRowSpec (p := p) ⟨6, (cols.adapter.op_c_memory.prev_value[0] -
+      (withinLimb cols.c_bits + cols.c_bits[4] * (16 : ZMod p) + cols.c_bits[5] * (32 : ZMod p))) * (64 : ZMod p)⁻¹, 10, 0⟩)
     (hlo0 : ByteRowSpec ⟨6, cols.lower_limb[0], withinLimb cols.c_bits, 0⟩)
     (hhi0 : ByteRowSpec ⟨6, cols.higher_limb[0], 16 - withinLimb cols.c_bits, 0⟩)
     (hlo1 : ByteRowSpec ⟨6, cols.lower_limb[1], withinLimb cols.c_bits, 0⟩)
@@ -232,19 +235,18 @@ lemma CoreSpec.wordSemantics {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
   have hi1 := byteRowSpec_range_val hhi1
   have lo2 := byteRowSpec_range_val hlo2
   have hi2 := byteRowSpec_range_val hhi2
-  simp only [withinLimb, ShiftBounds.cb4sum_natCast] at lo0 hi0 lo1 hi1 lo2 hi2
+  simp only [ShiftBounds.withinLimb_eq] at lo0 hi0 lo1 hi1 lo2 hi2
   have shift : cols.adapter.op_c_memory.prev_value[0].val % 32 =
       (cols.c_bits[0] + cols.c_bits[1] * 2 + cols.c_bits[2] * 4 +
         cols.c_bits[3] * 8 + cols.c_bits[4] * 16).val := by
     refine ShiftRightMath.is_mod_32 bit0 bit1 bit2 bit3 bit4 (bool_of_mul_pred b5) (hcount 0) ?_
     have bound := (byteRowSpec_range (n := 10) _ (by decide)).mp count
-    rw [withinLimb, mul_one, show (2 : ℕ) ^ 10 = 1024 by norm_num] at bound
+    rw [ShiftBounds.withinLimb_eq, show (2 : ℕ) ^ 10 = 1024 by norm_num] at bound
     exact bound
   -- Only two source limbs survive. The disabled third split contributes no carry.
   have dec0 := sub_eq_zero.mp split0
   have dec1 := sub_eq_zero.mp split1
   have cast16 : (65536 : ZMod p) = ((65536 : ℕ) : ZMod p) := by push_cast; rfl
-  rw [cast16] at dec0 dec1
   rw [hsrl, hsra, zero_add, mul_zero, zero_sub, neg_eq_zero] at split2
   obtain ⟨-, lo2zero⟩ := ShiftRightMath.higher_lower_zero bit0 bit1 bit2 bit3 ev01 ev012 ev0123
     hi2 lo2 split2
@@ -253,7 +255,7 @@ lemma CoreSpec.wordSemantics {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
   rw [lo2zero, zero_mul, add_zero] at result1
   have word : cols.is_srlw + cols.is_sraw = 1 := by simpa only [hsrl, hsra, zero_add] using active
   rw [active, one_mul] at onehot
-  simp only [hsrl, hsra, zero_add, mul_zero, add_zero] at s0 s1 s2 s3
+  simp only [hsrl, hsra, mul_zero, add_zero] at s0 s1 s2 s3
   have position := ShiftBounds.wordSelector bit4 s0 s1 s2 s3 (sub_eq_zero.mp onehot)
   rw [word, one_mul] at w0 w1 w2 w3 w4 w5
   have msb := (hword ⟨fun _ => hreg 1, Or.inr word⟩).2 word
@@ -311,8 +313,8 @@ lemma CoreSpec.fullSemantics {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
       U16MSBOperation.circuit.Spec ⟨cols.adapter.op_b_memory.prev_value[3], cols.b_msb, cols.is_sra⟩)
     (hsrlw : cols.is_srlw = 0) (hsraw : cols.is_sraw = 0)
     (active : cols.is_srl + cols.is_sra + cols.is_srlw + cols.is_sraw = 1)
-    (count : ByteRowSpec ⟨6, (cols.adapter.op_c_memory.prev_value[0] -
-      (withinLimb cols.c_bits + cols.c_bits[4] * 16 + cols.c_bits[5] * 32)) * 64⁻¹, 10, 0⟩)
+    (count : ByteRowSpec (p := p) ⟨6, (cols.adapter.op_c_memory.prev_value[0] -
+      (withinLimb cols.c_bits + cols.c_bits[4] * (16 : ZMod p) + cols.c_bits[5] * (32 : ZMod p))) * (64 : ZMod p)⁻¹, 10, 0⟩)
     (hlo0 : ByteRowSpec ⟨6, cols.lower_limb[0], withinLimb cols.c_bits, 0⟩)
     (hhi0 : ByteRowSpec ⟨6, cols.higher_limb[0], 16 - withinLimb cols.c_bits, 0⟩)
     (hlo1 : ByteRowSpec ⟨6, cols.lower_limb[1], withinLimb cols.c_bits, 0⟩)
@@ -347,14 +349,14 @@ lemma CoreSpec.fullSemantics {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
   have hi2 := byteRowSpec_range_val hhi2
   have lo3 := byteRowSpec_range_val hlo3
   have hi3 := byteRowSpec_range_val hhi3
-  simp only [withinLimb, ShiftBounds.cb4sum_natCast] at lo0 hi0 lo1 hi1 lo2 hi2 lo3 hi3
+  simp only [ShiftBounds.withinLimb_eq] at lo0 hi0 lo1 hi1 lo2 hi2 lo3 hi3
   have shift : cols.adapter.op_c_memory.prev_value[0].val % 64 =
       (cols.c_bits[0] + cols.c_bits[1] * 2 + cols.c_bits[2] * 4 + cols.c_bits[3] * 8 +
         cols.c_bits[4] * 16 + cols.c_bits[5] * 32).val := by
     have small := cbsum_val_lt_64 bit0 bit1 bit2 bit3 (bool_of_mul_pred b4) (bool_of_mul_pred b5)
     refine ShiftRightMath.is_mod_64 small (hcount 0) ?_
     have bound := (byteRowSpec_range (n := 10) _ (by decide)).mp count
-    rw [withinLimb, mul_one, show (2 : ℕ) ^ 10 = 1024 by norm_num] at bound
+    rw [ShiftBounds.withinLimb_eq, show (2 : ℕ) ^ 10 = 1024 by norm_num] at bound
     exact bound
   rw [full, mul_one] at split2 split3
   have dec0 := sub_eq_zero.mp split0
@@ -362,7 +364,6 @@ lemma CoreSpec.fullSemantics {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
   have dec2 := sub_eq_zero.mp split2
   have dec3 := sub_eq_zero.mp split3
   have cast16 : (65536 : ZMod p) = ((65536 : ℕ) : ZMod p) := by push_cast; rfl
-  rw [cast16] at dec0 dec1 dec2 dec3
   have result0 := sub_eq_zero.mp lr0
   have result1 := sub_eq_zero.mp lr1
   have result2 := sub_eq_zero.mp lr2

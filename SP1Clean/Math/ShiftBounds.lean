@@ -28,9 +28,10 @@ def withinLimb (bits : Vector (ZMod p) 6) : ZMod p :=
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Express the lookup width in the natural-cast form used by the power lemmas. -/
-lemma cb4sum_natCast {b0 b1 b2 b3 : ZMod p} :
-    b0 * 1 + b1 * 2 + b2 * 4 + b3 * 8 =
-      b0 + b1 * ((2 : ℕ) : ZMod p) + b2 * ((4 : ℕ) : ZMod p) + b3 * 8 := by
+lemma withinLimb_eq [Fact p.Prime] (bits : Vector (ZMod p) 6) :
+    withinLimb bits = bits[0] + bits[1] * ((2 : ℕ) : ZMod p) +
+      bits[2] * ((4 : ℕ) : ZMod p) + bits[3] * 8 := by
+  unfold withinLimb
   push_cast
   ring
 
@@ -47,19 +48,19 @@ private lemma activeSelector [Fact p.Prime] {k s0 s1 s2 s3 : ZMod p}
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro hk
     rw [hk] at h1 h2 h3
-    rw [inactive h1 (by simp), inactive h2 (by simp), inactive h3 (by simp)] at total
+    rw [inactive h1 (by simp [ZMod.val_one]), inactive h2 (by simp), inactive h3 (by simp)] at total
     simpa only [add_zero] using total
   · intro hk
     rw [hk] at h0 h2 h3
-    rw [inactive h0 (by simp), inactive h2 (by simp), inactive h3 (by simp)] at total
+    rw [inactive h0 (by simp [ZMod.val_one]), inactive h2 (by simp [ZMod.val_one]), inactive h3 (by simp [ZMod.val_one])] at total
     simpa only [zero_add, add_zero] using total
   · intro hk
     rw [hk] at h0 h1 h3
-    rw [inactive h0 (by simp), inactive h1 (by simp), inactive h3 (by simp)] at total
+    rw [inactive h0 (by simp), inactive h1 (by simp [ZMod.val_one]), inactive h3 (by simp)] at total
     simpa only [zero_add, add_zero] using total
   · intro hk
     rw [hk] at h0 h1 h2
-    rw [inactive h0 (by simp), inactive h1 (by simp), inactive h2 (by simp)] at total
+    rw [inactive h0 (by simp), inactive h1 (by simp [ZMod.val_one]), inactive h2 (by simp)] at total
     simpa only [zero_add] using total
 
 /-- Word shifts ignore bit five. Bit four alone selects the limb. -/

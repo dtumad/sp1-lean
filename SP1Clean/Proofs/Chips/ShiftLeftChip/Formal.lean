@@ -1,11 +1,16 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Proofs.Chips.ShiftLeftChip.Defs
+public import SP1Clean.Proofs.Chips.ShiftLeftChip.Defs
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Sll
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Sllw
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
+import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Semantics.Specs.Chips.ShiftLeft
+import ToClean.Gadgets.Equality
 
 /-! # ShiftLeft soundness, completeness and bundled circuit
 
@@ -13,6 +18,8 @@ Soundness composes the feature-local SLL and SLLW proofs with their shared chann
 Completeness uses the explicit opcode selectors and the value-level witness lemmas in `Populate`.
 The semantic contract is independent of the generated Rust-to-Lean migration oracle.
 -/
+
+public section
 
 namespace SP1Clean.ShiftLeftChip
 
@@ -27,7 +34,7 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- Honest-row obligations: word ranges, binary opcode selectors and activity, immediate
 consistency, CPU clock bounds and register-access timestamps. Hints are unused. -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_hint : ProverHint (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧
   Word.isU64 input.adapter.op_c_memory.prev_value ∧
@@ -321,7 +328,7 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 the Memory-channel closed form above, plus the Program-bus instruction fetch (descended from the
 composed `ALUTypeReader`, gate = the reader's literal derived selector sum, opcode = the committed
 flag encoding). -/
-def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
   Readers.CPUState.exposedState
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
@@ -382,7 +389,7 @@ private theorem inputAgreement {input : Var Inputs (ZMod p)}
 /-- The `ShiftLeft` chip row as a `GeneralFormalCircuit`: flag-gated RV64 `sll`/`sllw` semantic contract;
 output is the native `Columns` row struct. Soundness is proved (assembled from the two per-op
 `Soundness/<Op>.lean` files); completeness is proved above (the former deferred seam is closed). -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.shift_left", main, elaborated,
     computableWitnesses := by
       preserve_tactic_target
@@ -474,7 +481,7 @@ theorem lookups_empty :
     ShiftLeftCore.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 

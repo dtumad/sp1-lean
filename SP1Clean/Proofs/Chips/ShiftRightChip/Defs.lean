@@ -1,16 +1,19 @@
+module
+
 import ToClean.Gadgets.Equality
 import SP1Clean.Semantics.Specs.Chips.ShiftRight
-import SP1Clean.Circuits.Gadgets.U16MSB
-import SP1Clean.Proofs.Operations.ShiftRightOperation.Core
-import SP1Clean.Proofs.Chips.ShiftRightChip.Populate
-import SP1Clean.Native.Readers.CPUState.ChannelProjection
-import SP1Clean.Native.Readers.ALUTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+public import SP1Clean.Circuits.Gadgets.U16MSB
+public import SP1Clean.Proofs.Operations.ShiftRightOperation.Core
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Populate
+public import SP1Clean.Native.Readers.CPUState.ChannelProjection
+public import SP1Clean.Native.Readers.ALUTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
+import ToClean.Circuit.InteractionRecovery
 
 /-! # The ShiftRight chip row as a GeneralFormalCircuit
 
@@ -21,6 +24,8 @@ The circuit composes native readers and MSB gadgets with Clean-generated witness
 proofs retain selector, padding and bounded-input obligations. Released Rust comparisons exercise
 the actual SP1 row layout, assertions and interaction ledger.
 -/
+
+public section
 
 namespace SP1Clean.ShiftRightChip
 
@@ -34,7 +39,7 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 /-- The register-read operands the chip decomposes are 64-bit values (received facts from the offline
 memory: the writer range-checked them). These are the `rs1`/`rs2` the `Spec` shifts. Lives here (not in
 `Formal`) so the per-op `Soundness/<Op>.lean` split files can import it without a cycle through `Formal`. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   Word.isU64 input.adapter.op_b_memory.prev_value ∧ Word.isU64 input.adapter.op_c_memory.prev_value
 
 /-! ### Folded witness prefix
@@ -46,20 +51,33 @@ new AIR subcircuit), so flattening it gives exactly the former witness operation
 three explicit normalization lemmas keep the helper folded until a caller deliberately asks for its
 output, length, or operation list. -/
 
-private structure WitnessVars (F : Type) where
+/-- Witness variables grouped in their physical allocation order. -/
+structure WitnessVars (F : Type) where
+  /-- The four output limbs. -/
   a : Word (Expression F)
-  b_msb : Vector (Expression F) 1
-  srw_msb : Vector (Expression F) 1
-  c_bits : Vector (Expression F) 6
-  sra_msb_v0123 : Vector (Expression F) 1
+  /-- Sign of the arithmetic input. -/
+  bMsb : Vector (Expression F) 1
+  /-- Sign of the word result. -/
+  srwMsb : Vector (Expression F) 1
+  /-- The low six bits of the shift amount. -/
+  cBits : Vector (Expression F) 6
+  /-- Sign contribution to the high partial limb. -/
+  sraMsbV0123 : Vector (Expression F) 1
+  /-- Partial powers of two for a shift inside a limb. -/
   v : Vector (Expression F) 3
-  lower_limb : Word (Expression F)
-  higher_limb : Word (Expression F)
-  limb_result : Word (Expression F)
-  shift_u16 : Word (Expression F)
-  word_imm : Vector (Expression F) 1
+  /-- Low parts of the split input limbs. -/
+  lowerLimb : Word (Expression F)
+  /-- High parts of the split input limbs. -/
+  higherLimb : Word (Expression F)
+  /-- Recombined limbs before the whole-limb shift. -/
+  limbResult : Word (Expression F)
+  /-- One-hot selectors for the whole-limb shift. -/
+  shiftU16 : Word (Expression F)
+  /-- Immediate flag for word variants. -/
+  wordImm : Vector (Expression F) 1
 
-@[circuit_norm] private def witnessPrefix (input : Var Inputs (ZMod p)) :
+/-- Allocate the shift witness in the same order as the exported row. -/
+@[expose, circuit_norm] def witnessPrefix (input : Var Inputs (ZMod p)) :
     Circuit (ZMod p) (WitnessVars (ZMod p)) := fun offset =>
   let a := varFromOffset (Vector · 4) offset
   let b_msb := varFromOffset (Vector · 1) (offset + 4)
@@ -137,7 +155,8 @@ private theorem witnessPrefixChannelsLawful (input : Var Inputs (ZMod p)) (offse
   unfold witnessPrefix Circuit.operations
   exact witnessListChannelsLawful _ _ _ _ _ _ _ _ _ _ _
 
-private instance witnessPrefixExplicit (input : Var Inputs (ZMod p)) :
+/-- The witness segment has a fixed width and emits no channel interactions. -/
+instance witnessPrefixExplicit (input : Var Inputs (ZMod p)) :
     ExplicitCircuit (witnessPrefix input) where
   output offset := (witnessPrefix input offset).1
   localLength _ := 33
@@ -145,12 +164,12 @@ private instance witnessPrefixExplicit (input : Var Inputs (ZMod p)) :
   output_eq _ := rfl
   localLength_eq _ := by rfl
   operations_eq _ := rfl
-  subcircuitsConsistent := witnessPrefixSubcircuitsConsistent input
+  subcircuitsConsistent := by exact witnessPrefixSubcircuitsConsistent input
   channelsWithGuarantees _ := []
-  channelsLawful := witnessPrefixChannelsLawful input
+  channelsLawful := by exact witnessPrefixChannelsLawful input
 
 /-- The ALU-reader input expressed over the opaque witness-prefix result. -/
-@[circuit_norm] private def postWitnessReaderInput (input : Var Inputs (ZMod p))
+@[expose, circuit_norm] def postWitnessReaderInput (input : Var Inputs (ZMod p))
     (witnesses : WitnessVars (ZMod p)) : Var Readers.ALUTypeReader.Inputs (ZMod p) :=
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
@@ -162,20 +181,20 @@ private instance witnessPrefixExplicit (input : Var Inputs (ZMod p)) :
 
 /-- The post-witness circuit body.  Naming this pure composition keeps the large assertion tail
 folded while structural consumers select the early reader boundary. -/
-@[circuit_norm] private def postWitness (input : Var Inputs (ZMod p)) (witnesses : WitnessVars (ZMod p)) :
+@[expose, circuit_norm] def postWitness (input : Var Inputs (ZMod p)) (witnesses : WitnessVars (ZMod p)) :
     Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let a := witnesses.a
-  let b_msb := witnesses.b_msb
-  let srw_msb := witnesses.srw_msb
-  let c_bits := witnesses.c_bits
-  let sra_msb_v0123 := witnesses.sra_msb_v0123
+  let b_msb := witnesses.bMsb
+  let srw_msb := witnesses.srwMsb
+  let c_bits := witnesses.cBits
+  let sra_msb_v0123 := witnesses.sraMsbV0123
   let v := witnesses.v
-  let lower_limb := witnesses.lower_limb
-  let higher_limb := witnesses.higher_limb
-  let limb_result := witnesses.limb_result
-  let shift_u16 := witnesses.shift_u16
+  let lower_limb := witnesses.lowerLimb
+  let higher_limb := witnesses.higherLimb
+  let limb_result := witnesses.limbResult
+  let shift_u16 := witnesses.shiftU16
   let is_srl := input.isSrl; let is_sra := input.isSra; let is_srlw := input.isSrlw
-  let is_sraw := input.isSraw; let is_w_imm := witnesses.word_imm[0]
+  let is_sraw := input.isSraw; let is_w_imm := witnesses.wordImm[0]
   assertion U16MSBOperation.circuit ⟨input.adapter.op_b_memory.prev_value[3], ⟨b_msb[0]⟩, is_sra⟩
   assertion U16MSBOperation.circuit ⟨input.adapter.op_b_memory.prev_value[1], ⟨b_msb[0]⟩, is_sraw⟩
   assertion U16MSBOperation.circuit ⟨a[1], ⟨srw_msb[0]⟩, is_srlw + is_sraw⟩
@@ -240,7 +259,7 @@ gadgets (`b_msb` on `op_b` limb 3 gated `is_sra` and limb 1 gated `is_sraw`; `sr
 `is_srlw + is_sraw`), witness the shift column block, gate `is_real`, emit the inline shift
 assertions and nine byte-range pulls, and assemble the native
 `Columns` struct. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let _ ← Readers.CPUState.circuit
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
   let witnesses ← witnessPrefix input
@@ -324,7 +343,7 @@ private theorem aluReader_mem_postWitness (input : Var Inputs (ZMod p))
 
 /-- The exact ALU-reader input assembled after the folded 33-cell witness prefix.  This is a
 structural chip interface used by grounding proofs; it does not duplicate the reader's semantics. -/
-def aluReaderInput (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def aluReaderInput (input : Var Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.ALUTypeReader.Inputs (ZMod p) :=
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
@@ -378,18 +397,18 @@ private theorem postWitness_constraints_decompose
           (List.map (Expression.eval env)
             ((U16MSBOperation.main
               ⟨input.adapter.op_b_memory.prev_value[3],
-                ⟨witnesses.b_msb[0]⟩, input.isSra⟩).operations
+                ⟨witnesses.bMsb[0]⟩, input.isSra⟩).operations
                   offset).constraints) ∧
        List.Forall (· = 0)
           (List.map (Expression.eval env)
             ((U16MSBOperation.main
               ⟨input.adapter.op_b_memory.prev_value[1],
-                ⟨witnesses.b_msb[0]⟩, input.isSraw⟩).operations
+                ⟨witnesses.bMsb[0]⟩, input.isSraw⟩).operations
                   offset).constraints) ∧
        List.Forall (· = 0)
           (List.map (Expression.eval env)
             ((U16MSBOperation.main
-              ⟨witnesses.a[1], ⟨witnesses.srw_msb[0]⟩,
+              ⟨witnesses.a[1], ⟨witnesses.srwMsb[0]⟩,
                 input.isSrlw + input.isSraw⟩).operations
                   offset).constraints) ∧
        List.Forall (· = 0)
@@ -426,7 +445,7 @@ private theorem postWitness_constraints_decompose
   simp only [postWitness, circuit_norm, List.map_append,
     List.forall_append, List.forall_cons,
     constraints_formalAssertion, constraints_generalFormalCircuit,
-    U16MSBOperation.circuit, Readers.ALUTypeReader.circuit, FormalCircuitBase.localLength,
+    U16MSBOperation.circuit, Readers.ALUTypeReader.circuit,
     Readers.RegisterWrite.circuit, Readers.RegisterWrite.main,
     ShiftRightCore.circuit]
 
@@ -503,7 +522,7 @@ theorem interactionsWith_main_state_eq (input : Var Inputs (ZMod p)) (offset : �
     Operations.interactionsWith_nil, List.append_nil]
 
 /-- ShiftRight's State pair written directly over the chip inputs. -/
-def exposedStateInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
   [ stateChannel.pulledIf input.is_real
       ⟨input.state.clk_high,
@@ -527,12 +546,12 @@ theorem interactionsWith_main_state_exposed_eq
     List.getElem_cons_zero, List.getElem_cons_succ]
 
 /-- The Program-fetch opcode selected by the committed inputs. -/
-def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
+@[expose] def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.isSrl * 7 + input.isSra * 8 +
     input.isSrlw * 22 + input.isSraw * 23
 
 /-- Exact Byte-channel list emitted by ShiftRight's native composition. -/
-def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (byteChannel (p := p))) :=
   let a : Word (Expression (ZMod p)) :=
     Vector.mapRange 4 fun i => var { index := offset + i }
@@ -629,34 +648,34 @@ private def shiftRangeByteInteractionsRaw
     input.isSrl + input.isSra +
       input.isSrlw + input.isSraw
   let bitShift : Expression (ZMod p) :=
-    witnesses.c_bits[0] * (1 : Expression (ZMod p)) +
-      witnesses.c_bits[1] * (2 : Expression (ZMod p)) +
-      witnesses.c_bits[2] * (4 : Expression (ZMod p)) +
-      witnesses.c_bits[3] * (8 : Expression (ZMod p))
+    witnesses.cBits[0] * (1 : Expression (ZMod p)) +
+      witnesses.cBits[1] * (2 : Expression (ZMod p)) +
+      witnesses.cBits[2] * (4 : Expression (ZMod p)) +
+      witnesses.cBits[3] * (8 : Expression (ZMod p))
   let shiftHigh : Expression (ZMod p) :=
     (input.adapter.op_c_memory.prev_value[0] -
       (bitShift +
-        witnesses.c_bits[4] * (16 : Expression (ZMod p)) +
-        witnesses.c_bits[5] * (32 : Expression (ZMod p)))) *
+        witnesses.cBits[4] * (16 : Expression (ZMod p)) +
+        witnesses.cBits[5] * (32 : Expression (ZMod p)))) *
           Expression.const ((64 : ZMod p)⁻¹)
   [ (byteChannel.pulledIf gate
       ⟨6, shiftHigh, Expression.const ((10 : ℕ) : ZMod p), 0⟩).toRaw,
     (byteChannel.pulledIf gate
-      ⟨6, witnesses.lower_limb[0], bitShift, 0⟩).toRaw,
+      ⟨6, witnesses.lowerLimb[0], bitShift, 0⟩).toRaw,
     (byteChannel.pulledIf gate
-      ⟨6, witnesses.higher_limb[0], 16 - bitShift, 0⟩).toRaw,
+      ⟨6, witnesses.higherLimb[0], 16 - bitShift, 0⟩).toRaw,
     (byteChannel.pulledIf gate
-      ⟨6, witnesses.lower_limb[1], bitShift, 0⟩).toRaw,
+      ⟨6, witnesses.lowerLimb[1], bitShift, 0⟩).toRaw,
     (byteChannel.pulledIf gate
-      ⟨6, witnesses.higher_limb[1], 16 - bitShift, 0⟩).toRaw,
+      ⟨6, witnesses.higherLimb[1], 16 - bitShift, 0⟩).toRaw,
     (byteChannel.pulledIf gate
-      ⟨6, witnesses.lower_limb[2], bitShift, 0⟩).toRaw,
+      ⟨6, witnesses.lowerLimb[2], bitShift, 0⟩).toRaw,
     (byteChannel.pulledIf gate
-      ⟨6, witnesses.higher_limb[2], 16 - bitShift, 0⟩).toRaw,
+      ⟨6, witnesses.higherLimb[2], 16 - bitShift, 0⟩).toRaw,
     (byteChannel.pulledIf gate
-      ⟨6, witnesses.lower_limb[3], bitShift, 0⟩).toRaw,
+      ⟨6, witnesses.lowerLimb[3], bitShift, 0⟩).toRaw,
     (byteChannel.pulledIf gate
-      ⟨6, witnesses.higher_limb[3], 16 - bitShift, 0⟩).toRaw ]
+      ⟨6, witnesses.higherLimb[3], 16 - bitShift, 0⟩).toRaw ]
 
 private theorem postWitness_byteInteractions_eq
     (input : Var Inputs (ZMod p)) (witnesses : WitnessVars (ZMod p))
@@ -664,13 +683,13 @@ private theorem postWitness_byteInteractions_eq
     ((postWitness input witnesses).operations offset).interactionsWith
         byteChannel.toRaw =
       (U16MSBOperation.byteInteractions
-        ⟨input.adapter.op_b_memory.prev_value[3], ⟨witnesses.b_msb[0]⟩, input.isSra⟩).map
+        ⟨input.adapter.op_b_memory.prev_value[3], ⟨witnesses.bMsb[0]⟩, input.isSra⟩).map
           ChannelInteraction.toRaw ++
       (U16MSBOperation.byteInteractions
-        ⟨input.adapter.op_b_memory.prev_value[1], ⟨witnesses.b_msb[0]⟩, input.isSraw⟩).map
+        ⟨input.adapter.op_b_memory.prev_value[1], ⟨witnesses.bMsb[0]⟩, input.isSraw⟩).map
           ChannelInteraction.toRaw ++
       (U16MSBOperation.byteInteractions
-        ⟨witnesses.a[1], ⟨witnesses.srw_msb[0]⟩, input.isSrlw + input.isSraw⟩).map
+        ⟨witnesses.a[1], ⟨witnesses.srwMsb[0]⟩, input.isSrlw + input.isSraw⟩).map
           ChannelInteraction.toRaw ++
       (Readers.ALUTypeReader.byteInteractions (postWitnessReaderInput input witnesses)).map
           ChannelInteraction.toRaw ++
@@ -718,7 +737,7 @@ theorem interactionsWith_main_byte_eq
 
 /-- ShiftRight's exact Memory-channel interaction list.  This structural definition lives beside
 `main`; the semantic `circuit` bundle merely exposes it. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -792,7 +811,7 @@ theorem interactionsWith_main_memory_eq (input : Var Inputs (ZMod p)) (offset : 
   rw [cpuNil, List.nil_append]
 
 /-- The exact Program fetch emitted by ShiftRight's ALU adapter. -/
-def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (programChannel (p := p))) :=
   [ programChannel.pulledIf input.is_real
       ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2], exposedOpcode input,
@@ -919,7 +938,7 @@ private theorem core_mem_postWitness
     Operations.subcircuits_nil, List.mem_singleton, circuit_norm, Nat.add_zero]
 
 /-- The exact row passed to the folded arithmetic core after the witness prefix. -/
-def coreInput (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def coreInput (input : Var Inputs (ZMod p)) (offset : ℕ) :
     Var Columns (ZMod p) :=
   (postWitness input ((witnessPrefix input).output offset)).output (offset + 33)
 
@@ -1109,11 +1128,9 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
       [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 -- `↓` (pre-order): fires on the public projection before `simp` reduces the derived instance.
 @[circuit_norm ↓] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 33 := rfl

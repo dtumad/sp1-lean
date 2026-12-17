@@ -1,5 +1,7 @@
-import SP1Clean.Math.Word
-import SP1Clean.Math.HWord
+module
+
+public import SP1Clean.Math.Word
+public import SP1Clean.Math.HWord
 import SP1Clean.Math.Bitwise
 import SP1Clean.Math.ShiftBounds
 import Mathlib.Tactic.LinearCombination
@@ -18,6 +20,8 @@ the costliest declaration (`sll_assembly`) has its floor in `(25k, 50k]`, so the
 headroom. Do not re-add a ceiling without a measurement — the cost driver here is `nlinarith`, and the
 fix is a `ShiftBounds` lemma applied symbolically, not a bigger budget. -/
 
+public section
+
 namespace SP1Clean.ShiftLeftCore
 
 open SP1Clean (Word HWord)
@@ -28,7 +32,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-! ## Field constants for the shift-amount modulus -/
 
 -- `val_64_zmod_p` now lives in `Math/Word.lean`; `val_64_ne_zero` is local.
-lemma val_64_ne_zero [NeZero p] : (64 : ZMod p) ≠ 0 := by
+private lemma val_64_ne_zero [NeZero p] : (64 : ZMod p) ≠ 0 := by
   have h : (64 : ZMod p).val = 64 := val_64_zmod_p
   intro hz; rw [hz] at h; simp at h
 
@@ -114,12 +118,11 @@ private lemma lt_pow_val_aux {N k a : ℕ} {e : ZMod p} (hexp : e.val = k) (hN_e
 
 /-! ## The within-byte (bit) shift identity -/
 
-set_option linter.unusedVariables false in
 /-- The within-byte-shift keystone: given the four per-limb decompositions `b_j = hl_j * N + ll_j` with the
 range bounds (`ll_j < N`, `hl_j < M`, `M * N = 65536`, `v0123.val = M`), the reassembled `limb_result`
 equals `b <<< bitShift` mod `2 ^ 64` (i.e. `b.toNat * M % 2 ^ 64`). The ~85-line `.val` computation, once. -/
 lemma sll_within_byte_shift
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
+    (M N : ℕ) (h_MN : M * N = 65536)
     {b0 b1 b2 b3 ll0 ll1 ll2 ll3 hl0 hl1 hl2 hl3 v0123 : ZMod p}
     (h_v_val : v0123.val = M)
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
@@ -160,10 +163,9 @@ lemma sll_within_byte_shift
       (hl0.val + hl1.val * 2 ^ 16 + hl2.val * 2 ^ 32 + hl3.val * 2 ^ 48) * h_MN
   rw [Nat.mod_mul_mod, h_key, Nat.add_mul_mod_self_right]
 
-set_option linter.unusedVariables false in
 /-- Byte-shift=3 variant: the limb_result lands in the top limb only. -/
 lemma sll_within_byte_shift_3
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
+    (M N : ℕ) (h_MN : M * N = 65536)
     {b0 b1 b2 b3 ll0 ll1 ll2 ll3 hl0 hl1 hl2 hl3 v0123 : ZMod p}
     (h_v_val : v0123.val = M)
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
@@ -199,10 +201,9 @@ lemma sll_within_byte_shift_3
   conv_rhs => rw [Nat.mul_assoc, Nat.mod_mul_mod, ← Nat.mul_assoc]
   rw [h_key, Nat.add_mul_mod_self_right]
 
-set_option linter.unusedVariables false in
 /-- Byte-shift=2 variant. -/
 lemma sll_within_byte_shift_2
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
+    (M N : ℕ) (h_MN : M * N = 65536)
     {b0 b1 b2 b3 ll0 ll1 ll2 ll3 hl0 hl1 hl2 hl3 v0123 : ZMod p}
     (h_v_val : v0123.val = M)
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
@@ -240,10 +241,9 @@ lemma sll_within_byte_shift_2
   conv_rhs => rw [Nat.mul_assoc, Nat.mod_mul_mod, ← Nat.mul_assoc]
   rw [h_key, Nat.add_mul_mod_self_right]
 
-set_option linter.unusedVariables false in
 /-- Byte-shift=1 variant. -/
 lemma sll_within_byte_shift_1
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
+    (M N : ℕ) (h_MN : M * N = 65536)
     {b0 b1 b2 b3 ll0 ll1 ll2 ll3 hl0 hl1 hl2 hl3 v0123 : ZMod p}
     (h_v_val : v0123.val = M)
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
@@ -368,7 +368,7 @@ lemma sll_close_cb4cb5_zero_case
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
   have h_lt_lh2 : hl2.val < M := by rw [h_M_eq]; exact lt_lh2
   have h_lt_lh3 : hl3.val < M := by rw [h_M_eq]; exact lt_lh3
-  exact sll_within_byte_shift M N h_MN h_M_pos h_v_val
+  exact sll_within_byte_shift M N h_MN h_v_val
     h_lt_ll0 h_lt_ll1 h_lt_ll2 h_lt_ll3 h_lt_lh0 h_lt_lh1 h_lt_lh2 h_lt_lh3
     h_b0' h_b1' h_b2' h_b3'
 
@@ -431,7 +431,7 @@ lemma sll_close_cb4cb5_one_one_case
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
   have h_lt_lh2 : hl2.val < M := by rw [h_M_eq]; exact lt_lh2
   have h_lt_lh3 : hl3.val < M := by rw [h_M_eq]; exact lt_lh3
-  exact sll_within_byte_shift_3 M N h_MN h_M_pos h_v_val
+  exact sll_within_byte_shift_3 M N h_MN h_v_val
     h_lt_ll0 h_lt_ll1 h_lt_ll2 h_lt_ll3 h_lt_lh0 h_lt_lh1 h_lt_lh2 h_lt_lh3
     h_b0' h_b1' h_b2' h_b3'
 
@@ -494,7 +494,7 @@ lemma sll_close_cb4cb5_zero_one_case
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
   have h_lt_lh2 : hl2.val < M := by rw [h_M_eq]; exact lt_lh2
   have h_lt_lh3 : hl3.val < M := by rw [h_M_eq]; exact lt_lh3
-  exact sll_within_byte_shift_2 M N h_MN h_M_pos h_v_val
+  exact sll_within_byte_shift_2 M N h_MN h_v_val
     h_lt_ll0 h_lt_ll1 h_lt_ll2 h_lt_ll3 h_lt_lh0 h_lt_lh1 h_lt_lh2 h_lt_lh3
     h_b0' h_b1' h_b2' h_b3'
 
@@ -557,7 +557,7 @@ lemma sll_close_cb4cb5_one_zero_case
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
   have h_lt_lh2 : hl2.val < M := by rw [h_M_eq]; exact lt_lh2
   have h_lt_lh3 : hl3.val < M := by rw [h_M_eq]; exact lt_lh3
-  exact sll_within_byte_shift_1 M N h_MN h_M_pos h_v_val
+  exact sll_within_byte_shift_1 M N h_MN h_v_val
     h_lt_ll0 h_lt_ll1 h_lt_ll2 h_lt_ll3 h_lt_lh0 h_lt_lh1 h_lt_lh2 h_lt_lh3
     h_b0' h_b1' h_b2' h_b3'
 
@@ -757,10 +757,9 @@ amount is the low **5** bits of `c0` (`cb0 + 2cb1 + 4cb2 + 8cb3 + 16cb4`, no `cb
 `cb4 ∈ {0,1}` (since `is_sll = 0`), and the 64-bit result is the **sign extension** of the 32-bit shifted
 value — realised natively via `Word.toBitVec64_signExtend_word` (the high two limbs are `msb * 65535`). -/
 
-set_option linter.unusedVariables false in
 /-- HWord (2-limb, 32-bit) analog of `sll_within_byte_shift`: byte_shift=0 within-byte identity. -/
 lemma sllw_within_byte_shift
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
+    (M N : ℕ) (h_MN : M * N = 65536)
     {b0 b1 ll0 ll1 hl0 hl1 v0123 : ZMod p}
     (h_v_val : v0123.val = M)
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
@@ -785,10 +784,9 @@ lemma sllw_within_byte_shift
     linear_combination (hl0.val + hl1.val * 2 ^ 16) * h_MN
   rw [Nat.mod_mul_mod, h_key, Nat.add_mul_mod_self_right]
 
-set_option linter.unusedVariables false in
 /-- HWord analog of `sll_within_byte_shift_1`: byte_shift=1 within-byte identity (low limb zero). -/
 lemma sllw_within_byte_shift_1
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
+    (M N : ℕ) (h_MN : M * N = 65536)
     {b0 b1 ll0 ll1 hl0 hl1 v0123 : ZMod p}
     (h_v_val : v0123.val = M)
     (lt_ll0 : ll0.val < N) (lt_ll1 : ll1.val < N)
@@ -855,7 +853,7 @@ lemma sllw_close_cb4_zero_case
   have h_lt_ll1 : ll1.val < N := by rw [h_N_eq]; exact lt_ll1
   have h_lt_lh0 : hl0.val < M := by rw [h_M_eq]; exact lt_lh0
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
-  exact sllw_within_byte_shift M N h_MN h_M_pos h_v_val
+  exact sllw_within_byte_shift M N h_MN h_v_val
     h_lt_ll0 h_lt_ll1 h_lt_lh0 h_lt_lh1 h_b0' h_b1'
 
 /-- SLLW `cb4=1` close-case wrapper (byte_shift=1, total shift `S + 16`). -/
@@ -899,7 +897,7 @@ lemma sllw_close_cb4_one_case
   have h_lt_ll1 : ll1.val < N := by rw [h_N_eq]; exact lt_ll1
   have h_lt_lh0 : hl0.val < M := by rw [h_M_eq]; exact lt_lh0
   have h_lt_lh1 : hl1.val < M := by rw [h_M_eq]; exact lt_lh1
-  exact sllw_within_byte_shift_1 M N h_MN h_M_pos h_v_val
+  exact sllw_within_byte_shift_1 M N h_MN h_v_val
     h_lt_ll0 h_lt_ll1 h_lt_lh0 h_lt_lh1 h_b0' h_b1'
 
 /-- SLLW per-sub-case closer for `cb4 = 0` (byte_shift=0): the 64-bit output word
@@ -1046,7 +1044,7 @@ lemma sllw_subcase_cb4_one
     (by simp [ZMod.val_zero]) (by simpa using h_ll0v_lt) (by simpa using h_msb_a1)
     (by simpa using h_a2_eq) (by simpa using h_a3_eq) hX
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 17 < p)] in
 /-- The `c0 % 32` projection: from `c0 % 64 = (5-bit sum) + cb5·32` (with the 5-bit sum `< 32`), get
 `c0 % 32 = (5-bit sum)`. -/
 lemma c0_mod32_of_mod64 [NeZero p] {c0 cbsum5 cb5 : ZMod p}
@@ -1171,7 +1169,6 @@ lemma sllw_assembly
 
 /-! ## `RV64.sllw` ↔ `HWord` bridge helpers (the low-32-bit / 5-bit-shamt extractions) -/
 
-set_option linter.unusedSectionVars false in
 /-- The low 32 bits of a `Word`'s `toBitVec64` are its first two limbs as an `HWord`. -/
 lemma extractLsb32_toBitVec64 {w : Word (ZMod p)} (hw : Word.isU64 w) :
     BitVec.extractLsb' 0 32 (Word.toBitVec64 w) = HWord.toBitVec32 #v[w[0], w[1]] := by
@@ -1186,7 +1183,6 @@ lemma extractLsb32_toBitVec64 {w : Word (ZMod p)} (hw : Word.isU64 w) :
       show (2:ℕ)^48 = 281474976710656 from by norm_num]
   omega
 
-set_option linter.unusedSectionVars false in
 /-- The 5-bit shift amount extracted from a `Word`'s low 32 bits is the low 5 bits of its first limb. -/
 lemma extractLsb5_toBitVec64 {c : Word (ZMod p)} (hc : Word.isU64 c) :
     BitVec.extractLsb' 0 5 (BitVec.extractLsb' 0 32 (Word.toBitVec64 c))
@@ -1211,7 +1207,7 @@ math), and the sign bit `msb` is the high bit of the placed limb 1. Used by `Chi
 `main`/`completeness`. -/
 
 /-- High bit of a 16-bit limb (`a.val / 2^15`), as a field element — SP1's `populate_msb`. -/
-def popMsbBit (a : ZMod p) : ZMod p := ((a.val / 32768 : ℕ) : ZMod p)
+@[expose] def popMsbBit (a : ZMod p) : ZMod p := ((a.val / 32768 : ℕ) : ZMod p)
 
 /-- The six shift-amount bits of `c`'s bottom limb. -/
 def popCbits (c : Word (ZMod p)) : Vector (ZMod p) 6 :=
@@ -1221,29 +1217,29 @@ def popCbits (c : Word (ZMod p)) : Vector (ZMod p) 6 :=
      (((s >>> 4) &&& 1 : ℕ) : ZMod p), (((s >>> 5) &&& 1 : ℕ) : ZMod p)]
 
 /-- The three power encodings `2^(c%4)`, `2^(c%8)`, `2^(c%16)`. -/
-def popV (c : Word (ZMod p)) : Vector (ZMod p) 3 :=
+@[expose] def popV (c : Word (ZMod p)) : Vector (ZMod p) 3 :=
   let s := (c[0]).val
   #v[((2 ^ (s % 4) : ℕ) : ZMod p), ((2 ^ (s % 8) : ℕ) : ZMod p), ((2 ^ (s % 16) : ℕ) : ZMod p)]
 
 /-- The per-limb low part `b[i] mod 2^(16 - bitShift)`. -/
-def popLower (b c : Word (ZMod p)) : Word (ZMod p) :=
+@[expose] def popLower (b c : Word (ZMod p)) : Word (ZMod p) :=
   let bs := (c[0]).val % 16
   #v[(((b[0]).val % 2 ^ (16 - bs) : ℕ) : ZMod p), (((b[1]).val % 2 ^ (16 - bs) : ℕ) : ZMod p),
      (((b[2]).val % 2 ^ (16 - bs) : ℕ) : ZMod p), (((b[3]).val % 2 ^ (16 - bs) : ℕ) : ZMod p)]
 
 /-- The per-limb high part `b[i] / 2^(16 - bitShift)`. -/
-def popHigher (b c : Word (ZMod p)) : Word (ZMod p) :=
+@[expose] def popHigher (b c : Word (ZMod p)) : Word (ZMod p) :=
   let bs := (c[0]).val % 16
   #v[(((b[0]).val / 2 ^ (16 - bs) : ℕ) : ZMod p), (((b[1]).val / 2 ^ (16 - bs) : ℕ) : ZMod p),
      (((b[2]).val / 2 ^ (16 - bs) : ℕ) : ZMod p), (((b[3]).val / 2 ^ (16 - bs) : ℕ) : ZMod p)]
 
 /-- The reassembled `limb_result[i] = lower[i]·v0123 (+ higher[i-1])`. -/
-def popLimbResult (b c : Word (ZMod p)) : Word (ZMod p) :=
+@[expose] def popLimbResult (b c : Word (ZMod p)) : Word (ZMod p) :=
   let lo := popLower b c; let hi := popHigher b c; let v := (popV c)[2]
   #v[lo[0] * v, lo[1] * v + hi[0], lo[2] * v + hi[1], lo[3] * v + hi[2]]
 
 /-- The byte-shift amount `(c>>4)&1 + 2·((c>>5)&1)·is_sll` as a `ℕ` (`sllN ∈ {0,1}`). -/
-def popByteShift (c : Word (ZMod p)) (sllN : ℕ) : ℕ :=
+@[expose] def popByteShift (c : Word (ZMod p)) (sllN : ℕ) : ℕ :=
   (((c[0]).val >>> 4) &&& 1) + 2 * (((c[0]).val >>> 5) &&& 1) * sllN
 
 /-- The one-hot byte-shift selector. -/
@@ -1253,7 +1249,7 @@ def popShiftU16 (c : Word (ZMod p)) (sll : ZMod p) : Vector (ZMod p) 4 :=
      (if bs = 2 then 1 else 0 : ZMod p), (if bs = 3 then 1 else 0 : ZMod p)]
 
 /-- The SLLW result limb 1 (the placed limb, before sign fill). -/
-def popSllwA1 (b c : Word (ZMod p)) : ZMod p :=
+@[expose] def popSllwA1 (b c : Word (ZMod p)) : ZMod p :=
   let lr := popLimbResult b c
   if ((c[0]).val >>> 4) &&& 1 = 0 then lr[1] else lr[0]
 

@@ -1,6 +1,8 @@
-import SP1Clean.Circuits.Types.ShiftLeftChip
-import Clean.Circuit.Basic
-import Clean.Gadgets.Equality
+module
+
+public import SP1Clean.Circuits.Types.ShiftLeftChip
+public import Clean.Circuit.Basic
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # `ShiftLeftCore` — the ShiftLeft chip's assertion cluster
@@ -11,14 +13,16 @@ chip level so Clean's shallow channel-law proof can see the byte-interaction sel
 proof-oriented gadget over the whole committed row, not a claimed upstream Rust operation.
 -/
 
+public section
+
 namespace SP1Clean.ShiftLeftChip
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- The folded tail of the generated ShiftLeft `asserts` list, beginning immediately after the two
 flag booleans and their combined boolean gate. This is a genuine proof boundary over the committed
 chip row, not a claimed Rust operation. -/
-def CoreSpec (cols : Columns (ZMod p)) : Prop :=
+@[expose] def CoreSpec (cols : Columns (ZMod p)) : Prop :=
   let sll := cols.is_sll; let sllw := cols.is_sllw
   let b0 := cols.c_bits[0]; let b1 := cols.c_bits[1]; let b2 := cols.c_bits[2]
   let b3 := cols.c_bits[3]; let b4 := cols.c_bits[4]; let b5 := cols.c_bits[5]
@@ -78,11 +82,11 @@ namespace SP1Clean.ShiftLeftCore
 
 open Circuit
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- Emit the folded tail of the chip-local ShiftLeft assertion list. The circuit witnesses nothing
 and has no channel activity. -/
-def main (cols : Var ShiftLeftChip.Columns (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (cols : Var ShiftLeftChip.Columns (ZMod p)) : Circuit (ZMod p) Unit := do
   let sll := cols.is_sll
   let sllw := cols.is_sllw
   let b0 := cols.c_bits[0]
@@ -157,11 +161,9 @@ def main (cols : Var ShiftLeftChip.Columns (ZMod p)) : Circuit (ZMod p) Unit := 
 instance elaborated : ElaboratedCircuit (ZMod p) ShiftLeftChip.Columns unit main := by
   elaborate_circuit
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (cols : Var ShiftLeftChip.Columns (ZMod p)) :
     (elaborated (p := p)).localLength cols = 0 := rfl
 

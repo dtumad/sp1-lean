@@ -1,6 +1,11 @@
+module
+
+import Mathlib.Data.List.GetD
 import ToClean.Circuit.ComputableWitnesses
 import ToClean.Circuit.WitgenEval
-import SP1Clean.Proofs.Chips.ShiftLeftChip.Populate
+public import SP1Clean.Proofs.Chips.ShiftLeftChip.Populate
+import SP1Clean.Math.ShiftBounds
+import SP1ToMathlib.General
 
 /-! # `ShiftRightChip` — native witness generation (`populate`)
 
@@ -18,6 +23,8 @@ All-zero inputs reproduce SP1's `padded_row_template`: `v_01 = 16`, `v_012 = 256
 `v_0123 = 65536`, with every other witness zero. Both the legacy row comparison and the
 built-in Rust export tests check this padding against SP1. -/
 
+public section
+
 namespace SP1Clean.ShiftRightChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -25,21 +32,21 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- The inverted power encodings, in the **witnessed order** `v[0] = v_0123, v[1] = v_012,
 v[2] = v_01` (`Defs.lean` binds `let v_0123 := v[0]` …): `2^(16-(c&15)), 2^(8-(c&7)), 2^(4-(c&3))`.
 Ungated — on `c0 = 0` they give SP1's padding template `65536, 256, 16`. -/
-def vPowersInv (c0 : ZMod p) : Vector (ZMod p) 3 :=
+@[expose] def vPowersInv (c0 : ZMod p) : Vector (ZMod p) 3 :=
   #v[((2 ^ (16 - c0.val % 16) : ℕ) : ZMod p), ((2 ^ (8 - c0.val % 8) : ℕ) : ZMod p),
      ((2 ^ (4 - c0.val % 4) : ℕ) : ZMod p)]
 
 /-- Per-limb bit-split, low part: `lower_limb[i] = bᵉᶠᶠ[i] mod 2^bitShift`, where the top two
 effective limbs carry the `e14 = is_srl + is_sra` factor (the word variants' split constraints are
 `e14`-gated, so their honest witness is the split of `e14 · b[i]` — zero on word rows and padding). -/
-def lowerLimb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
+@[expose] def lowerLimb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
   let s := c0.val % 16
   #v[((b[0].val % 2 ^ s : ℕ) : ZMod p), ((b[1].val % 2 ^ s : ℕ) : ZMod p),
      ((((f[0] + f[1]) * b[2]).val % 2 ^ s : ℕ) : ZMod p),
      ((((f[0] + f[1]) * b[3]).val % 2 ^ s : ℕ) : ZMod p)]
 
 /-- Per-limb bit-split, high part: `higher_limb[i] = bᵉᶠᶠ[i] / 2^bitShift`. -/
-def higherLimb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
+@[expose] def higherLimb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
   let s := c0.val % 16
   #v[((b[0].val / 2 ^ s : ℕ) : ZMod p), ((b[1].val / 2 ^ s : ℕ) : ZMod p),
      ((((f[0] + f[1]) * b[2]).val / 2 ^ s : ℕ) : ZMod p),
@@ -47,7 +54,7 @@ def higherLimb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vecto
 
 /-- The `limb_result` reassembly in ℕ: `lr[i] = higher[i] + lower[i+1]·2^(16-s)`
 (`lr[3] = higher[3]`) — each entry `< 2^16`. -/
-def limbResultNat (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector ℕ 4 :=
+@[expose] def limbResultNat (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector ℕ 4 :=
   let s := c0.val % 16
   #v[b[0].val / 2 ^ s + b[1].val % 2 ^ s * 2 ^ (16 - s),
      b[1].val / 2 ^ s + ((f[0] + f[1]) * b[2]).val % 2 ^ s * 2 ^ (16 - s),
@@ -55,25 +62,25 @@ def limbResultNat (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Ve
      ((f[0] + f[1]) * b[3]).val / 2 ^ s]
 
 /-- The `limb_result` reassembly as committed field values. -/
-def limbResult (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
+@[expose] def limbResult (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
   (limbResultNat b c0 f).map (fun n : ℕ => (n : ZMod p))
 
 /-- The arithmetic sign bit: `is_sra · msb(b[3]) + is_sraw · msb(b[1])` (zero on the logical
 variants and padding — the `(is_srl + is_srlw) · b_msb = 0` gate). -/
-def bMsb (b : Word (ZMod p)) (f : Vector (ZMod p) 4) : ZMod p :=
+@[expose] def bMsb (b : Word (ZMod p)) (f : Vector (ZMod p) 4) : ZMod p :=
   f[1] * U16MSBOperation.populate_msb b[3] + f[3] * U16MSBOperation.populate_msb b[1]
 
 /-- The committed `sra_msb_v0123 = b_msb · v_0123` product column. -/
-def sraMsbV0123 (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : ZMod p :=
+@[expose] def sraMsbV0123 (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : ZMod p :=
   bMsb b f * (vPowersInv c0)[0]
 
 /-- The byte-level shift amount `(c≫4)&1 + 2·((c≫5)&1)·not_word` (bit 5 only participates for the
 64-bit `SRL`/`SRA`). -/
-def byteShiftNat (c0 : ZMod p) (f : Vector (ZMod p) 4) : ℕ :=
+@[expose] def byteShiftNat (c0 : ZMod p) (f : Vector (ZMod p) 4) : ℕ :=
   (c0.val >>> 4) % 2 + 2 * ((c0.val >>> 5) % 2) * (if f[0] + f[1] = 1 then 1 else 0)
 
 /-- The `shift_u16` byte-shift selector: one-hot at `byteShiftNat`, gated by the four-flag sum. -/
-def shiftU16 (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
+@[expose] def shiftU16 (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
   let g := f[0] + f[1] + f[2] + f[3]
   let k := byteShiftNat c0 f
   #v[if k = 0 then g else 0, if k = 1 then g else 0, if k = 2 then g else 0, if k = 3 then g else 0]
@@ -82,7 +89,7 @@ def shiftU16 (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
 sign-fills (`sraFill = b_msb·(65536 - v_0123)` on the top surviving limb, `b_msb·65535` above it
 for the 64-bit variants; `srw_msb·65535` upper halves for the word variants), flag-gated to zero
 on padding. The Rust comparison checks agreement with SP1's `event.a`. -/
-def populateA (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Word (ZMod p) :=
+@[expose] def populateA (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Word (ZMod p) :=
   let lr := limbResult b c0 f
   let m := bMsb b f
   let sraFill := m * 65536 - m * (vPowersInv c0)[0]
@@ -101,7 +108,7 @@ def populateA (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Word (
   else #v[0, 0, 0, 0]
 
 /-- The word-variant sign bit: the MSB of the placed `a[1]` limb, gated to `is_srlw + is_sraw`. -/
-def srwMsb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : ZMod p :=
+@[expose] def srwMsb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : ZMod p :=
   if f[2] + f[3] = 1 then U16MSBOperation.populate_msb (populateA b c0 f)[1] else 0
 
 /-! ## Value-level constraint lemmas (the `Formal.lean` completeness bundles) -/
@@ -269,7 +276,9 @@ theorem msb_asserts (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4)
     · rw [h]; ring
     · rw [srwMsb, ite_eq_right h, mul_zero]
 
-set_option linter.unusedSectionVars false in
+section
+omit [Fact (2 ^ 17 < p)]
+
 /-- `byteShiftNat < 4` (each contributing bit is ≤ 1). -/
 theorem byteShiftNat_lt (c0 : ZMod p) (f : Vector (ZMod p) 4) : byteShiftNat c0 f < 4 := by
   have h4 := Nat.mod_lt (c0.val >>> 4) (show 0 < 2 by norm_num)
@@ -277,13 +286,14 @@ theorem byteShiftNat_lt (c0 : ZMod p) (f : Vector (ZMod p) 4) : byteShiftNat c0 
   unfold byteShiftNat
   split <;> omega
 
-set_option linter.unusedSectionVars false in
 /-- The four `byteShiftNat` cases, as the case bashes consume them. -/
 private lemma byteShift_cases (c0 : ZMod p) (f : Vector (ZMod p) 4) :
     byteShiftNat c0 f = 0 ∨ byteShiftNat c0 f = 1 ∨ byteShiftNat c0 f = 2
       ∨ byteShiftNat c0 f = 3 := by
   have := byteShiftNat_lt c0 f
   omega
+
+end
 
 /-- The 22 result-placement asserts (16 `e14`-gated SRL/SRA + 6 `e13`-gated SRLW/SRAW), in goal
 form: at the populate values every placement product vanishes (for one-hot flags). -/
@@ -422,7 +432,6 @@ theorem higherLimb_val_lt (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p)
   · rw [ZMod.val_natCast_of_lt (hsmall _ he2)]; exact key _ he2
   · rw [ZMod.val_natCast_of_lt (hsmall _ he3)]; exact key _ he3
 
-set_option linter.unusedSectionVars false in
 /-- Each `limb_result` ℕ entry is `< 2^16`. -/
 theorem limbResultNat_lt (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4)
     (hb : Word.isU64 b) (he14 : f[0] + f[1] = 0 ∨ f[0] + f[1] = 1)
@@ -469,7 +478,9 @@ theorem bMsb_bool (b : Word (ZMod p)) (f : Vector (ZMod p) 4) (hb : Word.isU64 b
   · rw [h1, hone h1, zero_mul, add_zero, one_mul]
     exact U16MSBOperation.populate_msb_bool hb3
 
-omit [Fact (2 ^ 17 < p)] in
+section
+omit [Fact (2 ^ 17 < p)]
+
 /-- The committed byte-shift expression equals the cast of `byteShiftNat` (for binary `e14`). -/
 theorem byteShift_expr_eq (c0 : ZMod p) (f : Vector (ZMod p) 4)
     (he14 : f[0] + f[1] = 0 ∨ f[0] + f[1] = 1) :
@@ -510,6 +521,8 @@ theorem shiftU16_asserts (c0 : ZMod p) (f : Vector (ZMod p) 4)
         rcases hsum01 with h | h
         · exact Or.inl h
         · exact Or.inr (by rw [h]; ring)
+
+end
 
 /-- The sign-fill bound: a `limb_result` entry below `2^(16-s)` plus the `sraFill` stays a u16. -/
 private lemma fill_bound (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4)
@@ -680,38 +693,38 @@ section WitnessIR
 attribute [local circuit_norm ↓] Witgen.BExpr.eval_feq_iff
 
 /-- The three inverted power encodings, as IR (`2^n >>> s = 2^(n−s)`). -/
-def vPowersInvIR (c0e : Expression (ZMod p)) : Witgen.WitgenIR (ZMod p) 3 :=
+@[expose] def vPowersInvIR (c0e : Expression (ZMod p)) : Witgen.WitgenIR (ZMod p) 3 :=
   .ofCompositeFExpr (value := fields _) #v[((65536 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 16)).toField,
                ((256 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 8)).toField,
                ((16 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 4)).toField]
 
 /-- The bit-split modulus `2^bitShift`, u64-sorted. -/
-def bitModU (c0e : Expression (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def bitModU (c0e : Expression (ZMod p)) : Witgen.U64Expr (ZMod p) :=
   (1 : Witgen.U64Expr (ZMod p)) <<< (c0e.val % 16)
 
 /-- The effective limb `i` (`i ∈ {2,3}` carries the `is_srl + is_sra` factor), u64-sorted. -/
-def effU (f : Vector (Expression (ZMod p)) 4)
+@[expose] def effU (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (i : ℕ) : Witgen.U64Expr (ZMod p) :=
   [Witgen.U64Expr.val (.expr b[0]), Witgen.U64Expr.val (.expr b[1]),
    .val (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) * .expr b[2]),
    .val (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) * .expr b[3])].getD i 0
 
 /-- The per-limb low bit-split, as IR. -/
-def lowerLimbIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def lowerLimbIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
     Witgen.WitgenIR (ZMod p) 4 :=
   .ofCompositeFExpr (value := fields _) #v[(effU f b 0 % bitModU c0e).toField, (effU f b 1 % bitModU c0e).toField,
                (effU f b 2 % bitModU c0e).toField, (effU f b 3 % bitModU c0e).toField]
 
 /-- The per-limb high bit-split, as IR. -/
-def higherLimbIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def higherLimbIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
     Witgen.WitgenIR (ZMod p) 4 :=
   .ofCompositeFExpr (value := fields _) #v[(effU f b 0 / bitModU c0e).toField, (effU f b 1 / bitModU c0e).toField,
                (effU f b 2 / bitModU c0e).toField, (effU f b 3 / bitModU c0e).toField]
 
 /-- The `limb_result` cell `i` as a bare `FExpr` (`higher[i] + lower[i+1] · 2^(16−s)`). -/
-def lrF (f : Vector (Expression (ZMod p)) 4)
+@[expose] def lrF (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) (i : ℕ) :
     Witgen.FExpr (ZMod p) :=
   [(effU f b 0 / bitModU c0e
@@ -723,30 +736,30 @@ def lrF (f : Vector (Expression (ZMod p)) 4)
    (effU f b 3 / bitModU c0e).toField].getD i 0
 
 /-- The `limb_result` reassembly, as IR. -/
-def limbResultIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def limbResultIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
     Witgen.WitgenIR (ZMod p) 4 :=
   .ofCompositeFExpr (value := fields _) #v[lrF f b c0e 0, lrF f b c0e 1, lrF f b c0e 2, lrF f b c0e 3]
 
 /-- The arithmetic sign bit, as a bare `FExpr`. -/
-def bMsbF (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
+@[expose] def bMsbF (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
   (Witgen.FExpr.expr f[1]) * U16MSBOperation.populate_msbF (.expr b[3])
     + (Witgen.FExpr.expr f[3]) * U16MSBOperation.populate_msbF (.expr b[1])
 
 /-- The sign bit as a one-cell payload. -/
-def bMsbIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def bMsbIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) : Witgen.WitgenIR (ZMod p) 1 :=
   .ofCompositeFExpr (value := fields _) #v[bMsbF f b]
 
 /-- The committed `b_msb · v_0123` product, as a one-cell payload. -/
-def sraMsbV0123IR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def sraMsbV0123IR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
     Witgen.WitgenIR (ZMod p) 1 :=
   .ofCompositeFExpr (value := fields _) #v[bMsbF f b * ((65536 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 16)).toField]
 
 /-- The arithmetic sign fill `m·(65536 − 2^(16−s))`, subtraction-free
 (`65536 − v = (65535 / v) · v` for the power-of-two `v = 2^(16−s)`). -/
-def sraFillF (f : Vector (Expression (ZMod p)) 4)
+@[expose] def sraFillF (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
     Witgen.FExpr (ZMod p) :=
   bMsbF f b * (((65535 : Witgen.U64Expr (ZMod p))
@@ -754,16 +767,16 @@ def sraFillF (f : Vector (Expression (ZMod p)) 4)
     * ((65536 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 16))).toField
 
 /-- The 64-bit sign fill `m · 65535`. -/
-def mFillF (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
+@[expose] def mFillF (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
   bMsbF f b * (65535 : ZMod p)
 
 /-- The byte-level shift amount, u64-sorted (bit 5 gated by the 64-bit flag sum). -/
-def byteShiftU (f : Vector (Expression (ZMod p)) 4) (c0e : Expression (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def byteShiftU (f : Vector (Expression (ZMod p)) 4) (c0e : Expression (ZMod p)) : Witgen.U64Expr (ZMod p) :=
   (c0e.val >>> 4) % 2 + 2 * ((c0e.val >>> 5) % 2)
     * (.ite (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) =? (1 : ZMod p)) 1 0)
 
 /-- The flag-gated one-hot byte-shift selector, as IR. -/
-def shiftU16IR (f : Vector (Expression (ZMod p)) 4) (c0e : Expression (ZMod p)) :
+@[expose] def shiftU16IR (f : Vector (Expression (ZMod p)) 4) (c0e : Expression (ZMod p)) :
     Witgen.WitgenIR (ZMod p) 4 :=
   let gate : Witgen.FExpr (ZMod p) := .expr f[0] + .expr f[1] + .expr f[2] + .expr f[3]
   .ofCompositeFExpr (value := fields _) #v[.ite (byteShiftU f c0e =? (0 : ℕ)) gate 0,
@@ -772,14 +785,14 @@ def shiftU16IR (f : Vector (Expression (ZMod p)) 4) (c0e : Expression (ZMod p)) 
                .ite (byteShiftU f c0e =? (3 : ℕ)) gate 0]
 
 /-- The placed `a[1]` limb of the word branch (`lo[1]`). -/
-def loF1 (f : Vector (Expression (ZMod p)) 4)
+@[expose] def loF1 (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) : Witgen.FExpr (ZMod p) :=
   .ite (byteShiftU f c0e =? (0 : ℕ)) (lrF f b c0e 1 + sraFillF f b c0e) (mFillF f b)
 
 /-- Result-word cell `j`, mirroring `populateA`'s dispatch: the 64-bit branch places
 `limb_result` diagonally by the byte shift with the sign fill on the top surviving limb and
 `m·65535` above; the word branch places the low pair and sign-fills with the placed-limb MSB. -/
-def aF (f : Vector (Expression (ZMod p)) 4)
+@[expose] def aF (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) : ℕ → Witgen.FExpr (ZMod p)
   | 0 => .ite (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) =? (1 : ZMod p))
       (.listGet [lrF f b c0e 0, lrF f b c0e 1, lrF f b c0e 2, lrF f b c0e 3 + sraFillF f b c0e]
@@ -803,20 +816,20 @@ def aF (f : Vector (Expression (ZMod p)) 4)
   | _ => 0
 
 /-- The result word `a`, as IR. -/
-def populateAIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def populateAIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
     Witgen.WitgenIR (ZMod p) 4 :=
   .ofCompositeFExpr (value := fields _) #v[aF f b c0e 0, aF f b c0e 1, aF f b c0e 2, aF f b c0e 3]
 
 /-- The word-variant sign bit, as a one-cell payload. -/
-def srwMsbIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def srwMsbIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
     Witgen.WitgenIR (ZMod p) 1 :=
   .ofCompositeFExpr (value := fields _) #v[.ite (((.expr f[2] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[3])) =? (1 : ZMod p))
     (U16MSBOperation.populate_msbF (aF f b c0e 1)) 0]
 
 /-- The product of the word-shift and immediate selectors, as IR. -/
-def wordImmIR (f : Vector (Expression (ZMod p)) 4) (imm_c : Expression (ZMod p)) : Witgen.WitgenIR (ZMod p) 1 :=
+@[expose] def wordImmIR (f : Vector (Expression (ZMod p)) 4) (imm_c : Expression (ZMod p)) : Witgen.WitgenIR (ZMod p) 1 :=
   .ofCompositeFExpr (value := fields _) #v[(Witgen.FExpr.expr f[2] + .expr f[3]) * .expr imm_c]
 
 /-! ### Eval lemmas (the boundary: IR evaluation = the value-level witness functions) -/
@@ -1418,7 +1431,7 @@ variable (env env' : ProverEnvironment (ZMod p))
       hB 0 (by omega), hB 1 (by omega), hB 2 (by omega), hB 3 (by omega), hc, hf 0 (by omega), hf 1 (by omega)]
 
 /-- Congruence for a `limb_result` cell. -/
-theorem lrF_congr (f : Vector (Expression (ZMod p)) 4)
+private theorem lrF_congr (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
     (hB : ∀ (i : ℕ) (_ : i < 4),
       Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
@@ -1460,7 +1473,7 @@ theorem lrF_congr (f : Vector (Expression (ZMod p)) 4)
   · exact lrF_congr env env' f b c0e hB hc hf 3
 
 /-- Congruence for the arithmetic sign bit. -/
-theorem bMsbF_congr (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p)))
+private theorem bMsbF_congr (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p)))
     (hB : ∀ (i : ℕ) (_ : i < 4),
       Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
     (hf : ∀ (i : ℕ) (_ : i < 4),
@@ -1505,7 +1518,7 @@ theorem bMsbF_congr (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (
   simp only [circuit_norm, -Witgen.u64Wrap, hbm, hc]
 
 /-- Congruence for the arithmetic sign fill. -/
-theorem sraFillF_congr (f : Vector (Expression (ZMod p)) 4)
+private theorem sraFillF_congr (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
     (hB : ∀ (i : ℕ) (_ : i < 4),
       Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
@@ -1518,7 +1531,7 @@ theorem sraFillF_congr (f : Vector (Expression (ZMod p)) 4)
   simp only [sraFillF, circuit_norm, -Witgen.u64Wrap, hbm, hc]
 
 /-- Congruence for the 64-bit sign fill. -/
-theorem mFillF_congr (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p)))
+private theorem mFillF_congr (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p)))
     (hB : ∀ (i : ℕ) (_ : i < 4),
       Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
     (hf : ∀ (i : ℕ) (_ : i < 4),
@@ -1542,7 +1555,7 @@ theorem mFillF_congr (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression 
     simp only [byteShiftU, circuit_norm, -Witgen.u64Wrap, hc, hf 0 (by omega), hf 1 (by omega), hf 2 (by omega), hf 3 (by omega)]
 
 /-- Congruence for a result-word cell. -/
-theorem aF_congr (f : Vector (Expression (ZMod p)) 4)
+private theorem aF_congr (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
     (hB : ∀ (i : ℕ) (_ : i < 4),
       Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])

@@ -1,6 +1,8 @@
-import SP1Clean.Circuits.Gadgets.U16MSB
-import SP1Clean.Math.ShiftBounds
-import SP1Clean.Native.Operations.ShiftLeftOperation.Core
+module
+
+public import SP1Clean.Circuits.Gadgets.U16MSB
+public import SP1Clean.Math.ShiftBounds
+public import SP1Clean.Native.Operations.ShiftLeftOperation.Core
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Core
 
 /-! # Shared left-shift row proofs
@@ -9,13 +11,15 @@ The Byte lookups bound the reassembled limbs before the placement selectors choo
 which limbs to write. SLLW additionally sign-extends its second result limb.
 -/
 
+public section
+
 namespace SP1Clean.ShiftLeftChip
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ}
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+section
+variable [Fact (2 ^ 17 < p)]
 
-omit [Fact p.Prime] in
 /-- A reassembled `limb_result` entry `lr = ll·v + hl` is a `u16` (`ll < N`, `hl < M`, `v.val = M`,
 `M·N = 65536`). -/
 lemma lr_val_lt {M N : ℕ} (hMN : M * N = 65536) {ll hl v : ZMod p}
@@ -24,14 +28,14 @@ lemma lr_val_lt {M N : ℕ} (hMN : M * N = 65536) {ll hl v : ZMod p}
   rw [ShiftBounds.mul_v_add_val hMN hv hll hhl, Nat.add_comm]
   exact ShiftBounds.lo_hi_lt hMN hhl hll
 
-omit [Fact p.Prime] in
 /-- The low `limb_result` entry `lr0 = ll·v` is a `u16`. -/
 lemma lr0_val_lt {M N : ℕ} (hMN : M * N = 65536) (hMpos : 0 < M) {ll v : ZMod p}
     (hv : v.val = M) (hll : ll.val < N) : (ll * v).val < 2 ^ 16 := by
   have := lr_val_lt hMN hv hll (show (0 : ZMod p).val < M by rw [ZMod.val_zero]; exact hMpos)
   rwa [add_zero] at this
 
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
+end
+
 /-- **SLL result range.** From the one-hot byte-shift selectors (`s_k` boolean, `Σ s_k = 1`), the 16
 `is_sll`-collapsed placement asserts, and the four `limb_result` `u16` bounds, every result limb is a
 `u16` (each `a_i` is `0` or one `lr_j`). -/
@@ -68,6 +72,8 @@ lemma sll_a_isU64 {a0 a1 a2 a3 s0 s1 s2 s3 lr0 lr1 lr2 lr3 : ZMod p}
   · rw [e0, one_mul] at h00 h01 h02 h03
     exact ⟨by rw [sub_eq_zero.mp h00]; exact hb0, by rw [sub_eq_zero.mp h01]; exact hb1,
       by rw [sub_eq_zero.mp h02]; exact hb2, by rw [sub_eq_zero.mp h03]; exact hb3⟩
+
+variable [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- **SLLW result range.** From the byte-shift selectors (`cb4 ∈ {0,1}`, so only `s0`/`s1` are hot), the
 low-two placement asserts, the `lr0`/`lr1` `u16` bounds, and `msb` boolean (the sign fill `a2 = a3 =
@@ -106,7 +112,7 @@ lemma CoreSpec.shiftPower {cols : Columns (ZMod p)} (hcore : CoreSpec cols) :
     (bool_of_mul_pred b0) (bool_of_mul_pred b1) (bool_of_mul_pred b2) (bool_of_mul_pred b3)
     (sub_eq_zero.mp v01) (sub_eq_zero.mp v012) (sub_eq_zero.mp v0123)
   refine ⟨S, hS, power, bits, ?_⟩
-  rw [withinLimb, ShiftBounds.cb4sum_natCast]
+  rw [ShiftBounds.withinLimb_eq]
   exact ⟨ShiftLeftCore.inner_val hS bits, ShiftLeftCore.inner_hi_val hS bits⟩
 
 /-- Every active left shift writes a word. The high part of the final source limb
@@ -143,7 +149,7 @@ lemma CoreSpec.result_isU64 {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
     norm_num
   have bound0 : cols.limb_result[0].val < 2 ^ 16 := by
     rw [sub_eq_zero.mp lr0]
-    exact lr0_val_lt product (by positivity) power lo0
+    exact lr0_val_lt product (pow_pos (by decide) _) power lo0
   have bound1 : cols.limb_result[1].val < 2 ^ 16 := by
     rw [sub_eq_zero.mp lr1]
     exact lr_val_lt product power lo1 hi0
