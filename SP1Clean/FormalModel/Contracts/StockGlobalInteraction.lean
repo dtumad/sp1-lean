@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.StockGlobalSum
-import SP1Clean.FormalModel.Contracts.StockMemoryLedger
-import SP1Clean.Math.SepticRoot
-import SP1Clean.Math.StockPoseidon2
+module
+
+public import SP1Clean.FormalModel.Contracts.StockGlobalSum
+public import SP1Clean.FormalModel.Contracts.StockMemoryLedger
+public import SP1Clean.Math.SepticRoot
+public import SP1Clean.Math.StockPoseidon2
 
 /-! # Count and digest of a released Global table
 
@@ -10,6 +12,8 @@ same shard. Global initialization sends a word at time zero and finalization
 receives its last value. The released chip counts every occurrence and starts
 its signed curve sum at the digest offset.
 -/
+
+public section
 
 namespace SP1Clean.FormalModel.StockGlobalInteraction
 
@@ -21,7 +25,7 @@ abbrev F := KoalaBear.Field
 abbrev Message := Vector F 8
 
 /-- Memory interaction with the released clock, 16/16/16 address and interleaved value limbs. -/
-def memoryMessage (address : Nat) (word : BitVec 64) (clock : Nat := 0) : Message :=
+@[expose] def memoryMessage (address : Nat) (word : BitVec 64) (clock : Nat := 0) : Message :=
   let k := Lane.init.encode address
   let v := word.toNat
   #v[2^24 + (clock / 2^24 : Nat),(clock % 2^24 : Nat),k[0],k[1],k[2],
@@ -30,18 +34,18 @@ def memoryMessage (address : Nat) (word : BitVec 64) (clock : Nat := 0) : Messag
     ((v / 2^48 : Nat) : F)]
 
 /-- Page-protection interaction with released 4/16/16 page-index limbs. -/
-def pageMessage (page : Nat) (mask : BitVec 8) (clock : Nat := 0) : Message :=
+@[expose] def pageMessage (page : Nat) (mask : BitVec 8) (clock : Nat := 0) : Message :=
   let k := Lane.pageInit.encode page
   #v[19 * 2^24 + (clock / 2^24 : Nat),(clock % 2^24 : Nat),k[0],k[1],k[2],(mask.toNat : F),0,0]
 
 /-- The first seven output coordinates of the padded, domain-separated hash trial. -/
-def trialX (message : Message) (i : Nat) : K :=
+@[expose] def trialX (message : Message) (i : Nat) : K :=
   let m := message.set 7 (message[7] + (2^16 : F) * (i : F))
   let hash := StockPoseidon2.permute (m ++ Vector.replicate 8 (0 : F))
   CompPoly.Extension.Ext.ofFn fun j => hash[j.val]'(by have := j.isLt; change j.val < 7 at this; omega)
 
 /-- Right side of the released short Weierstrass equation. -/
-def rhs (x : K) : K := x ^ 3 + 45 * x + curve.a₆
+@[expose] def rhs (x : K) : K := x ^ 3 + 45 * x + curve.a₆
 
 private theorem regular {x y : K} (eqn : y ^ 2 = rhs x) (sign : Receive y) : curve.Nonsingular x y := by
   rw [curve.nonsingular_iff',curve.equation_iff]
@@ -83,17 +87,17 @@ private theorem pointAt?_eq_some_iff (x : K) (p : curve.Point) :
       rfl
 
 /-- A trial succeeds exactly when its hash admits a root in the released receive interval. -/
-def trial? (message : Message) (i : Nat) : Option curve.Point := pointAt? (trialX message i)
+@[expose] def trial? (message : Message) (i : Nat) : Option curve.Point := pointAt? (trialX message i)
 
 /-- The mathematical meaning of a successful trial, independent of the root algorithm. -/
-def ValidTrial (message : Message) (i : Nat) (p : curve.Point) : Prop :=
+@[expose] def ValidTrial (message : Message) (i : Nat) (p : curve.Point) : Prop :=
   ∃ y, y ^ 2 = rhs (trialX message i) ∧ Receive y ∧ Represents (trialX message i,y) p
 
 theorem trial?_eq_some_iff (message : Message) (i : Nat) (p : curve.Point) :
     trial? message i = some p ↔ ValidTrial message i p := pointAt?_eq_some_iff _ _
 
 /-- Search all 256 released offsets in their prescribed order. -/
-def lift? (message : Message) : Option curve.Point := (List.range 256).findSome? (trial? message)
+@[expose] def lift? (message : Message) : Option curve.Point := (List.range 256).findSome? (trial? message)
 
 /-- A lifted point belongs to the first admissible trial: every offset in the prefix fails. -/
 theorem lift?_eq_some_iff (message : Message) (p : curve.Point) :
@@ -103,7 +107,7 @@ theorem lift?_eq_some_iff (message : Message) (p : curve.Point) :
     Option.not_isSome_iff_eq_none]
 
 /-- Encode an affine curve point in the two public septic coordinates. -/
-def affine? : curve.Point → Option Coords
+@[expose] def affine? : curve.Point → Option Coords
   | .zero => none
   | .some x y _ => some (x,y)
 
@@ -118,7 +122,7 @@ theorem affine?_eq_some_iff (p : curve.Point) (d : Coords) : affine? p = some d 
       exact congrArg some (Prod.ext a b)
 
 /-- Sum the receive points of all messages, retaining repeated occurrences. -/
-def liftedSum? (xs : List Message) : Option curve.Point := (xs.mapM lift?).map List.sum
+@[expose] def liftedSum? (xs : List Message) : Option curve.Point := (xs.mapM lift?).map List.sum
 
 private theorem liftedSum?_cons (x : Message) (xs : List Message) :
     liftedSum? (x::xs) = (lift? x).bind (fun a => (liftedSum? xs).map (a + ·)) := by
@@ -136,7 +140,7 @@ theorem liftedSum?_perm {xs ys : List Message} (p : xs.Perm ys) : liftedSum? xs 
   | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
 
 /-- The eight domain-separated Poseidon2 inputs of one memory or page event. -/
-def message (lane : Lane) (e : Event) : Message :=
+@[expose] def message (lane : Lane) (e : Event) : Message :=
   match lane with
   | .init => memoryMessage e.key (BitVec.ofNat 64 e.value)
   | .finalize => memoryMessage e.key (BitVec.ofNat 64 e.value) e.clock
@@ -152,14 +156,14 @@ structure Interactions where
   sent : List Message
 
 /-- One MemoryLocal pair per accessed address, followed by the four global tables. -/
-def ofMemory (localRows : List (Event × Event)) (rows : Rows) : Interactions :=
+@[expose] def ofMemory (localRows : List (Event × Event)) (rows : Rows) : Interactions :=
   ⟨localRows.map (fun e => message .finalize e.1) ++ (rows .finalize).map (message .finalize) ++
       (rows .pageFinalize).map (message .pageFinalize),
    localRows.map (fun e => message .finalize e.2) ++ (rows .init).map (message .init) ++
       (rows .pageInit).map (message .pageInit)⟩
 
 /-- The Global chip counts active messages before curve accumulation or padding. -/
-def Interactions.count (i : Interactions) : Nat := i.received.length + i.sent.length
+@[expose] def Interactions.count (i : Interactions) : Nat := i.received.length + i.sent.length
 
 theorem ofMemory_count (localRows : List (Event × Event)) (rows : Rows) :
     (ofMemory localRows rows).count = 2 * localRows.length + (rows .init).length +
@@ -168,7 +172,7 @@ theorem ofMemory_count (localRows : List (Event × Event)) (rows : Rows) :
   omega
 
 /-- Lift every original occurrence using ArkLib's permutation and the released sign rule. -/
-def Interactions.digest? (i : Interactions) : Option Coords := do
+@[expose] def Interactions.digest? (i : Interactions) : Option Coords := do
   let incoming ← liftedSum? i.received
   let outgoing ← liftedSum? i.sent
   affine? (offsetPoint + incoming - outgoing)
@@ -180,12 +184,12 @@ theorem Interactions.digest?_perm {i j : Interactions} (hr : i.received.Perm j.r
 
 /-- Use the canonical representative of the public count, so field wraparound cannot
 identify a longer stream with a shorter one. -/
-def Interactions.opens (i : Interactions) (v : SP1PublicValues F) : Bool :=
+@[expose] def Interactions.opens (i : Interactions) (v : SP1PublicValues F) : Bool :=
   i.count == v.global_count.val && decide (i.digest? = some (coords v.global_cumulative_sum))
 
 /-- The public digest represents the signed mathematical group sum of these exact
 message lifts, and the public count is their natural-number cardinality. -/
-def Interactions.Realizes (i : Interactions) (v : SP1PublicValues F) : Prop :=
+@[expose] def Interactions.Realizes (i : Interactions) (v : SP1PublicValues F) : Prop :=
   i.count = v.global_count.val ∧ ∃ incoming outgoing,
     i.received.mapM lift? = some incoming ∧ i.sent.mapM lift? = some outgoing ∧
     Represents (coords v.global_cumulative_sum) (offsetPoint + incoming.sum - outgoing.sum)
@@ -198,7 +202,7 @@ theorem Interactions.opens_iff (i : Interactions) (v : SP1PublicValues F) :
 
 /-- Populate both public fields from the shard. An unrepresentable length or curve
 point prevents publication. The other public fields come from the same input record. -/
-def Interactions.publish? (i : Interactions) (v : SP1PublicValues F) : Option (SP1PublicValues F) := do
+@[expose] def Interactions.publish? (i : Interactions) (v : SP1PublicValues F) : Option (SP1PublicValues F) := do
   guard (i.count < SP1Prime)
   let (x,y) ← i.digest?
   return {v with global_count := (i.count : F), global_cumulative_sum := ⟨x.coeffs,y.coeffs⟩}

@@ -1,11 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.DivRemChip.Formal
+public import SP1Clean.Proofs.Chips.DivRemChip.Formal
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Congr
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
+import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 
 /-! # DivRem trace construction
 
@@ -19,13 +22,15 @@ one, and zero activity. The table theorems cover both real events and this paddi
 the ungated arithmetic constraints and channel guarantees. No external hint supplies selectors.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}
 
 /-- The seven supplied selectors in DIV, REM, REMU, DIVW, REMW, DIVUW, REMUW order.
 DIVU is derived by the circuit. -/
-def divRemSelectors (opcode : ℕ) : Vector (ZMod p) 7 :=
+@[expose] def divRemSelectors (opcode : ℕ) : Vector (ZMod p) 7 :=
   #v[if opcode = 15 then 1 else 0, if opcode = 17 then 1 else 0, if opcode = 18 then 1 else 0,
      if opcode = 25 then 1 else 0, if opcode = 27 then 1 else 0, if opcode = 26 then 1 else 0,
      if opcode = 28 then 1 else 0]
@@ -35,13 +40,13 @@ def divRemSelectors (opcode : ℕ) : Vector (ZMod p) 7 :=
 `Opcode::DIVU = 16` restored in slot 1. These are the numbers the chip threads into its reader as
 `is_divu·16 + is_remu·18 + is_div·15 + is_rem·17 + is_divw·25 + is_remw·27 + is_divuw·26 +
 is_remuw·28`, which is what the Program-bus fetch checks them against. -/
-def divRemFlags (opcode : ℕ) : Vector (ZMod p) 8 :=
+@[expose] def divRemFlags (opcode : ℕ) : Vector (ZMod p) 8 :=
   #v[if opcode = 15 then 1 else 0, if opcode = 16 then 1 else 0, if opcode = 17 then 1 else 0,
      if opcode = 18 then 1 else 0, if opcode = 25 then 1 else 0, if opcode = 27 then 1 else 0,
      if opcode = 26 then 1 else 0, if opcode = 28 then 1 else 0]
 
 /-- A real DivRem input row, including selectors from the event's opcode. -/
-def RTypeEvent.toDivRemInputs (e : RTypeEvent) : DivRemChip.Inputs (ZMod p) where
+@[expose] def RTypeEvent.toDivRemInputs (e : RTypeEvent) : DivRemChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := rTypeReaderCols e
@@ -169,13 +174,13 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
 /-- The DivRem chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- Real event inputs followed by SP1's DIVU padding template. -/
-def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map RTypeEvent.toDivRemInputs ++ List.replicate padding DivRemChip.paddingInputs
 
 /-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
@@ -238,7 +243,7 @@ namespace SP1Clean.DivRemChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .divRem) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .divRem) (ProverAssumptions (p := SP1Prime)) where
   active := RTypeEvent.toDivRemInputs
   padding := DivRemChip.paddingInputs
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

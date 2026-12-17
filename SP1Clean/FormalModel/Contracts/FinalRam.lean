@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.MemoryBoundary
-import SP1Clean.Semantics.Memory.NativeLayout
+module
+
+public import SP1Clean.FormalModel.Contracts.MemoryBoundary
+public import SP1Clean.Semantics.Memory.NativeLayout
 
 /-! # RAM-specific finalization
 
@@ -8,6 +10,8 @@ through the ordering and receipt wrappers, so an authenticated target byte read 
 RAM observation in the existing complete snapshot. Values and clocks remain global facts.
 -/
 
+public section
+
 namespace SP1Clean.MemoryBoundary
 
 open Semantics Channels
@@ -15,11 +19,11 @@ open Semantics Channels
 variable {p : ℕ} [Fact p.Prime]
 
 /-- A canonical final RAM record lies outside the native reserved low region. -/
-def RamFinalSpec (message : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def RamFinalSpec (message : MemoryMsg (ZMod p)) : Prop :=
   FinalSpec message ∧ NativeLayout.guestMemory.lower ≤ (MemoryMsg.locOf message).busAddress
 
 /-- RAM-specific finalization also preserves the caller's semantic query address. -/
-def RamFinalAtSpec (query : ℕ) (message : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def RamFinalAtSpec (query : ℕ) (message : MemoryMsg (ZMod p)) : Prop :=
   RamFinalSpec message ∧ Word.toNat (address message) = query
 
 /-- The RAM contract retains the original shared finalization interface. -/

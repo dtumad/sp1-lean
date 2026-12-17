@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.BoundaryPayloadParts
-import SP1Clean.Native.Operations.ClockParts
-import SP1Clean.Native.Operations.WriteRouteFlags
+module
+
+public import SP1Clean.Native.Operations.BoundaryPayloadParts
+public import SP1Clean.Native.Operations.ClockParts
+public import SP1Clean.Native.Operations.WriteRouteFlags
 
 /-! # Host contributions at the authentic HINT_READ and WRITE headers
 
@@ -9,6 +11,8 @@ WRITE appends its guest byte count, a direct hint also adds its length prefix,
 and a hook consumes the eight-byte header of its pending reply's buffer list.
 Each row emits exactly one contribution at the retirement's canonical clock.
 -/
+
+public section
 
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat WitnessGeneration WriteEffects
@@ -27,7 +31,7 @@ deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas HostHeader
 
 /-- A single authenticated source for each WRITE or HINT_READ retirement. -/
-def headerChannel {p : ℕ} : Channel (ZMod p) HostHeader where
+@[expose] def headerChannel {p : ℕ} : Channel (ZMod p) HostHeader where
   name := "sp1.native.boundary_payload_host"
   Guarantees _ _ := True
 
@@ -51,7 +55,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Host
 
 /-- Multiply every limb by a physical activity selector. -/
-def Host.scaleLength {F} [Mul F] (s : F) (a : fields 3 F) : fields 3 F := #v[s*a[0],s*a[1],s*a[2]]
+@[expose] def Host.scaleLength {F} [Mul F] (s : F) (a : fields 3 F) : fields 3 F := #v[s*a[0],s*a[1],s*a[2]]
 
 private def choose {F} [Add F] [Sub F] [Mul F] (s : F) (x y : fields 3 F) : fields 3 F :=
   #v[y[0]+s*(x[0]-y[0]), y[1]+s*(x[1]-y[1]), y[2]+s*(x[2]-y[2])]
@@ -61,15 +65,15 @@ def Host.header {F} [Add F] [Sub F] [Mul F] [Zero F] [OfNat F 256] [OfNat F 6553
   ⟨r.hint,choose r.hint #v[r.clock.low24,r.clock.high24,0] r.clock.address,r.route,r.length⟩
 
 /-- RAM uses kind zero, WRITE uses one and HINT_READ uses two. -/
-def Host.receipt {F} [Add F] [Mul F] [One F] [OfNat F 256] (r : Host F) : Contribution F :=
+@[expose] def Host.receipt {F} [Add F] [Mul F] [One F] [OfNat F 256] (r : Host F) : Contribution F :=
   ⟨⟨r.clock.address,1+r.hint,r.route,r.length⟩,r.consumed,r.produced⟩
 
 /-- A hint read removes its bytes and a header. A hook removes only a header. -/
-def Host.spent {F} [Add F] [Sub F] [Mul F] [Zero F] [One F] [OfNat F 8] (r : Host F) (flags : DispatchFlags F) : AddressSum.Inputs F :=
+@[expose] def Host.spent {F} [Add F] [Sub F] [Mul F] [Zero F] [One F] [OfNat F 8] (r : Host F) (flags : DispatchFlags F) : AddressSum.Inputs F :=
   ⟨Host.scaleLength r.hint r.length,#v[8*(r.hint+(1-r.hint)*flags.hook),0,0],r.consumed⟩
 
 /-- One exact length-bearing stream or direct-hint payload and its possible length prefix. -/
-def Host.made {F} [Add F] [Sub F] [Mul F] [Zero F] [One F] [OfNat F 8] (r : Host F) (flags : DispatchFlags F) : AddressSum.Inputs F :=
+@[expose] def Host.made {F} [Add F] [Sub F] [Mul F] [Zero F] [One F] [OfNat F 8] (r : Host F) (flags : DispatchFlags F) : AddressSum.Inputs F :=
   ⟨Host.scaleLength ((1-r.hint)*(flags.stdout+flags.stderr+flags.publicOutput+flags.direct)) r.length,
     #v[8*(1-r.hint)*flags.direct,0,0],r.produced⟩
 
@@ -77,7 +81,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^24 < p)]
 local instance : Fact (2^17 < p) := ⟨by have := Fact.out (p := 2^24 < p); omega⟩
 
 /-- Use the released WRITE route classification, including every hook. -/
-def hostMain (r : Var Host (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def hostMain (r : Var Host (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool r.active
   assertBool r.hint
   assertion ClockParts.circuit r.clock
@@ -104,7 +108,7 @@ theorem Host.header_write (r : Host (ZMod p)) (write : r.hint = 0) :
   congr 1
 
 /-- The clock, actual byte length, and both nonwrapping signed contributions are determined locally. -/
-def Host.Valid (r : Host (ZMod p)) : Prop :=
+@[expose] def Host.Valid (r : Host (ZMod p)) : Prop :=
   IsBool r.active ∧ IsBool r.hint ∧ r.clock.Bounded ∧ Address.Bounded r.length ∧
     AddressSum.Spec (r.spent (flagsFor r.route)) ∧ AddressSum.Spec (r.made (flagsFor r.route))
 
@@ -127,7 +131,7 @@ private theorem eval_asWord (env : Environment (ZMod p)) (a : fields 3 (Expressi
     eval env (Address.asWord a) = Address.asWord (eval env a) := by simp only [Address.asWord,circuit_norm]
 
 /-- Formal row covering zero-length calls, ignored writes and hook transfers independently of reply size. -/
-def hostCircuit : GeneralFormalCircuit (ZMod p) Host unit where
+@[expose] def hostCircuit : GeneralFormalCircuit (ZMod p) Host unit where
   name := (headerChannel (p := p)).name
   main := hostMain
   elaborated := hostElaborated
@@ -150,7 +154,7 @@ def hostCircuit : GeneralFormalCircuit (ZMod p) Host unit where
     exact ⟨bit,hint,clock,Address.isU64_asWord length,spent,made⟩
 
 /-- Each physical header generates one checked row keyed by its actual source kind, route and clock. -/
-def hostComponent : Component (ZMod p) where
+@[expose] def hostComponent : Component (ZMod p) where
   circuit := hostCircuit
   generation := Witgen.HintIndex.unitDemandKeys (headerChannel (p := p)).name headerChannel .push
     (fun m => [m.hint.val,m.clock[0].val,m.clock[1].val,m.clock[2].val,m.route.val]) Host.header Host.active

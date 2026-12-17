@@ -1,11 +1,15 @@
-import SP1Clean.Circuits.Channels.FinalMemoryChange
-import ToClean.Air.VerifierExtension
+module
+
+public import SP1Clean.Circuits.Channels.FinalMemoryChange
+public import ToClean.Air.VerifierExtension
 
 /-! # Verifier-owned demand for every changed Memory location
 
 The fixed demand is computed from both complete snapshots, including their sparse RAM supports.
 The closed verifier adapter invokes it exactly once. No witness chooses its keys or row count.
 -/
+
+public section
 
 namespace SP1Clean.FinalMemoryChangeBoundary
 
@@ -15,14 +19,14 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Emit a unit pull for each fixed key without allocating witness cells. -/
-def main (keys : List (Key (ZMod p))) (_ : Var unit (ZMod p)) : Circuit (ZMod p) Unit :=
+@[expose] def main (keys : List (Key (ZMod p))) (_ : Var unit (ZMod p)) : Circuit (ZMod p) Unit :=
   forEach (Vector.ofFn fun i : Fin keys.length => keys[i.val]) fun key => channel.pull (const key)
 
 instance elaborated (keys : List (Key (ZMod p))) :
     ElaboratedCircuit (ZMod p) unit unit (main keys) := by elaborate_circuit
 
 /-- Fixed inventory demand; authenticity is enforced by balance in the enclosing ensemble. -/
-def circuit (keys : List (Key (ZMod p))) : GeneralFormalCircuit (ZMod p) unit unit where
+@[expose] def circuit (keys : List (Key (ZMod p))) : GeneralFormalCircuit (ZMod p) unit unit where
   main := main keys
   elaborated := elaborated keys
   Spec _ _ _ := True
@@ -85,7 +89,7 @@ theorem constraints_hold (keys : List (Key (ZMod p))) (offset : ℕ) (env : Envi
   | cons key rest ih => simpa [circuit_norm] using ih
 
 /-- Invoke the canonical source-to-target change inventory exactly once in a verifier. -/
-def closed (source target : MemorySnapshot) : ClosedVerifier (ZMod p) where
+@[expose] def closed (source target : MemorySnapshot) : ClosedVerifier (ZMod p) where
   name := "final-memory-change"
   circuit := circuit ((source.changes target).map encode)
   assumptions := by intros; trivial

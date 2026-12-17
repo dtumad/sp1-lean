@@ -1,7 +1,9 @@
-import SP1Clean.Native.Operations.FinalMemoryReceipt
-import ToClean.Air.ComponentReplacement
+module
+
+public import SP1Clean.Native.Operations.FinalMemoryReceipt
+public import ToClean.Air.ComponentReplacement
 import ToClean.Air.Footprint
-import ToClean.Air.LookupFree
+public import ToClean.Air.LookupFree
 import ToClean.Circuit.InteractionRecovery
 
 /-! # Publishing the physical final inventory
@@ -14,6 +16,8 @@ The enclosing assembly registers receipt channels with its consumers before inst
 producers, and includes the consumers' Byte demand in its channel-closure proof. Projection
 preserves each non-receipt channel; it need not preserve balance on a channel whose producer it removes.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.FinalReceiptEnsemble
 
@@ -31,7 +35,7 @@ private theorem fixedRowsMatch (ram : Bool)
   cases generation <;> rfl
 
 /-- Publish one full record at an existing finalizer's registered physical position. -/
-def install (ens : Ensemble (ZMod p) PublicIO) (ram : Bool)
+@[expose] def install (ens : Ensemble (ZMod p) PublicIO) (ram : Bool)
     (provider : GeneralFormalCircuit (ZMod p) (ProvablePair Input field) MemoryMsg)
     (source : TableSlot ens.tables { circuit := provider, generation, Assumptions := provider.Assumptions })
     (receiptRegistered : (FinalMemoryValue.channel ram).toRaw ∈ ens.channels) :
@@ -63,7 +67,7 @@ theorem install_lookupFree (free : LookupFree ens.tables) :
   exact free _ (source.component_eq ▸ List.getElem_mem source.index.isLt)
 
 /-- The receipt-bearing component occupies exactly the original slot. -/
-def slot : TableSlot (install ens ram provider source receiptRegistered).tables
+@[expose] def slot : TableSlot (install ens ram provider source receiptRegistered).tables
     { circuit := FinalMemoryReceipt.circuit ram provider, generation, Assumptions := provider.Assumptions } :=
   source.setSelf _
 
@@ -74,13 +78,13 @@ theorem bound : source.index.val < witness.tables.length := by
   simpa only [install, Ensemble.replaceComponent, List.length_set] using source.index.isLt
 
 /-- Read the receipt-producing physical table without rebuilding its rows. -/
-def table : Table (ZMod p) := slot.table witness
+@[expose] def table : Table (ZMod p) := slot.table witness
 
 theorem table_component : (table witness).component = { circuit := FinalMemoryReceipt.circuit ram provider, generation, Assumptions := provider.Assumptions } :=
   slot.table_component witness
 
 /-- Forget the receipt while retaining every physical row and the public input. -/
-def project : EnsembleWitness ens :=
+@[expose] def project : EnsembleWitness ens :=
   EnsembleWitness.ofCanonicalTables ens
     (witness.tables.set source.index.val ((table witness).withComponent { circuit := provider, generation, Assumptions := provider.Assumptions }
       (by rw [table_component]; rfl)
@@ -117,7 +121,7 @@ theorem project_tables : (project witness).tables =
       (by rw [table_component]; exact fixedRowsMatch ram provider) (by rw [table_component]; rfl) (by rw [table_component])) := rfl
 
 /-- Reuse the original rows when installing the receipt; the typed slot supplies the layout. -/
-def lift (witness : EnsembleWitness ens) : EnsembleWitness (install ens ram provider source receiptRegistered) :=
+@[expose] def lift (witness : EnsembleWitness ens) : EnsembleWitness (install ens ram provider source receiptRegistered) :=
   EnsembleWitness.ofCanonicalTables (install ens ram provider source receiptRegistered)
     (witness.tables.set source.index.val ((source.table witness).withComponent
       { circuit := FinalMemoryReceipt.circuit ram provider, generation, Assumptions := provider.Assumptions }
@@ -278,7 +282,7 @@ theorem project_balancedChannel (channel : RawChannel (ZMod p))
   exact balanced
 
 /-- The physical activity expression is the final input field of the provider. -/
-def activity : Expression (ZMod p) := (varFromOffset (ProvablePair Input field) 0).2
+@[expose] def activity : Expression (ZMod p) := (varFromOffset (ProvablePair Input field) 0).2
 
 omit [Fact p.Prime] in
 /-- Read the last input column without expanding the provider's complete variable vector. -/
@@ -286,14 +290,14 @@ theorem activity_eq : activity (p := p) (Input := Input) = .var ⟨size Input⟩
   simp only [activity, varFromOffset_pair, ProvableType.varFromOffset_field, Nat.zero_add]
 
 /-- Complete physical records retain their multiplicities, including disabled occurrences. -/
-def physicalRecords : List (ZMod p × MemoryMsg (ZMod p)) :=
+@[expose] def physicalRecords : List (ZMod p × MemoryMsg (ZMod p)) :=
   (table witness).table.map fun row =>
     let env := Environment.fromArray row witness.data
     (env (activity (Input := Input)),
       ({ circuit := provider, generation, Assumptions := provider.Assumptions } : Component (ZMod p)).rowOutput env)
 
 /-- Semantic records select active rows while retaining the original output and data context. -/
-def records : List (MemoryMsg (ZMod p)) :=
+@[expose] def records : List (MemoryMsg (ZMod p)) :=
   ((table witness).table.filter fun row =>
     decide (Environment.fromArray row witness.data (activity (Input := Input)) = 1)).map fun row =>
       ({ circuit := provider, generation, Assumptions := provider.Assumptions } : Component (ZMod p)).rowOutput

@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Contracts.AddressDiv8
+module
+
+public import SP1Clean.FormalModel.Contracts.AddressDiv8
 
 /-! # Exact word count and final cell for HINT_READ
 
@@ -6,6 +8,8 @@ The last written cell remains a 48-bit address even when the write ends exactly 
 The count includes mandatory padding for empty and aligned hints. This contract fixes the
 endpoints a complete word consumer must connect; it does not assert ledger coverage or permission.
 -/
+
+public section
 
 namespace SP1Clean.HintReadSpan
 
@@ -18,10 +22,10 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-def Domain (address length : ℕ) : Prop :=
+@[expose] def Domain (address length : ℕ) : Prop :=
   2 ^ 16 ≤ address ∧ address % 8 = 0 ∧ address + 8 * (length / 8 + 1) ≤ 2 ^ 48
 
-def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
   Address.Bounded input.start ∧ Word.isU64 input.length.value ∧
     Domain (Address.toNat input.start) (Word.toNat input.length.value) ∧
     Address.Bounded input.last ∧

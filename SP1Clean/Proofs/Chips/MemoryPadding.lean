@@ -1,3 +1,5 @@
+module
+
 import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 import SP1Clean.Native.Readers.ITypeReaderImmutable
 import SP1Clean.Semantics.Specs.U16MSB
@@ -6,6 +8,8 @@ import SP1Clean.Native.Readers.MemoryAccess
 import SP1Clean.Native.Readers.CPUState
 
 /-! # Proving the common inactive memory-reader contract at the registered zero row -/
+
+public section
 
 namespace SP1Clean
 

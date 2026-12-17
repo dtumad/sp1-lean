@@ -1,5 +1,7 @@
-import SP1Clean.Native.Chips.HaltPaddingChip
-import ToClean.Air.ComponentReplacement
+module
+
+public import SP1Clean.Native.Chips.HaltPaddingChip
+public import ToClean.Air.ComponentReplacement
 
 /-! # Installing the padding-only legacy HALT table
 
@@ -8,6 +10,8 @@ Projection retains every physical row, channel and public input. Its complete ca
 is unchanged because the wrapper retains the original table name and input layout.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HaltPadding
 
 open Circuit Air.Flat
@@ -15,7 +19,7 @@ open Circuit Air.Flat
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
   {PublicIO : TypeMap} [ProvableType PublicIO]
 
-def install (ens : Ensemble (ZMod p) PublicIO)
+@[expose] def install (ens : Ensemble (ZMod p) PublicIO)
     (slot : TableSlot ens.tables HaltPaddingChip.original) : Ensemble (ZMod p) PublicIO :=
   ens.replaceComponent slot HaltPaddingChip.component rfl (by
     change HaltPaddingChip.original.circuit.channels ⊆ ens.channels
@@ -24,7 +28,7 @@ def install (ens : Ensemble (ZMod p) PublicIO)
     exact List.getElem_mem _)
 
 /-- The strengthened HALT occupies the same physical slot as the legacy component. -/
-def paddedSlot (ens : Ensemble (ZMod p) PublicIO)
+@[expose] def paddedSlot (ens : Ensemble (ZMod p) PublicIO)
     (slot : TableSlot ens.tables HaltPaddingChip.original) :
     TableSlot (install ens slot).tables HaltPaddingChip.component :=
   slot.setSelf _
@@ -41,7 +45,7 @@ theorem table_component :
   (paddedSlot ens slot).table_component witness
 
 /-- Erase only the added assertion, retaining the complete physical table. -/
-def project : EnsembleWitness ens :=
+@[expose] def project : EnsembleWitness ens :=
   EnsembleWitness.ofCanonicalTables ens
     (witness.tables.set slot.index.val
       ((witness.tables[slot.index.val]'(bound witness)).withComponent HaltPaddingChip.original

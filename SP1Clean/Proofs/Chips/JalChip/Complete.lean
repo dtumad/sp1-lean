@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Arith
-import SP1Clean.Proofs.Chips.JalChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Arith
+public import SP1Clean.Proofs.Chips.JalChip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
 
 /-! # `SP1Clean.JalChip` — from trace events to a valid AIR table
 
@@ -28,6 +30,8 @@ explicit and named, not smuggled into `JTypeEvent.WellFormed`.
 The bridge from those `ℕ` facts to the witnessed words is `TraceGen.populate_pcWord`: SP1's
 limb-wise addition at two built words is the built word of the plain sum, so each of the three
 obligations becomes one `wordOfNat` lemma. -/
+
+public section
 
 namespace SP1Clean.JalChip
 
@@ -122,13 +126,13 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
 /-- The Jal chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The rows a trace builds: one input row per event, then `padding` zero rows. -/
-def traceInputs (events : List JTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List JTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map JTypeEvent.toJalInputs ++ List.replicate padding jalPaddingInputs
 
 /-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
@@ -190,7 +194,7 @@ namespace SP1Clean.JalChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .jal) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .jal) (ProverAssumptions (p := SP1Prime)) where
   active := JTypeEvent.toJalInputs
   padding := jalPaddingInputs
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

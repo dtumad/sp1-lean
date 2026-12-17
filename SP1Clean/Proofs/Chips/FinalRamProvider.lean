@@ -1,8 +1,10 @@
-import ToClean.Circuit.Guarded
-import SP1Clean.FormalModel.Contracts.FinalRam
+module
+
+public import ToClean.Circuit.Guarded
+public import SP1Clean.FormalModel.Contracts.FinalRam
 import ToClean.Circuit.InteractionRecovery
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Native.Operations.AddressOperation
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Native.Operations.AddressOperation
 
 /-! # Canonical RAM finalization
 
@@ -11,13 +13,15 @@ The address gadget excludes SP1's reserved low region. Its bundled address check
 of Memory authentication; values, timestamps, and last-access meaning follow from global grounding.
 -/
 
+public section
+
 namespace SP1Clean.FinalRamProvider
 
 open Circuit SP1Clean.Semantics SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def addressInput {R : Type} [Zero R] [One R] (record : MemoryMsg R) : AddressOperation.Inputs R :=
+@[expose] def addressInput {R : Type} [Zero R] [One R] (record : MemoryMsg R) : AddressOperation.Inputs R :=
   ⟨MemoryBoundary.address record, #v[0, 0, 0, 0], 0, 0, 0, 1⟩
 
 omit [Fact (2 ^ 17 < p)] in
@@ -25,7 +29,7 @@ private theorem zero_u64 : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) := by
   apply Word.isU64_of_cases <;> norm_num
 
 omit [Fact (2 ^ 17 < p)] in
-theorem ram_canonical (record : MemoryMsg (ZMod p)) (bound : Word.isU64 (MemoryBoundary.address record))
+private theorem ram_canonical (record : MemoryMsg (ZMod p)) (bound : Word.isU64 (MemoryBoundary.address record))
     (output : Circuits.Types.AddressOperation (ZMod p))
     (checked : AddressOperation.Spec (addressInput record) output) : MemoryBoundary.RamFinalSpec record := by
   have fits : Word.toNat (MemoryBoundary.address record) < 2 ^ 64 := by
@@ -53,14 +57,13 @@ theorem canonical (record : MemoryMsg (ZMod p)) (bound : Word.isU64 (MemoryBound
   (ram_canonical record bound output checked).1
 
 /-- Validate the canonical RAM address and preserve the complete Memory message. -/
-@[circuit_norm]
-def addressMain (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
+@[expose, circuit_norm] def addressMain (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
   assertion WordRangeCheck.circuit (MemoryBoundary.address input)
   let _ ← AddressOperation.circuit (addressInput input)
   return input
 
 /-- Canonical RAM addressing is established before Memory values and clocks are grounded. -/
-def addressCircuit : GeneralFormalCircuit (ZMod p) MemoryMsg MemoryMsg where
+@[expose] def addressCircuit : GeneralFormalCircuit (ZMod p) MemoryMsg MemoryMsg where
   name := "sp1.native.memory.final.ram.address"
   main := addressMain
   computableWitnesses := by computable_witnesses [MemoryBoundary.address, addressInput]
@@ -89,7 +92,7 @@ instance addressSupported : Guarded.Supported (addressCircuit (p := p)) :=
       infer_instance)
     (by simp [addressCircuit])
 
-def main (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
+@[expose] def main (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
   let record ← addressCircuit input
   memoryChannel.pull record
   return record
@@ -109,7 +112,7 @@ instance elaborated : ElaboratedCircuit (ZMod p) MemoryMsg MemoryMsg main := by
     channelsWithGuarantees := [byteChannel.toRaw, memoryChannel.toRaw]
   }
 
-def circuit : GeneralFormalCircuit (ZMod p) MemoryMsg MemoryMsg where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) MemoryMsg MemoryMsg where
   name := "sp1.native.memory.final.ram"
   main
   computableWitnesses := by computable_witnesses [MemoryBoundary.address]
@@ -126,7 +129,7 @@ def circuit : GeneralFormalCircuit (ZMod p) MemoryMsg MemoryMsg where
     exact h_assumptions
 
 /-- Bounded aligned guest RAM; value and timestamp currency are global obligations. -/
-def Domain (record : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def Domain (record : MemoryMsg (ZMod p)) : Prop :=
   Word.isU64 (MemoryBoundary.address record) ∧
     2 ^ 16 ≤ Word.toNat (MemoryBoundary.address record) ∧
     Word.toNat (MemoryBoundary.address record) < 2 ^ 48 ∧

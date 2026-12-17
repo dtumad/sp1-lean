@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
+public import ToClean.Air.TableBuild
 
 /-! # `SyscallInstrs` table: component and (for now empty) witness generation
 
@@ -19,6 +21,8 @@ real syscall events (the phase that also retires `HaltChip`), `Occurrence .sysca
 being `Empty`, this map becomes a real row builder, and these theorems acquire a
 `ComputableWitnesses` obligation that an empty table does not have. -/
 
+public section
+
 namespace SP1Clean.SyscallInstrsChip
 
 open Circuit
@@ -27,11 +31,11 @@ open Air.Flat
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The `SyscallInstrs` table as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, Assumptions := (circuit).Assumptions, generation }
+@[expose] def component : Component (ZMod p) := { circuit := circuit, Assumptions := (circuit).Assumptions, generation }
 
 /-- The table's row list from its (for now uninhabited) occurrence list: no rows. Stated as the
 literal empty list rather than `events.map Empty.elim`, so every fact below is a `rfl` away. -/
-def syscallInstrsTraceInputs (_events : List Empty) : List ((component (p := p)).Input (ZMod p)) := []
+@[expose] def syscallInstrsTraceInputs (_events : List Empty) : List ((component (p := p)).Input (ZMod p)) := []
 
 @[simp] theorem syscallInstrsTraceInputs_eq_nil (events : List Empty) :
     syscallInstrsTraceInputs (p := p) events = [] := rfl

@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.HintOccupancySource
-import SP1Clean.Proofs.Operations.HintOccupancyPublication
+module
+
+public import SP1Clean.Native.Operations.HintOccupancySource
+public import SP1Clean.Proofs.Operations.HintOccupancyPublication
 
 /-! # Publishing suffix totals at a newly allocated hint node
 
@@ -8,6 +10,8 @@ authenticated totals. The resulting receipt is published with the number of
 later allocations that actually point to this node. The arithmetic still runs
 when this count is zero.
 -/
+
+public section
 
 namespace SP1Clean.HintNodeOccupancy
 
@@ -27,23 +31,23 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Step
 
 /-- Tail pointer and totals consumed by this allocation. -/
-def Step.parent {F} (r : Step F) : Receipt F := ⟨r.node.tail,r.prior⟩
+@[expose] def Step.parent {F} (r : Step F) : Receipt F := ⟨r.node.tail,r.prior⟩
 
 /-- New pointer and totals available to later allocations. -/
-def Step.child {F} (r : Step F) : Receipt F := ⟨r.node.pointer,r.next⟩
+@[expose] def Step.child {F} (r : Step F) : Receipt F := ⟨r.node.pointer,r.next⟩
 
 /-- The allocator constrains the high length limb to zero. -/
-def Step.update {F} (r : Step F) : Inputs F :=
+@[expose] def Step.update {F} (r : Step F) : Inputs F :=
   ⟨r.prior,#v[r.node.length[0],r.node.length[1],r.node.length[2]],r.next⟩
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Exact natural suffix recurrence and canonical outgoing pointer. -/
-def Step.Valid (limits : ResourceLimits) (r : Step (ZMod p)) : Prop :=
+@[expose] def Step.Valid (limits : ResourceLimits) (r : Step (ZMod p)) : Prop :=
   Address.Bounded r.node.pointer ∧ r.parent.Bounded ∧ Spec limits r.update
 
 /-- Read an authentic parent, check the two public ceilings, and fund the new receipt. -/
-def stepMain (limits : ResourceLimits) (r : Var Step (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def stepMain (limits : ResourceLimits) (r : Var Step (ZMod p)) : Circuit (ZMod p) Unit := do
   nodeTicket.pull r.node
   channel.pull r.parent
   assertion WordRangeCheck.circuit (Address.asWord r.node.pointer)
@@ -59,7 +63,7 @@ private theorem eval_word (env : Environment (ZMod p)) (a : fields 3 (Expression
     eval env (Address.asWord a) = Address.asWord (eval env a) := by simp only [Address.asWord,circuit_norm]
 
 /-- Local statement derived from the parent lookup and allocation cells. -/
-def stepCircuit (limits : ResourceLimits) : GeneralFormalCircuit (ZMod p) Step unit where
+@[expose] def stepCircuit (limits : ResourceLimits) : GeneralFormalCircuit (ZMod p) Step unit where
   name := "sp1.native.hint_suffix_step"
   main := stepMain limits
   elaborated := stepElaborated limits

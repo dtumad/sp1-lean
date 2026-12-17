@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Math.SP1Field
-import SP1Clean.Proofs.Chips.JalChip.Formal
-import SP1Clean.Proofs.Chips.JalrChip.Formal
-import SP1Clean.Semantics.ISA.JumpLink
+public import SP1Clean.Proofs.Chips.JalChip.Formal
+public import SP1Clean.Proofs.Chips.JalrChip.Formal
+public import SP1Clean.Semantics.ISA.JumpLink
 
 /-! # Released physical link-write bounds
 
@@ -9,13 +11,15 @@ Both native jump chips constrain the high link limb to zero and use the same gat
 as the released AIR. The bound follows for every satisfying row assignment over the native range of prime characteristics, including the SP1 field.
 -/
 
+public section
+
 namespace SP1Clean.JumpLink
 open Circuit Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Assemble the same word the two link additions receive from the CPU state. -/
-def pcWord (pc : Vector (ZMod p) 3) : Word (ZMod p) := #v[pc[0], pc[1], pc[2], 0]
+@[expose] def pcWord (pc : Vector (ZMod p) 3) : Word (ZMod p) := #v[pc[0], pc[1], pc[2], 0]
 
 private theorem below48 {word : Word (ZMod p)} (valid : word.isU64) (high : word[3] = 0) :
     word.toNat < 2 ^ 48 := by

@@ -1,10 +1,14 @@
-import SP1Clean.Native.Chips.HostRamAccessChip.Defs
+module
+
+public import SP1Clean.Native.Chips.HostRamAccessChip.Defs
 
 /-! # Soundness and completeness of a host RAM access
 
 The bounded timestamp proof rules out field underflow locally, including a change of high
 clock component. No caller supplies a previous-record high-clock bound to soundness.
 -/
+
+public section
 
 namespace SP1Clean.HostRamAccessChip
 
@@ -118,7 +122,7 @@ theorem completeness : GeneralFormalCircuit.Completeness (Output := unit) (ZMod 
   exact ⟨address.1, address.2, word, low, high, clockHigh, previousHigh,
     ⟨Or.inr rfl, fun _ => word, Readers.ClkDiscipline.of_cpuState_spec (fun _ => ⟨low, high⟩)⟩, read⟩
 
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   computableWitnesses := by computable_witnesses [MemoryBoundary.address, Inputs.pushed, Inputs.clockLow, FinalRamProvider.addressInput, Inputs.reader]
   main
   elaborated

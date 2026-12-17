@@ -1,6 +1,9 @@
-import SP1Clean.Native.Operations.HintOccupancyStep
-import ToClean.Air.HintIndex
+module
+
+public import SP1Clean.Native.Operations.HintOccupancyStep
+public import ToClean.Air.HintIndex
 import ToClean.Circuit.EmptyChannelInterface
+import ToClean.Gadgets.LookupProjection
 
 /-! # Guarded suffix-occupancy rows and their physical occurrence inventory
 
@@ -8,6 +11,8 @@ A matched allocation ticket selects the row at its fresh pointer. The activity b
 also guards its parent lookup and the whole fanout at its child. Padding remains a
 physical site on both channels, even for a zero live-count ceiling.
 -/
+
+public section
 
 namespace SP1Clean.HintNodeOccupancy
 open Circuit Air.Flat Semantics Semantics.HintQueue
@@ -64,7 +69,7 @@ instance stepSupported : Guarded.Supported (stepCircuit (p := p) limits) :=
         exact False.elim (absent (by rw [guarantees]; exact member)))
 
 /-- A ticket demands its actual allocated node, keyed by the original pointer cells. -/
-def stepComponent : Component (ZMod p) where
+@[expose] def stepComponent : Component (ZMod p) where
   circuit := Guarded.circuit (stepCircuit limits) inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (stepCircuit (p := p) limits).name nodeTicket .push
     (fun m => [m.pointer[0].val,m.pointer[1].val,m.pointer[2].val]) (fun r => r.1.node) Prod.snd

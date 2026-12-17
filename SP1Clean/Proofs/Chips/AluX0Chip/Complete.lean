@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.AluX0Chip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Proofs.Chips.AluX0Chip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
 
 /-! # `SP1Clean.AluX0Chip` — from trace events to a valid AIR table
 
@@ -32,6 +34,8 @@ sixth is the built `opcode` column's cast. The chip witnesses **no** cells at al
 so the built row is literally its input.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}
@@ -41,17 +45,17 @@ committed `opcode` column is the event's own executor discriminant; the two bloc
 shared builders. (Defined here rather than in `Inputs.lean` because `AluX0Chip.Inputs` is
 Native-resident — the "Spec homing" layering exception `docs/architecture.md` records, and the same
 reason `MemoryEvent.toLoadX0Inputs` sits in `LoadX0Chip/Complete.lean`.) -/
-def ALUTypeEvent.toAluX0Inputs (e : ALUTypeEvent) : AluX0Chip.Inputs (ZMod p) where
+@[expose] def ALUTypeEvent.toAluX0Inputs (e : ALUTypeEvent) : AluX0Chip.Inputs (ZMod p) where
   state := cpuStateCols e.clk e.pc
   adapter := aluTypeReaderCols e
   opcode := ((e.opcode : ℕ) : ZMod p)
   is_real := 1
 
-lemma ALUTypeEvent.toAluX0Inputs_opcode (e : ALUTypeEvent) :
+private lemma ALUTypeEvent.toAluX0Inputs_opcode (e : ALUTypeEvent) :
     (e.toAluX0Inputs (p := p)).opcode = ((e.opcode : ℕ) : ZMod p) := rfl
 
 /-- The `AluX0` chip's padding row: every column zero, `is_real = 0`. -/
-def aluX0PaddingInputs : AluX0Chip.Inputs (ZMod p) where
+@[expose] def aluX0PaddingInputs : AluX0Chip.Inputs (ZMod p) where
   state := zeroCPUStateCols
   adapter := zeroALUTypeReaderCols
   opcode := 0
@@ -113,13 +117,13 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
 /-- The AluX0 chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The rows a trace builds: one input row per event, then `padding` zero rows. -/
-def traceInputs (events : List ALUTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List ALUTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map ALUTypeEvent.toAluX0Inputs ++ List.replicate padding aluX0PaddingInputs
 
 /-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
@@ -181,7 +185,7 @@ namespace SP1Clean.AluX0Chip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .aluX0) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .aluX0) (ProverAssumptions (p := SP1Prime)) where
   active := ALUTypeEvent.toAluX0Inputs
   padding := aluX0PaddingInputs
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid data hint

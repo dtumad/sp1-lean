@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.StockMemoryLedger
-import Std.Data.TreeSet.Lemmas
-import Std.Data.TreeMap.Lemmas
+module
+
+public import SP1Clean.FormalModel.Contracts.StockMemoryLedger
+public import Std.Data.TreeSet.Lemmas
+public import Std.Data.TreeMap.Lemmas
 
 /-! # The released prover's global memory inventory
 
@@ -9,6 +11,8 @@ in the loaded program. Touched registers use their own zero initializers. Memory
 accounts for loaded words, including explicitly loaded zero words. Hints use the last
 occupied chunk at each destination. All streams here retain original retirement order.
 -/
+
+public section
 
 namespace SP1Clean.FormalModel.StockMemoryLedger
 
@@ -45,7 +49,7 @@ private theorem indexWrites_get {α : Type} (xs : List (Nat × α)) (key : Nat) 
     grind
 
 /-- Ordered, duplicate-free union of CPU, loaded-image and occupied hint addresses. -/
-def Activity.keys (a : Activity) (loaded : List Nat) : List Nat :=
+@[expose] def Activity.keys (a : Activity) (loaded : List Nat) : List Nat :=
   (Std.TreeSet.ofList (a.touched ++ loaded ++ a.hints.map Prod.fst)).toList
 
 theorem Activity.mem_keys (a : Activity) (loaded : List Nat) (key : Nat) :
@@ -138,7 +142,7 @@ theorem Activity.final_membership (a : Activity) (loaded : List Nat) (initialWor
       split <;> simp_all
 
 /-- In supervisor mode only the two global memory tables have rows. -/
-def Inventory.rows (inv : Inventory) : Rows
+@[expose] def Inventory.rows (inv : Inventory) : Rows
   | .init => inv.initial
   | .finalize => inv.final
   | .pageInit | .pageFinalize => []
@@ -150,7 +154,7 @@ private theorem nonempty_lengths (inv : Inventory) (h : ¬ (inv.initial = [] ∧
 
 /-- SP1's `ExecutionRecord::split` first fills the record with initializers, then fills any
 remaining slots with finalizers. A positive capacity guarantees progress. -/
-def Inventory.split (capacity : Nat) (positive : 0 < capacity) (inv : Inventory) : List Inventory :=
+@[expose] def Inventory.split (capacity : Nat) (positive : 0 < capacity) (inv : Inventory) : List Inventory :=
   if _empty : inv.initial = [] ∧ inv.final = [] then []
   else
     let remaining := capacity - (inv.initial.take capacity).length
@@ -193,7 +197,7 @@ inductive MemoryPlacement where
 
 /-- Allocate one row bundle for each execution record and each deferred record.
 There are `beforeLast` records before the terminal CPU record. -/
-def Inventory.allocate (inv : Inventory) (placement : MemoryPlacement) (beforeLast : Nat) : List Rows :=
+@[expose] def Inventory.allocate (inv : Inventory) (placement : MemoryPlacement) (beforeLast : Nat) : List Rows :=
   let empty : Rows := fun _ => []
   match placement with
   | .packed => List.replicate beforeLast empty ++ [inv.rows]

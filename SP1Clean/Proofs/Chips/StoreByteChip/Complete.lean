@@ -1,11 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.StoreByteChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.StoreByteChip.Formal
+public import SP1Clean.Native.Operations.AddressOperation
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 
 /-! # `SP1Clean.StoreByteChip` — from trace events to a valid AIR table
 
@@ -29,6 +32,8 @@ Everything else is the shared sub-word substrate: the same `memLimbIndex` limb t
 same `storeLimb` merge, and the same `storeLimb_cases` four-way split serving both the `mem_limb`
 selection gates and the read-modify-write gates.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -54,7 +59,7 @@ lemma highByte_eq (n : ℕ) :
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The u16 limb a `SB` row writes back: the old selected limb with the byte address bit 0 selects
 replaced by `rs2`'s low byte. -/
-def storeByteLimb (mem reg addr : ℕ) : ℕ :=
+@[expose] def storeByteLimb (mem reg addr : ℕ) : ℕ :=
   if addr % 2 = 0 then memLimb mem addr / 256 * 256 + reg % 256
   else memLimb mem addr % 256 + reg % 256 * 256
 
@@ -70,7 +75,7 @@ three offset bits are the address's low three bits (the same triple `LoadX0` com
 is the old selected u16 limb, `register_low_byte` and `mem_limb_low_byte` its and `rs2`'s low bytes,
 `increment` the signed delta between the merged limb and the old one, and `store_value` the RAM cell
 with that limb replaced. -/
-def MemoryEvent.toStoreByteInputs (e : MemoryEvent) : StoreByteChip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toStoreByteInputs (e : MemoryEvent) : StoreByteChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := iTypeReaderCols e.toITypeEvent
@@ -85,45 +90,45 @@ def MemoryEvent.toStoreByteInputs (e : MemoryEvent) : StoreByteChip.Inputs (ZMod
   store_value := storeLimb e.prevMem (storeByteLimb e.prevMem e.prevA e.addr) e.addr
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_offset_bit_zero (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_offset_bit_zero (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).offset_bit[0] = ((e.addr % 2 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_offset_bit_one (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_offset_bit_one (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).offset_bit[1]
       = ((memLimbIndex e.addr % 2 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_offset_bit_two (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_offset_bit_two (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).offset_bit[2]
       = ((memLimbIndex e.addr / 2 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_mem_limb (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_mem_limb (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).mem_limb = ((memLimb e.prevMem e.addr : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_mem_limb_low_byte (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_mem_limb_low_byte (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).mem_limb_low_byte
       = ((memLimb e.prevMem e.addr % 256 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_register_low_byte (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_register_low_byte (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).register_low_byte = ((e.prevA % 256 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_increment (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_increment (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).increment
       = ((storeByteLimb e.prevMem e.prevA e.addr : ℕ) : ZMod p)
         - ((memLimb e.prevMem e.addr : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_store_value (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_store_value (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).store_value
       = storeLimb e.prevMem (storeByteLimb e.prevMem e.prevA e.addr) e.addr := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_prev_value (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_prev_value (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
 
 omit [Fact (2 ^ 24 < p)] in
@@ -304,13 +309,13 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
 /-- The StoreByte chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The event rows, before ensemble-level zero padding (see `StoreWordChip/Complete.lean`). -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
   events.map MemoryEvent.toStoreByteInputs
 
 /-- Every row of a built trace satisfies the chip's honest-prover contract. -/
@@ -362,7 +367,7 @@ namespace SP1Clean.StoreByteChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .storeByte) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .storeByte) (ProverAssumptions (p := SP1Prime)) where
   active := MemoryEvent.toStoreByteInputs
   padding := (0 : StoreByteChip.Inputs (ZMod SP1Prime))
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid data hint

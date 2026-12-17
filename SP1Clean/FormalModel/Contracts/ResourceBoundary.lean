@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.LocalCoreBoundary
-import SP1Clean.Semantics.Resources.ExecutionResources
+module
+
+public import SP1Clean.FormalModel.Contracts.LocalCoreBoundary
+public import SP1Clean.Semantics.Resources.ExecutionResources
 
 /-! # Resource checks on fixed complete boundaries
 
@@ -8,17 +10,19 @@ supplied target is the actual complete outgoing state, or bound intermediate pea
 Those conclusions require the complete boundary and event inventories.
 -/
 
+public section
+
 namespace SP1Clean.ResourceBoundary
 open Semantics
 
 /-- Finite endpoint checks, computed before field narrowing. -/
-def checkBounds (limits : ResourceLimits) (source target : ExecutionSnapshot) : Bool :=
+@[expose] def checkBounds (limits : ResourceLimits) (source target : ExecutionSnapshot) : Bool :=
   source.resources.checkFits limits && target.resources.checkFits limits &&
     decide (source.clock ≤ target.clock) && decide (target.clock - source.clock ≤ limits.ticks) &&
     decide (target.clock < 2 ^ 48) && decide (target.pc.toNat < 2 ^ 48)
 
 /-- Endpoint occupancy and representability with an inclusive elapsed-tick ceiling. -/
-def Bounds (limits : ResourceLimits) (source target : ExecutionSnapshot) : Prop :=
+@[expose] def Bounds (limits : ResourceLimits) (source target : ExecutionSnapshot) : Prop :=
   source.resources.Fits limits ∧ target.resources.Fits limits ∧ source.clock ≤ target.clock ∧
     target.clock - source.clock ≤ limits.ticks ∧ target.clock < 2 ^ 48 ∧ target.pc.toNat < 2 ^ 48
 
@@ -29,12 +33,12 @@ theorem checkBounds_iff (limits : ResourceLimits) (source target : ExecutionSnap
   tauto
 
 /-- The public outgoing clock is the canonical two-limb encoding of the supplied target. -/
-def ClockFor {p : ℕ} [Fact p.Prime] (target : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
+@[expose] def ClockFor {p : ℕ} [Fact p.Prime] (target : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
   input.final_clk_high = (target.clock / 2 ^ 24 : ℕ) ∧
     input.final_clk_low = (target.clock % 2 ^ 24 : ℕ)
 
 /-- Meaning of the resource boundary subcircuit. -/
-def Spec {p : ℕ} [Fact p.Prime] (limits : ResourceLimits) (source target : ExecutionSnapshot)
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (limits : ResourceLimits) (source target : ExecutionSnapshot)
     (input : SP1PublicIO (ZMod p)) : Prop := Bounds limits source target ∧ ClockFor target input
 
 /-- Field equality identifies the literal natural clock, without modular aliases. -/

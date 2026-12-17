@@ -1,3 +1,5 @@
+module
+
 import SP1Clean.FormalModel.Contracts.WriteEffects
 
 /-! # Private byte and stream placement state for WRITE
@@ -7,6 +9,8 @@ cursor holds the most recently consumed address, permitting the largest guest by
 terminal state without wrapping the exclusive endpoint. The output position counts bytes
 already written within the selected stream or hint.
 -/
+
+public section
 
 namespace SP1Clean.WriteEffects
 
@@ -27,7 +31,7 @@ deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas Placement
 
 /-- Link successive byte positions within one packet. -/
-def positionChannel {p : Nat} : Channel (ZMod p) Placement where
+@[expose] def positionChannel {p : Nat} : Channel (ZMod p) Placement where
   name := "sp1.native.write_byte_position"
   Guarantees _ _ := True
 

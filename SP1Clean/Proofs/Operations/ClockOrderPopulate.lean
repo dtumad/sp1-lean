@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Contracts.ClockOrder
+module
+
+public import SP1Clean.FormalModel.Contracts.ClockOrder
 
 /-! # Clock comparisons from natural event times
 
@@ -6,11 +8,13 @@ Splitting bounded natural clocks into high/low limbs supplies the complete seman
 contract. Queue handlers share this construction; no comparison columns are supplied by callers.
 -/
 
+public section
+
 namespace SP1Clean.ClockOrder
 
 variable {p : ℕ} [Fact (2 ^ 25 < p)]
 
-def encode (previous current : ℕ) : Inputs (ZMod p) :=
+@[expose] def encode (previous current : ℕ) : Inputs (ZMod p) :=
   ⟨(previous / 2 ^ 24 : ℕ), (previous % 2 ^ 24 : ℕ),
     (current / 2 ^ 24 : ℕ), (current % 2 ^ 24 : ℕ)⟩
 

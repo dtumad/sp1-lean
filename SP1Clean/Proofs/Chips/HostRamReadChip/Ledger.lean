@@ -1,12 +1,17 @@
-import SP1Clean.Proofs.Chips.HostRamReadChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostRamReadChip.Formal
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
-import Clean.Air.Balance
+public import Clean.Air.Balance
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Physical and logical ledgers of host reads
 
 One prior/new Memory pair survives composition. The lower-level coordination pair cancels
 internally; exactly one unit-weight read message remains.
 -/
+
+public section
 
 namespace SP1Clean.HostRamReadChip
 
@@ -28,7 +33,7 @@ private theorem equality_empty (target : RawChannel (ZMod p))
 private theorem ram_main : (HostRamAccessChip.circuit (p := p)).main =
     HostRamAccessChip.main := rfl
 
-theorem main_memory_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_memory_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith memoryChannel.toRaw =
       [(memoryChannel.pulled input.ram.prior).toRaw,
        (memoryChannel.pushed input.ram.pushed).toRaw] := by
@@ -39,7 +44,7 @@ theorem main_memory_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List.nil_append]
   simp [circuit_norm, channel, HostRamAccessChip.channel, memoryChannel]
 
-theorem main_access_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_access_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith HostRamAccessChip.channel.toRaw =
       [(HostRamAccessChip.channel.pushed input.ram.message).toRaw,
        (HostRamAccessChip.channel.pulled input.ram.message).toRaw] := by
@@ -50,7 +55,7 @@ theorem main_access_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List.nil_append]
   simp [circuit_norm, channel, HostRamAccessChip.channel]
 
-theorem main_read_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_read_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith channel.toRaw =
       [(channel.pushed input.message).toRaw] := by
   have ram (n : ℕ) := InteractionRecovery.interactionsWith_main_eq_nil
@@ -70,7 +75,7 @@ theorem memory_values (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Enviro
   simp only [Operations.interactionValuesWith, main_memory_interactions,
     List.map_cons, List.map_nil, Channel.eval_pulled, Channel.eval_pushed]
 
-theorem access_values (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
+private theorem access_values (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
     ((main input).operations offset).interactionValuesWith HostRamAccessChip.channel.toRaw env =
       [HostRamAccessChip.channel.pushedValue (Eval.eval env input.ram.message),
        HostRamAccessChip.channel.pulledValue (Eval.eval env input.ram.message)] := by

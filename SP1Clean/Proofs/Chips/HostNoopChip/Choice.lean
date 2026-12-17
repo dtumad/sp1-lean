@@ -1,10 +1,15 @@
-import SP1Clean.Proofs.Chips.HostNoopChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostNoopChip.Formal
+import Mathlib.Tactic.IntervalCases
 
 /-! # One physical receipt for constrained ENTER and VERIFY
 
 The code limb selects between the two constrained-replay contracts on an occupied row.
 The enclosing guarded component controls physical demand padding.
 -/
+
+public section
 
 namespace SP1Clean.HostNoopChip
 
@@ -13,7 +18,7 @@ open Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Both full words have three zero upper limbs. The two low limbs determine the call and return. -/
-def choiceMain (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def choiceMain (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let code := input.code[0]
   let result := input.result[0]
   assertZero ((code - 3) * (code - 27))
@@ -46,7 +51,7 @@ private theorem word_eq (word : Word (ZMod p)) (low : ZMod p)
   interval_cases i <;> assumption
 
 /-- Formal soundness and completeness for the shared active HostCall receipt. -/
-def choiceCircuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def choiceCircuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.enter_or_verify"
   main := choiceMain
   elaborated := choiceElaborated

@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Native.Readers.MemoryAccess
+module
+
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Native.Readers.MemoryAccess
 
 /-! # Trace generation — the RAM access block's contract
 
@@ -23,6 +25,8 @@ commits both halves plus a `compare_low` selector and really does subtract high 
 whole reason `MemoryEvent.WellFormed` carries `clk_lt` and the register families' records carry no
 clock bound at all. -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
@@ -37,10 +41,10 @@ address bit 0). So the limb index, the limb itself, and the four-way selection f
 /-- The index of the u16 RAM limb an address selects: bits 1 and 2 of the address, read as a
 half-word index. The chips commit it as two bits — `memLimbIndex addr % 2` (address bit 1) and
 `memLimbIndex addr / 2` (address bit 2). -/
-def memLimbIndex (addr : ℕ) : ℕ := addr % 8 / 2
+@[expose] def memLimbIndex (addr : ℕ) : ℕ := addr % 8 / 2
 
 /-- The selected u16 limb of the RAM cell, as an `ℕ`. -/
-def memLimb (mem addr : ℕ) : ℕ := mem / 2 ^ (16 * memLimbIndex addr) % 2 ^ 16
+@[expose] def memLimb (mem addr : ℕ) : ℕ := mem / 2 ^ (16 * memLimbIndex addr) % 2 ^ 16
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The selected limb is a u16, by construction. -/
@@ -84,7 +88,7 @@ byte store replaces one of its two bytes), so the merged word and its case analy
 
 /-- The RAM word a sub-word store writes: the cell `mem` with its address-selected u16 limb
 replaced by `v`. This is the `store_value` column SP1's `event_to_row` computes. -/
-def storeLimb (mem v addr : ℕ) : Word (ZMod p) :=
+@[expose] def storeLimb (mem v addr : ℕ) : Word (ZMod p) :=
   #v[if memLimbIndex addr = 0 then ((v : ℕ) : ZMod p) else ((mem % 2 ^ 16 : ℕ) : ZMod p),
      if memLimbIndex addr = 1 then ((v : ℕ) : ZMod p) else ((mem / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p),
      if memLimbIndex addr = 2 then ((v : ℕ) : ZMod p) else ((mem / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p),
@@ -93,25 +97,25 @@ def storeLimb (mem v addr : ℕ) : Word (ZMod p) :=
 -- The four limb projections as `rfl`-lemmas, deliberately not `@[simp]` — as for `wordOfNat`, the
 -- merge gates cite one of these rather than normalizing the word.
 omit [Fact (2 ^ 24 < p)] in
-lemma storeLimb_zero (mem v addr : ℕ) :
+private lemma storeLimb_zero (mem v addr : ℕ) :
     (storeLimb (p := p) mem v addr)[0]
       = if memLimbIndex addr = 0 then ((v : ℕ) : ZMod p)
         else ((mem % 2 ^ 16 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma storeLimb_one (mem v addr : ℕ) :
+private lemma storeLimb_one (mem v addr : ℕ) :
     (storeLimb (p := p) mem v addr)[1]
       = if memLimbIndex addr = 1 then ((v : ℕ) : ZMod p)
         else ((mem / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma storeLimb_two (mem v addr : ℕ) :
+private lemma storeLimb_two (mem v addr : ℕ) :
     (storeLimb (p := p) mem v addr)[2]
       = if memLimbIndex addr = 2 then ((v : ℕ) : ZMod p)
         else ((mem / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma storeLimb_three (mem v addr : ℕ) :
+private lemma storeLimb_three (mem v addr : ℕ) :
     (storeLimb (p := p) mem v addr)[3]
       = if memLimbIndex addr = 3 then ((v : ℕ) : ZMod p)
         else ((mem / 2 ^ 48 % 2 ^ 16 : ℕ) : ZMod p) := rfl

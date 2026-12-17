@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.Contracts.WriteReadback
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteReadback
 import ToClean.Circuit.EmittedInteraction
-import Clean.Air.FlatComponent
-import Clean.Gadgets.Boolean
-import SP1Clean.Semantics.Transition.MicroTime
-import SP1Clean.Native.Operations.ClockParts
-import ToClean.Air.HintIndex
+public import Clean.Air.FlatComponent
+public import Clean.Gadgets.Boolean
+public import SP1Clean.Semantics.Transition.MicroTime
+public import SP1Clean.Native.Operations.ClockParts
+public import ToClean.Air.HintIndex
 
 /-! # Supplying true intervals from read-back receipts
 
@@ -13,6 +15,8 @@ multiplicity may fund repeated probes. The circuit checks 16/8/8/16-bit pieces s
 24-bit Memory limbs and the three 16-bit version limbs represent the same natural timestamp.
 A read-back preserves the word at both ends of the closed interval.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.ReadbackSupply
 
@@ -38,20 +42,20 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Original receipt reconstructed in the Memory bus clock layout. -/
-def Inputs.receipt {F} [Add F] [Mul F] [OfNat F 256] [OfNat F 65536] (r : Inputs F) : Readback F :=
+@[expose] def Inputs.receipt {F} [Add F] [Mul F] [OfNat F 256] [OfNat F 65536] (r : Inputs F) : Readback F :=
   ⟨r.key, r.previous.high24, r.previous.low24, r.current.high24, r.current.low24, r.value⟩
 
 /-- Probe version using the same clock chunks, address and word. -/
-def Inputs.version {F} [Add F] [Mul F] [OfNat F 256] (r : Inputs F) : Version F :=
+@[expose] def Inputs.version {F} [Add F] [Mul F] [OfNat F 256] (r : Inputs F) : Version F :=
   Version.atKey r.key r.previous.address r.current.address r.value
 
 /-- Binary activity, disabled counts and canonical clock chunks for one physical row. -/
-def Valid (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Valid (r : Inputs (ZMod p)) : Prop :=
   (r.active = 0 ∨ r.active = 1) ∧ (r.active = 0 → r.count = 0) ∧
     r.previous.Bounded ∧ r.current.Bounded
 
 /-- Consume an active source and publish its converted version with the chosen count. -/
-def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (r.active * (r.active - 1))
   assertZero ((1 - r.active) * r.count)
   assertion ClockParts.circuit r.previous
@@ -64,7 +68,7 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit_with { channelsWithGuarantees := [readbackChannel.toRaw] }
 
 /-- Local checker for distributing a genuine read-back version at any query count. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.write_readback_supply"
   main
   elaborated
@@ -107,7 +111,7 @@ theorem Valid.counted {r : Inputs (ZMod p)} (valid : Valid r) (counted : r.count
     r.previous.time valid.2.2.1, r.current.time valid.2.2.2⟩
 
 /-- Query multiplicity is the only freely selected datum of an active source row. -/
-def populate (record : Readback (ZMod p)) (count : ZMod p) : Inputs (ZMod p) :=
+@[expose] def populate (record : Readback (ZMod p)) (count : ZMod p) : Inputs (ZMod p) :=
   ⟨record.key, .split record.previousHigh record.previousLow, .split record.currentHigh record.currentLow,
     record.value, 1, count⟩
 
@@ -141,7 +145,7 @@ def generation : WitnessGeneration.Generation (ZMod p) Inputs :=
   }
 
 /-- The source component has its own scheduler and local physical checks. -/
-def component : Component (ZMod p) :=
+@[expose] def component : Component (ZMod p) :=
   { circuit, generation, Assumptions := circuit.Assumptions }
 
 end SP1Clean.WriteProbe.ReadbackSupply

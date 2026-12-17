@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.LocalCoreBoundary
-import ToClean.Air.PublicVerifier
+module
+
+public import SP1Clean.FormalModel.Contracts.LocalCoreBoundary
+public import ToClean.Air.PublicVerifier
 
 /-! # Public checks for a complete local source
 
@@ -9,6 +11,8 @@ public-verifier adapter installs these checks through sixteen fresh-channel occu
 no physical table. State limb bounds and ordered Memory boundaries belong to the assembly.
 -/
 
+public section
+
 namespace SP1Clean.LocalSourceBoundary
 
 open Circuit Air.Flat Semantics
@@ -16,7 +20,7 @@ open Circuit Air.Flat Semantics
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Check source validity, incoming PC and clock, and clock preservation after stopping. -/
-def main (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def main (image : ProgramImage) (source : ExecutionSnapshot)
     (input : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (.const (if checkExecutionSource image source then 0 else 1))
   assertZero (input.init_clk_high - .const (source.clock / 2 ^ 24 : ℕ))
@@ -29,7 +33,7 @@ def main (image : ProgramImage) (source : ExecutionSnapshot)
   assertZero (stopped * (input.final_clk_low - input.init_clk_low))
 
 /-- Proved source assertions with no private cells, lookups or channel traffic. -/
-def circuit (image : ProgramImage) (source : ExecutionSnapshot) :
+@[expose] def circuit (image : ProgramImage) (source : ExecutionSnapshot) :
     GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
   main := main image source
   Spec input _ _ := Spec image source input
@@ -61,7 +65,7 @@ def circuit (image : ProgramImage) (source : ExecutionSnapshot) :
       · simp [running, (stopped running).2]
 
 /-- Reuse the generic assertion installer, including automatic channel separation. -/
-def checker (image : ProgramImage) (source : ExecutionSnapshot) :
+@[expose] def checker (image : ProgramImage) (source : ExecutionSnapshot) :
     PublicVerifier (ZMod p) SP1PublicIO where
   name := "sp1.local.source"
   circuit := circuit image source

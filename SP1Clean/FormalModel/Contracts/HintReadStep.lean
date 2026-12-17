@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Contracts.HintWords
+module
+
+public import SP1Clean.FormalModel.Contracts.HintWords
 
 /-! # One successive padded hint word
 
@@ -6,6 +8,8 @@ The word index advances by exactly one without wrap. Nonfinal rows advance the a
 eight; the final row retains its last written address so a write may end at `2^48`. Word
 authenticity and complete row coverage are derived from the enclosing ledgers.
 -/
+
+public section
 
 namespace SP1Clean.HintReadStep
 
@@ -17,7 +21,7 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-def Spec {p : ℕ} [Fact p.Prime] (last : Bool) (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (last : Bool) (input : Inputs (ZMod p)) : Prop :=
   input.word.Valid ∧ input.word.isLast = (if last then 1 else 0) ∧
     Address.Bounded input.address ∧ Address.Bounded input.nextIndex ∧
     Address.toNat input.nextIndex = Address.toNat input.word.index + 1 ∧

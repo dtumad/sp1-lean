@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
+import ToClean.Circuit.InteractionRecovery
 
 /-! # The actual host-access interaction ledger
 
@@ -6,6 +9,8 @@ The composed circuit retains exactly its prior/new Memory pair and one call-faci
 These equations concern Clean's evaluated operations, so later ensemble transport cannot
 substitute an unrelated footprint or discard the host's accesses.
 -/
+
+public section
 
 namespace SP1Clean.HostRamAccessChip
 
@@ -15,7 +20,6 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem range_empty (target : RawChannel (ZMod p)) (n : ℕ) (bound : 2 ^ n < p)
     (input : Var field (ZMod p)) (offset : ℕ) :
     (FlatOperation.interactions ((Gadgets.ToBits.rangeCheck n bound).toSubcircuit offset input).ops.toFlat).filter

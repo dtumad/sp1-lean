@@ -1,10 +1,15 @@
-import SP1Clean.Native.Operations.AddressSuccessor
+module
+
+public import SP1Clean.Native.Operations.AddressSuccessor
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # The ordered Memory rank of a physical address
 
 Rank zero is the initial sentinel. A three-limb successor followed by a high-limb carry
 encodes every address plus one as a canonical word, including rank `2^48`.
 -/
+
+public section
 
 namespace SP1Clean.MemoryRank
 open Circuit
@@ -50,7 +55,7 @@ private theorem eval_extend (env : Environment (ZMod p)) (next : Var (fields 3) 
     eval env (extend next carry) = extend (eval env next) (env carry) := by simp [extend,circuit_norm]
 
 /-- A canonical key has a canonical rank with exact natural addition. -/
-def circuit : FormalCircuit (ZMod p) (fields 3) Word where
+@[expose] def circuit : FormalCircuit (ZMod p) (fields 3) Word where
   main
   elaborated
   Assumptions := Address.Bounded

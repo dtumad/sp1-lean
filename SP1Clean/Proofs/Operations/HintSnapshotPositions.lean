@@ -1,13 +1,17 @@
-import SP1Clean.FormalModel.Contracts.HintQueueSnapshot
+module
+
+public import SP1Clean.FormalModel.Contracts.HintQueueSnapshot
 
 /-! # Fixed cursor positions inside a target hint buffer -/
+
+public section
 
 namespace SP1Clean.HostHintSnapshot
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The cursor before a buffer word, or just past its last word. -/
-def position (start : ℕ) (links : Links (ZMod p)) (words i : ℕ) : Cursor (ZMod p) :=
+@[expose] def position (start : ℕ) (links : Links (ZMod p)) (words i : ℕ) : Cursor (ZMod p) :=
   ⟨Address.ofNat (start + i), if i = words then links.tail else links.head,
     if 0 < i ∧ i < words then links.tail else 0⟩
 

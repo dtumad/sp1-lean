@@ -1,8 +1,10 @@
-import ToClean.Circuit.Guarded
-import SP1Clean.FormalModel.Contracts.SnapshotMemory
+module
+
+public import ToClean.Circuit.Guarded
+public import SP1Clean.FormalModel.Contracts.SnapshotMemory
 import ToClean.Circuit.InteractionRecovery
-import SP1Clean.Native.Operations.InitialMemoryRead
-import SP1Clean.Native.Operations.AddressOperation
+public import SP1Clean.Native.Operations.InitialMemoryRead
+public import SP1Clean.Native.Operations.AddressOperation
 
 /-! # Source RAM values authenticated by an arbitrary finite snapshot
 
@@ -12,6 +14,8 @@ the instruction chips' Memory bus. This provider has no activity selector: an em
 no padding, and each present row supplies exactly one initial record.
 -/
 
+public section
+
 namespace SP1Clean.SnapshotRamProvider
 
 open Circuit SP1Clean.Semantics SP1Clean.Channels
@@ -19,11 +23,11 @@ open Circuit SP1Clean.Semantics SP1Clean.Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The address gadget checks an aligned read without an immediate offset. -/
-def addressInput {R : Type} [Zero R] [One R] (input : Word R) : AddressOperation.Inputs R :=
+@[expose] def addressInput {R : Type} [Zero R] [One R] (input : Word R) : AddressOperation.Inputs R :=
   ⟨input, #v[0, 0, 0, 0], 0, 0, 0, 1⟩
 
 /-- The actual message emitted by the provider; the address is the checked gadget's output. -/
-def message {R : Type} [Zero R] (address : Circuits.Types.AddressOperation R)
+@[expose] def message {R : Type} [Zero R] (address : Circuits.Types.AddressOperation R)
     (value : Word R) : MemoryMsg R :=
   ⟨0, 0, address.addr_operation.value[0], address.addr_operation.value[1],
     address.addr_operation.value[2], value⟩
@@ -114,7 +118,7 @@ theorem snapshotSpec (snapshot : MemorySnapshot) (input : Word (ZMod p))
       · exact checked.2.2.2.2.2.2.2.2.2
       · norm_num [MemoryBoundary.address], location.2⟩⟩
 
-def main (snapshot : MemorySnapshot) (input : Var Word (ZMod p)) :
+@[expose] def main (snapshot : MemorySnapshot) (input : Var Word (ZMod p)) :
     Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
   let value ← InitialMemoryRead.circuit snapshot.memory input
   let address ← AddressOperation.circuit (addressInput input)
@@ -141,7 +145,7 @@ theorem main_memory_interactions (snapshot : MemorySnapshot) (input : Var Word (
   simp only [InitialMemoryRead.circuit, InitialMemoryRead.circuitNamed,
     AddressOperation.circuit, circuit_norm]
 
-def circuit (snapshot : MemorySnapshot) : GeneralFormalCircuit (ZMod p) Word MemoryMsg where
+@[expose] def circuit (snapshot : MemorySnapshot) : GeneralFormalCircuit (ZMod p) Word MemoryMsg where
   computableWitnesses := by computable_witnesses [addressInput, message]
   name := "sp1.native.memory.snapshot.ram"
   main := main snapshot
@@ -162,7 +166,7 @@ def circuit (snapshot : MemorySnapshot) : GeneralFormalCircuit (ZMod p) Word Mem
     exact h_assumptions
 
 /-- Construct a row from a semantic address, rejecting unaligned or reserved memory. -/
-def populate? (address : ℕ) : Option (Word (ZMod p)) :=
+@[expose] def populate? (address : ℕ) : Option (Word (ZMod p)) :=
   if 2 ^ 16 ≤ address ∧ address % 8 = 0 then
     InitialMemoryRead.populate? address
   else none

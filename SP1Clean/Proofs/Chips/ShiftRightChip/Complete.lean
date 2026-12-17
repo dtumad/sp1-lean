@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
 
 /-! # Shift-right event and table construction
 
@@ -12,6 +14,8 @@ Event opcodes supply the committed SRL/SRA/SRLW/SRAW selectors. Register and imm
 operands share the ALU adapter contract; padding supplies zero selectors and operands.
 Clean's ordinary table builder needs no per-row hints.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -21,12 +25,12 @@ variable {p : ℕ}
 `is_sra`, `is_srlw`, `is_sraw`), read off the executor's opcode discriminant
 (`Opcode::{SRL, SRA, SRLW, SRAW} = 7, 8, 22, 23`). The row's fifth witnessed flag `is_w_imm` is
 *derived* in-circuit, not a hint entry. -/
-def shiftRightFlags (opcode : ℕ) : Vector (ZMod p) 4 :=
+@[expose] def shiftRightFlags (opcode : ℕ) : Vector (ZMod p) 4 :=
   #v[if opcode = 7 then 1 else 0, if opcode = 8 then 1 else 0,
      if opcode = 22 then 1 else 0, if opcode = 23 then 1 else 0]
 
 /-- The `ShiftRight` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-def ALUTypeEvent.toShiftRightInputs (e : ALUTypeEvent) : ShiftRightChip.Inputs (ZMod p) where
+@[expose] def ALUTypeEvent.toShiftRightInputs (e : ALUTypeEvent) : ShiftRightChip.Inputs (ZMod p) where
   state := cpuStateCols e.clk e.pc
   adapter := aluTypeReaderCols e
   isSrl := (shiftRightFlags e.opcode)[0]
@@ -34,12 +38,12 @@ def ALUTypeEvent.toShiftRightInputs (e : ALUTypeEvent) : ShiftRightChip.Inputs (
   isSrlw := (shiftRightFlags e.opcode)[2]
   isSraw := (shiftRightFlags e.opcode)[3]
 
-lemma ALUTypeEvent.toShiftRightInputs_adapter (e : ALUTypeEvent) :
+private lemma ALUTypeEvent.toShiftRightInputs_adapter (e : ALUTypeEvent) :
     (e.toShiftRightInputs (p := p)).adapter = aluTypeReaderCols e := rfl
 
 /-- The `ShiftRight` chip's padding row: every column zero, `is_real = 0` (so `imm_c = 0`, which the
 ungated `(is_real - 1) * imm_c = 0` conjunct needs). -/
-def shiftRightPaddingInputs : ShiftRightChip.Inputs (ZMod p) where
+@[expose] def shiftRightPaddingInputs : ShiftRightChip.Inputs (ZMod p) where
   state := zeroCPUStateCols
   adapter := zeroALUTypeReaderCols
   isSrl := 0
@@ -145,13 +149,13 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
 /-- The ShiftRight chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- Real event inputs followed by all-zero padding inputs. -/
-def traceInputs (events : List ALUTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List ALUTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map ALUTypeEvent.toShiftRightInputs ++ List.replicate padding shiftRightPaddingInputs
 
 /-- Every event or padding input satisfies the chip's prover contract. -/
@@ -210,7 +214,7 @@ namespace SP1Clean.ShiftRightChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .shiftRight) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .shiftRight) (ProverAssumptions (p := SP1Prime)) where
   active := ALUTypeEvent.toShiftRightInputs
   padding := shiftRightPaddingInputs
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

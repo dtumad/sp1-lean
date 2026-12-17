@@ -1,4 +1,7 @@
-import SP1Clean.Native.Chips.HostCommitChip.Defs
+module
+
+public import SP1Clean.Native.Chips.HostCommitChip.Defs
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Commitment calls on the actual Clean ledger
 
@@ -6,6 +9,8 @@ Each row consumes one instruction handoff, replaces one bank state, and supplies
 instruction's historical PublicValues entries. Byte checks remain internal subcircuits.
 These projections do not supply the bank's initial/final endpoints or prove global balance.
 -/
+
+public section
 
 namespace SP1Clean.HostCommitChip
 
@@ -31,7 +36,7 @@ private theorem bytes_empty (target : RawChannel (ZMod p)) (different : target �
   · exact List.not_mem_nil
 
 /-- The per-call public records, before evaluation. They are intentionally historical values. -/
-def publicInteractions (deferred : Bool) (slot : Fin 8) (input : Var Inputs (ZMod p)) :
+@[expose] def publicInteractions (deferred : Bool) (slot : Fin 8) (input : Var Inputs (ZMod p)) :
     List (AbstractInteraction (ZMod p)) :=
   if deferred then
     [(publicValuesChannel.pushed (PublicValueMsg.scalar 147 1)).toRaw,
@@ -73,7 +78,7 @@ theorem main_host_interactions (deferred : Bool) (slot : Fin 8)
   cases deferred <;> simp [publicInteractions, HostCallChip.channel, stateChannel,
     publicValuesChannel, CommitmentDeclaration.channel, circuit_norm, List.ofFn_succ]
 
-theorem main_state_interactions (deferred : Bool) (slot : Fin 8)
+private theorem main_state_interactions (deferred : Bool) (slot : Fin 8)
     (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main deferred slot input).operations offset).interactionsWith (stateChannel deferred).toRaw =
       [((stateChannel deferred).pulled input.previous).toRaw,
@@ -91,7 +96,7 @@ theorem main_public_interactions (deferred : Bool) (slot : Fin 8)
     publicValuesChannel, CommitmentDeclaration.channel, circuit_norm, List.ofFn_succ]
 
 /-- Every active call requests its exact word and the corresponding set rolling flag. -/
-theorem main_declaration_interactions (deferred : Bool) (slot : Fin 8)
+private theorem main_declaration_interactions (deferred : Bool) (slot : Fin 8)
     (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main deferred slot input).operations offset).interactionsWith CommitmentDeclaration.channel.toRaw =
       [(CommitmentDeclaration.channel.pulled

@@ -1,4 +1,6 @@
-import SP1Clean.Native.Chips.HostHintLengthChip.Defs
+module
+
+public import SP1Clean.Native.Chips.HostHintLengthChip.Defs
 import Clean.Utils.Tactics
 
 /-! # Soundness and completeness of the current-head HINT_LEN handler
@@ -8,13 +10,15 @@ semantic bridge remains an assembly obligation. The complete handler contract su
 completeness; no prover-supplied zero selector or clock comparison is trusted.
 -/
 
+public section
+
 namespace SP1Clean.HostHintLengthChip
 
 open Circuit HostHintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def circuit (empty : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (empty : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := if empty then "sp1.native.hint_len.empty" else "sp1.native.hint_len.nonempty"
   main := main empty
   elaborated := elaborated empty

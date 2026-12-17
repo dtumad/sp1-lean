@@ -1,6 +1,9 @@
-import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
 import SP1Clean.Proofs.Operations.HintReadSpanLedger
 import SP1Clean.Proofs.Operations.HintReadStepLedger
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Physical HINT_READ coordination ledger
 
@@ -8,6 +11,8 @@ The handler consumes one instruction call, current queue token, node, and authen
 word. It emits the popped queue token and the two complete word-walk endpoints. RAM updates
 and byte permissions belong exclusively to the physical word consumers.
 -/
+
+public section
 
 namespace SP1Clean.HostHintReadChip
 
@@ -24,7 +29,7 @@ private theorem equality_empty (k : ℕ) (target : RawChannel (ZMod p))
   InteractionRecovery.filter_interactions_formalAssertion_eq_nil
     (Gadgets.Equality.circuit (fields k)) target input List.not_mem_nil List.not_mem_nil
 
-theorem main_nonbyte_interactions (input : Var Inputs (ZMod p)) (offset : ℕ)
+private theorem main_nonbyte_interactions (input : Var Inputs (ZMod p)) (offset : ℕ)
     (target : RawChannel (ZMod p)) (notByte : target ≠ Channels.byteChannel.toRaw) :
     ((main input).operations offset).interactionsWith target =
       [(HostHintQueue.wordChannel.pulled input.endStep.word).toRaw,
@@ -54,7 +59,7 @@ theorem main_host_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
   simp [circuit_norm, HostCallChip.channel, HostHintQueue.nodeChannel, HostHintQueue.wordChannel,
     HostHintQueue.stateChannel, HintReadWordChip.stateChannel]
 
-theorem main_queue_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_queue_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith HostHintQueue.stateChannel.toRaw =
       [(HostHintQueue.stateChannel.pulled input.previous).toRaw,
        (HostHintQueue.stateChannel.pushed input.next).toRaw] := by
@@ -62,7 +67,7 @@ theorem main_queue_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
   simp [circuit_norm, HostCallChip.channel, HostHintQueue.nodeChannel, HostHintQueue.wordChannel,
     HostHintQueue.stateChannel, HintReadWordChip.stateChannel]
 
-theorem main_cursor_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_cursor_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith HintReadWordChip.stateChannel.toRaw =
       [(HintReadWordChip.stateChannel.pushed input.first).toRaw,
        (HintReadWordChip.stateChannel.pulled input.final).toRaw] := by

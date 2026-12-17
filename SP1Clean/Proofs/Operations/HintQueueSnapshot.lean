@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.HintQueueSeal
+module
+
+public import SP1Clean.Native.Operations.HintQueueSeal
 import ToClean.Circuit.SubcircuitProjection
 import ToClean.Air.MessageFilter
 
@@ -7,6 +9,8 @@ import ToClean.Air.MessageFilter
 Every row gets its scheduled word and indices from the fixed prefix. Its surviving cursor,
 node and word interactions retain their original multiplicities, including all padding rows.
 -/
+
+public section
 
 namespace SP1Clean.HostHintSnapshot
 open Circuit Air.Flat Semantics HostHintQueue
@@ -40,7 +44,7 @@ theorem ledger (hints : List Bytes) (r : Var Inputs (ZMod p)) (offset : ℕ) :
   simp [main, Operations.interactions, circuit_norm, FormalAssertion.toSubcircuit_interactions]
 
 /-- Both signed cursor occurrences of one physical word row, including inactive padding. -/
-def walkValues (r : Inputs (ZMod p)) : List (Interaction (ZMod p)) :=
+@[expose] def walkValues (r : Inputs (ZMod p)) : List (Interaction (ZMod p)) :=
   [channel.pulledIfValue r.2.2 (r.1.before r.2.1), channel.pushedIfValue r.1.active (r.1.after r.2.1)]
 
 /-- Select and evaluate the two physical walk occurrences at arbitrary row data. -/
@@ -121,7 +125,7 @@ theorem physical_height (hints : List Bytes) (t : Table (ZMod p)) (same : t.comp
   exact fixed.1
 
 /-- The private clock, head and allocation frontier read from the one physical seal row. -/
-def physicalState (hints : List Bytes) (t : Table (ZMod p)) (same : t.component = component hints) : State (ZMod p) :=
+@[expose] def physicalState (hints : List Bytes) (t : Table (ZMod p)) (same : t.component = component hints) : State (ZMod p) :=
   let row := t.table[0]'(by rw [physical_height hints t same]; decide)
   (valueFromOffset Inputs 0 (t.environment row)).2.1
 

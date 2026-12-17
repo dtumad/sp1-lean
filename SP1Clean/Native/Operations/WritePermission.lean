@@ -1,8 +1,11 @@
-import SP1Clean.FormalModel.Contracts.WritePermission
-import SP1Clean.Native.Operations.AddressOrder
-import SP1Clean.Native.Operations.InitialMemoryLookup.Witness
-import ToClean.Air.StaticProvider
-import ToClean.Circuit.Guarded
+module
+
+public import SP1Clean.FormalModel.Contracts.WritePermission
+public import SP1Clean.Native.Operations.AddressOrder
+public import SP1Clean.Native.Operations.InitialMemoryLookup.Witness
+public import ToClean.Air.StaticProvider
+public import ToClean.Circuit.Guarded
+import Mathlib.Tactic.IntervalCases
 
 /-! # A native permission provider for ordinary and host memory writes
 
@@ -12,6 +15,8 @@ verifier-fixed provider through Clean's existing channel interface.
 The deterministic constructor succeeds exactly for writable native addresses; all remaining local
 cells come from Clean's exportable zero-test and bit-decomposition witness programs.
 -/
+
+public section
 
 namespace SP1Clean.WritePermissionProvider
 
@@ -38,18 +43,18 @@ theorem membership_height_lt_uint64 (image : ProgramImage) :
   omega
 
 /-- Fixed writable intervals authenticate endpoint membership; only their counts are prover-owned. -/
-def membershipComponent (image : ProgramImage) : Air.Flat.Component (ZMod p) :=
+@[expose] def membershipComponent (image : ProgramImage) : Air.Flat.Component (ZMod p) :=
   image.writePermissionTable.component (membership_height_lt_uint64 image)
 
 /-- The semantic address followed by one Boolean activity cell. -/
 abbrev RowInput := ProvablePair Inputs field
 
 /-- An active request is writable; padding has no semantic address obligation. -/
-def ProverAssumptions (image : ProgramImage) (input : RowInput (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (image : ProgramImage) (input : RowInput (ZMod p)) : Prop :=
   IsBool input.2 ∧ (input.2 = 1 → Spec image input.1)
 
 /-- Encode a writable address; interval and comparison cells are generated internally. -/
-def populate? (image : ProgramImage) (address : ℕ) : Option (RowInput (ZMod p)) :=
+@[expose] def populate? (image : ProgramImage) (address : ℕ) : Option (RowInput (ZMod p)) :=
   (image.writableIntervalAt? address).map fun _ => (⟨Address.ofNat address⟩, 1)
 
 theorem populate?_sound (image : ProgramImage) (address : ℕ) (input : RowInput (ZMod p))
@@ -68,7 +73,7 @@ theorem populate?_isSome_iff (image : ProgramImage) (address : ℕ) :
   simpa only [populate?, Option.isSome_map] using image.writableIntervalAt?_isSome_iff address
 
 /-- Reuse the memory selector's field expressions for both inclusive permission endpoints. -/
-def intervalFE (image : ProgramImage) (address : fields 3 (Witgen.FExpr (ZMod p))) :
+@[expose] def intervalFE (image : ProgramImage) (address : fields 3 (Witgen.FExpr (ZMod p))) :
     WritePermissionInterval (Witgen.FExpr (ZMod p)) :=
   ⟨Vector.ofFn fun i => InitialMemoryLookup.selectFE (Address.asWord address)
       (fun interval => (WritePermissionInterval.encode (p := p) interval).lower[i]) image.writableIntervals,
@@ -121,7 +126,7 @@ omit [Fact (2 ^ 17 < p)] in
       InitialMemoryLookup.selectFE_congr {env} {env := env'} _ _ _ inputEval
 
 /-- Select and authenticate the interval for one active byte request. -/
-def activeMain (image : ProgramImage) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def activeMain (image : ProgramImage) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let interval ← witness (var := Var WritePermissionInterval)
     (intervalFE image (input.address.map Witgen.FExpr.expr))
   image.writePermissionTable.channel.pull ⟨interval, 1⟩
@@ -137,7 +142,7 @@ instance activeElaborated (image : ProgramImage) :
     ElaboratedCircuit (ZMod p) Inputs unit (activeMain image) := by elaborate_circuit
 
 /-- The unconditional semantic permission proof composed by the row activity wrapper. -/
-def activeCircuit (image : ProgramImage) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def activeCircuit (image : ProgramImage) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.write_permission"
   main := activeMain image
   elaborated := activeElaborated image
@@ -225,11 +230,11 @@ theorem guard_supported (image : ProgramImage) : Circuit.Guarded.Supported (acti
     · contradiction
 
 /-- A production permission row is active or honest padding, using the same bundled child. -/
-def circuit (image : ProgramImage) : GeneralFormalCircuit (ZMod p) RowInput unit :=
+@[expose] def circuit (image : ProgramImage) : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Circuit.Guarded.circuit (activeCircuit image) (guard_supported image)
 
 /-- The installed permission component, with its bundled assumption transport shared by consumers. -/
-def component (image : ProgramImage) : Air.Flat.Component (ZMod p) where
+@[expose] def component (image : ProgramImage) : Air.Flat.Component (ZMod p) where
   circuit := circuit image
   generation := .demand {
     channel := channel

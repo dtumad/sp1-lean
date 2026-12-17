@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Proofs.Chips.HostHintLengthChip.Formal
 import SP1Clean.Semantics.Host.HostQueue
-import SP1Clean.Proofs.Operations.HintQueueCursor
-import SP1Clean.Proofs.Chips.HostControlPopulate
+public import SP1Clean.Proofs.Operations.HintQueueCursor
+public import SP1Clean.Proofs.Chips.HostControlPopulate
 import SP1Clean.Proofs.Operations.ClockOrderPopulate
 
 /-! # HINT_LEN rows from successful host execution
@@ -11,13 +13,15 @@ Successful dispatch supplies the return; only the explicit pointer and strictly 
 48-bit queue-clock bounds remain compiler-domain conditions.
 -/
 
+public section
+
 namespace SP1Clean.HostHintLengthChip
 
 open SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def populate (store : HintQueue.Store) (head previousClock clock : ℕ)
+@[expose] def populate (store : HintQueue.Store) (head previousClock clock : ℕ)
     (executed : HostExecution) : Inputs (ZMod p) :=
   ⟨HostControl.message clock executed,
     HostHintQueue.State.encode previousClock head store.size,

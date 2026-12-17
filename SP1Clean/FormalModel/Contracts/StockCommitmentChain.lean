@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.CommitmentBoundary
-import SP1Clean.FormalModel.Contracts.CoreProofValues
+module
+
+public import SP1Clean.FormalModel.Contracts.CommitmentBoundary
+public import SP1Clean.FormalModel.Contracts.CoreProofValues
 
 /-! # Commitment fields of the released Core shard verifier
 
@@ -7,6 +9,8 @@ The digest loop in SP1 v6.10.0, `crates/prover/src/verify.rs`, starts with four 
 values and compares all four before every update. It requires both final flags to be one.
 The public-values AIR separately enforces the local `CommitTransitionValid` laws.
 -/
+
+public section
 
 namespace SP1Clean.FormalModel.StockCommitmentChain
 open Semantics
@@ -28,27 +32,27 @@ structure State (p : Nat) where
 deriving DecidableEq
 
 /-- The initial accumulator of the Core verifier. -/
-def initial : State p := ⟨.replicate 8 (.replicate 4 0), .replicate 8 0, 0, 0⟩
+@[expose] def initial : State p := ⟨.replicate 8 (.replicate 4 0), .replicate 8 0, 0, 0⟩
 
 /-- Both verifier-owned digest banks in the final, published state. -/
-def published [Fact p.Prime] (banks : CommitmentStatement) : State p :=
+@[expose] def published [Fact p.Prime] (banks : CommitmentStatement) : State p :=
   ⟨(CommitmentBoundary.committed banks).toChunks 4, CommitmentBoundary.deferred banks, 1, 1⟩
 
 /-- Read the incoming commitment fields without normalizing their submitted values. -/
-def previous (v : SP1PublicValues (F p)) : State p :=
+@[expose] def previous (v : SP1PublicValues (F p)) : State p :=
   ⟨v.prev_committed_value_digest, v.prev_deferred_proofs_digest, v.prev_commit_syscall, v.prev_commit_deferred_syscall⟩
 
 /-- Read the outgoing commitment fields in the same representation. -/
-def current (v : SP1PublicValues (F p)) : State p :=
+@[expose] def current (v : SP1PublicValues (F p)) : State p :=
   ⟨v.committed_value_digest, v.deferred_proofs_digest, v.commit_syscall, v.commit_deferred_syscall⟩
 
 /-- Check every incoming record against the preceding outgoing record. -/
-def scan (start : State p) : List (SP1PublicValues (F p)) → Option (State p)
+@[expose] def scan (start : State p) : List (SP1PublicValues (F p)) → Option (State p)
   | [] => some start
   | v :: rest => if previous v = start then scan (current v) rest else none
 
 /-- The commitment portion of the released Core verifier on arbitrary named public records. -/
-def accepts (records : List (SP1PublicValues (F p))) : Bool :=
+@[expose] def accepts (records : List (SP1PublicValues (F p))) : Bool :=
   (scan initial records).any fun final => final.publicFlag == 1 && final.deferredFlag == 1
 
 /-- Relate the running loop to the initial boundary, all four links at each cut, and
@@ -120,7 +124,7 @@ theorem rejects_inactive [Fact p.Prime] (records : List (SP1PublicValues (F p)))
 
 /-- Bind the final values read by the Core digest loop to an external commitment statement.
 Each intermediate record is read as supplied, including flags that rise at different times. -/
-def opens [Fact p.Prime] (banks : CommitmentStatement) (records : List (SP1PublicValues (F p))) : Bool :=
+@[expose] def opens [Fact p.Prime] (banks : CommitmentStatement) (records : List (SP1PublicValues (F p))) : Bool :=
   decide (scan initial records = some (published banks))
 
 /-- A successful opening includes both of the Core loop's final flag checks. -/
@@ -158,7 +162,7 @@ theorem opened_banks_at [Fact p.Prime] {banks : CommitmentStatement}
   next => contradiction
 
 /-- Fill exactly the eight commitment fields in a named record. -/
-def write (v : SP1PublicValues (F p)) (before after : State p) : SP1PublicValues (F p) :=
+@[expose] def write (v : SP1PublicValues (F p)) (before after : State p) : SP1PublicValues (F p) :=
   { v with prev_committed_value_digest := before.publicDigest, prev_deferred_proofs_digest := before.deferredDigest,
            prev_commit_syscall := before.publicFlag, prev_commit_deferred_syscall := before.deferredFlag,
            committed_value_digest := after.publicDigest, deferred_proofs_digest := after.deferredDigest,
@@ -190,27 +194,27 @@ private instance (v : SP1PublicValues (F p)) : Decidable v.CommitTransitionValid
 
 /-- A real declaration requires its local flag. An ordinary event and unrelated calls add
 no requirement. A set flag by itself supplies no event. -/
-def declarationFlags (v : SP1PublicValues (F p)) : Machine.ExecutionEvent → Bool
+@[expose] def declarationFlags (v : SP1PublicValues (F p)) : Machine.ExecutionEvent → Bool
   | .ordinary => true
   | .syscall e => (e.rawCode != SyscallKind.commit.code || v.commit_syscall == 1) &&
       (e.rawCode != SyscallKind.commitDeferred.code || v.commit_deferred_syscall == 1)
 
 /-- Match this record to its exact native tape and check the commitment transitions and
 Boolean flags of the public-values AIR. -/
-def checksLocal (events : List Machine.ExecutionEvent) (v : SP1PublicValues (F p)) : Bool :=
+@[expose] def checksLocal (events : List Machine.ExecutionEvent) (v : SP1PublicValues (F p)) : Bool :=
   v.is_execution_shard == (if events.isEmpty then 0 else 1) &&
     [v.prev_commit_syscall, v.commit_syscall, v.prev_commit_deferred_syscall, v.commit_deferred_syscall].all
       (fun f => f == 0 || f == 1) &&
     decide v.CommitTransitionValid && events.all (declarationFlags v)
 
 /-- Match the exact number and order of supplied tapes and records. -/
-def checksLocals : List (List Machine.ExecutionEvent) → List (SP1PublicValues (F p)) → Bool
+@[expose] def checksLocals : List (List Machine.ExecutionEvent) → List (SP1PublicValues (F p)) → Bool
   | [], [] => true
   | es :: tapes, v :: records => checksLocal es v && checksLocals tapes records
   | _, _ => false
 
 /-- Check a submitted stream against the immutable native banks and exact per-shard event tapes. -/
-def check [Fact p.Prime] (banks : CommitmentStatement) (tapes : List (List Machine.ExecutionEvent))
+@[expose] def check [Fact p.Prime] (banks : CommitmentStatement) (tapes : List (List Machine.ExecutionEvent))
     (records : List (SP1PublicValues (F p))) : Bool :=
   opens banks records && checksLocals tapes records && decide (banks.WellFormed p ∧ banks.Matches tapes.flatten)
 
@@ -255,7 +259,7 @@ theorem checked_banks_at [Fact p.Prime] {banks : CommitmentStatement} {tapes : L
 
 /-- Read submitted Core proof field arrays using the verifier's layout and check their
 commitment projection against exact native tapes. A malformed allocation fails decoding. -/
-def checkProofValues [Fact p.Prime] (layout : SP1PublicValuesLayout) (banks : CommitmentStatement)
+@[expose] def checkProofValues [Fact p.Prime] (layout : SP1PublicValuesLayout) (banks : CommitmentStatement)
     (tapes : List (List Machine.ExecutionEvent)) (raw : List (Array (ZMod p))) : Bool :=
   (raw.mapM (SP1PublicValues.decode? layout)).any (check banks tapes)
 
@@ -274,12 +278,12 @@ section Construction
 variable [Fact p.Prime] (banks : CommitmentStatement)
 
 /-- Before the first execution shard both banks are zero. Once published they stay fixed. -/
-def state (active : Bool) : State p := if active then published banks else initial
+@[expose] def state (active : Bool) : State p := if active then published banks else initial
 
 /-- A witness for the commitment fields of an ordered stream. The first execution shard
 publishes both complete banks. Inactive records on either side carry their incoming values.
 The release permits other publication schedules, which `scan` can also consume. -/
-def attach (seen : Bool) : List (SP1PublicValues (F p)) → List (SP1PublicValues (F p))
+@[expose] def attach (seen : Bool) : List (SP1PublicValues (F p)) → List (SP1PublicValues (F p))
   | [] => []
   | v :: rest =>
     let next := seen || v.is_execution_shard == 1

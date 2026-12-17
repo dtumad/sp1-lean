@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.BitwiseChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Proofs.Chips.BitwiseChip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
 
 /-! # Bitwise trace construction
 
@@ -12,6 +14,8 @@ Each event supplies its three selectors as circuit inputs. Their sum is activity
 SP1's physical row. Register and immediate operands use the same ALU adapter contract.
 Padding supplies zero operands and selectors; the ordinary table builder needs no hints.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -21,11 +25,11 @@ variable {p : ℕ}
 `is_or`, `is_and`), read off the executor's opcode discriminant (`Opcode::{XOR, OR, AND} = 3, 4,
 5`). The same numbers appear in the chip's `cpu_opcode` expression `is_xor·3 + is_or·4 + is_and·5`,
 which is what the Program-bus fetch checks them against. -/
-def bitwiseFlags (opcode : ℕ) : Vector (ZMod p) 3 :=
+@[expose] def bitwiseFlags (opcode : ℕ) : Vector (ZMod p) 3 :=
   #v[if opcode = 3 then 1 else 0, if opcode = 4 then 1 else 0, if opcode = 5 then 1 else 0]
 
 /-- Reader columns and selectors determined by one event's opcode. -/
-def ALUTypeEvent.toBitwiseInputs (e : ALUTypeEvent) : BitwiseChip.Inputs (ZMod p) where
+@[expose] def ALUTypeEvent.toBitwiseInputs (e : ALUTypeEvent) : BitwiseChip.Inputs (ZMod p) where
   state := cpuStateCols e.clk e.pc
   adapter := aluTypeReaderCols e
   isXor := (bitwiseFlags e.opcode)[0]
@@ -33,7 +37,7 @@ def ALUTypeEvent.toBitwiseInputs (e : ALUTypeEvent) : BitwiseChip.Inputs (ZMod p
   isAnd := (bitwiseFlags e.opcode)[2]
 
 /-- SP1's all-zero inactive Bitwise input. -/
-def bitwisePaddingInputs : BitwiseChip.Inputs (ZMod p) where
+@[expose] def bitwisePaddingInputs : BitwiseChip.Inputs (ZMod p) where
   state := zeroCPUStateCols
   adapter := zeroALUTypeReaderCols
   isXor := 0
@@ -120,13 +124,13 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
 /-- The Bitwise chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- Real event inputs followed by all-zero padding inputs. -/
-def traceInputs (events : List ALUTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List ALUTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map ALUTypeEvent.toBitwiseInputs ++ List.replicate padding bitwisePaddingInputs
 
 /-- Every event or padding input satisfies the chip's prover contract. -/
@@ -185,7 +189,7 @@ namespace SP1Clean.BitwiseChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .bitwise) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .bitwise) (ProverAssumptions (p := SP1Prime)) where
   active := ALUTypeEvent.toBitwiseInputs
   padding := bitwisePaddingInputs
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

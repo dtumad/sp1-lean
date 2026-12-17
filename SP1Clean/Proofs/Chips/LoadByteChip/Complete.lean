@@ -1,11 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.LoadByteChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.LoadByteChip.Formal
+public import SP1Clean.Native.Operations.AddressOperation
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 
 /-! # `SP1Clean.LoadByteChip` — from trace events to a valid AIR table
 
@@ -21,20 +24,22 @@ not claim that this zero is the byte's high bit. Thus unsigned loads of bytes `�
 complete rows. `highBitLbuEvent` below is the concrete `0xff` regression for that case.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}
 
 /-- The byte an `LB`/`LBU` row selects out of its u16 limb: the low byte at an even address, the
 high byte at an odd one (`offset_bit[0]` is address bit 0). -/
-def loadByteSelected (mem addr : ℕ) : ℕ :=
+@[expose] def loadByteSelected (mem addr : ℕ) : ℕ :=
   if addr % 2 = 0 then memLimb mem addr % 256 else memLimb mem addr / 256
 
 /-- The `LoadByte` chip's committed input row for one event — a **real** row. The two selectors are
 read off the event's opcode discriminant (`Opcode::LB = 29`, `Opcode::LBU = 32`), and the sign bit
 is `byte >> 7` on an `LB` row and `0` on an `LBU` row, matching `load_byte.rs`'s two populate
 branches. -/
-def MemoryEvent.toLoadByteInputs (e : MemoryEvent) : LoadByteChip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toLoadByteInputs (e : MemoryEvent) : LoadByteChip.Inputs (ZMod p) where
   is_lb := if e.opcode = 29 then 1 else 0
   is_lbu := if e.opcode = 29 then 0 else 1
   state := cpuStateCols e.clk e.pc
@@ -47,39 +52,39 @@ def MemoryEvent.toLoadByteInputs (e : MemoryEvent) : LoadByteChip.Inputs (ZMod p
   selected_byte := ((loadByteSelected e.prevMem e.addr : ℕ) : ZMod p)
   msb := if e.opcode = 29 ∧ 128 ≤ loadByteSelected e.prevMem e.addr then 1 else 0
 
-lemma MemoryEvent.toLoadByteInputs_offset_bit_zero (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadByteInputs_offset_bit_zero (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).offset_bit[0] = ((e.addr % 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadByteInputs_offset_bit_one (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadByteInputs_offset_bit_one (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).offset_bit[1]
       = ((memLimbIndex e.addr % 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadByteInputs_offset_bit_two (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadByteInputs_offset_bit_two (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).offset_bit[2]
       = ((memLimbIndex e.addr / 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadByteInputs_selected_limb (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadByteInputs_selected_limb (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).selected_limb
       = ((memLimb e.prevMem e.addr : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadByteInputs_low_byte (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadByteInputs_low_byte (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).selected_limb_low_byte
       = ((memLimb e.prevMem e.addr % 256 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadByteInputs_selected_byte (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadByteInputs_selected_byte (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).selected_byte
       = ((loadByteSelected e.prevMem e.addr : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadByteInputs_prev_value (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadByteInputs_prev_value (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
 
-lemma MemoryEvent.toLoadByteInputs_is_lb (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadByteInputs_is_lb (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).is_lb = if e.opcode = 29 then 1 else 0 := rfl
 
-lemma MemoryEvent.toLoadByteInputs_is_lbu (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadByteInputs_is_lbu (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).is_lbu = if e.opcode = 29 then 0 else 1 := rfl
 
-lemma MemoryEvent.toLoadByteInputs_msb (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadByteInputs_msb (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).msb
       = if e.opcode = 29 ∧ 128 ≤ loadByteSelected e.prevMem e.addr then 1 else 0 := rfl
 
@@ -234,7 +239,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed)
 /-- A concrete well-formed `LBU` event loading the low byte `0xff` from address `0x10000`. This is
 the smallest direct regression for the old contradictory prover contract: the selected byte has
 its high bit set, while the unsigned result must still use `msb = 0`. -/
-def highBitLbuEvent : MemoryEvent where
+@[expose] def highBitLbuEvent : MemoryEvent where
   clk := 1
   pc := 0
   opcode := 32
@@ -283,13 +288,13 @@ theorem highBitLbuEvent_proverAssumptions (data : ProverData (ZMod p))
 /-- The LoadByte chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The rows a trace builds: one input row per `LB`/`LBU` event. -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
   events.map MemoryEvent.toLoadByteInputs
 
 /-- Every row of a built trace satisfies the chip's honest-prover contract. -/
@@ -343,7 +348,7 @@ namespace SP1Clean.LoadByteChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadByte) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadByte) (ProverAssumptions (p := SP1Prime)) where
   active := MemoryEvent.toLoadByteInputs
   padding := (0 : LoadByteChip.Inputs (ZMod SP1Prime))
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

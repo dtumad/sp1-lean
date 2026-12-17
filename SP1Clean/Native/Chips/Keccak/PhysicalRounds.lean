@@ -1,11 +1,16 @@
-import SP1Clean.Native.Chips.Keccak.Tables
+module
+
+public import SP1Clean.Native.Chips.Keccak.Tables
 import ToClean.Air.MessageFilter
+import ToClean.Air.GuardedDemandTable
 
 /-! # Keccak permutation soundness on raw field cells
 
 Clean reads each physical row from a field environment, with both gated interactions
 retained. The two controller messages fix a single call's endpoints on the local channel.
 -/
+
+public section
 
 namespace SP1Clean.Native.Keccak.Permute
 open Air.Flat Circuit Specs.Keccak256
@@ -70,11 +75,11 @@ private def transfers (r : Inputs (F p)) : List (Interaction (F p)) :=
   [channel.pulledIfValue r.isReal (incoming r), channel.pushedIfValue r.isReal (outgoing r)]
 
 /-- The two controller endpoints followed by the actual interactions of the raw Clean table. -/
-noncomputable def physicalLedger (t : Table (F p)) (start stop : Message (F p)) : List (Interaction (F p)) :=
+@[expose] noncomputable def physicalLedger (t : Table (F p)) (start stop : Message (F p)) : List (Interaction (F p)) :=
   [channel.pushedValue start, channel.pulledValue stop] ++ t.interactionsWith channel.toRaw
 
 /-- The local verifier checks the component, all its rows and the full signed channel ledger. -/
-def Accepts (t : Table (F p)) (start stop : Message (F p)) : Prop :=
+@[expose] def Accepts (t : Table (F p)) (start stop : Message (F p)) : Prop :=
   t.component = component ∧ t.Constraints ∧
     let ledger := physicalLedger t start stop
     (Balance.logUp (F := F p)).fits ledger.length ∧ LogUpBalanced ledger

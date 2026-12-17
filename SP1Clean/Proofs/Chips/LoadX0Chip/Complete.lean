@@ -1,11 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
+public import SP1Clean.Native.Operations.AddressOperation
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 
 /-! # `SP1Clean.LoadX0Chip` — from trace events to a valid AIR table
 
@@ -26,6 +29,8 @@ Two things are genuinely new, and both come from `x0`.
    alignment RISC-V requires of it — and the proof splits on it once.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}
@@ -33,7 +38,7 @@ variable {p : ℕ}
 /-- The `LoadX0` chip's committed input row for one event — a **real** row. The seven selectors are
 read off the event's opcode discriminant (`Opcode::{LB,LBU,LH,LHU,LW,LWU,LD}` =
 `29,32,30,33,31,34,35`), and the three offset bits are the address's low three bits. -/
-def MemoryEvent.toLoadX0Inputs (e : MemoryEvent) : LoadX0Chip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toLoadX0Inputs (e : MemoryEvent) : LoadX0Chip.Inputs (ZMod p) where
   is_lb := if e.opcode = 29 then 1 else 0
   is_lbu := if e.opcode = 32 then 1 else 0
   is_lh := if e.opcode = 30 then 1 else 0
@@ -47,13 +52,13 @@ def MemoryEvent.toLoadX0Inputs (e : MemoryEvent) : LoadX0Chip.Inputs (ZMod p) wh
   offset_bit := #v[((e.addr % 2 : ℕ) : ZMod p), ((memLimbIndex e.addr % 2 : ℕ) : ZMod p),
                    ((memLimbIndex e.addr / 2 : ℕ) : ZMod p)]
 
-lemma MemoryEvent.toLoadX0Inputs_offset_bit_zero (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadX0Inputs_offset_bit_zero (e : MemoryEvent) :
     (e.toLoadX0Inputs (p := p)).offset_bit[0] = ((e.addr % 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadX0Inputs_offset_bit_one (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadX0Inputs_offset_bit_one (e : MemoryEvent) :
     (e.toLoadX0Inputs (p := p)).offset_bit[1] = ((memLimbIndex e.addr % 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadX0Inputs_offset_bit_two (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadX0Inputs_offset_bit_two (e : MemoryEvent) :
     (e.toLoadX0Inputs (p := p)).offset_bit[2] = ((memLimbIndex e.addr / 2 : ℕ) : ZMod p) := rfl
 
 end SP1Clean.TraceGen
@@ -153,13 +158,13 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedX0) (hload
 /-- The LoadX0 chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The event rows, before ensemble-level zero padding (see `LoadWordChip/Complete.lean`). -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
   events.map MemoryEvent.toLoadX0Inputs
 
 /-- Every row of a built trace satisfies the chip's honest-prover contract. -/
@@ -210,7 +215,7 @@ namespace SP1Clean.LoadX0Chip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadX0) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadX0) (ProverAssumptions (p := SP1Prime)) where
   active := MemoryEvent.toLoadX0Inputs
   padding := (0 : LoadX0Chip.Inputs (ZMod SP1Prime))
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

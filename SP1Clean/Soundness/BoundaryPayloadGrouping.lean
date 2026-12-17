@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.BoundaryPayloadClock
+module
+
+public import SP1Clean.Native.Operations.BoundaryPayloadClock
 
 /-! # Recovering an atomic byte change from a balanced prefix ledger
 
@@ -6,6 +8,8 @@ Evaluate the checked ledger at one retirement clock. Each part contributes the
 increase in its consumed or produced total. Internal prefix values cancel with
 their exact multiplicities, leaving the totals issued by the terminal parts.
 -/
+
+public section
 
 namespace SP1Clean.BoundaryPayload
 open Circuit

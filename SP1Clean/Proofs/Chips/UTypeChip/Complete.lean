@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.UTypeChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Proofs.Chips.UTypeChip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
 
 /-! # `SP1Clean.UTypeChip` — from trace events to a valid AIR table (the J-type template)
 
@@ -35,6 +37,8 @@ The opcode routing, destination form, `is_auipc` split, and decode relation are 
 the UType-specific event boundary and builder, rather than residual table assumptions.
 -/
 
+public section
+
 namespace SP1Clean.UTypeChip
 
 open SP1Clean.TraceGen
@@ -52,7 +56,7 @@ omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The four little-endian u16 limbs of `luiImmNat imm`, as `ℕ` residues. The low two carry the
 shifted immediate and the high two are the sign fill, `65535` exactly when the U-immediate's top
 bit is set (`imm ≥ 2 ^ 19`). -/
-lemma luiImmNat_limbs {imm : ℕ} (h : imm < 2 ^ 20) :
+private lemma luiImmNat_limbs {imm : ℕ} (h : imm < 2 ^ 20) :
     luiImmNat imm % 2 ^ 16 = imm % 16 * 4096 ∧
       luiImmNat imm / 2 ^ 16 % 2 ^ 16 = imm / 16 ∧
       luiImmNat imm / 2 ^ 32 % 2 ^ 16 = (if imm < 2 ^ 19 then 0 else 65535) ∧
@@ -189,13 +193,13 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
 /-- The UType chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The rows a trace builds: one input row per event, then `padding` zero rows. -/
-def traceInputs (events : List JTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List JTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map JTypeEvent.toUTypeInputs ++ List.replicate padding uTypePaddingInputs
 
 /-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
@@ -257,7 +261,7 @@ namespace SP1Clean.UTypeChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .uType) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .uType) (ProverAssumptions (p := SP1Prime)) where
   active := JTypeEvent.toUTypeInputs
   padding := uTypePaddingInputs
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

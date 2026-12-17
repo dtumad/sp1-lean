@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.ResourceBoundary
-import SP1Clean.FormalModel.Contracts.OrdinaryObservationBoundary
-import SP1Clean.Semantics.Execution.SailFinalCheck
+module
+
+public import SP1Clean.FormalModel.Contracts.ResourceBoundary
+public import SP1Clean.FormalModel.Contracts.OrdinaryObservationBoundary
+public import SP1Clean.Semantics.Execution.SailFinalCheck
 
 /-! # Supplied Sail target: invariant fields and actual public endpoints
 
@@ -9,6 +11,8 @@ checked as finite snapshot data. The public clock and PC are tied to the same ta
 nextPC and retirement, and full host-field reconstruction, are separate remaining obligations.
 -/
 
+public section
+
 namespace SP1Clean.SailBoundary
 
 open Semantics
@@ -16,7 +20,7 @@ open LeanRV64D (Register)
 
 /-- Equal clocks force an empty segment. All optional bookkeeping then stays exactly at
 its incoming value, including the full retirement count and the full-width next PC. -/
-def checkRetirement (source target : ExecutionSnapshot) : Bool :=
+@[expose] def checkRetirement (source target : ExecutionSnapshot) : Bool :=
   if source.clock = target.clock then
     OrdinaryObservation.quiet source.sail target.sail &&
       (target.sail.registers.get? Register.minstret : Option (BitVec 64)) ==
@@ -25,7 +29,7 @@ def checkRetirement (source target : ExecutionSnapshot) : Bool :=
     OrdinaryObservation.quiet source.sail target.sail || OrdinaryObservation.refreshed source.sail target.sail
 
 /-- Check invariant Sail fields, endpoint ranges and the possible ordinary-retirement modes. -/
-def checkStatic (source target : ExecutionSnapshot) : Bool :=
+@[expose] def checkStatic (source target : ExecutionSnapshot) : Bool :=
   source.sail.checkFrame target.sail && decide (target.clock < 2 ^ 48) &&
     decide (target.pc.toNat < 2 ^ 48) &&
     checkRetirement source target
@@ -51,18 +55,18 @@ theorem checkStatic_of_realize_eq {source target : ExecutionSnapshot}
   exact ⟨clockBound, pcBound⟩
 
 /-- The outgoing public State token is the canonical clock and PC of the supplied target. -/
-def TargetFor {p : ℕ} [Fact p.Prime] (target : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
+@[expose] def TargetFor {p : ℕ} [Fact p.Prime] (target : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
   ResourceBoundary.ClockFor target input ∧
     input.final_pc0 = (bitVecToWord target.pc)[0] ∧
     input.final_pc1 = (bitVecToWord target.pc)[1] ∧
     input.final_pc2 = (bitVecToWord target.pc)[2]
 
 /-- SP1's execution flag records a change of the authenticated timestamp. -/
-def executionShardFlag {F : Type} [Zero F] [One F] (source target : ExecutionSnapshot) : F :=
+@[expose] def executionShardFlag {F : Type} [Zero F] [One F] (source target : ExecutionSnapshot) : F :=
   if source.clock = target.clock then 0 else 1
 
 /-- The invariant-field, shard flag, and public-endpoint portion of complete Sail target validation. -/
-def Spec {p : ℕ} [Fact p.Prime] (source target : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (source target : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
   checkStatic source target = true ∧ TargetFor target input ∧
     input.is_execution_shard = executionShardFlag source target
 

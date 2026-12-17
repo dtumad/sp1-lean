@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.HintNodeOccupancy
-import ToClean.Air.StaticProvider
-import SP1Clean.Semantics.Host.HintQueueSuffix
+module
+
+public import SP1Clean.Native.Operations.HintNodeOccupancy
+public import ToClean.Air.StaticProvider
+public import SP1Clean.Semantics.Host.HintQueueSuffix
 
 /-! # Authenticated suffix occupancy in the canonical incoming hint queue
 
@@ -8,6 +10,8 @@ The preprocessed source has one immutable row per pointer, including zero. Its t
 totals come from the forward traversal of the public persistent store. A pointer
 may serve many allocations, each reading the same original suffix.
 -/
+
+public section
 
 namespace SP1Clean.HintNodeOccupancy
 open Circuit Air.Flat Semantics Semantics.HintQueue
@@ -24,20 +28,20 @@ provable_struct_eval_lemmas Receipt
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- The three field-limb tuples are canonical 48-bit encodings. -/
-def Receipt.Bounded (r : Receipt (ZMod p)) : Prop :=
+@[expose] def Receipt.Bounded (r : Receipt (ZMod p)) : Prop :=
   Address.Bounded r.pointer ∧ Address.Bounded r.totals.count ∧ Address.Bounded r.totals.bytes
 
 /-- This receipt denotes the actual queue at its pointer in a particular historical store. -/
-def Receipt.Binds (r : Receipt (ZMod p)) (store : Store) : Prop :=
+@[expose] def Receipt.Binds (r : Receipt (ZMod p)) (store : Store) : Prop :=
   ∃ suffix, Represents store (Address.toNat r.pointer) suffix ∧ r.totals.value = Occupancy.ofHints suffix
 
 /-- Lookup shared by verifier-fixed incoming roots and subsequent checked allocations. -/
-def channel : Channel (ZMod p) Receipt where
+@[expose] def channel : Channel (ZMod p) Receipt where
   name := "sp1.native.hint_suffix_occupancy"
   Guarantees r _ := r.Bounded
 
 /-- The canonical receipt for a root with known natural occupancy. -/
-def Receipt.encode (i : ℕ) (v : Occupancy) : Receipt (ZMod p) := ⟨Address.ofNat i,Totals.encode v⟩
+@[expose] def Receipt.encode (i : ℕ) (v : Occupancy) : Receipt (ZMod p) := ⟨Address.ofNat i,Totals.encode v⟩
 
 private def sourceValues (hints : List Bytes) : Array Occupancy :=
   (occupancies (ofList hints).1).getD #[]
@@ -50,7 +54,7 @@ private theorem source_values (hints : List Bytes) :
   simpa only [sourceValues,built,Option.getD_some,ofList_size] using And.intro size atRoot
 
 /-- Every suffix of this input can be encoded without truncation. -/
-def SourceEncodable (hints : List Bytes) : Prop :=
+@[expose] def SourceEncodable (hints : List Bytes) : Prop :=
   hints.length < 2^48 ∧ (hints.map List.length).sum < 2^48
 
 instance (hints : List Bytes) : Decidable (SourceEncodable hints) := inferInstanceAs (Decidable (_ ∧ _))
@@ -78,7 +82,7 @@ theorem sourceRows_eq_suffixes {xs : List Bytes} (fits : SourceEncodable xs) :
     simp only [List.getElem_ofFn, got]
 
 /-- Verifier-fixed root totals, with independent dynamic multiplicities. -/
-@[irreducible] def sourceTable (hints : List Bytes) : StaticTable (ZMod p) Receipt :=
+@[expose, irreducible] def sourceTable (hints : List Bytes) : StaticTable (ZMod p) Receipt :=
   StaticTable.ofRows "sp1.native.hint_suffix_source" (sourceRows hints)
 
 omit [Fact p.Prime] [Fact (2^17 < p)] in
@@ -154,7 +158,7 @@ theorem source_height_bound (hints : List Bytes) :
     omega
 
 /-- The fixed circuit publishes only genuine encoded suffix totals. -/
-def source (hints : List Bytes) : Component (ZMod p) :=
+@[expose] def source (hints : List Bytes) : Component (ZMod p) :=
   (sourceTable hints).payloadComponent channel (fun r member _ => (source_sound hints r member).1)
     (source_height_bound hints).2
 

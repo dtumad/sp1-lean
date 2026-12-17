@@ -1,7 +1,11 @@
-import SP1Clean.FormalModel.Contracts.FinalMemoryChange
-import SP1Clean.FormalModel.Contracts.FinalRamValue
+module
+
+public import SP1Clean.FormalModel.Contracts.FinalMemoryChange
+public import SP1Clean.FormalModel.Contracts.FinalRamValue
 
 /-! # A validated final RAM value and its optional change contribution -/
+
+public section
 
 namespace SP1Clean.FinalRamCheck
 
@@ -20,7 +24,7 @@ provable_struct_eval_lemmas Inputs
 abbrev RowInput := ProvablePair Inputs field
 
 /-- The entire target RAM word agrees, with a Boolean coverage contribution. -/
-def Spec {p : ℕ} [Fact p.Prime] (target : MemorySnapshot) (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (target : MemorySnapshot) (input : Inputs (ZMod p)) : Prop :=
   FinalRamValue.Spec target input.record ∧
     FinalMemoryChange.Spec ⟨input.record, input.selected⟩
 

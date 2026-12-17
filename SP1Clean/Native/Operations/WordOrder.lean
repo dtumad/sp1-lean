@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.AddressOrder
+module
+
+public import SP1Clean.Native.Operations.AddressOrder
 import ToClean.Circuit.EmptyChannelInterface
 import ToClean.Circuit.SubcircuitProjection
 
@@ -7,6 +9,8 @@ import ToClean.Circuit.SubcircuitProjection
 The highest unequal limb determines unsigned order. One top-limb equality test reduces
 the two four-limb words to a pair of three-limb addresses, preserving strict and inclusive order. The native address comparator checks the remaining difference.
 -/
+
+public section
 
 namespace SP1Clean.WordOrder
 open Circuit
@@ -56,7 +60,7 @@ instance elaborated (strict : Bool) :
   elaborate_circuit
 
 /-- Assert true unsigned order of the two input words from their canonical limb bounds. -/
-def circuit (strict : Bool) : FormalAssertion (ZMod p) (ProvablePair Word Word) where
+@[expose] def circuit (strict : Bool) : FormalAssertion (ZMod p) (ProvablePair Word Word) where
   main := main strict
   elaborated := elaborated strict
   Assumptions pair := Word.isU64 pair.1 ∧ Word.isU64 pair.2

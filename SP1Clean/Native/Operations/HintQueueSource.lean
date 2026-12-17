@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.HintQueue
-import ToClean.Air.StaticProvider
+module
+
+public import SP1Clean.FormalModel.Contracts.HintQueue
+public import ToClean.Air.StaticProvider
 
 /-! # Verifier-fixed initial hint nodes
 
@@ -7,6 +9,8 @@ The complete source queue determines the node fields. Only multiplicities are pr
 unused nodes, padding and repeated physical occurrences remain in the authenticated inventory.
 Later allocations require their own providers.
 -/
+
+public section
 
 namespace SP1Clean.HostHintQueue
 
@@ -30,7 +34,7 @@ theorem source_height_lt_uint64 (hints : List Bytes) :
 
 /-- The fixed prefix establishes canonical node contents; counts satisfy requests on the
 existing node channel without a separate membership component. -/
-def source (hints : List Bytes) : Component (ZMod p) :=
+@[expose] def source (hints : List Bytes) : Component (ZMod p) :=
   (sourceTable hints).payloadComponent nodeChannel
     (fun record member _ => (sourceTable_sound hints record member).1)
     (source_height_lt_uint64 hints)

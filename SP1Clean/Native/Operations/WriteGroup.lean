@@ -1,7 +1,9 @@
-import SP1Clean.Native.Operations.WriteGroupCoordinates
-import SP1Clean.Native.Operations.WriteGroupBytes
-import SP1Clean.Native.Operations.WriteBlockSource
-import Clean.Gadgets.IsZeroField
+module
+
+public import SP1Clean.Native.Operations.WriteGroupCoordinates
+public import SP1Clean.Native.Operations.WriteGroupBytes
+public import SP1Clean.Native.Operations.WriteBlockSource
+public import Clean.Gadgets.IsZeroField
 
 /-! # A complete, clock-bound WRITE word placement
 
@@ -11,18 +13,20 @@ allocated block and consume the next block exactly when the interval crosses its
 Ignored output and empty intervals still consume their actual guest word.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Circuit
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Enable the first destination block for a nonempty, retained interval. -/
-def Group.leftGate {F : Type} [One F] [Sub F] [Mul F] (r : Group F) : F := (1-r.ignored)*r.plan.nonempty
+@[expose] def Group.leftGate {F : Type} [One F] [Sub F] [Mul F] (r : Group F) : F := (1-r.ignored)*r.plan.nonempty
 /-- Enable the second destination block when retained bytes cross the block boundary. -/
-def Group.rightGate {F : Type} [One F] [Sub F] [Mul F] (r : Group F) : F := (1-r.ignored)*r.plan.second
+@[expose] def Group.rightGate {F : Type} [One F] [Sub F] [Mul F] (r : Group F) : F := (1-r.ignored)*r.plan.second
 
 /-- Check the byte placement and exchange the selected blocks and cursor messages. -/
-def groupMain (r : Var Group (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def groupMain (r : Var Group (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← groupCoordinatesCircuit r
   assertion groupBytesCircuit r
   let ignore ← Gadgets.IsZeroField.circuit r.previous.sink
@@ -45,13 +49,13 @@ def groupMain (r : Var Group (ZMod p)) : Circuit (ZMod p) Unit := do
 instance groupElaborated : ElaboratedCircuit (ZMod p) Group unit groupMain := by elaborate_circuit
 
 /-- Both selected destination intervals fall within the occupied parts of their blocks. -/
-def Group.Extents (r : Group (ZMod p)) : Prop :=
+@[expose] def Group.Extents (r : Group (ZMod p)) : Prop :=
   r.leftSize.val < 16 ∧ r.rightSize.val < 16 ∧ r.plan.firstExtent.val < 16 ∧ r.plan.secondExtent.val < 16 ∧
     (r.leftGate = 1 → r.plan.firstExtent.val ≤ r.leftSize.val) ∧
     (r.rightGate = 1 → r.plan.secondExtent.val ≤ r.rightSize.val)
 
 /-- The group respects its coordinates, destination bytes, route and occupied extents. -/
-def Group.Valid (r : Group (ZMod p)) : Prop :=
+@[expose] def Group.Valid (r : Group (ZMod p)) : Prop :=
   r.Coordinates ∧ r.BytesMatch ∧ r.ignored = (if r.previous.sink = 0 then 1 else 0) ∧
     IsBool r.plan.nonempty ∧ IsBool r.plan.second ∧ r.Extents
 
@@ -92,7 +96,7 @@ private theorem group_sound (r : Group (ZMod p)) (coordinates : r.Coordinates) (
     (extent_iff _ _ _ rb last right).mp b⟩,la,rb⟩
 
 /-- Formal circuit for placing one observed guest word into its destination stream. -/
-def groupCircuit : GeneralFormalCircuit (ZMod p) Group unit where
+@[expose] def groupCircuit : GeneralFormalCircuit (ZMod p) Group unit where
   name := "sp1.native.write_word_placement"
   main := groupMain
   elaborated := groupElaborated

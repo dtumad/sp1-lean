@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.HostRamBytes
-import SP1Clean.Circuits.Gadgets.U16toU8Safe
-import SP1Clean.Semantics.Specs.U16toU8Bytes
+module
+
+public import SP1Clean.FormalModel.Contracts.HostRamBytes
+public import SP1Clean.Circuits.Gadgets.U16toU8Safe
+public import SP1Clean.Semantics.Specs.U16toU8Bytes
 
 /-! # A byte-decoding consumer of host RAM reads
 
@@ -9,22 +11,24 @@ Its low-byte columns are computed by the constructor; the high bytes are circuit
 There are no extra physical Memory accesses or witness-program cells.
 -/
 
+public section
+
 namespace SP1Clean.HostRamBytes
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def bytes {R : Type} [Sub R] [Mul R] (inverse : R) (input : Inputs R) : Vector R 8 :=
+@[expose] def bytes {R : Type} [Sub R] [Mul R] (inverse : R) (input : Inputs R) : Vector R 8 :=
   U16toU8OperationSafe.bytes inverse input.read.value input.low
 
-def populate (read : HostRamReadChip.Message (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def populate (read : HostRamReadChip.Message (ZMod p)) : Inputs (ZMod p) :=
   ⟨read, (U16toU8OperationSafe.populate read.value).low_bytes⟩
 
-def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
   input.read.Valid ∧ input.low = (U16toU8OperationSafe.populate input.read.value).low_bytes
 
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var (fields 8) (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var (fields 8) (ZMod p)) := do
   assertion U16toU8OperationSafe.circuit ⟨input.read.value, ⟨input.low⟩, 1⟩
   HostRamReadChip.channel.pull input.read
   return bytes (Expression.const (256 : ZMod p)⁻¹) input

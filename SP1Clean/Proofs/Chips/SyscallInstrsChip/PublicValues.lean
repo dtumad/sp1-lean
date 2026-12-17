@@ -1,6 +1,10 @@
-import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+module
+
+public import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
 
 /-! # All seven PublicValues sites of the released ECALL circuit -/
+
+public section
 
 namespace SP1Clean.SyscallInstrsChip.Ledger
 open Circuit Channels
@@ -9,7 +13,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Historical commit flags, primary digest octets and deferred field value, including
 the disabled side of the bank selection at every row. -/
-def publicInteractions (r : Var Inputs (ZMod p)) : List (AbstractInteraction (ZMod p)) :=
+@[expose] def publicInteractions (r : Var Inputs (ZMod p)) : List (AbstractInteraction (ZMod p)) :=
   [(publicValuesChannel.pulledIf r.is_commit.result (PublicValueMsg.scalar (natConst 145) 1)).toRaw,
    (publicValuesChannel.pulledIf r.is_commit_deferred.result (PublicValueMsg.scalar (natConst 147) 1)).toRaw,
    (publicValuesChannel.pulledIf r.is_commit.result ⟨natConst 32,natConst 4,r.digest_index_bits,r.digest_word[0]⟩).toRaw,

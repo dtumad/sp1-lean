@@ -1,4 +1,6 @@
-import SP1Clean.Native.Chips.HostRamReadChip.Defs
+module
+
+public import SP1Clean.Native.Chips.HostRamReadChip.Defs
 
 /-! # Soundness and completeness of host reads
 
@@ -6,13 +8,15 @@ The subcircuit establishes the physical RAM access. Whole-word equality rules ou
 and the read channel supplies exactly one consumer.
 -/
 
+public section
+
 namespace SP1Clean.HostRamReadChip
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
   HostRamAccessChip.ProverAssumptions input.ram ∧
     input.ram.new_value = input.ram.access.prev_value
 
@@ -29,7 +33,7 @@ theorem completeness : GeneralFormalCircuit.Completeness (Output := unit) (ZMod 
     HostRamAccessChip.channel, channel]
   exact h_assumptions
 
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   main
   elaborated
   Spec input _ _ := Spec input

@@ -1,11 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.LoadDoubleChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.LoadDoubleChip.Formal
+public import SP1Clean.Native.Operations.AddressOperation
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 
 /-! # `SP1Clean.LoadDoubleChip` — from trace events to a valid AIR table
 
@@ -15,12 +18,14 @@ programme and padding-contract note). The shortest chip of the family: an
 three shared blocks are the single `is_real` selector. Every one of the eleven conjuncts is a
 citation. -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}
 
 /-- The `LoadDouble` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-def MemoryEvent.toLoadDoubleInputs (e : MemoryEvent) : LoadDoubleChip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toLoadDoubleInputs (e : MemoryEvent) : LoadDoubleChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := iTypeReaderCols e.toITypeEvent
@@ -64,13 +69,13 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed) (halign 
 /-- The LoadDouble chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The event rows, before ensemble-level zero padding (see `LoadWordChip/Complete.lean`). -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
   events.map MemoryEvent.toLoadDoubleInputs
 
 /-- Every row of a built trace satisfies the chip's honest-prover contract. -/
@@ -121,7 +126,7 @@ namespace SP1Clean.LoadDoubleChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadDouble) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadDouble) (ProverAssumptions (p := SP1Prime)) where
   active := MemoryEvent.toLoadDoubleInputs
   padding := (0 : LoadDoubleChip.Inputs (ZMod SP1Prime))
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

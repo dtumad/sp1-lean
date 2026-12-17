@@ -1,11 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
+public import SP1Clean.Native.Operations.AddressOperation
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 
 /-! # `SP1Clean.StoreHalfChip` — from trace events to a valid AIR table
 
@@ -19,6 +22,8 @@ four read-modify-write gates carry a two-factor coefficient each. That is the fa
 same limb with the same two bits — so the whole merge is one citation and a uniform four-way split.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime]
@@ -26,7 +31,7 @@ variable {p : ℕ} [Fact p.Prime]
 /-- The `StoreHalf` chip's committed input row for one event — a **real** row (`is_real = 1`). The
 two offset bits are address bits 1 and 2 (the same pair `LoadHalf` commits), and the written word is
 the RAM cell with the selected u16 limb replaced by `rs2`'s low limb. -/
-def MemoryEvent.toStoreHalfInputs (e : MemoryEvent) : StoreHalfChip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toStoreHalfInputs (e : MemoryEvent) : StoreHalfChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := iTypeReaderCols e.toITypeEvent
@@ -35,22 +40,22 @@ def MemoryEvent.toStoreHalfInputs (e : MemoryEvent) : StoreHalfChip.Inputs (ZMod
                    ((memLimbIndex e.addr / 2 : ℕ) : ZMod p)]
   store_value := storeLimb e.prevMem (e.prevA % 2 ^ 16) e.addr
 
-lemma MemoryEvent.toStoreHalfInputs_offset_bit_zero (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreHalfInputs_offset_bit_zero (e : MemoryEvent) :
     (e.toStoreHalfInputs (p := p)).offset_bit[0]
       = ((memLimbIndex e.addr % 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toStoreHalfInputs_offset_bit_one (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreHalfInputs_offset_bit_one (e : MemoryEvent) :
     (e.toStoreHalfInputs (p := p)).offset_bit[1]
       = ((memLimbIndex e.addr / 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toStoreHalfInputs_store_value (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreHalfInputs_store_value (e : MemoryEvent) :
     (e.toStoreHalfInputs (p := p)).store_value
       = storeLimb e.prevMem (e.prevA % 2 ^ 16) e.addr := rfl
 
-lemma MemoryEvent.toStoreHalfInputs_prev_value (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreHalfInputs_prev_value (e : MemoryEvent) :
     (e.toStoreHalfInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
 
-lemma MemoryEvent.toStoreHalfInputs_op_a_value (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreHalfInputs_op_a_value (e : MemoryEvent) :
     (e.toStoreHalfInputs (p := p)).adapter.op_a_memory.prev_value = wordOfNat e.prevA := rfl
 
 end SP1Clean.TraceGen
@@ -142,13 +147,13 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore) (ha
 /-- The StoreHalf chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The event rows, before ensemble-level zero padding (see `StoreWordChip/Complete.lean`). -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
   events.map MemoryEvent.toStoreHalfInputs
 
 /-- Every row of a built trace satisfies the chip's honest-prover contract. -/
@@ -199,7 +204,7 @@ namespace SP1Clean.StoreHalfChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .storeHalf) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .storeHalf) (ProverAssumptions (p := SP1Prime)) where
   active := MemoryEvent.toStoreHalfInputs
   padding := (0 : StoreHalfChip.Inputs (ZMod SP1Prime))
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

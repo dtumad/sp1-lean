@@ -1,7 +1,10 @@
-import SP1Clean.Semantics.Transition.MicroTime
-import SP1Clean.Proofs.Chips.HostHaltChip.Formal
-import SP1Clean.Proofs.Chips.HostNoopChip.Bridge
+module
+
+public import SP1Clean.Semantics.Transition.MicroTime
+public import SP1Clean.Proofs.Chips.HostHaltChip.Formal
+public import SP1Clean.Proofs.Chips.HostNoopChip.Bridge
 import SP1Clean.Semantics.Host.HostExecutionLaws
+import Mathlib.Tactic.IntervalCases
 
 /-! # Control-handler rows from successful host execution
 
@@ -11,6 +14,8 @@ HALT comparison columns. No row contract is supplied to these completeness adapt
 The enclosing event compiler must still match this handoff to its instruction row.
 -/
 
+public section
+
 namespace SP1Clean.HostControl
 
 open SP1Clean.Semantics
@@ -18,7 +23,7 @@ open SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Canonical control-call fields; neither control call uses WRITE's length register. -/
-def message (clock : ℕ) (execution : HostExecution) : HostCallChip.Message (ZMod p) :=
+@[expose] def message (clock : ℕ) (execution : HostExecution) : HostCallChip.Message (ZMod p) :=
   ⟨(clock / 2 ^ 24 : ℕ), (clock % 2 ^ 24 : ℕ), bitVecToWord execution.kind.code,
     bitVecToWord execution.arg1, bitVecToWord execution.arg2, bitVecToWord execution.result⟩
 
@@ -37,7 +42,7 @@ theorem message_values (clock : ℕ) (execution : HostExecution) :
       Word.toBitVec64 (message (p := p) clock execution).result = execution.result := by
   simp [message, toBitVec64_bitVecToWord]
 
-def halt (clock : ℕ) (execution : HostExecution) : HostHaltChip.Inputs (ZMod p) :=
+@[expose] def halt (clock : ℕ) (execution : HostExecution) : HostHaltChip.Inputs (ZMod p) :=
   HostHaltChip.populate (message clock execution)
 
 omit [Fact (2 ^ 25 < p)] in

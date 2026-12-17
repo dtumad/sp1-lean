@@ -1,5 +1,8 @@
-import SP1Clean.Native.Operations.CumulativeBudget
-import SP1Clean.Native.Operations.AddressSum
+module
+
+public import SP1Clean.Native.Operations.CumulativeBudget
+public import SP1Clean.Native.Operations.AddressSum
+import Mathlib.Tactic.IntervalCases
 
 /-! # Exact boundary-payload change at an atomic retirement
 
@@ -8,6 +11,8 @@ cut. Their signed difference advances the full payload by the same amount. Orien
 both unsigned additions with one sign bit avoids an artificial width limit on their
 common sum. Only the completed retirement is compared with the public ceiling.
 -/
+
+public section
 
 namespace SP1Clean.BoundaryPayload
 open Circuit
@@ -26,7 +31,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Amounts
 
 /-- The chosen orientation makes a decreasing step an unsigned addition too. -/
-def Amounts.reverse {F} (a : Amounts F) : Amounts F := ⟨a.after,a.before,a.produced,a.consumed⟩
+@[expose] def Amounts.reverse {F} (a : Amounts F) : Amounts F := ⟨a.after,a.before,a.produced,a.consumed⟩
 
 /-- A signed change can be witnessed without writing any out-of-range sum. -/
 structure Step (F : Type) where
@@ -136,7 +141,7 @@ private theorem physical_iff (limit : ℕ) (s : Step (ZMod p)) :
     · simpa only [orient good.binary,pos,ite_false,Amounts.reverse] using selected
 
 /-- A closed local assertion with constructive witnesses for exact signed change and its ceiling. -/
-def circuit (limit : ℕ) : FormalAssertion (ZMod p) Step where
+@[expose] def circuit (limit : ℕ) : FormalAssertion (ZMod p) Step where
   main := main limit
   elaborated := elaborated limit
   computableWitnesses := by computable_witnesses [pick]
@@ -149,7 +154,7 @@ def circuit (limit : ℕ) : FormalAssertion (ZMod p) Step where
     exact (physical_iff limit _).mpr h_spec
 
 /-- Canonical sign and magnitude from the actual amounts before and after an event. -/
-def encode (p before after consumed produced : ℕ) : Step (ZMod p) :=
+@[expose] def encode (p before after consumed produced : ℕ) : Step (ZMod p) :=
   ⟨⟨Address.ofNat before,Address.ofNat after,Address.ofNat consumed,Address.ofNat produced⟩,
     if before ≤ after then 1 else 0,Address.ofNat (after-before + (before-after))⟩
 

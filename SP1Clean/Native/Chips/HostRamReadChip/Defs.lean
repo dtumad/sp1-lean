@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.HostRamRead
-import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
+module
+
+public import SP1Clean.FormalModel.Contracts.HostRamRead
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
 
 /-! # Read-only host RAM provider
 
@@ -7,13 +9,15 @@ The underlying access's coordination push is consumed internally. One unit push 
 logical read, preserving the physical interaction count used by the balance argument.
 -/
 
+public section
+
 namespace SP1Clean.HostRamReadChip
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← HostRamAccessChip.circuit input.ram
   assertion (Gadgets.Equality.circuit Word) (input.ram.new_value, input.ram.access.prev_value)
   HostRamAccessChip.channel.pull input.ram.message

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.WriteBufferPhysical
+module
+
+public import SP1Clean.Proofs.Operations.WriteBufferPhysical
 import ToClean.Air.ChannelClosure
 
 /-! # Original signed ledger for both native WRITE buffer tables
@@ -7,6 +9,8 @@ The span pulls its complete header, pushes a start and pulls a stop. Each active
 word pulls its predecessor and its read receipt, and pushes its successor. Weights
 are the actual row activity, including zeros on every disabled occurrence.
 -/
+
+public section
 
 namespace SP1Clean.WriteBuffer
 

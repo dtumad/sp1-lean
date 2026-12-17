@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.PublicValues
-import SP1Clean.Semantics.Execution.SourceExecution
-import SP1Clean.Semantics.ISA.Decode
-import SP1Clean.Semantics.Transition.MicroTime
+module
+
+public import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.Semantics.Execution.SourceExecution
+public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Semantics.Transition.MicroTime
 
 /-! # Public encoding of a complete local source
 
@@ -12,6 +14,8 @@ A stopped source also requires unchanged clock endpoints. The full outgoing snap
 host-effect accounting remain separate integration work.
 -/
 
+public section
+
 namespace SP1Clean.SP1PublicIO
 
 open SP1Clean.Semantics
@@ -19,7 +23,7 @@ open SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Canonical field encoding of the complete snapshot's incoming clock and actual PC. -/
-def SourceFor (source : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
+@[expose] def SourceFor (source : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
   input.init_clk_high = (source.clock / 2 ^ 24 : ℕ) ∧
     input.init_clk_low = (source.clock % 2 ^ 24 : ℕ) ∧
     input.init_pc0 = (bitVecToWord source.pc)[0] ∧
@@ -28,7 +32,7 @@ def SourceFor (source : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop
 
 /-- A stopped host permits an identity segment but no further clock advance. The State walk
 turns this endpoint condition into absence of active instruction and syscall rows. -/
-def PreservesStoppedClock (source : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
+@[expose] def PreservesStoppedClock (source : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
   source.host.exitCode ≠ none →
     input.final_clk_high = input.init_clk_high ∧ input.final_clk_low = input.init_clk_low
 
@@ -65,7 +69,7 @@ open Semantics
 
 /-- The complete source is valid and bound to the incoming public token; a stopped source
 cannot advance the public clock. Public limb bounds are supplied by the State verifier. -/
-def Spec {p : ℕ} [Fact p.Prime] (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (image : ProgramImage) (source : ExecutionSnapshot)
     (input : SP1PublicIO (ZMod p)) : Prop :=
   ExecutionSourceValid image source ∧ input.SourceFor source ∧ input.PreservesStoppedClock source
 

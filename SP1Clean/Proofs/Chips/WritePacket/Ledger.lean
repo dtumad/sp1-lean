@@ -1,9 +1,13 @@
-import SP1Clean.Proofs.Chips.WritePacket.Formal
-import ToClean.Circuit.Guarded
-import ToClean.Air.HintIndex
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Proofs.Chips.WritePacket.Formal
+public import ToClean.Circuit.Guarded
+public import ToClean.Air.HintIndex
+public import Clean.Air.FlatComponent
 
 /-! # Native WRITE packet table and its physical occurrences -/
+
+public section
 
 namespace SP1Clean.WritePacket
 
@@ -41,12 +45,12 @@ instance guardSupported : Guarded.Supported (circuit (p := p)) where
     · contradiction
 
 /-- Demand-padded WRITE rows share one activity bit for both reads and the packet output. -/
-def guarded : GeneralFormalCircuit (ZMod p) (ProvablePair Inputs field) unit :=
+@[expose] def guarded : GeneralFormalCircuit (ZMod p) (ProvablePair Inputs field) unit :=
   Guarded.circuit circuit guardSupported
 
 /-- The private index routes by the incoming 48-bit ECALL clock. Clean demands equality of the
 entire instruction handoff, including code, both arguments and return. -/
-def component : Component (ZMod p) where
+@[expose] def component : Component (ZMod p) where
   circuit := guarded
   generation := Witgen.HintIndex.unitDemand (guarded (p := p)).name HostCallChip.channel .push
     (fun call => call.clk_high.val * 16777216 + call.clk_low.val)

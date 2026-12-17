@@ -1,5 +1,7 @@
-import SP1Clean.Math.SP1Field
-import SP1Clean.Native.Operations.BoundaryPayloadClock
+module
+
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Native.Operations.BoundaryPayloadClock
 
 /-! # Constructing all rows of one retirement group
 
@@ -8,27 +10,27 @@ order, and mark the final occurrence. Only the totals of the entire input list
 are needed to prove that every intermediate representation fits.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 
-private abbrev F := ZMod SP1Prime
-
 /-- A canonical partial sum at an arbitrary cut within a single retirement. -/
-def Prefix.encode (clock : fields 3 F) (n consumed produced : ℕ) : Prefix F :=
+@[expose] def Prefix.encode (clock : fields 3 SP1Field) (n consumed produced : ℕ) : Prefix SP1Field :=
   ⟨clock,Address.ofNat n,Address.ofNat consumed,Address.ofNat produced⟩
 
 /-- Preserve the original receipt; no separately hinted amount enters either sum. -/
-def Part.encode (c : Contribution F) (n consumed produced : ℕ) (last : Bool) : Part F :=
+@[expose] def Part.encode (c : Contribution SP1Field) (n consumed produced : ℕ) (last : Bool) : Part SP1Field :=
   ⟨c,Prefix.encode c.source.clock n consumed produced,Address.ofNat (n+1),
     Address.ofNat (consumed+Address.toNat c.consumed),Address.ofNat (produced+Address.toNat c.produced),
     if last then 0 else 1,if last then 1 else 0⟩
 
 /-- All live rows have a single active outgoing role. -/
-theorem Part.encode_active (c : Contribution F) (n spent made : ℕ) (last : Bool) :
+theorem Part.encode_active (c : Contribution SP1Field) (n spent made : ℕ) (last : Bool) :
     (Part.encode c n spent made last).active = 1 := by cases last <;> simp [Part.active,Part.encode]
 
 /-- Bounded receipts and exact natural totals are sufficient for the native grouping row. -/
-theorem Part.encode_valid (c : Contribution F) (n spent made : ℕ) (last : Bool)
+theorem Part.encode_valid (c : Contribution SP1Field) (n spent made : ℕ) (last : Bool)
     (old : Address.Bounded c.consumed) (new : Address.Bounded c.produced)
     (count : n+1 < 2^48) (cFits : spent+Address.toNat c.consumed < 2^48)
     (pFits : made+Address.toNat c.produced < 2^48) : (Part.encode c n spent made last).Valid := by
@@ -45,26 +47,26 @@ theorem Part.encode_valid (c : Contribution F) (n spent made : ℕ) (last : Bool
     rwa [Part.encode_active]
 
 /-- Retain every receipt, including repeated values and zero changes, in input order. -/
-def compileParts (n spent made : ℕ) : List (Contribution F) → List (Part F)
+@[expose] def compileParts (n spent made : ℕ) : List (Contribution SP1Field) → List (Part SP1Field)
   | [] => []
   | c :: rest => Part.encode c n spent made rest.isEmpty ::
       compileParts (n+1) (spent+Address.toNat c.consumed) (made+Address.toNat c.produced) rest
 
 /-- Exact physical inputs, in order and with their original multiplicities. -/
-theorem compileParts_receipts (n spent made : ℕ) (cs : List (Contribution F)) :
+theorem compileParts_receipts (n spent made : ℕ) (cs : List (Contribution SP1Field)) :
     (compileParts n spent made cs).map Part.receipt = cs := by
   induction cs generalizing n spent made with
   | nil => rfl
   | cons c rest ih => simp only [compileParts,List.map_cons,Part.encode,ih]
 
 /-- Physical height is charged to the actual number of transfers and headers in the group. -/
-theorem compileParts_length (n spent made : ℕ) (cs : List (Contribution F)) :
+theorem compileParts_length (n spent made : ℕ) (cs : List (Contribution SP1Field)) :
     (compileParts n spent made cs).length = cs.length := by
   simpa only [List.length_map] using congrArg List.length (compileParts_receipts n spent made cs)
 
 /-- Representability of the final counts implies representability at all private stages.
 No semantic bound is imposed on the guest during a partially accounted HINT_READ. -/
-theorem compileParts_valid (n spent made : ℕ) (cs : List (Contribution F))
+theorem compileParts_valid (n spent made : ℕ) (cs : List (Contribution SP1Field))
     (words : ∀ c ∈ cs, Address.Bounded c.consumed ∧ Address.Bounded c.produced)
     (count : n+cs.length < 2^48)
     (cFits : spent + (cs.map (fun c => Address.toNat c.consumed)).sum < 2^48)

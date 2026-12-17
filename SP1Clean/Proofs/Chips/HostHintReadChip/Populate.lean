@@ -1,8 +1,11 @@
-import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
-import SP1Clean.Proofs.Operations.HintReadSpanPopulate
-import SP1Clean.Proofs.Chips.HostControlPopulate
+module
+
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
+public import SP1Clean.Proofs.Operations.HintReadSpanPopulate
+public import SP1Clean.Proofs.Chips.HostControlPopulate
 import SP1Clean.Proofs.Operations.HintQueueCursor
 import SP1Clean.Proofs.Operations.ClockOrderPopulate
+import Mathlib.Tactic.IntervalCases
 
 /-! # HINT_READ rows from successful semantic calls
 
@@ -11,13 +14,15 @@ derives the exact length, alignment, and complete span bounds. Only store capaci
 strict event-clock order remain resource conditions of the enclosing compiler.
 -/
 
+public section
+
 namespace SP1Clean.HostHintReadChip
 
 open Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def populate (store : Store) (head previousClock clock : ℕ) (executed : HostExecution) : Inputs (ZMod p) :=
+@[expose] def populate (store : Store) (head previousClock clock : ℕ) (executed : HostExecution) : Inputs (ZMod p) :=
   let node := (node? store head).getD default
   ⟨HostControl.message clock executed, HostHintQueue.State.encode previousClock head store.size,
     NodeRecord.encode head node,

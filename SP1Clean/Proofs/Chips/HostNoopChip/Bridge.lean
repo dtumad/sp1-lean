@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Chips.HostNoopChip.Formal
-import SP1Clean.Semantics.Host.HostExecutionLaws
+module
+
+public import SP1Clean.Proofs.Chips.HostNoopChip.Formal
+public import SP1Clean.Semantics.Host.HostExecutionLaws
 
 /-! # No-effect host execution from an authenticated handoff
 
 The register observations belong to the matched instruction. ENTER and VERIFY preserve every
 host field and produce no guest-memory write. The running host determines call availability.
 -/
+
+public section
 
 namespace SP1Clean.HostNoopChip
 
@@ -14,12 +18,12 @@ open SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Complete semantic syscall selected by the physical control handler. -/
-def Kind.syscall : Kind → SyscallKind
+@[expose] def Kind.syscall : Kind → SyscallKind
   | .enter => .enterUnconstrained
   | .verify => .verifyProof
 
 /-- The authenticated arguments and result accompany the unchanged host and empty write plan. -/
-def execution (kind : Kind) (input : Inputs (ZMod p)) (host : HostState) : HostExecution :=
+@[expose] def execution (kind : Kind) (input : Inputs (ZMod p)) (host : HostState) : HostExecution :=
   ⟨kind.syscall, Word.toBitVec64 input.arg1, Word.toBitVec64 input.arg2,
     Word.toBitVec64 input.result, ⟨host, none⟩⟩
 

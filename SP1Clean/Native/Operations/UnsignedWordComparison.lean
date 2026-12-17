@@ -1,4 +1,6 @@
-import SP1Clean.Circuits.Gadgets.LtUnsigned
+module
+
+public import SP1Clean.Circuits.Gadgets.LtUnsigned
 
 /-! # Unsigned word comparison with generated SP1 comparison columns
 
@@ -6,13 +8,15 @@ The circuit takes two canonical words and returns their strict unsigned comparis
 Its internal witness is the same limb scan used by the released instruction gadget.
 -/
 
+public section
+
 namespace SP1Clean.LtOperationUnsigned
 
 open Circuit Witgen
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The eight unsigned-comparison cells, using the existing field-sorted limb scan. -/
-def comparisonFE (left right : Word (FExpr (ZMod p))) :
+@[expose] def comparisonFE (left right : Word (FExpr (ZMod p))) :
     Circuits.Types.LtOperationUnsigned (FExpr (ZMod p)) :=
   ⟨⟨LtOperationUnsigned.compareBitF left right⟩,
     Vector.ofFn (LtOperationUnsigned.flagsF left right),
@@ -56,7 +60,7 @@ omit [Fact (2 ^ 17 < p)] in
       (by intro i hi; simpa only [Vector.getElem_map] using (hr i hi).symm)
 
 /-- Compare the two operands with the SP1 gadget, synthesizing its auxiliary columns. -/
-def compareMain (input : Var (ProvablePair Word Word) (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
+@[expose] def compareMain (input : Var (ProvablePair Word Word) (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
   let cols ← witness (var := Var Circuits.Types.LtOperationUnsigned)
     (comparisonFE (input.1.map FExpr.expr) (input.2.map FExpr.expr))
   assertion circuit ⟨input.1,input.2,cols,1⟩
@@ -66,7 +70,7 @@ instance compareElaborated : ElaboratedCircuit (ZMod p) (ProvablePair Word Word)
   elaborate_circuit
 
 /-- Both equality and strict inequalities are decided from the full 64-bit values. -/
-def compareCircuit : FormalCircuit (ZMod p) (ProvablePair Word Word) field where
+@[expose] def compareCircuit : FormalCircuit (ZMod p) (ProvablePair Word Word) field where
   main := compareMain
   elaborated := compareElaborated
   Assumptions input := Word.isU64 input.1 ∧ Word.isU64 input.2
@@ -92,7 +96,7 @@ def compareCircuit : FormalCircuit (ZMod p) (ProvablePair Word Word) field where
     (compareCircuit (p := p)).channelsWithGuarantees = [SP1Clean.Channels.byteChannel.toRaw] := rfl
 
 /-- An order assertion over canonical words. Inclusive order checks the opposite strict bit. -/
-def orderMain (strict : Bool) (pair : Var (ProvablePair Word Word) (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def orderMain (strict : Bool) (pair : Var (ProvablePair Word Word) (ZMod p)) : Circuit (ZMod p) Unit := do
   let bit ← compareCircuit (if strict then pair else (pair.2, pair.1))
   assertZero (bit - (if strict then 1 else 0))
 

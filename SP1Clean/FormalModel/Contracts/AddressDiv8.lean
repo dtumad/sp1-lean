@@ -1,4 +1,6 @@
-import SP1Clean.Math.Address
+module
+
+public import SP1Clean.Math.Address
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Division into eight-byte words inside the native address domain
@@ -7,6 +9,8 @@ The semantic output is the quotient, remainder, and rounded-down byte length. Ca
 and output bounds are conclusions of the circuit, so consumers can use ordinary natural-number
 division without field aliases. The three partial quotients are computed constructor columns.
 -/
+
+public section
 
 namespace SP1Clean.AddressDiv8
 
@@ -23,7 +27,7 @@ structure Output (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Output
 
-def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) (output : Output (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) (output : Output (ZMod p)) : Prop :=
   Word.isU64 input.value ∧ Word.toNat input.value < 2 ^ 48 ∧
     Address.Bounded output.quotient ∧ Address.toNat output.quotient = Word.toNat input.value / 8 ∧
     output.remainder.val = Word.toNat input.value % 8 ∧ Word.isU64 output.rounded ∧

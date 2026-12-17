@@ -1,10 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Arith
-import SP1Clean.Proofs.Chips.BranchChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Arith
+public import SP1Clean.Proofs.Chips.BranchChip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Proofs.Chips.BranchChip.Populate
 
 /-! # Branch event and table construction
 
@@ -12,6 +16,8 @@ Event opcodes supply the six committed selectors. Clean generates the comparison
 bit and next PC without per-row hints. `WellFormedBranch` permits reading `x0`; `BranchTargets`
 bounds and aligns the selected target.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -21,12 +27,12 @@ variable {p : ℕ}
 `is_blt`, `is_bge`, `is_bltu`, `is_bgeu`), read off the executor's opcode discriminant
 (`Opcode::{BEQ … BGEU} = 40 … 45` — the same numbers the chip's `branchOpcode` sends to the Program
 bus). -/
-def branchFlags (opcode : ℕ) : Vector (ZMod p) 6 :=
+@[expose] def branchFlags (opcode : ℕ) : Vector (ZMod p) 6 :=
   #v[if opcode = 40 then 1 else 0, if opcode = 41 then 1 else 0, if opcode = 42 then 1 else 0,
      if opcode = 43 then 1 else 0, if opcode = 44 then 1 else 0, if opcode = 45 then 1 else 0]
 
 /-- CPU state, immutable reads and selectors for one branch event. -/
-def ITypeEvent.toBranchInputs (e : ITypeEvent) : BranchChip.Inputs (ZMod p) where
+@[expose] def ITypeEvent.toBranchInputs (e : ITypeEvent) : BranchChip.Inputs (ZMod p) where
   state := cpuStateCols e.clk e.pc
   adapter := iTypeReaderCols e
   isBeq := (branchFlags e.opcode)[0]
@@ -36,14 +42,14 @@ def ITypeEvent.toBranchInputs (e : ITypeEvent) : BranchChip.Inputs (ZMod p) wher
   isBltu := (branchFlags e.opcode)[4]
   isBgeu := (branchFlags e.opcode)[5]
 
-lemma ITypeEvent.toBranchInputs_state (e : ITypeEvent) :
+private lemma ITypeEvent.toBranchInputs_state (e : ITypeEvent) :
     (e.toBranchInputs (p := p)).state = cpuStateCols e.clk e.pc := rfl
 
-lemma ITypeEvent.toBranchInputs_adapter (e : ITypeEvent) :
+private lemma ITypeEvent.toBranchInputs_adapter (e : ITypeEvent) :
     (e.toBranchInputs (p := p)).adapter = iTypeReaderCols e := rfl
 
 /-- Zero state, operands and selectors for padding. -/
-def branchPaddingInputs : BranchChip.Inputs (ZMod p) where
+@[expose] def branchPaddingInputs : BranchChip.Inputs (ZMod p) where
   state := zeroCPUStateCols
   adapter := zeroITypeReaderCols
   isBeq := 0
@@ -96,7 +102,7 @@ lemma rs1BV_toBranchInputs (e : ITypeEvent) :
     Word.toBitVec64 (BranchChip.rs1WordInput (e.toBranchInputs (p := p))) = e.rs1BV := by
   rw [rs1WordInput_toBranchInputs, toBitVec64_wordOfNat, ITypeEvent.rs1BV]
 
-lemma rs2BV_toBranchInputs (e : ITypeEvent) :
+private lemma rs2BV_toBranchInputs (e : ITypeEvent) :
     Word.toBitVec64 (BranchChip.rs2WordInput (e.toBranchInputs (p := p))) = e.rs2BV := by
   rw [rs2WordInput_toBranchInputs, toBitVec64_wordOfNat, ITypeEvent.rs2BV]
 
@@ -256,13 +262,13 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
 /-- The Branch chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- Real event inputs followed by zero padding inputs. -/
-def traceInputs (events : List ITypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List ITypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map ITypeEvent.toBranchInputs ++ List.replicate padding branchPaddingInputs
 
 /-- Each event or padding row satisfies the prover contract. -/
@@ -320,7 +326,7 @@ namespace SP1Clean.BranchChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .branch) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .branch) (ProverAssumptions (p := SP1Prime)) where
   active := ITypeEvent.toBranchInputs
   padding := branchPaddingInputs
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2.1 valid.2.2 data hint

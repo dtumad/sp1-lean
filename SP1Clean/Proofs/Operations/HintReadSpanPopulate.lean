@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.HintReadSpan
-import SP1Clean.Semantics.Host.HintQueueWords
+module
+
+public import SP1Clean.Proofs.Operations.HintReadSpan
+public import SP1Clean.Semantics.Host.HintQueueWords
 
 /-! # Semantic construction of complete padded span endpoints
 
@@ -7,6 +9,8 @@ The constructor preserves its input address and length words. An aligned permitt
 supplies its entire completeness domain; the final padding word is counted for every length.
 These endpoints still need a balance-derived consumer walk to authenticate actual row coverage.
 -/
+
+public section
 
 namespace SP1Clean.HintReadSpan
 
@@ -21,7 +25,7 @@ theorem Domain.bounds {address length : ℕ} (domain : Domain address length) :
   obtain ⟨lower, aligned, upper⟩ := domain
   omega
 
-def populate (address : fields 3 (ZMod p)) (length : Word (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def populate (address : fields 3 (ZMod p)) (length : Word (ZMod p)) : Inputs (ZMod p) :=
   ⟨address, (AddressDiv8.populate (Address.asWord address)).quotients, AddressDiv8.populate length,
     Address.ofNat (Address.toNat address + Word.toNat length / 8 * 8),
     Address.ofNat (Word.toNat length / 8 + 1)⟩

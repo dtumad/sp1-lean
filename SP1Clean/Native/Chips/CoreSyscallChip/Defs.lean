@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
-import SP1Clean.Native.Operations.SyscallCodeGuard
+module
+
+public import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
+public import SP1Clean.Native.Operations.SyscallCodeGuard
 
 /-! # The native core syscall instruction circuit
 
@@ -9,13 +11,15 @@ still a separate circuit boundary: this instruction row alone does not authentic
 and RAM reads or HINT_READ's writes.
 -/
 
+public section
+
 namespace SP1Clean.CoreSyscallChip
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def main (input : Var SyscallInstrsChip.Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var SyscallInstrsChip.Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← SyscallInstrsChip.circuit input
   assertion SyscallCodeGuard.circuit ⟨input.op_a_memory.prev_value, input.is_real⟩
 

@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Contracts.StockCommitmentChain
+module
+
+public import SP1Clean.FormalModel.Contracts.StockCommitmentChain
 
 /-! # Execution coordinates in released SP1 Core proof records
 
@@ -6,6 +8,8 @@ The verifier carries PC, timestamp and exit code through every shard, including 
 ones. The public-values AIR also binds a marked first shard to an executing record
 at clock one. The proof field array is shared with the commitment checks.
 -/
+
+public section
 
 namespace SP1Clean.FormalModel.StockExecutionChain
 
@@ -22,23 +26,23 @@ structure Coordinates (F : Type) where
   deriving DecidableEq
 
 /-- Incoming public coordinates of a submitted record. -/
-def incoming (v : SP1PublicValues (ZMod p)) : Coordinates (ZMod p) :=
+@[expose] def incoming (v : SP1PublicValues (ZMod p)) : Coordinates (ZMod p) :=
   ⟨v.pc_start, v.initial_timestamp, v.prev_exit_code⟩
 
 /-- Outgoing public coordinates of a submitted record. -/
-def outgoing (v : SP1PublicValues (ZMod p)) : Coordinates (ZMod p) :=
+@[expose] def outgoing (v : SP1PublicValues (ZMod p)) : Coordinates (ZMod p) :=
   ⟨v.next_pc, v.last_timestamp, v.exit_code⟩
 
 /-- Boot coordinates at the program entry in the verifying key. -/
-def boot (entry : SP1Word48 (ZMod p)) : Coordinates (ZMod p) := ⟨entry, #v[0,0,0,1], 0⟩
+@[expose] def boot (entry : SP1Word48 (ZMod p)) : Coordinates (ZMod p) := ⟨entry, #v[0,0,0,1], 0⟩
 
 /-- Recombine the released big-endian timestamp limbs into two 24-bit field values. -/
-def clockHalves {F : Type} [Semiring F] (t : SP1Timestamp F) : F × F :=
+@[expose] def clockHalves {F : Type} [Semiring F] (t : SP1Timestamp F) : F × F :=
   (t[1] + 256 * t[0], t[3] + 65536 * t[2])
 
 /-- Fill the CPU finalizer's equality witnesses and inverses. Deferred records carry
 zero initial and final timestamp inverses. -/
-def finalizeTimestamps {F : Type} [Field F] [DecidableEq F] (v : SP1PublicValues F) : SP1PublicValues F :=
+@[expose] def finalizeTimestamps {F : Type} [Field F] [DecidableEq F] (v : SP1PublicValues F) : SP1PublicValues F :=
   let (ih, il) := clockHalves v.initial_timestamp
   let (fh, fl) := clockHalves v.last_timestamp
   { v with is_timestamp_high_eq := if fh = ih then 1 else 0, inv_timestamp_high := (fh - ih)⁻¹
@@ -78,7 +82,7 @@ theorem timestampAir_finalize {F : Type} [Field F] [DecidableEq F] (v : SP1Publi
     simp_all [Prod.ext_iff]
 
 /-- Per-record coordinate checks from the Core verifier and the first-shard AIR gates. -/
-def localValid (v : SP1PublicValues (ZMod p)) : Bool :=
+@[expose] def localValid (v : SP1PublicValues (ZMod p)) : Bool :=
   v.is_execution_shard == (if v.initial_timestamp = v.last_timestamp then 0 else 1) &&
     (v.is_execution_shard == 1 || v.pc_start == v.next_pc) &&
     ((v.is_execution_shard == 1 && v.prev_exit_code == 0) || v.prev_exit_code == v.exit_code) &&
@@ -86,7 +90,7 @@ def localValid (v : SP1PublicValues (ZMod p)) : Bool :=
       v.is_execution_shard == 1 && v.initial_timestamp == #v[0,0,0,1] && v.prev_exit_code == 0))
 
 /-- Check all three coordinates and the local execution gates at each submitted cut. -/
-def scan (start : Coordinates (ZMod p)) : List (SP1PublicValues (ZMod p)) → Option (Coordinates (ZMod p))
+@[expose] def scan (start : Coordinates (ZMod p)) : List (SP1PublicValues (ZMod p)) → Option (Coordinates (ZMod p))
   | [] => some start
   | v :: rest => if incoming v = start ∧ localValid v then scan (outgoing v) rest else none
 
@@ -107,21 +111,21 @@ theorem scan_eq_some_iff (start final : Coordinates (ZMod p)) (records : List (S
         exact (h ⟨eq.symm, valid⟩).elim
 
 /-- Count marked records by position so a repeated record is counted twice. -/
-def firstCount (records : List (SP1PublicValues (ZMod p))) : Nat :=
+@[expose] def firstCount (records : List (SP1PublicValues (ZMod p))) : Nat :=
   (records.filter fun v => v.is_first_execution_shard = 1).length
 
 /-- Check boot, all executing and inactive records, the unique first marker, and HALT.
 The released experimental build accepts a nonzero final exit code. -/
-def check (entry : SP1Word48 (ZMod p)) (experimental : Bool) (records : List (SP1PublicValues (ZMod p))) : Bool :=
+@[expose] def check (entry : SP1Word48 (ZMod p)) (experimental : Bool) (records : List (SP1PublicValues (ZMod p))) : Bool :=
   firstCount records == 1 && (scan (boot entry) records).any fun final =>
     final.pc == #v[1,0,0] && (experimental || final.exitCode == 0)
 
 /-- Combine the Core coordinate loop, timestamp AIR and the four named zero fields. -/
-def checkRecords (entry : SP1Word48 (ZMod p)) (experimental : Bool) (records : List (SP1PublicValues (ZMod p))) : Bool :=
+@[expose] def checkRecords (entry : SP1Word48 (ZMod p)) (experimental : Bool) (records : List (SP1PublicValues (ZMod p))) : Bool :=
   check entry experimental records && records.all fun v => timestampAir v && v.empty == Vector.replicate 4 0
 
 /-- Check commitments, declarations and execution coordinates on one decoding of the physical records. -/
-def checkProofValues [Fact p.Prime] (layout : SP1PublicValuesLayout) (entry : SP1Word48 (ZMod p))
+@[expose] def checkProofValues [Fact p.Prime] (layout : SP1PublicValuesLayout) (entry : SP1Word48 (ZMod p))
     (experimental : Bool) (banks : Semantics.CommitmentStatement) (tapes : List (List Machine.ExecutionEvent))
     (raw : List (Array (ZMod p))) : Bool :=
   (raw.mapM (SP1PublicValues.decode? layout)).any fun records =>

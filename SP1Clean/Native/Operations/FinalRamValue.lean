@@ -1,8 +1,12 @@
-import SP1Clean.FormalModel.Contracts.FinalRamValue
-import SP1Clean.Native.Operations.InitialMemoryRead
-import Clean.Gadgets.Equality
+module
+
+public import SP1Clean.FormalModel.Contracts.FinalRamValue
+public import SP1Clean.Native.Operations.InitialMemoryRead
+public import Clean.Gadgets.Equality
 import SP1Clean.Math.WordEquality
 import ToClean.Circuit.InteractionRecovery
+public import SP1Clean.Circuits.Channels.FinalMemoryValue
+import ToClean.Circuit.ComputableWitnesses
 
 /-! # Target RAM authentication through the shared byte-read circuit
 
@@ -10,13 +14,15 @@ All eight target bytes are checked, including unchanged bytes in a partially wri
 The fixed target table has a distinct export name from the incoming memory table.
 -/
 
+public section
+
 namespace SP1Clean.FinalRamValue
 
 open Circuit Semantics Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def main (target : MemorySnapshot) (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (target : MemorySnapshot) (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) Unit := do
   let value ← InitialMemoryRead.circuitNamed target.memory "sp1.native.target_memory" (MemoryBoundary.address input)
   assertion (Gadgets.Equality.circuit Word) (value, input.value)
   (FinalMemoryValue.channel true).pull input
@@ -44,7 +50,7 @@ theorem receipt_values (target : MemorySnapshot) (input : Var MemoryMsg (ZMod p)
   rw [Operations.interactionValuesWith, raw]
   exact congrArg (fun value => [value]) Channel.eval_pulled
 
-def circuit (target : MemorySnapshot) : GeneralFormalCircuit (ZMod p) MemoryMsg unit where
+@[expose] def circuit (target : MemorySnapshot) : GeneralFormalCircuit (ZMod p) MemoryMsg unit where
   computableWitnesses := by computable_witnesses [MemoryBoundary.address]
   name := "sp1.native.memory.check.ram"
   main := main target
@@ -69,7 +75,7 @@ instance (target : MemorySnapshot) (record : MemoryMsg (ZMod p)) : Decidable (Sp
   infer_instance
 
 /-- Validate the complete target record; the circuit generates its byte-read witnesses. -/
-def populate? (target : MemorySnapshot) (record : MemoryMsg (ZMod p)) : Option (MemoryMsg (ZMod p)) :=
+@[expose] def populate? (target : MemorySnapshot) (record : MemoryMsg (ZMod p)) : Option (MemoryMsg (ZMod p)) :=
   if Spec target record then some record else none
 
 omit [Fact (2 ^ 17 < p)] in

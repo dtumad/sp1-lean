@@ -1,11 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.LoadWordChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.LoadWordChip.Formal
+public import SP1Clean.Native.Operations.AddressOperation
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 
 /-! # `SP1Clean.LoadWordChip` — from trace events to a valid AIR table (the memory template)
 
@@ -40,6 +43,8 @@ The event mapper below supplies the active prefix. At the pinned native prime,
 constructs all nine registered memory tables at their scheduler heights.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}
@@ -51,15 +56,15 @@ are *inputs* to the Clean circuit (not witnesses), so the builder has to produce
 
 /-- Bit 2 of the effective address — SP1's `offset_bit` for a 4-byte load, selecting the low
 (`0`) or high (`1`) 32-bit half of the 8-byte RAM cell. -/
-def loadWordOffsetBit (addr : ℕ) : ℕ := addr % 8 / 4
+@[expose] def loadWordOffsetBit (addr : ℕ) : ℕ := addr % 8 / 4
 
 /-- The `ℕ` value of the selected half's **high** u16 limb — the limb whose top bit an `LW` row
 sign-extends. -/
-def loadWordSelectedHigh (mem addr : ℕ) : ℕ :=
+@[expose] def loadWordSelectedHigh (mem addr : ℕ) : ℕ :=
   if addr % 8 < 4 then mem / 2 ^ 16 % 2 ^ 16 else mem / 2 ^ 48 % 2 ^ 16
 
 /-- The selected 32-bit half of the RAM cell, as the two committed u16 limbs `selected_word`. -/
-def loadWordSelected (mem addr : ℕ) : fields 2 (ZMod p) :=
+@[expose] def loadWordSelected (mem addr : ℕ) : fields 2 (ZMod p) :=
   if addr % 8 < 4 then
     #v[((mem % 2 ^ 16 : ℕ) : ZMod p), ((mem / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p)]
   else
@@ -68,7 +73,7 @@ def loadWordSelected (mem addr : ℕ) : fields 2 (ZMod p) :=
 /-- The `LoadWord` chip's committed input row for one event — a **real** row. The two selectors are
 read off the event's opcode discriminant (`Opcode::LW = 31`, `Opcode::LWU = 34`), exactly as
 `UType`'s `is_auipc` is. -/
-def MemoryEvent.toLoadWordInputs (e : MemoryEvent) : LoadWordChip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toLoadWordInputs (e : MemoryEvent) : LoadWordChip.Inputs (ZMod p) where
   is_lw := if e.opcode = 31 then 1 else 0
   is_lwu := if e.opcode = 31 then 0 else 1
   state := cpuStateCols e.clk e.pc
@@ -88,16 +93,16 @@ lemma MemoryEvent.toLoadWordInputs_memory_access (e : MemoryEvent) :
     (e.toLoadWordInputs (p := p)).memory_access
       = memoryAccessCols e.prevMem e.prevTsMem (e.clk + 1) := rfl
 
-lemma MemoryEvent.toLoadWordInputs_offset_bit (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadWordInputs_offset_bit (e : MemoryEvent) :
     (e.toLoadWordInputs (p := p)).offset_bit = ((loadWordOffsetBit e.addr : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadWordInputs_is_lw (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadWordInputs_is_lw (e : MemoryEvent) :
     (e.toLoadWordInputs (p := p)).is_lw = if e.opcode = 31 then 1 else 0 := rfl
 
-lemma MemoryEvent.toLoadWordInputs_is_lwu (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadWordInputs_is_lwu (e : MemoryEvent) :
     (e.toLoadWordInputs (p := p)).is_lwu = if e.opcode = 31 then 0 else 1 := rfl
 
-lemma MemoryEvent.toLoadWordInputs_msb (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadWordInputs_msb (e : MemoryEvent) :
     (e.toLoadWordInputs (p := p)).msb
       = if e.opcode = 31 ∧ 32768 ≤ loadWordSelectedHigh e.prevMem e.addr then 1 else 0 := rfl
 
@@ -248,13 +253,13 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed) (halign 
 /-- The LoadWord chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The event rows preceding the installed demand-padding suffix. -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
   events.map MemoryEvent.toLoadWordInputs
 
 /-- Every row of a built trace satisfies the chip's honest-prover contract. -/
@@ -310,7 +315,7 @@ namespace SP1Clean.LoadWordChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadWord) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadWord) (ProverAssumptions (p := SP1Prime)) where
   active := MemoryEvent.toLoadWordInputs
   padding := (0 : LoadWordChip.Inputs (ZMod SP1Prime))
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

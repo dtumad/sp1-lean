@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.CumulativeBudget
+module
+
+public import SP1Clean.Proofs.Operations.CumulativeBudget
 import ToClean.Air.GuardedLedger
 
 /-! # Shared signed ledgers for cumulative resource accounting
@@ -8,12 +10,14 @@ additions and fixed-key terminals are typed separately. The proof uses the occur
 of each complete channel before recovering the selected key's natural ledger.
 -/
 
+public section
+
 namespace SP1Clean.CumulativeBudget
 open Air.Flat Circuit
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Select the occurrences for a single resource from a shared typed inventory. -/
-def atKey {α : Type*} (key : ZMod p) (items : List (ZMod p × α)) : List α :=
+@[expose] def atKey {α : Type*} (key : ZMod p) (items : List (ZMod p × α)) : List α :=
   items.filterMap (fun r => if r.1 = key then some r.2 else none)
 
 omit [Fact p.Prime] in
@@ -41,7 +45,7 @@ private theorem raw_units {M : TypeMap} [ProvableType M] (ch : Channel (ZMod p) 
 
 /-- The actual request and state balance tests on one shared pair of resource-tagged
 channels. The terminal list carries one zero-origin push and one claimed-total pull per key. -/
-def Signed (charge state : Channel (ZMod p) (ProvablePair field (fields 3)))
+@[expose] def Signed (charge state : Channel (ZMod p) (ProvablePair field (fields 3)))
     (work : List (ZMod p × fields 3 (ZMod p))) (rows : List (ZMod p × AddressSum.Inputs (ZMod p)))
     (ends : List (ZMod p × fields 3 (ZMod p))) : Prop :=
   let consumes := rows.map fun r => (r.1,r.2.right)

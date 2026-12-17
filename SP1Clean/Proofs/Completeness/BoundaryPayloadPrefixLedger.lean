@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.BoundaryPayloadRetirement
+module
+
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadRetirement
 
 /-! # Constructive balance of the two per-retirement grouping ledgers
 
@@ -7,24 +9,25 @@ when consecutive receipts have identical amounts. The sole terminating row emits
 the exact summary consumed by the retirement.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
-private abbrev F := ZMod SP1Prime
 
 /-- The final summary of a group whose first incoming prefix need not be zero. -/
-def assembled (clock : fields 3 F) (n spent made : ℕ) (cs : List (Contribution F)) : Prefix F :=
+@[expose] def assembled (clock : fields 3 SP1Field) (n spent made : ℕ) (cs : List (Contribution SP1Field)) : Prefix SP1Field :=
   Prefix.encode clock (n+cs.length) (spent+(cs.map (fun c => Address.toNat c.consumed)).sum)
     (made+(cs.map (fun c => Address.toNat c.produced)).sum)
 
-private theorem assembled_cons (clock : fields 3 F) (n spent made : ℕ) (c : Contribution F)
-    (tail : List (Contribution F)) :
+private theorem assembled_cons (clock : fields 3 SP1Field) (n spent made : ℕ) (c : Contribution SP1Field)
+    (tail : List (Contribution SP1Field)) :
     assembled clock (n+1) (spent+Address.toNat c.consumed) (made+Address.toNat c.produced) tail =
       assembled clock n spent made (c::tail) := by
   simp only [assembled,List.map_cons,List.sum_cons,List.length_cons,Nat.add_assoc,Nat.add_comm 1]
 
 attribute [local irreducible] Address.toNat Address.ofNat
 
-private def GroupLedgers (clock : fields 3 F) (n spent made : ℕ) (cs : List (Contribution F)) : Prop :=
+private def GroupLedgers (clock : fields 3 SP1Field) (n spent made : ℕ) (cs : List (Contribution SP1Field)) : Prop :=
   let rs := compileParts n spent made cs
   Prefix.encode clock n spent made :: (rs.filter (fun r => r.more = 1)).map Part.next = rs.map Part.before ∧
     ((rs.filter (fun r => r.last = 1)).map Part.next) = [assembled clock n spent made cs]
@@ -35,7 +38,7 @@ private theorem single_lists {R M : Type*} (r : R) (more last : R → Bool) (bef
   rw [List.filter_cons_of_neg off,List.filter_cons_of_pos on_]
   simp only [List.filter_nil,List.map_nil,List.map_cons,first,final,and_self]
 
-private theorem closed_next (clock : fields 3 F) (n spent made : ℕ) (c : Contribution F)
+private theorem closed_next (clock : fields 3 SP1Field) (n spent made : ℕ) (c : Contribution SP1Field)
     (first : c.source.clock = clock) :
     (Part.encode c n spent made true).next = assembled clock n spent made [c] := by
   have encodeNext : (Part.encode c n spent made true).next = Prefix.encode c.source.clock (n+1)
@@ -43,19 +46,19 @@ private theorem closed_next (clock : fields 3 F) (n spent made : ℕ) (c : Contr
   rw [encodeNext,first,← assembled_cons]
   simp only [assembled,List.length_nil,List.map_nil,List.sum_nil,add_zero]
 
-private theorem single (clock : fields 3 F) (n spent made : ℕ) (c : Contribution F) (first : c.source.clock = clock) :
+private theorem single (clock : fields 3 SP1Field) (n spent made : ℕ) (c : Contribution SP1Field) (first : c.source.clock = clock) :
     GroupLedgers clock n spent made [c] := by
   let r := Part.encode c n spent made true
   have compiled : compileParts n spent made [c] = [r] := rfl
   unfold GroupLedgers
   rw [compiled]
   apply single_lists r (fun x => decide (x.more = 1)) (fun x => decide (x.last = 1)) Part.before Part.next
-  · exact mt of_decide_eq_true (show (0 : F) ≠ 1 from zero_ne_one)
-  · exact decide_eq_true (show (1 : F) = 1 from rfl)
+  · exact mt of_decide_eq_true (show (0 : SP1Field) ≠ 1 from zero_ne_one)
+  · exact decide_eq_true (show (1 : SP1Field) = 1 from rfl)
   · exact congrArg (fun clk => Prefix.encode clk n spent made) first
   · exact closed_next clock n spent made c first
 
-private theorem prepend (clock : fields 3 F) (n spent made : ℕ) (c d : Contribution F) (rest : List (Contribution F))
+private theorem prepend (clock : fields 3 SP1Field) (n spent made : ℕ) (c d : Contribution SP1Field) (rest : List (Contribution SP1Field))
     (first : c.source.clock = clock)
     (tail : GroupLedgers clock (n+1) (spent+Address.toNat c.consumed) (made+Address.toNat c.produced) (d::rest)) :
     GroupLedgers clock n spent made (c::d::rest) := by
@@ -75,13 +78,13 @@ private theorem prepend (clock : fields 3 F) (n spent made : ℕ) (c d : Contrib
   have last : (Part.encode c n spent made false).last = 0 := rfl
   constructor
   · have chosen : decide ((Part.encode c n spent made false).more = 1) = true := by rw [more]; decide
-    rw [List.filter_cons_of_pos (p := fun r : Part F => decide (r.more = 1)) chosen,List.map_cons,List.map_cons,thisBefore,thisAfter,prefixes]
+    rw [List.filter_cons_of_pos (p := fun r : Part SP1Field => decide (r.more = 1)) chosen,List.map_cons,List.map_cons,thisBefore,thisAfter,prefixes]
   · have skipped : decide ((Part.encode c n spent made false).last = 1) = false := by rw [last]; decide
-    rw [List.filter_cons_of_neg (p := fun r : Part F => decide (r.last = 1)) (by rw [skipped]; decide),summary,assembled_cons]
+    rw [List.filter_cons_of_neg (p := fun r : Part SP1Field => decide (r.last = 1)) (by rw [skipped]; decide),summary,assembled_cons]
 
 attribute [local irreducible] GroupLedgers
 
-private theorem build_group (clock : fields 3 F) (n spent made : ℕ) (cs : List (Contribution F))
+private theorem build_group (clock : fields 3 SP1Field) (n spent made : ℕ) (cs : List (Contribution SP1Field))
     (nonempty : cs ≠ []) (same : ∀ c ∈ cs, c.source.clock = clock) : GroupLedgers clock n spent made cs := by
   induction cs generalizing n spent made with
   | nil => contradiction
@@ -94,7 +97,7 @@ private theorem build_group (clock : fields 3 F) (n spent made : ℕ) (cs : List
         (ih _ _ _ (List.cons_ne_nil d rest) (fun t m => same t (List.mem_cons_of_mem _ m)))
 
 /-- The exact two signed message lists for a nonempty group of original receipts. -/
-theorem compileParts_ledgers (clock : fields 3 F) (n spent made : ℕ) (cs : List (Contribution F))
+theorem compileParts_ledgers (clock : fields 3 SP1Field) (n spent made : ℕ) (cs : List (Contribution SP1Field))
     (nonempty : cs ≠ []) (same : ∀ c ∈ cs, c.source.clock = clock) :
     let rs := compileParts n spent made cs
     Prefix.encode clock n spent made :: (rs.filter (fun r => r.more = 1)).map Part.next = rs.map Part.before ∧

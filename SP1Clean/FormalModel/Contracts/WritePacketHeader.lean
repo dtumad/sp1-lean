@@ -1,6 +1,10 @@
-import SP1Clean.FormalModel.Contracts.WriteProbe
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteProbe
 
 /-! # The clock-bound native WRITE packet passed from its ECALL to the word consumer -/
+
+public section
 
 namespace SP1Clean.WritePacket
 
@@ -18,7 +22,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Header
 
 /-- Each active WRITE binds one complete packet to its instruction. -/
-def channel {p : Nat} : Channel (ZMod p) Header where
+@[expose] def channel {p : Nat} : Channel (ZMod p) Header where
   name := "sp1.native.write_packet"
   Guarantees _ _ := True
 

@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.BoundaryPayloadClock
-import ToClean.Air.FixedPrefix
+module
+
+public import SP1Clean.Native.Operations.BoundaryPayloadClock
+public import ToClean.Air.FixedPrefix
 
 /-! # Fixed starting and ending payload for the retirement cursor
 
@@ -9,6 +11,8 @@ clock, so its rank is private. The singleton closes that exact rank and starts
 the unique zero-rank path, including when the segment has no contributions.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat WitnessGeneration
 
@@ -16,7 +20,7 @@ open Circuit Air.Flat WitnessGeneration
 abbrev Endpoints := ProvablePair (fields 3) field
 
 /-- Reject unrepresentable public measurements before passing their encodings to the ledger. -/
-def EndpointsFit (limit initial final : ℕ) : Prop :=
+@[expose] def EndpointsFit (limit initial final : ℕ) : Prop :=
   initial < 2^48 ∧ final < 2^48 ∧ initial ≤ limit ∧ final ≤ limit
 
 instance (limit initial final : ℕ) : Decidable (EndpointsFit limit initial final) :=
@@ -25,7 +29,7 @@ instance (limit initial final : ℕ) : Decidable (EndpointsFit limit initial fin
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- A compile-time constant gate authentically binds the two natural measurements. -/
-def endpointsMain (limit initial final : ℕ) (r : Var Endpoints (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def endpointsMain (limit initial final : ℕ) (r : Var Endpoints (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (.const (if EndpointsFit limit initial final then 0 else 1))
   assertZero (r.2-1)
   assertion WordRangeCheck.circuit (Address.asWord r.1)
@@ -45,7 +49,7 @@ private theorem fitted (limit initial final : ℕ) :
   by_cases ok : EndpointsFit limit initial final <;> simp [ok]
 
 /-- Public endpoints, a bounded private final rank, and exactly one outgoing unit. -/
-def endpointsCircuit (limit initial final : ℕ) : GeneralFormalCircuit (ZMod p) Endpoints unit where
+@[expose] def endpointsCircuit (limit initial final : ℕ) : GeneralFormalCircuit (ZMod p) Endpoints unit where
   name := (cutChannel (p := p)).name
   main := endpointsMain limit initial final
   elaborated := endpointsElaborated limit initial final
@@ -66,7 +70,7 @@ def endpointsCircuit (limit initial final : ℕ) : GeneralFormalCircuit (ZMod p)
     exact ⟨(fitted _ _ _).mpr values,sub_eq_zero.mpr one,Address.isU64_asWord bounded⟩
 
 /-- Every table has one compulsory starting occurrence and one private terminal occurrence. -/
-def endpointsComponent (limit initial final : ℕ) : Component (ZMod p) where
+@[expose] def endpointsComponent (limit initial final : ℕ) : Component (ZMod p) where
   circuit := endpointsCircuit limit initial final
   generation := .preallocated {
     channel := cutChannel

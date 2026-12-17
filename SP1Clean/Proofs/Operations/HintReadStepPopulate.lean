@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.HintReadStep
+module
+
+public import SP1Clean.Proofs.Operations.HintReadStep
 
 /-! # Constructing successive hint word rows
 
@@ -6,11 +8,13 @@ The constructor preserves the authenticated word and current address. It compute
 successors under explicit nonwrapping bounds; permitted padded spans derive these bounds later.
 -/
 
+public section
+
 namespace SP1Clean.HintReadStep
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def populate (last : Bool) (word : Semantics.HintQueue.WordRecord (ZMod p))
+@[expose] def populate (last : Bool) (word : Semantics.HintQueue.WordRecord (ZMod p))
     (address : fields 3 (ZMod p)) : Inputs (ZMod p) :=
   ⟨word, address, Address.ofNat (Address.toNat word.index + 1),
     if last then address else Address.ofNat (Address.toNat address + 8)⟩

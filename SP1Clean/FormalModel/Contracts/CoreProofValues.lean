@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Contracts.PublicValues
+module
+
+public import SP1Clean.FormalModel.Contracts.PublicValues
 import Mathlib.Tactic.IntervalCases
 
 /-! # Public fields in a released SP1 Core proof
@@ -8,11 +10,13 @@ record occupies 160 slots. With `mprotect`, sixteen extra fields precede the pro
 `decode` uses the verifier's layout and ignores the unused suffix of the padded allocation.
 -/
 
+public section
+
 namespace SP1Clean.SP1PublicValues
 variable {F : Type}
 
 /-- Decode the named fields borrowed by the released verifier from one padded proof record. -/
-def decode (layout : SP1PublicValuesLayout) (xs : Vector F 187) : SP1PublicValues F where
+@[expose] def decode (layout : SP1PublicValuesLayout) (xs : Vector F 187) : SP1PublicValues F where
   prev_committed_value_digest := (xs.extract 0 32).toChunks 4
   committed_value_digest := (xs.extract 32 64).toChunks 4
   prev_deferred_proofs_digest := xs.extract 64 72
@@ -61,7 +65,7 @@ def decode (layout : SP1PublicValuesLayout) (xs : Vector F 187) : SP1PublicValue
     | .mprotect => xs.extract 172 176
 
 /-- Reject malformed lengths before reading fields, as the Core verifier does. -/
-def decode? (layout : SP1PublicValuesLayout) (xs : Array F) : Option (SP1PublicValues F) :=
+@[expose] def decode? (layout : SP1PublicValuesLayout) (xs : Array F) : Option (SP1PublicValues F) :=
   if h : xs.size = 187 then some (decode layout ⟨xs,h⟩) else none
 
 /-- The verifier configuration selects the optional layout fields. -/
@@ -95,14 +99,14 @@ private theorem decode_common (layout : SP1PublicValuesLayout) (xs : Vector F 18
     Vector.toArray_extract, block86, block121, block144, join_extracts]
 
 /-- Flatten exactly the named fields of the decoded record in its configured Rust layout. -/
-def namedFields (v : SP1PublicValues F) : Array F :=
+@[expose] def namedFields (v : SP1PublicValues F) : Array F :=
   match v.mprotect with
   | none => v.toBaseVector.toArray
   | some ext => v.toBaseVector.toArray.extract 0 152 ++ #[ext.enable_trap_handler] ++
       ext.trap_context.flatten.toArray ++ ext.untrusted_memory.flatten.toArray ++ v.proof_nonce.toArray ++ v.empty.toArray
 
 /-- The released base record uses 160 named fields and the feature-enabled layout uses 176. -/
-def namedWidth : SP1PublicValuesLayout → Nat
+@[expose] def namedWidth : SP1PublicValuesLayout → Nat
   | .base => 160
   | .mprotect => 176
 
@@ -151,7 +155,7 @@ private theorem eq_of_base {x y : SP1PublicValues F}
 
 
 /-- Feature layout carried by the named fields of a Core record. -/
-def recordLayout (v : SP1PublicValues F) : SP1PublicValuesLayout :=
+@[expose] def recordLayout (v : SP1PublicValues F) : SP1PublicValuesLayout :=
   if v.mprotect.isSome then .mprotect else .base
 
 private theorem append_array_eq {a b c d : Array F} (h : a.size = c.size) :
@@ -190,7 +194,7 @@ private theorem size_namedFields (v : SP1PublicValues F) : v.namedFields.size = 
   cases h : v.mprotect <;> simp [namedFields,recordLayout,h,namedWidth]
 
 /-- Write all named fields into the zero-initialized 187-element allocation used by stock Core. -/
-def encode [Zero F] (v : SP1PublicValues F) : Vector F 187 :=
+@[expose] def encode [Zero F] (v : SP1PublicValues F) : Vector F 187 :=
   ⟨v.namedFields ++ Array.replicate (187 - v.namedFields.size) 0, by
     have bound : v.namedFields.size ≤ 187 := by rw [size_namedFields]; cases v.recordLayout <;> decide
     simp; omega⟩

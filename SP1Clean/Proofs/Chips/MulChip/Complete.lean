@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.MulChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Proofs.Chips.MulChip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
 
 /-! # Mul trace construction
 
@@ -16,6 +18,8 @@ Padding supplies zero operands and selectors. Both real and padding rows use the
 table builder; witness generation needs no external hints. Events writing `x0` route to AluX0.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}
@@ -25,12 +29,12 @@ variable {p : ℕ}
 (`Opcode::{MUL, MULH, MULHU, MULHSU, MULW} = 11, 12, 13, 14, 24`). The same numbers appear in the
 chip's `cpu_opcode` expression `isMul·11 + isMulh·12 + isMulhu·13 + isMulhsu·14 + isMulw·24`,
 which is what the Program-bus fetch checks them against. -/
-def mulFlags (opcode : ℕ) : Vector (ZMod p) 5 :=
+@[expose] def mulFlags (opcode : ℕ) : Vector (ZMod p) 5 :=
   #v[if opcode = 11 then 1 else 0, if opcode = 12 then 1 else 0, if opcode = 13 then 1 else 0,
      if opcode = 14 then 1 else 0, if opcode = 24 then 1 else 0]
 
 /-- A real Mul row, with selectors determined by the event's opcode. -/
-def RTypeEvent.toMulInputs (e : RTypeEvent) : MulChip.Inputs (ZMod p) where
+@[expose] def RTypeEvent.toMulInputs (e : RTypeEvent) : MulChip.Inputs (ZMod p) where
   state := cpuStateCols e.clk e.pc
   adapter := rTypeReaderCols e
   isMul := (mulFlags e.opcode)[0]
@@ -40,7 +44,7 @@ def RTypeEvent.toMulInputs (e : RTypeEvent) : MulChip.Inputs (ZMod p) where
   isMulw := (mulFlags e.opcode)[4]
 
 /-- SP1's all-zero inactive Mul input. -/
-def mulPaddingInputs : MulChip.Inputs (ZMod p) where
+@[expose] def mulPaddingInputs : MulChip.Inputs (ZMod p) where
   state := zeroCPUStateCols
   adapter := zeroRTypeReaderCols
   isMul := 0
@@ -120,13 +124,13 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
 /-- The Mul chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- Real event inputs followed by all-zero padding inputs. -/
-def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map RTypeEvent.toMulInputs ++ List.replicate padding mulPaddingInputs
 
 /-- Every event or padding input satisfies the chip's prover contract. -/
@@ -187,7 +191,7 @@ namespace SP1Clean.MulChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .mul) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .mul) (ProverAssumptions (p := SP1Prime)) where
   active := RTypeEvent.toMulInputs
   padding := mulPaddingInputs
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.CumulativeTables
+module
+
+public import SP1Clean.Native.Operations.CumulativeTables
 import ToClean.Circuit.EmptyChannelInterface
 import ToClean.Air.ChannelClosure
 
@@ -8,6 +10,8 @@ Recover the exact charged payloads, incoming and outgoing states, and locally ch
 unsigned arithmetic from an arbitrary physical environment. Disabled rows retain their
 signed zero occurrences in the raw inventories.
 -/
+
+public section
 
 namespace SP1Clean.CumulativeBudget
 open Air.Flat Circuit

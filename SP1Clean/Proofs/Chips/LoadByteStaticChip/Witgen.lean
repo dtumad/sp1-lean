@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Chips.LoadByteStaticChip.Formal
-import SP1Clean.Proofs.Chips.LoadByteChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.LoadByteStaticChip.Formal
+public import SP1Clean.Proofs.Chips.LoadByteChip.Formal
 import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
 
 /-! # The unchanged executable witness of the fixed-byte LoadByte alternative -/
+
+public section
 
 namespace SP1Clean.LoadByteStaticChip
 
@@ -24,7 +28,7 @@ theorem witgen_eq_original (input : Var Inputs (ZMod p)) (data : ProverData (ZMo
     FlatOperation.witgenStep]
 
 /-- The alternative component is separate from the unchanged production registry. -/
-def component : Air.Flat.Component (ZMod p) := { circuit := circuit, Assumptions := (circuit).Assumptions, generation := LoadByteChip.generation }
+@[expose] def component : Air.Flat.Component (ZMod p) := { circuit := circuit, Assumptions := (circuit).Assumptions, generation := LoadByteChip.generation }
 
 /-- Every built cell is unchanged, for arbitrary inputs (including inactive rows). -/
 theorem buildRow_eq_original (input : Inputs (ZMod p)) (data : ProverData (ZMod p))

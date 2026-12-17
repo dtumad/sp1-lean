@@ -1,11 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.StoreDoubleChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.StoreDoubleChip.Formal
+public import SP1Clean.Native.Operations.AddressOperation
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 
 /-! # `SP1Clean.StoreDoubleChip` — from trace events to a valid AIR table
 
@@ -19,6 +22,8 @@ citation: the address facts from `MemoryEvent.WellFormedStore` and the row's `Al
 and RAM blocks from the shared reader lemmas, and the adapter from `iTypeReaderImmutable_spec`.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}
@@ -26,7 +31,7 @@ variable {p : ℕ}
 /-- The `StoreDouble` chip's committed input row for one event — a **real** row (`is_real = 1`).
 Four fields and no computed column: the stored word is the `rs2` read value the adapter block
 already carries. -/
-def MemoryEvent.toStoreDoubleInputs (e : MemoryEvent) : StoreDoubleChip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toStoreDoubleInputs (e : MemoryEvent) : StoreDoubleChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := iTypeReaderCols e.toITypeEvent
@@ -72,13 +77,13 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore) (ha
 /-- The StoreDouble chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The event rows, before ensemble-level zero padding (see `StoreWordChip/Complete.lean`). -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
   events.map MemoryEvent.toStoreDoubleInputs
 
 /-- Every row of a built trace satisfies the chip's honest-prover contract. -/
@@ -129,7 +134,7 @@ namespace SP1Clean.StoreDoubleChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .storeDouble) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .storeDouble) (ProverAssumptions (p := SP1Prime)) where
   active := MemoryEvent.toStoreDoubleInputs
   padding := (0 : StoreDoubleChip.Inputs (ZMod SP1Prime))
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

@@ -1,5 +1,7 @@
-import SP1Clean.Circuits.Channels.FinalMemoryValue
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Circuits.Channels.FinalMemoryValue
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Finalizers retaining their original rows and publishing target-check receipts
@@ -8,6 +10,8 @@ The wrapper composes the original provider and publishes its full output record 
 witness cells, assertions, or lookups. Every original channel is retained, so its ordered Memory
 inventory can be projected without assuming that the appended target checks balance Memory.
 -/
+
+public section
 
 namespace SP1Clean.FinalMemoryReceipt
 
@@ -19,8 +23,7 @@ variable {Input : TypeMap} [ProvableType Input]
 attribute [local circuit_norm] List.subset_append_left
 
 /-- Publish the counted final-memory receipt from the bundled provider output. -/
-@[circuit_norm]
-def main (ram : Bool) (provider : GeneralFormalCircuit (ZMod p) (ProvablePair Input field) MemoryMsg)
+@[expose, circuit_norm] def main (ram : Bool) (provider : GeneralFormalCircuit (ZMod p) (ProvablePair Input field) MemoryMsg)
     (input : Var (ProvablePair Input field) (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
   let record ← provider input
   (FinalMemoryValue.channel ram).pushIf input.2 record
@@ -33,7 +36,7 @@ instance elaborated (ram : Bool)
   output := provider.output
   channelsWithGuarantees := provider.channelsWithGuarantees
 
-def circuit (ram : Bool) (provider : GeneralFormalCircuit (ZMod p) (ProvablePair Input field) MemoryMsg) :
+@[expose] def circuit (ram : Bool) (provider : GeneralFormalCircuit (ZMod p) (ProvablePair Input field) MemoryMsg) :
     GeneralFormalCircuit (ZMod p) (ProvablePair Input field) MemoryMsg where
   name := provider.name
   main := main ram provider

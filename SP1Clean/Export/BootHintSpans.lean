@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.AddressSum
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Native.Operations.AddressSum
+public import SP1Clean.Math.SP1Field
 
 /-! # Offsets of hint nodes in a tape with one marker per buffer
 
@@ -9,11 +11,11 @@ advance by one. Padding advances by zero. Both additions use the existing
 nonwrapping address circuit.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootHintSpans
 
 open Circuit
-
-private abbrev Fp := ZMod SP1Prime
 
 /-- The data length and the two exclusive offsets on a single node. -/
 structure Span (F : Type) where
@@ -27,38 +29,38 @@ deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas Span
 
 /-- The highest physical slot starts at offset zero. -/
-def start : List (Span Fp) → fields 3 Fp
+@[expose] def start : List (Span SP1Field) → fields 3 SP1Field
   | [] => Address.ofNat 0
   | s :: _ => s.stop
 
 /-- Equations on two neighboring rows. A disabled row has zero length. -/
-def Step (add : AddressSum.Inputs Fp → Prop) (prior : fields 3 Fp) (tag : Fp) (s : Span Fp) : Prop :=
+@[expose] def Step (add : AddressSum.Inputs SP1Field → Prop) (prior : fields 3 SP1Field) (tag : SP1Field) (s : Span SP1Field) : Prop :=
   add ⟨prior, #v[tag, 0, 0], s.body⟩ ∧ add ⟨s.body, s.bytes, s.stop⟩ ∧
     ∀ j : Fin 3, (1 - tag) * s.bytes[j.val] = 0
 
 /-- The recursion is over two arrays of the same public length. Only the bits
 of the prefix mask distinguish live nodes from the padding. -/
-def Scan (add : AddressSum.Inputs Fp → Prop) : List Fp → List (Span Fp) → Prop
+@[expose] def Scan (add : AddressSum.Inputs SP1Field → Prop) : List SP1Field → List (Span SP1Field) → Prop
   | [], [] => True
   | flag :: fs, s :: ss => Step add (start ss) flag s ∧ Scan add fs ss
   | _, _ => False
 
 /-- Total marker and data positions, for a list of lengths in either order. -/
-def total (ks : List Nat) := ks.length + ks.sum
+@[expose] def total (ks : List Nat) := ks.length + ks.sum
 
-theorem total_cons (k : Nat) (ks : List Nat) : total (k :: ks) = total ks + 1 + k := by
+private theorem total_cons (k : Nat) (ks : List Nat) : total (k :: ks) = total ks + 1 + k := by
   simp only [total, List.length_cons, List.sum_cons]
   omega
 
 /-- Endpoints for a row with a known predecessor offset. -/
-def row (i k : Nat) : Span Fp :=
+@[expose] def row (i k : Nat) : Span SP1Field :=
   ⟨Address.ofNat k, Address.ofNat (i + 1), Address.ofNat (i + 1 + k)⟩
 
 /-- A disabled position consumes neither a marker nor data. -/
-def blank : Span Fp := ⟨Address.ofNat 0, Address.ofNat 0, Address.ofNat 0⟩
+@[expose] def blank : Span SP1Field := ⟨Address.ofNat 0, Address.ofNat 0, Address.ofNat 0⟩
 
 /-- List of nodes in physical order, followed by all remaining slots. -/
-def schedule (pad : Nat) : List Nat → List (Span Fp)
+@[expose] def schedule (pad : Nat) : List Nat → List (Span SP1Field)
   | [] => List.replicate pad blank
   | k :: ks => row (total ks) k :: schedule pad ks
 
@@ -68,13 +70,13 @@ def schedule (pad : Nat) : List Nat → List (Span Fp)
   | nil => simp [schedule]
   | cons k ks ih => simp [schedule, ih, Nat.succ_add]
 
-theorem start_schedule (pad : Nat) (ks : List Nat) :
+private theorem start_schedule (pad : Nat) (ks : List Nat) :
     start (schedule pad ks) = Address.ofNat (total ks) := by
   cases ks with
   | nil => cases pad <;> rfl
   | cons k ks => rw [total_cons]; rfl
 
-private theorem plus {i j : Nat} {r : fields 3 Fp}
+private theorem plus {i j : Nat} {r : fields 3 SP1Field}
     (hi : i < 2^48) (hj : j < 2^48)
     (ok : AddressSum.Spec ⟨Address.ofNat i, Address.ofNat j, r⟩) :
     i + j < 2^48 ∧ r = Address.ofNat (i + j) := by
@@ -84,9 +86,9 @@ private theorem plus {i j : Nat} {r : fields 3 Fp}
   rw [← eq]
   exact ⟨Address.toNat_lt valid, (Address.ofNat_toNat valid).symm⟩
 
-private theorem disabled (s : Span Fp) :
+private theorem disabled (s : Span SP1Field) :
     Step AddressSum.Spec (Address.ofNat 0) 0 s ↔ s = blank := by
-  have off : (#v[(0 : Fp), 0, 0] : fields 3 Fp) = Address.ofNat 0 := by
+  have off : (#v[(0 : SP1Field), 0, 0] : fields 3 SP1Field) = Address.ofNat 0 := by
     simp [Address.ofNat]
   rw [Step, off]
   constructor
@@ -104,9 +106,9 @@ private theorem disabled (s : Span Fp) :
     exact ⟨AddressSum.spec_ofNat 0 0 (by decide), AddressSum.spec_ofNat 0 0 (by decide),
       fun _ => by simp [blank, Address.ofNat_zero]⟩
 
-private theorem enabled (s : Span Fp) (i : Nat) (hi : i < 2^48) :
+private theorem enabled (s : Span SP1Field) (i : Nat) (hi : i < 2^48) :
     Step AddressSum.Spec (Address.ofNat i) 1 s ↔ ∃ k, i + 1 + k < 2^48 ∧ s = row i k := by
-  have one : (#v[(1 : Fp), 0, 0] : fields 3 Fp) = Address.ofNat 1 := by
+  have one : (#v[(1 : SP1Field), 0, 0] : fields 3 SP1Field) = Address.ofNat 1 := by
     norm_num [Address.ofNat]
   rw [Step, one]
   constructor
@@ -127,7 +129,7 @@ private theorem enabled (s : Span Fp) (i : Nat) (hi : i < 2^48) :
     exact ⟨AddressSum.spec_ofNat i 1 (by omega), AddressSum.spec_ofNat (i+1) k bound,
       fun _ => by simp⟩
 
-private theorem inactive (pad : Nat) (ss : List (Span Fp)) :
+private theorem inactive (pad : Nat) (ss : List (Span SP1Field)) :
     Scan AddressSum.Spec (List.replicate pad 0) ss ↔ ss = List.replicate pad blank := by
   induction pad generalizing ss with
   | zero => cases ss <;> simp [Scan]
@@ -142,7 +144,7 @@ private theorem inactive (pad : Nat) (ss : List (Span Fp)) :
       rw [start0, disabled]
 
 /-- Exact recovery with no assumption on the submitted spans or their offsets. -/
-theorem scan_iff (count pad : Nat) (ss : List (Span Fp)) :
+theorem scan_iff (count pad : Nat) (ss : List (Span SP1Field)) :
     Scan AddressSum.Spec (List.replicate count 1 ++ List.replicate pad 0) ss ↔
       ∃ ks, ks.length = count ∧ total ks < 2^48 ∧ ss = schedule pad ks := by
   induction count generalizing ss with

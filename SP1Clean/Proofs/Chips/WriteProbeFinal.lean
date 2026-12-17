@@ -1,9 +1,11 @@
-import SP1Clean.FormalModel.Contracts.WriteReadback
-import ToClean.Circuit.Receipt
-import ToClean.Air.ComponentReplacement
-import SP1Clean.Native.Operations.FinalMemoryReceipt
-import SP1Clean.Proofs.Chips.OrderedFinalProvider
-import SP1Clean.Semantics.Transition.MicroTime
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteReadback
+public import ToClean.Circuit.Receipt
+public import ToClean.Air.ComponentReplacement
+public import SP1Clean.Native.Operations.FinalMemoryReceipt
+public import SP1Clean.Proofs.Chips.OrderedFinalProvider
+public import SP1Clean.Semantics.Transition.MicroTime
 import ToClean.Air.Authentication
 
 /-! # WRITE version suffixes from the two actual ordered Memory finalizers
@@ -13,12 +15,14 @@ timestamp. Its upper bound is the last representable time. A finalized genesis r
 therefore supplies every representable cut for that key.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe
 
 open Circuit Air.Flat Channels Semantics
 
 /-- Closed suffix from a final Memory record, using both released 24-bit clock limbs. -/
-def finalReadback {F : Type} [OfNat F 16777215] (record : MemoryMsg F) : Readback F :=
+@[expose] def finalReadback {F : Type} [OfNat F 16777215] (record : MemoryMsg F) : Readback F :=
   ⟨#v[record.addr0, record.addr1, record.addr2], record.clk_high, record.clk_low,
     16777215, 16777215, record.value⟩
 
@@ -93,7 +97,7 @@ theorem final_fixed (ram : Bool) :
   final_fixedRows ram _
 
 /-- Add the version source to an actual registered RAM or register finalizer. -/
-def publishFinal (ram : Bool) (table : Table (ZMod p)) (family : table.component = originalFinal ram) : Table (ZMod p) :=
+@[expose] def publishFinal (ram : Bool) (table : Table (ZMod p)) (family : table.component = originalFinal ram) : Table (ZMod p) :=
   table.withComponent (finalComponent ram) (by rw [family]; rfl) (by rw [family]; exact final_fixed ram)
     (by rw [family]; rfl) (by rw [family]; rfl)
 

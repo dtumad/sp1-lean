@@ -1,5 +1,7 @@
-import SP1Clean.Math.Address
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.Math.Address
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Private read-only WRITE observation protocol
@@ -8,6 +10,8 @@ Three 16-bit limbs encode each canonical location and absolute time. The two inc
 ranges describe the keys and incoming clocks where a supplied four-limb word is live.
 The two structural channels acquire their meaning from physical ledger balance.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe
 
@@ -27,11 +31,11 @@ deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas Version
 
 /-- A genuine Memory transition supplies its word at just that location. -/
-def Version.atKey {F : Type} (key lower upper : fields 3 F) (value : Word F) : Version F :=
+@[expose] def Version.atKey {F : Type} (key lower upper : fields 3 F) (value : Word F) : Version F :=
   ⟨key,key,lower,upper,value⟩
 
 /-- Both physical endpoints are exactly the named Memory key. -/
-def Version.IsPointAt {F : Type} (v : Version F) (key : fields 3 F) : Prop :=
+@[expose] def Version.IsPointAt {F : Type} (v : Version F) (key : fields 3 F) : Prop :=
   v.firstKey = key ∧ v.lastKey = key
 
 /-- The host-facing receipt for one non-mutating probe. -/
@@ -59,15 +63,15 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- The emitted receipt uses the requested key and the authenticated interval value. -/
-def Inputs.read {F : Type} (input : Inputs F) : Read F :=
+@[expose] def Inputs.read {F : Type} (input : Inputs F) : Read F :=
   ⟨input.key, input.clock, input.version.value⟩
 
 /-- A released WRITE probes x12 or an aligned RAM word in the guest window. -/
-def ValidKey (key : ℕ) : Prop :=
+@[expose] def ValidKey (key : ℕ) : Prop :=
   key = 12 ∨ (2 ^ 16 ≤ key ∧ key < 2 ^ 48 ∧ key % 8 = 0)
 
 /-- The row checks all packed values and compares the canonical clock in integer order. -/
-def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
   Address.Bounded input.key ∧ ValidKey (Address.toNat input.key) ∧
   Word.isU64 input.version.value ∧ Address.Bounded input.version.lower ∧ Address.Bounded input.clock ∧
   Address.Bounded input.version.upper ∧ Address.toNat input.version.lower ≤ Address.toNat input.clock ∧
@@ -84,12 +88,12 @@ theorem Spec.point_key {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] {input : Input
   exact (Address.ofNat_toNat valid).symm.trans ((congrArg Address.ofNat (Nat.le_antisymm hi lo)).trans (Address.ofNat_toNat first))
 
 /-- Supplied by authenticated physical Memory versions and consumed by probe rows. -/
-def versionChannel {p : ℕ} : Channel (ZMod p) Version where
+@[expose] def versionChannel {p : ℕ} : Channel (ZMod p) Version where
   name := "sp1.native.write_version"
   Guarantees _ _ := True
 
 /-- Supplied by probe rows and consumed by the handler's x12 and packet-word requests. -/
-def readChannel {p : ℕ} : Channel (ZMod p) Read where
+@[expose] def readChannel {p : ℕ} : Channel (ZMod p) Read where
   name := "sp1.native.write_probe"
   Guarantees _ _ := True
 

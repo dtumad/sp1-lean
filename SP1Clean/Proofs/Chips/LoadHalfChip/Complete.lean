@@ -1,11 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
+public import SP1Clean.Native.Operations.AddressOperation
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import ToClean.Air.TableBuild
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 
 /-! # `SP1Clean.LoadHalfChip` — from trace events to a valid AIR table
 
@@ -18,13 +21,15 @@ the four selection gates carry a two-factor guard each. All of that is the famil
 `memLimb_cases` (`FormalModel/TraceGen/Memory.lean`) — the byte load selects the same limb with the
 same two bits — so the whole selection is one citation and four `simp only`s. -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}
 
 /-- The `LoadHalf` chip's committed input row for one event — a **real** row. The two selectors are
 read off the event's opcode discriminant (`Opcode::LH = 30`, `Opcode::LHU = 33`). -/
-def MemoryEvent.toLoadHalfInputs (e : MemoryEvent) : LoadHalfChip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toLoadHalfInputs (e : MemoryEvent) : LoadHalfChip.Inputs (ZMod p) where
   is_lh := if e.opcode = 30 then 1 else 0
   is_lhu := if e.opcode = 30 then 0 else 1
   state := cpuStateCols e.clk e.pc
@@ -35,28 +40,28 @@ def MemoryEvent.toLoadHalfInputs (e : MemoryEvent) : LoadHalfChip.Inputs (ZMod p
   selected_half := ((memLimb e.prevMem e.addr : ℕ) : ZMod p)
   msb := if e.opcode = 30 ∧ 32768 ≤ memLimb e.prevMem e.addr then 1 else 0
 
-lemma MemoryEvent.toLoadHalfInputs_offset_bit_zero (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_offset_bit_zero (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).offset_bit[0]
       = ((memLimbIndex e.addr % 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_offset_bit_one (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_offset_bit_one (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).offset_bit[1]
       = ((memLimbIndex e.addr / 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_selected_half (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_selected_half (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).selected_half
       = ((memLimb e.prevMem e.addr : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_prev_value (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_prev_value (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_is_lh (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_is_lh (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).is_lh = if e.opcode = 30 then 1 else 0 := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_is_lhu (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_is_lhu (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).is_lhu = if e.opcode = 30 then 0 else 1 := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_msb (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_msb (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).msb
       = if e.opcode = 30 ∧ 32768 ≤ memLimb e.prevMem e.addr then 1 else 0 := rfl
 
@@ -181,13 +186,13 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed) (halign 
 /-- The LoadHalf chip as a flat-AIR component: one circuit, checked independently on each row.
 
 A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
+@[expose] def component : Air.Flat.Component (ZMod p) where
   circuit := circuit
   Assumptions := circuit.Assumptions
   generation := generation
 
 /-- The event rows, before ensemble-level zero padding (see `LoadWordChip/Complete.lean`). -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
   events.map MemoryEvent.toLoadHalfInputs
 
 /-- Every row of a built trace satisfies the chip's honest-prover contract. -/
@@ -238,7 +243,7 @@ namespace SP1Clean.LoadHalfChip
 open TraceGen
 
 /-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadHalf) (ProverAssumptions (p := SP1Prime)) where
+@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadHalf) (ProverAssumptions (p := SP1Prime)) where
   active := MemoryEvent.toLoadHalfInputs
   padding := (0 : LoadHalfChip.Inputs (ZMod SP1Prime))
   active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint

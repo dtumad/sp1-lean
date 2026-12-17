@@ -1,11 +1,13 @@
-import SP1Clean.Semantics.Execution.ProgramTable
-import SP1Clean.Circuits.Channels.Channels
-import ToClean.Air.FixedPrefix
-import ToClean.Air.MessageIndex
-import ToClean.Air.FixedRows
+module
+
+public import SP1Clean.Semantics.Execution.ProgramTable
+public import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Air.FixedPrefix
+public import ToClean.Air.MessageIndex
+public import ToClean.Air.FixedRows
 import ToClean.Air.ChannelClosure
-import ToClean.Circuit.EmittedInteraction
-import Mathlib.Data.Nat.Log
+public import ToClean.Circuit.EmittedInteraction
+public import Mathlib.Data.Nat.Log
 
 /-! # Verifier-fixed Program instructions with prover-owned counts
 
@@ -20,6 +22,8 @@ for every admitted image. The native and local assemblies install this component
 authenticated through its fixed prefix and the complete Program channel balance.
 -/
 
+public section
+
 namespace SP1Clean.FixedProgramProvider.Preprocessed
 
 open Circuit Air.Flat Air.Flat.WitnessGeneration SP1Clean.Semantics SP1Clean.Channels
@@ -30,7 +34,7 @@ variable {p : ℕ} [Fact p.Prime]
 abbrev Input := ProvablePair ProgramMsg field
 
 /-- Fail closed on physically oversized inputs, without retaining a truncated ROM prefix. -/
-def rows (image : ProgramImage) : List (ProgramMsg (ZMod p)) :=
+@[expose] def rows (image : ProgramImage) : List (ProgramMsg (ZMod p)) :=
   let decoded := image.programRows (p := p)
   if decoded.length ≤ 2 ^ 48 then decoded else []
 
@@ -52,7 +56,7 @@ private theorem rows_subset (image : ProgramImage) {msg : ProgramMsg (ZMod p)}
   · contradiction
 
 /-- Backend height preserves every entry and extends a nonempty inventory by first-row copies. -/
-def height (image : ProgramImage) : ℕ :=
+@[expose] def height (image : ProgramImage) : ℕ :=
   if (rows (p := p) image).isEmpty then 1
   else 2 ^ Nat.clog 2 (max (rows (p := p) image).length 32)
 
@@ -81,7 +85,7 @@ theorem height_lt_uint64 (image : ProgramImage) : height (p := p) image < UInt64
     omega
 
 /-- Fixed payload at a physical row. Empty-table padding carries no instruction authority. -/
-def message (image : ProgramImage) (index : ℕ) : ProgramMsg (ZMod p) :=
+@[expose] def message (image : ProgramImage) (index : ℕ) : ProgramMsg (ZMod p) :=
   let rom := rows (p := p) image
   rom[index]?.getD (rom.headD (fromElements (Vector.replicate (size ProgramMsg) 0)))
 
@@ -116,7 +120,7 @@ theorem message_mem (image : ProgramImage) (index : ℕ) (nonempty : rows (p := 
       exact List.mem_of_getElem? found
 
 /-- Fixed instructions use Clean's typed index-addressed witness IR. -/
-def fixedRow (image : ProgramImage) (index : Witgen.U64Expr (ZMod p)) :
+@[expose] def fixedRow (image : ProgramImage) (index : Witgen.U64Expr (ZMod p)) :
     Witgen.M (ZMod p) (ProgramMsg (Witgen.FExpr (ZMod p))) :=
   Witgen.literalRow (Vector.ofFn fun row : Fin (height (p := p) image) => message image row.val) index
 
@@ -128,7 +132,7 @@ theorem fixedRow_evalRow (image : ProgramImage) (index : Fin (height (p := p) im
     (height_lt_uint64 image) index
 
 /-- Fetches update one counter in the matching fixed ROM row; unused and repeated rows remain. -/
-def generation (image : ProgramImage) : PreallocatedMode (ZMod p) Input where
+@[expose] def generation (image : ProgramImage) : PreallocatedMode (ZMod p) Input where
   channel := programChannel
   trigger := .pull
   height := UInt64.ofNatLT (height (p := p) image) (height_lt_uint64 image)
@@ -173,7 +177,7 @@ def circuit (image : ProgramImage) : GeneralFormalCircuit (ZMod p) Input unit :=
 
 /-- Fixed preprocessing establishes the circuit's assumptions, with no residual validity
 condition on the enclosing ensemble or on the prover's count. -/
-def component [Fact (2 ^ 17 < p)] (image : ProgramImage) : Component (ZMod p) where
+@[expose] def component [Fact (2 ^ 17 < p)] (image : ProgramImage) : Component (ZMod p) where
   circuit := circuit image
   generation := .preallocated (generation image)
   Assumptions _ _ := True

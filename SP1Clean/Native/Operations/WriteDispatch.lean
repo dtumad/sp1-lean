@@ -1,7 +1,10 @@
-import SP1Clean.Native.Operations.WriteRouteFlags
-import SP1Clean.Native.Operations.AddressSum
-import SP1Clean.Native.Operations.WriteStreamSource
-import SP1Clean.Native.Operations.WriteStart
+module
+
+public import SP1Clean.Native.Operations.WriteRouteFlags
+public import SP1Clean.Native.Operations.AddressSum
+public import SP1Clean.Native.Operations.WriteStreamSource
+public import SP1Clean.Native.Operations.WriteStart
+import ToClean.Circuit.ComputableWitnesses
 
 /-! # Chronological dispatch of one authenticated WRITE packet
 
@@ -10,17 +13,19 @@ four independent cumulative positions from the preceding WRITE. Hooks authentica
 records from the consumed reply ordinal, including empty requests and zero-return replies.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Circuit
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Hook metadata lookup keyed by the ordinal of the reply consumed by this call. -/
-def Dispatch.metadata {F : Type} [OfNat F 3] [Zero F] (r : Dispatch F) (kind : F) (value : fields 3 F) : Record F :=
+@[expose] def Dispatch.metadata {F : Type} [OfNat F 3] [Zero F] (r : Dispatch F) (kind : F) (value : fields 3 F) : Record F :=
   ⟨3, kind, r.previous.replies, #v[0,0,0], #v[0,0,0], value⟩
 
 /-- Consume the classified packet and advance its ordered stream and placement cursors. -/
-def dispatchMain (r : Var Dispatch (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def dispatchMain (r : Var Dispatch (ZMod p)) : Circuit (ZMod p) Unit := do
   requestChannel.pull r.request
   cursorChannel.pull r.previous
   let flags ← flagsCircuit r.request.route
@@ -47,7 +52,7 @@ def dispatchMain (r : Var Dispatch (ZMod p)) : Circuit (ZMod p) Unit := do
 instance dispatchElaborated : ElaboratedCircuit (ZMod p) Dispatch unit dispatchMain := by elaborate_circuit
 
 /-- A nonwrapping interval, a strictly increasing clock and the exact selected stream update. -/
-def Dispatch.Valid (r : Dispatch (ZMod p)) : Prop :=
+@[expose] def Dispatch.Valid (r : Dispatch (ZMod p)) : Prop :=
   r.flags = flagsFor r.request.route ∧ r.request.header.length[3] = 0 ∧
   r.payloadLength = r.length ∧ r.basePosition = r.outputPosition r.flags ∧
   r.baseCounter = r.oldCounter r.flags ∧ r.delta = r.increment r.flags ∧
@@ -65,7 +70,7 @@ private theorem flags_bool (r : ZMod p) :
   rcases cases with h | h | h | h | h | h <;> simp [h.1, DispatchFlags.hook, IsBool]
 
 /-- Formal circuit for dispatching one WRITE and accounting for its output positions. -/
-def dispatchCircuit : GeneralFormalCircuit (ZMod p) Dispatch unit where
+@[expose] def dispatchCircuit : GeneralFormalCircuit (ZMod p) Dispatch unit where
   name := "sp1.native.write_chronological_dispatch"
   main := dispatchMain
   elaborated := dispatchElaborated
