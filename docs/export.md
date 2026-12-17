@@ -151,7 +151,7 @@ interpreter or scheduler.
   have one inactive row; other heights round up to a power of two. Capacity proofs must account
   for this expansion. Clean's scheduler, lowering and emitter handle the resulting tables.
 - The [independent backend fixtures](../tools/backend-gadgets/README.md) compile IsZero,
-  IsZeroWord, WordRangeCheck, channel balance and fixed-table membership through Clean's Circom/WASM/R1CS
+  IsZeroWord, WordRangeCheck, channel balance, the channel scan and fixed-table membership through Clean's Circom/WASM/R1CS
   backend. Their positive,
   alternate-valid and rejecting cases test a separate backend boundary.
 
@@ -332,19 +332,21 @@ prefix and private suffix sizes explicitly. Lean proves that ArkLib acceptance i
 to the original rank-one equations with every index in range. For every successful arithmetic
 lowering, a checked assignment satisfies the original Clean operations in the environment given by
 the compiler's signal map.
-This covers the optimized rank-one forms and nested subcircuits. For a Clean
-`FormalAssertion` it yields the assertion's semantic specification under its declared
+The proof uses Clean's default O0 lowering, including product absorption and
+deduplication of equations. It handles nested subcircuits. For a Clean
+`FormalAssertion` it recovers the semantic specification under its declared
 assumptions.
 
-In the other direction, start with the constant one and a satisfying assignment to the
-source signals. For any successful arithmetic compilation whose source variables lie in
-that base array, Clean's expression flattener gives the intermediate products in dependency
-order. Lean constructs every product, preserves each original signal, and proves that the
-result has exactly the compiler's signal count. All three sides of every emitted rank-one
-equation have valid indices. At any public cut inside the base, ArkLib's executable check
-accepts this extension with the original public values. Together with Spartan's honest-prover
-theorem, this supplies the witness for the interactive arithmetic protocol. JSON serialization
-and WASM execution are tested independently and remain outside the lowering proof.
+For the converse, start with the constant one and source cells satisfying the
+Clean constraints. Every mapped variable must agree with its source value.
+The finite extension processes the compiler's raw equations in allocation
+order. Each new wire has coefficient one and is solved from earlier signals.
+The proof preserves the base array, recovers the exact signal count and bounds
+every index in the exported rows. At any cut inside the base, ArkLib's sparse
+check accepts this extension with the original public values. Generating an
+array can also succeed on a failing input. Only the constraint check establishes
+acceptance. Serialization, WASM execution and the O1 and O2 optimization passes
+are outside this finite-assignment theorem.
 [Arithmetic lowering proofs](../backends/arklib/CleanArkLib/Flatten.lean) · [Product witness](../ToClean/Backends/Circom/ProductWitness.lean) · [Signal layout](../ToClean/Backends/Circom/ProductLayout.lean)
 
 The JSON and WASM interoperability test checks the full assignments of the committed
@@ -427,7 +429,7 @@ The JSON exporter assigns the standard public and private input counts while pre
 Clean's signal numbering. Lean proves that moving the public/private cut on a complete
 assignment preserves ArkLib's matrix relation. The checker reads the prefix length from the
 verifier's circuit header and compares its contents with an independent public vector.
-[Private input export](../ToClean/Backends/Circom/PrivateInputs.lean) · [Adapter](../backends/arklib/CleanArkLib.lean) · [Interoperability test](../backends/arklib/check_fixture.py)
+[Public and private field layout](../ToClean/Backends/Circom/ProductLayout.lean) · [Adapter](../backends/arklib/CleanArkLib.lean) · [Interoperability test](../backends/arklib/check_fixture.py)
 
 ArkLib's Spartan polynomial IOP consumes those same coefficient lists. Its honest
 prover succeeds with probability one on a checked assignment. If **every** private
@@ -440,10 +442,14 @@ cryptographic oracle commitments remain open for this backend.
 [Protocol and probability theorems](../backends/arklib/CleanArkLib/Spartan.lean)
 
 A circuit client can now import `CleanArkLib.AssertionSpartan` and pass a bundled
-Clean `FormalAssertion` directly to `AssertionR1CS.compile`. It compiles once, before
-receiving the typed input or the private witness. Setup checks the source-variable bounds
-using the same `Expression.WithinWidth` predicate as leanerVM's polynomial interpretation.
-Unsupported non-arithmetic operations return the original compiler error.
+Clean `FormalAssertion` directly to `AssertionR1CS.compile`. The verifier prepares its matrix
+before receiving any input values or witness. Clean checks the field size,
+limb width and signal layout at setup, rejects native witness closures and
+resolves assertion variables against the prepared signal map. Lookup and
+interaction operations fail arithmetic lowering. The ArkLib public cut chooses
+a prefix of the typed input independently of the plan's serialization metadata.
+Generating the finite witness reruns `processOps` to recover allocation order
+before equation deduplication.
 
 At any public input prefix on which the assertion's assumptions hold, Lean proves
 that Spartan's input language is exactly the set of prefix values admitting a typed

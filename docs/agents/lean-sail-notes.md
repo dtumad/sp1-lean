@@ -18,20 +18,17 @@ generated namespaces, memory result types and every symbolically reduced proof. 
 ## Clean update boundary
 
 Keep both Lake packages, the Rust backend lock and the generated gadget manifest on
-the same Clean revision. The current matrix adapter proves an ordered extension of
-the original signals through `flattenExpr` and `VarMap.init`. When advancing to the
-namespace and Circom changes, adapt [product layout](../../ToClean/Backends/Circom/ProductLayout.lean)
-and [the lowering proof](../../backends/arklib/CleanArkLib/Flatten.lean) to the upstream
-assertion lowering and signal allocation. Recheck both witness directions, including
-the public prefix and the exact signal count. The [table relation](../../backends/arklib/CleanArkLib/Table.lean)
-does not depend on Circom.
-
-The newer lowering maps a variable to a checked signal index. Its
-`compileConstraintsFromPlan_sound` theorem recovers flat constraint satisfaction
-from an accepted matrix. For the converse, transfer the entire upstream witness
-to the finite ArkLib signal vector, prove all references fit `nVars`, and check
-agreement with the generated witness on the original coordinates. An existential
-assignment of type `Nat → F` alone does not establish the finite-vector result.
+the same Clean revision. The [matrix adapter](../../backends/arklib/CleanArkLib/Flatten.lean)
+uses Clean's O0 `compileConstraintsFromPlan_sound` to recover the source
+constraints from an accepted assignment. In the other direction,
+[the signal layout](../../ToClean/Backends/Circom/ProductLayout.lean) proves
+that each generated wire depends only on earlier signals. The
+[finite extension](../../ToClean/Backends/Circom/ProductWitness.lean) processes
+the raw rows before deduplication and agrees with Clean's satisfying witness
+on all allocated coordinates. Recheck the private suffix, local witnesses,
+absorbed affine terms and exact signal count whenever the lowering changes.
+The [table relation](../../backends/arklib/CleanArkLib/Table.lean) is independent
+of this arithmetic compiler.
 
 The [machine example](../machine-tables.md) is a narrow compatibility check for flat
 ensembles, the compiler and the table verifier. For the

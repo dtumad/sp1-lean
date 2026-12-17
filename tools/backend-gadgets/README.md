@@ -31,24 +31,23 @@ the committed tree only when intentionally changing the fixture or pinned backen
 
 | Public circuit | Inputs | Lean witness cells | Lean assertions | Full R1CS constraints | Total signals |
 |---|---:|---:|---:|---:|---:|
-| `IsZeroOperation.circuit` | 1 | 2 | 3 | 6 | 7 |
-| `IsZeroWordOperation.circuit` | 4 | 11 | 17 | 33 | 32 |
-| `WordRangeCheck.circuit` | 4 | 64 | 68 | 132 | 133 |
-| `LogUpCircuit.circuit 2 3` | 9 | 36 | 39 | 93 | 100 |
-| `LogUpCircuit.Fingerprint.circuit 2 3` | 20 | 0 | 9 | 30 | 42 |
-| `FiniteLookup.installed` (three pairs) | 2 | 12 | 13 | 30 | 32 |
+| `IsZeroOperation.circuit` | 1 | 2 | 3 | 3 | 4 |
+| `IsZeroWordOperation.circuit` | 4 | 11 | 17 | 16 | 16 |
+| `WordRangeCheck.circuit` | 4 | 64 | 68 | 68 | 69 |
+| `LogUpCircuit.circuit 2 3` | 9 | 36 | 39 | 48 | 61 |
+| `LogUpCircuit.Fingerprint.circuit 2 3` | 20 | 0 | 9 | 24 | 36 |
+| `FiniteLookup.installed` (three pairs) | 2 | 12 | 13 | 17 | 19 |
 
 The channel scan's 20 fixture inputs include three challenges, nine ledger cells and
 eight prefix cells. A pair of distinct messages agrees at one of the fixture challenges.
 A second challenge distinguishes them. This exercises both sides of the single-challenge
 error bound.
 
-These are measured costs of the unchanged circuits and the pinned lowering, including
-the constant signal at index zero and all backend auxiliary signals. They are not optimized R1CS
-cost claims. The zero gadgets' thin adapters allocate their existing `populateFE`
-columns and invoke the public assertion with gate `1`; the range adapter invokes the
-existing public bit-decomposition circuit. No constraints, lookups, or interactions
-are removed to make compilation succeed.
+The table records Clean's O0 output, including signal zero and every auxiliary
+wire. Symbolic lowering can absorb a product into an assertion. Clean also drops
+constant tautologies and repeated equations. The zero gadgets allocate their
+existing `populateFE` columns and invoke the public assertion with gate `1`.
+The range adapter invokes the public bit-decomposition circuit.
 
 Each gadget directory contains WASM, binary and JSON R1CS, explicit `layout.json`,
 individual input JSON files, and `cases.json`. Field elements use exact decimal strings.
@@ -65,11 +64,13 @@ It compares all mapped original cells with Lean, then checks the **entire R1CS**
 auxiliaries. Clean's WASM accepts the Circom sanity-check flag but does not check assertions;
 successful witness calculation alone never counts as circuit acceptance here. The checker
 requires an explicit snarkjs witness verdict, so process failure cannot impersonate a
-negative test. It also corrupts one backend auxiliary per gadget to verify rejection.
+negative test. The channel balance, channel scan and finite lookup fixtures each
+exercise rejection of a corrupted auxiliary wire. The three other fixtures use
+only the constant and original Lean cells.
 
 The first 29 input cases cover zero, nonzero, field limits, values above 64/128 bits, each word
 limb, maximum 16-bit limbs, and out-of-range limbs. Their mutations include altered
-results, nonzero-input inverses, Boolean/reconstruction bits, and backend auxiliaries.
+results, nonzero-input inverses and Boolean or reconstruction bits.
 Five valid mutations preserve the zero gadgets' deliberate freedom: on a zero operand,
 the inverse is unconstrained by the original contract. They must remain R1CS-satisfying,
 even though they differ from the canonical `populateFE` witness. Mutations use the same
@@ -86,7 +87,8 @@ Only the two query coordinates are inputs. The four cases check a duplicate matc
 last-row match, a query assembled from different rows, and a missing query. Mutations
 corrupt a coordinate equality bit and a backend auxiliary.
 
-The exporter checks every flattened operation and uses Clean's witness-IR compiler for
-eligibility. Its executable rejection tests cover lookup, interaction, native closure,
-`dataGet`, `hintGet`, and an unbound loop index. These are capability failures, not a
-reason to strip constraints or replace the IR. The arithmetic fixture installs the finite table explicitly before invoking this checker.
+The exporter prepares a single Clean plan for both artifacts. R1CS compilation
+rejects lookup and interaction operations. Plan preparation rejects native
+closures. WASM generation rejects `dataGet`, `hintGet` and an unbound loop
+index, even when arithmetic compilation can succeed independently.
+The arithmetic fixture installs the finite table explicitly before invoking this checker.
