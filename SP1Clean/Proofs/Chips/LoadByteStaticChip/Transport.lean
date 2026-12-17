@@ -53,13 +53,6 @@ private theorem perm_insert_three {α : Type} (a b c tail : List α) (x : α) :
   simpa only [List.append_assoc] using
     (List.perm_middle (a := x) (l₁ := a ++ b ++ c) (l₂ := tail))
 
-/-- Only this named occurrence is removed; equality of keys does not select occurrences. -/
-def selectedRange (input : Var Inputs (ZMod p)) : AbstractInteraction (ZMod p) :=
-  (byteChannel.pulledIf (input.is_lb + input.is_lbu)
-    (⟨3, 0, input.selected_limb_low_byte,
-      (input.selected_limb - input.selected_limb_low_byte) * Expression.const ((256 : ZMod p)⁻¹)⟩ :
-      ByteRow (Expression (ZMod p)))).toRaw
-
 /-- Every original arithmetic assertion, in its original order, is preserved. -/
 theorem assertions_eq_original (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).constraints =
