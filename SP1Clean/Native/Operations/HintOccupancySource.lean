@@ -43,15 +43,15 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 /-- The canonical receipt for a root with known natural occupancy. -/
 @[expose] def Receipt.encode (i : ℕ) (v : Occupancy) : Receipt (ZMod p) := ⟨Address.ofNat i,Totals.encode v⟩
 
-private def sourceValues (hints : List Bytes) : Array Occupancy :=
-  (occupancies (ofList hints).1).getD #[]
+/-- One forward pass over the persistent store supplies both source and allocation receipts. -/
+@[expose] def storedTotals (store : Store) : Array Occupancy := (occupancies store).getD #[]
 
 private theorem source_values (hints : List Bytes) :
-    (sourceValues hints).size = hints.length + 1 ∧
+    (storedTotals (ofList hints).1).size = hints.length + 1 ∧
       ∀ i suffix, Represents (ofList hints).1 i suffix →
-        (sourceValues hints)[i]? = some (Occupancy.ofHints suffix) := by
+        (storedTotals (ofList hints).1)[i]? = some (Occupancy.ofHints suffix) := by
   obtain ⟨values,built,size,atRoot⟩ := occupancies_of_wellFormed (ofList_wellFormed hints)
-  simpa only [sourceValues,built,Option.getD_some,ofList_size] using And.intro size atRoot
+  simpa only [storedTotals,built,Option.getD_some,ofList_size] using And.intro size atRoot
 
 /-- Every suffix of this input can be encoded without truncation. -/
 @[expose] def SourceEncodable (hints : List Bytes) : Prop :=
@@ -62,7 +62,7 @@ instance (hints : List Bytes) : Decidable (SourceEncodable hints) := inferInstan
 /-- Tabulate the source in pointer order. Out-of-range source data does not wrap to another root. -/
 def sourceRows (hints : List Bytes) : List (Receipt (ZMod p)) :=
   if SourceEncodable hints then
-    let values := sourceValues hints
+    let values := storedTotals (ofList hints).1
     List.ofFn fun i : Fin values.size => Receipt.encode i.val values[i.val]
   else []
 
@@ -88,7 +88,7 @@ theorem sourceRows_eq_suffixes {xs : List Bytes} (fits : SourceEncodable xs) :
 omit [Fact p.Prime] [Fact (2^17 < p)] in
 private theorem source_spec (hints : List Bytes) (r : Receipt (ZMod p)) :
     (sourceTable hints).Spec r ↔ SourceEncodable hints ∧
-      ∃ i : Fin (sourceValues hints).size, Receipt.encode i.val (sourceValues hints)[i.val] = r := by
+      ∃ i : Fin (storedTotals (ofList hints).1).size, Receipt.encode i.val (storedTotals (ofList hints).1)[i.val] = r := by
   simp [sourceTable,StaticTable.ofRows,sourceRows]
 
 private theorem suffix_widths {hints suffix : List Bytes} {i : ℕ} (fits : SourceEncodable hints)
@@ -126,8 +126,8 @@ theorem source_complete {hints suffix : List Bytes} (fits : SourceEncodable hint
 
 /-- Counter requests from every allocation whose parent was already present at the start.
 Repeated parent pointers remain repeated requests to the same eligible fixed row. -/
-def incomingReads (hints : List Bytes) (parents : List ℕ) : List (Receipt (ZMod p)) :=
-  let values := sourceValues hints
+@[expose] def incomingReads (hints : List Bytes) (parents : List ℕ) : List (Receipt (ZMod p)) :=
+  let values := storedTotals (ofList hints).1
   parents.filterMap fun i => values[i]?.map (Receipt.encode i)
 
 omit [Fact p.Prime] [Fact (2^17 < p)] in

@@ -49,15 +49,15 @@ private theorem transfer_height (last : Bool) :
 
 /-- Registered HINT_READ demand table at its canonical populated height. -/
 @[expose] noncomputable def readTable (data : ProverData SP1Field) : Table SP1Field :=
-  HostHintReadChip.tableFor (readRows (history image source events)) data ((read_height run).trans (by decide))
+  HostHintReadChip.tableFor (readRows (history image source events)) data (by exact (read_height run).trans (by decide))
 
 /-- Registered zero-head or nonzero-head HINT_LEN table. -/
 @[expose] noncomputable def lengthTable (empty : Bool) (data : ProverData SP1Field) : Table SP1Field :=
-  HostHintLengthChip.tableFor empty (lengthRows empty (history image source events)) data ((length_height run empty).trans (by decide))
+  HostHintLengthChip.tableFor empty (lengthRows empty (history image source events)) data (by exact (length_height run empty).trans (by decide))
 
 /-- One of the two registered transfer components, with all original mandatory last-word rows. -/
 @[expose] noncomputable def transferTable (last : Bool) (data : ProverData SP1Field) : Table SP1Field :=
-  HintReadTransfers.wordTable last (HintReadTransfers.history image source events) data ((transfer_height run last).trans (by decide))
+  HintReadTransfers.wordTable last (HintReadTransfers.history image source events) data (by exact (transfer_height run last).trans (by decide))
 
 /-- All three original header tables and the two original transfer tables have valid
 constraints and guarantees for these concrete generated witnesses. -/
@@ -109,7 +109,7 @@ theorem tables_heights (data : ProverData SP1Field) :
   have ln (empty : Bool) : (lengthTable run empty data).length = demandHeight (lengthRows empty (history image source events)).length := by
     exact (show (lengthTable run empty data).length = (guardedRows (F := SP1Field) (lengthRows empty (history image source events))).length
       from List.length_map ..).trans (guardedRows_length _)
-  have tr (last : Bool) := HintReadTransfers.wordTable_length last (HintReadTransfers.history image source events) data ((transfer_height run last).trans (by decide))
+  have tr (last : Bool) := HintReadTransfers.wordTable_length last (HintReadTransfers.history image source events) data (by exact (transfer_height run last).trans (by decide))
   exact ⟨rd, rd.le.trans (read_height run), fun e => ⟨ln e, (ln e).le.trans (length_height run e)⟩,
     fun l => ⟨tr l, (tr l).le.trans (transfer_height run l)⟩⟩
 

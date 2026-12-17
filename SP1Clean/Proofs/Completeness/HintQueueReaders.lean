@@ -29,12 +29,13 @@ structure Demand where
 @[expose] def Demand.Binds (q : Demand) (store : Store) : Prop :=
   (∀ r ∈ q.nodes, r.Valid ∧ r.Binds store) ∧ (∀ r ∈ q.words, r.Valid ∧ r.Binds store)
 
-private def one (pointer : Nat) (node : Node) (words : Bool) : Demand :=
+/-- Demand for one live node. Only HINT_READ also requests its padded words. -/
+def one (pointer : Nat) (node : Node) (words : Bool) : Demand :=
   ⟨[NodeRecord.encode pointer node],if words then
     WordRecord.encode pointer node.bytes (node.bytes.length / 8) :: (List.range (wordCount node.bytes)).map (WordRecord.encode pointer node.bytes) else []⟩
 
 /-- Immutable input messages at one genuine tape cut, using the actual persistent head before the call. -/
-def atCursor (cursor : Store × Nat) : ExecutionEvent → Demand
+@[expose] def atCursor (cursor : Store × Nat) : ExecutionEvent → Demand
   | .ordinary => ⟨[],[]⟩
   | .syscall call =>
     if call.rawCode = SyscallKind.hintLength.code ∨ call.rawCode = SyscallKind.hintRead.code then

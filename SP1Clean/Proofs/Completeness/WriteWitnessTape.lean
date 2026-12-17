@@ -97,7 +97,7 @@ private noncomputable def visit? {α : Type} (image : ProgramImage) (observe : E
 
 /-- Tail-recursive collector carrying the current execution state, persistent store cursor and
 two clocks. The accumulator stores only emitted rows and is reversed once at the endpoint. -/
-@[expose] noncomputable def collect? (image : ProgramImage) (origin : HostState) (readers : Readers)
+noncomputable def collect? (image : ProgramImage) (origin : HostState) (readers : Readers)
     (dispatchClock queueClock : Nat) (source : ExecutionState) (cursor : HintQueue.Store × Nat) (events : List ExecutionEvent) :
     Option (List Entry) := visit? image (emitCounts readers) (StreamCounts.ofStreams (WriteStreams.fromEndpoints origin source.host)) dispatchClock queueClock source cursor [] events
 

@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Proofs.Completeness.WriteCountedHints
+meta import Clean.Air.WitnessGeneration
 public import SP1Clean.Proofs.Completeness.WriteCountedHints
 public import Clean.Air.WitnessGeneration
 
@@ -34,7 +36,8 @@ private def generates {Input : TypeMap} [ProvableType Input] (generation : Gener
       evalInput (mode.input (varFromOffset mode.Message 0)) env 0 demand.count == (toElements expected).toArray
   | .preallocated _ => false
 
-private def check : Except String Bool := do
+/-- Evaluate both generators against the hints prepared for these physical occurrences. -/
+def check : Except String Bool := do
   let some requests := Counted.route? records reads | throw "missing positive fixture read"
   let supply := Counted.allocated records requests
   let inputs := Counted.probes records requests

@@ -148,4 +148,8 @@ def generation : WitnessGeneration.Generation (ZMod p) Inputs :=
 @[expose] def component : Component (ZMod p) :=
   { circuit, generation, Assumptions := circuit.Assumptions }
 
+/-- The readback schedule is demand-driven and imposes no fixed row prefix. -/
+theorem fixedRowsMatch (rows : List (Array (ZMod p))) : component.FixedRowsMatch rows := by
+  trivial
+
 end SP1Clean.WriteProbe.ReadbackSupply

@@ -31,7 +31,7 @@ theorem step_source (b : Batch) (clk : Nat) (before : Store × Nat) (readers : R
     simp [found] at present
     subst s
     cases b <;> simp [Batch.step,Batch.source,Step.contents,scale,Address.ofNat]
-    rfl
+    exact congrArg Vector.toArray Address.zero_limbs
 
 private theorem hook_word {b : Batch} {clock previous : Nat} {before : Store × Nat} {readers : Readers}
     {node : NodeRows} (member : node ∈ (b.rows previous clock before readers).nodes)

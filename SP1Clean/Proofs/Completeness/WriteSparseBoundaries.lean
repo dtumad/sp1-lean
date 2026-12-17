@@ -281,6 +281,14 @@ def build? (snapshot : MemorySnapshot) (previous key : ℕ) (data : ProverData (
   let ram := decide (key ≠ 12)
   (sourceInput? snapshot ram previous key).map fun input => buildFrom snapshot ram previous key input data hint
 
+/-- The sparse register slot is x12. All other sparse keys use the RAM circuits. -/
+theorem build?_ram {snapshot : MemorySnapshot} {previous key : ℕ} {data : ProverData (ZMod p)}
+    {hint : ProverHint (ZMod p)} {rows : Rows (ZMod p)}
+    (made : build? snapshot previous key data hint = some rows) :
+    rows.ram = decide (rows.key ≠ 12) := by
+  obtain ⟨input, _, rfl⟩ := Option.map_eq_some_iff.mp made
+  rfl
+
 /-- Both raw environments satisfy their constraints, cancel the same original Memory record, and
 supply its closed private version. The original source circuit fixes the actual timestamp and word. -/
 @[expose] def Rows.Checked (rows : Rows (ZMod p)) (snapshot : MemorySnapshot) (data : ProverData (ZMod p)) : Prop :=

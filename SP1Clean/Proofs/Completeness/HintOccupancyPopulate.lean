@@ -18,23 +18,21 @@ public section
 namespace SP1Clean.HintNodeOccupancy
 open Air.Flat Circuit Semantics Semantics.HintQueue Machine FormalModel.Shard TraceGen WriteEffects.Witness
 
-/-- A forward evaluation over all original pointers, shared by every fresh row. -/
-@[expose] def storedTotals (store : Store) : Array Occupancy := (occupancies store).getD #[]
-
 /-- Represented roots have the exact canonical values in the shared array. -/
 theorem storedTotals_at {store : Store} (well : WellFormed store) {i : ℕ} {queue : List Bytes}
     (rep : Represents store i queue) : (storedTotals store)[i]? = some (Occupancy.ofHints queue) := by
   obtain ⟨values,built,_,known⟩ := occupancies_of_wellFormed well
   simpa only [storedTotals,built,Option.getD_some] using known i queue rep
 
-private def atPointer (values : Array Occupancy) (ptr : fields 3 SP1Field) : Totals SP1Field :=
+/-- Read the encoded totals at a physical queue pointer. -/
+@[expose] def atPointer (values : Array Occupancy) (ptr : fields 3 SP1Field) : Totals SP1Field :=
   Totals.encode ((values[Address.toNat ptr]?).getD ⟨0,0⟩)
 
 /-- An occupancy lookup at the unmodified three pointer cells of the original node. -/
-def receiptAt (values : Array Occupancy) (ptr : fields 3 SP1Field) : Receipt SP1Field := ⟨ptr,atPointer values ptr⟩
+@[expose] def receiptAt (values : Array Occupancy) (ptr : fields 3 SP1Field) : Receipt SP1Field := ⟨ptr,atPointer values ptr⟩
 
 /-- Populate real allocator tickets and tally repeated requests by their full typed payload. -/
-def populateSteps (store : Store) (allocations : List (WriteAllocation.Step SP1Field)) : List (Step SP1Field) :=
+@[expose] def populateSteps (store : Store) (allocations : List (WriteAllocation.Step SP1Field)) : List (Step SP1Field) :=
   let values := storedTotals store
   let parents := allocations.map (fun r => receiptAt values r.node.node.tail)
   let counts := ReaderCounts.byPayload channel parents

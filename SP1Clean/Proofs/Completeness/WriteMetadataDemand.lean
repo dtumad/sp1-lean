@@ -32,13 +32,13 @@ private def stepValues (r : Step SP1Field × SP1Field) :=
     requests (inputs entries).nodes (fun r => [r.metadata]) (fun r => 1-r.direct)
 
 /-- Three gated records on every physical dispatch row. -/
-theorem dispatch_table (rows : List (Dispatch SP1Field)) (data : ProverData SP1Field) (fit) :
+private theorem dispatch_table (rows : List (Dispatch SP1Field)) (data : ProverData SP1Field) (fit) :
     (dispatchTable rows data fit).interactionsWith recordChannel.toRaw = (guardedRows rows).flatMap dispatchValues :=
   Table.ofInputs_ledger dispatchComponent (guardedRows rows) data ((guardedRows_length rows).trans_le fit)
     (fun _ => trivial) recordChannel.toRaw dispatchValues dispatch_metadata_at
 
 /-- One gated returned-length record on every physical allocation step. -/
-theorem step_table (rows : List (Step SP1Field)) (data : ProverData SP1Field) (fit) :
+private theorem step_table (rows : List (Step SP1Field)) (data : ProverData SP1Field) (fit) :
     (stepTable rows data fit).interactionsWith recordChannel.toRaw = (guardedRows rows).flatMap stepValues :=
   Table.ofInputs_ledger stepComponent (guardedRows rows) data ((guardedRows_length rows).trans_le fit)
     (fun _ => trivial) recordChannel.toRaw stepValues step_metadata_at

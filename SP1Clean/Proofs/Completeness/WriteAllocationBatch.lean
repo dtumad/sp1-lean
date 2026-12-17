@@ -42,7 +42,8 @@ inductive Batch where
   | .direct bytes => ⟨1,Address.ofNat (frontier+1),Address.ofNat bytes.length⟩
   | .hook reply _ _ => ⟨0,Address.ofNat reply,0⟩
 
-private def parts (clk : Nat) : ClockParts SP1Field := ClockParts.split (clk / 2^24 : Nat) (clk % 2^24 : Nat)
+/-- High and low clock limbs recorded in the allocation opening. -/
+def parts (clk : Nat) : ClockParts SP1Field := ClockParts.split (clk / 2^24 : Nat) (clk % 2^24 : Nat)
 
 private theorem parts_spec (clk : Nat) (fit : clk < 2^48) :
     (parts clk).Bounded ∧ (parts clk).high24 = (clk / 2^24 : Nat) ∧ (parts clk).low24 = (clk % 2^24 : Nat) ∧
@@ -61,7 +62,7 @@ private theorem parts_spec (clk : Nat) (fit : clk < 2^48) :
   exact ((Address.ofNat_toNat ((parts clk).address_bounded b)).symm).trans (congrArg Address.ofNat exactTime)
 
 /-- The actual incoming and outgoing private cursors of one allocating WRITE. -/
-def Batch.openRow (batch : Batch) (prior clk : Nat) (store : Store) (head : Nat) : Open SP1Field :=
+@[expose] def Batch.openRow (batch : Batch) (prior clk : Nat) (store : Store) (head : Nat) : Open SP1Field :=
   let next := prepend store head batch.buffers
   ⟨batch.ticket clk store.size,parts clk,HostHintQueue.State.encode prior head store.size,Address.ofNat next.2,Address.ofNat next.1.size⟩
 

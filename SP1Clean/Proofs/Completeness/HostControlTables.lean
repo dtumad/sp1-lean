@@ -58,7 +58,7 @@ private theorem noop_height : demandHeight (noopRows events).length ≤ 2^16 := 
 
 /-- Populate the original shared no-effect slot, with inactive rows at every padding position. -/
 @[expose] def noopTable : Table SP1Field :=
-  noopTableFrom events data ((noop_height run).trans (by decide))
+  noopTableFrom events data (by exact (noop_height run).trans (by decide))
 
 /-- Both generated tables meet the sound and complete component contracts at their actual demand heights. -/
 theorem tables_checked :
@@ -74,7 +74,7 @@ theorem tables_checked :
   have active : ∀ r ∈ rs, (HostNoopChip.component true).circuit.ProverAssumptions r
       ((HostNoopChip.component true).inputData rs data) (.empty _) := by
     exact guardedRows_all (F := SP1Field) (HostNoopChip.ChoiceSpec (p := SP1Prime)) noop
-  obtain ⟨nc, ng⟩ := Table.ofInputs_valid (HostNoopChip.component true) rs data ((guardedRows_length _).trans_le ((noop_height run).trans (by decide))) (fun _ => trivial) active
+  obtain ⟨nc, ng⟩ := Table.ofInputs_valid (HostNoopChip.component true) rs data ((guardedRows_length _).trans_le (by exact (noop_height run).trans (by decide))) (fun _ => trivial) active
   have hh : (haltTable run data).length = (haltRows events).length := List.length_map ..
   have nh : (noopTable run data).length = demandHeight (noopRows events).length := (List.length_map ..).trans (guardedRows_length _)
   refine ⟨hc, hg, nc, ng, ?_, hh.le.trans (halt_length run), nh, nh.le.trans (noop_height run)⟩

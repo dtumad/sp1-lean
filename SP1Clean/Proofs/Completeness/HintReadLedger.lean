@@ -22,13 +22,13 @@ open Circuit Air.Flat HintReadWordChip
 
 /-- The handler supplies the initial word cursor and receives the final one. A tape position
 without a HINT_READ contributes no endpoints. -/
-def endpoints (rows : List WordEntry) : List (Interaction SP1Field) :=
+@[expose] def endpoints (rows : List WordEntry) : List (Interaction SP1Field) :=
   match rows.head?, rows.getLast? with
   | some first, some last => [stateChannel.pushedValue first.2.1.previous, stateChannel.pulledValue last.2.1.next]
   | _, _ => []
 
 /-- The chronological list of actual word-chain endpoints for all HINT_READ positions. -/
-noncomputable def endpointLedger (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) :
+@[expose] noncomputable def endpointLedger (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) :
     List (Interaction SP1Field) :=
   (List.finRange events.length).flatMap fun pos => endpoints ((rowsAt? image source events pos.val).getD [])
 

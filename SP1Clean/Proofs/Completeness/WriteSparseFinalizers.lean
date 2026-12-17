@@ -141,9 +141,7 @@ private theorem extra_valid (snapshot : MemorySnapshot) (touched requested : Lis
   obtain rfl := Option.some.inj (also.symm.trans made)
   have legal := ((mem_keys.mp (List.getElem_mem i.isLt)).resolve_left fresh).2
   rw [← key] at legal
-  have tag : other.ram = decide (other.key ≠ 12) := by
-    obtain ⟨input, _, rfl⟩ := Option.map_eq_some_iff.mp made
-    rfl
+  have tag := build?_ram made
   have actual := checked.2.2.1
   refine ⟨actual.2, actual.1.1, actual.1.2.1, ?_⟩
   change if other.ram then FinalRamProvider.Domain _ else FinalRegisterProvider.Domain _

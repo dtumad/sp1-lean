@@ -91,7 +91,7 @@ theorem probes_eq (records : List (Readback (ZMod p))) (requests : List (Request
   let actual : List (ReadbackSupply.Inputs (ZMod p)) := physical rows
   Table.build ReadbackSupply.component actual (ReadbackSupply.component.inputData actual data) (.empty _)
     (by change (rows ++ List.replicate _ padding).length ≤ _; simpa only [List.length_append, List.length_replicate, WitnessGeneration.add_demandPadding] using fits)
-    (by trivial) (ReadbackSupply.component.inputData_consistent actual data)
+    (ReadbackSupply.fixedRowsMatch _) (ReadbackSupply.component.inputData_consistent actual data)
 
 /-- Constraints and channel guarantees for the actual table, including its disabled suffix. -/
 theorem table_complete (rows : List (ReadbackSupply.Inputs (ZMod p)))
@@ -208,6 +208,7 @@ private theorem allocated_inputs (records : List (Readback (ZMod p))) (requests 
       simp only [List.getElem_ofFn, List.getElem_map]
       exact congrArg (readbackChannel.pulledIfValue 1) (full ⟨i, by simpa using h⟩).2
 
+omit [Fact (2 ^ 25 < p)] in
 private theorem receipt_tally (rows : List (ZMod p × Readback (ZMod p)))
     (binary : ∀ r ∈ rows, r.1 = 0 ∨ r.1 = 1) (msg : Array (ZMod p)) :
     balanceOf ((live rows).map (fun r => readbackChannel.pulledIfValue 1 r)) msg +

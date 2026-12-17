@@ -129,7 +129,7 @@ theorem physicalInputs_length (last : Bool) (entries : List WordEntry) :
   simp [physicalInputs, WitnessGeneration.add_demandPadding]
 
 /-- Use Clean's row builder on the named input data of the installed guarded word component. -/
-def wordTable (last : Bool) (entries : List WordEntry) (data : ProverData SP1Field)
+@[expose] def wordTable (last : Bool) (entries : List WordEntry) (data : ProverData SP1Field)
     (height : WitnessGeneration.demandHeight (selected last entries).length ≤ UInt64.size) : Table SP1Field :=
   let rows := physicalInputs last entries
   let component := HintReadCoverage.component (p := SP1Prime) last
