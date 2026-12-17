@@ -1,7 +1,11 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Machine.Grounding.Contracts
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # StoreWord instruction grounding -/
+
+public section
 
 open LeanRV64D
 
@@ -21,11 +25,11 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The StoreWord descriptor in the supported Core registry. -/
-def storeWordChipDescriptor : SupportedChip p :=
+@[expose] def storeWordChipDescriptor : SupportedChip p :=
   ⟨.storeWord, StoreWordChip.kind, StoreWordChip.circuit, StoreWordChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeWordChipDescriptor_table :
+private theorem storeWordChipDescriptor_table :
     (storeWordChipDescriptor (p := p)).table =
       (StoreWordChip.component (p := p)) := rfl
 
@@ -42,7 +46,7 @@ theorem storeWordChipDescriptor_ramAccess (input : StoreWordChip.Inputs (ZMod p)
       some (StoreWordChip.ramAccessView input output) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeWordChipDescriptor_rdGuard :
+private theorem storeWordChipDescriptor_rdGuard :
     (storeWordChipDescriptor (p := p)).rdGuard = .any := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -54,7 +58,7 @@ theorem storeWordChipDescriptor_assumptions_iff
   chipAssumptionsIff storeWord
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeWordAssumptions_env
+private theorem storeWordAssumptions_env
     (env : Environment (ZMod p)) (data : ProverData (ZMod p))
     (base : Word.isU64
       ((circuitRowViewOf StoreWordChip.circuit StoreWordChip.generation
@@ -73,7 +77,7 @@ theorem storeWordAssumptions_env
   · simpa only [StoreWordChip.Inputs.op_c_imm, StoreWordChip.rowView,
       Circuits.Types.ITypeReader.toAdapterView] using immediate
 
-theorem storeWordSpec_of_decoded
+private theorem storeWordSpec_of_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (h : ((storeWordChipDescriptor (p := p)).decodeRow data physical).chipSpec data) :
     StoreWordChip.Spec
@@ -86,7 +90,7 @@ theorem storeWordSpec_of_decoded
   exact chipSpec_of_literalDescriptor StoreWordChip.kind StoreWordChip.circuit StoreWordChip.generation
     rfl .storeWord data physical h
 
-theorem storeWordAdvanceReady_of_decoded
+private theorem storeWordAdvanceReady_of_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (program : GuestProgram) (state : SailState)
     (h : StoreWordChip.AdvanceReady
@@ -518,7 +522,7 @@ theorem StoreWordChip.immutableItypeTimestampContract :
       simp only [input, readerInput, StoreWordChip.rowView,
         Circuits.Types.ITypeReader.toAdapterView, circuit_norm]
 
-theorem storeWordChip_viewOf_decoded
+private theorem storeWordChip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨storeWordChipDescriptor (p := p), physical⟩ data).view =
@@ -526,14 +530,14 @@ theorem storeWordChip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded storeWord
 
-theorem storeWordChip_ramAccessOf_decoded
+private theorem storeWordChip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨storeWordChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf StoreWordChip.circuit StoreWordChip.generation StoreWordChip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded storeWord
 
-theorem storeWordChip_viewClockBounds_env
+private theorem storeWordChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (guarantees : (StoreWordChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
@@ -543,7 +547,7 @@ theorem storeWordChip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv storeWord
 
-theorem storeWordChip_timestampBounds_env
+private theorem storeWordChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (StoreWordChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -563,7 +567,7 @@ theorem storeWordChip_timestampBounds_env
     StoreWordChip.immutableItypeTimestampContract data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeWordChip_isRam_env
+private theorem storeWordChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (StoreWordChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -574,7 +578,7 @@ theorem storeWordChip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv storeWord (fun input => input.is_real)
 
-theorem storeWordChip_viewClockBounds
+private theorem storeWordChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = storeWordChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -583,7 +587,7 @@ theorem storeWordChip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds storeWord
 
-theorem storeWordChip_timestampBounds
+private theorem storeWordChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = storeWordChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -635,7 +639,7 @@ theorem storeWordChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRo
   chipTypedMemoryInteractions p storeWord immutableRamMemoryInteractions
 
 /-- StoreWord instantiates the authenticated immutable RAM/I-type interaction shape. -/
-noncomputable def storeWordChip_immutableRamMemoryInteractionShape :
+@[expose] noncomputable def storeWordChip_immutableRamMemoryInteractionShape :
     ImmutableRamMemoryInteractionShape (storeWordChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by

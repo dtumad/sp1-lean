@@ -1,7 +1,11 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.LoadHalfChip.Contracts
 
 /-! # LoadHalf instruction grounding -/
+
+public section
 
 open LeanRV64D
 
@@ -21,16 +25,16 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The LoadHalf descriptor in the supported Core registry. -/
-def loadHalfChipDescriptor : SupportedChip p :=
+@[expose] def loadHalfChipDescriptor : SupportedChip p :=
   ⟨.loadHalf, LoadHalfChip.kind, LoadHalfChip.circuit, LoadHalfChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadHalfChipDescriptor_table :
+private theorem loadHalfChipDescriptor_table :
     (loadHalfChipDescriptor (p := p)).table =
       (LoadHalfChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadHalfChipDescriptor_rdGuard :
+private theorem loadHalfChipDescriptor_rdGuard :
     (loadHalfChipDescriptor (p := p)).rdGuard = .nonX0 := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -315,7 +319,7 @@ theorem LoadHalfChip.itypeTimestampContract :
       simp only [input, readerInput, LoadHalfChip.rowView, LoadHalfChip.isReal,
         Circuits.Types.ITypeReader.toAdapterView, circuit_norm]
 
-theorem loadHalfChip_viewOf_decoded
+private theorem loadHalfChip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨loadHalfChipDescriptor (p := p), physical⟩ data).view =
@@ -323,14 +327,14 @@ theorem loadHalfChip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded loadHalf
 
-theorem loadHalfChip_ramAccessOf_decoded
+private theorem loadHalfChip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨loadHalfChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf LoadHalfChip.circuit LoadHalfChip.generation LoadHalfChip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded loadHalf
 
-theorem loadHalfChip_viewClockBounds_env
+private theorem loadHalfChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (guarantees : (LoadHalfChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
@@ -340,7 +344,7 @@ theorem loadHalfChip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv loadHalf
 
-theorem loadHalfChip_timestampBounds_env
+private theorem loadHalfChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadHalfChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -360,7 +364,7 @@ theorem loadHalfChip_timestampBounds_env
     LoadHalfChip.itypeTimestampContract data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadHalfChip_isRam_env
+private theorem loadHalfChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadHalfChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -371,7 +375,7 @@ theorem loadHalfChip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv loadHalf LoadHalfChip.isReal
 
-theorem loadHalfChip_viewClockBounds
+private theorem loadHalfChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadHalfChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -380,7 +384,7 @@ theorem loadHalfChip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds loadHalf
 
-theorem loadHalfChip_timestampBounds
+private theorem loadHalfChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadHalfChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -433,7 +437,7 @@ theorem loadHalfChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow
   chipTypedMemoryInteractions p loadHalf loadMemoryInteractions
 
 /-- LoadHalf instantiates the authenticated normal-load interaction shape. -/
-noncomputable def loadHalfChip_loadMemoryInteractionShape :
+@[expose] noncomputable def loadHalfChip_loadMemoryInteractionShape :
     LoadMemoryInteractionShape (loadHalfChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by

@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.TypedState
+module
+
+public import SP1Clean.Soundness.TypedState
 import SP1Clean.Soundness.EnsembleChannels
-import SP1Clean.Native.Operations.InstructionReceipt
-import ToClean.Air.ComponentReplacement
+public import SP1Clean.Native.Operations.InstructionReceipt
+public import ToClean.Air.ComponentReplacement
 
 /-! # Receipts reuse the registered ordinary State emissions
 
@@ -10,6 +12,8 @@ There is no instruction evaluator, alternative decoder, or new execution invento
 The evaluated receipt is identified with the existing `statePushMessage` projection below.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.OrdinaryStateReceipt
 
 open Circuit Air.Flat Channels
@@ -17,7 +21,7 @@ open Circuit Air.Flat Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- Symbolic successor wiring for the existing instruction registry. -/
-def projection : (id : InstructionChipId) →
+@[expose] def projection : (id : InstructionChipId) →
     Receipt.Projection (ZMod p) (supportedChipFor (p := p) id).kind.Inputs StateMsg
   | .add => ⟨fun input _ => input.is_real,
       fun input _ => cpuStatePushMessage input.state⟩
@@ -71,7 +75,7 @@ def projection : (id : InstructionChipId) →
       fun input _ => cpuStatePushMessage input.state⟩
 
 /-- The existing circuit wrapped with its extra successor receipt. -/
-def component (id : InstructionChipId) : Component (ZMod p) :=
+@[expose] def component (id : InstructionChipId) : Component (ZMod p) :=
   let chip := supportedChipFor (p := p) id
   letI := chip.kind.provableInputs
   letI := chip.kind.provableCols
@@ -85,7 +89,7 @@ local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := p
   (supportedChipFor (p := p) id).kind.provableCols
 
 /-- Symbolic wiring agrees with the existing semantic view at every valid circuit offset. -/
-def AgreesWith {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
+@[expose] def AgreesWith {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
     (provider : GeneralFormalCircuit (ZMod p) Input Output)
     (observation : Receipt.Projection (ZMod p) Input StateMsg)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -301,7 +305,7 @@ theorem interactions (id : InstructionChipId) (selected : RawChannel (ZMod p))
   Receipt.interactions _ _ (fun _ _ => trivial) _ selected different
 
 /-- Publish receipts on a registered component's existing rows, preserving their layout. -/
-def construct (id : InstructionChipId) (original : Table (ZMod p))
+@[expose] def construct (id : InstructionChipId) (original : Table (ZMod p))
     (registered : original.component = (supportedChipFor id).table) : Table (ZMod p) :=
   original.withComponent (component id) (by rw [registered]; exact width id)
     (by

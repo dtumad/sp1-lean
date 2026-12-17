@@ -1,11 +1,15 @@
-import SP1Clean.Native.Chips.Keccak.Syscall
-import SP1Clean.Soundness.SyscallRowSemantics
+module
+
+public import SP1Clean.Native.Chips.Keccak.Syscall
+public import SP1Clean.Soundness.SyscallRowSemantics
 
 /-! # Exact dispatch of a live supervisor ECALL
 
 The original SP1 bus uses byte one of x5. The inline receipt uses the full-register guard.
 On every allowed live code exactly one of the two routes is active.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.KeccakDispatch
 open Semantics Native Machine

@@ -1,7 +1,12 @@
-import SP1Clean.Soundness.HostLocalCoreMemory
-import SP1Clean.Soundness.HostHintReadCPUMemory
+module
+
+public import SP1Clean.Soundness.HostLocalCoreMemory
+public import SP1Clean.Soundness.HostHintReadCPUMemory
 import SP1Clean.Soundness.HostQueueCallProjection
 import SP1Clean.Soundness.HostLocalCoreProgram
+import SP1Clean.Soundness.CoreTableProjection
+public import SP1Clean.Soundness.CoreTouches
+import SP1Clean.Soundness.LocalCoreTouches
 
 /-! # CPU execution rows with their installed hint Memory effects
 
@@ -9,6 +14,8 @@ Each event keeps its State edge and fetch and adds the active hint words assigne
 the two installed ledgers. The host ECALL row preserves every released Memory occurrence;
 HINT_READ contributes the auxiliary word writes.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 
@@ -18,7 +25,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
 /-- The original CPU event and its complete additional hint-word footprint. -/
-noncomputable def eventFacts (data : ProverData (ZMod p)) (words : List (HintReadCoverage.Row (p := p)))
+@[expose] noncomputable def eventFacts (data : ProverData (ZMod p)) (words : List (HintReadCoverage.Row (p := p)))
     (event : ExecutionRow p) : RowFacts p :=
   { event.facts data with
     memPulls := (event.facts data).memPulls ++ (wordsAt data words event).map (fun row => (touch row).1)
@@ -147,7 +154,7 @@ theorem source_memory_messages
   exact ⟨.refl _, .refl _⟩
 
 /-- The actual CPU inventory with all installed hint-word Memory effects attached. -/
-noncomputable def sourceExecutionRows
+@[expose] noncomputable def sourceExecutionRows
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) : List (RowFacts p) :=
   (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))).map
     (eventFacts witness.data (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view

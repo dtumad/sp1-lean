@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.HintQueueReaders
+module
+
+public import SP1Clean.Proofs.Completeness.HintQueueReaders
 import SP1Clean.Proofs.Operations.HintQueueSnapshot
+import ToClean.Air.MessageFilter
 
 /-! # Physical outgoing immutable queue demand
 
@@ -8,19 +11,20 @@ buffer activates its node pull, all live words pull their stored value, and the 
 retains both sites with zero multiplicity.
 -/
 
+public section
+
 namespace SP1Clean.HostHintSnapshot
 
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue
-private abbrev F := ZMod SP1Prime
 
-private theorem sites (hints : List Bytes) (env : Environment F) :
+private theorem sites (hints : List Bytes) (env : Environment SP1Field) :
     let r := valueFromOffset Inputs 0 env
     let c := (component hints).operations
     c.interactionValuesWith nodeChannel.toRaw env = [nodeChannel.pulledIfValue r.1.first (r.1.node r.2.1)] ∧
     c.interactionValuesWith wordChannel.toRaw env = [wordChannel.pulledIfValue r.1.active (r.1.word r.2.1)] := by
   classical
   let c := component (p := SP1Prime) hints
-  have project {M : TypeMap} [ProvableType M] (ch : Channel F M) (weight : F) (value : M F)
+  have project {M : TypeMap} [ProvableType M] (ch : Channel SP1Field M) (weight : SP1Field) (value : M SP1Field)
       (present : ch.pulledIfValue weight value ∈ c.operations.interactionValues env)
       (one : c.channelWidth ch.toRaw = 1) :
       c.operations.interactionValuesWith ch.toRaw env = [ch.pulledIfValue weight value] := by
@@ -39,7 +43,7 @@ private theorem sites (hints : List Bytes) (env : Environment F) :
     change (((main hints (varFromOffset Inputs 0)).operations (size Inputs)).interactions.map _) = _
     rw [ledger]
     rfl
-  have width (ch : RawChannel F) : c.channelWidth ch = (c.operations.interactions.map (·.channel)).countP (fun k => decide (k = ch)) := by
+  have width (ch : RawChannel SP1Field) : c.channelWidth ch = (c.operations.interactions.map (·.channel)).countP (fun k => decide (k = ch)) := by
     rw [List.countP_map, List.countP_eq_length_filter]
     rfl
   constructor
@@ -48,8 +52,8 @@ private theorem sites (hints : List Bytes) (env : Environment F) :
   · apply project _ _ _ w
     simp [width, channels, channel, nodeChannel, wordChannel, Channel.toRaw]
 
-private theorem table_records {M : TypeMap} [ProvableType M] (ch : Channel F M) (take : Inputs F → Interaction F)
-    (store : Store) (head : Nat) (hints : List Bytes) (fit : fits hints = true) (data : ProverData F)
+private theorem table_records {M : TypeMap} [ProvableType M] (ch : Channel SP1Field M) (take : Inputs SP1Field → Interaction SP1Field)
+    (store : Store) (head : Nat) (hints : List Bytes) (fit : fits hints = true) (data : ProverData SP1Field)
     (point : ∀ env, (component hints).operations.interactionValuesWith ch.toRaw env = [take (valueFromOffset Inputs 0 env)]) :
     (tableFor store head hints fit data).interactionsWith ch.toRaw = (inputsFor (p := SP1Prime) store head hints).map take := by
   rw [List.map_eq_flatMap]
@@ -64,10 +68,10 @@ private theorem table_records {M : TypeMap} [ProvableType M] (ch : Channel F M) 
   let env := Environment.fromArray (c.buildRow r own (.empty _)) own
   change c.operations.interactionValuesWith ch.toRaw env = [take r]
   rw [point]
-  exact congrArg (fun x : Inputs F => [take x]) (c.rowInput_buildRow r own own (.empty _))
+  exact congrArg (fun x : Inputs SP1Field => [take x]) (c.rowInput_buildRow r own own (.empty _))
 
 /-- The complete immutable node and word ledgers, in the verifier's fixed physical order. -/
-theorem tableFor_records (store : Store) (head : Nat) (hints : List Bytes) (fit : fits hints = true) (data : ProverData F) :
+theorem tableFor_records (store : Store) (head : Nat) (hints : List Bytes) (fit : fits hints = true) (data : ProverData SP1Field) :
     let t := tableFor store head hints fit data
     let rs := inputsFor (p := SP1Prime) store head hints
     t.interactionsWith nodeChannel.toRaw = rs.map (fun r => nodeChannel.pulledIfValue r.1.first (r.1.node r.2.1)) ∧
@@ -76,7 +80,7 @@ theorem tableFor_records (store : Store) (head : Nat) (hints : List Bytes) (fit 
    table_records _ _ _ _ _ fit data (fun env => (sites hints env).2)⟩
 
 /-- Each immutable channel retains one occurrence per physical fixed row. -/
-theorem tableFor_record_counts (store : Store) (head : Nat) (hints : List Bytes) (fit : fits hints = true) (data : ProverData F) :
+theorem tableFor_record_counts (store : Store) (head : Nat) (hints : List Bytes) (fit : fits hints = true) (data : ProverData SP1Field) :
     let t := tableFor store head hints fit data
     (t.interactionsWith nodeChannel.toRaw).length = (inventory (p := SP1Prime) hints).height ∧
     (t.interactionsWith wordChannel.toRaw).length = (inventory (p := SP1Prime) hints).height := by
@@ -98,8 +102,8 @@ private theorem live_gates (store : Store) (start head : Nat) (hints : List Byte
       split <;> simp [IsBool]
     · exact ih _ _ _ later
 
-private theorem selected_pulls {I : Type} {M : TypeMap} [ProvableType M] (ch : Channel F M)
-    (gate : I → F) (value : I → M F) (rs : List I) (msg : Array F) (binary : ∀ r ∈ rs, IsBool (gate r)) :
+private theorem selected_pulls {I : Type} {M : TypeMap} [ProvableType M] (ch : Channel SP1Field M)
+    (gate : I → SP1Field) (value : I → M SP1Field) (rs : List I) (msg : Array SP1Field) (binary : ∀ r ∈ rs, IsBool (gate r)) :
     balanceOf (rs.map (fun r => ch.pulledIfValue (gate r) (value r))) msg =
       balanceOf ((rs.filterMap (fun r => if gate r = 1 then some (value r) else none)).map ch.pulledValue) msg := by
   induction rs with
@@ -115,14 +119,14 @@ private theorem selected_pulls {I : Type} {M : TypeMap} [ProvableType M] (ch : C
 /-- Paid signed reads on the generated physical snapshot are precisely the represented target
 demand, including every final padded word and exactly one metadata use per live buffer. -/
 theorem tableFor_demands (store : Store) (head : Nat) (hints : List Bytes) (fit : fits hints = true)
-    (data : ProverData F) (msg : Array F) :
+    (data : ProverData SP1Field) (msg : Array SP1Field) :
     let t := tableFor store head hints fit data
     let q := TraceGen.HintQueueReaders.snapshot store head hints
     balanceOf (t.interactionsWith nodeChannel.toRaw) msg = balanceOf (q.nodes.map nodeChannel.pulledValue) msg ∧
     balanceOf (t.interactionsWith wordChannel.toRaw) msg = balanceOf (q.words.map wordChannel.pulledValue) msg := by
   obtain ⟨nodes, words⟩ := tableFor_records store head hints fit data
   let live := liveInputs (p := SP1Prime) store 0 head hints
-  have padding {M : TypeMap} [ProvableType M] (ch : Channel F M) (v : M F) (n : Nat) :
+  have padding {M : TypeMap} [ProvableType M] (ch : Channel SP1Field M) (v : M SP1Field) (n : Nat) :
       balanceOf (List.replicate n (ch.pulledIfValue 0 v)) msg = 0 := by
     induction n with
     | zero => rfl

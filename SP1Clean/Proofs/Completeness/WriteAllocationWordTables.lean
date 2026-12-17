@@ -1,13 +1,17 @@
-import SP1Clean.Proofs.Operations.WriteAllocationWords
-import SP1Clean.Proofs.Completeness.WriteAllocationWordRows
-import SP1Clean.Proofs.Completeness.WriteGroupRows
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Proofs.Operations.WriteAllocationWords
+public import SP1Clean.Proofs.Completeness.WriteAllocationWordRows
+public import SP1Clean.Proofs.Completeness.WriteGroupRows
+public import ToClean.Air.GuardedDemandTable
 
 /-! # Producing both physical contents tables for an authorized WRITE allocation
 
 These tables use the existing demand scheduler's guarded rows. The private block on either
 side of a grouped guest placement is the same block as that allocation word's positive source.
 -/
+
+public section
 
 namespace SP1Clean.WriteAllocation.Words
 open Circuit Air.Flat Semantics Semantics.HintQueue WriteEffects
@@ -25,7 +29,7 @@ theorem populate_direct_group (c : Contents (ZMod p)) (bytes : Bytes) (br wr : Z
   all_goals rfl
 
 /-- Compile the mandatory seed table for all authorized fresh nodes. -/
-def seedTable (nodes : List (Contents (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def seedTable (nodes : List (Contents (ZMod p))) (data : ProverData (ZMod p))
     (fit : WitnessGeneration.demandHeight nodes.length ≤ UInt64.size) : Table (ZMod p) :=
   Table.ofInputs seedComponent (WitnessGeneration.guardedRows nodes) data
     ((WitnessGeneration.guardedRows_length nodes).trans_le fit) (fun _ => trivial)
@@ -38,7 +42,7 @@ theorem seedTable_valid (nodes : List (Contents (ZMod p))) (data : ProverData (Z
   exact WitnessGeneration.guardedRows_all (fun _ => True) (by intros; trivial)
 
 /-- Compile the consecutive words of all fresh nodes at the canonical demand height. -/
-def wordTable (rows : List (Row (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def wordTable (rows : List (Row (ZMod p))) (data : ProverData (ZMod p))
     (fit : WitnessGeneration.demandHeight rows.length ≤ UInt64.size) : Table (ZMod p) :=
   Table.ofInputs wordComponent (WitnessGeneration.guardedRows rows) data
     ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial)

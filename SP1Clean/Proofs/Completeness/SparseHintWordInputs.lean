@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.HintReadTables
+module
+
+public import SP1Clean.Proofs.Completeness.HintReadTables
 
 /-! # Finite HINT_READ word inputs at a retirement
 
@@ -6,6 +8,8 @@ The pointer and node come from the persistent queue at the cut. The displaced RA
 word comes directly from the incoming sparse memory and its timestamp from the
 current access frontier. Every padded word, including the final one, is retained.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.HintReadTransfers
 open Semantics Machine FormalModel.Shard HintQueue

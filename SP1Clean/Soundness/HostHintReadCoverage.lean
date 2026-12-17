@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.HintReadCoverage
+module
+
+public import SP1Clean.Soundness.HintReadCoverage
 import ToClean.Air.HintIndex
 import SP1Clean.Proofs.Chips.HostHintReadChip.Bridge
-import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
 
 /-! # HINT_READ coverage with the actual handler endpoints
 
@@ -9,6 +11,8 @@ The word walk now starts and ends at the handler's physical interactions. Authen
 queue and immutable records identify its exact node and padded count. The enclosing shard must
 still derive these record bindings, local specifications, and each call's projected balance.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostHintReadCoverage
 
@@ -20,13 +24,13 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 abbrev handler : Component (ZMod p) := HostHintReadChip.component
 
 /-- Physical activity of the HINT_READ row. -/
-def activity : Expression (ZMod p) := (varFromOffset HostHintReadChip.RowInput 0).2
+@[expose] def activity : Expression (ZMod p) := (varFromOffset HostHintReadChip.RowInput 0).2
 
 /-- Active handler row environments, retaining their original physical order and data. -/
-def activeEnvs (table : Table (ZMod p)) (data : ProverData (ZMod p)) :=
+@[expose] def activeEnvs (table : Table (ZMod p)) (data : ProverData (ZMod p)) :=
   (table.table.map (Environment.fromArray · data)).filter (fun env => decide (env activity = 1))
 
-def input (env : Environment (ZMod p)) : HostHintReadChip.Inputs (ZMod p) :=
+@[expose] def input (env : Environment (ZMod p)) : HostHintReadChip.Inputs (ZMod p) :=
   (valueFromOffset HostHintReadChip.RowInput 0 env).1
 
 omit [Fact (2 ^ 25 < p)] in

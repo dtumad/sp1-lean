@@ -1,6 +1,8 @@
-import SP1Clean.Semantics.Execution.SparseTape
+module
+
+public import SP1Clean.Semantics.Execution.SparseTape
 import SP1Clean.Semantics.Execution.ExecutionFrame
-import SP1Clean.FormalModel.Shard
+public import SP1Clean.FormalModel.Shard
 import SP1Clean.Proofs.Sail.InstructionDecode
 
 /-! # Constructive replay of every natively encoded execution path
@@ -9,6 +11,8 @@ Starting with the checked sparse source, the event list determines each complete
 The proof threads ROM protection and platform configuration through actual execution, dispatches
 ordinary instructions by their existing route, and compares each full host event with runtime output.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 open SP1Clean.Semantics Machine LeanRV64D Advance FormalModel.Shard ExecutionSnapshot

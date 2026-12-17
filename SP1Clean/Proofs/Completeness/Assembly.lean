@@ -1,11 +1,14 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.Proofs.Completeness.Providers
-import SP1Clean.Soundness.EnsembleChannels
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.Proofs.Completeness.Providers
+public import SP1Clean.Soundness.EnsembleChannels
 import SP1Clean.Soundness.EnsembleLookups
-import SP1Clean.FormalModel.TraceGen.Bump
-import SP1Clean.Proofs.Chips.SyscallInstrsChip.Witgen
-import SP1Clean.Circuits
-import ToClean.Air.EnsembleBuild
+public import SP1Clean.FormalModel.TraceGen.Bump
+public import SP1Clean.Proofs.Chips.SyscallInstrsChip.Witgen
+public import SP1Clean.Circuits
+public import ToClean.Air.EnsembleBuild
+public import SP1Clean.Proofs.Chips.HaltChip.Witgen
 
 /-! # Assembling a shard's physical AIR witness
 
@@ -24,6 +27,8 @@ and boolean memory selectors. The trace record lives beside the completeness pro
 provider occurrence types depend on chip input types.
 -/
 
+public section
+
 /-! ## Completeness-side realizations of the neutral table identities
 
 The Model-layer identity modules intentionally know nothing about trace-generation records.  This
@@ -37,7 +42,7 @@ open SP1Clean.TraceGen
 /-- Semantic occurrence type routed to one provider, boundary, or bump table. Reducible so a
 `List id.Occurrence` is the concrete entry list at implicit transparency, where the closure
 proofs' rewrites identify the two. -/
-@[reducible] def Occurrence : ProviderTableId → Type
+@[expose, reducible] def Occurrence : ProviderTableId → Type
   | .byte _ => ByteEntry
   | .range _ => RangeEntry
   | .program => RomEntry
@@ -55,7 +60,7 @@ proofs' rewrites identify the two. -/
   | .syscallInstrs => Empty
 
 /-- Side condition required by one provider table's trace builder. -/
-def Valid : (id : ProviderTableId) → id.Occurrence → Prop
+@[expose] def Valid : (id : ProviderTableId) → id.Occurrence → Prop
   | .byte _, e => e.WellFormed
   | .range width, e => e.WellFormed width.val
   | .program, e => e.WellFormed
@@ -78,7 +83,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- The instruction registry fixes the circuit and its event type together.
 Each chip proves the active and padding contracts against its own circuit. -/
-@[reducible] def instructionCompiler : (id : InstructionChipId) →
+@[expose, reducible] def instructionCompiler : (id : InstructionChipId) →
     InstructionCompiler id.Valid (supportedChipFor (p := p) id).table.circuit.ProverAssumptions
   | .add => AddChip.compiler
   | .addi => AddiChip.compiler
@@ -146,10 +151,10 @@ structure WellFormed : Prop where
 /-! ## The 55 tables -/
 
 /-- The shard's public boundary row, stored exactly as the verifier reads it. -/
-def publicValues : SP1PublicIO (ZMod p) := trace.boundary
+@[expose] def publicValues : SP1PublicIO (ZMod p) := trace.boundary
 
 /-- Semantic input rows indexed by the same registry that owns each physical circuit. -/
-def instructionInputsFor (id : InstructionChipId) : List ((supportedChipFor (p := p) id).table.Input (ZMod p)) :=
+@[expose] def instructionInputsFor (id : InstructionChipId) : List ((supportedChipFor (p := p) id).table.Input (ZMod p)) :=
   (instructionCompiler (p := p) id).activeInputs (trace.instructionEvents id)
 
 /-- An instruction bucket contributes exactly one physical input per semantic event. -/
@@ -164,12 +169,12 @@ theorem instructionInputsFor_capacity (id : InstructionChipId) :
   exact trace.instructionCapacity id
 
 /-- Pure arithmetic builders ignore the shared hint; the remaining builders use it. -/
-def instructionHintFor : InstructionChipId → ProverHint (ZMod p)
+@[expose] def instructionHintFor : InstructionChipId → ProverHint (ZMod p)
   | .bitwise | .lt | .shiftLeft | .shiftRight | .branch | .mul | .divRem => ProverHint.empty _
   | _ => trace.hint
 
 /-- Initialize each instruction builder with its own actual input rows. -/
-def instructionDataFor (id : InstructionChipId) : ProverData (ZMod p) :=
+@[expose] def instructionDataFor (id : InstructionChipId) : ProverData (ZMod p) :=
   (supportedChipFor id).table.inputData (trace.instructionInputsFor id) trace.generationData
 
 theorem instructionDataFor_consistent (id : InstructionChipId) :
@@ -178,14 +183,14 @@ theorem instructionDataFor_consistent (id : InstructionChipId) :
   Component.inputData_consistent _ _ _
 
 /-- Build each instruction table through the circuit-bearing registry and its indexed inputs. -/
-def instructionTableFor (id : InstructionChipId) : Table (ZMod p) :=
+@[expose] def instructionTableFor (id : InstructionChipId) : Table (ZMod p) :=
   Table.build (supportedChipFor id).table (trace.instructionInputsFor id)
     (trace.instructionDataFor id) (trace.instructionHintFor id) (trace.instructionInputsFor_capacity id)
     (by cases id <;> trivial) (trace.instructionDataFor_consistent id)
 
 /-- The twenty-five built instruction tables, in the one physical order fixed by the neutral
 instruction registry. -/
-def instructionTables : List (Table (ZMod p)) :=
+@[expose] def instructionTables : List (Table (ZMod p)) :=
   InstructionChipId.all.map trace.instructionTableFor
 
 /-- Pointwise positional agreement between the completeness builder and the circuit-bearing
@@ -219,7 +224,7 @@ theorem instructionTables_constraints (wf : trace.WellFormed) :
   exact trace.instructionTableFor_constraints wf id
 
 /-- Provider inputs use the same identities as the soundness component registry. -/
-def providerInputsFor : (id : ProviderTableId) →
+@[expose] def providerInputsFor : (id : ProviderTableId) →
     List ((Soundness.providerTableFor (p := p) id).Input (ZMod p))
   | .byte .u8Range => ByteChip.PairInputs.traceInputs (trace.providerOccurrences (.byte .u8Range))
   | .byte .msb => ByteChip.MSB.traceInputs (trace.providerOccurrences (.byte .msb))
@@ -237,7 +242,7 @@ def providerInputsFor : (id : ProviderTableId) →
   | .syscallInstrs => SyscallInstrsChip.syscallInstrsTraceInputs (trace.providerOccurrences .syscallInstrs)
 
 /-- Provider height includes the ordinary compiler's one Halt padding row and empty syscall table. -/
-def providerHeight (id : ProviderTableId) : ℕ :=
+@[expose] def providerHeight (id : ProviderTableId) : ℕ :=
   match id with
   | .halt => 1
   | .syscallInstrs => 0
@@ -271,7 +276,7 @@ theorem providerInputsFor_capacity (id : ProviderTableId) :
     | exact Nat.le_of_lt (by decide : 1 < UInt64.size)
 
 /-- Initialize each provider builder with its exact occurrence inputs, including padding. -/
-def providerDataFor (id : ProviderTableId) : ProverData (ZMod p) :=
+@[expose] def providerDataFor (id : ProviderTableId) : ProverData (ZMod p) :=
   (Soundness.providerTableFor id).inputData (trace.providerInputsFor id) trace.generationData
 
 theorem providerDataFor_consistent (id : ProviderTableId) :
@@ -280,7 +285,7 @@ theorem providerDataFor_consistent (id : ProviderTableId) :
   Component.inputData_consistent _ _ _
 
 /-- Build a provider or boundary table through its registered circuit and semantic inputs. -/
-def providerTableFor (id : ProviderTableId) : Table (ZMod p) :=
+@[expose] def providerTableFor (id : ProviderTableId) : Table (ZMod p) :=
   Table.build (Soundness.providerTableFor id) (trace.providerInputsFor id)
     (trace.providerDataFor id) trace.hint (trace.providerInputsFor_capacity id)
     (by cases id with
@@ -289,12 +294,12 @@ def providerTableFor (id : ProviderTableId) : Table (ZMod p) :=
     (trace.providerDataFor_consistent id)
 
 /-- The range-provider segment in physical registry order. -/
-def rangeTables : List (Table (ZMod p)) :=
+@[expose] def rangeTables : List (Table (ZMod p)) :=
   RangeChip.allWidths.map fun width => trace.providerTableFor (.range width)
 
 /-- The thirty built provider and boundary tables, in the one physical order fixed by the
 neutral provider registry. -/
-def providerTables : List (Table (ZMod p)) :=
+@[expose] def providerTables : List (Table (ZMod p)) :=
   ProviderTableId.all.map trace.providerTableFor
 
 /-- Pointwise positional agreement between the completeness provider builder and the
@@ -344,11 +349,11 @@ theorem providerTableFor_constraints (wf : trace.WellFormed) (id : ProviderTable
         (trace.providerDataFor_consistent .syscallInstrs)
 
 /-- The full 55-table assembly is the instruction registry followed by the provider segment. -/
-def tables : List (Table (ZMod p)) :=
+@[expose] def tables : List (Table (ZMod p)) :=
   trace.instructionTables ++ trace.providerTables
 
 /-- Committed data is derived from complete physical table inputs, using Clean's canonical map. -/
-def data : ProverData (ZMod p) := Air.Flat.deriveProverData trace.tables (toElements trace.publicValues).toArray
+@[expose] def data : ProverData (ZMod p) := Air.Flat.deriveProverData trace.tables (toElements trace.publicValues).toArray
 
 /-- The provider segment projects to the ensemble's provider components in physical order. -/
 theorem providerTables_map_component :
@@ -376,7 +381,7 @@ theorem tables_map_component :
 /-! ## The assembled witness -/
 
 /-- The physical tables in registry order and the public verifier input. -/
-def witness : EnsembleWitness (sp1Ensemble (p := p)) :=
+@[expose] def witness : EnsembleWitness (sp1Ensemble (p := p)) :=
   EnsembleWitness.ofTables _ trace.tables trace.publicValues trace.tables_map_component
 
 @[simp] theorem witness_publicInput : trace.witness.publicInput = trace.publicValues := rfl

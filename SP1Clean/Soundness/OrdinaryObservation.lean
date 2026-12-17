@@ -1,9 +1,11 @@
+module
+
 import SP1Clean.Proofs.Operations.OrdinaryObservation
 import SP1ToMathlib.RankedGrounding
-import SP1Clean.Soundness.OrdinaryStateReceipt
-import SP1Clean.Semantics.Execution.SailBookkeeping
-import ToClean.Air.TransitionView
-import SP1Clean.Soundness.OrdinaryObservationResources
+public import SP1Clean.Soundness.OrdinaryStateReceipt
+public import SP1Clean.Semantics.Execution.SailBookkeeping
+public import ToClean.Air.TransitionView
+public import SP1Clean.Soundness.OrdinaryObservationResources
 import SP1Clean.Soundness.StateCanon
 
 /-! # Exhaustive ordinary observation histories
@@ -14,6 +16,8 @@ results: the mixed ensemble must derive Byte guarantees, balance the producer re
 authenticate the initial/final observation states. No second execution relation is introduced.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.OrdinaryObservation
 
 open Circuit Air.Flat SP1Clean.OrdinaryObservation Multiset.RankedGrounding
@@ -22,11 +26,11 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Decode each physical terminal input in its own table environment. -/
-def terminalRows (table : Table (ZMod p)) : List (TerminalInputs (ZMod p)) :=
+@[expose] def terminalRows (table : Table (ZMod p)) : List (TerminalInputs (ZMod p)) :=
   table.table.map fun physical => valueFromOffset TerminalInputs 0 (table.environment physical)
 
 /-- The actual terminal edge, keeping the two carries on the decoded input. -/
-def terminalEdge (mode : Mode) (input : TerminalInputs (ZMod p)) :=
+@[expose] def terminalEdge (mode : Mode) (input : TerminalInputs (ZMod p)) :=
   (input.previous, SP1Clean.OrdinaryObservation.final mode input.previous.counter input.pc input.previous.enabled)
 
 private theorem terminal_values (mode : Mode) (env : Environment (ZMod p)) :
@@ -265,7 +269,7 @@ end
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
 
 /-- The installed component exposes its actual row activity and physical transition. -/
-def view : TransitionView (stateChannel (p := p)) where
+@[expose] def view : TransitionView (stateChannel (p := p)) where
   component := consumer
   activity := (varFromOffset RowInput 0).2
   edge env :=
@@ -285,19 +289,19 @@ def view : TransitionView (stateChannel (p := p)) where
     exact guarded_state_values env
 
 /-- Decode every physical input, including its activity. -/
-def rows (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (RowInput (ZMod p)) :=
+@[expose] def rows (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (RowInput (ZMod p)) :=
   table.table.map (fun physical => valueFromOffset RowInput 0 (Environment.fromArray physical data))
 
 /-- Only live observation inputs participate in the chronological execution history. -/
-def activeRows (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (Inputs (ZMod p)) :=
+@[expose] def activeRows (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (Inputs (ZMod p)) :=
   ((rows table data).filter fun row => decide (row.2 = 1)).map Prod.fst
 
 /-- A row links the previous observation to the exact receipt and computed counter. -/
-def edge (input : Inputs (ZMod p)) : State (ZMod p) × State (ZMod p) :=
+@[expose] def edge (input : Inputs (ZMod p)) : State (ZMod p) × State (ZMod p) :=
   (input.previous, input.next)
 
 /-- The natural source clock ranks the observation history. -/
-def rank (state : State (ZMod p)) : ℕ := Semantics.clkNat state.clkHigh state.clkLow
+@[expose] def rank (state : State (ZMod p)) : ℕ := Semantics.clkNat state.clkHigh state.clkLow
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem row_data (table : Table (ZMod p)) (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :

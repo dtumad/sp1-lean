@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.HostQueueCPUOrder
-import SP1Clean.Soundness.HostHintReadLocalMemory
+module
+
+public import SP1Clean.Soundness.HostQueueCPUOrder
+public import SP1Clean.Soundness.HostHintReadLocalMemory
+import SP1Clean.Soundness.HostHintReadLocalExecution
+import SP1ToMathlib.ListChronology
 
 /-! # Physical hint RAM accesses grouped by their actual CPU events
 
@@ -9,6 +13,8 @@ occurrences. These are the access lists for mixed Memory grounding; predecessor 
 and complete outgoing-state agreement remain separate obligations.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal
@@ -16,21 +22,21 @@ open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-def wordTime (row : HintReadCoverage.Row (p := p)) : ℕ :=
+@[expose] def wordTime (row : HintReadCoverage.Row (p := p)) : ℕ :=
   clkNat (HintReadCoverage.rowInput row).ram.clk_high (HintReadCoverage.rowInput row).ram.clockLow
 
-def wordClock (row : HintReadCoverage.Row (p := p)) : ZMod p × ZMod p :=
+@[expose] def wordClock (row : HintReadCoverage.Row (p := p)) : ZMod p × ZMod p :=
   HostHintReadPartition.clock (HintReadCoverage.rowInput row).previous
 
-noncomputable def cpuClock (data : ProverData (ZMod p)) (event : ExecutionRow p) : ZMod p × ZMod p :=
+@[expose] noncomputable def cpuClock (data : ProverData (ZMod p)) (event : ExecutionRow p) : ZMod p × ZMod p :=
   ((event.edge data).1.clk_high, (event.edge data).1.clk_low)
 
 /-- The active words selected by one decoded CPU event, in their retained table order. -/
-noncomputable def wordsAt (data : ProverData (ZMod p)) (words : List (HintReadCoverage.Row (p := p)))
+@[expose] noncomputable def wordsAt (data : ProverData (ZMod p)) (words : List (HintReadCoverage.Row (p := p)))
     (event : ExecutionRow p) : List (HintReadCoverage.Row (p := p)) :=
   words.filter (fun row => decide (wordClock row = cpuClock data event))
 
-def touch (row : HintReadCoverage.Row (p := p)) : TimedGrounding.Touch p :=
+@[expose] def touch (row : HintReadCoverage.Row (p := p)) : TimedGrounding.Touch p :=
   (((HintReadCoverage.rowInput row).ram.prior, wordTime row), (HintReadCoverage.rowInput row).ram.pushed)
 
 private theorem wrapper_clock (data : ProverData (ZMod p)) (input : SyscallInstrsChip.Inputs (ZMod p)) : cpuClock data (.syscall input) =
@@ -375,7 +381,7 @@ theorem words_partition
   exact ⟨.syscall (HostCallLedger.input env), exhaustive.mem_iff.mpr physical, time⟩
 
 /-- The physical HINT_READ word tape selected by the installed word and final-word tables. -/
-noncomputable def sourceWords
+@[expose] noncomputable def sourceWords
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) :=
   TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
     (wordTables (HostHintQueueBoundary.projected witness))

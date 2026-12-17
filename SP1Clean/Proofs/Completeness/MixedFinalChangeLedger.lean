@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedTargetLedgers
+module
+
+public import SP1Clean.Proofs.Completeness.MixedTargetLedgers
+import ToClean.Air.GuardedLedger
 
 /-! # Funding the verifier's complete tagged snapshot difference
 
@@ -6,16 +9,17 @@ Register and RAM rows select their exact tagged locations. A write followed by a
 still produces a physical checker occurrence with coefficient zero.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedTargetMemory
 
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Channels
 open WriteProbe.SparseBoundary WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
 private abbrev changeChannel := FinalMemoryChange.channel (p := SP1Prime)
-private def loc (r : Terminal F) := MemoryMsg.locOf r.record
+private def loc (r : Terminal SP1Field) := MemoryMsg.locOf r.record
 
-private theorem encoded (r : Terminal F) (valid : r.Valid) :
+private theorem encoded (r : Terminal SP1Field) (valid : r.Valid) :
     FinalMemoryChange.key r.ram r.record = FinalMemoryChange.encode (loc r) := by
   apply FinalMemoryChange.key_eq_encode _ _ valid.canonical.2
   have same : (loc r).busAddress = r.key := valid.canonical.2.2.symm.trans valid.1
@@ -38,11 +42,11 @@ private theorem encoded (r : Terminal F) (valid : r.Valid) :
       have := i.isLt
       omega
 
-private def selected (changes : List MemLoc) (rs : List (Terminal F)) :=
+private def selected (changes : List MemLoc) (rs : List (Terminal SP1Field)) :=
   (rs.map loc).filter (fun l => decide (l ∈ changes))
 
-private theorem signed_selection (changes : List MemLoc) (ram : Bool) (rs : List (Terminal F))
-    (valid : ∀ r ∈ rs, r.Valid) (kind : ∀ r ∈ rs, r.ram = ram) (msg : Array F) :
+private theorem signed_selection (changes : List MemLoc) (ram : Bool) (rs : List (Terminal SP1Field))
+    (valid : ∀ r ∈ rs, r.Valid) (kind : ∀ r ∈ rs, r.ram = ram) (msg : Array SP1Field) :
     balanceOf (rs.map (fun r => EndpointMessage.change.emit ram 1
       ⟨r.record,if loc r ∈ changes then 1 else 0⟩)) msg =
     balanceOf ((selected changes rs).map (fun l => changeChannel.pushedValue (FinalMemoryChange.encode l))) msg := by
@@ -60,15 +64,15 @@ private theorem signed_selection (changes : List MemLoc) (ram : Bool) (rs : List
     · simp [selected,used,EndpointMessage.emit,Channel.pushedIfValue,Interaction.signedMult]
 
 /-- Register and RAM target groups partition the complete terminal list. -/
-theorem terminal_kinds (ts : List (Terminal F)) :
+theorem terminal_kinds (ts : List (Terminal SP1Field)) :
     ((ts.filter (fun r => r.ram == false)) ++ ts.filter (fun r => r.ram == true)).Perm ts := by
   have neg (b : Bool) : (b == false) = !b := by cases b <;> rfl
   have pos (b : Bool) : (b == true) = b := by cases b <;> rfl
-  simpa only [neg,pos,Bool.not_not] using List.filter_append_perm (fun r : Terminal F => !r.ram) ts
+  simpa only [neg,pos,Bool.not_not] using List.filter_append_perm (fun r : Terminal SP1Field => !r.ram) ts
 
 /-- The verifier and both physical target tables balance at the original changed locations.
 The exact occurrence count still includes every padded checker row. -/
-theorem final_changes (s t : MemorySnapshot) (ts : List (Terminal F)) (data : ProverData F)
+theorem final_changes (s t : MemorySnapshot) (ts : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (fit : ∀ ram : Bool, demandHeight (ts.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
     (valid : ∀ r ∈ ts, r.Valid)
     (complete : ((ts.map (fun r => MemoryMsg.locOf r.record)).filter (fun l => decide (l ∈ s.changes t))).Perm (s.changes t)) :

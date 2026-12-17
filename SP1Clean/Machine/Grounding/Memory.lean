@@ -1,6 +1,8 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Soundness.Grounding.MemoryCell
-import SP1Clean.Soundness.Grounding.ITypeChips
+public import SP1Clean.Soundness.Grounding.MemoryCell
+public import SP1Clean.Soundness.Grounding.ITypeChips
 import SP1Clean.Soundness.TypedTimeContracts
 
 /-! # Load/store grounding over the generic RAM-access projection
@@ -20,6 +22,8 @@ The per-family grounding modules authenticate these abstractions against each ch
 faithfulness anchor enters this boundary.
 -/
 
+public section
+
 open LeanRV64D
 
 namespace SP1Clean.Soundness
@@ -38,12 +42,12 @@ section MemoryShape
 variable [Fact (2 ^ 25 < p)]
 
 /-- The prior aligned RAM-cell record consumed by a generic `MemoryAccess`. -/
-def ramPriorMessage (access : Trace.RamAccessView (ZMod p)) : MemoryMsg (ZMod p) :=
+@[expose] def ramPriorMessage (access : Trace.RamAccessView (ZMod p)) : MemoryMsg (ZMod p) :=
   ⟨access.prevHigh, access.prevLow, access.address[0], access.address[1],
     access.address[2], access.priorValue⟩
 
 /-- The current aligned RAM-cell record produced at SP1's `+1` memory slot. -/
-def ramPushMessage (view : Trace.RowView (ZMod p))
+@[expose] def ramPushMessage (view : Trace.RowView (ZMod p))
     (access : Trace.RamAccessView (ZMod p)) : MemoryMsg (ZMod p) :=
   ⟨view.state.clk_high,
     view.state.clk_0_16 + view.state.clk_16_24 * 65536 + 1,
@@ -51,7 +55,7 @@ def ramPushMessage (view : Trace.RowView (ZMod p))
 
 /-- The six Memory interactions of a normal load: RAM pull/push, destination prior, source-B
 prior/read-back, and destination write. -/
-noncomputable def loadMemoryInteractions (view : Trace.RowView (ZMod p))
+@[expose] noncomputable def loadMemoryInteractions (view : Trace.RowView (ZMod p))
     (access : Trace.RamAccessView (ZMod p)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   [TypedInteraction.pulledIfValue memoryChannel view.is_real (ramPriorMessage access),
@@ -66,7 +70,7 @@ noncomputable def loadMemoryInteractions (view : Trace.RowView (ZMod p))
 
 /-- The six Memory interactions shared by LoadX0 and stores: RAM pull/push followed by immutable
 read/read-back pairs for source A at `+4` and source B at `+3`. -/
-noncomputable def immutableRamMemoryInteractions (view : Trace.RowView (ZMod p))
+@[expose] noncomputable def immutableRamMemoryInteractions (view : Trace.RowView (ZMod p))
     (access : Trace.RamAccessView (ZMod p)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   [TypedInteraction.pulledIfValue memoryChannel view.is_real (ramPriorMessage access),
@@ -474,7 +478,7 @@ theorem ramAccessTimestampFacts_of_contract {Input Output : TypeMap}
 
 /-- The aligned address is outside the register-file encoding. The retained `AddressOperation`
 inverse gate is the physical source of this fact for each concrete load/store chip. -/
-def RamAccessIsRam (access : Trace.RamAccessView (ZMod p)) : Prop :=
+@[expose] def RamAccessIsRam (access : Trace.RamAccessView (ZMod p)) : Prop :=
   ¬ (access.address[0].val < 32 ∧ access.address[1] = 0 ∧ access.address[2] = 0)
 
 omit [Fact (2 ^ 25 < p)] in
@@ -648,17 +652,17 @@ theorem ramAccessIsRam_of_addressContract {Input Output : TypeMap}
 /-! ## Shared RAM/I-type timed carrier -/
 
 /-- The canonical cell named by the three-limb aligned RAM address. -/
-def ramCellOfAccess (access : Trace.RamAccessView (ZMod p)) : RamCell :=
+@[expose] def ramCellOfAccess (access : Trace.RamAccessView (ZMod p)) : RamCell :=
   BitVec.ofNat 61
     ((access.address[0].val + access.address[1].val * 2 ^ 16 +
       access.address[2].val * 2 ^ 32) / 8)
 
 /-- Natural interpretation of SP1's canonical three-limb 48-bit address. -/
-def address48Nat (address : Vector (ZMod p) 3) : ℕ :=
+@[expose] def address48Nat (address : Vector (ZMod p) 3) : ℕ :=
   address[0].val + address[1].val * 2 ^ 16 + address[2].val * 2 ^ 32
 
 /-- Natural byte offset represented by `AddressOperation`'s three boolean columns. -/
-def addressOffset (input : AddressOperation.Inputs (ZMod p)) : ℕ :=
+@[expose] def addressOffset (input : AddressOperation.Inputs (ZMod p)) : ℕ :=
   input.offset_bit0.val + 2 * input.offset_bit1.val + 4 * input.offset_bit2.val
 
 omit [Fact (2 ^ 25 < p)] in
@@ -885,7 +889,7 @@ theorem timeNat_ramPushMessage {view : Trace.RowView (ZMod p)}
 /-- Wiring for a register-writing load with one unchanged RAM-cell read-back. The generic RAM push
 is classified as a pre-effect read-back at `+1`; the source-B read-back and destination write use
 the ordinary I-type `+3`/`+4` slots. -/
-theorem rowWiring_loadRam {view : Trace.RowView (ZMod p)}
+private theorem rowWiring_loadRam {view : Trace.RowView (ZMod p)}
     {access : Trace.RamAccessView (ZMod p)} {rf : Semantics.RowFacts p}
     (bounds : ViewClockBounds view)
     (commit_eq : view.commit = Trace.CommitEffect.regWrite)
@@ -1000,7 +1004,7 @@ theorem rowWiring_loadRam {view : Trace.RowView (ZMod p)}
 
 /-- Wiring for LoadX0: the RAM cell and both register operands are read back unchanged, and the
 architectural row commits neither a register write nor a memory write. -/
-theorem rowWiring_immutableLoadRam {view : Trace.RowView (ZMod p)}
+private theorem rowWiring_immutableLoadRam {view : Trace.RowView (ZMod p)}
     {access : Trace.RamAccessView (ZMod p)} {rf : Semantics.RowFacts p}
     (bounds : ViewClockBounds view)
     (commit_eq : view.commit = Trace.CommitEffect.noWrite)
@@ -1115,7 +1119,7 @@ theorem rowWiring_immutableLoadRam {view : Trace.RowView (ZMod p)}
 
 /-- Wiring for a store: both register accesses are immutable read-backs, while the RAM push is the
 authenticated full-cell image of the committed byte-addressed store. -/
-theorem rowWiring_storeRam {view : Trace.RowView (ZMod p)}
+private theorem rowWiring_storeRam {view : Trace.RowView (ZMod p)}
     {access : Trace.RamAccessView (ZMod p)} {rf : Semantics.RowFacts p}
     {write : Trace.MemWrite (ZMod p)}
     (bounds : ViewClockBounds view)
@@ -1320,7 +1324,7 @@ theorem rowWiring_storeRam_of_shape {chip : SupportedChip p}
 
 /-- The three touches of a memory instruction in increasing effect-slot order: RAM at `+1`,
 source B at `+3`, and the destination/source-A slot at `+4`. -/
-def ramItypeTouches (view : Trace.RowView (ZMod p))
+@[expose] def ramItypeTouches (view : Trace.RowView (ZMod p))
     (access : Trace.RamAccessView (ZMod p)) (rf : Semantics.RowFacts p)
     (aPush : MemoryMsg (ZMod p)) : List (Touch p) :=
   [((ramPriorMessage access, StateMsg.timeNat rf.statePull),
@@ -1336,7 +1340,7 @@ def ramItypeTouches (view : Trace.RowView (ZMod p))
 The caller chooses the `+4` A-slot push (a destination write for ordinary loads, a read-back for
 LoadX0/stores) and proves only its register location, time, and clock bound. The RAM and B-slot
 facts are shared. -/
-theorem rowAligned_ramItype {view : Trace.RowView (ZMod p)}
+private theorem rowAligned_ramItype {view : Trace.RowView (ZMod p)}
     {access : Trace.RamAccessView (ZMod p)} {rf : Semantics.RowFacts p}
     (aPush : MemoryMsg (ZMod p))
     (bounds : ViewClockBounds view)
@@ -1503,7 +1507,7 @@ theorem rowAligned_ramItype {view : Trace.RowView (ZMod p)}
 
 /-- The three independent timestamp facts used by a normal load: its generic RAM reader and the
 destination/source-B register readers. -/
-def LoadMemoryTimestampBounds (view : Trace.RowView (ZMod p))
+@[expose] def LoadMemoryTimestampBounds (view : Trace.RowView (ZMod p))
     (access : Trace.RamAccessView (ZMod p)) : Prop :=
   ActiveMemoryTimestampFacts access.compareLow access.prevHigh access.prevLow
       access.diffLow access.diffHigh view.state.clk_high
@@ -1954,17 +1958,17 @@ scoped macro "chipTypedMemoryInteractions " field:ident r:ident layout:ident : t
 /-- An inert default used only to totalize the descriptor-independent shape projection. Concrete
 memory descriptors immediately rewrite their registered projection to `some`; no theorem treats
 this value as an authenticated RAM access. -/
-def zeroRamAccess : Trace.RamAccessView (ZMod p) :=
+@[expose] def zeroRamAccess : Trace.RamAccessView (ZMod p) :=
   ⟨0, 0, 0, 0, 0, #v[0, 0, 0], #v[0, 0, 0, 0], #v[0, 0, 0, 0]⟩
 
-noncomputable def decodedRamAccess (decoded : DecodedInstructionRow p)
+@[expose] noncomputable def decodedRamAccess (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p)) : Trace.RamAccessView (ZMod p) :=
   (decoded.toChipRow data).ramAccess.getD zeroRamAccess
 
 /-- Opaque typed input of a completed circuit. This is the safe projection boundary for facts that
 depend only on the committed input: its explicit result type prevents `whnf` from normalizing the
 completed output merely to discover a field of the input. -/
-@[irreducible] noncomputable def circuitRowInputOf {Input Output : TypeMap}
+@[expose, irreducible] noncomputable def circuitRowInputOf {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (generation : WitnessGeneration.Generation (ZMod p) Input)
@@ -1972,7 +1976,7 @@ completed output merely to discover a field of the input. -/
   ({ circuit := circuit, Assumptions := (circuit).Assumptions, generation } : Component (ZMod p)).rowInput env
 
 /-- Opaque typed output paired with `circuitRowInputOf`. -/
-@[irreducible] noncomputable def circuitRowOutputOf {Input Output : TypeMap}
+@[expose, irreducible] noncomputable def circuitRowOutputOf {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (generation : WitnessGeneration.Generation (ZMod p) Input)
@@ -2073,7 +2077,7 @@ theorem advanceReady_of_literalDescriptor
 /-- Opaque evaluation spelling shared by concrete memory chips. Keeping a completed chip's output
 folded is essential at the dependent decoder boundary: unification must not normalize the whole
 `GeneralFormalCircuit` merely to compare two row-view expressions. -/
-@[irreducible] noncomputable def circuitRowViewOf {Input Output : TypeMap}
+@[expose, irreducible] noncomputable def circuitRowViewOf {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (generation : WitnessGeneration.Generation (ZMod p) Input)
@@ -2083,7 +2087,7 @@ folded is essential at the dependent decoder boundary: unification must not norm
     (({ circuit := circuit, Assumptions := (circuit).Assumptions, generation } : Component (ZMod p)).rowOutput env)
 
 /-- Opaque evaluated RAM projection paired with `circuitRowViewOf`. -/
-@[irreducible] noncomputable def circuitRamAccessOf {Input Output : TypeMap}
+@[expose, irreducible] noncomputable def circuitRamAccessOf {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (generation : WitnessGeneration.Generation (ZMod p) Input)

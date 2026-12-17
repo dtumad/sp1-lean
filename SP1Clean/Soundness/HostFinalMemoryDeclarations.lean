@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostFinalMemoryExecution
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryExecution
 import SP1Clean.Soundness.CommitmentEnsemble
 import ToClean.Circuit.InteractionRecovery
 
@@ -10,6 +12,8 @@ are static facts about the installed circuits, independent of any witness. With 
 statement installed above the assembly, they let the verifier-fixed provider authenticate every
 request (`CommitmentEnsemble.declared_member`).
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostFinalMemory
 

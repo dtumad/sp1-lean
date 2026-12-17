@@ -1,3 +1,5 @@
+module
+
 import SP1Clean.Semantics.ISA.InstructionDecode
 import SP1Clean.Semantics.Sail.SailDecode
 
@@ -8,6 +10,8 @@ or monadic scrutinee, keeping untaken continuations opaque. Bit-field guards use
 arithmetic and propositional reasoning; configured CSR reads use the existing Sail lemmas.
 No tactic executes the generated model through the native compiler.
 -/
+
+public section
 
 namespace SP1Clean.SailDecode.Symbolic
 

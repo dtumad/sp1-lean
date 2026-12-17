@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.InstructionProgram
-import SP1Clean.Proofs.Completeness.InstalledProgramFetches
+module
+
+public import SP1Clean.Proofs.Completeness.InstructionProgram
+public import SP1Clean.Proofs.Completeness.InstalledProgramFetches
 import SP1Clean.Soundness.Grounding.ITypeChips
 import SP1Clean.Soundness.Grounding.ALUTypeChips
 import SP1Clean.Soundness.Grounding.RTypeChips
@@ -14,12 +16,13 @@ The instruction view reads the state and operand columns exposed by its register
 circuit. The chip contracts identify their input copies in every generated row.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.InstructionProgram
 open Circuit Air.Flat Soundness Channels InstalledInstructionTables
-private abbrev F := ZMod SP1Prime
 
 /-- The committed PC and operand columns carried by the individual chip inputs. -/
-def inputParts : (id : InstructionChipId) → (installedInstruction id).Input F → Vector F 3 × Trace.AdapterView F
+def inputParts : (id : InstructionChipId) → (installedInstruction id).Input SP1Field → Vector SP1Field 3 × Trace.AdapterView SP1Field
   | .add, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
   | .addi, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
   | .addw, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
@@ -46,7 +49,7 @@ def inputParts : (id : InstructionChipId) → (installedInstruction id).Input F 
   | .divRem, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
   | .aluX0, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
 
-private theorem sub_state (env : Environment F) :
+private theorem sub_state (env : Environment SP1Field) :
     ((SubChip.component (p := SP1Prime)).rowInput env).state =
       ((SubChip.component (p := SP1Prime)).rowOutput env).state := by
   have inputEq : Eval.eval env (varFromOffset SubChip.Inputs 0) =
@@ -59,7 +62,7 @@ private theorem sub_state (env : Environment F) :
   rw [← inputEq, ← outputEq]
   simp only [SubChip.circuit, circuit_norm]
 
-private noncomputable def physicalView (id : InstructionChipId) (env : Environment F) :=
+private noncomputable def physicalView (id : InstructionChipId) (env : Environment SP1Field) :=
   let chip := supportedChipFor (p := SP1Prime) id
   chip.kind.view ((installedInstruction id).rowInput env) (chip.table.rowOutput env)
 
@@ -72,7 +75,7 @@ local macro "passProgramParts " stateFact:term ", " adapterFact:term : tactic =>
 
 /-- The complete view selected by every registered ordinary circuit uses the PC and operand
 columns of its own input row. -/
-private theorem physical_parts (id : InstructionChipId) (env : Environment F) :
+private theorem physical_parts (id : InstructionChipId) (env : Environment SP1Field) :
     ((physicalView id env).state.pc,(physicalView id env).adapter) = inputParts id ((installedInstruction id).rowInput env) := by
   cases id
   case add =>
@@ -108,7 +111,7 @@ private theorem physical_parts (id : InstructionChipId) (env : Environment F) :
   case aluX0 => passProgramParts aluX0ViewOf_state env, aluX0ViewOf_adapter env
 
 /-- On the generated row the entire PC and operand part matches the family's packed event. -/
-theorem active_parts (id : InstructionChipId) (e : id.Event) (data evaluation : ProverData F) (hint : ProverHint F) :
+theorem active_parts (id : InstructionChipId) (e : id.Event) (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let view := ((supportedChipFor id).decodeRow evaluation ((installedInstruction id).buildRow (activeInput id e) data hint)).view
     (view.state.pc,view.adapter) = ((fields id e).pc,(fields id e).adapter) := by
   let env := Environment.fromArray ((installedInstruction id).buildRow (activeInput id e) data hint) evaluation

@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.HostOrdinaryReceipts
+module
+
+public import SP1Clean.Soundness.HostOrdinaryReceipts
 import SP1Clean.Soundness.HostFinalMemoryDeclarations
-import SP1Clean.Soundness.HostFinalMemoryLookups
-import SP1Clean.Native.Operations.OrdinaryObservationEndpoint
+public import SP1Clean.Soundness.HostFinalMemoryLookups
+public import SP1Clean.Native.Operations.OrdinaryObservationEndpoint
 
 /-! # Installed ordinary receipts and verifier-owned observation endpoints
 
@@ -9,6 +11,8 @@ Instruction rows publish their gated successor receipts in the original physical
 The supplied snapshots fix the observation start and the final sentinel. Projecting a witness
 forgets only the new receipt and observation traffic and the checked Sail boundary.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostObserved
 
@@ -45,7 +49,7 @@ private theorem endpoint_registered (image : ProgramImage) (source target : Exec
   exact List.mem_append_left _ (base_external_registered image source target final _ (by simp [HostFinalMemory.externalChannels]))
 
 /-- Install the observation start and final links on the existing verifier and channel registry. -/
-def ensemble (image : ProgramImage) (source target : ExecutionSnapshot)
+@[expose] def ensemble (image : ProgramImage) (source target : ExecutionSnapshot)
     (final : HostHintQueue.State (ZMod p)) : Ensemble (ZMod p) SP1PublicIO :=
   (endpoint (startFor source.sail) (finalFor source.sail target.sail)).withInteractions
     (producers image source target final) (endpoint_registered image source target final)
@@ -133,7 +137,7 @@ theorem verifier_declarations_silent (env : Environment (ZMod p)) :
     ite_eq_right (by simp [CommitmentDeclaration.channel, SP1Clean.OrdinaryObservation.stateChannel, Channel.toRaw])]
 
 /-- Retain the original receipt rows and public input under the observer endpoint verifier. -/
-def producerWitness (witness : EnsembleWitness (ensemble image source target final)) :
+@[expose] def producerWitness (witness : EnsembleWitness (ensemble image source target final)) :
     EnsembleWitness (producers image source target final) := witness.withEnsemble _ (by simp only [ensemble, ClosedVerifier.withInteractions])
 
 /-- Projecting the receipt producers retains the supplied public input. -/
@@ -152,7 +156,7 @@ theorem producerWitness_interactions (witness : EnsembleWitness (ensemble image 
     EnsembleWitness.data, producerWitness, EnsembleWitness.withEnsemble]
 
 /-- The original complete-memory assembly sees the same witness rows and public header. -/
-def baseWitness (witness : EnsembleWitness (ensemble image source target final)) :
+@[expose] def baseWitness (witness : EnsembleWitness (ensemble image source target final)) :
     EnsembleWitness (HostFinalMemory.Installed image source target final) :=
   HostSailBoundary.baseWitness (HostOrdinaryReceipts.baseWitness (producerWitness witness))
 
@@ -201,7 +205,7 @@ theorem baseWitness_declarations (witness : EnsembleWitness (ensemble image sour
     (by simp [CommitmentDeclaration.channel, SP1Clean.OrdinaryObservation.stateChannel, Channel.toRaw])
 
 /-- Only the outer verifier-owned commitment provider has been projected away. -/
-def DeclarationsOpen (witness : EnsembleWitness (ensemble image source target final)) : Prop :=
+@[expose] def DeclarationsOpen (witness : EnsembleWitness (ensemble image source target final)) : Prop :=
   ∀ channel ∈ (ensemble image source target final).channels,
     channel ≠ CommitmentDeclaration.channel.toRaw → witness.BalancedChannel channel
 

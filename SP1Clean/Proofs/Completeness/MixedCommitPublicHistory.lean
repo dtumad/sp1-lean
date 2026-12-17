@@ -1,15 +1,19 @@
-import SP1Clean.Proofs.Completeness.MixedCommitPublicPayloads
+module
+
+public import SP1Clean.Proofs.Completeness.MixedCommitPublicPayloads
+import SP1ToMathlib.ListChronology
+import ToClean.Air.GuardedLedger
 
 /-! # Signed historical values of every generated commitment-bank lane -/
+
+public section
 
 namespace SP1Clean.TraceGen.CommitBanks
 
 open Circuit Air.Flat Channels Machine Semantics FormalModel.Shard HostCommitChip WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
 /-- The historical PublicValues pulls of the CPU event, including its disabled sites. -/
-def callPulls (c : CoreSyscallEvent) : List (Interaction F) :=
+@[expose] def callPulls (c : CoreSyscallEvent) : List (Interaction SP1Field) :=
   MixedSyscallTable.publicPulls (syscallInstruction AccessFrontier.initial c)
 
 /-- The previous register timestamps do not affect the event's seven PublicValues messages. -/
@@ -52,7 +56,7 @@ private theorem active_payloads {limits : ResourceLimits} {image : ProgramImage}
   | nil => rfl
   | cons eq _ ih => rw [List.flatMap_cons,List.filter_append,eq,ih,List.flatMap_cons,List.map_append]
 
-private theorem lane_sum (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData F) (fit) (msg : Array F) :
+private theorem lane_sum (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData SP1Field) (fit) (msg : Array SP1Field) :
     balanceOf ((laneTable d slot rows data fit).interactionsWith publicValuesChannel.toRaw) msg =
       balanceOf (((rows.filter (fun r => decide (r.1 = slot))).flatMap (messages d)).map publicValuesChannel.pushedValue) msg := by
   rw [lane_public_ledger,guardedRows_balanceOf _ _ _ ?_,lane_eq_filter,List.flatMap_map,List.map_flatMap]
@@ -61,7 +65,7 @@ private theorem lane_sum (d : Bool) (slot : Fin 8) (rows : List Entry) (data : P
     intro r selected
     obtain rfl := of_decide_eq_true (List.mem_filter.mp selected).2
     rfl
-  · let payloads := publicMessages d slot (0 : RowInput F).1
+  · let payloads := publicMessages d slot (0 : RowInput SP1Field).1
     change balanceOf (payloads.map (publicValuesChannel.pushedIfValue 0)) msg = 0
     induction payloads with
     | nil => rfl
@@ -75,7 +79,7 @@ selected calls. Repeated writes and every original padding site are included. -/
 theorem public_history_balanced {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}
     {events : List ExecutionEvent} (run : AdmissibleExecution limits SP1Prime image source target events)
     (d : Bool) {rows : List Entry} (built : rows? d 0 (source.host.bank d) (calls d events) = some rows)
-    (data : ProverData F) (fit : ∀ slot : Fin 8, demandHeight (lane slot rows).length ≤ UInt64.size) :
+    (data : ProverData SP1Field) (fit : ∀ slot : Fin 8, demandHeight (lane slot rows).length ≤ UInt64.size) :
     LogUpBalanced (((List.finRange 8).flatMap fun slot => (laneTable d slot rows data (fit slot)).interactionsWith publicValuesChannel.toRaw) ++
       (calls d events).flatMap callPulls) := by
   intro msg

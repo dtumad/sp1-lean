@@ -1,8 +1,10 @@
-import SP1Clean.Semantics.Host.HostFootprint
-import SP1Clean.Semantics.Host.HostSail
-import SP1Clean.Math.ByteWord
-import SP1Clean.Soundness.Grounding.MemoryCell
-import SP1Clean.Proofs.Operations.HostRamBytes
+module
+
+public import SP1Clean.Semantics.Host.HostFootprint
+public import SP1Clean.Semantics.Host.HostSail
+public import SP1Clean.Math.ByteWord
+public import SP1Clean.Soundness.Grounding.MemoryCell
+public import SP1Clean.Proofs.Operations.HostRamBytes
 
 /-! # Host execution from authenticated Memory-bus words
 
@@ -13,12 +15,14 @@ every RAM cell outside its computed footprint. These are local semantic bridges 
 host AIR tables, not a construction of those tables or their balanced ledger.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open SP1Clean.Semantics
 
 /-- The exact register/RAM keys consumed by a host access ledger. -/
-def hostLocations (footprint : HostFootprint) : List MemLoc :=
+@[expose] def hostLocations (footprint : HostFootprint) : List MemLoc :=
   footprint.registers.map MemLoc.reg ++
     footprint.ramCells.map (fun index => .ram (BitVec.ofNat 61 index))
 
@@ -57,7 +61,7 @@ theorem hostLocations_canonical_nodup {host : HostState} {policy : HostPolicy}
       simp
 
 /-- The same defined Memory-bus words are observed by both source states on the finite footprint. -/
-def HostWordAgreement (footprint : HostFootprint) (left right : SailState) : Prop :=
+@[expose] def HostWordAgreement (footprint : HostFootprint) (left right : SailState) : Prop :=
   (∀ index ∈ footprint.registers, left.get_reg? index = right.get_reg? index) ∧
     ∀ index ∈ footprint.ramCells, ∃ word,
       locContent left (.ram (BitVec.ofNat 61 index)) = some word ∧

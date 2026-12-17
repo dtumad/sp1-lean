@@ -1,7 +1,11 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
-import SP1Clean.Proofs.Chips.HostControlPopulate
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
+public import SP1Clean.Proofs.Chips.HostControlPopulate
 
 /-! # The released instruction-to-host message of every populated ECALL -/
+
+public section
 
 namespace SP1Clean.TraceGen
 open Circuit Machine Semantics
@@ -15,7 +19,7 @@ private theorem encodeWord (value : BitVec 64) :
   rfl
 
 /-- Time, full code, register inputs and x5 result taken directly from a mixed tape event. -/
-def eventHostMessage (call : CoreSyscallEvent) : HostCallChip.Message (ZMod p) :=
+@[expose] def eventHostMessage (call : CoreSyscallEvent) : HostCallChip.Message (ZMod p) :=
   ⟨(call.clock / 2^24 : Nat), (call.clock % 2^24 : Nat), bitVecToWord call.rawCode,
     bitVecToWord call.arg1, bitVecToWord call.arg2, bitVecToWord call.result⟩
 

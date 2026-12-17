@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedTargetMemory
-import SP1Clean.Semantics.Memory.MemoryFinalCheck
+module
+
+public import SP1Clean.Proofs.Completeness.MixedTargetMemory
+public import SP1Clean.Semantics.Memory.MemoryFinalCheck
 
 /-! # Exact changed locations in the mixed execution's terminal records
 
@@ -9,11 +11,12 @@ terminal inventory presents it exactly once. Restored words keep their terminal 
 without contributing a change.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedTargetMemory
 
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Channels
 open WriteProbe.SparseBoundary
-private abbrev F := ZMod SP1Prime
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
@@ -37,16 +40,16 @@ theorem changed_touched :
 
 /-- Filtering the actual terminals by the finite endpoint comparison contributes exactly
 one copy of each changed location, for any extra sparse observer requests. -/
-theorem selected_changes (keys : List ℕ) (data : ProverData F) (hint : ProverHint F) :
+theorem selected_changes (keys : List ℕ) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let stream := MixedMemoryHistory.stream image source events rows
     let ts := terminals source.sail.memorySnapshot stream keys data hint
     let changes := source.sail.memorySnapshot.changes target.sail.memorySnapshot
     ((ts.map (fun r => MemoryMsg.locOf r.record)).filter (fun loc => decide (loc ∈ changes))).Perm changes := by
   intro stream ts changes
-  let loc (r : Terminal F) := MemoryMsg.locOf r.record
+  let loc (r : Terminal SP1Field) := MemoryMsg.locOf r.record
   have layout := MixedMemoryHistory.addresses_in_layout run routed
   have valid := terminals_valid source.sail.memorySnapshot stream keys layout data hint
-  have address (r : Terminal F) (used : r ∈ ts) : (loc r).busAddress = r.key :=
+  have address (r : Terminal SP1Field) (used : r ∈ ts) : (loc r).busAddress = r.key :=
     (valid r used).canonical.2.2.symm.trans (valid r used).1
   have unique : (ts.map loc).Nodup := by
     apply List.Nodup.of_map MemLoc.busAddress

@@ -1,10 +1,14 @@
-import SP1Clean.Proofs.Completeness.MemoryHistoryValues
+module
+
+public import SP1Clean.Proofs.Completeness.MemoryHistoryValues
 
 /-! # Handoffs from the actual Memory compiler
 
 A filtered sequence at each register or RAM location consumes and produces its actual clock and
 word. The canonical ledger's hand-off relation describes both the source and target frontiers.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.MemoryHistoryAccess
 

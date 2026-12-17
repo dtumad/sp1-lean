@@ -1,7 +1,10 @@
-import SP1Clean.Soundness.HostObservedLedger
-import SP1Clean.Soundness.HostFinalMemoryInventory
+module
+
+public import SP1Clean.Soundness.HostObservedLedger
+public import SP1Clean.Soundness.HostFinalMemoryInventory
 import SP1Clean.Soundness.LocalCoreState
-import SP1Clean.Soundness.OrdinaryObservation
+public import SP1Clean.Soundness.OrdinaryObservation
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Recover ordinary receipt producers from the physical CPU witness
 
@@ -9,6 +12,8 @@ The 25 protected instruction tables retain all arrays through the host, final-me
 local-core projections. Decoding their guarded emissions in registration order identifies
 precisely the ordinary successors consumed by the observation table.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostObserved
 open Circuit Air.Flat Channels Semantics

@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedBumpInventory
+module
+
+public import SP1Clean.Proofs.Completeness.MixedBumpInventory
+import SP1Clean.Proofs.Completeness.MixedInstructionBuckets
 
 /-! # CPU State continuity at the cuts of a mixed execution
 
@@ -6,16 +9,18 @@ The ordinary and ECALL routes read the same complete replay. Its clock and progr
 counter determine both the outgoing normalized state and the next incoming state.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 open Machine Semantics FormalModel.Shard
 
 /-- The input-side State record on either kind of mixed instruction. -/
-def MixedCompiledRow.pulledState : MixedCompiledRow → StateRecord
+@[expose] def MixedCompiledRow.pulledState : MixedCompiledRow → StateRecord
   | .ordinary row => row.routed.pullState
   | .syscall _ _ call => StateRecord.canonical call.clock call.pc.toNat
 
 /-- Encode the actual state at a complete replay cut with the public five-limb split. -/
-def StateRecord.ofExecutionState (s : ExecutionState) : StateRecord :=
+@[expose] def StateRecord.ofExecutionState (s : ExecutionState) : StateRecord :=
   StateRecord.canonical s.clock ((s.sail.regs.get? LeanRV64D.Register.PC).getD 0).toNat
 
 /-- The raw output, including any required StateBump normalization, reaches the same
@@ -79,7 +84,7 @@ theorem mixed_state_cut {limits : ResourceLimits} {p : ℕ} [Fact p.Prime] [Fact
         rfl
 
 /-- Chronological instruction and normalization edges at a single tape position. -/
-def MixedCompiledRow.stateEdges (row : MixedCompiledRow) : List (StateRecord × StateRecord) :=
+@[expose] def MixedCompiledRow.stateEdges (row : MixedCompiledRow) : List (StateRecord × StateRecord) :=
   (row.pulledState,row.bumpInput.raw) ::
     if row.bumpInput.raw = row.bumpInput.raw.normalize then [] else [(row.bumpInput.raw,row.bumpInput.raw.normalize)]
 

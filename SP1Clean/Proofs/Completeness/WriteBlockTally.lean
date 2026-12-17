@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteBlockRequests
+module
+
+public import SP1Clean.Proofs.Completeness.WriteBlockRequests
 import ToClean.Air.GuardedLedger
+public import SP1Clean.Proofs.Completeness.WriteBlockLedgers
 
 /-! # Per-message totals on the two WRITE block ledgers
 
@@ -9,11 +12,12 @@ word contributes one pull. The other allocation-word site contributes its actual
 reader multiplicity at the immutable direct block.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness
 open Circuit Air.Flat WriteAllocation
-private abbrev F := ZMod SP1Prime
 
-private theorem gated (gate : F) (binary : IsBool gate) (b : StreamBlock F) (msg : Array F) :
+private theorem gated (gate : SP1Field) (binary : IsBool gate) (b : StreamBlock SP1Field) (msg : Array SP1Field) :
     balanceOf [blockChannel.pulledIfValue gate b] msg =
       balanceOf ((if gate = 1 then [b] else []).map blockChannel.pulledValue) msg := by
   rcases binary with rfl | rfl
@@ -22,7 +26,7 @@ private theorem gated (gate : F) (binary : IsBool gate) (b : StreamBlock F) (msg
   · simp
     rfl
 
-private theorem group_row (r : Group F) (valid : r.Valid) (msg : Array F) :
+private theorem group_row (r : Group SP1Field) (valid : r.Valid) (msg : Array SP1Field) :
     balanceOf (groupBlocks (r,1)) msg = balanceOf ((directRequests r).map blockChannel.pulledValue) msg := by
   obtain ⟨_,_,ignored,left,right,_⟩ := valid
   have binary : IsBool r.leftGate ∧ IsBool r.rightGate := by
@@ -36,8 +40,8 @@ private theorem group_row (r : Group F) (valid : r.Valid) (msg : Array F) :
 
 /-- The full physical group table carries one unit pull for each selected side, even when
 two sides in different guest words use the same block. Disabled and padded sites sum to zero. -/
-theorem groupTable_demand (groups : List (Group F)) (honest : ∀ g ∈ groups, g.Valid ∧ g.HonestCoordinates)
-    (data : ProverData F) (fit) (msg : Array F) :
+theorem groupTable_demand (groups : List (Group SP1Field)) (honest : ∀ g ∈ groups, g.Valid ∧ g.HonestCoordinates)
+    (data : ProverData SP1Field) (fit) (msg : Array SP1Field) :
     balanceOf ((groupTable groups data fit).interactionsWith blockChannel.toRaw) msg =
       balanceOf ((groups.flatMap directRequests).map blockChannel.pulledValue) msg := by
   rw [groupTable_blocks,WitnessGeneration.guardedRows_balanceOf]
@@ -50,15 +54,15 @@ theorem groupTable_demand (groups : List (Group F)) (honest : ∀ g ∈ groups, 
   · simp only [groupBlocks,balanceOf_cons]
     simp [Channel.pulledIfValue,Interaction.signedMult,balanceOf]
 
-private theorem hook_binary (r : Words.Row F) (valid : r.Valid) : IsBool r.hookGate := by
+private theorem hook_binary (r : Words.Row SP1Field) (valid : r.Valid) : IsBool r.hookGate := by
   rcases valid.1 with direct | direct
   · simpa [Words.Row.hookGate,direct] using (valid.2.1 0).2.1
   · simp [Words.Row.hookGate,direct,IsBool]
 
 /-- The returned-block debit and counted direct-block credit are the two actual sites of
 each generated word. Their independent physical padding contributes zero to each message. -/
-theorem wordTable_demand (rows : List (Words.Row F)) (valid : ∀ r ∈ rows, r.Valid)
-    (data : ProverData F) (fit) (msg : Array F) :
+theorem wordTable_demand (rows : List (Words.Row SP1Field)) (valid : ∀ r ∈ rows, r.Valid)
+    (data : ProverData SP1Field) (fit) (msg : Array SP1Field) :
     balanceOf ((Words.wordTable rows data fit).interactionsWith blockChannel.toRaw) msg =
       balanceOf ((returnedRequests rows).map blockChannel.pulledValue) msg +
         balanceOf (rows.map (fun r => blockChannel.emittedValue (r.directGate*r.blockReads) r.direct)) msg := by

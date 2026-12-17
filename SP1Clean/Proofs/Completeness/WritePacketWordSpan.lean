@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Completeness.WriteBufferBatch
-import SP1Clean.Semantics.Memory.MemorySpan
+module
+
+public import SP1Clean.Proofs.Completeness.WriteBufferBatch
+public import SP1Clean.Semantics.Memory.MemorySpan
 
 /-! # The exact word footprint of a released WRITE packet
 
 The two physical cursors delimit the actual word reads, including one-past-end and
 unaligned empty byte slices. The complete address projection preserves their order.
 -/
+
+public section
 
 namespace SP1Clean.WriteBuffer
 
@@ -15,7 +19,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- The aligned bytes fetched by the real word walk, including an aligned word for an
 unaligned zero-length slice. The stop cursor may equal the end of guest memory. -/
-def PacketRows.footprint (packet : PacketRows (ZMod p)) : MemorySpan :=
+@[expose] def PacketRows.footprint (packet : PacketRows (ZMod p)) : MemorySpan :=
   let first := Address.toNat packet.span.first
   let stop := Address.toNat packet.span.stop
   ⟨first * 8, (stop - first) * 8⟩

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.HintQueueFundedAllocations
+module
+
+public import SP1Clean.Proofs.Completeness.HintQueueFundedAllocations
 
 /-! # Funding immutable queue readers from both installed publisher families
 
@@ -7,14 +9,14 @@ actual execution's demand. Their signed sum pays for every repeated hint and sna
 The private allocation joins use the same funded word table.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.HintQueueReaders
 
 open Air.Flat Circuit Semantics HintQueue Machine FormalModel.Shard WriteAllocation WriteEffects WriteEffects.Witness
 
-private abbrev F := ZMod SP1Prime
-
-private theorem fund_pointers {M : TypeMap} [ProvableType M] (channel : Channel F M)
-    (fixed fresh : List (Interaction F)) (requests : List (M F)) (ptr : M F → Nat) (cut : Nat)
+private theorem fund_pointers {M : TypeMap} [ProvableType M] (channel : Channel SP1Field M)
+    (fixed fresh : List (Interaction SP1Field)) (requests : List (M SP1Field)) (ptr : M SP1Field → Nat) (cut : Nat)
     (sourcePaid : LogUpBalanced (fixed ++ (requests.filter (fun r => decide (ptr r ≤ cut))).map channel.pulledValue))
     (freshPaid : LogUpBalanced (fresh ++ (requests.filter (fun r => decide (cut < ptr r))).map channel.pulledValue)) :
     LogUpBalanced (fixed ++ fresh ++ requests.map channel.pulledValue) := by
@@ -30,8 +32,8 @@ private theorem fund_pointers {M : TypeMap} [ProvableType M] (channel : Channel 
 /-- Combine the exact signed statements on the two original fixed tables with the two
 physical allocation tables sharing the same demand. Any installed realization of those
 four tables can use this form directly. -/
-theorem joint_signed {entries : List Entry} {before after : HostState} {data : ProverData F}
-    {s : SixTables entries before after} {fixedNodes fixedWords : Table F} (q : Demand)
+theorem joint_signed {entries : List Entry} {before after : HostState} {data : ProverData SP1Field}
+    {s : SixTables entries before after} {fixedNodes fixedWords : Table SP1Field} (q : Demand)
     (fixedNodePaid : FixedReads fixedNodes (HostHintQueue.source before.io.hints) HostHintQueue.nodeChannel
       (sourceTable (p := SP1Prime) before.io.hints).height (q.select (fun ptr => ptr ≤ before.io.hints.length)).nodes)
     (fixedWordPaid : FixedReads fixedWords (HostHintQueue.sourceWord before.io.hints) HostHintQueue.wordChannel
@@ -47,8 +49,8 @@ theorem joint_signed {entries : List Entry} {before after : HostState} {data : P
 /-- Exact physical incidence of the two publisher families. The complete original fixed
 inventories emit even when unused, and demand padding retains its own zero-weight sites.
 These counts can be combined with the physical reader-table heights for a channel bound. -/
-theorem publisher_sites {entries : List Entry} {before after : HostState} {data : ProverData F}
-    {s : SixTables entries before after} {fixedNodes fixedWords : Table F} {old new : Demand}
+theorem publisher_sites {entries : List Entry} {before after : HostState} {data : ProverData SP1Field}
+    {s : SixTables entries before after} {fixedNodes fixedWords : Table SP1Field} {old new : Demand}
     (nodes : FixedReads fixedNodes (HostHintQueue.source before.io.hints) HostHintQueue.nodeChannel
       (sourceTable (p := SP1Prime) before.io.hints).height old.nodes)
     (words : FixedReads fixedWords (HostHintQueue.sourceWord before.io.hints) HostHintQueue.wordChannel
@@ -68,13 +70,13 @@ theorem publisher_sites {entries : List Entry} {before after : HostState} {data 
 tables and both dynamic publisher tables fund requests on the same chronological query list,
 including the outgoing snapshot, at their complete physical heights. -/
 theorem native_joint_funding {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F) :
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field) :
     ∃ final, storeAfter? (policy SP1Prime image) image.program source.realize events (ofList source.host.io.hints) = some final ∧
       let q := collect (history image source events) (snapshot final.1 final.2 target.host.io.hints)
       let old := q.select (fun ptr => ptr ≤ source.host.io.hints.length)
       let new := q.select (fun ptr => source.host.io.hints.length < ptr)
       ∃ entries, native? image source events new.readers = some entries ∧
-        ∃ (s : SixTables entries source.host target.host) (fixedNodes fixedWords : Table F),
+        ∃ (s : SixTables entries source.host target.host) (fixedNodes fixedWords : Table SP1Field),
           s.Checked data ∧ AllocationReads s new data ∧
           FixedReads fixedNodes (HostHintQueue.source source.host.io.hints) HostHintQueue.nodeChannel
             (sourceTable (p := SP1Prime) source.host.io.hints).height old.nodes ∧

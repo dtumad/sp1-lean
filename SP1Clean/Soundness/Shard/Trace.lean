@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.HostObservedDynamic
-import SP1Clean.Soundness.HostFinalMemoryExit
-import SP1Clean.Soundness.HostFinalMemoryEncoding
-import SP1Clean.FormalModel.ShardMachine
+module
+
+public import SP1Clean.Soundness.HostObservedDynamic
+public import SP1Clean.Soundness.HostFinalMemoryExit
+public import SP1Clean.Soundness.HostFinalMemoryEncoding
+public import SP1Clean.FormalModel.ShardMachine
 
 /-! # Raw acceptance of the exported native circuit as a Sail machine trace
 
@@ -30,6 +32,8 @@ changes. The exported host checker binds the decoded hint suffix and preserved h
 WRITE, VERIFY and the full resource-bounded compiler remain part of `SoundnessTarget` and
 `CompilerTarget` (#12).
 -/
+
+public section
 
 namespace SP1Clean.Soundness.Shard
 
@@ -94,7 +98,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 endpoint, the commitment statement is well formed, and the SP1 Sail machine has a trace from the
 source whose ordinary writes respect ROM protection, whose declarations agree with the statement,
 and whose ordinary history binds the supplied dynamic Sail bookkeeping, outgoing registers and RAM. -/
-def SailTrace (commitments : CommitmentStatement) (image : ProgramImage)
+@[expose] def SailTrace (commitments : CommitmentStatement) (image : ProgramImage)
     (source target : ExecutionSnapshot) (final : HostHintQueue.State (ZMod p))
     (header : SP1PublicIO (ZMod p)) : Prop :=
   ExecutionSourceValid image source ∧ header.SourceFor source ∧ SailBoundary.Spec source target header ∧

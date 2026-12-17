@@ -1,31 +1,35 @@
-import SP1Clean.Proofs.Completeness.ByteProviderTables
+module
+
+public import SP1Clean.Proofs.Completeness.ByteProviderTables
 import ToClean.Air.Tally
 
 /-! # Funding the original Byte providers from native Clean reader interactions -/
+
+public section
 
 namespace SP1Clean.Soundness.ByteProviderDemand
 open Circuit Air.Flat Air.Flat.WitnessGeneration LookupAccessList Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
 
 /-- The normal native generator's demand tally on these evaluated reader interactions. -/
-def tally (reads : List (Interaction (ZMod p))) : Tally (ZMod p) := Tally.empty.addInteractions reads
+@[expose] def tally (reads : List (Interaction (ZMod p))) : Tally (ZMod p) := Tally.empty.addInteractions reads
 
 /-- Reconstruct the field message of a projected lookup key. -/
-def fieldMessage (key : LookupKey) : Array (ZMod p) := (key.2.2.map Nat.cast).toArray
+@[expose] def fieldMessage (key : LookupKey) : Array (ZMod p) := (key.2.2.map Nat.cast).toArray
 
 /-- Complete byte-channel key of an evaluated field message. -/
-def messageKey (msg : Array (ZMod p)) : LookupKey := (.Byte,"SP1Byte",msg.toList.map ZMod.val)
+@[expose] def messageKey (msg : Array (ZMod p)) : LookupKey := (.Byte,"SP1Byte",msg.toList.map ZMod.val)
 
 omit [Fact (2^25 < p)] in
 private theorem field_messageKey (msg : Array (ZMod p)) : fieldMessage (messageKey msg) = msg := by
   simp [fieldMessage,messageKey,List.map_map,Function.comp_def]
 
 /-- Active message support in the generator's own physical demand order. -/
-def requested (reads : List (Interaction (ZMod p))) : List LookupKey :=
+@[expose] def requested (reads : List (Interaction (ZMod p))) : List LookupKey :=
   (tally reads).demands.map fun d => messageKey d.message
 
 /-- Count reported by the original generator for a completely encoded byte-channel request. -/
-def readerCount (reads : List (Interaction (ZMod p))) (key : LookupKey) : ℕ :=
+@[expose] def readerCount (reads : List (Interaction (ZMod p))) (key : LookupKey) : ℕ :=
   ((tally reads).net ("SP1Byte",fieldMessage (p := p) key)).natAbs
 
 /-- Typed local lookup guarantees are sufficient for the actual unit reads the original circuit

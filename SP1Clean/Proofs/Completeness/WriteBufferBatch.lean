@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Completeness.WriteBufferRows
-import SP1Clean.Proofs.Completeness.WriteProbeDemand
+module
+
+public import SP1Clean.Proofs.Completeness.WriteBufferRows
+public import SP1Clean.Proofs.Completeness.WriteProbeDemand
 
 /-! # Complete read-only WRITE demand at the original tape positions
 
 The existing semantic packet collector owns the reads. We pair it with the WRITE labels
 in chronological order, retaining each label's absolute clock, operands, and tape index.
 -/
+
+public section
 
 namespace SP1Clean.WriteBuffer
 
@@ -23,11 +27,11 @@ structure PacketRows (F : Type) where
   steps : List (Step F)
 
 /-- The released WRITE samples x12 at the packet's incoming clock, including for an empty buffer. -/
-def PacketRows.lengthRead (packet : PacketRows (ZMod p)) : WriteProbe.Read (ZMod p) :=
+@[expose] def PacketRows.lengthRead (packet : PacketRows (ZMod p)) : WriteProbe.Read (ZMod p) :=
   ⟨Address.ofNat 12, packet.span.header.clock, packet.span.header.length⟩
 
 /-- x12 is read first, followed by all aligned RAM words, at the same original cut. -/
-def PacketRows.reads (packet : PacketRows (ZMod p)) : List (WriteProbe.Read (ZMod p)) :=
+@[expose] def PacketRows.reads (packet : PacketRows (ZMod p)) : List (WriteProbe.Read (ZMod p)) :=
   packet.lengthRead :: packet.steps.map Step.read
 
 private def writeLabels (start : ℕ) : List ExecutionEvent → List (ℕ × CoreSyscallEvent)
@@ -88,7 +92,7 @@ private theorem label_located (start : Nat) {events : List ExecutionEvent} {loca
       · exact later (by simpa only [writeLabels,ite_eq_right write] using listed)
 
 /-- Physical rows for an original WRITE label and its actual semantic packet. -/
-def makePacketRows (location : ℕ × CoreSyscallEvent) (packet : WriteObservations.Packet) : PacketRows (ZMod p) :=
+@[expose] def makePacketRows (location : ℕ × CoreSyscallEvent) (packet : WriteObservations.Packet) : PacketRows (ZMod p) :=
   let h := headerOfCall (p := p) location.2.clock location.2 packet.1
   ⟨location.1, Span.populate h, wordSteps h.clock (location.2.arg2.toNat / 8) (packet.2.map bitVecToWord)⟩
 
@@ -175,7 +179,7 @@ theorem packetRows_length {host : HostPolicy} {program : GuestProgram} {source :
   simp [packetRows, labels_length, WriteObservations.packets_length collected]
 
 /-- Ordered input to the read-only provider. Each request retains its original execution cut. -/
-def readDemand (rows : List (PacketRows (ZMod p))) : List (ℕ × WriteProbe.Read (ZMod p)) :=
+@[expose] def readDemand (rows : List (PacketRows (ZMod p))) : List (ℕ × WriteProbe.Read (ZMod p)) :=
   rows.flatMap fun packet => packet.reads.map (packet.cut, ·)
 
 private theorem zip_readDemand_length (labels : List (ℕ × CoreSyscallEvent)) (packets : List WriteObservations.Packet)

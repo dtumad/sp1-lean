@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Operations.WriteEffects
-import SP1Clean.Proofs.Completeness.WriteObservations
-import SP1Clean.Semantics.Host.WriteEffects
+module
+
+public import SP1Clean.Proofs.Operations.WriteEffects
+public import SP1Clean.Proofs.Completeness.WriteObservations
+public import SP1Clean.Semantics.Host.WriteEffects
 
 /-! # Constructing the exact WRITE effect from one execution cut
 
@@ -9,13 +11,15 @@ partial boundary words are retained in the physical list. The host effect consum
 ordered payload and, for a hook, the same supplied reply as the released dispatcher.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Semantics Soundness Machine FormalModel.Shard TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Extract the sequential WRITE byte slice from the physically decoded octets. -/
-def payload (rows : List (Octets (ZMod p))) (address length : Nat) : Bytes :=
+@[expose] def payload (rows : List (Octets (ZMod p))) (address length : Nat) : Bytes :=
   ((rows.flatMap fun r => (r.bytes.map fun b => BitVec.ofNat 8 b.val).toList).drop (address % 8)).take length
 
 omit [Fact (2 ^ 17 < p)] in
@@ -45,7 +49,7 @@ theorem payload_eq (rows : List (WordRow (ZMod p))) (address length : Nat) (chec
   rfl
 
 /-- Generate the two private row families from the actual x12 and observed full words. -/
-def effectRows (clock : Nat) (fd address length : BitVec 64) (words : List (BitVec 64)) :
+@[expose] def effectRows (clock : Nat) (fd address length : BitVec 64) (words : List (BitVec 64)) :
     Request (ZMod p) × List (WordRow (ZMod p)) :=
   let header : WritePacket.Header (ZMod p) := ⟨Address.ofNat clock, bitVecToWord fd, bitVecToWord address, bitVecToWord length⟩
   (Request.populate header, words.zipIdx.map fun (w, i) =>

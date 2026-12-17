@@ -1,5 +1,9 @@
-import SP1Clean.Proofs.Completeness.WriteNativeBlockBalance
+module
+
+public import SP1Clean.Proofs.Completeness.WriteNativeBlockBalance
 import ToClean.Air.DemandHeightInterval
+import SP1Clean.Proofs.Completeness.WriteFixedDataCapacity
+import ToClean.Air.PublicVerifier
 
 /-! # Exact native capacity criterion for the physical WRITE block channel
 
@@ -8,13 +12,14 @@ rounding interval exceeds the field. The criterion is stated on the three unpadd
 physical inventories and characterizes the existing signed transcript's count check.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- Whether the full physical count fits the SP1 field, using only original row counts
 before the two demand paddings and the single verifier preallocation. -/
-theorem block_count_iff {g w : Nat} {provider : StaticTable F StreamBlock}
+theorem block_count_iff {g w : Nat} {provider : StaticTable SP1Field StreamBlock}
     (groups : g ≤ 2^28) (words : w ≤ 2^29) (fixed : provider.height ≤ 2^29) :
     2 * WitnessGeneration.demandHeight g + 2 * WitnessGeneration.demandHeight w + provider.height < SP1Prime ↔
       g ≤ 2^27 ∨ w ≤ 2^28 ∨ provider.length ≤ 2^28 := by
@@ -49,13 +54,13 @@ A larger-fit claim would have to exclude simultaneous promotion of all three inv
 theorem native_block_fit_iff {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers)
     {entries : List Entry} (collected : native? image source events readers = some entries)
-    {placements words fixed : Table F}
+    {placements words fixed : Table SP1Field}
     (checked : CombinedBlocksChecked source.host target.host
       (entries.flatMap (Entry.placementGroups (.fromEndpoints source.host target.host))).length (inputs entries).words.length placements words fixed) :
     let groups := entries.flatMap (Entry.placementGroups (.fromEndpoints source.host target.host))
     let provider := blockTable (p := SP1Prime) (.fromEndpoints source.host target.host)
     let ledger := placements.interactionsWith blockChannel.toRaw ++ words.interactionsWith blockChannel.toRaw ++ fixed.interactionsWith blockChannel.toRaw
-    (Balance.logUp (F := F)).fits ledger.length = true ↔
+    (Balance.logUp (F := SP1Field)).fits ledger.length = true ↔
       groups.length ≤ 2^27 ∨ (inputs entries).words.length ≤ 2^28 ∨ provider.length ≤ 2^28 := by
   obtain ⟨actual,built,_,observed,_⟩ := native_inputs run readers
   cases Option.some.inj (collected.symm.trans built)

@@ -1,12 +1,16 @@
-import SP1Clean.Native.Operations.WriteProbeReadback
-import ToClean.Air.Authentication
-import ToClean.Circuit.EmittedInteraction
+module
+
+public import SP1Clean.Native.Operations.WriteProbeReadback
+public import ToClean.Air.Authentication
+public import ToClean.Circuit.EmittedInteraction
 
 /-! # Authentication of counted WRITE versions on a physical read-back ledger
 
 A nonzero version row consumes one complete receipt. Count-bounded balance forces that
 receipt to originate in the original physical provider, including its two timestamps.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.ReadbackSupply
 

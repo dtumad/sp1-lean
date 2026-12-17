@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.WriteProbeAccess
-import SP1Clean.Proofs.Completeness.WriteCountedRouting
-import SP1Clean.Proofs.Completeness.WriteSparseBoundaries
+module
+
+public import SP1Clean.Native.Operations.WriteProbeAccess
+public import SP1Clean.Proofs.Completeness.WriteCountedRouting
+public import SP1Clean.Proofs.Completeness.WriteSparseBoundaries
 
 /-! # Covering a WRITE request with its genuine physical predecessor
 
@@ -8,6 +10,8 @@ A bounded original receipt covers precisely the expected key, held word and inte
 An otherwise untouched x12 or RAM address has a concrete checked pair of boundary rows
 that covers every representable incoming clock and returns its exact source snapshot word.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.Counted
 

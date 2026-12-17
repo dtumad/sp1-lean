@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteBufferRows
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Proofs.Completeness.WriteBufferRows
+public import ToClean.Air.GuardedDemandTable
+import ToClean.Air.UnitBalance
 
 /-! # Certified physical span and word tables at their actual demand heights
 
@@ -8,19 +11,21 @@ A successful semantic packet supplies the row data, arithmetic witnesses, and ph
 index bounds. Word data retains the original read payloads and padding contributes zero.
 -/
 
+public section
+
 namespace SP1Clean.WriteBuffer
 open Circuit Air.Flat Machine Semantics TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Compile active packet spans in the original order, including demand padding. -/
-def spanTable (spans : List (Span (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def spanTable (spans : List (Span (ZMod p))) (data : ProverData (ZMod p))
     (bound : WitnessGeneration.demandHeight spans.length ≤ UInt64.size) : Table (ZMod p) :=
   Table.ofInputs spanComponent (WitnessGeneration.guardedRows spans) data
     ((WitnessGeneration.guardedRows_length spans).trans_le bound) (fun _ => trivial)
 
 /-- Compile active aligned-word consumers in the original order, including demand padding. -/
-def wordTable (steps : List (Step (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def wordTable (steps : List (Step (ZMod p))) (data : ProverData (ZMod p))
     (bound : WitnessGeneration.demandHeight steps.length ≤ UInt64.size) : Table (ZMod p) :=
   Table.ofInputs wordComponent (WitnessGeneration.guardedRows steps) data
     ((WitnessGeneration.guardedRows_length steps).trans_le bound) (fun _ => trivial)

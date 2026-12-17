@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.HintRecordPublications
+module
+
+public import SP1Clean.Proofs.Operations.HintRecordPublications
 
 /-! # Recovering a byte buffer from its physical padded immutable words
 
@@ -6,24 +8,25 @@ A word walk with the authenticated positions determines its underlying bytes. Th
 partial or empty padded word is checked against the same decoded byte list as every full word.
 -/
 
+public section
+
 namespace SP1Clean.WriteAllocation.Words
 open Circuit Semantics Semantics.HintQueue
-private abbrev F := ZMod SP1Prime
 
-private def lanes (r : Row F) := r.payload.bytes.map (fun byte => BitVec.ofNat 8 byte.val)
+private def lanes (r : Row SP1Field) := r.payload.bytes.map (fun byte => BitVec.ofNat 8 byte.val)
 
 /-- Read full, little-endian physical words and truncate to the node's true unpadded length. -/
-def decodedBytes (c : Contents F) (rows : List (Row F)) : Bytes :=
+def decodedBytes (c : Contents SP1Field) (rows : List (Row SP1Field)) : Bytes :=
   (rows.flatMap fun r => (lanes r).toList).take (Address.toNat c.length)
 
-private theorem byteLength (rows : List (Row F)) :
+private theorem byteLength (rows : List (Row SP1Field)) :
     (rows.flatMap (fun r => (lanes r).toList)).length = 8 * rows.length := by
   induction rows with
   | nil => rfl
   | cons r rest ih =>
     simp only [List.flatMap_cons,List.length_append,Vector.length_toList,ih,List.length_cons]; omega
 
-private theorem byteAt (rows : List (Row F)) (i : Fin rows.length) (j : Fin 8) :
+private theorem byteAt (rows : List (Row SP1Field)) (i : Fin rows.length) (j : Fin 8) :
     (rows.flatMap fun r => (lanes r).toList)[i.val*8+j.val]? = some (lanes rows[i.val])[j] := by
   induction rows with
   | nil => exact Fin.elim0 i
@@ -43,7 +46,7 @@ private theorem absent_lane {i j len : Nat} (unused : ¬i*8+j < len) : ¬j < min
 
 /-- The physical positions and remaining counts of a word walk suffice to identify all
 its exact canonical records, including the mandatory empty word at an aligned end. -/
-theorem decode_records (c : Contents F) (rows : List (Row F))
+theorem decode_records (c : Contents SP1Field) (rows : List (Row SP1Field))
     (count : rows.length = Address.toNat c.length / 8 + 1)
     (atWord : ∀ i : Fin rows.length, let r := rows[i.val]
       r.Valid ∧ r.prior.contents = c ∧ Address.toNat r.prior.index = i.val ∧

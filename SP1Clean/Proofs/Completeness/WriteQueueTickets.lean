@@ -1,18 +1,20 @@
-import SP1Clean.Proofs.Completeness.WriteWitnessInputs
-import SP1Clean.Proofs.Completeness.WriteEffectTables
-import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
-import SP1Clean.Proofs.Operations.WriteAllocationTickets
-import SP1Clean.Proofs.Completeness.WriteProbeDemand
+module
+
+public import SP1Clean.Proofs.Completeness.WriteWitnessInputs
+public import SP1Clean.Proofs.Completeness.WriteEffectTables
+public import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
+public import SP1Clean.Proofs.Operations.WriteAllocationTickets
+public import SP1Clean.Proofs.Completeness.WriteProbeDemand
 import ToClean.Air.GuardedLedger
 
 /-! # Paying the physical dispatch-to-allocator tickets of every WRITE -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
-private def gate (r : Dispatch F) := r.flags.direct + r.flags.hook
+private def gate (r : Dispatch SP1Field) := r.flags.direct + r.flags.hook
 
 /-- Every collector entry issues a ticket precisely when its actual allocation opens.
 The entire ticket, including the hook ordinal and returned count, agrees at both ends. -/
@@ -50,7 +52,7 @@ theorem collected_queue_ticket {image : ProgramImage} {source target : Execution
       exact (tickets head selected).ticket
 
 /-- Complete physical ticket sends in dispatch order, with zero weights on inactive rows and nonallocating routes. -/
-theorem dispatch_queue_tickets (rows : List (Dispatch F)) (data : ProverData F) (fit) :
+theorem dispatch_queue_tickets (rows : List (Dispatch SP1Field)) (data : ProverData SP1Field) (fit) :
     (dispatchTable rows data fit).interactionsWith queueEffectChannel.toRaw =
       (guardedRows rows).map fun r => queueEffectChannel.pushedIfValue (ticketGate r) (r.1.ticket r.1.flags) := by
   rw [List.map_eq_flatMap]
@@ -58,7 +60,7 @@ theorem dispatch_queue_tickets (rows : List (Dispatch F)) (data : ProverData F) 
   exact dispatch_ticket_at
 
 /-- Every physical allocator header consumes its complete guarded ticket. -/
-theorem opening_queue_tickets (rows : List (Open F)) (data : ProverData F) (fit) :
+theorem opening_queue_tickets (rows : List (Open SP1Field)) (data : ProverData SP1Field) (fit) :
     (openTable rows data fit).interactionsWith queueEffectChannel.toRaw =
       (guardedRows rows).map fun r => queueEffectChannel.pulledIfValue r.2 r.1.ticket := by
   rw [List.map_eq_flatMap]
@@ -66,14 +68,14 @@ theorem opening_queue_tickets (rows : List (Open F)) (data : ProverData F) (fit)
   exact open_ticket_at
 
 /-- One ticket occurrence per independently padded WRITE dispatch and allocation header. -/
-def queueTicketSites (entries : List Entry) : Nat :=
+@[expose] def queueTicketSites (entries : List Entry) : Nat :=
   demandHeight (inputs entries).dispatches.length + demandHeight (inputs entries).openings.length
 
 private def ticket (e : Entry) := e.dispatch.ticket e.dispatch.flags
 private def sendTicket (e : Entry) := queueEffectChannel.emittedValue (gate e.dispatch) (ticket e)
 private def receiveTicket (b : BatchRows) := queueEffectChannel.pulledValue b.opening.ticket
 
-private theorem entries_close (entries : List Entry) (msg : Array F) (checked : ∀ e ∈ entries,
+private theorem entries_close (entries : List Entry) (msg : Array SP1Field) (checked : ∀ e ∈ entries,
     e.dispatch.flags.direct + e.dispatch.flags.hook = (if e.allocation.isSome then 1 else 0) ∧
     ∀ b, e.allocation = some b → b.opening.ticket = e.dispatch.ticket e.dispatch.flags) :
     balanceOf (entries.map sendTicket) msg + balanceOf ((entries.filterMap Entry.allocation).map receiveTicket) msg = 0 := by
@@ -94,7 +96,7 @@ private theorem entries_close (entries : List Entry) (msg : Array F) (checked : 
       simp only [List.map_cons,List.filterMap_cons,alloc,balanceOf_cons,sendTicket,receiveTicket,on,ticket,eq,
         Channel.emittedValue,Channel.pulledValue,Interaction.signedMult]
       split
-      · rw [show (1 : F) + _ + (-1 + _) = _ + _ from add_add_add_comm ..,add_neg_cancel,zero_add]
+      · rw [show (1 : SP1Field) + _ + (-1 + _) = _ + _ from add_add_add_comm ..,add_neg_cancel,zero_add]
         exact rest
       · simpa only [zero_add] using rest
 
@@ -103,7 +105,7 @@ execution. Empty hook replies consume their single open ticket as usual. -/
 theorem queue_ticket_funding {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers)
     {entries : List Entry} (built : native? image source events readers = some entries)
-    (data : ProverData F) (hd ho) :
+    (data : ProverData SP1Field) (hd ho) :
     let xs := (dispatchTable (inputs entries).dispatches data hd).interactionsWith queueEffectChannel.toRaw ++
       (openTable (inputs entries).openings data ho).interactionsWith queueEffectChannel.toRaw
     xs.length = queueTicketSites entries ∧ queueTicketSites entries ≤ 131072 ∧ LogUpBalanced xs := by
@@ -132,7 +134,7 @@ theorem queue_ticket_funding {image : ProgramImage} {source target : ExecutionSn
   rw [balanceOf_append]
   change balanceOf ((guardedRows (inputs entries).dispatches).map fun r => queueEffectChannel.emittedValue (r.2 * gate r.1) (r.1.ticket r.1.flags)) msg + _ = 0
   rw [supply,demand]
-  change balanceOf (((entries.map Entry.dispatch).map _) : List (Interaction F)) msg +
+  change balanceOf (((entries.map Entry.dispatch).map _) : List (Interaction SP1Field)) msg +
     balanceOf ((((entries.filterMap Entry.allocation).map BatchRows.opening).map Open.ticket).map queueEffectChannel.pulledValue) msg = 0
   simp only [List.map_map]
   change balanceOf (entries.map sendTicket) msg + balanceOf ((entries.filterMap Entry.allocation).map receiveTicket) msg = 0

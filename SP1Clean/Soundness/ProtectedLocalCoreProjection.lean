@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.ProtectedLocalCore
-import SP1Clean.Soundness.LocalCoreLookups
+module
+
+public import SP1Clean.Soundness.ProtectedLocalCore
+public import SP1Clean.Soundness.LocalCoreLookups
 import ToClean.Air.ComponentReplacement
 
 /-! # Component layout of the protected local tables
@@ -9,6 +11,8 @@ by their permission wrappers; the permission request and fixed membership tables
 assembly reads its original components through `decoration`, and the
 two permission channels are fresh for every local-core channel.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.ProtectedLocalCore
 

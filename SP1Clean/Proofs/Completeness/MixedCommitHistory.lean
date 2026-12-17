@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.MixedCommitCalls
-import SP1Clean.Soundness.HostCommitEnsemble
+module
+
+public import SP1Clean.Proofs.Completeness.MixedCommitCalls
+public import SP1Clean.Soundness.HostCommitEnsemble
+import SP1Clean.Proofs.Operations.ClockOrderPopulate
 
 /-! # Compiling the two native commitment-bank histories
 
@@ -7,20 +10,21 @@ Rows are generated from the complete incoming bank and the actual ordered calls.
 carries the preceding bank timestamp, including across repeated writes to the same lane.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.CommitBanks
 
 open Circuit Air.Flat Machine Semantics Soundness FormalModel.Shard HostCommitChip
 
-private abbrev F := ZMod SP1Prime
 /-- A single chronological commitment update, before choosing its physical bank-lane table. -/
-abbrev Entry := Fin 8 × Inputs F
+abbrev Entry := Fin 8 × Inputs SP1Field
 
 /-- Encode every word of the current local bank at its last update time. -/
-def stateAt (clock : ℕ) (values : Vector (BitVec 32) 8) : State F :=
+@[expose] def stateAt (clock : ℕ) (values : Vector (BitVec 32) 8) : State SP1Field :=
   ⟨(clock / 2 ^ 24 : ℕ), (clock % 2 ^ 24 : ℕ), values.map (fun value => bitVecToWord (value.setWidth 64))⟩
 
 /-- Populate a bank in one chronological pass. An out-of-range lane fails at its own call. -/
-def rows? (deferred : Bool) (previous : ℕ) (values : Vector (BitVec 32) 8) : List CoreSyscallEvent → Option (List Entry)
+@[expose] def rows? (deferred : Bool) (previous : ℕ) (values : Vector (BitVec 32) 8) : List CoreSyscallEvent → Option (List Entry)
   | [] => some []
   | call :: rest =>
     if valid : call.arg1.toNat < 8 then
@@ -83,7 +87,7 @@ private theorem next_state (deferred : Bool) (prior : ℕ) (values : Vector (Bit
 private theorem state_bounded (clock : ℕ) (values : Vector (BitVec 32) 8) (fits : clock < 2 ^ 48) :
     HostCommitBoundary.TerminalSpec (stateAt clock values) := by
   have field := pow24_lt_sp1Prime
-  change ((clock / 2^24 : ℕ) : F).val < 2^24 ∧ ((clock % 2^24 : ℕ) : F).val < 2^24
+  change ((clock / 2^24 : ℕ) : SP1Field).val < 2^24 ∧ ((clock % 2^24 : ℕ) : SP1Field).val < 2^24
   rw [ZMod.val_natCast_of_lt (by omega : clock / 2^24 < SP1Prime), ZMod.val_natCast_of_lt (by omega : clock % 2^24 < SP1Prime)]
   omega
 

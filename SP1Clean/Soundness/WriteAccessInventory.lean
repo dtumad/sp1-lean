@@ -1,12 +1,17 @@
-import SP1Clean.Soundness.WriteOrdinarySources
-import SP1Clean.Soundness.WriteHostSources
-import SP1Clean.Soundness.WriteReadbackSources
+module
+
+public import SP1Clean.Soundness.WriteOrdinarySources
+public import SP1Clean.Soundness.WriteHostSources
+public import SP1Clean.Soundness.WriteReadbackSources
+import ToClean.Air.PublicVerifier
 
 /-! # All physical sources for counted WRITE versions
 
 The source inventory consists of the 25 protected ordinary families, the released ECALL,
 both HINT_READ word variants, register refreshes and the two ordered finalizers.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.AccessInventory
 
@@ -21,7 +26,7 @@ inductive Source where
 deriving DecidableEq
 
 /-- Physical source families in registry order within each component group. -/
-def sources : List Source := InstructionChipId.all.map .ordinary ++
+@[expose] def sources : List Source := InstructionChipId.all.map .ordinary ++
   [.host .ecall, .host (.word false), .host (.word true), .refresh, .finalizer false, .finalizer true]
 
 theorem sources_complete (id : Source) : id ∈ sources := by
@@ -40,14 +45,14 @@ theorem sources_length : sources.length = 31 := by decide
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Original component before publishing predecessor observations. -/
-def original : Source → Component (ZMod p)
+@[expose] def original : Source → Component (ZMod p)
   | .ordinary id => ProtectedOrdinaryReceipt.component id
   | .host family => HostSources.original family
   | .refresh => MemoryBumpChip.component
   | .finalizer ram => originalFinal ram
 
 /-- Attach the corresponding observation to the real rows of each installed family. -/
-def publish (id : Source) (raw : Table (ZMod p)) (registered : raw.component = original id) : Table (ZMod p) :=
+@[expose] def publish (id : Source) (raw : Table (ZMod p)) (registered : raw.component = original id) : Table (ZMod p) :=
   match id with
   | .ordinary instruction => OrdinarySources.publish instruction raw registered
   | .host family => HostSources.publish family raw registered
@@ -55,7 +60,7 @@ def publish (id : Source) (raw : Table (ZMod p)) (registered : raw.component = o
   | .finalizer ram => publishFinal ram raw registered
 
 /-- The positive source must occur in the original row with its gate, key, clock and word. -/
-def Origin (raw : Source → Table (ZMod p)) (id : Source) (record : Readback (ZMod p)) : Prop :=
+@[expose] def Origin (raw : Source → Table (ZMod p)) (id : Source) (record : Readback (ZMod p)) : Prop :=
   match id with
   | .ordinary instruction => OrdinarySources.FromPull instruction (raw id) record
   | .host family => AccessSupply.FromPredecessor (raw id) (HostSources.upper family) record
@@ -72,7 +77,7 @@ theorem publish_authenticates (raw : Source → Table (ZMod p)) (registered : �
   | finalizer ram => exact final_authenticates ram _ (registered (.finalizer ram))
 
 /-- Number of private source occurrences on a single physical row, including padding. -/
-def perRow : Source → ℕ
+@[expose] def perRow : Source → ℕ
   | .ordinary id => OrdinarySources.accessCount (p := p) id
   | .host .ecall => 3
   | .host (.word _) | .refresh | .finalizer _ => 1
@@ -97,7 +102,7 @@ private theorem supply_count (supply : Table (ZMod p)) (installed : supply.compo
   simp
 
 /-- All physically present private receipts and their supplier pulls, before using field balance. -/
-noncomputable def ledger (raw : Source → Table (ZMod p)) (registered : ∀ id, (raw id).component = original id) (supply : Table (ZMod p)) :
+@[expose] noncomputable def ledger (raw : Source → Table (ZMod p)) (registered : ∀ id, (raw id).component = original id) (supply : Table (ZMod p)) :
     List (Interaction (ZMod p)) :=
   (supply :: sources.map (fun id => publish id (raw id) (registered id))).flatMap (·.interactionsWith readbackChannel.toRaw)
 
@@ -109,7 +114,7 @@ theorem ledger_length (raw : Source → Table (ZMod p)) (registered : ∀ id, (r
     source_count, supply_count supply installed]
 
 /-- A counted version retains the complete physical source key, word and both time bounds. -/
-def Meaning (raw : Source → Table (ZMod p)) (version : Version (ZMod p)) : Prop :=
+@[expose] def Meaning (raw : Source → Table (ZMod p)) (version : Version (ZMod p)) : Prop :=
   ∃ record, (∃ id, Origin raw id record) ∧ version.IsPointAt record.key ∧ version.value = record.value ∧
     Address.toNat version.lower = Semantics.clkNat record.previousHigh record.previousLow ∧
     Address.toNat version.upper = Semantics.clkNat record.currentHigh record.currentLow

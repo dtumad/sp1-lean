@@ -1,6 +1,10 @@
+module
+
 import SP1Clean.Soundness.HostHintReadInstructionExecution
-import SP1Clean.Soundness.HostHintReadSyscallExecution
+public import SP1Clean.Soundness.HostHintReadSyscallExecution
 import SP1Clean.Soundness.LocalCoreHaltExecution
+import SP1Clean.Soundness.CoreHaltExecution
+import SP1Clean.Soundness.HaltGrounding
 
 /-! # Closed grounding for the installed instruction, control, and hint assembly
 
@@ -11,6 +15,8 @@ grounding stage: `HostHintReadExecutionPath` derives the installed assembly's lo
 soundness. Complete outgoing snapshot authentication, the full eight-call compiler, and the final
 local-execution equivalence remain separate capstone obligations.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 
@@ -61,7 +67,7 @@ theorem source_halt_inputs (valid : image.Valid)
 omit [GroundingResources extra] in
 /-- On its actual incoming paired state the legacy HALT changes the host exit code, parks
 the Sail PC, and reaches the same successor as replay of the physically decoded event. -/
-theorem GroundingCarrier.halt_step (valid : image.Valid)
+private theorem GroundingCarrier.halt_step (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
     (runningSource : source.host.exitCode = none) (timeline : carrier.timeline = eventTimeline carrier.events source.clock)
     {row : HaltChip.Inputs (ZMod p)}

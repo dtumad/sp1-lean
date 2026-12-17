@@ -1,7 +1,10 @@
-import SP1Clean.Soundness.CoreRowBalance
-import SP1Clean.Soundness.SystemTouches
+module
+
+public import SP1Clean.Soundness.CoreRowBalance
+public import SP1Clean.Soundness.SystemTouches
 import SP1Clean.Soundness.ChipContracts
 import SP1Clean.Soundness.FetchDiscriminant
+public import SP1Clean.Soundness.CoreExecutionRow
 
 /-! # Shared local Memory-touch alignment
 
@@ -10,6 +13,8 @@ Alignment preserves complete Memory multisets, State edges, and fetches. Receive
 remain explicit until the enclosing assembly derives them from balance. No host execution or
 initial-state semantics is assumed by these component-level alignment lemmas.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.NativeCore
 
@@ -49,7 +54,7 @@ theorem AlignedFacts.rowOKCore {aligned original : RowFacts p} (facts : AlignedF
   slotOfClkBound := fun touch member bound => facts.slot touch member bound (priorHigh touch member)
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
-theorem alignedFacts_of_touches (original : RowFacts p) (touches : List (Touch p))
+private theorem alignedFacts_of_touches (original : RowFacts p) (touches : List (Touch p))
     (projection : RowMemoryPermutation (alignedOf original touches) original)
     (addresses : PreservesAddresses touches)
     (localOK : ∀ touch ∈ touches, TouchOK (StateMsg.timeNat original.statePull) touch.1 touch.2)

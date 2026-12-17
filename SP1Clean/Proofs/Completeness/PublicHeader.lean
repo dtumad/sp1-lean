@@ -1,11 +1,15 @@
-import SP1Clean.FormalModel.ShardHeader
-import SP1Clean.Native.Operations.LocalSourceBoundary
-import SP1Clean.Native.Operations.ResourceBoundary
-import SP1Clean.Native.Operations.SailBoundary
-import SP1Clean.Native.Operations.CommitmentBoundary
-import SP1Clean.Soundness.SP1Ensemble
+module
+
+public import SP1Clean.FormalModel.ShardHeader
+public import SP1Clean.Native.Operations.LocalSourceBoundary
+public import SP1Clean.Native.Operations.ResourceBoundary
+public import SP1Clean.Native.Operations.SailBoundary
+public import SP1Clean.Native.Operations.CommitmentBoundary
+public import SP1Clean.Soundness.SP1Ensemble
 
 /-! # Public verifier completeness on a semantic local execution -/
+
+public section
 
 namespace SP1Clean.TraceGen
 open Semantics Machine Circuit Soundness FormalModel.Shard

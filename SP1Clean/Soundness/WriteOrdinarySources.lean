@@ -1,12 +1,17 @@
-import ToClean.Air.Authentication
-import SP1Clean.Native.Operations.WriteProbeAccess
-import SP1Clean.Soundness.ProtectedOrdinaryReceipt
+module
+
+public import ToClean.Air.Authentication
+public import SP1Clean.Native.Operations.WriteProbeAccess
+public import SP1Clean.Soundness.ProtectedOrdinaryReceipt
+import SP1Clean.Soundness.EnsembleChannels
 
 /-! # WRITE predecessor sources from every protected ordinary instruction
 
 Each instruction reuses its exact existing typed Memory exposure and its actual incoming CPU
 state. Appending private receipts leaves all-original multiplicities and row widths intact.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.OrdinarySources
 
@@ -23,7 +28,7 @@ local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := p
   (supportedChipFor (p := p) id).kind.provableCols
 
 /-- Exact symbolic exposures from the original twenty-five instruction circuits. -/
-def layout : (id : InstructionChipId) → Layout p (supportedChipFor (p := p) id).kind.Inputs
+@[expose] def layout : (id : InstructionChipId) → Layout p (supportedChipFor (p := p) id).kind.Inputs
   | .add => ⟨AddChip.exposedMemoryInteractions, fun input => cpuStatePullMessage input.state⟩
   | .addi => ⟨AddiChip.exposedMemoryInteractions, fun input => cpuStatePullMessage input.state⟩
   | .addw => ⟨AddwChip.exposedMemoryInteractions, fun input => cpuStatePullMessage input.state⟩
@@ -51,7 +56,7 @@ def layout : (id : InstructionChipId) → Layout p (supportedChipFor (p := p) id
   | .aluX0 => ⟨AluX0Chip.exposedMemoryInteractions, fun input => cpuStatePullMessage input.state⟩
 
 /-- Exact number of private source occurrences on one physical ordinary row. -/
-def accessCount (id : InstructionChipId) : ℕ := (layout (p := p) id).count
+@[expose] def accessCount (id : InstructionChipId) : ℕ := (layout (p := p) id).count
 
 /-- Every padding or active ordinary row contributes between one and three private occurrences. -/
 theorem accessCount_bounds (id : InstructionChipId) : 1 ≤ accessCount (p := p) id ∧ accessCount (p := p) id ≤ 3 := by
@@ -94,7 +99,7 @@ theorem original_memory (id : InstructionChipId) (input : Var (supportedChipFor 
   | aluX0 => exact AluX0Chip.interactionsWith_memory_eq input offset
 
 /-- The projected upper clock is the decoded row's incoming State, including control-flow rows. -/
-def IncomingAgrees {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
+@[expose] def IncomingAgrees {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
     (provider : GeneralFormalCircuit (ZMod p) Input Output) (locations : Layout p Input)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
   ∀ (input : Var Input (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)),
@@ -143,7 +148,7 @@ theorem incoming_agrees (id : InstructionChipId) :
   | aluX0 => incomingRow AluX0Chip.circuit, AluX0Chip.rowView, .aluX0
 
 /-- Attach one gated publication per actual physical pull to the permission- and State-protected circuit. -/
-def component (id : InstructionChipId) : Component (ZMod p) where
+@[expose] def component (id : InstructionChipId) : Component (ZMod p) where
   circuit := (layout id).circuit (fixedShape id) (ProtectedOrdinaryReceipt.component id).circuit
   generation := (supportedChipFor id).generation
   Assumptions := (ProtectedOrdinaryReceipt.component id).Assumptions
@@ -247,13 +252,13 @@ theorem protected_pull (id : InstructionChipId) (env : Environment (ZMod p))
 
 /-- The private source must arise in the same row as an actual positive predecessor on the original
 Memory channel. Its upper clock comes from that row's authenticated incoming State projection. -/
-def FromPull (id : InstructionChipId) (table : Table (ZMod p)) (record : Readback (ZMod p)) : Prop :=
+@[expose] def FromPull (id : InstructionChipId) (table : Table (ZMod p)) (record : Readback (ZMod p)) : Prop :=
   FromPredecessor table (fun env =>
     let state := eval env ((layout (p := p) id).incoming (varFromOffset _ 0))
     (state.clk_high, state.clk_low)) record
 
 /-- Reuse a full physical table, preserving original rows, data, generation and all fixed cells. -/
-def publish (id : InstructionChipId) (table : Table (ZMod p)) (registered : table.component = ProtectedOrdinaryReceipt.component id) :
+@[expose] def publish (id : InstructionChipId) (table : Table (ZMod p)) (registered : table.component = ProtectedOrdinaryReceipt.component id) :
     Table (ZMod p) :=
   table.withComponent (component id) (by rw [registered]; exact width id) (by
       rw [registered]

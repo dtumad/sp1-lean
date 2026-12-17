@@ -1,7 +1,9 @@
-import SP1Clean.Proofs.Completeness.Assembly
-import SP1Clean.Soundness.ProtectedOrdinaryReceipt
-import SP1Clean.Math.SP1Field
-import ToClean.Air.DemandPadding
+module
+
+public import SP1Clean.Proofs.Completeness.Assembly
+public import SP1Clean.Soundness.ProtectedOrdinaryReceipt
+public import SP1Clean.Math.SP1Field
+public import ToClean.Air.DemandPadding
 
 /-! # Constructing the installed ordinary instruction tables
 
@@ -9,6 +11,8 @@ Each chronological bucket supplies its active rows in order. The suffix uses the
 generation mode on the protected, receipt-publishing component, including DivRem's nonzero
 denominator. Heights and receipt counts include all demand padding.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -22,16 +26,16 @@ abbrev installedInstruction (id : InstructionChipId) : Component SP1Field :=
 namespace InstalledInstructionTables
 
 /-- Adding permissions and publishing a receipt leave the compiler's input contract unchanged. -/
-@[reducible] def compiler (id : InstructionChipId) :
+@[expose, reducible] def compiler (id : InstructionChipId) :
     InstructionCompiler id.Valid (installedInstruction id).circuit.ProverAssumptions := by
   let original := instructionCompiler (p := SP1Prime) id
   cases id <;> exact original
 
 /-- Pack an active event using the registered family compiler. -/
-def activeInput (id : InstructionChipId) := (compiler id).active
+@[expose] def activeInput (id : InstructionChipId) := (compiler id).active
 
 /-- The registered inactive input used by the physical generator. -/
-def paddingInput (id : InstructionChipId) := (compiler id).padding
+@[expose] def paddingInput (id : InstructionChipId) := (compiler id).padding
 
 /-- The physical generator and the proved local contract use literally the same packed input. -/
 theorem generation_padding (id : InstructionChipId) :
@@ -40,7 +44,7 @@ theorem generation_padding (id : InstructionChipId) :
     first | rfl | apply ProvableType.toElements_inj_iff.mp; decide +kernel
 
 /-- The per-chip physical input sequence, in scheduler order. -/
-def inputs (id : InstructionChipId) (events : List id.Event) : List ((installedInstruction id).Input SP1Field) :=
+@[expose] def inputs (id : InstructionChipId) (events : List id.Event) : List ((installedInstruction id).Input SP1Field) :=
   (compiler id).inputs events (demandPadding events.length)
 
 /-- Expand the demand suffix while keeping the installed active and padding encoders folded. -/
@@ -54,7 +58,7 @@ theorem inputs_eq (id : InstructionChipId) (events : List id.Event) :
   rw [inputs, InstructionCompiler.inputs_length, add_demandPadding]
 
 /-- Build the physical rows of the installed component with Clean's canonical row generator. -/
-def table (id : InstructionChipId) (events : List id.Event) (data : ProverData SP1Field)
+@[expose] def table (id : InstructionChipId) (events : List id.Event) (data : ProverData SP1Field)
     (hint : ProverHint SP1Field) (bounded : demandHeight events.length ≤ UInt64.size) : Table SP1Field :=
   Table.build (installedInstruction id) (inputs id events) ((installedInstruction id).inputData (inputs id events) data)
     hint (by rwa [inputs_length]) (by

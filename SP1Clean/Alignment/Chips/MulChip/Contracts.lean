@@ -1,12 +1,17 @@
-import SP1Clean.Alignment.Chips.MulChip.Bridge
+module
+
+public import SP1Clean.Alignment.Chips.MulChip.Bridge
 import SP1Clean.Proofs.Chips.MulChip.Structural
 import SP1Clean.Soundness.TypedMemory
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # MUL — circuit-grounding contracts
 
 Small structural facts crossing the completed MUL circuit boundary.  They expose adapter
 passthrough and the chip-owned selector/routing constraints; multiplication arithmetic remains in
 `MulChip.Spec` and its Sail bridge. -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -119,12 +124,12 @@ theorem MulChip.selectorOneHot_of_shallowConstraints
 /-! ## Physical row view and the ECALL opcode exclusion -/
 
 /-- The completed MUL columns at one physical component row. -/
-noncomputable def MulChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def MulChip.physicalCols (env : Environment (ZMod p)) :
     MulChip.Columns (ZMod p) :=
   (MulChip.component (p := p)).rowOutput env
 
 /-- The completed MUL row view at one physical component row. -/
-noncomputable def MulChip.physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def MulChip.physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   MulChip.rowView
     ((MulChip.component (p := p)).rowInput env)
     (MulChip.physicalCols env)

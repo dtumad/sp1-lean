@@ -1,14 +1,18 @@
-import SP1Clean.Proofs.Completeness.CanonicalClosureWellFormed
+module
+
+public import SP1Clean.Proofs.Completeness.CanonicalClosureWellFormed
 import ToClean.Air.GuardedDemandTable
 
 /-! # Exact agreement of the native byte guarantee with the installed Byte and Range tables -/
+
+public section
 
 namespace SP1Clean.Soundness
 open Circuit Air.Flat Channels LookupAccessList
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- The four canonical field cells read by the native provider dispatcher. -/
-def byteLookupKey (r : ByteRow (ZMod p)) : LookupKey :=
+@[expose] def byteLookupKey (r : ByteRow (ZMod p)) : LookupKey :=
   (.Byte,"SP1Byte",[r.opcode.val,r.a.val,r.b.val,r.c.val])
 
 omit [Fact (2 ^ 25 < p)] in

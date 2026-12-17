@@ -1,6 +1,12 @@
-import SP1Clean.Proofs.Completeness.ByteReaderTally
+module
+
+public import SP1Clean.Proofs.Completeness.ByteReaderTally
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Machine.Ledger.BalanceBridge
 
 /-! # Simultaneous signed balance of all native Byte demand providers -/
+
+public section
 
 namespace SP1Clean.Soundness.ByteProviderDemand
 open Circuit Air.Flat LookupAccessList Channels
@@ -153,7 +159,7 @@ private theorem table_only_byte (id : Id) :
   exact congrArg (List.map _) (interactions_eq_interactionsWith_of_onlyChannel (component id) _ (only_byte id)).symm
 
 /-- Whole evaluated Byte-channel supply, in original physical order. -/
-noncomputable def supply : List (Interaction (ZMod p)) :=
+@[expose] noncomputable def supply : List (Interaction (ZMod p)) :=
   (tables support count valid data).flatMap (fun t => t.interactionsWith byteChannel.toRaw)
 
 private theorem supply_accesses : (supply support count valid data).map Interaction.toAccess =

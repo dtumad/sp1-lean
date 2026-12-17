@@ -1,6 +1,10 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # StoreDouble instruction grounding -/
+
+public section
 
 open LeanRV64D
 
@@ -20,11 +24,11 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The StoreDouble descriptor in the supported Core registry. -/
-def storeDoubleChipDescriptor : SupportedChip p :=
+@[expose] def storeDoubleChipDescriptor : SupportedChip p :=
   ⟨.storeDouble, StoreDoubleChip.kind, StoreDoubleChip.circuit, StoreDoubleChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleChipDescriptor_table :
+private theorem storeDoubleChipDescriptor_table :
     (storeDoubleChipDescriptor (p := p)).table =
       (StoreDoubleChip.component (p := p)) := rfl
 
@@ -41,7 +45,7 @@ theorem storeDoubleChipDescriptor_ramAccess (input : StoreDoubleChip.Inputs (ZMo
       some (StoreDoubleChip.ramAccessView input output) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleChipDescriptor_rdGuard :
+private theorem storeDoubleChipDescriptor_rdGuard :
     (storeDoubleChipDescriptor (p := p)).rdGuard = .any := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -53,7 +57,7 @@ theorem storeDoubleChipDescriptor_assumptions_iff
   chipAssumptionsIff storeDouble
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleAssumptions_env
+private theorem storeDoubleAssumptions_env
     (env : Environment (ZMod p)) (data : ProverData (ZMod p))
     (base : Word.isU64
       ((circuitRowViewOf StoreDoubleChip.circuit StoreDoubleChip.generation
@@ -70,7 +74,7 @@ theorem storeDoubleAssumptions_env
   · simpa only [StoreDoubleChip.Inputs.op_c_imm, StoreDoubleChip.rowView,
       Circuits.Types.ITypeReader.toAdapterView] using immediate
 
-theorem storeDoubleSpec_of_decoded
+private theorem storeDoubleSpec_of_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (h : ((storeDoubleChipDescriptor (p := p)).decodeRow data physical).chipSpec data) :
     StoreDoubleChip.Spec
@@ -83,7 +87,7 @@ theorem storeDoubleSpec_of_decoded
   exact chipSpec_of_literalDescriptor StoreDoubleChip.kind StoreDoubleChip.circuit StoreDoubleChip.generation
     rfl .storeDouble data physical h
 
-theorem storeDoubleAdvanceReady_of_decoded
+private theorem storeDoubleAdvanceReady_of_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (program : GuestProgram) (state : SailState)
     (h : StoreDoubleChip.AdvanceReady
@@ -205,7 +209,7 @@ theorem StoreDoubleChip.immutableItypeTimestampContract :
       simp only [input, readerInput, StoreDoubleChip.rowView,
         Circuits.Types.ITypeReader.toAdapterView, circuit_norm]
 
-theorem storeDoubleChip_viewOf_decoded
+private theorem storeDoubleChip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨storeDoubleChipDescriptor (p := p), physical⟩ data).view =
@@ -213,14 +217,14 @@ theorem storeDoubleChip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded storeDouble
 
-theorem storeDoubleChip_ramAccessOf_decoded
+private theorem storeDoubleChip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨storeDoubleChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf StoreDoubleChip.circuit StoreDoubleChip.generation StoreDoubleChip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded storeDouble
 
-theorem storeDoubleChip_viewClockBounds_env
+private theorem storeDoubleChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (guarantees : (StoreDoubleChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
@@ -230,7 +234,7 @@ theorem storeDoubleChip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv storeDouble
 
-theorem storeDoubleChip_timestampBounds_env
+private theorem storeDoubleChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (StoreDoubleChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -250,7 +254,7 @@ theorem storeDoubleChip_timestampBounds_env
     StoreDoubleChip.immutableItypeTimestampContract data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleChip_isRam_env
+private theorem storeDoubleChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (StoreDoubleChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -261,7 +265,7 @@ theorem storeDoubleChip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv storeDouble (fun input => input.is_real)
 
-theorem storeDoubleChip_viewClockBounds
+private theorem storeDoubleChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = storeDoubleChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -270,7 +274,7 @@ theorem storeDoubleChip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds storeDouble
 
-theorem storeDoubleChip_timestampBounds
+private theorem storeDoubleChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = storeDoubleChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -322,7 +326,7 @@ theorem storeDoubleChip_typedMemoryInteractions_eq (decoded : DecodedInstruction
   chipTypedMemoryInteractions p storeDouble immutableRamMemoryInteractions
 
 /-- StoreDouble instantiates the authenticated immutable RAM/I-type interaction shape. -/
-noncomputable def storeDoubleChip_immutableRamMemoryInteractionShape :
+@[expose] noncomputable def storeDoubleChip_immutableRamMemoryInteractionShape :
     ImmutableRamMemoryInteractionShape (storeDoubleChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by

@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.OrderedMemoryEnsemble
+module
+
+public import SP1Clean.Soundness.OrderedMemoryEnsemble
 
 /-! # Untouched address gaps from the physical ordered Memory inventory
 
@@ -7,6 +9,8 @@ boundary walk. Every decoded Memory record ends its own edge at address plus one
 This excludes such a record strictly inside another edge, including a gap ending
 at the published terminal.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.OrderedMemoryEnsemble
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics

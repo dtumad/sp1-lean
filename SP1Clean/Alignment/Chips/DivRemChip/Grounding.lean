@@ -1,6 +1,11 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
+public import SP1Clean.Soundness.Grounding.RTypeChips
 
 /-! # DivRem instruction grounding -/
+
+public section
 
 open LeanRV64D
 

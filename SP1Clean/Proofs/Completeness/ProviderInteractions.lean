@@ -1,5 +1,9 @@
+module
+
 import SP1Clean.Machine.Ledger.CleanLedger
-import SP1Clean.Proofs.Completeness.Ledger
+public import SP1Clean.Proofs.Completeness.Ledger
+public import SP1Clean.Native.Operations.AddressOperation
+import ToClean.Circuit.InteractionRecovery
 
 /-! # What one built provider row actually emits
 
@@ -30,6 +34,8 @@ equal outright. From there a provider that names a single channel has
 access. `Ledger.OnlyChannel` supplies the channel premise. Every family decodes the built row
 through `Component.rowInput_buildRow` so the projection follows the typed input layout.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -69,7 +75,7 @@ The byte providers all range-check their operands in-circuit before pushing. `ra
 channel's interaction list and can be stepped over without unfolding a bit decomposition. -/
 
 omit [Fact (2 ^ 24 < p)] in
-theorem rangeCheck_interactionsWith (n : ℕ) (hn : 2 ^ n < p)
+private theorem rangeCheck_interactionsWith (n : ℕ) (hn : 2 ^ n < p)
     (channel : RawChannel (ZMod p)) (offset : ℕ)
     (input : Expression (ZMod p)) (ops : Operations (ZMod p)) :
     Operations.interactionsWith channel
@@ -81,7 +87,7 @@ theorem rangeCheck_interactionsWith (n : ℕ) (hn : 2 ^ n < p)
   · change channel ∉ ([] : List (RawChannel (ZMod p)))
     exact List.not_mem_nil
 
-theorem rangeCheck8_interactionsWith
+private theorem rangeCheck8_interactionsWith
     (channel : RawChannel (ZMod p)) (offset : ℕ)
     (input : Expression (ZMod p)) (ops : Operations (ZMod p)) :
     Operations.interactionsWith channel
@@ -159,7 +165,7 @@ theorem u8Range_buildRow_cleanAccesses
   rfl
 
 omit [Fact (2 ^ 24 < p)] in
-theorem assertBool_interactionsWith
+private theorem assertBool_interactionsWith
     (channel : RawChannel (ZMod p)) (offset : ℕ)
     (input : Expression (ZMod p)) (ops : Operations (ZMod p)) :
     Operations.interactionsWith channel
@@ -195,7 +201,7 @@ theorem msb_interactionsWith_byte
     ChannelInteraction.toRaw_channel, List.nil_append]
   simp only [circuit_norm, Nat.add_zero]
 
-theorem msb_main_output_eq
+private theorem msb_main_output_eq
     (input : Var ByteChip.MSB.Inputs (ZMod p)) (offset : ℕ) :
     (ByteChip.MSB.main input).output offset =
       var ⟨offset +
@@ -325,7 +331,7 @@ theorem and_buildRow_result_val
   simp only [Air.Flat.Component.Spec, ByteChip.AndByte.component.rowInput_buildRow] at hspec
   simpa only [ByteChip.AndByte.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
 
-theorem and_component_interactionsWith_byte :
+private theorem and_component_interactionsWith_byte :
     (ByteChip.AndByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((ByteChip.AndByte.main
@@ -388,7 +394,7 @@ theorem or_buildRow_result_val
   simp only [Air.Flat.Component.Spec, ByteChip.OrByte.component.rowInput_buildRow] at hspec
   simpa only [ByteChip.OrByte.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
 
-theorem or_component_interactionsWith_byte :
+private theorem or_component_interactionsWith_byte :
     (ByteChip.OrByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((ByteChip.OrByte.main
@@ -451,7 +457,7 @@ theorem xor_buildRow_result
   simp only [Air.Flat.Component.Spec, ByteChip.XorByte.component.rowInput_buildRow] at hspec
   simpa only [ByteChip.XorByte.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
 
-theorem xor_component_interactionsWith_byte :
+private theorem xor_component_interactionsWith_byte :
     (ByteChip.XorByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((ByteChip.XorByte.main
@@ -502,14 +508,14 @@ theorem ltu_interactionsWith_byte
     Operations.interactionsWith_nil, ChannelInteraction.toRaw_channel, List.nil_append,
     circuit_norm, Nat.add_zero]
 
-theorem ltu_main_output_eq
+private theorem ltu_main_output_eq
     (input : Var ByteChip.PairInputs (ZMod p)) (offset : ℕ) :
     (ByteChip.Ltu.main input).output offset =
       var ⟨offset +
         (Gadgets.ToBits.rangeCheck 8 ByteChip.two_pow_eight_lt).localLength input.b +
         (Gadgets.ToBits.rangeCheck 8 ByteChip.two_pow_eight_lt).localLength input.c⟩ := rfl
 
-theorem ltu_buildRow_result
+private theorem ltu_buildRow_result
     (input : ByteChip.PairInputs (ZMod p))
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
@@ -539,7 +545,7 @@ theorem ltu_buildRow_result
   rw [(ByteChip.Ltu.circuit (p := p)).elaborated.output_eq]
   exact hresult
 
-theorem ltu_component_interactionsWith_byte :
+private theorem ltu_component_interactionsWith_byte :
     (ByteChip.Ltu.component (p := p)).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((ByteChip.Ltu.main
@@ -601,7 +607,7 @@ private theorem range_toAccess (env : Environment (ZMod p)) (input : Var RangeCh
   rw [toAccess_pushIf_byte]
   simp only [circuit_norm]
 
-theorem range_component_interactionsWith_byte (width : RangeChip.Width) :
+private theorem range_component_interactionsWith_byte (width : RangeChip.Width) :
     (RangeChip.componentFor (p := p) width).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((RangeChip.main width.val
@@ -637,7 +643,7 @@ byte providers, `Component.rowInput_buildRow` recovers the whole typed input. -/
 /-- The single Program access a built ROM row emits. Named rather than inlined because sixteen key
 cells inside a theorem statement obscure the one thing worth reading — that the multiplicity is the
 row's own explicit fetch-count column. -/
-def programRowAccess (input : ProgramProviderChip.Inputs (ZMod p)) : LookupAccess :=
+@[expose] def programRowAccess (input : ProgramProviderChip.Inputs (ZMod p)) : LookupAccess :=
   (InteractionKind.Program, "SP1Program",
     [input.pc0.val, input.pc1.val, input.pc2.val, input.opcode.val,
       input.op_a.val, input.op_b[0].val, input.op_b[1].val,
@@ -646,7 +652,7 @@ def programRowAccess (input : ProgramProviderChip.Inputs (ZMod p)) : LookupAcces
       input.op_a_0.val, input.imm_b.val, input.imm_c.val],
     signedVal input.multiplicity)
 
-theorem program_interactionsWith_program
+private theorem program_interactionsWith_program
     (input : Var ProgramProviderChip.Inputs (ZMod p)) (offset : ℕ) :
     Operations.interactionsWith programChannel.toRaw
         ((ProgramProviderChip.main input).operations offset) =
@@ -660,7 +666,7 @@ theorem program_interactionsWith_program
     circuit_norm]
 
 omit [Fact (2 ^ 24 < p)] in
-theorem program_toAccess_eq_programRowAccess (env : Environment (ZMod p))
+private theorem program_toAccess_eq_programRowAccess (env : Environment (ZMod p))
     (input : Var ProgramProviderChip.Inputs (ZMod p)) :
     AbstractInteraction.toAccess env
         (pushedIf (channel := programChannel) input.multiplicity input.toMessage).toRaw =
@@ -668,7 +674,7 @@ theorem program_toAccess_eq_programRowAccess (env : Environment (ZMod p))
   rw [toAccess_pushIf_program]
   simp only [programRowAccess, ProgramProviderChip.Inputs.toMessage, circuit_norm]
 
-theorem program_component_interactionsWith_program :
+private theorem program_component_interactionsWith_program :
     (ProgramProviderChip.component (p := p)).operations.interactionsWith programChannel.toRaw =
       [(pushedIf (channel := programChannel)
           (varFromOffset ProgramProviderChip.Inputs 0 :

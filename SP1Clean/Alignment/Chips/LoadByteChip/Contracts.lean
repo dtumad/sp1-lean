@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.LoadByteChip.Bridge
+public import SP1Clean.Alignment.Chips.LoadByteChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # LoadByte — physical routing contract
@@ -9,6 +11,8 @@ complete native assertion system: ordinary LB/LBU rows are routed away from `x0`
 projects the literal `op_a_0 === 0` assertion from the folded `main`; it does not obtain routing
 from the semantic `Spec` or from a trace-generator convention.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -37,12 +41,12 @@ theorem LoadByteChip.eval_inputOpA0_eq_zero_of_mainConstraints
 /-! ## Physical opcode discriminant (committed-fragment strengthening) -/
 
 /-- The completed LoadByte columns at one physical component row. -/
-noncomputable def LoadByteChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def LoadByteChip.physicalCols (env : Environment (ZMod p)) :
     LoadByteChip.Columns (ZMod p) :=
   (LoadByteChip.component (p := p)).rowOutput env
 
 /-- The completed LoadByte row view at one physical component row. -/
-noncomputable def LoadByteChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def LoadByteChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   LoadByteChip.rowView
     ((LoadByteChip.component (p := p)).rowInput env)

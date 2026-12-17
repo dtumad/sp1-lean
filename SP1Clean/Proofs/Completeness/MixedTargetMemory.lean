@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedMemoryRecords
-import SP1Clean.Proofs.Completeness.WriteSparseMemory
+module
+
+public import SP1Clean.Proofs.Completeness.MixedMemoryRecords
+public import SP1Clean.Proofs.Completeness.WriteSparseMemory
 import SP1Clean.FormalModel.ShardPreservation
 import SP1Clean.Native.Operations.FinalRegisterCheck
 import SP1Clean.Native.Operations.FinalRamCheck
@@ -11,15 +13,15 @@ WRITE observation at an untouched location retains the original source word. Bot
 supply the original target register or eight-byte RAM checker at the actual boundary record.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedTargetMemory
 
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Channels
 open WriteProbe.SparseBoundary
 
-private abbrev F := ZMod SP1Prime
-
 private theorem sparse_word (snapshot : MemorySnapshot) (tape : List MemoryHistoryAccess) (keys : List ℕ)
-    (data : ProverData F) (hint : ProverHint F) {extra : Rows F}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) {extra : Rows SP1Field}
     (member : extra ∈ buildAll snapshot ((memoryInitialEntries tape).map MemRecordEntry.addr) keys data hint) :
     let record := (terminalOfRows snapshot data extra).record
     MemoryMsg.locOf record ∉ touchedMemoryLocations tape ∧
@@ -37,12 +39,12 @@ private theorem sparse_word (snapshot : MemorySnapshot) (tape : List MemoryHisto
   exact fresh usedKey
 
 private theorem all_words (source target : MemorySnapshot) (tape : List MemoryHistoryAccess) (keys : List ℕ)
-    (data : ProverData F) (hint : ProverHint F) (guest : MemoryAddressesInLayout tape)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (guest : MemoryAddressesInLayout tape)
     {initial final : AccessFrontier} {incoming outgoing : LocationValues}
     (transfers : MemoryHistoryAccess.Transfers initial final incoming outgoing tape)
     (sourceAt : ∀ loc, loc.CanonicalAddress → incoming loc = some (source.read loc))
     (targetAt : ∀ loc, loc.CanonicalAddress → outgoing loc = some (target.read loc))
-    {r : Terminal F} (used : r ∈ terminals source tape keys data hint) :
+    {r : Terminal SP1Field} (used : r ∈ terminals source tape keys data hint) :
     Word.toBitVec64 r.record.value = target.read (MemoryMsg.locOf r.record) := by
   have valid := terminals_valid source tape keys guest data hint r used
   have address := valid.canonical
@@ -69,20 +71,20 @@ private theorem outgoing_memory (snapshot : SailSnapshot) (initialized : snapsho
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (keys : List ℕ) (data : ProverData F) (hint : ProverHint F)
+    (keys : List ℕ) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 include run routed
 
 /-- Every actual terminal word, including the extra untouched WRITE locations, agrees with the
 complete outgoing Sail snapshot. -/
-theorem terminal_word {r : Terminal F} (used : r ∈ terminals source.sail.memorySnapshot (MixedMemoryHistory.stream image source events rows) keys data hint) :
+theorem terminal_word {r : Terminal SP1Field} (used : r ∈ terminals source.sail.memorySnapshot (MixedMemoryHistory.stream image source events rows) keys data hint) :
     Word.toBitVec64 r.record.value = target.sail.memorySnapshot.read (MemoryMsg.locOf r.record) := by
   obtain ⟨_,_,transfers,_⟩ := MixedMemoryHistory.records run routed
   exact all_words _ _ _ keys data hint (MixedMemoryHistory.addresses_in_layout run routed) transfers
     run.1.1.memory.locContent (outgoing_memory target.sail run.1.frame.1.init).locContent used
 
 /-- Both actual native target-value checks accept their own register or aligned RAM finalizer. -/
-theorem terminal_spec {r : Terminal F} (used : r ∈ terminals source.sail.memorySnapshot (MixedMemoryHistory.stream image source events rows) keys data hint) :
+theorem terminal_spec {r : Terminal SP1Field} (used : r ∈ terminals source.sail.memorySnapshot (MixedMemoryHistory.stream image source events rows) keys data hint) :
     if r.ram then FinalRamValue.Spec target.sail.memorySnapshot r.record
     else FinalRegisterValue.Spec target.sail.memorySnapshot r.record := by
   have guest := MixedMemoryHistory.addresses_in_layout run routed

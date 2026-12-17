@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.CoreTableProjection
-import SP1Clean.Soundness.CoreRowBalance
+public import SP1Clean.Soundness.CoreRowBalance
 import SP1ToMathlib.RankedGrounding
 
 /-! # Chronological Memory record chains
@@ -8,6 +10,8 @@ A location has at most one incoming and one outgoing frontier record. Conservati
 records together with strict advancement of each physical access clocks determines a single
 chronological chain, including refreshes, readbacks and repeated equal word values.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.MemoryRecordChain
 
@@ -19,11 +23,11 @@ variable {p : ℕ}
 abbrev Pair (p : ℕ) := MemoryMsg (ZMod p) × MemoryMsg (ZMod p)
 
 /-- Select all occurrence-level edges of a single location by their destination record. -/
-def atLocation (loc : MemLoc) (edges : List (Pair p)) := edges.filter (fun e => MemoryMsg.locOf e.2 = loc)
+@[expose] def atLocation (loc : MemLoc) (edges : List (Pair p)) := edges.filter (fun e => MemoryMsg.locOf e.2 = loc)
 
 /-- The physical CPU and host touches and both types of refresh have the same full record
 pair representation. -/
-def pairs (original : List (RowFacts p)) (extra : List (Touch p)) (refreshes : List (Pair p)) :=
+@[expose] def pairs (original : List (RowFacts p)) (extra : List (Touch p)) (refreshes : List (Pair p)) :=
   ((original.flatMap NativeCore.rowTouches ++ extra).map (fun t => (t.1.1, t.2))) ++ refreshes
 
 private theorem selected_projection (edges : List (Pair p)) (loc : MemLoc)
@@ -86,7 +90,7 @@ theorem projections (rows : List (RowFacts p)) (extra : List (Touch p)) (refresh
 
 /-- Either no record or access is present at the location, or all the physical edges form
 one strictly ordered walk between its actual frontier records. -/
-def History (rows : List (Pair p)) (initial final : Option (MemoryMsg (ZMod p))) : Prop :=
+@[expose] def History (rows : List (Pair p)) (initial final : Option (MemoryMsg (ZMod p))) : Prop :=
   (initial = none ∧ final = none ∧ rows = []) ∨
     ∃ first last path, initial = some first ∧ final = some last ∧ path.Perm rows ∧
       Multiset.Walk.IsWalk id first last path ∧ (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·) ∧

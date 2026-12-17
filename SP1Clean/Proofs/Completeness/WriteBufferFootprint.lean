@@ -1,7 +1,11 @@
-import SP1Clean.Proofs.Completeness.WriteBufferAssembly
-import ToClean.Air.Footprint
+module
+
+public import SP1Clean.Proofs.Completeness.WriteBufferAssembly
+public import ToClean.Air.Footprint
 
 /-! # Exact physical channel costs of the mixed WRITE buffer block -/
+
+public section
 
 namespace SP1Clean.WriteBuffer
 

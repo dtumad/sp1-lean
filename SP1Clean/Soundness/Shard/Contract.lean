@@ -1,7 +1,9 @@
-import ToClean.Air.Realizes
-import SP1Clean.FormalModel.Contracts.ShardHeader
-import SP1Clean.FormalModel.ShardMachine
-import SP1Clean.FormalModel.ShardRelease
+module
+
+public import ToClean.Air.Realizes
+public import SP1Clean.FormalModel.Contracts.ShardHeader
+public import SP1Clean.FormalModel.ShardMachine
+public import SP1Clean.FormalModel.ShardRelease
 
 /-! # End-to-end proof targets for the native shard
 
@@ -21,6 +23,8 @@ Within the installed shard preset its compiler constructs a witness at the canon
 and proves all signed ledgers balance and fit at those heights.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.Shard
 
 open Air.Flat Semantics Machine FormalModel.Shard
@@ -28,12 +32,12 @@ open Air.Flat Semantics Machine FormalModel.Shard
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Every public input names the same complete endpoints of one fixed shard. -/
-def boundary (source target : ExecutionSnapshot) :
+@[expose] def boundary (source target : ExecutionSnapshot) :
     SP1PublicIO (ZMod p) → ExecutionState × ExecutionState :=
   fun _ => (source.realize, target.realize)
 
 /-- The header identity, source validity, resource profile, released jump links and commitments. -/
-noncomputable def admissible (limits : ResourceLimits) (commitments : CommitmentStatement)
+@[expose] noncomputable def admissible (limits : ResourceLimits) (commitments : CommitmentStatement)
     (image : ProgramImage) (source target : ExecutionSnapshot) :
     SP1PublicIO (ZMod p) → List ExecutionEvent → Prop :=
   fun publicInput events =>

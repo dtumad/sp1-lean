@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.OrderedMemoryGapBalance
+module
+
+public import SP1Clean.Proofs.Completeness.OrderedMemoryGapBalance
 import SP1Clean.Proofs.Completeness.MixedMemoryPosts
 
 /-! # Physical capacity of the counted ordered Memory gap ledger
@@ -8,13 +10,13 @@ RAM key once. Only x12 can be added to that inventory by the WRITE observer. The
 for RAM is bounded by the original CPU, register refresh and HINT_READ event stream.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe.SparseBoundary
 
 open Air.Flat Circuit Semantics TraceGen FormalModel.Shard Machine
 
-private abbrev F := ZMod SP1Prime
-
-private theorem selected_length_le {rows : List (Terminal F)} (ram : Bool)
+private theorem selected_length_le {rows : List (Terminal SP1Field)} (ram : Bool)
     (ordered : rows.Pairwise (fun a b => a.key < b.key)) (allowed : Finset ℕ)
     (inside : ∀ r ∈ rows, r.ram = ram → r.key ∈ allowed) :
     (rows.filter (fun r => r.ram == ram)).length ≤ allowed.card := by
@@ -31,7 +33,7 @@ private theorem selected_length_le {rows : List (Terminal F)} (ram : Bool)
 originally touched RAM location. Their cardinalities are independent of repeated or
 long WRITE observations of the fixed snapshot. -/
 theorem terminal_source_counts (s : MemorySnapshot) (stream : List MemoryHistoryAccess) (needed : Bool)
-    (layout : MemoryAddressesInLayout stream) (data : ProverData F) (hint : ProverHint F) :
+    (layout : MemoryAddressesInLayout stream) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let rows := terminals s stream (registerRequests needed) data hint
     (rows.filter (fun r => r.ram == false)).length ≤ 32 ∧
       (rows.filter (fun r => r.ram == true)).length ≤ (touchedMemoryLocations stream).length := by
@@ -60,7 +62,7 @@ theorem terminal_native_heights {image : ProgramImage} {source target : Executio
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
-    (needed : Bool) (data : ProverData F) (hint : ProverHint F) :
+    (needed : Bool) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let rows := terminals source.sail.memorySnapshot (MixedMemoryHistory.stream image source events mixed)
       (registerRequests needed) data hint
     WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == false)).length ≤ 2^5 ∧
@@ -89,7 +91,7 @@ theorem gapCost_lt {image : ProgramImage} {source target : ExecutionSnapshot} {e
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
-    (needed : Bool) (data : ProverData F) (hint : ProverHint F)
+    (needed : Bool) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
     (openings : ℕ) (height : WitnessGeneration.demandHeight openings ≤ 2^28) :
     gapCost (terminals source.sail.memorySnapshot (MixedMemoryHistory.stream image source events mixed)
       (registerRequests needed) data hint) openings < SP1Prime := by

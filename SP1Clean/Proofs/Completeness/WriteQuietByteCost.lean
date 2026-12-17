@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Completeness.WriteQuietOpeningTable
-import SP1Clean.Circuits.Channels.Channels
+module
+
+public import SP1Clean.Proofs.Completeness.WriteQuietOpeningTable
+public import SP1Clean.Circuits.Channels.Channels
 
 /-! # Physical interactions of an untouched WRITE opening
 
 Each physical row reads its fixed word and ordered gap, then publishes the clipped version at
 the requested multiplicity. Local clipping arithmetic is independent of the shared Byte ledger.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.QuietOpening
 

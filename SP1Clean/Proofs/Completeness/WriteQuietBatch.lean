@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.WritePacketWordSpan
-import SP1Clean.Proofs.Completeness.WriteQuietRows
+module
+
+public import SP1Clean.Proofs.Completeness.WritePacketWordSpan
+public import SP1Clean.Proofs.Completeness.WriteQuietRows
 
 /-! # A physical table for the untouched regions of all actual WRITE buffers
 
@@ -7,6 +9,8 @@ The compiler prepares the fixed partition, the touched partition and the ordered
 array once per shard. Every opening pays a fixed read and a gap read. Its weight covers
 the aligned words in that region at the packet's own cut.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.QuietOpening
 
@@ -18,7 +22,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- Compile the packets in execution order, retaining independent occurrences even when
 two packets select exactly the same source interval. -/
-def packetOpenings (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
+@[expose] def packetOpenings (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
     (packets : List (WriteBuffer.PacketRows (ZMod p))) : List (PacketOpening (ZMod p)) :=
   let quiet := (QuietWordIntervals.partition memory (2^45) touched).rows
   let fixed := (memory.wordPartition (2^45)).rows
@@ -27,7 +31,7 @@ def packetOpenings (memory : ByteMemory) (touched : Finset ℕ) (keys : Array �
       (compiledOpening keys packet.span.header.clock span)
 
 /-- One weighted supply row per actual opening. The same openings drive the probe table. -/
-def inputs (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
+@[expose] def inputs (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
     (packets : List (WriteBuffer.PacketRows (ZMod p))) : List (Inputs (ZMod p)) :=
   (packetOpenings memory touched keys packets).map PacketOpening.supply
 
@@ -118,8 +122,6 @@ theorem inputs_le_words [Fact (2^17 < p)] {limits : ResourceLimits} {image : Pro
   have aligned : (footprint packet).address % 8 = 0 := by simp [footprint]
   split <;> omega
 
-private abbrev F := ZMod SP1Prime
-
 /-- The actual compiled table at its scheduled height, with every local constraint,
 guarantee and original gap identity proved from the execution and the compiler outputs. -/
 theorem compiled_table {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
@@ -128,7 +130,7 @@ theorem compiled_table {image : ProgramImage} {source target : ExecutionSnapshot
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let stream := MixedMemoryHistory.stream image source events mixed
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     let terminals := SparseBoundary.terminals source.sail.memorySnapshot stream (SparseBoundary.registerRequests (!batch.isEmpty)) data hint
@@ -146,7 +148,7 @@ theorem compiled_table {image : ProgramImage} {source target : ExecutionSnapshot
   have count := inputs_le_words run collected (QuietWordIntervals.touchedCells stream) (terminals.map SparseBoundary.Terminal.key).toArray
   have small : height ≤ 2^28 := WitnessGeneration.demandHeight_le_pow (count.trans (by omega))
   have fits := small.trans (by decide : 2^28 ≤ UInt64.size)
-  have all (r : Inputs F) (inside : r ∈ rows) :
+  have all (r : Inputs SP1Field) (inside : r ∈ rows) :
       (QuietOpening.source source.sail.memory).Spec r.1.source ∧ QuietRange.Spec r.1 ∧
         Word.isU64 r.1.previous ∧ Word.isU64 r.1.current ∧ SparseBoundary.HasEdge 0 terminals (r.1.previous.toNat,r.1.current.toNat) := by
     change r ∈ inputs _ _ _ batch at inside

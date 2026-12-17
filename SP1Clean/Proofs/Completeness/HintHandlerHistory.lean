@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.HintReadLedger
-import SP1Clean.Proofs.Completeness.HintQueueReaders
-import SP1Clean.Proofs.Completeness.WriteAllocationStore
+module
+
+public import SP1Clean.Proofs.Completeness.HintReadLedger
+public import SP1Clean.Proofs.Completeness.HintQueueReaders
+public import SP1Clean.Proofs.Completeness.WriteAllocationStore
 import SP1Clean.Proofs.Chips.HostHintLengthChip.Guarded
 import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
 
@@ -11,46 +13,47 @@ preceding queue clock shared with allocating WRITEs. Transfer words come from th
 prefix of the original mixed tape.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.HintHandlers
 
 open Circuit Air.Flat Semantics HintQueue Machine FormalModel.Shard
-private abbrev F := ZMod SP1Prime
 
 /-- A single active physical receiver input before distribution to the three demand tables. -/
 inductive Row where
   /-- HINT_LEN and its physical routing bit. -/
-  | length (empty : Bool) (input : HostHintLengthChip.Inputs F)
+  | length (empty : Bool) (input : HostHintLengthChip.Inputs SP1Field)
   /-- HINT_READ, including its mandatory final padded word. -/
-  | read (input : HostHintReadChip.Inputs F)
+  | read (input : HostHintReadChip.Inputs SP1Field)
 
 /-- The completeness condition on the actual active input of its selected circuit. -/
-def Row.Honest : Row → Prop
+@[expose] def Row.Honest : Row → Prop
   | .length empty input => HostHintLengthChip.Spec empty input
   | .read input => HostHintReadChip.ProverAssumptions input
 
 /-- Immutable metadata read at a handler, preserving the zero-head case. -/
-def Row.nodes : Row → List (NodeRecord F)
+@[expose] def Row.nodes : Row → List (NodeRecord SP1Field)
   | .length true _ => []
   | .length false input => [input.node]
   | .read input => [input.node]
 
 /-- Independently of transfer-step reads, the HINT_READ header reads the final stored word. -/
-def Row.words : Row → List (WordRecord F)
+@[expose] def Row.words : Row → List (WordRecord SP1Field)
   | .length _ _ => []
   | .read input => [input.endStep.word]
 
 /-- The actual HINT_READ input, absent on either length route. -/
-def Row.read? : Row → Option (HostHintReadChip.Inputs F)
+@[expose] def Row.read? : Row → Option (HostHintReadChip.Inputs SP1Field)
   | .read r => some r
   | .length _ _ => none
 
 /-- The header publishes the first cursor and consumes the cursor after the final padded word. -/
-def headerCursors (r : HostHintReadChip.Inputs F) : List (Interaction F) :=
+@[expose] def headerCursors (r : HostHintReadChip.Inputs SP1Field) : List (Interaction SP1Field) :=
   [HintReadWordChip.stateChannel.pushedValue r.first, HintReadWordChip.stateChannel.pulledValue r.final]
 
 /-- Select the physical hint header from the current host adapter, persistent store and clock.
 Other calls leave the queue handler tables untouched. -/
-def fromCall? (hostPolicy : HostPolicy) (host : HostState) (ctx : HostReadContext)
+@[expose] def fromCall? (hostPolicy : HostPolicy) (host : HostState) (ctx : HostReadContext)
     (cursor : Store × Nat) (prev : Nat) (call : CoreSyscallEvent) : Option Row :=
   if call.rawCode = SyscallKind.hintRead.code then
     (host.run hostPolicy ctx).map fun executed =>
@@ -61,7 +64,7 @@ def fromCall? (hostPolicy : HostPolicy) (host : HostState) (ctx : HostReadContex
   else none
 
 /-- Route a successful call from its original mixed execution position. -/
-noncomputable def at? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
+@[expose] noncomputable def at? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
     (cut : Nat) : Option Row := do
   let .syscall call ← events[cut]? | none
   let hostPolicy := policy SP1Prime image
@@ -71,11 +74,11 @@ noncomputable def at? (image : ProgramImage) (source : ExecutionSnapshot) (event
     ((events.take cut).foldl WriteAllocation.advanceQueueClock 0) call
 
 /-- Chronological handler headers before splitting into their original physical slots. -/
-noncomputable def history (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : List Row :=
+@[expose] noncomputable def history (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : List Row :=
   (List.finRange events.length).filterMap fun cut => at? image source events cut.val
 
 /-- Typed read requests of an original transfer step. -/
-def transferWord (row : Bool × HintReadWordChip.RowInput F) : WordRecord F := (row.2.1.step row.1).word
+@[expose] def transferWord (row : Bool × HintReadWordChip.RowInput SP1Field) : WordRecord SP1Field := (row.2.1.step row.1).word
 
 private theorem head_node {store : Store} {ptr : Nat} {bytes : Bytes} {rest : List Bytes}
     (represented : Represents store ptr (bytes :: rest)) : ∃ tail, node? store ptr = some ⟨bytes, tail⟩ := by

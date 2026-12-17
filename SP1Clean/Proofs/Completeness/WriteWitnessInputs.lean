@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteWitnessPosition
+module
+
+public import SP1Clean.Proofs.Completeness.WriteWitnessPosition
 
 /-! # Physical input batches of the chronological WRITE compiler
 
@@ -6,28 +8,29 @@ The same ordered WRITE entries feed all four allocation components. A node autho
 own contents seed and contributes each of its padded word positions to the word table.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness
 
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
-private abbrev F := ZMod SP1Prime
 
 /-- Ordered, unpadded inputs consumed by the packet, dispatch and four allocator components. -/
 structure Inputs where
   /-- Original register and guest-memory observations in WRITE order. -/
   packets : List WriteObservations.Packet
   /-- One dispatcher per observed WRITE. -/
-  dispatches : List (Dispatch F)
+  dispatches : List (Dispatch SP1Field)
   /-- One open row per allocating WRITE, including empty replies. -/
-  openings : List (Open F)
+  openings : List (Open SP1Field)
   /-- All fresh nodes in their physical prepend order. -/
-  nodes : List (Step F)
+  nodes : List (Step SP1Field)
   /-- The seed emitted by every fresh physical node. -/
-  contents : List (Contents F)
+  contents : List (Contents SP1Field)
   /-- Every padded word of each seed in consecutive index order. -/
-  words : List (Words.Row F)
+  words : List (Words.Row SP1Field)
 
 /-- Materialize the table inputs from the already collected WRITE entries. -/
-def inputs (entries : List Entry) : Inputs :=
+@[expose] def inputs (entries : List Entry) : Inputs :=
   let batches := entries.filterMap Entry.allocation
   let nodes := batches.flatMap BatchRows.nodes
   ⟨entries.map Entry.packet,entries.map Entry.dispatch,batches.map BatchRows.opening,
@@ -39,7 +42,7 @@ theorem inputs_seeds (entries : List Entry) :
   simp only [inputs,List.map_map,Function.comp_def]
 
 /-- All local row contracts of one observed WRITE, including its optional allocation. -/
-def Entry.Valid (e : Entry) : Prop :=
+@[expose] def Entry.Valid (e : Entry) : Prop :=
   e.dispatch.Valid ∧ ∀ batch ∈ e.allocation, batch.opening.Valid ∧
     ∀ node ∈ batch.nodes, node.step.Valid ∧ ∀ word ∈ node.words, word.Valid
 
@@ -101,7 +104,7 @@ private theorem inputs_valid (entries : List Entry) (checked : ∀ e ∈ entries
     exact (nodes node member).2 r word
 
 /-- The allocating WRITEs in the original CPU tape, including hooks with no returned nodes. -/
-def opensQueue : ExecutionEvent → Bool
+@[expose] def opensQueue : ExecutionEvent → Bool
   | .ordinary => false
   | .syscall call => WriteObservations.isWriteCall (.syscall call) && usesQueue call
 

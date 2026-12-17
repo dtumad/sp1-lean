@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.GeneratedControlState
+module
+
+public import SP1Clean.Proofs.Completeness.GeneratedControlState
 import SP1Clean.Proofs.Completeness.OrdinaryBucketCapacity
 import ToClean.Air.MessageFilter
 
@@ -8,18 +10,19 @@ Each active instruction publishes its actual raw clock and successor PC. Padding
 adds one zero-weight occurrence per disabled row, including in control-flow chips.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.InstalledInstructionTables
 open Air.Flat Circuit Semantics Soundness
-private abbrev F := ZMod SP1Prime
 
 /-- Evaluated active successor messages in one physical bucket, in original event order. -/
-theorem active_receipts (id : InstructionChipId) (es : List id.Event) (data : ProverData F) (hint : ProverHint F) (fit)
+theorem active_receipts (id : InstructionChipId) (es : List id.Event) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (fit)
     (valid : ∀ e ∈ es, id.Valid e) :
     ((table id es data hint fit).interactionsWith InstructionReceipt.channel.toRaw).filter (fun i => decide (i.mult ≠ 0)) =
       es.map (fun e => InstructionReceipt.channel.pushedValue (RoutedEvent.mk id e).rawPushState.toMessage) := by
   let c := ProtectedOrdinaryReceipt.component (p := SP1Prime) id
   let d := c.inputData (inputs id es) data
-  let receipt (i : c.Input F) :=
+  let receipt (i : c.Input SP1Field) :=
     let r := (supportedChipFor id).decodeRow d (c.buildRow i d hint)
     InstructionReceipt.channel.pushedIfValue r.is_real (statePushMessage r)
   have live (e) (used : e ∈ es) : receipt (activeInput id e) = InstructionReceipt.channel.pushedValue (RoutedEvent.mk id e).rawPushState.toMessage := by

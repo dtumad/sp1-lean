@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Contracts.FinalMemoryChange
+module
+
+public import SP1Clean.FormalModel.Contracts.FinalMemoryChange
 import ToClean.Air.UnitBalance
 
 /-! # Complete Memory comparison from final-record and change ledgers
@@ -9,6 +11,8 @@ semantic location. Count-bounded change-channel balance then covers the verifier
 change inventory. Consequently untouched target changes cannot disappear from the final list.
 The assembly must derive these inventories and local facts from its physical tables.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.FinalMemoryChangeCoverage
 
@@ -23,11 +27,11 @@ abbrev Row (p : ℕ) := Bool × Inputs (ZMod p)
 abbrev PhysicalRow (p : ℕ) := Row p × ZMod p
 
 /-- Semantic validation rows are precisely the active physical rows. -/
-def activeRows (rows : List (PhysicalRow p)) : List (Row p) :=
+@[expose] def activeRows (rows : List (PhysicalRow p)) : List (Row p) :=
   (rows.filter fun row => decide (row.2 = 1)).map Prod.fst
 
 /-- The full physical change ledger retains zero activity and zero selection separately. -/
-def ledger (source target : MemorySnapshot) (rows : List (PhysicalRow p)) : List (Interaction (ZMod p)) :=
+@[expose] def ledger (source target : MemorySnapshot) (rows : List (PhysicalRow p)) : List (Interaction (ZMod p)) :=
   rows.map (fun row => channel.pushedIfValue (row.2 * row.1.2.selected) (key row.1.1 row.1.2.record)) ++
     (source.changes target).map (fun loc => channel.pulledValue (encode loc))
 

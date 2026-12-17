@@ -1,15 +1,19 @@
+module
+
 import SP1Clean.Soundness.Grounding.ControlFlowChips
 import SP1Clean.Soundness.Grounding.JTypeChips
 import SP1Clean.Soundness.InstructionOpcode
-import SP1Clean.Soundness.RowSoundness
+public import SP1Clean.Soundness.RowSoundness
 import SP1Clean.Proofs.Chips.JumpLinkBound
-import SP1Clean.Semantics.Execution.ReleaseLinks
+public import SP1Clean.Semantics.Execution.ReleaseLinks
 
 /-! # Released jump links at authenticated ordinary instruction rows
 
 Committed Program decoding selects the instruction and destination register. The native jump
 constraint supplies the enabled link bound at the same physical row.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 

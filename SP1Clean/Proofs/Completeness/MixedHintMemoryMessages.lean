@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedMemoryRecords
-import SP1Clean.Proofs.Completeness.MixedMemoryPosts
+module
+
+public import SP1Clean.Proofs.Completeness.MixedMemoryRecords
+public import SP1Clean.Proofs.Completeness.MixedMemoryPosts
 
 /-! # Both physical Memory records of each generated HINT_READ word
 
@@ -7,11 +9,12 @@ The prior and post retain their upper and lower clock limbs, aligned address, an
 new words. The two physical handler variants partition the actual stream occurrences.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness
-private abbrev F := ZMod SP1Prime
 
-private theorem packed_value (v : Word F) (bound : Word.isU64 v) :
+private theorem packed_value (v : Word SP1Field) (bound : Word.isU64 v) :
     wordOfNat (p := SP1Prime) v.toBitVec64.toNat = v := by
   apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) bound
   rw [toBitVec64_wordOfNat,BitVec.ofNat_toNat,BitVec.setWidth_eq]
@@ -46,7 +49,7 @@ theorem word_entries {request : HintReadTransfers.Request} {j : ℕ} {f g : Acce
     rfl
   · simp only [MemoryHistoryAccess.pushedEntry,MemoryHistoryAccess.busAddress,MemRecordEntry.toMemoryMsg,curr,key,nv,hi,lo,Nat.cast_add,Nat.cast_one]
     congr 1
-    · change (((request.clock/2^24 : Nat) : F)) = (cpuStateCols (p := SP1Prime) request.clock 0).clk_high
+    · change (((request.clock/2^24 : Nat) : SP1Field)) = (cpuStateCols (p := SP1Prime) request.clock 0).clk_high
       rw [cpuStateCols_clk_high,Nat.shiftRight_eq_div_pow]
     · exact congrArg (· + 1) (clkLow_eq request.clock 0).symm
 
@@ -84,7 +87,7 @@ theorem hint_entries {image : ProgramImage} {source target : ExecutionSnapshot} 
 with the canonical two-sided messages in the mixed chronological stream. -/
 theorem hint_ledgers {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
-    (data : ProverData F) (fit : ∀ last, WitnessGeneration.demandHeight (HintReadTransfers.selected last (HintReadTransfers.history image source events)).length ≤ UInt64.size) :
+    (data : ProverData SP1Field) (fit : ∀ last, WitnessGeneration.demandHeight (HintReadTransfers.selected last (HintReadTransfers.history image source events)).length ≤ UInt64.size) :
     let h := HintReadTransfers.history image source events
     let messages (last : Bool) := typedTableInteractionsWith (HintReadTransfers.wordTable last h data (fit last)) memoryChannel
     (consumedMessages (messages false) ++ consumedMessages (messages true)).Perm (h.map (fun e => (hint e.2).pulledEntry.toMemoryMsg)) ∧

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteWindowTape
+module
+
+public import SP1Clean.Proofs.Completeness.WriteWindowTape
 import SP1ToMathlib.MultisetWalk.Indexed
 
 /-! # Byte-position continuity across a single WRITE buffer
@@ -8,6 +10,8 @@ the next. An empty window contributes no transition. This includes the unaligned
 zero-length read and a buffer ending exactly at the 48-bit address limit.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Soundness Semantics TraceGen.WriteObservations
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
@@ -15,7 +19,7 @@ local notation "F" => ZMod p
 
 /-- The placement after consuming a prefix uses its last guest address and its one-past
 destination index. The zero prefix uses the predecessor of the first guest address. -/
-def placementAt (clk : Nat) (sink : F) (owner : fields 3 F) (address start used : Nat) : Placement F :=
+@[expose] def placementAt (clk : Nat) (sink : F) (owner : fields 3 F) (address start used : Nat) : Placement F :=
   ⟨Address.ofNat clk,sink,owner,Address.ofNat (address - 1 + used),Address.ofNat (start + used)⟩
 
 private def consumed (address length i : Nat) := min length (8 * (address / 8 + i) - address)

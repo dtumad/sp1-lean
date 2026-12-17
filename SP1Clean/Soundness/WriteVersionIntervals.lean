@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.WriteObservationHistory
+module
+
+public import SP1Clean.Soundness.WriteObservationHistory
 
 /-! # WRITE probes between consecutive physical effect-slot pushes
 
@@ -7,6 +9,8 @@ Cut zero precedes the first event. A push in physical row `i` changes the value 
 the cut after the last event. Both endpoints carry the original typed Memory messages
 where present. Repeated probes can select the same interval without consuming it.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.WriteObservationHistory
 
@@ -28,16 +32,16 @@ structure VersionInterval (p : ℕ) where
   next : Option (MemoryMsg (ZMod p))
 
 /-- The unchanged value throughout the interval, seeded from the incoming complete snapshot. -/
-def VersionInterval.value (interval : VersionInterval p) (seed : Word (ZMod p)) : Word (ZMod p) :=
+@[expose] def VersionInterval.value (interval : VersionInterval p) (seed : Word (ZMod p)) : Word (ZMod p) :=
   (interval.previous.map (·.value)).getD seed
 
 /-- Test whether an execution cut belongs to this version. -/
-def VersionInterval.covers (interval : VersionInterval p) (cut : ℕ) : Bool :=
+@[expose] def VersionInterval.covers (interval : VersionInterval p) (cut : ℕ) : Bool :=
   decide (interval.lower ≤ cut ∧ cut < interval.upper)
 
 /-- Test an incoming CPU clock directly against the original Memory message timestamps.
 A missing boundary imposes no comparison on that side. -/
-def VersionInterval.coversClock (interval : VersionInterval p) (clock : ℕ) : Bool :=
+@[expose] def VersionInterval.coversClock (interval : VersionInterval p) (clock : ℕ) : Bool :=
   interval.previous.all (fun msg => decide (MemoryMsg.timeNat msg < clock)) &&
     interval.next.all (fun msg => decide (clock < MemoryMsg.timeNat msg))
 
@@ -76,7 +80,7 @@ theorem versionIntervals_effects (rows : List (RowFacts p)) (loc : MemLoc) :
 
 /-- A non-genesis interval endpoint is the cut immediately following this actual typed
 effect-slot push at the stated location. -/
-def PushBoundary (rows : List (RowFacts p)) (loc : MemLoc) (cut : ℕ)
+@[expose] def PushBoundary (rows : List (RowFacts p)) (loc : MemLoc) (cut : ℕ)
     (record : Option (MemoryMsg (ZMod p))) : Prop :=
   ∃ i row msg, rows[i]? = some row ∧ effectPush? loc row = some msg ∧ cut = i + 1 ∧ record = some msg
 
@@ -261,7 +265,7 @@ theorem versionIntervals_at (snapshot : MemorySnapshot) (rows : List (RowFacts p
       (Nat.le_refl 0) (Nat.zero_le cut) (by simpa using within))
 
 /-- A word supplied to a read-only probe has a physical interval at the given cut. -/
-def VersionedWord (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ)
+@[expose] def VersionedWord (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ)
     (loc : MemLoc) (word : Word (ZMod p)) : Prop :=
   ∃ v ∈ versionIntervals rows loc, v.covers cut = true ∧ v.value (bitVecToWord (snapshot.read loc)) = word
 

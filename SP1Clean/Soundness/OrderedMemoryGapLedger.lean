@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.OrderedMemoryGapProviders
+module
+
+public import SP1Clean.Soundness.OrderedMemoryGapProviders
 import SP1Clean.Soundness.OrderedMemoryGaps
 
 /-! # Authentication of physical gap publications
@@ -8,6 +10,8 @@ decoder. A nonzero gap occurrence therefore comes from an active row of the very
 which authenticates all source Memory records.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.OrderedMemoryGapProviders
 
 open Circuit Air.Flat Semantics SnapshotMemoryEnsemble
@@ -15,7 +19,7 @@ open Circuit Air.Flat Semantics SnapshotMemoryEnsemble
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- The unchanged private order cursor runs on the extended physical components. -/
-def transition (s : MemorySnapshot) (id : TableId) :
+@[expose] def transition (s : MemorySnapshot) (id : TableId) :
     TransitionView (OrderedBoundary.channel (p := p) channelName) :=
   let old := viewFor (p := p) s id
   { component := component s id
@@ -34,7 +38,7 @@ def transition (s : MemorySnapshot) (id : TableId) :
 
 /-- The original strict order, record semantics and terminal endpoint apply to the
 counted register, RAM and terminal rows. -/
-def inventory (s : MemorySnapshot) :
+@[expose] def inventory (s : MemorySnapshot) :
     OrderedMemoryEnsemble.Inventory channelName (MemoryBoundary.SnapshotSpec (p := p) s) where
   Index := TableId
   tableIds := (SnapshotMemoryEnsemble.inventory (p := p) s).tableIds

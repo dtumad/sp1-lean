@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.TypedState
+module
+
+public import SP1Clean.Soundness.TypedState
 import SP1Clean.Soundness.TypedMemoryBalance
 import SP1Clean.Soundness.EnsembleChannels
 
@@ -18,6 +20,8 @@ These specializations serve the legacy two-contributor ensemble. They can disapp
 remaining capstone consumers adopt the native host/Exit boundary and retire the separate Halt table.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -27,7 +31,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluation commutes with the single-cell exit-code projection. -/
-theorem eval_exitCodeMessage (env : Environment (ZMod p))
+private theorem eval_exitCodeMessage (env : Environment (ZMod p))
     (input : Var SP1PublicIO (ZMod p)) :
     Eval.eval env (⟨input.exit_code⟩ : ExitMsg (Expression (ZMod p))) =
       (⟨(Eval.eval env input).exit_code⟩ : ExitMsg (ZMod p)) := by

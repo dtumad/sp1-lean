@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.WriteSourceRows
+module
+
+public import SP1Clean.Soundness.WriteSourceRows
 import SP1Clean.Soundness.CoreMemoryBalance
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Boolean activity of all original WRITE source receipts
 
@@ -7,6 +10,8 @@ The source tables determine the enable gate even before the read-back ledger is 
 Ordinary, ECALL and HINT_READ sites use their original Memory interactions, while both final
 providers and the refresh use their own original selector checks.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.AccessInventory
 

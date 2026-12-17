@@ -1,6 +1,8 @@
-import SP1Clean.Semantics.Host.WriteStreamRecords
-import SP1Clean.FormalModel.ShardResources
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Semantics.Host.WriteStreamRecords
+public import SP1Clean.FormalModel.ShardResources
+public import SP1Clean.Math.SP1Field
 
 /-! # Fixed WRITE stream inventory under the actual native preset
 
@@ -9,11 +11,13 @@ returned hints, belongs to the incoming snapshot. The two existing endpoint byte
 for every metadata row and every index; no extra resource coefficient is an admitted premise.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Semantics Machine FormalModel.Shard
 
 /-- Length and data rows for the three outputs plus the existing source-side reply payload measurement. -/
-def streamCost (s : WriteStreams) : Nat :=
+@[expose] def streamCost (s : WriteStreams) : Nat :=
   3 + s.stdout.length + s.stderr.length + s.publicOutput.length + (s.hooks.map HookReply.payloadCost).sum
 
 private theorem count_indexed {α β : Type} (xs : List α) (rows : α × Nat → List β)

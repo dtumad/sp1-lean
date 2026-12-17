@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.ChipContracts
+module
+
+public import SP1Clean.Soundness.ChipContracts
 
 /-! # Wiring the refresh elimination onto the walk's per-row carrier (W3)
 
@@ -21,6 +23,8 @@ The module additionally supplies:
   *pull* — the two facts `memoryBump_isRefresh` receives as premises.
 
 Nothing here mentions chips or circuits: every input is an abstract row/touch list. -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -67,7 +71,7 @@ private theorem map_filter_comm {α β : Type*} (f : α → β) (q : β → Bool
 
 /-- The per-location `(pulled, pushed)` message pairs of a batch of per-row touch lists.  This is
 literally the multiset shape `AlignedCarrier.exists_rewrittenTouchLists` consumes and produces. -/
-def touchPairsAt (ts : List (List (Touch p))) (loc : MemLoc) :
+@[expose] def touchPairsAt (ts : List (List (Touch p))) (loc : MemLoc) :
     Multiset (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)) :=
   (ts.map fun l =>
     (↑((l.filter fun pq => MemoryMsg.locOf pq.2 = loc).map fun tc => (tc.1.1, tc.2)) :
@@ -151,7 +155,7 @@ theorem mem_pullsAt {rows : List (RowFacts p)} {loc : MemLoc} {m : MemoryMsg (ZM
 
 /-- The per-touch rewrite the elimination produces: the read micro-time and the pushed record are
 kept, and the pulled record is replaced by one of equal `value` image at a no-later `time`. -/
-def TouchRewrite {β : Type} (value : MemoryMsg (ZMod p) → β) (time : MemoryMsg (ZMod p) → ℕ)
+@[expose] def TouchRewrite {β : Type} (value : MemoryMsg (ZMod p) → β) (time : MemoryMsg (ZMod p) → ℕ)
     (tc tc' : Touch p) : Prop :=
   (tc' : Touch p).1.2 = (tc : Touch p).1.2 ∧ (tc' : Touch p).2 = (tc : Touch p).2 ∧
     value (tc' : Touch p).1.1 = value (tc : Touch p).1.1 ∧
@@ -159,7 +163,7 @@ def TouchRewrite {β : Type} (value : MemoryMsg (ZMod p) → β) (time : MemoryM
 
 /-- The concrete per-touch rewrite: the read micro-time and the pushed record are kept, and the
 pulled record is replaced by one at the same location with the same value at a no-later time. -/
-def PullRewrite (tc tc' : Touch p) : Prop :=
+@[expose] def PullRewrite (tc tc' : Touch p) : Prop :=
   (tc' : Touch p).1.2 = (tc : Touch p).1.2 ∧ (tc' : Touch p).2 = (tc : Touch p).2 ∧
     MemoryMsg.locOf (tc' : Touch p).1.1 = MemoryMsg.locOf (tc : Touch p).1.1 ∧
     (tc' : Touch p).1.1.value = (tc : Touch p).1.1.value ∧

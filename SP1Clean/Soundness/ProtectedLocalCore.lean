@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.LocalCoreChannels
-import SP1Clean.Proofs.Chips.ProtectedStore
-import SP1Clean.Native.Operations.WritePermission
+module
+
+public import SP1Clean.Soundness.LocalCoreChannels
+public import SP1Clean.Proofs.Chips.ProtectedStore
+public import SP1Clean.Native.Operations.WritePermission
 
 /-! # Local AIR with explicit ROM write protection
 
@@ -10,6 +12,8 @@ assembly intended for the capstone. `ProtectedLocalCoreExecution` derives ordina
 from its additional ledger; active host effects and complete execution reconstruction remain open.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.ProtectedLocalCore
 
 open Circuit Air.Flat SP1Clean.Semantics
@@ -17,7 +21,7 @@ open Circuit Air.Flat SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The four store positions in the shared instruction inventory, after the seven boundary rows. -/
-def tables (image : ProgramImage) (source : ExecutionSnapshot) : List (Component (ZMod p)) :=
+@[expose] def tables (image : ProgramImage) (source : ExecutionSnapshot) : List (Component (ZMod p)) :=
   let stores := LocalCore.tables image source
     |>.set 25 { circuit := ProtectedStore.byte, generation := StoreByteChip.generation, Assumptions := (ProtectedStore.byte).Assumptions }
     |>.set 26 { circuit := ProtectedStore.half, generation := StoreHalfChip.generation, Assumptions := (ProtectedStore.half).Assumptions }
@@ -131,7 +135,7 @@ theorem component_channels_subset (image : ProgramImage) (source : ExecutionSnap
     obtain rfl := List.mem_singleton.mp used
     simp
 
-def ensemble (image : ProgramImage) (source : ExecutionSnapshot) : Ensemble (ZMod p) SP1PublicIO where
+@[expose] def ensemble (image : ProgramImage) (source : ExecutionSnapshot) : Ensemble (ZMod p) SP1PublicIO where
   tables := tables image source
   unique_names := tables_unique_names image source
   channels := WritePermissionProvider.channel.toRaw :: image.writePermissionTable.channel.toRaw ::

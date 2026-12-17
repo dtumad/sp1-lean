@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.Providers
+module
+
+public import SP1Clean.Proofs.Completeness.Providers
 
 /-! # Boolean occurrence ledgers and provider channel support
 
@@ -10,6 +12,8 @@ abstract balance. A concrete LogUp check additionally needs the physical interac
 The static provider profiles below identify every channel a built table can use. They let assembly
 proofs eliminate unrelated channels without evaluating generated rows.
 -/
+
+public section
 
 namespace SP1Clean.Ledger
 
@@ -26,7 +30,7 @@ abbrev pulledMessages (ins : List (Interaction (ZMod p))) : List (Array (ZMod p)
   activeMessages ins .pull
 
 /-- Every physical interaction is either disabled or contributes one occurrence. -/
-def BooleanMults (ins : List (Interaction (ZMod p))) : Prop :=
+@[expose] def BooleanMults (ins : List (Interaction (ZMod p))) : Prop :=
   ∀ i ∈ ins, IsBool i.mult
 
 omit [Fact (2 ^ 17 < p)] in
@@ -108,7 +112,7 @@ open SP1Clean.Channels (stateChannel byteChannel programChannel memoryChannel)
 /-- Every channel a component names is `ch0` — the shape the nil corollary below consumes. Stated
 as a subset rather than a list equality so it is insensitive to the order and repetition the
 elaborated `channelsWithGuarantees`/`channelsWithRequirements` lists happen to have. -/
-def OnlyChannel (c : Component (ZMod p)) (ch0 : RawChannel (ZMod p)) : Prop :=
+@[expose] def OnlyChannel (c : Component (ZMod p)) (ch0 : RawChannel (ZMod p)) : Prop :=
   ∀ channel ∈ c.circuit.channels, channel = ch0
 
 theorem onlyChannel_U8Range :
@@ -183,7 +187,6 @@ theorem onlyChannel_MemoryProvider :
   unfold MemoryProviderChip.circuit at h'
   simpa [circuit_norm] using h'
 
-set_option linter.unusedSectionVars false in
 theorem onlyChannel_MemoryFinalize :
     OnlyChannel (MemoryFinalizeChip.component (p := p)) memoryChannel.toRaw := by
   intro channel h
@@ -192,7 +195,6 @@ theorem onlyChannel_MemoryFinalize :
   unfold MemoryFinalizeChip.circuit at h'
   simpa [circuit_norm] using h'
 
-set_option linter.unusedSectionVars false in
 /-- The corollary the assembly uses: a single-bus component's built table contributes literally
 nothing to every other bus, so three of the four channel ledgers are discharged without touching a
 row. -/

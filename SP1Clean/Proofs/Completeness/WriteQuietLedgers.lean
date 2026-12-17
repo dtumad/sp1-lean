@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Completeness.WriteQuietOpeningTable
-import SP1Clean.Proofs.Completeness.WordIntervalReads
+module
+
+public import SP1Clean.Proofs.Completeness.WriteQuietOpeningTable
+public import SP1Clean.Proofs.Completeness.WordIntervalReads
 
 /-! # The physical fixed-source and ordered-gap reads of all quiet openings
 
 The source provider is populated from the opening table's actual signed lookup traffic.
 The ordered Memory provider receives the corresponding list of full-width rank pairs.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.QuietOpening
 

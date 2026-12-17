@@ -1,8 +1,12 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.LoadWordChip.Bridge
+public import SP1Clean.Alignment.Chips.LoadWordChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # LoadWord — physical routing contract -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -31,12 +35,12 @@ theorem LoadWordChip.eval_inputOpA0_eq_zero_of_mainConstraints
 /-! ## Physical opcode discriminant (committed-fragment strengthening) -/
 
 /-- The completed LoadWord columns at one physical component row. -/
-noncomputable def LoadWordChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def LoadWordChip.physicalCols (env : Environment (ZMod p)) :
     LoadWordChip.Columns (ZMod p) :=
   (LoadWordChip.component (p := p)).rowOutput env
 
 /-- The completed LoadWord row view at one physical component row. -/
-noncomputable def LoadWordChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def LoadWordChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   LoadWordChip.rowView
     ((LoadWordChip.component (p := p)).rowInput env)

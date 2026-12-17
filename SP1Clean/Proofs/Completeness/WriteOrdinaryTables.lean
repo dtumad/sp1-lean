@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Completeness.MixedInstructionTables
-import SP1Clean.Soundness.WriteOrdinarySources
+module
+
+public import SP1Clean.Proofs.Completeness.MixedInstructionTables
+public import SP1Clean.Soundness.WriteOrdinarySources
 
 /-! # Physical WRITE sources on the compiled ordinary instruction block
 
 Every released mixed path constructs the 25 predecessor-emitting tables on the same canonical
 data as the original ordinary compiler. Their heights and original physical ledgers are exact.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 

@@ -1,9 +1,13 @@
-import SP1Clean.Proofs.Completeness.WritePacketInputs
-import SP1Clean.Proofs.Chips.WritePacket.Physical
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Proofs.Completeness.WritePacketInputs
+public import SP1Clean.Proofs.Chips.WritePacket.Physical
+public import ToClean.Air.GuardedDemandTable
 import ToClean.Air.Footprint
 
 /-! # The mixed-tape native packet table and its original signed ledgers -/
+
+public section
 
 namespace SP1Clean.WritePacket
 
@@ -13,12 +17,12 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- One normal Clean table build for all packet inputs, padded globally. -/
-def table (inputs : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def table (inputs : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
     (fits : WitnessGeneration.demandHeight inputs.length ≤ UInt64.size) : Table (ZMod p) :=
   Table.ofInputs component (WitnessGeneration.guardedRows inputs) data ((WitnessGeneration.guardedRows_length inputs).trans_le fits)
     (fun _ => trivial)
 
-theorem table_ledger (inputs : List (Inputs (ZMod p))) (data : ProverData (ZMod p)) (fits) (ch : RawChannel (ZMod p)) :
+private theorem table_ledger (inputs : List (Inputs (ZMod p))) (data : ProverData (ZMod p)) (fits) (ch : RawChannel (ZMod p)) :
     (table inputs data fits).interactionsWith ch =
       (WitnessGeneration.guardedRows inputs).flatMap (fun r => (rowTraffic r).filter (·.channel = ch)) := by
   apply Table.ofInputs_ledger

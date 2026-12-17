@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
-import SP1Clean.Soundness.SnapshotMemoryEnsemble
+module
+
+public import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
+public import SP1Clean.Soundness.SnapshotMemoryEnsemble
 import ToClean.Air.HintIndexEvaluation
-import ToClean.Circuit.CountedReceipt
+public import ToClean.Circuit.CountedReceipt
 
 /-! # Counted gap publications on the original source Memory rows
 
@@ -9,6 +11,8 @@ A source register or RAM row publishes its own two rank words, gated by its exis
 activity bit. Its count uses the same predecessor-keyed private index as its original
 input. The terminal publishes its predecessor and the fixed four-limb endpoint.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.OrderedMemoryGapProviders
 

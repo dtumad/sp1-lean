@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.InstalledInstructionTables
-import SP1Clean.Soundness.TypedProgram
+module
+
+public import SP1Clean.Proofs.Completeness.InstalledInstructionTables
+public import SP1Clean.Soundness.TypedProgram
 
 /-! # Program requests of generated ordinary instruction tables
 
@@ -8,17 +10,18 @@ The active prefix requests one message per routed event. Every padded row retain
 its single zero-weight Program interaction.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.InstalledInstructionTables
 open Air.Flat Circuit WitnessGeneration Soundness Channels
-private abbrev F := ZMod SP1Prime
 
 /-- Read the generated Program payload using the same decoder as instruction soundness. -/
-noncomputable def programPayload (id : InstructionChipId) (data : ProverData F) (physical : Array F) : ProgramMsg F :=
+@[expose] noncomputable def programPayload (id : InstructionChipId) (data : ProverData SP1Field) (physical : Array SP1Field) : ProgramMsg SP1Field :=
   programMessageOfView ((supportedChipFor id).decodeRow data physical).view
 
 /-- The full physical Program ledger keeps one gated pull for every active and padded row. -/
-theorem table_program (id : InstructionChipId) (events : List id.Event) (data : ProverData F)
-    (hint : ProverHint F) (bounded : demandHeight events.length ≤ UInt64.size) (valid : ∀ e ∈ events, id.Valid e) :
+theorem table_program (id : InstructionChipId) (events : List id.Event) (data : ProverData SP1Field)
+    (hint : ProverHint SP1Field) (bounded : demandHeight events.length ≤ UInt64.size) (valid : ∀ e ∈ events, id.Valid e) :
     let built := table id events data hint bounded
     built.interactionsWith programChannel.toRaw = built.table.map (fun physical =>
       let row := (supportedChipFor (p := SP1Prime) id).decodeRow built.data physical
@@ -37,8 +40,8 @@ theorem table_program (id : InstructionChipId) (events : List id.Event) (data : 
   exact supportedChip_programEmissionShape _ registered built.data row checked
 
 /-- The physical unit pulls follow the active event bucket in order, with all operands intact. -/
-theorem active_program (id : InstructionChipId) (events : List id.Event) (data : ProverData F)
-    (hint : ProverHint F) (bounded : demandHeight events.length ≤ UInt64.size) (valid : ∀ e ∈ events, id.Valid e) :
+theorem active_program (id : InstructionChipId) (events : List id.Event) (data : ProverData SP1Field)
+    (hint : ProverHint SP1Field) (bounded : demandHeight events.length ≤ UInt64.size) (valid : ∀ e ∈ events, id.Valid e) :
     let built := table id events data hint bounded
     ((built.interactionsWith programChannel.toRaw).filter (fun i => decide (i.mult ≠ 0))) = events.map (fun e =>
       programChannel.pulledValue (programPayload id built.data ((installedInstruction id).buildRow (activeInput id e) built.data hint))) := by

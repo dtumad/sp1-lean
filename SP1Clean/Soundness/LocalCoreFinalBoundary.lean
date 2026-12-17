@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.LocalCoreBoundaries
-import SP1Clean.Soundness.CoreTables
+module
+
+public import SP1Clean.Soundness.LocalCoreBoundaries
+public import SP1Clean.Soundness.CoreTables
+import ToClean.Air.TableBuild
 
 /-! # Structural finalization from the local-shard AIR
 
@@ -9,6 +12,8 @@ private ordering ledger. The source prefix and public verifier are projected wit
 These are the boundary facts needed before timed Memory grounding can establish currency.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.LocalCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
@@ -17,7 +22,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The unchanged physical suffix, with its own canonical data and fixed ordering verifier.
 The omitted initialization tables are silent on the final ordering channel. -/
-def finalWitness {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] def finalWitness {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :
     EnsembleWitness (FinalMemoryEnsemble.ensemble (PublicIO := SP1PublicIO) (p := p)
       (NativeCore.afterFinalTables image ++ [SnapshotMemoryEnsemble.registerMembership source.sail.memorySnapshot,

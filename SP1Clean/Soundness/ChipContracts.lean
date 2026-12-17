@@ -1,3 +1,5 @@
+module
+
 import SP1Clean.Alignment.Chips.LoadByteChip.Grounding
 import SP1Clean.Alignment.Chips.LoadHalfChip.Grounding
 import SP1Clean.Alignment.Chips.LoadWordChip.Grounding
@@ -20,11 +22,18 @@ import SP1Clean.Alignment.Chips.SubwChip.Grounding
 import SP1Clean.Alignment.Chips.MulChip.Grounding
 import SP1Clean.Alignment.Chips.DivRemChip.Grounding
 import SP1Clean.Alignment.Chips.JalChip.Grounding
-import SP1Clean.Alignment.Chips.UTypeChip.Grounding
+public import SP1Clean.Alignment.Chips.UTypeChip.Grounding
 import SP1Clean.Alignment.Chips.JalrChip.Grounding
 import SP1Clean.Alignment.Chips.BranchChip.Grounding
+public import SP1Clean.Soundness.RefreshElimination
+import SP1Clean.Soundness.StatePcClass
+public import SP1Clean.Soundness.SystemMemoryRows
+import SP1Clean.Soundness.TypedSelectors
+import ToClean.Air.TableBuild
 
 /-! # Registered instruction grounding and refresh elimination -/
+
+public section
 
 open LeanRV64D
 

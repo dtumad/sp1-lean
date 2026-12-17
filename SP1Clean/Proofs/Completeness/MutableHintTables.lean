@@ -1,7 +1,9 @@
-import SP1Clean.Proofs.Completeness.MutableHintQueue
-import SP1Clean.Proofs.Completeness.HintHandlerLedger
-import SP1Clean.Proofs.Completeness.WriteWitnessInputs
-import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
+module
+
+public import SP1Clean.Proofs.Completeness.MutableHintQueue
+public import SP1Clean.Proofs.Completeness.HintHandlerLedger
+public import SP1Clean.Proofs.Completeness.WriteWitnessInputs
+public import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
 import SP1Clean.Proofs.Completeness.HintSnapshotLedger
 import SP1Clean.Proofs.Operations.QueueAllocationEdges
 import SP1Clean.Soundness.HostQueueOrder
@@ -12,22 +14,23 @@ The four demand-padded tables retain the pull and push of every disabled row.
 Active row inputs split the single chronological sequence into their registered table families.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MutableHintQueue
 open Circuit Air.Flat WitnessGeneration Semantics Machine FormalModel.Shard Soundness HostHintQueue WriteEffects WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- Physical pulls and pushes of the given gated transition, including a zero-weight row. -/
-def pair {I : Type} (edge : I → State F × State F) (r : I × F) : List (Interaction F) :=
+@[expose] def pair {I : Type} (edge : I → State SP1Field × State SP1Field) (r : I × SP1Field) : List (Interaction SP1Field) :=
   [stateChannel.pulledIfValue r.2 (edge r.1).1,stateChannel.pushedIfValue r.2 (edge r.1).2]
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-  (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
+  (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field)
 
 /-- Both queue sites of the generated HINT_READ table in physical order. -/
 theorem read_ledger :
     (HintHandlers.readTable run data).interactionsWith stateChannel.toRaw =
       (guardedRows (HintHandlers.readRows (HintHandlers.history image source events))).flatMap
-        (pair (fun (r : HostHintReadChip.Inputs F) => (r.previous,r.next))) := by
+        (pair (fun (r : HostHintReadChip.Inputs SP1Field) => (r.previous,r.next))) := by
   apply Table.ofInputs_ledger
   case bound =>
     have height := HintHandlers.tables_heights run data
@@ -43,7 +46,7 @@ theorem read_ledger :
 theorem length_ledger (empty : Bool) :
     (HintHandlers.lengthTable run empty data).interactionsWith stateChannel.toRaw =
       (guardedRows (HintHandlers.lengthRows empty (HintHandlers.history image source events))).flatMap
-        (pair (fun (r : HostHintLengthChip.Inputs F) => (r.previous,r.next))) := by
+        (pair (fun (r : HostHintLengthChip.Inputs SP1Field) => (r.previous,r.next))) := by
   apply Table.ofInputs_ledger
   case bound =>
     have height := (HintHandlers.tables_heights run data).2.2.1 empty
@@ -58,9 +61,9 @@ theorem length_ledger (empty : Bool) :
   exact law
 
 /-- Both signed sites of the allocator opening table, including a zero-buffer hook. -/
-theorem opening_ledger (rows : List (Open F)) (fit) :
+theorem opening_ledger (rows : List (Open SP1Field)) (fit) :
     (openTable rows data fit).interactionsWith stateChannel.toRaw =
-      (guardedRows rows).flatMap (pair (fun (r : Open F) => (r.previous,r.outgoing))) :=
+      (guardedRows rows).flatMap (pair (fun (r : Open SP1Field) => (r.previous,r.outgoing))) :=
   Table.ofInputs_ledger openComponent (guardedRows rows) data ((guardedRows_length _).trans_le fit)
     (fun _ => trivial) _ _ openInput_queue
 

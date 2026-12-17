@@ -1,7 +1,11 @@
-import SP1Clean.Proofs.Completeness.HintQueueFreshCoverage
+module
+
+public import SP1Clean.Proofs.Completeness.HintQueueFreshCoverage
 import SP1Clean.Proofs.Completeness.HintQueueAllocationLedgers
-import SP1Clean.Proofs.Completeness.WriteAllocationSix
-import ToClean.Air.PayloadReadCounts
+public import SP1Clean.Proofs.Completeness.WriteAllocationSix
+public import ToClean.Air.PayloadReadCounts
+public import SP1Clean.Proofs.Completeness.HintQueuePublicationRange
+import SP1Clean.Proofs.Completeness.HintQueuePublishedHistory
 
 /-! # Funding every newly allocated permanent node and padded word
 
@@ -10,16 +14,17 @@ counts the shared typed requests once. The funded allocation word table also par
 the external WRITE block ledger, using the original independent block-read column.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.HintQueueReaders
 open Air.Flat Circuit Semantics HintQueue Machine FormalModel.Shard WriteAllocation WriteEffects WriteEffects.Witness
-private abbrev F := ZMod SP1Prime
 
 /-- Use Clean's one-pass payload tallies to supply the two queue counts of each fresh allocation.
 Block reads are assigned independently by the shared block constructor. -/
-def Demand.readers (q : Demand) : Readers :=
+@[expose] def Demand.readers (q : Demand) : Readers :=
   let nodeUses := ReaderCounts.byPayload HostHintQueue.nodeChannel q.nodes
   let wordUses := ReaderCounts.byPayload HostHintQueue.wordChannel q.words
-  ⟨fun n => (nodeUses n : F),fun _ => 0,fun w => (wordUses w : F)⟩
+  ⟨fun n => (nodeUses n : SP1Field),fun _ => 0,fun w => (wordUses w : SP1Field)⟩
 
 private theorem projections {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers)
@@ -41,7 +46,7 @@ private theorem projections {image : ProgramImage} {source target : ExecutionSna
 
 /-- These are the same fresh node/word components returned by six-table block funding, at the same caller-independent counts. -/
 structure AllocationReads {entries : List Entry} {before after : HostState} (s : SixTables entries before after)
-    (reads : Demand) (data : ProverData F) : Prop where
+    (reads : Demand) (data : ProverData SP1Field) : Prop where
   /-- All occupied and padded node rows have their original emission site. -/
   nodeSites : ((s.nodes data).interactionsWith HostHintQueue.nodeChannel.toRaw).length = WitnessGeneration.demandHeight (inputs entries).nodes.length
   /-- All occupied and padded word rows have their independent immutable-word site. -/
@@ -54,7 +59,7 @@ structure AllocationReads {entries : List Entry} {before after : HostState} (s :
 private theorem lookup_funding {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {final : Store × Nat}
     (done : storeAfter? (policy SP1Prime image) image.program source.realize events (ofList source.host.io.hints) = some final)
-    (d : Demand) (auth : d.Binds final.1) (data : ProverData F)
+    (d : Demand) (auth : d.Binds final.1) (data : ProverData SP1Field)
     {entries : List Entry} {s : SixTables entries source.host target.host}
     (emitted : native? image source events (d.select (fun ptr => source.host.io.hints.length < ptr)).readers = some entries) :
     AllocationReads s (d.select (fun ptr => source.host.io.hints.length < ptr)) data := by
@@ -90,7 +95,7 @@ private theorem lookup_funding {image : ProgramImage} {source target : Execution
     exact (balanceOf_append ..).symm.trans (wordPaid msg)
 
 /-- Requests above the immutable incoming frontier on the same replay used by both fixed providers. -/
-noncomputable def freshDemand {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+@[expose] noncomputable def freshDemand {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) : Demand :=
   let cursor := finalCursor run
   (collect (history image source events) (snapshot cursor.1 cursor.2 target.host.io.hints)).select
@@ -99,7 +104,7 @@ noncomputable def freshDemand {image : ProgramImage} {source target : ExecutionS
 /-- Any six-table construction on the actual fresh demand has its immutable publication
 columns funded by precisely the corresponding readers, independently of its block funding. -/
 theorem freshDemand_funded {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field)
     {entries : List Entry} (emitted : native? image source events (freshDemand run).readers = some entries)
     (s : SixTables entries source.host target.host) : AllocationReads s (freshDemand run) data := by
   obtain ⟨cursor,done,auth,_⟩ := native_demand run
@@ -109,7 +114,7 @@ theorem freshDemand_funded {image : ProgramImage} {source target : ExecutionSnap
 /-- A native execution generates all six allocation/placement tables on the same collection, with both immutable
 reader columns derived from the actual demands. The independent block, contents and cursor proofs remain on these tables. -/
 theorem native_funded_allocations {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F) :
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field) :
     ∃ final, storeAfter? (policy SP1Prime image) image.program source.realize events (ofList source.host.io.hints) = some final ∧
       let d := collect (history image source events) (snapshot final.1 final.2 target.host.io.hints)
       let uses := d.select (fun ptr => source.host.io.hints.length < ptr)

@@ -1,10 +1,12 @@
-import SP1Clean.Soundness.FinalMemoryReceipts
+module
+
+public import SP1Clean.Soundness.FinalMemoryReceipts
 import SP1Clean.Soundness.FinalMemoryChangeCoverage
-import SP1Clean.Native.Operations.FinalRegisterCheck
-import SP1Clean.Native.Operations.FinalRamCheck
-import SP1Clean.Native.Operations.FinalMemoryChangeBoundary
-import ToClean.Air.TableSlot
-import ToClean.Air.LookupFree
+public import SP1Clean.Native.Operations.FinalRegisterCheck
+public import SP1Clean.Native.Operations.FinalRamCheck
+public import SP1Clean.Native.Operations.FinalMemoryChangeBoundary
+public import ToClean.Air.TableSlot
+public import ToClean.Air.LookupFree
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Physical assembly of complete target Memory checks
@@ -19,6 +21,8 @@ providers retain every register and normalized RAM interval, independently of sp
 verifier below is only a physical proof view: no full balance is asserted for that view.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.FinalMemoryChecks
 
 open Circuit Air.Flat Channels Semantics
@@ -26,12 +30,12 @@ open Circuit Air.Flat Channels Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Private fixed membership channels for the complete target snapshot. -/
-def membershipChannels (target : MemorySnapshot) : List (RawChannel (ZMod p)) :=
+@[expose] def membershipChannels (target : MemorySnapshot) : List (RawChannel (ZMod p)) :=
   [(FinalRegisterValue.membership target).channel.toRaw,
    (InitialMemoryLookup.membership target.memory (2 ^ 48) "sp1.native.target_memory").channel.toRaw]
 
 /-- Value/selection subcircuits and both fixed membership providers, in their registered physical order. -/
-def checkTables (target : MemorySnapshot) : List (Component (ZMod p)) :=
+@[expose] def checkTables (target : MemorySnapshot) : List (Component (ZMod p)) :=
   [{ circuit := FinalRegisterCheck.circuit target, generation := FinalRegisterCheck.generation target, Assumptions := (FinalRegisterCheck.circuit target).Assumptions, circuit_assumptions_of_assumptions := fun _ _ _ _ _ h => h }, { circuit := FinalRamCheck.circuit target, generation := FinalRamCheck.generation target, Assumptions := (FinalRamCheck.circuit target).Assumptions, circuit_assumptions_of_assumptions := fun _ _ _ _ _ h => h },
    (FinalRegisterValue.membership target).component
       (FinalRegisterValue.membership_height_lt_uint64 target), (InitialMemoryLookup.membership target.memory (2 ^ 48) "sp1.native.target_memory").component
@@ -76,7 +80,7 @@ private theorem checkTables_channels (target : MemorySnapshot) (component : Comp
     simp [registry]
 
 /-- Receipt-bearing finalizers with target checks and their fixed membership providers installed. -/
-@[reducible] def base (target : MemorySnapshot) (auxiliary : List (Component (ZMod p)))
+@[expose, reducible] def base (target : MemorySnapshot) (auxiliary : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
     (names : (((FinalMemoryEnsemble.inventory (p := p)).views.map TransitionView.component ++
       (checkTables (p := p) target ++ auxiliary)).map
@@ -113,7 +117,7 @@ private theorem checkTables_channels (target : MemorySnapshot) (component : Comp
     (by simp [registry]) (by simp [registry])
 
 /-- The complete canonical change inventory is invoked exactly once by the verifier. -/
-def ensemble (source target : MemorySnapshot) (auxiliary : List (Component (ZMod p)))
+@[expose] def ensemble (source target : MemorySnapshot) (auxiliary : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
     (names : (((FinalMemoryEnsemble.inventory (p := p)).views.map TransitionView.component ++
       (checkTables (p := p) target ++ auxiliary)).map
@@ -190,56 +194,56 @@ theorem tables_lookupFree :
     exact FinalMemoryEnsemble.view_lookups .ram
 
 /-- Receipt-bearing register finalizer at its preserved position. -/
-def registerFinalSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
+@[expose] def registerFinalSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
     { circuit := FinalMemoryReceipt.circuit false OrderedFinalProvider.registerCircuit, generation := (OrderedMemoryProvider.generation OrderedFinalProvider.channelName (FinalRegisterProvider.circuit (p := p)).name), Assumptions := OrderedFinalProvider.registerCircuit.Assumptions } where
   index := ⟨0, by rw [tables_eq]; simp⟩
   component_eq := rfl
 
 /-- Receipt-bearing RAM finalizer at its preserved position. -/
-def ramFinalSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
+@[expose] def ramFinalSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
     { circuit := FinalMemoryReceipt.circuit true OrderedFinalProvider.ramCircuit, generation := (OrderedMemoryProvider.generation OrderedFinalProvider.channelName (FinalRamProvider.circuit (p := p)).name), Assumptions := OrderedFinalProvider.ramCircuit.Assumptions } where
   index := ⟨1, by rw [tables_eq]; simp⟩
   component_eq := rfl
 
 /-- The existing final-order terminal, with no value receipt. -/
-def terminalSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
+@[expose] def terminalSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
     (FinalMemoryEnsemble.viewFor .terminal).component where
   index := ⟨2, by rw [tables_eq]; simp⟩
   component_eq := rfl
 
 /-- The target-register consumer is selected from the original physical inventory. -/
-def registerSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
+@[expose] def registerSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
     { circuit := FinalRegisterCheck.circuit target, generation := FinalRegisterCheck.generation target, Assumptions := (FinalRegisterCheck.circuit target).Assumptions, circuit_assumptions_of_assumptions := fun _ _ _ _ _ h => h } where
   index := ⟨3, by rw [tables_eq]; simp⟩
   component_eq := rfl
 
 /-- The target-RAM consumer is selected from the original physical inventory. -/
-def ramSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
+@[expose] def ramSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
     { circuit := FinalRamCheck.circuit target, generation := FinalRamCheck.generation target, Assumptions := (FinalRamCheck.circuit target).Assumptions, circuit_assumptions_of_assumptions := fun _ _ _ _ _ h => h } where
   index := ⟨4, by rw [tables_eq]; simp⟩
   component_eq := rfl
 
 /-- The complete target membership inventory follows the two sparse validators. -/
-def membershipSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
+@[expose] def membershipSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
     ((FinalRegisterValue.membership target).component
       (FinalRegisterValue.membership_height_lt_uint64 target)) where
   index := ⟨5, by rw [tables_eq]; simp⟩
   component_eq := rfl
 
 /-- The complete target interval table follows fixed register membership. -/
-def ramMembershipSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
+@[expose] def ramMembershipSlot : TableSlot (ensemble source target auxiliary channels names channelNames registered).tables
     ((InitialMemoryLookup.membership target.memory (2 ^ 48) "sp1.native.target_memory").component
       (InitialMemoryLookup.membership_height_lt_uint64 target.memory "sp1.native.target_memory")) where
   index := ⟨6, by rw [tables_eq]; simp⟩
   component_eq := rfl
 
 /-- Forget only the closed verifier; all tables, rows, data and public input remain literal. -/
-def receiptWitness (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
+@[expose] def receiptWitness (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
     EnsembleWitness (base target auxiliary channels names channelNames registered) :=
   (FinalMemoryChangeBoundary.closed source target).project witness
 
 /-- The authoritative ordered final inventory, decoded through its existing implementation. -/
-def records (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
+@[expose] def records (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
     List (MemoryMsg (ZMod p)) :=
   FinalMemoryEnsemble.records (FinalMemoryReceipts.original (receiptWitness witness))
 
@@ -395,14 +399,14 @@ theorem byte_guarantees (witness : EnsembleWitness (ensemble source target auxil
     OrderedMemoryEnsemble.Inventory.ensemble, OrderedBoundaryEnsemble.ensemble, registry]
 
 /-- Decode every physical register-check input, including inactive padding rows. -/
-def registerPhysicalInputs (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
+@[expose] def registerPhysicalInputs (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
     List (FinalRegisterCheck.RowInput (ZMod p)) :=
   (registerSlot.table witness).table.map fun row =>
     valueFromOffset FinalRegisterCheck.RowInput 0
       (Environment.fromArray row witness.data)
 
 /-- Semantic register inputs select active rows without changing the physical table or its ledger. -/
-def registerInputs (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
+@[expose] def registerInputs (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
     List (FinalRegisterCheck.Inputs (ZMod p)) :=
   ((registerPhysicalInputs witness).filter fun input => decide (input.2 = 1)).map Prod.fst
 
@@ -421,14 +425,14 @@ theorem registerPhysicalInputs_binary (witness : EnsembleWitness (ensemble sourc
   simpa only [Component.rowInput, Guarded.eval_activity, eval_varFromOffset_valueFromOffset, IsBool] using binary
 
 /-- Decode every physical ram-check input, including inactive padding rows. -/
-def ramPhysicalInputs (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
+@[expose] def ramPhysicalInputs (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
     List (FinalRamCheck.RowInput (ZMod p)) :=
   (ramSlot.table witness).table.map fun row =>
     valueFromOffset FinalRamCheck.RowInput 0
       (Environment.fromArray row witness.data)
 
 /-- Semantic ram inputs select active rows without changing the physical table or its ledger. -/
-def ramInputs (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
+@[expose] def ramInputs (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
     List (FinalRamCheck.Inputs (ZMod p)) :=
   ((ramPhysicalInputs witness).filter fun input => decide (input.2 = 1)).map Prod.fst
 

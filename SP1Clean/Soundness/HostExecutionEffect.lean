@@ -1,4 +1,6 @@
-import SP1Clean.Semantics.Execution.ExecutionFrame
+module
+
+public import SP1Clean.Semantics.Execution.ExecutionFrame
 
 /-! # Architectural preservation by concrete host execution
 
@@ -7,6 +9,8 @@ and the Sail configuration survive, and the checked memory policy protects every
 These compatibility statements consume the circuit-independent proofs in `Semantics/Execution/ExecutionFrame`,
 which also prove preservation for whole mixed paths.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 

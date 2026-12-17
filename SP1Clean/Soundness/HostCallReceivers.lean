@@ -1,9 +1,11 @@
-import SP1Clean.Proofs.Chips.HostNoopChip.Guarded
-import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Guarded
-import ToClean.Air.HintIndex
-import ToClean.Air.ReceiverView
-import SP1Clean.Soundness.HostLocalCore
+module
+
+public import SP1Clean.Proofs.Chips.HostNoopChip.Guarded
+public import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Guarded
+public import ToClean.Air.HintIndex
+public import ToClean.Air.ReceiverView
+public import SP1Clean.Soundness.HostLocalCore
 
 /-! # Unit receiver views for native host handlers
 
@@ -12,13 +14,15 @@ proved from the existing handler circuit, so a heterogeneous installed registry 
 for every call without per-witness equations. The two no-effect calls can share a physical receiver when the selected profile permits VERIFY.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HostCallReceivers
 
 open Circuit Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def halt : ReceiverView (HostCallChip.channel (p := p)) where
+@[expose] def halt : ReceiverView (HostCallChip.channel (p := p)) where
   component := {
     circuit := HostHaltChip.circuit
     Assumptions := (HostHaltChip.circuit).Assumptions
@@ -33,7 +37,7 @@ def halt : ReceiverView (HostCallChip.channel (p := p)) where
     exact HostHaltChip.host_values _ _ env
 
 /-- The two profiles share the guarded no-effect slot and its physical activity. -/
-def profileNoop (includeVerify : Bool) : ReceiverView (HostCallChip.channel (p := p)) where
+@[expose] def profileNoop (includeVerify : Bool) : ReceiverView (HostCallChip.channel (p := p)) where
   component := HostNoopChip.component includeVerify
   message env := eval env (varFromOffset HostNoopChip.RowInput 0).1
   activity := (varFromOffset HostNoopChip.RowInput 0).2
@@ -46,7 +50,7 @@ def profileNoop (includeVerify : Bool) : ReceiverView (HostCallChip.channel (p :
     simp only [Operations.interactionValuesWith, Component.interactionsWith_eq]
     exact HostNoopChip.guarded_host_values includeVerify _ _ env
 
-def commit (deferred : Bool) (slot : Fin 8) : ReceiverView (HostCallChip.channel (p := p)) where
+@[expose] def commit (deferred : Bool) (slot : Fin 8) : ReceiverView (HostCallChip.channel (p := p)) where
   component := { circuit := HostCommitChip.circuit deferred slot, Assumptions := (HostCommitChip.circuit deferred slot).Assumptions, generation := HostCommitChip.generation deferred slot }
   message env := eval env (varFromOffset HostCommitChip.RowInput 0).1.call
   activity := (varFromOffset HostCommitChip.RowInput 0).2
@@ -61,7 +65,7 @@ def commit (deferred : Bool) (slot : Fin 8) : ReceiverView (HostCallChip.channel
       (size HostCommitChip.RowInput)).interactionValuesWith HostCallChip.channel.toRaw env = _
     exact HostCommitChip.guarded_host_values deferred slot _ _ env
 
-def hintLength (empty : Bool) : ReceiverView (HostCallChip.channel (p := p)) where
+@[expose] def hintLength (empty : Bool) : ReceiverView (HostCallChip.channel (p := p)) where
   component := HostHintLengthChip.component empty
   message env := eval env (varFromOffset HostHintLengthChip.RowInput 0).1.call
   activity := (varFromOffset HostHintLengthChip.RowInput 0).2
@@ -130,7 +134,7 @@ theorem commit_activity (deferred : Bool) (slot : Fin 8) :
 
 /-- The implemented non-RAM handlers: control, both eight-slot commitment families,
 and empty/nonempty HINT_LEN. HINT_READ adds its own receiver and RAM resources. -/
-def availableFor (includeVerify : Bool) : List (ReceiverView (HostCallChip.channel (p := p))) :=
+@[expose] def availableFor (includeVerify : Bool) : List (ReceiverView (HostCallChip.channel (p := p))) :=
   [halt, profileNoop includeVerify] ++ (List.ofFn fun slot => commit false slot) ++
     (List.ofFn fun slot => commit true slot) ++ [hintLength false, hintLength true]
 

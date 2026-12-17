@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.MemoryRecordChain
+module
+
+public import SP1Clean.Soundness.MemoryRecordChain
 
 /-! # Transporting word range checks through physical Memory history
 
@@ -7,6 +9,8 @@ an access from the same or a later row can only read a value back unchanged. The
 induction therefore covers register aliases in one instruction and refreshes with
 arbitrary timestamps, including a RAM update before its register operand readbacks.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.MemoryRecordChain
 

@@ -1,7 +1,10 @@
-import SP1Clean.Proofs.Operations.WriteAllocation
-import SP1Clean.Proofs.Completeness.WriteAllocations
+module
+
+public import SP1Clean.Proofs.Operations.WriteAllocation
+public import SP1Clean.Proofs.Completeness.WriteAllocations
 import SP1Clean.Proofs.Operations.ClockOrderPopulate
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
+import Mathlib.Tactic.IntervalCases
 
 /-! # Compiling the data authorized by one allocating WRITE
 
@@ -10,10 +13,10 @@ identity from the existing prepend constructor. A hook's input bytes remain dist
 the buffers returned by its supplied reply.
 -/
 
+public section
+
 namespace SP1Clean.WriteAllocation
 open Semantics HintQueue
-
-private abbrev F := ZMod SP1Prime
 
 /-- The two kinds of allocation authority, with the exact guest buffer or supplied hook reply. -/
 inductive Batch where
@@ -23,31 +26,31 @@ inductive Batch where
   | hook (reply inputSize : Nat) (returned : List Bytes)
 
 /-- Buffers prepended to the logical queue, in the order observed by HINT_READ. -/
-def Batch.buffers : Batch → List Bytes
+@[expose] def Batch.buffers : Batch → List Bytes
   | .direct bytes => [bytes]
   | .hook _ _ returned => returned
 
 /-- Circuit ticket supplied by the authenticated chronological dispatcher. -/
-def Batch.ticket (batch : Batch) (clock frontier : Nat) : WriteEffects.QueueTicket F :=
+@[expose] def Batch.ticket (batch : Batch) (clock frontier : Nat) : WriteEffects.QueueTicket SP1Field :=
   match batch with
   | .direct bytes => ⟨Address.ofNat clock,1,Address.ofNat (frontier+1),Address.ofNat bytes.length,0⟩
   | .hook reply input returned => ⟨Address.ofNat clock,0,Address.ofNat reply,Address.ofNat input,Address.ofNat returned.length⟩
 
 /-- Publicly supplied stream identity or private guest bytes of the fresh direct node. -/
-def Batch.source (batch : Batch) (frontier : Nat) : Source F :=
+@[expose] def Batch.source (batch : Batch) (frontier : Nat) : Source SP1Field :=
   match batch with
   | .direct bytes => ⟨1,Address.ofNat (frontier+1),Address.ofNat bytes.length⟩
   | .hook reply _ _ => ⟨0,Address.ofNat reply,0⟩
 
-private def parts (clk : Nat) : ClockParts F := ClockParts.split (clk / 2^24 : Nat) (clk % 2^24 : Nat)
+private def parts (clk : Nat) : ClockParts SP1Field := ClockParts.split (clk / 2^24 : Nat) (clk % 2^24 : Nat)
 
 private theorem parts_spec (clk : Nat) (fit : clk < 2^48) :
     (parts clk).Bounded ∧ (parts clk).high24 = (clk / 2^24 : Nat) ∧ (parts clk).low24 = (clk % 2^24 : Nat) ∧
     (parts clk).address = Address.ofNat clk := by
   have field : 2^24 < SP1Prime := by decide
-  have hi : ((clk / 2^24 : Nat) : F).val = clk / 2^24 := ZMod.val_natCast_of_lt (by omega)
-  have lo : ((clk % 2^24 : Nat) : F).val = clk % 2^24 := ZMod.val_natCast_of_lt (by omega)
-  obtain ⟨b,high,low⟩ := ClockParts.split_spec ((clk/2^24 : Nat) : F) ((clk%2^24 : Nat) : F)
+  have hi : ((clk / 2^24 : Nat) : SP1Field).val = clk / 2^24 := ZMod.val_natCast_of_lt (by omega)
+  have lo : ((clk % 2^24 : Nat) : SP1Field).val = clk % 2^24 := ZMod.val_natCast_of_lt (by omega)
+  obtain ⟨b,high,low⟩ := ClockParts.split_spec ((clk/2^24 : Nat) : SP1Field) ((clk%2^24 : Nat) : SP1Field)
     (by rw [hi]; omega) (by rw [lo]; omega)
   refine ⟨b,high,low,?_⟩
   have time := (parts clk).time b
@@ -58,25 +61,25 @@ private theorem parts_spec (clk : Nat) (fit : clk < 2^48) :
   exact ((Address.ofNat_toNat ((parts clk).address_bounded b)).symm).trans (congrArg Address.ofNat exactTime)
 
 /-- The actual incoming and outgoing private cursors of one allocating WRITE. -/
-def Batch.openRow (batch : Batch) (prior clk : Nat) (store : Store) (head : Nat) : Open F :=
+def Batch.openRow (batch : Batch) (prior clk : Nat) (store : Store) (head : Nat) : Open SP1Field :=
   let next := prepend store head batch.buffers
   ⟨batch.ticket clk store.size,parts clk,HostHintQueue.State.encode prior head store.size,Address.ofNat next.2,Address.ofNat next.1.size⟩
 
 /-- One physical node input from the existing checked prepend constructor. -/
-def Batch.step (batch : Batch) (count i : Nat) (node : HintNodeAllocate.Inputs F) (readers : NodeRecord F → F) : Step F :=
+@[expose] def Batch.step (batch : Batch) (count i : Nat) (node : HintNodeAllocate.Inputs SP1Field) (readers : NodeRecord SP1Field → SP1Field) : Step SP1Field :=
   ⟨node,(batch.source 0).direct,(match batch with | .direct _ => 0 | .hook reply _ _ => Address.ofNat reply),
     Address.ofNat (count - i),Address.ofNat (count - (i + 1)),readers node.node⟩
 
 /-- Physical order is reverse logical reply order. Each permanently allocated node appears once. -/
-def Batch.steps (batch : Batch) (clk : Nat) (store : Store) (head : Nat) (readers : NodeRecord F → F) : List (Step F) :=
+@[expose] def Batch.steps (batch : Batch) (clk : Nat) (store : Store) (head : Nat) (readers : NodeRecord SP1Field → SP1Field) : List (Step SP1Field) :=
   let count := batch.buffers.length
   (HintNodeAllocate.compilePrepend clk store head batch.buffers).zipIdx.map fun (node,i) => batch.step count i node readers
 
 /-- Shared cursor after allocating precisely the last `i` logical buffers. -/
-def Batch.cursorAt (batch : Batch) (clk head frontier i : Nat) : Cursor F :=
+@[expose] def Batch.cursorAt (batch : Batch) (clk head frontier i : Nat) : Cursor SP1Field :=
   ⟨batch.source frontier, Address.ofNat (batch.buffers.length - i), HintNodeAllocate.prefixState clk head frontier i⟩
 
-private theorem three (x : fields 3 F) : #v[x[0],x[1],x[2]] = x := by
+private theorem three (x : fields 3 SP1Field) : #v[x[0],x[1],x[2]] = x := by
   ext i inside
   interval_cases i <;> rfl
 
@@ -119,14 +122,14 @@ private theorem lengthWord (bytes : Bytes) (small : bytes.length < 2^48) :
   rw [Nat.div_eq_of_lt (by omega : bytes.length < 281474976710656)]
   rfl
 
-private theorem step_length {r : Step F} {a : fields 3 F} (packed : r.node.node.length = Address.asWord a) : r.length = a := by
+private theorem step_length {r : Step SP1Field} {a : fields 3 SP1Field} (packed : r.node.node.length = Address.asWord a) : r.length = a := by
   simp only [Step.length,packed,Address.asWord,circuit_norm,three]
 
-private theorem direct_source {r : Step F} (on : r.direct = 1) :
+private theorem direct_source {r : Step SP1Field} (on : r.direct = 1) :
     r.source = ⟨1,r.node.node.pointer,r.length⟩ := by
   simp [Step.source,on,WriteEffects.threeLimbs,scale,three]
 
-private theorem hook_source {r : Step F} (off : r.direct = 0) :
+private theorem hook_source {r : Step SP1Field} (off : r.direct = 0) :
     r.source = ⟨0,r.reply,0⟩ := by
   simp [Step.source,off,WriteEffects.threeLimbs,scale,three]
   rfl
@@ -144,7 +147,7 @@ private theorem node_next {clock head frontier i : Nat} {bytes : Bytes}
 and the issued contents record identify the same pointer, byte count and hook index. -/
 theorem Batch.steps_at (batch : Batch) (clk : Nat) (store : Store) (head : Nat) (hints : List Bytes)
     (rep : Represents store head hints) (space : store.size + batch.buffers.length < 2^48)
-    (sizes : ∀ b ∈ batch.buffers, b.length < 2^48) (readers : NodeRecord F → F) (i : Fin batch.buffers.length) :
+    (sizes : ∀ b ∈ batch.buffers, b.length < 2^48) (readers : NodeRecord SP1Field → SP1Field) (i : Fin batch.buffers.length) :
     let bytes := batch.buffers.reverse[i.val]'(by simp)
     ∃ r, (batch.steps clk store head readers)[i.val]? = some r ∧ r.Valid ∧
       r.before = batch.cursorAt clk head store.size i ∧ r.after = batch.cursorAt clk head store.size (i + 1 : Nat) ∧

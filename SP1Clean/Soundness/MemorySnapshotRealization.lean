@@ -1,8 +1,12 @@
+module
+
 import SP1Clean.Soundness.Grounding.MemoryCell
-import SP1Clean.Semantics.Memory.MemorySnapshot
-import SP1Clean.Semantics.Memory.SailMemory
+public import SP1Clean.Semantics.Memory.MemorySnapshot
+public import SP1Clean.Semantics.Memory.SailMemory
 
 /-! # Reconstructing the complete Sail RAM map from aligned word observations -/
+
+public section
 
 namespace SP1Clean.Soundness.MemorySnapshotRealization
 open SP1Clean.Semantics

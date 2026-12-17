@@ -1,12 +1,16 @@
-import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
-import ToClean.Air.ReaderCounts
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
+public import ToClean.Air.ReaderCounts
+public import ToClean.Air.TableBuild
 
 /-! # Populating the fixed Program circuit from counted decoded fetches
 
 Each active fetch belongs to an original decoded ROM row. Assign it to the first complete
 matching prefix at its original index, retaining all other rows and their physical padding.
 -/
+
+public section
 
 namespace SP1Clean.FixedProgramProvider.Preprocessed
 
@@ -25,7 +29,7 @@ private theorem message_indexOfFetch (image : ProgramImage) (valid : image.Valid
   exact (message_original image ⟨_,List.idxOf_lt_length_iff.mpr used⟩).trans (List.getElem_idxOf (List.idxOf_lt_length_iff.mpr used))
 
 /-- Preallocate every fixed ROM row with its actual counted fetch multiplicity. -/
-def countedTable (image : ProgramImage) (ids : List (Fin (height (p := p) image))) (data : ProverData (ZMod p)) : Table (ZMod p) :=
+@[expose] def countedTable (image : ProgramImage) (ids : List (Fin (height (p := p) image))) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := component (p := p) image
   let inputs : List (Input (ZMod p)) := List.ofFn (fun i : Fin (height (p := p) image) => (message image i.val,((ReaderCounts.counts ids)[i] : ZMod p)))
   let localData := c.inputData inputs data

@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteWitnessAllocation
-import SP1Clean.Proofs.Completeness.WriteStreamCounts
+module
+
+public import SP1Clean.Proofs.Completeness.WriteWitnessAllocation
+public import SP1Clean.Proofs.Completeness.WriteStreamCounts
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Chronological WRITE observation and allocation witness
 
@@ -8,10 +11,11 @@ guest read supplies the packet, dispatcher and optional allocator rows for that 
 The positional view is used to identify emitted rows in proofs.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness
 
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- The rows attached to a single observed WRITE. Empty and ignored WRITEs retain their packet
 and dispatch row. Empty hook replies retain their allocation open row. -/
@@ -19,7 +23,7 @@ structure Entry where
   /-- The length register and original aligned buffer reads. -/
   packet : WriteObservations.Packet
   /-- The physical row using this exact observation and incoming queue. -/
-  dispatch : Dispatch F
+  dispatch : Dispatch SP1Field
   /-- All fresh queue rows, present exactly on the allocating routes. -/
   allocation : Option BatchRows
 
@@ -29,7 +33,7 @@ structure Prepared where
   /-- Observed x12 and complete touched buffer. -/
   packet : WriteObservations.Packet
   /-- Dispatcher row at the corresponding mixed tape cut. -/
-  dispatch : Dispatch F
+  dispatch : Dispatch SP1Field
   /-- Direct guest hint or hook reply, including an empty list of returned buffers. -/
   allocation : Option Batch
   /-- Predecessor clock on the mutable queue channel. -/
@@ -40,11 +44,11 @@ structure Prepared where
   cursor : HintQueue.Store × Nat
 
 /-- Generate the allocation header without reading or materializing any immutable word rows. -/
-def Prepared.opening? (w : Prepared) : Option (Open F) :=
+@[expose] def Prepared.opening? (w : Prepared) : Option (Open SP1Field) :=
   w.allocation.map fun b => b.openRow w.prior w.clock w.cursor.1 w.cursor.2
 
 /-- Fill the immutable node and word rows using their actual reader multiplicities. -/
-def Prepared.entry (w : Prepared) (readers : Readers) : Entry :=
+@[expose] def Prepared.entry (w : Prepared) (readers : Readers) : Entry :=
   ⟨w.packet, w.dispatch, w.allocation.map fun b => b.rows w.prior w.clock w.cursor readers⟩
 
 /-- Preparing a WRITE gives the same physical opening for every choice of immutable readers. -/
@@ -54,7 +58,7 @@ theorem Prepared.opening?_eq (w : Prepared) (readers : Readers) :
   | mk _ _ a _ _ _ => cases a <;> rfl
 
 /-- Assemble the semantic batch and dispatch from a single WRITE packet. -/
-def prepare (positions : StreamCounts) (dispatchClock queueClock clock : Nat) (host : HostState)
+@[expose] def prepare (positions : StreamCounts) (dispatchClock queueClock clock : Nat) (host : HostState)
     (cursor : HintQueue.Store × Nat) : ExecutionEvent → Option WriteObservations.Packet → Option Prepared
   | .syscall call, some packet =>
     let bytes := WriteObservations.payload packet.2 call.arg2.toNat packet.1.toNat
@@ -64,12 +68,12 @@ def prepare (positions : StreamCounts) (dispatchClock queueClock clock : Nat) (h
   | _, _ => none
 
 /-- Assemble the three physical views of an observed syscall from its single guest read. -/
-def emitCounts (readers : Readers) (positions : StreamCounts) (dispatchClock queueClock : Nat) (current : ExecutionState)
+@[expose] def emitCounts (readers : Readers) (positions : StreamCounts) (dispatchClock queueClock : Nat) (current : ExecutionState)
     (cursor : HintQueue.Store × Nat) (event : ExecutionEvent) (packet : Option WriteObservations.Packet) : Option Entry :=
   (prepare positions dispatchClock queueClock current.clock current.host cursor event packet).map (·.entry readers)
 
 /-- Positional specification of one observation in terms of its original host endpoints. -/
-def emit (readers : Readers) (origin : HostState) (d q : Nat) (current : ExecutionState) (cursor : HintQueue.Store × Nat) :=
+@[expose] def emit (readers : Readers) (origin : HostState) (d q : Nat) (current : ExecutionState) (cursor : HintQueue.Store × Nat) :=
   emitCounts readers (StreamCounts.ofStreams (WriteStreams.fromEndpoints origin current.host)) d q current cursor
 
 private def record {α : Type} (entry : Option α) (earlier : List α) : List α :=
@@ -93,7 +97,7 @@ private noncomputable def visit? {α : Type} (image : ProgramImage) (observe : E
 
 /-- Tail-recursive collector carrying the current execution state, persistent store cursor and
 two clocks. The accumulator stores only emitted rows and is reversed once at the endpoint. -/
-noncomputable def collect? (image : ProgramImage) (origin : HostState) (readers : Readers)
+@[expose] noncomputable def collect? (image : ProgramImage) (origin : HostState) (readers : Readers)
     (dispatchClock queueClock : Nat) (source : ExecutionState) (cursor : HintQueue.Store × Nat) (events : List ExecutionEvent) :
     Option (List Entry) := visit? image (emitCounts readers) (StreamCounts.ofStreams (WriteStreams.fromEndpoints origin source.host)) dispatchClock queueClock source cursor [] events
 
@@ -123,13 +127,13 @@ private theorem visit_map {α β : Type} (image : ProgramImage) (observe : Emitt
           exact ih _ _ _ next after (record (observe counts d q source cursor event packet) earlier)
 
 private def dispatchOnly (counts : StreamCounts) (d : Nat) (_ : Nat) (current : ExecutionState) (cursor : HintQueue.Store × Nat) :
-    ExecutionEvent → Option WriteObservations.Packet → Option (Dispatch F)
+    ExecutionEvent → Option WriteObservations.Packet → Option (Dispatch SP1Field)
   | .syscall call, some packet => some (counts.dispatch call.arg1 call.arg2 packet.1 current.clock d current.host cursor.1)
   | _, _ => none
 
 /-- The dispatcher-only projection of the shared traversal needs no queue reader multiplicities. -/
 noncomputable def _root_.SP1Clean.WriteEffects.dispatchTape? (image : ProgramImage) (origin : HostState) (d : Nat) (source : ExecutionState)
-    (cursor : HintQueue.Store × Nat) (events : List ExecutionEvent) : Option (List (Dispatch F)) :=
+    (cursor : HintQueue.Store × Nat) (events : List ExecutionEvent) : Option (List (Dispatch SP1Field)) :=
   visit? image dispatchOnly (StreamCounts.ofStreams (WriteStreams.fromEndpoints origin source.host)) d 0 source cursor [] events
 
 /-- The dispatch table consumes precisely the projection of any full collection at these
@@ -145,7 +149,7 @@ theorem dispatch_projection (image : ProgramImage) (origin : HostState) (readers
   exact visit_map image (emitCounts readers) Entry.dispatch _ d 0 source cursor [] events
 
 /-- Proof-oriented characterization at an original event position. -/
-noncomputable def at? (image : ProgramImage) (origin : HostState) (readers : Readers) (dispatchClock queueClock : Nat)
+@[expose] noncomputable def at? (image : ProgramImage) (origin : HostState) (readers : Readers) (dispatchClock queueClock : Nat)
     (source : ExecutionState) (cursor : HintQueue.Store × Nat) (events : List ExecutionEvent) (position : ExecutionEvent × Nat) : Option Entry := do
   let hostPolicy := policy SP1Prime image
   let current ← executionTrajectory hostPolicy image.program source events position.2
@@ -217,7 +221,7 @@ private theorem visit_spec {image : ProgramImage} (origin : HostState) (readers 
         exact ⟨by simp [record, List.append_assoc], congrArg (e.packet :: ·) owned⟩
 
 /-- All packet, dispatcher and allocator rows are collected in one traversal of the semantic event tape. -/
-noncomputable def native? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
+@[expose] noncomputable def native? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
     (readers : Readers) : Option (List Entry) :=
   collect? image source.host readers source.clock 0 source.realize (HintQueue.ofList source.host.io.hints) events
 

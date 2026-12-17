@@ -1,8 +1,10 @@
-import SP1Clean.Proofs.Completeness.HintQueueReaders
-import SP1Clean.Native.Operations.HintQueueSource
-import SP1Clean.Native.Operations.HintQueueWordSource
+module
+
+public import SP1Clean.Proofs.Completeness.HintQueueReaders
+public import SP1Clean.Native.Operations.HintQueueSource
+public import SP1Clean.Native.Operations.HintQueueWordSource
 import SP1Clean.Math.WordEquality
-import ToClean.Air.StaticReadCounts
+public import ToClean.Air.StaticReadCounts
 
 /-! # Funding the fixed part of the immutable queue inventory
 
@@ -11,16 +13,17 @@ that frontier is reconstructed from the fixed source array, even if it was read 
 one count on the actual resource provider and every source/padding row remains present.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.HintQueueReaders
 open Circuit Air.Flat Semantics HintQueue Machine FormalModel.Shard
-private abbrev F := ZMod SP1Prime
 
 /-- Split by immutable pointer identity, retaining all occurrences within each side. -/
-def Demand.select (d : Demand) (keep : Nat → Bool) : Demand :=
+@[expose] def Demand.select (d : Demand) (keep : Nat → Bool) : Demand :=
   ⟨d.nodes.filter (fun r => keep (Address.toNat r.pointer)),d.words.filter (fun r => keep (Address.toNat r.pointer))⟩
 
 /-- A well-formed bound node is exactly its canonical immutable payload at this pointer. -/
-theorem node_canonical {r : NodeRecord F} {store : Store} (valid : r.Valid) (binds : r.Binds store) :
+theorem node_canonical {r : NodeRecord SP1Field} {store : Store} (valid : r.Valid) (binds : r.Binds store) :
     ∃ node, node? store (Address.toNat r.pointer) = some node ∧ NodeRecord.encode (Address.toNat r.pointer) node = r := by
   obtain ⟨node,found,tail,length⟩ := binds
   refine ⟨node,found,?_⟩
@@ -30,7 +33,7 @@ theorem node_canonical {r : NodeRecord F} {store : Store} (valid : r.Valid) (bin
   simp only [NodeRecord.encode,← tail,Address.ofNat_toNat valid.1,Address.ofNat_toNat valid.2.1,size]
 
 /-- The pointer and index of a bound word identify its entire stored payload, including the final marker. -/
-theorem word_canonical {r : WordRecord F} {store : Store} (valid : r.Valid) (binds : r.Binds store) :
+theorem word_canonical {r : WordRecord SP1Field} {store : Store} (valid : r.Valid) (binds : r.Binds store) :
     ∃ node, node? store (Address.toNat r.pointer) = some node ∧ Address.toNat r.index < wordCount node.bytes ∧
       WordRecord.encode (Address.toNat r.pointer) node.bytes (Address.toNat r.index) = r := by
   obtain ⟨node,found,inside,value,last⟩ := binds
@@ -79,8 +82,8 @@ theorem incoming_covered {hints : List Bytes} {store : Store} {d : Demand}
       exact (congrArg (sourceWordTable (p := SP1Prime) hints).Spec same).mp paid
 
 /-- Reader funding on an actual fixed component, with every original physical multiplicity occurrence. -/
-structure FixedReads (table : Table F) (component : Component F) {M : TypeMap} [ProvableType M]
-    (ch : Channel F M) (height : Nat) (reads : List (M F)) : Prop where
+structure FixedReads (table : Table SP1Field) (component : Component SP1Field) {M : TypeMap} [ProvableType M]
+    (ch : Channel SP1Field M) (height : Nat) (reads : List (M SP1Field)) : Prop where
   /-- The table has exactly the installed component identity. -/
   source : table.component = component
   /-- Its original physical constraints hold. -/
@@ -96,7 +99,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
   (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
 
 /-- The canonical outgoing cursor from replaying the immutable store updates on the real tape. -/
-noncomputable def finalCursor : Store × ℕ :=
+@[expose] noncomputable def finalCursor : Store × ℕ :=
   (storeAfter? (policy SP1Prime image) image.program source.realize events (ofList source.host.io.hints)).get (by
     obtain ⟨cursor,done,_⟩ := native_demand run
     exact Option.isSome_iff_exists.mpr ⟨cursor,done⟩)
@@ -107,7 +110,7 @@ theorem finalCursor_done :
   (Option.some_get _).symm
 
 /-- All and only reader occurrences supplied by the original immutable prefix, in order. -/
-noncomputable def incomingDemand : Demand :=
+@[expose] noncomputable def incomingDemand : Demand :=
   let cursor := finalCursor run
   (collect (history image source events) (snapshot cursor.1 cursor.2 target.host.io.hints)).select
     (fun ptr => ptr ≤ source.host.io.hints.length)
@@ -120,20 +123,20 @@ private theorem incomingDemand_covered :
   exact incoming_covered ext valid (run.2.2.2.1 .liveHints) (run.2.2.2.1 .liveHintBytes)
 
 /-- The original node resource with genuine metadata-reader counts in its physical rows. -/
-noncomputable def fixedNodes (data : ProverData F) : Table F :=
+@[expose] noncomputable def fixedNodes (data : ProverData SP1Field) : Table SP1Field :=
   let hints := source.host.io.hints
   (sourceTable hints).countedPayload HostHintQueue.nodeChannel (fun r good _ => (sourceTable_sound hints r good).1)
     (HostHintQueue.source_height_lt_uint64 hints) (incomingDemand run).nodes (incomingDemand_covered run).1 data
 
 /-- The original word resource with genuine word-reader counts in its physical rows. -/
-noncomputable def fixedWords (data : ProverData F) : Table F :=
+@[expose] noncomputable def fixedWords (data : ProverData SP1Field) : Table SP1Field :=
   let hints := source.host.io.hints
   (HostHintQueue.sourceWordInventory hints).countedPayload HostHintQueue.wordChannel
     (fun r good _ => (sourceWordTable_sound hints r (HostHintQueue.sourceWordInventory_spec hints r good)).1)
     (HostHintQueue.sourceWord_height_lt_uint64 hints) (incomingDemand run).words (incomingDemand_covered run).2 data
 
 /-- Exact signed fixed metadata ledger and actual registered component identity. -/
-theorem fixedNodes_checked (data : ProverData F) :
+theorem fixedNodes_checked (data : ProverData SP1Field) :
     FixedReads (fixedNodes run data) (HostHintQueue.source source.host.io.hints) HostHintQueue.nodeChannel
       (sourceTable (p := SP1Prime) source.host.io.hints).height (incomingDemand run).nodes := by
   have good := (sourceTable source.host.io.hints).countedPayload_checked HostHintQueue.nodeChannel
@@ -141,7 +144,7 @@ theorem fixedNodes_checked (data : ProverData F) :
   exact ⟨rfl,good.1,good.2.1,good.2.2.1,good.2.2.2⟩
 
 /-- Exact signed fixed word ledger and actual registered component identity. -/
-theorem fixedWords_checked (data : ProverData F) :
+theorem fixedWords_checked (data : ProverData SP1Field) :
     FixedReads (fixedWords run data) (HostHintQueue.sourceWord source.host.io.hints) HostHintQueue.wordChannel
       (HostHintQueue.sourceWordInventory (p := SP1Prime) source.host.io.hints).height (incomingDemand run).words := by
   have good := (HostHintQueue.sourceWordInventory source.host.io.hints).countedPayload_checked HostHintQueue.wordChannel
@@ -152,7 +155,7 @@ theorem fixedWords_checked (data : ProverData F) :
 /-- Construct both existing fixed queue providers from the genuine combined HINT_LEN, HINT_READ and
 snapshot reads. Requests above the incoming frontier remain the responsibility of the subsequent allocations. -/
 theorem native_fixed_readers {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F) :
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field) :
     ∃ cursor, storeAfter? (policy SP1Prime image) image.program source.realize events (ofList source.host.io.hints) = some cursor ∧
       let hints := source.host.io.hints
       let d := collect (history image source events) (snapshot cursor.1 cursor.2 target.host.io.hints)

@@ -1,18 +1,21 @@
-import SP1Clean.FormalModel.TraceGen.MemoryRecord
-import SP1Clean.Proofs.Chips.ByteChip.ByteChip
-import SP1Clean.Proofs.Chips.ByteChip.RangeChip
-import SP1Clean.Proofs.Chips.ProgramProviderChip
-import SP1Clean.Proofs.Chips.MemoryProviderChip
-import SP1Clean.Proofs.Chips.MemoryFinalizeChip
-import SP1Clean.Proofs.Chips.StateBumpChip.Formal
-import SP1Clean.Proofs.Chips.MemoryBumpChip.Formal
+module
+
+public import SP1Clean.FormalModel.TraceGen.MemoryRecord
+public import SP1Clean.Proofs.Chips.ByteChip.ByteChip
+public import SP1Clean.Proofs.Chips.ByteChip.RangeChip
+public import SP1Clean.Proofs.Chips.ProgramProviderChip
+public import SP1Clean.Proofs.Chips.MemoryProviderChip
+public import SP1Clean.Proofs.Chips.MemoryFinalizeChip
+public import SP1Clean.Proofs.Chips.StateBumpChip.Formal
+public import SP1Clean.Proofs.Chips.MemoryBumpChip.Formal
 import SP1Clean.Proofs.Chips.HaltChip.Witgen
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
 import ToClean.Gadgets.BitwiseByte
-import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.FormalModel.TraceGen.Readers
 import SP1Clean.Soundness.SP1Ensemble
-import ToClean.Air.TableBuild
+public import ToClean.Air.TableBuild
+public import SP1Clean.Machine.Ledger.InteractionProjection
 
 /-! # From provider occurrences to valid AIR tables
 
@@ -69,6 +72,8 @@ Memory init/finalize deliberately expose only a `Bool` selector. Their circuits 
 reach both the active (`1`) and padding (`0`) branches.
 -/
 
+public section
+
 namespace SP1Clean
 
 open Circuit
@@ -88,11 +93,11 @@ structure ByteEntry where
 deriving DecidableEq
 
 /-- A byte-table occurrence is well-formed when both slots really are bytes. -/
-def ByteEntry.WellFormed (e : ByteEntry) : Prop := e.b < 2 ^ 8 ∧ e.c < 2 ^ 8
+@[expose] def ByteEntry.WellFormed (e : ByteEntry) : Prop := e.b < 2 ^ 8 ∧ e.c < 2 ^ 8
 
 /-- The aggregate count is represented canonically and nonnegatively by `signedVal`.  The
 half-field bound is the trace-generator capacity contract, not a local Byte-circuit constraint. -/
-def ByteEntry.MultiplicityFits (p : ℕ) (e : ByteEntry) : Prop :=
+@[expose] def ByteEntry.MultiplicityFits (p : ℕ) (e : ByteEntry) : Prop :=
   2 * e.multiplicity ≤ p
 
 /-- One range-table occurrence at a fixed width: the value being checked. -/
@@ -102,10 +107,10 @@ structure RangeEntry where
 deriving DecidableEq
 
 /-- A range occurrence is well-formed at width `n` when the value fits in `n` bits. -/
-def RangeEntry.WellFormed (n : ℕ) (e : RangeEntry) : Prop := e.a < 2 ^ n
+@[expose] def RangeEntry.WellFormed (n : ℕ) (e : RangeEntry) : Prop := e.a < 2 ^ n
 
 /-- The aggregate count is represented canonically and nonnegatively by `signedVal`. -/
-def RangeEntry.MultiplicityFits (p : ℕ) (e : RangeEntry) : Prop :=
+@[expose] def RangeEntry.MultiplicityFits (p : ℕ) (e : RangeEntry) : Prop :=
   2 * e.multiplicity ≤ p
 
 /-- One committed program-ROM entry, as plain naturals: the fetch address, the decoded opcode and
@@ -126,10 +131,10 @@ deriving DecidableEq
 /-- A ROM entry is well-formed when its write-register index is a real register index and its
 `op_a = x0` flag is a bit. The pc needs no premise: the builder limbs it, so every limb is `< 2^16`
 by construction. -/
-def RomEntry.WellFormed (e : RomEntry) : Prop := e.opA < 32 ∧ (e.opA0 = 0 ∨ e.opA0 = 1)
+@[expose] def RomEntry.WellFormed (e : RomEntry) : Prop := e.opA < 32 ∧ (e.opA0 = 0 ∨ e.opA0 = 1)
 
 /-- The aggregate fetch count is represented canonically and nonnegatively by `signedVal`. -/
-def RomEntry.MultiplicityFits (p : ℕ) (e : RomEntry) : Prop :=
+@[expose] def RomEntry.MultiplicityFits (p : ℕ) (e : RomEntry) : Prop :=
   2 * e.multiplicity ≤ p
 
 end TraceGen
@@ -186,11 +191,11 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 namespace PairInputs
 
 /-- The operand columns and count committed by each two-operand byte provider. -/
-def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
+@[expose] def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
   ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
 
 /-- Keep repeated keys and zero-count padding in their original order. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
+@[expose] def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
   entries.map ofEntry
 
 /-- Well-formed operands remain bytes after the field cast. Recovering the count separately
@@ -260,11 +265,11 @@ namespace MSB
 
 /-- The `MSB` provider's row for one byte-table occurrence (only the `b` slot is committed; the
 high bit is derived in-circuit). -/
-def ofEntry (e : TraceGen.ByteEntry) : Inputs (ZMod p) :=
+@[expose] def ofEntry (e : TraceGen.ByteEntry) : Inputs (ZMod p) :=
   ⟨(e.b : ZMod p), (e.multiplicity : ZMod p)⟩
 
 /-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (entries : List TraceGen.ByteEntry) : List (Inputs (ZMod p)) :=
   entries.map ofEntry
 
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
@@ -506,11 +511,11 @@ namespace RangeChip
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The range provider's row for one occurrence. -/
-def ofEntry (e : TraceGen.RangeEntry) : Inputs (ZMod p) :=
+@[expose] def ofEntry (e : TraceGen.RangeEntry) : Inputs (ZMod p) :=
   ⟨(e.a : ZMod p), (e.multiplicity : ZMod p)⟩
 
 /-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.RangeEntry) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (entries : List TraceGen.RangeEntry) : List (Inputs (ZMod p)) :=
   entries.map ofEntry
 
 theorem proverAssumptions_of_entry (width : Width)
@@ -573,7 +578,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The Program-ROM provider's row for one committed instruction: the fetch pc as three 16-bit
 limbs, the two operand slots as `Word`s, the decode flags, and its explicit fetch count. -/
-def ofEntry (e : TraceGen.RomEntry) : Inputs (ZMod p) where
+@[expose] def ofEntry (e : TraceGen.RomEntry) : Inputs (ZMod p) where
   pc0 := ((e.pc % 2 ^ 16 : ℕ) : ZMod p)
   pc1 := ((e.pc / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p)
   pc2 := ((e.pc / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p)
@@ -587,7 +592,7 @@ def ofEntry (e : TraceGen.RomEntry) : Inputs (ZMod p) where
   multiplicity := (e.multiplicity : ZMod p)
 
 /-- The rows a committed program builds: one per instruction. -/
-def traceInputs (entries : List TraceGen.RomEntry) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (entries : List TraceGen.RomEntry) : List (Inputs (ZMod p)) :=
   entries.map ofEntry
 
 theorem proverAssumptions_of_entry {e : TraceGen.RomEntry} (h : e.WellFormed)
@@ -649,7 +654,7 @@ open SP1Clean.Channels (MemoryMsg)
 
 /-- A memory-boundary record's Memory-bus message: the clock split at `2^24`, the byte address as
 three 16-bit limbs, and the 64-bit value as a `Word`. -/
-def MemRecordEntry.toMemoryMsg {p : ℕ} (e : MemRecordEntry) : MemoryMsg (ZMod p) where
+@[expose] def MemRecordEntry.toMemoryMsg {p : ℕ} (e : MemRecordEntry) : MemoryMsg (ZMod p) where
   clk_high := ((e.clk / 2 ^ 24 : ℕ) : ZMod p)
   clk_low := ((e.clk % 2 ^ 24 : ℕ) : ZMod p)
   addr0 := ((e.addr % 2 ^ 16 : ℕ) : ZMod p)
@@ -659,10 +664,10 @@ def MemRecordEntry.toMemoryMsg {p : ℕ} (e : MemRecordEntry) : MemoryMsg (ZMod 
 
 /-- The field selector carried by a memory-boundary row. Keeping the semantic source a `Bool`
 makes the honest builder incapable of producing an aggregated memory-global row. -/
-def MemRecordEntry.multiplicityField {p : ℕ} (e : MemRecordEntry) : ZMod p :=
+@[expose] def MemRecordEntry.multiplicityField {p : ℕ} (e : MemRecordEntry) : ZMod p :=
   if e.multiplicity then 1 else 0
 
-theorem MemRecordEntry.multiplicityField_isBool {p : ℕ} (e : MemRecordEntry) :
+private theorem MemRecordEntry.multiplicityField_isBool {p : ℕ} (e : MemRecordEntry) :
     e.multiplicityField (p := p) = 0 ∨ e.multiplicityField (p := p) = 1 := by
   cases h : e.multiplicity <;> simp [multiplicityField, h]
 
@@ -673,7 +678,7 @@ namespace MemoryProviderChip
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The memory-init provider's row for one boundary record. -/
-def ofEntry (e : TraceGen.MemRecordEntry) : Inputs (ZMod p) :=
+@[expose] def ofEntry (e : TraceGen.MemRecordEntry) : Inputs (ZMod p) :=
   let message := e.toMemoryMsg
   { clk_high := message.clk_high
     clk_low := message.clk_low
@@ -684,7 +689,7 @@ def ofEntry (e : TraceGen.MemRecordEntry) : Inputs (ZMod p) :=
     multiplicity := e.multiplicityField }
 
 /-- The rows the genesis boundary builds: one per initialized address. -/
-def traceInputs (entries : List TraceGen.MemRecordEntry) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (entries : List TraceGen.MemRecordEntry) : List (Inputs (ZMod p)) :=
   entries.map ofEntry
 
 theorem proverAssumptions_of_entry {e : TraceGen.MemRecordEntry} (h : e.WellFormedInit)
@@ -744,7 +749,7 @@ namespace MemoryFinalizeChip
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The memory-finalize table's row for one boundary record. -/
-def ofEntry (e : TraceGen.MemRecordEntry) : Inputs (ZMod p) :=
+@[expose] def ofEntry (e : TraceGen.MemRecordEntry) : Inputs (ZMod p) :=
   let message := e.toMemoryMsg
   { clk_high := message.clk_high
     clk_low := message.clk_low
@@ -755,7 +760,7 @@ def ofEntry (e : TraceGen.MemRecordEntry) : Inputs (ZMod p) :=
     multiplicity := e.multiplicityField }
 
 /-- The rows the finalize boundary builds: one per address chain. -/
-def traceInputs (entries : List TraceGen.MemRecordEntry) : List (Inputs (ZMod p)) :=
+@[expose] def traceInputs (entries : List TraceGen.MemRecordEntry) : List (Inputs (ZMod p)) :=
   entries.map ofEntry
 
 /-- **A finalize record needs no well-formedness premise.** The channel guarantee a finalize pull
@@ -794,7 +799,6 @@ theorem traceTable_guarantees (entries : List TraceGen.MemRecordEntry)
   Table.build_guarantees _ _ _ _ bounded (by trivial) consistent
     (proverAssumptions_of_mem_traceInputs entries data hint)
 
-set_option linter.unusedSectionVars false in
 theorem traceTable_interactionsWith (entries : List TraceGen.MemRecordEntry)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (channel : RawChannel (ZMod p))
@@ -821,7 +825,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The all-zero StateBump row: both selectors off, the pc cascade with zero borrows, the gated
 tail vacuous. This is the padding row a shard's StateBump table repeats. -/
-def paddingInputs : Inputs (ZMod p) where
+@[expose] def paddingInputs : Inputs (ZMod p) where
   next_clk_32_48 := 0
   next_clk_24_32 := 0
   next_clk_16_24 := 0
@@ -878,7 +882,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The all-zero MemoryBump row: the selector off, so the whole gated contract is vacuous. This is
 the padding row a shard's MemoryBump table repeats. -/
-def paddingInputs : Inputs (ZMod p) where
+@[expose] def paddingInputs : Inputs (ZMod p) where
   access :=
     { prev_value := #v[0, 0, 0, 0]
       access_timestamp :=

@@ -1,15 +1,19 @@
-import SP1Clean.Soundness.TypedMemorySelectors
-import SP1Clean.Soundness.SP1Ensemble
-import SP1Clean.Soundness.TypedInteractions
+module
+
+public import SP1Clean.Soundness.TypedMemorySelectors
+public import SP1Clean.Soundness.SP1Ensemble
+public import SP1Clean.Soundness.TypedInteractions
 import SP1Clean.Soundness.TypedState
 import SP1Clean.Semantics.Transition.Truth
-import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.PublicValues
 import SP1Clean.Semantics.Execution.Syscall
-import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Set.Basic
 import SP1Clean.Semantics.Execution.EventExecution
 import SP1Clean.Semantics.Transition.MicroTime
 import SP1Clean.Semantics.Execution.SailStep
 import SP1Clean.Soundness.BumpDecode
+import SP1Clean.Soundness.TypedSelectors
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Memory-channel structure of the supported ensemble
 
@@ -20,6 +24,8 @@ retained Clean interactions (`DecodedInstructionRow.producedMemoryMessages` /
 shape sweep. The init and finalize provider tables only push and only pull, one boolean-gated
 interaction per row, and a constrained padding row has no active Memory message. The byte, range
 and program providers do not declare the Memory channel. -/
+
+public section
 
 namespace SP1Clean.Soundness
 

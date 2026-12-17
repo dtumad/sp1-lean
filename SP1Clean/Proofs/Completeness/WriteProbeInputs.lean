@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Operations.WriteProbe
-import SP1Clean.Proofs.Completeness.WriteObservationCuts
+module
+
+public import SP1Clean.Proofs.Operations.WriteProbe
+public import SP1Clean.Proofs.Completeness.WriteObservationCuts
 
 /-! # Generating observation inputs from genuine Memory versions
 
 The encoder clips the upper endpoint to the native clock domain and discards empty
 ranges. Genesis includes clock zero and the final version includes the largest clock.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe
 
@@ -14,11 +18,11 @@ open Semantics Soundness.WriteObservationHistory
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- First representable integer clock strictly following any real preceding effect. -/
-def firstClock (v : VersionInterval p) : ℕ :=
+@[expose] def firstClock (v : VersionInterval p) : ℕ :=
   (v.previous.map (fun m => MemoryMsg.timeNat m + 1)).getD 0
 
 /-- Exclusive end, clipped at the mathematical one-past 48-bit clock domain. -/
-def endClock (v : VersionInterval p) : ℕ :=
+@[expose] def endClock (v : VersionInterval p) : ℕ :=
   min ((v.next.map MemoryMsg.timeNat).getD (2 ^ 48)) (2 ^ 48)
 
 private theorem optional_window {α : Type} (time : α → ℕ) (previous next : Option α) (clock cap : ℕ)
@@ -33,7 +37,7 @@ theorem coversClock_iff (v : VersionInterval p) {clock : ℕ} (bound : clock < 2
   optional_window MemoryMsg.timeNat v.previous v.next clock (2 ^ 48) bound
 
 /-- Encode one genuine version only if its key and at least one clock are representable. -/
-def encodeVersion? (snapshot : MemorySnapshot) (loc : MemLoc) (v : VersionInterval p) : Option (Version (ZMod p)) :=
+@[expose] def encodeVersion? (snapshot : MemorySnapshot) (loc : MemLoc) (v : VersionInterval p) : Option (Version (ZMod p)) :=
   if loc.busAddress < 2 ^ 48 ∧ firstClock v < endClock v then
     some (Version.atKey (Address.ofNat loc.busAddress) (Address.ofNat (firstClock v)) (Address.ofNat (endClock v - 1))
       (v.value (bitVecToWord (snapshot.read loc))))
@@ -58,7 +62,7 @@ theorem encodeVersion?_clock {snapshot : MemorySnapshot} {loc : MemLoc} {v : Ver
 
 /-- Physical suppliers can offer a narrower interval when genuine read-back accesses split an
 unchanged word. Both the address and clock intervals stay within the genuine rectangle. -/
-def Version.Restricts (offered genuine : Version (ZMod p)) : Prop :=
+@[expose] def Version.Restricts (offered genuine : Version (ZMod p)) : Prop :=
   offered.value = genuine.value ∧
   Address.toNat genuine.firstKey ≤ Address.toNat offered.firstKey ∧ Address.toNat offered.lastKey ≤ Address.toNat genuine.lastKey ∧
   Address.toNat genuine.lower ≤ Address.toNat offered.lower ∧
@@ -93,7 +97,7 @@ theorem read_of_restriction {snapshot : MemorySnapshot} {loc : MemLoc} {v : Vers
 
 /-- A genuine in-range cut constructs exactly the read that the caller requests; the
 circuit's division witness is derived from the physical key. -/
-theorem populate_covered (snapshot : MemorySnapshot) (loc : MemLoc) (v : VersionInterval p)
+private theorem populate_covered (snapshot : MemorySnapshot) (loc : MemLoc) (v : VersionInterval p)
     {clock : ℕ} (bound : clock < 2 ^ 48) (covered : v.coversClock clock = true)
     (key : ValidKey loc.busAddress) (canonical : Word.isU64 (v.value (bitVecToWord (snapshot.read loc)))) :
     ∃ version, encodeVersion? snapshot loc v = some version ∧
@@ -121,7 +125,7 @@ theorem populate_covered (snapshot : MemorySnapshot) (loc : MemLoc) (v : Version
 
 /-- Select the version at the requested physical clock. The final receipt's key and value
 come only from the selected interval and the original snapshot. -/
-def inputAt? (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (loc : MemLoc) (clock : ℕ) :
+@[expose] def inputAt? (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (loc : MemLoc) (clock : ℕ) :
     Option (Inputs (ZMod p)) :=
   if clock < 2 ^ 48 then do
     let v ← ((versionIntervals rows loc).filter (·.coversClock clock)).head?

@@ -1,8 +1,12 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.LoadDoubleChip.Bridge
+public import SP1Clean.Alignment.Chips.LoadDoubleChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # LoadDouble — physical routing contract -/
+
+public section
 
 namespace SP1Clean.Soundness
 

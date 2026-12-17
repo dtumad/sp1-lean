@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.HostHintReadMemoryEffect
+module
+
+public import SP1Clean.Soundness.HostHintReadMemoryEffect
 import SP1Clean.Soundness.SyscallRunEvent
+import SP1Clean.Soundness.HostLocalCoreProgram
+import SP1Clean.Soundness.HostQueueCallProjection
 
 /-! # Installed syscall execution on the complete carrier
 
@@ -8,6 +12,8 @@ a control call. Queue dispatch uses the authenticated current hint history; cont
 the actual host at that prefix. Both feed the same timed step/frame assembly, so no handler case
 or per-call semantic premise escapes the final SyscallInstrs statement. The WRITE receiver and complete outgoing snapshot authentication are separate obligations.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 

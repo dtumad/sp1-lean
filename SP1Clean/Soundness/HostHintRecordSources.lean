@@ -1,8 +1,11 @@
-import SP1Clean.Soundness.HostHintReadHandoff
-import SP1Clean.Native.Operations.HintQueueWordSource
-import SP1Clean.Semantics.Resources.ExecutionResources
-import SP1Clean.Math.SP1Field
-import ToClean.Air.Authentication
+module
+
+public import SP1Clean.Soundness.HostHintReadHandoff
+public import SP1Clean.Native.Operations.HintQueueWordSource
+public import SP1Clean.Semantics.Resources.ExecutionResources
+public import SP1Clean.Math.SP1Field
+public import ToClean.Air.Authentication
+public import SP1Clean.Native.Operations.HintQueueSource
 
 /-! # Immutable hint-record source contracts
 
@@ -12,6 +15,8 @@ of their own. Dynamic allocation providers use the physical-table authentication
 which can consume prior grounding facts rather than demanding a proof from raw constraints
 alone. Neither current queue heads nor RAM predecessor currency is assumed here.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostHintRecordSources
 

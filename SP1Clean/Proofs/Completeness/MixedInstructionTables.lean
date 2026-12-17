@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.InstalledInstructionTables
-import SP1Clean.Proofs.Completeness.MixedInstructionBuckets
+module
+
+public import SP1Clean.Proofs.Completeness.InstalledInstructionTables
+public import SP1Clean.Proofs.Completeness.MixedInstructionBuckets
 import SP1Clean.Proofs.Completeness.OrdinaryBucketCapacity
 
 /-! # Installed ordinary tables from one released mixed execution
@@ -8,6 +10,8 @@ Stable routing supplies each typed instruction bucket and its timestamped operan
 the protected receipt tables and replaces their generation environments with the data derived
 from the full inventory. All local checks and raw channel occurrences survive this replacement.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 open Air.Flat Circuit Semantics Machine FormalModel.Shard Soundness
@@ -148,7 +152,7 @@ theorem compiled (id : InstructionChipId) (bucket : List id.Event)
     simpa only [← position] using atSlot id bucket bounded valid inventory unique publicInput i position
 
 /-- Canonicalizing the ordered block of all 25 tables requires no layout or data from the caller. -/
-def CanonicalBlock (physical : InstructionChipId → Table SP1Field) (publicInput : Array SP1Field) : Prop :=
+@[expose] def CanonicalBlock (physical : InstructionChipId → Table SP1Field) (publicInput : Array SP1Field) : Prop :=
   let inventory := InstructionChipId.all.map physical
   ∃ unique : (inventory.map fun t => t.component.circuit.name).Nodup,
     ∀ id, ∃ actual ∈ withDerivedData inventory unique publicInput,

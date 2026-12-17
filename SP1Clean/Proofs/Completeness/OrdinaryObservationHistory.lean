@@ -1,7 +1,10 @@
-import SP1Clean.Proofs.Completeness.OrdinaryObservation
-import SP1Clean.Proofs.Completeness.StateInventory
-import SP1Clean.FormalModel.Contracts.OrdinaryObservationBoundary
-import ToClean.Air.UnitBalance
+module
+
+public import SP1Clean.Proofs.Completeness.OrdinaryObservation
+public import SP1Clean.Proofs.Completeness.StateInventory
+public import SP1Clean.FormalModel.Contracts.OrdinaryObservationBoundary
+public import ToClean.Air.UnitBalance
+import SP1Clean.Proofs.Chips.ByteChip.ByteChip
 
 /-! # Construct the ordinary observation history from the compiler's routed events
 
@@ -10,6 +13,8 @@ population carries the retirement counter and flag across exactly those messages
 order. Chronological bounded source clocks suffice for every constructed consumer row.
 -/
 
+public section
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit Air.Flat Semantics TraceGen
@@ -17,7 +22,7 @@ open Circuit Air.Flat Semantics TraceGen
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Build consumer inputs from their original State messages and return the terminal's held link. -/
-def historyFromReceipts (initial : State (ZMod p)) :
+@[expose] def historyFromReceipts (initial : State (ZMod p)) :
     List (Channels.StateMsg (ZMod p)) → List (Inputs (ZMod p)) × State (ZMod p)
   | [] => ([], initial)
   | receipt :: rest =>
@@ -26,7 +31,7 @@ def historyFromReceipts (initial : State (ZMod p)) :
     (input :: tail.1, tail.2)
 
 /-- Construct the ordinary history from the same raw successors used by the event compiler. -/
-def history (initial : State (ZMod p)) (events : List RoutedEvent) :=
+@[expose] def history (initial : State (ZMod p)) (events : List RoutedEvent) :=
   historyFromReceipts initial (events.map (·.rawPushState.toMessage))
 
 omit [Fact (2 ^ 25 < p)] in

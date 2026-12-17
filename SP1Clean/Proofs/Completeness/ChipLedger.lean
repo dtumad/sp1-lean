@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Machine.Ledger.BalanceBridge
 import SP1Clean.Soundness.EnsembleChannels
-import SP1Clean.Soundness.TypedState
-import SP1Clean.Proofs.Completeness.ClosureRealization
+public import SP1Clean.Soundness.TypedState
+public import SP1Clean.Proofs.Completeness.ClosureRealization
 import SP1Clean.Proofs.Completeness.PhysicalFootprint
 import SP1Clean.Proofs.Completeness.StateInventory
 
@@ -13,6 +15,8 @@ The remaining State obligation is agreement between the decoded rows and a chron
 history. Memory needs a separate regrouping by location. Every capacity check counts the
 original ledger, including disabled interactions.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -109,22 +113,22 @@ theorem syscallInstrsTable_nil (trace : SupportedCoreTraceWitness p) :
   trace.witness_syscallTable_nil _ rfl
 
 /-- Token posted by the public initial boundary. -/
-noncomputable def stateInitToken (trace : SupportedCoreTraceWitness p) : LookupKey :=
+@[expose] noncomputable def stateInitToken (trace : SupportedCoreTraceWitness p) : LookupKey :=
   msgToken stateChannel (initialBoundaryStateMessage trace.witness.publicInput)
 
 /-- Token consumed by the public final boundary. -/
-noncomputable def stateFinalToken (trace : SupportedCoreTraceWitness p) : LookupKey :=
+@[expose] noncomputable def stateFinalToken (trace : SupportedCoreTraceWitness p) : LookupKey :=
   msgToken stateChannel (finalBoundaryStateMessage trace.witness.publicInput)
 
 /-- Ordered token pairs of the decoded, active instruction rows. -/
-noncomputable def stateInstrLinks (trace : SupportedCoreTraceWitness p) :
+@[expose] noncomputable def stateInstrLinks (trace : SupportedCoreTraceWitness p) :
     List (LookupKey × LookupKey) :=
   (realDecodedInstructionRows trace.witness.data trace.witness.tables).map fun d =>
     (msgToken stateChannel (statePullMessage (d.toChipRow trace.witness.data)),
       msgToken stateChannel (statePushMessage (d.toChipRow trace.witness.data)))
 
 /-- Ordered token pairs of the active StateBump rows. -/
-noncomputable def stateBumpLinks (trace : SupportedCoreTraceWitness p) :
+@[expose] noncomputable def stateBumpLinks (trace : SupportedCoreTraceWitness p) :
     List (LookupKey × LookupKey) :=
   (realStateBumpRows trace.witness).map fun row =>
     (msgToken stateChannel (StateBumpChip.pulledMessage (stateBumpRow trace.witness.data row)),

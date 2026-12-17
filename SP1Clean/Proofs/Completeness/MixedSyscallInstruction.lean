@@ -1,8 +1,10 @@
-import SP1Clean.Proofs.Completeness.MixedStateSchedule
+module
+
+public import SP1Clean.Proofs.Completeness.MixedStateSchedule
 import SP1Clean.Soundness.SyscallRowSemantics
-import SP1Clean.Circuits.Gadgets.IsZero
-import SP1Clean.Circuits.Gadgets.U16Compare
-import SP1Clean.Circuits.Gadgets.U16toU8Safe
+public import SP1Clean.Circuits.Gadgets.IsZero
+public import SP1Clean.Circuits.Gadgets.U16Compare
+public import SP1Clean.Circuits.Gadgets.U16toU8Safe
 
 /-! # Compiling the instruction half of an ECALL
 
@@ -10,12 +12,14 @@ The native instruction observes x5, x10 and x11 in the register schedule. Its St
 uses the raw successor limbs; the separate StateBump carries those limbs when needed.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 open Machine Semantics FormalModel.Shard
 
 /-- One of the three scheduled register touches, in the physical C/B/A order. -/
-def syscallRegisterTouch (frontier : AccessFrontier) (call : CoreSyscallEvent) (index : Fin 3) : StampedTouch :=
+@[expose] def syscallRegisterTouch (frontier : AccessFrontier) (call : CoreSyscallEvent) (index : Fin 3) : StampedTouch :=
   let scheduled := scheduleAccessPlan frontier call.clock (syscallRegisterPlan call)
   scheduled.stampedTouches[index.val]'(by
     change index.val < 3

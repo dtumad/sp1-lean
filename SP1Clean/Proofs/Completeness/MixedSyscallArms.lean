@@ -1,11 +1,16 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
+public import SP1Clean.Math.SP1Field
+import Mathlib.Tactic.IntervalCases
 
 /-! # Syscall instruction selectors and host-dependent arms
 
 Successful dispatch supplies the commit slot and operand bounds for the actual active CPU
 row. The two field-value arms use KoalaBear's characteristic, including its last legal word.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 open Machine Semantics FormalModel.Shard SyscallInstrsChip

@@ -1,8 +1,10 @@
-import SP1Clean.Native.Operations.HostBoundary
-import SP1Clean.Soundness.HostHintReadLocalQueue
-import SP1Clean.Soundness.HostCommitEnsemble
-import SP1Clean.Soundness.HaltPadding
-import SP1Clean.Soundness.HostResourceExtension
+module
+
+public import SP1Clean.Native.Operations.HostBoundary
+public import SP1Clean.Soundness.HostHintReadLocalQueue
+public import SP1Clean.Soundness.HostCommitEnsemble
+public import SP1Clean.Soundness.HaltPadding
+public import SP1Clean.Soundness.HostResourceExtension
 
 /-! # Installing queue and commitment-bank boundaries in the local verifier
 
@@ -14,6 +16,8 @@ The final cursor, outgoing bank words, and optional exit are instance parameters
 `bankFinal` remain unused. Active HALT uses the syscall handler; the legacy table is padding only.
 Complete outgoing snapshot agreement and dynamic allocation history remain separate proofs.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostHintQueueBoundary
 
@@ -109,7 +113,7 @@ private theorem underlying_data
     (underlying witness).data = witness.data := HaltPadding.project_data witness
 
 /-- Retain the physical inventory while removing the installed verifier boundary. -/
-def projected (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+@[expose] def projected (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
     EnsembleWitness (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels) :=
   (boundary source final bankFinal).project (underlying witness)
 
@@ -152,11 +156,11 @@ verifier-owned statement provider, and the ordinary receipts and observation lin
 are installed above the host inventory. The host grounding proofs assume no balance on them; the target
 comparison (`HostFinalMemory.checkFinal_of_channels`) and statement authentication
 (`CommitmentEnsemble.declared_member`) use their balance, which complete acceptance supplies. -/
-def hiddenChannels : List (RawChannel (ZMod p)) :=
+@[expose] def hiddenChannels : List (RawChannel (ZMod p)) :=
   HostFinalMemory.receiptChannels ++ HostFinalMemory.externalChannels
 
 /-- Balance on every registered channel except the hidden ones: the host grounding premise. -/
-def Balanced (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+@[expose] def Balanced (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
     Prop :=
   ∀ channel ∈ (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels).channels,
     channel ∉ hiddenChannels (p := p) → witness.BalancedChannel channel
@@ -205,7 +209,7 @@ theorem projected_balancedChannel
 
 /-- The original assertion channel that enforces the incoming queue length, bank endpoints
 and halt compatibility. Its ledger can be transported through a larger physical installation. -/
-def assertionChannel (_ : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+@[expose] def assertionChannel (_ : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
     RawChannel (ZMod p) :=
   (boundary source final bankFinal).channel (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels)
 

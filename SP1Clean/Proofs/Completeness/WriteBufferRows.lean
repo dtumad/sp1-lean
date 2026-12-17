@@ -1,11 +1,15 @@
-import SP1Clean.Soundness.WriteBufferCoverage
-import SP1Clean.Proofs.Completeness.WriteObservations
+module
+
+public import SP1Clean.Soundness.WriteBufferCoverage
+public import SP1Clean.Proofs.Completeness.WriteObservations
 
 /-! # Constructing the complete physical WRITE word walk
 
 A successful native WRITE produces one span and an ordered list of word rows from
 its actual incoming Sail observations. No extra RAM access or guest event is introduced.
 -/
+
+public section
 
 namespace SP1Clean.WriteBuffer
 
@@ -14,7 +18,7 @@ open Soundness Semantics Machine TraceGen
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Build one row per word, preserving source order and all repeated values. -/
-def wordSteps (clock : fields 3 (ZMod p)) (first : ℕ) (buffer : List (Word (ZMod p))) : List (Step (ZMod p)) :=
+@[expose] def wordSteps (clock : fields 3 (ZMod p)) (first : ℕ) (buffer : List (Word (ZMod p))) : List (Step (ZMod p)) :=
   buffer.zipIdx.map fun (word, i) => Step.populate clock (first + i) word
 
 omit [Fact (2 ^ 17 < p)] in
@@ -37,7 +41,7 @@ theorem wordSteps_keys (clock : fields 3 (ZMod p)) (first : ℕ) (words : List (
 
 omit [Fact (2 ^ 17 < p)] in
 /-- The actual receipt at position `i` binds all address, time, and word limbs. -/
-theorem wordSteps_getElem? (clock : fields 3 (ZMod p)) (first : ℕ) (words : List (Word (ZMod p))) (index : ℕ) :
+private theorem wordSteps_getElem? (clock : fields 3 (ZMod p)) (first : ℕ) (words : List (Word (ZMod p))) (index : ℕ) :
     (wordSteps clock first words)[index]? = words[index]?.map (Step.populate clock (first + index)) := by
   induction words generalizing first index with
   | nil => simp [wordSteps]
@@ -102,7 +106,7 @@ theorem rows_of_packet (h : WritePacket.Header (ZMod p))
     rfl
 
 /-- Actual released ECALL operands embedded in the header and the native source words. -/
-def headerOfCall (clock : ℕ) (call : CoreSyscallEvent) (length : BitVec 64) : WritePacket.Header (ZMod p) :=
+@[expose] def headerOfCall (clock : ℕ) (call : CoreSyscallEvent) (length : BitVec 64) : WritePacket.Header (ZMod p) :=
   ⟨Address.ofNat clock, bitVecToWord call.arg1, bitVecToWord call.arg2, bitVecToWord length⟩
 
 /-- From a successful `read?`, construct honest span/word rows and an exhaustive physical

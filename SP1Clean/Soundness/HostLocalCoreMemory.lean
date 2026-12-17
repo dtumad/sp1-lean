@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostLocalCoreLedger
-import SP1Clean.Soundness.LocalCoreMemory
+module
+
+public import SP1Clean.Soundness.HostLocalCoreLedger
+public import SP1Clean.Soundness.LocalCoreMemory
 import ToClean.Air.TableEvaluation
 
 /-! # Memory accounting with physical host accesses retained
@@ -8,6 +10,8 @@ The host extension keeps the two boundary inventories unchanged. Its interior is
 the actual tables, including every appended host RAM row.
 No Memory balance is projected to the smaller instruction-only assembly.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostLocalCore
 
@@ -41,7 +45,7 @@ theorem boundary_tables (witness : EnsembleWitness (ensemble image source auxili
   exact (boundary_components index).symm
 
 /-- Every physical interior interaction, including zero multiplicities, is retained. -/
-noncomputable def memoryInterior (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
+@[expose] noncomputable def memoryInterior (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   (witness.tables.drop 6).flatMap (typedTableInteractionsWith · memoryChannel)
 
@@ -86,7 +90,7 @@ theorem memory_interactions (witness : EnsembleWitness (ensemble image source au
   rw [silent, List.nil_append, ← List.flatMap_append, List.take_append_drop]
 
 /-- The actual appended component ledgers, without imposing a particular handler registry. -/
-noncomputable def auxiliaryMemory (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
+@[expose] noncomputable def auxiliaryMemory (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   (auxiliaryTables witness).flatMap (typedTableInteractionsWith · memoryChannel)
 

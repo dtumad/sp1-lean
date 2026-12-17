@@ -1,7 +1,11 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.LoadWordChip.Contracts
 
 /-! # LoadWord instruction grounding -/
+
+public section
 
 open LeanRV64D
 
@@ -21,16 +25,16 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The LoadWord descriptor in the supported Core registry. -/
-def loadWordChipDescriptor : SupportedChip p :=
+@[expose] def loadWordChipDescriptor : SupportedChip p :=
   ⟨.loadWord, LoadWordChip.kind, LoadWordChip.circuit, LoadWordChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadWordChipDescriptor_table :
+private theorem loadWordChipDescriptor_table :
     (loadWordChipDescriptor (p := p)).table =
       (LoadWordChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadWordChipDescriptor_rdGuard :
+private theorem loadWordChipDescriptor_rdGuard :
     (loadWordChipDescriptor (p := p)).rdGuard = .nonX0 := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -312,7 +316,7 @@ theorem LoadWordChip.itypeTimestampContract :
       simp only [input, readerInput, LoadWordChip.rowView, LoadWordChip.isReal,
         Circuits.Types.ITypeReader.toAdapterView, circuit_norm]
 
-theorem loadWordChip_viewOf_decoded
+private theorem loadWordChip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨loadWordChipDescriptor (p := p), physical⟩ data).view =
@@ -320,14 +324,14 @@ theorem loadWordChip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded loadWord
 
-theorem loadWordChip_ramAccessOf_decoded
+private theorem loadWordChip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨loadWordChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf LoadWordChip.circuit LoadWordChip.generation LoadWordChip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded loadWord
 
-theorem loadWordChip_viewClockBounds_env
+private theorem loadWordChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (guarantees : (LoadWordChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
@@ -337,7 +341,7 @@ theorem loadWordChip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv loadWord
 
-theorem loadWordChip_timestampBounds_env
+private theorem loadWordChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadWordChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -357,7 +361,7 @@ theorem loadWordChip_timestampBounds_env
     LoadWordChip.itypeTimestampContract data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadWordChip_isRam_env
+private theorem loadWordChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadWordChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -368,7 +372,7 @@ theorem loadWordChip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv loadWord LoadWordChip.isReal
 
-theorem loadWordChip_viewClockBounds
+private theorem loadWordChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadWordChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -377,7 +381,7 @@ theorem loadWordChip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds loadWord
 
-theorem loadWordChip_timestampBounds
+private theorem loadWordChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadWordChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -430,7 +434,7 @@ theorem loadWordChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow
   chipTypedMemoryInteractions p loadWord loadMemoryInteractions
 
 /-- LoadWord instantiates the authenticated normal-load interaction shape. -/
-noncomputable def loadWordChip_loadMemoryInteractionShape :
+@[expose] noncomputable def loadWordChip_loadMemoryInteractionShape :
     LoadMemoryInteractionShape (loadWordChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by

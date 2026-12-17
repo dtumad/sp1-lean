@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostHintReadWrites
-import ToClean.Air.MessageFilter
+module
+
+public import SP1Clean.Soundness.HostHintReadWrites
+public import ToClean.Air.MessageFilter
 
 /-! # Per-call HINT_READ rows from one shared cursor ledger
 
@@ -12,6 +14,8 @@ Selected rows retain their original environments and shared data. They are seman
 the committed tables; no new physical table or recomputed witness data is introduced.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HostHintReadPartition
 
 open Circuit Air.Flat HostHintReadCoverage
@@ -19,19 +23,19 @@ open Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def clock (state : HintReadWordChip.State (ZMod p)) : ZMod p × ZMod p :=
+@[expose] def clock (state : HintReadWordChip.State (ZMod p)) : ZMod p × ZMod p :=
   (state.clk_high, state.clk_low)
 
-def callClock (env : Environment (ZMod p)) : ZMod p × ZMod p := clock (input env).first
+@[expose] def callClock (env : Environment (ZMod p)) : ZMod p × ZMod p := clock (input env).first
 
-def keepState (key : ZMod p × ZMod p) (state : HintReadWordChip.State (ZMod p)) : Bool :=
+@[expose] def keepState (key : ZMod p × ZMod p) (state : HintReadWordChip.State (ZMod p)) : Bool :=
   decide (clock state = key)
 
-def keepWord (key : ZMod p × ZMod p) (last : Bool) (env : Environment (ZMod p)) : Bool :=
+@[expose] def keepWord (key : ZMod p × ZMod p) (last : Bool) (env : Environment (ZMod p)) : Bool :=
   keepState key (HintReadCoverage.rowInput (last, env)).previous
 
 /-- Per-call occurrences at the environments of their original committed tables. -/
-def rowsFor (key : ZMod p × ZMod p) (tables : List (Table (ZMod p))) :
+@[expose] def rowsFor (key : ZMod p × ZMod p) (tables : List (Table (ZMod p))) :
     List (HintReadCoverage.Row (p := p)) :=
   TransitionView.selectRows HintReadCoverage.variants tables (keepWord key)
 

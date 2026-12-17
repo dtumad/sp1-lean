@@ -1,4 +1,7 @@
-import SP1Clean.Soundness.LocalCoreProgram
+module
+
+public import SP1Clean.Soundness.LocalCoreProgram
+import SP1Clean.Soundness.TypedProgram
 
 /-! # Physical instruction decoding in the local shard assembly
 
@@ -8,6 +11,8 @@ Active instruction fetches therefore reach the checked image and Sail decoder th
 statement. Table offsets and instruction cases remain inside this adapter.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.LocalCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
@@ -15,10 +20,10 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The ordinary instruction batch, after the two inventories and the fixed ROM table. -/
-def instructionTables {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source)) :
+@[expose] def instructionTables {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source)) :
     List (Table (ZMod p)) := (witness.tables.drop 7).take 25
 
-theorem instructionTables_components {image : ProgramImage} {source : ExecutionSnapshot}
+private theorem instructionTables_components {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :
     (instructionTables witness).map (·.component) = sp1Tables := by
   rw [instructionTables, List.map_take, List.map_drop, witness.tables_map_component]
@@ -36,7 +41,7 @@ theorem instructionTables_aligned {image : ProgramImage} {source : ExecutionSnap
   InstructionTablesAligned.of_components (instructionTables_components witness)
 
 /-- Decode ordinary rows without replacing their physical witness cells. -/
-noncomputable def instructionRows {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] noncomputable def instructionRows {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) : List (DecodedInstructionRow p) :=
   decodeInstructionTables supportedChips (instructionTables witness)
 

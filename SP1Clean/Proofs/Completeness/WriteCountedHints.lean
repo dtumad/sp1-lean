@@ -1,7 +1,9 @@
-import SP1Clean.Proofs.Completeness.WriteCountedRouting
-import SP1Clean.Math.SP1Field
-import Clean.Air.WitnessGeneration.PreparedRows
-import Std.Data.HashMap.Basic
+module
+
+public import SP1Clean.Proofs.Completeness.WriteCountedRouting
+public import SP1Clean.Math.SP1Field
+public import Clean.Air.WitnessGeneration.PreparedRows
+public import Std.Data.HashMap.Basic
 
 /-! # Private inputs for the registered WRITE demand generators
 
@@ -10,14 +12,14 @@ queries share a hint entry and remain distinct charged physical requests. Confli
 rows at the same key fail before preparing the lookup trie.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe.Counted
 open Circuit Air.Flat Air.Flat.WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
-private def prepareDistinct {n : ℕ} (entries : List (List UInt64 × Vector F n)) :
-    Except String (Witgen.HintIndex.Prepared (fields n) F) := do
-  let mut seen : Std.HashMap (List UInt64) (Vector F n) := {}
+private def prepareDistinct {n : ℕ} (entries : List (List UInt64 × Vector SP1Field n)) :
+    Except String (Witgen.HintIndex.Prepared (fields n) SP1Field) := do
+  let mut seen : Std.HashMap (List UInt64) (Vector SP1Field n) := {}
   let mut unique := #[]
   for (key, value) in entries do
     match seen.get? key with
@@ -30,8 +32,8 @@ private def prepareDistinct {n : ℕ} (entries : List (List UInt64 × Vector F n
 /-- Build both named hint pairs from the exact rows proved to balance. The source tuple
 includes all eleven original Memory fields. The probe index uses absolute clock and byte
 address in the same order as the installed read demand. -/
-def prepareHints (records : List (Readback F)) (requests : List (Request records.length F)) :
-    Except String (List (String × PreparedRows F)) := do
+def prepareHints (records : List (Readback SP1Field)) (requests : List (Request records.length SP1Field)) :
+    Except String (List (String × PreparedRows SP1Field)) := do
   let supply := allocated records requests
   let counts ← prepareDistinct (supply.map fun r =>
     ((toElements r.receipt).toList.map (fun x => UInt64.ofNat x.val), #v[r.count]))

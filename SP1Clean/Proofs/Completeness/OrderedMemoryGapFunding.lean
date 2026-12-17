@@ -1,8 +1,11 @@
-import SP1Clean.Soundness.OrderedMemoryGapProviders
+module
+
+public import SP1Clean.Soundness.OrderedMemoryGapProviders
 import SP1Clean.Soundness.SnapshotMemoryScope
-import ToClean.Air.PayloadReadCounts
-import ToClean.Air.GuardedDemandTable
+public import ToClean.Air.PayloadReadCounts
+public import ToClean.Air.GuardedDemandTable
 import ToClean.Air.BuiltRowSuffix
+import ToClean.Air.ExpressionScope
 
 /-! # Funding quiet openings at the physical Memory source
 
@@ -10,6 +13,8 @@ The stock demand tally counts every quiet-opening pull. Only a final scalar is a
 each physical register, RAM, or terminal row. Their original input columns keep the entire
 table data, including its private source snapshot. Zero-count and padding rows are retained.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.OrderedMemoryGapProviders
 
@@ -78,7 +83,7 @@ private theorem input_push (c : Component (ZMod p)) (row : Array (ZMod p)) (amou
   rw [prefix_push _ _ (by rw [← bound, Component.width, GeneralFormalCircuit.size_eq]; omega : size c.Input ≤ row.size)]
 
 /-- The rank payload decoded from the original typed input. -/
-def inputEdge (s : MemorySnapshot) (id : TableId) :
+@[expose] def inputEdge (s : MemorySnapshot) (id : TableId) :
     (viewFor (p := p) s id).component.Input (ZMod p) → Edge (ZMod p) :=
   match id with
   | .registers => fun i => (i.1.link.previous,i.1.link.current)
@@ -86,7 +91,7 @@ def inputEdge (s : MemorySnapshot) (id : TableId) :
   | .terminal => fun i => (i.previous, OrderedMemoryEnsemble.endKey)
 
 /-- Original ordered-provider selector, or one for the fixed terminal. -/
-def inputActivity (s : MemorySnapshot) (id : TableId) :
+@[expose] def inputActivity (s : MemorySnapshot) (id : TableId) :
     (viewFor (p := p) s id).component.Input (ZMod p) → ZMod p :=
   match id with
   | .registers => fun i => i.2

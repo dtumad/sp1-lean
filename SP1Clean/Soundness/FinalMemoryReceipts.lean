@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.FinalMemoryEnsemble
-import SP1Clean.Soundness.FinalReceiptEnsemble
+module
+
+public import SP1Clean.Soundness.FinalMemoryEnsemble
+public import SP1Clean.Soundness.FinalReceiptEnsemble
+import ToClean.Air.ComponentOutput
+import ToClean.Air.VerifierExtension
 
 /-! # Receipt-bearing native finalizers
 
@@ -11,6 +15,8 @@ Auxiliary target-value consumers close the two new channels. Installing their By
 and the complete change-coverage verifier is a separate obligation of the enclosing machine.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.FinalMemoryReceipts
 
 open Circuit Air.Flat Channels OrderedFinalProvider
@@ -20,7 +26,7 @@ variable {PublicIO : TypeMap} [ProvableType PublicIO]
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Add the register receipts at the existing typed register slot. -/
-def withRegisters {PublicIO : TypeMap} [ProvableType PublicIO] (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
+@[expose] def withRegisters {PublicIO : TypeMap} [ProvableType PublicIO] (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
     (names : (((FinalMemoryEnsemble.inventory (p := p)).views.map (·.component) ++ auxiliary).map (·.circuit.name)).Nodup)
     (channelNames : (((OrderedBoundary.channel channelName).toRaw :: channels).map (·.name)).Nodup := by assumption)
     (registered : ∀ table ∈ (FinalMemoryEnsemble.inventory (p := p)).views.map (·.component) ++ auxiliary,
@@ -32,7 +38,7 @@ def withRegisters {PublicIO : TypeMap} [ProvableType PublicIO] (auxiliary : List
       FinalMemoryEnsemble.inventory]⟩, rfl⟩ (List.mem_cons_of_mem _ registerReceipt)
 
 /-- Both receipt channels are registered; the original three tables keep their positions. -/
-def ensemble {PublicIO : TypeMap} [ProvableType PublicIO] (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
+@[expose] def ensemble {PublicIO : TypeMap} [ProvableType PublicIO] (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
     (names : (((FinalMemoryEnsemble.inventory (p := p)).views.map (·.component) ++ auxiliary).map (·.circuit.name)).Nodup)
     (channelNames : (((OrderedBoundary.channel channelName).toRaw :: channels).map (·.name)).Nodup := by assumption)
     (registered : ∀ table ∈ (FinalMemoryEnsemble.inventory (p := p)).views.map (·.component) ++ auxiliary,
@@ -54,7 +60,7 @@ variable {registerReceipt : (FinalMemoryValue.channel false).toRaw ∈ channels}
 variable {ramReceipt : (FinalMemoryValue.channel true).toRaw ∈ channels}
 
 /-- Forget only the RAM receipt, retaining the register receipt. -/
-def registerWitness (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt ramReceipt)) :
+@[expose] def registerWitness (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt ramReceipt)) :
     EnsembleWitness (withRegisters (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt) :=
   FinalReceiptEnsemble.project witness
 
@@ -62,12 +68,12 @@ def registerWitness (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) 
     (registerWitness witness).data = witness.data := FinalReceiptEnsemble.project_data witness
 
 /-- The unchanged ordered inventory, as a physical proof view of the installed finalizers. -/
-def original (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt ramReceipt)) :
+@[expose] def original (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt ramReceipt)) :
     EnsembleWitness (FinalMemoryEnsemble.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered) :=
   FinalReceiptEnsemble.project (registerWitness witness)
 
 /-- Reuse the existing witness arrays when constructing the two receipt-bearing tables. -/
-def lift (witness : EnsembleWitness (FinalMemoryEnsemble.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :
+@[expose] def lift (witness : EnsembleWitness (FinalMemoryEnsemble.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :
     EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt ramReceipt) :=
   FinalReceiptEnsemble.lift (FinalReceiptEnsemble.lift witness)
 
@@ -106,11 +112,11 @@ theorem original_interactions (witness : EnsembleWitness (ensemble (PublicIO := 
     (FinalReceiptEnsemble.project_interactions witness channel ram)
 
 /-- The physical register table, without copying or rebuilding any row. -/
-def registerTable (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt ramReceipt)) : Table (ZMod p) :=
+@[expose] def registerTable (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt ramReceipt)) : Table (ZMod p) :=
   FinalReceiptEnsemble.table (registerWitness witness)
 
 /-- The physical RAM table, without copying or rebuilding any row. -/
-def ramTable (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt ramReceipt)) : Table (ZMod p) :=
+@[expose] def ramTable (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt ramReceipt)) : Table (ZMod p) :=
   FinalReceiptEnsemble.table witness
 
 /-- The receipt adapter retains the original weighted physical inventory, including padding. -/

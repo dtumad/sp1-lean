@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteBufferTables
-import SP1Clean.Proofs.Completeness.WriteBufferBatch
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Proofs.Completeness.WriteBufferTables
+public import SP1Clean.Proofs.Completeness.WriteBufferBatch
+public import SP1Clean.Math.SP1Field
 import ToClean.Air.GuardedLedger
 
 /-! # The batched physical WRITE span and aligned-word tables
@@ -9,6 +11,8 @@ All calls in the mixed tape share one span table and one word table. Each table 
 once, so per-call table heights do not inflate the installed ledgers or the resource preset.
 -/
 
+public section
+
 namespace SP1Clean.WriteBuffer
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness
@@ -16,7 +20,7 @@ open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Honest physical inputs and an exact consecutive traversal for each real WRITE. -/
-def PacketRows.Valid (r : PacketRows (ZMod p)) : Prop :=
+@[expose] def PacketRows.Valid (r : PacketRows (ZMod p)) : Prop :=
   r.span.Honest ∧ (∀ word ∈ r.steps, word.Honest) ∧
     Multiset.Walk.IsWalk (fun w : Step (ZMod p) => (w.source, w.target)) r.span.source r.span.target r.steps
 

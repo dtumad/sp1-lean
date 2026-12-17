@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteObservationPacket
-import SP1Clean.Soundness.WriteVersionIntervals
-import SP1Clean.Soundness.HostHintReadExecutionPath
+module
+
+public import SP1Clean.Proofs.Completeness.WriteObservationPacket
+public import SP1Clean.Soundness.WriteVersionIntervals
+public import SP1Clean.Soundness.HostHintReadExecutionPath
 
 /-! # The WRITE operand observer on installed physical prefixes
 
@@ -8,6 +10,8 @@ The installed host assembly supplies the ordered active rows, genesis, and all r
 facts. Every cut, including genesis and the final state, admits the same read-only WRITE checks
 on arbitrary supplied operands. The call being queried need not be a member of that assembly.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.WriteObservations
 
@@ -26,7 +30,7 @@ variable [HostFinalMemory.Registration image source extra HostCallReceivers.avai
 
 /-- Original physical event footprints in the order authenticated by the State channel, including
 guest RAM pushes owned by earlier HINT_READ transfers. -/
-noncomputable def physicalRows {witness : HostHintQueueBoundary.SourceWitness image source final
+@[expose] noncomputable def physicalRows {witness : HostHintQueueBoundary.SourceWitness image source final
     bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness) : List (RowFacts p) :=
   carrier.ordered.map (eventFacts witness.data (TransitionView.readIndexedActiveRows
     HintReadCoverage.variants HintReadCoverage.view (wordTables (HostHintQueueBoundary.projected witness))))

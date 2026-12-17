@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.SyscallGrounding
+module
+
+public import SP1Clean.Soundness.SyscallGrounding
 import SP1Clean.Soundness.TypedTimeContracts
 
 /-! # Shared register-touch alignment for HALT and syscalls
@@ -8,32 +10,34 @@ pushes are read-backs. Timestamp ordering is conditional only on the prior recor
 bound, to be supplied by Memory grounding, and never on the system row's full semantic contract.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.SystemTouches
 
 open SP1Clean.Semantics SP1Clean.Channels TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-noncomputable def start (state : Circuits.Types.CPUState (ZMod p)) : ℕ :=
+@[expose] noncomputable def start (state : Circuits.Types.CPUState (ZMod p)) : ℕ :=
   clkNat state.clk_high (state.clk_0_16 + state.clk_16_24 * 65536)
 
-def prior (state : Circuits.Types.CPUState (ZMod p)) (block : Circuits.Types.RegisterAccessCols (ZMod p))
+@[expose] def prior (state : Circuits.Types.CPUState (ZMod p)) (block : Circuits.Types.RegisterAccessCols (ZMod p))
     (idx : ZMod p) : MemoryMsg (ZMod p) :=
   ⟨state.clk_high, block.access_timestamp.prev_low, idx, 0, 0, block.prev_value⟩
 
-def push (state : Circuits.Types.CPUState (ZMod p)) (idx off : ZMod p) (value : Word (ZMod p)) :
+@[expose] def push (state : Circuits.Types.CPUState (ZMod p)) (idx off : ZMod p) (value : Word (ZMod p)) :
     MemoryMsg (ZMod p) :=
   ⟨state.clk_high, state.clk_0_16 + state.clk_16_24 * 65536 + off, idx, 0, 0, value⟩
 
 /-- The exact three paired touches, with separate pre-write and read-back currency points. -/
-noncomputable def touches (state : Circuits.Types.CPUState (ZMod p))
+@[expose] noncomputable def touches (state : Circuits.Types.CPUState (ZMod p))
     (a b c : Circuits.Types.RegisterAccessCols (ZMod p)) (value : Word (ZMod p)) : List (Touch p) :=
   [((prior state a 5, start state), push state 5 4 value),
    ((prior state b 10, start state + 3), push state 10 3 b.prev_value),
    ((prior state c 11, start state + 2), push state 11 2 c.prev_value)]
 
 /-- The three byte-checked timestamp differences, independent of Memory truth. -/
-def TimestampBounds (state : Circuits.Types.CPUState (ZMod p))
+@[expose] def TimestampBounds (state : Circuits.Types.CPUState (ZMod p))
     (a b c : Circuits.Types.RegisterAccessCols (ZMod p)) : Prop :=
   ActiveTimestampBounds a.access_timestamp.prev_low a.access_timestamp.diff_low_limb
       (state.clk_0_16 + state.clk_16_24 * 65536 + 4) ∧

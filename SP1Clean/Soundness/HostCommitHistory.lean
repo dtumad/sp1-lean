@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
-import SP1Clean.Proofs.Chips.HostCommitChip.Bridge
-import SP1ToMathlib.RankedGrounding
-import ToClean.Air.TransitionView
+public import SP1Clean.Proofs.Chips.HostCommitChip.Bridge
+public import SP1ToMathlib.RankedGrounding
+public import ToClean.Air.TransitionView
 
 /-! # Ordered mutable commitment histories from physical bank tables
 
@@ -11,6 +13,8 @@ that history through the independent host interpreter gives the final bank and f
 host state. The enclosing machine must authenticate the endpoints, discharge local table specs,
 and balance the instruction handoffs; these are not conclusions of this subsystem theorem.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostCommitHistory
 
@@ -33,7 +37,7 @@ private theorem eval_next (env : Environment (ZMod p)) (input : Var Inputs (ZMod
   rcases previous with ⟨previousHigh, previousLow, values⟩
   simp only [Inputs.next, circuit_norm]
 
-def view (deferred : Bool) (slot : Fin 8) : TransitionView (stateChannel (p := p) deferred) where
+@[expose] def view (deferred : Bool) (slot : Fin 8) : TransitionView (stateChannel (p := p) deferred) where
   component := { circuit := HostCommitChip.circuit deferred slot, Assumptions := (HostCommitChip.circuit deferred slot).Assumptions, generation := HostCommitChip.generation deferred slot }
   activity := (varFromOffset RowInput 0).2
   edge env :=
@@ -67,13 +71,13 @@ theorem view_activity (deferred : Bool) (slot : Fin 8) :
 
 abbrev Row := Fin 8 × Environment (ZMod p)
 
-def rowInput (row : Row (p := p)) : Inputs (ZMod p) := (valueFromOffset RowInput 0 row.2).1
+@[expose] def rowInput (row : Row (p := p)) : Inputs (ZMod p) := (valueFromOffset RowInput 0 row.2).1
 
-def edge (row : Row (p := p)) : State (ZMod p) × State (ZMod p) :=
+@[expose] def edge (row : Row (p := p)) : State (ZMod p) × State (ZMod p) :=
   ((rowInput row).previous, (rowInput row).next row.1)
 
 /-- Execute a bank history through the independent host interpreter. Every input is a physical row. -/
-def execute (deferred : Bool) (policy : HostPolicy) (context : HostReadContext)
+@[expose] def execute (deferred : Bool) (policy : HostPolicy) (context : HostReadContext)
     (host : HostState) (row : Row (p := p)) : Option HostState :=
   let call := (rowInput row).call
   (host.executeKind policy context (if deferred then .commitDeferred else .commit)

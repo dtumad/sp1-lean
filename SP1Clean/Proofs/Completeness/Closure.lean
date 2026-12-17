@@ -1,6 +1,8 @@
-import SP1Clean.Machine.Ledger.CleanLedger
-import SP1Clean.Proofs.Completeness.Assembly
-import SP1Clean.Proofs.Completeness.ProviderTables
+module
+
+public import SP1Clean.Machine.Ledger.CleanLedger
+public import SP1Clean.Proofs.Completeness.Assembly
+public import SP1Clean.Proofs.Completeness.ProviderTables
 
 /-! # Recounting Byte, Range and Program demand
 
@@ -18,6 +20,8 @@ remain separate semantic obligations. This module establishes the demand/supply 
 not a complete execution or the data-dependent program commitment.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open Air.Flat (Table)
@@ -29,19 +33,19 @@ namespace SupportedCoreTraceWitness
 variable (trace : SupportedCoreTraceWitness p)
 
 /-- The actual public verifier's literal access ledger, including every assertion occurrence. -/
-def verifierLedger : LookupAccessList :=
+@[expose] def verifierLedger : LookupAccessList :=
   ((sp1Ensemble (p := p)).verifierOperations.interactionValues
     (Environment.fromInput trace.publicValues trace.data)).map Interaction.toAccess
 
 /-- The physical consumers outside the 24-table preprocessed provider window. The remaining
 provider tail includes MemoryInit/Finalize, both bumps, Halt and SyscallInstrs. -/
-def skeletonTables : List (Table (ZMod p)) :=
+@[expose] def skeletonTables : List (Table (ZMod p)) :=
   trace.tables.take instructionTableCount ++
     trace.tables.drop (instructionTableCount + preprocessedProviderTableCount)
 
 /-- Public verifier demand followed by physical consumer demand. Preprocessed providers are
 absent, so their recounted multiplicities cannot depend on their own ledger contributions. -/
-def skeletonLedger : LookupAccessList :=
+@[expose] def skeletonLedger : LookupAccessList :=
   trace.verifierLedger ++ tablesCleanAccesses trace.skeletonTables
 
 @[simp] theorem skeletonLedger_eq :
@@ -55,7 +59,7 @@ def skeletonLedger : LookupAccessList :=
 This is the multiplicity an honest provider row must carry at that key. It is
 `LookupAccessList.providerRecount` — the same function the exact→native transport recounts with,
 not a second copy of it. -/
-def providerDemand (key : LookupAccessList.LookupKey) : ℕ :=
+@[expose] def providerDemand (key : LookupAccessList.LookupKey) : ℕ :=
   LookupAccessList.providerRecount trace.skeletonLedger key
 
 /-- A key no consumer touches is demanded zero times, so the closure may omit its row entirely
@@ -77,14 +81,14 @@ closure leaves them untouched rather than quietly perturbing them.
 /-- The buses a provider closure is allowed to supply. Written as an exhaustive match on purpose:
 a new `InteractionKind` must not join the closure by default, and this is where Lean makes that a
 decision rather than an omission. -/
-def preprocessedKey (key : LookupAccessList.LookupKey) : Bool :=
+@[expose] def preprocessedKey (key : LookupAccessList.LookupKey) : Bool :=
   match key.1 with
   | .Byte | .Program => true
   | .Memory | .State | .Exit | .Syscall | .PublicValues | .Unmodelled => false
 
 /-- The provider ledger this trace's consumers demand: one recounted access per touched
 Byte/Program key. -/
-def closingAccesses : LookupAccessList :=
+@[expose] def closingAccesses : LookupAccessList :=
   LookupAccessList.closingAccesses trace.skeletonLedger
     (LookupAccessList.closingKeys trace.skeletonLedger preprocessedKey)
 
@@ -125,7 +129,7 @@ into a theorem.
 -/
 
 /-- The twenty-four preprocessed provider tables: the window the skeleton omits. -/
-def preprocessedProviderTables : List (Table (ZMod p)) :=
+@[expose] def preprocessedProviderTables : List (Table (ZMod p)) :=
   (trace.tables.drop instructionTableCount).take preprocessedProviderTableCount
 
 /-- The window really is the six byte tables, the seventeen fixed-width range tables, and the
@@ -160,7 +164,7 @@ structure CountsFit : Prop where
 
 /-- The ledger the preprocessed providers supply, as an occurrence list rather than as a fold over
 built rows. -/
-def providerLedger : LookupAccessList :=
+@[expose] def providerLedger : LookupAccessList :=
   (trace.providerOccurrences (.byte .u8Range)).map u8RangeAccess ++
     (trace.providerOccurrences (.byte .msb)).map msbAccess ++
     (trace.providerOccurrences (.byte .andByte)).map andAccess ++

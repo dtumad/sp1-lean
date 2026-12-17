@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.LocalCoreRows
-import SP1Clean.Soundness.SystemStateRows
+module
+
+public import SP1Clean.Soundness.LocalCoreRows
+public import SP1Clean.Soundness.SystemStateRows
+import SP1Clean.Soundness.CoreTableProjection
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Physical State ledger of the local shard assembly
 
@@ -7,6 +11,8 @@ The mixed event inventory and the actual StateBump rows account for all State in
 Initialization, finalization, and lookup providers are State-silent. The verifier contributes
 exactly the public final pull and initial push, so balance authenticates both endpoints.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.LocalCore
 
@@ -17,7 +23,7 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The actual active canonicalization rows, separate from instruction execution. -/
-noncomputable def stateBumps {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] noncomputable def stateBumps {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) : List (StateBumpChip.Inputs (ZMod p)) :=
   activeSystemRows (systemTable witness 1) (stateBumpRow witness.data) (·.is_real)
 

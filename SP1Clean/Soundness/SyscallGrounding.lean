@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.SyscallRowSemantics
-import SP1Clean.Soundness.GenericWalk
-import SP1Clean.Soundness.GroundingAdapter
+module
+
+public import SP1Clean.Soundness.SyscallRowSemantics
+public import SP1Clean.Soundness.GenericWalk
+public import SP1Clean.Soundness.GroundingAdapter
 
 /-! # Ordinary and syscall row facts on one trajectory
 
@@ -13,6 +15,8 @@ register pulls and pushes at offsets 4/3/2) and its start clock (`syscallEvent_s
 host-call grounding consumes. Its effect comes from the concrete host interpreter, not from Sail's
 `try_step`. Every duration is a multiple of eight (`264 = 8·33`), so a host call leaves every later
 row's `align8` residue unchanged. -/
+
+public section
 
 open LeanRV64D
 
@@ -294,7 +298,7 @@ their pushes carry the prior word, so they take the *first* disjunct, which dema
 `MemoryMsg.timeNat push = mp.2` — fixing their read times at `t + 3` and `t + 2`, the clocks SP1
 gives those two accesses. `ordinaryRowFacts` can use one uniform read time precisely because no
 instruction row mixes the two disjuncts this way. -/
-noncomputable def syscallRowFacts (r : SyscallInstrsChip.Inputs (ZMod p)) : RowFacts p :=
+@[expose] noncomputable def syscallRowFacts (r : SyscallInstrsChip.Inputs (ZMod p)) : RowFacts p :=
   { statePull := SyscallInstrsChip.statePulledMessage r
     statePush := SyscallInstrsChip.statePushedMessage r
     fetch := SyscallInstrsChip.programMessage r

@@ -1,7 +1,11 @@
-import SP1Clean.Proofs.Operations.WriteProbeLedger
-import SP1Clean.Soundness.WriteAccessInventory
+module
+
+public import SP1Clean.Proofs.Operations.WriteProbeLedger
+public import SP1Clean.Soundness.WriteAccessInventory
 
 /-! # Physical origins and live clocks of WRITE probe receipts -/
+
+public section
 
 namespace SP1Clean.WriteProbe
 
@@ -32,7 +36,7 @@ theorem no_version_push (property : Version (ZMod p) → Prop) : component.Authe
   · exact Or.inr ⟨rfl, on⟩
 
 /-- A version certifies a read property at every key and clock admitted by a checked probe. -/
-def Version.Serves (version : Version (ZMod p)) (property : Read (ZMod p) → Prop) : Prop :=
+@[expose] def Version.Serves (version : Version (ZMod p)) (property : Read (ZMod p) → Prop) : Prop :=
   ∀ input : Inputs (ZMod p), Spec input → input.version = version → property input.read
 
 /-- Every live probe push satisfies the property served by its actual version pull.
@@ -60,7 +64,7 @@ variable [Fact (2 ^ 25 < p)]
 
 /-- The returned word comes from a genuine physical record whose location and inclusive
 integer clock interval cover this very observation. -/
-def ReadMeaning (raw : Source → Table (ZMod p)) (read : Read (ZMod p)) : Prop :=
+@[expose] def ReadMeaning (raw : Source → Table (ZMod p)) (read : Read (ZMod p)) : Prop :=
   ∃ record, (∃ id, Origin raw id record) ∧ read.key = record.key ∧ read.value = record.value ∧
     ValidKey (Address.toNat read.key) ∧ Address.Bounded read.clock ∧
     Semantics.clkNat record.previousHigh record.previousLow ≤ Address.toNat read.clock ∧

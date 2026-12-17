@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedCompiledRows
-import SP1Clean.Proofs.Completeness.PermissionTables
+module
+
+public import SP1Clean.Proofs.Completeness.MixedCompiledRows
+public import SP1Clean.Proofs.Completeness.PermissionTables
 import SP1Clean.Semantics.Resources.HintReadDemand
 import SP1Clean.FormalModel.ShardPreservation
 import SP1Clean.FormalModel.ShardResources
@@ -11,23 +13,25 @@ instruction input. HINT_READ writes the complete padded span, including the fina
 All other instructions and host calls issue no byte-write permission.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedPermissionDemand
 
 open Circuit Air.Flat WitnessGeneration Semantics Machine FormalModel.Shard
 
 /-- Byte sequence of one original store input, including stores of unchanged bytes. -/
-def store : MixedCompiledRow → List ℕ
+@[expose] def store : MixedCompiledRow → List ℕ
   | .ordinary row => row.routed.storeBytes
   | .syscall .. => []
 
 /-- Exact padded byte range requested from the released HINT_READ label. -/
-def hint : ExecutionEvent → List ℕ
+@[expose] def hint : ExecutionEvent → List ℕ
   | .ordinary => []
   | .syscall call => if call.rawCode = SyscallKind.hintRead.code then
       List.range' call.arg1.toNat (8 * (call.arg2.toNat / 8 + 1)) else []
 
 /-- All active byte requests from both kinds of original physical client. -/
-def bytes (events : List ExecutionEvent) (rows : List MixedCompiledRow) : List ℕ :=
+@[expose] def bytes (events : List ExecutionEvent) (rows : List MixedCompiledRow) : List ℕ :=
   rows.flatMap store ++ events.flatMap hint
 
 private theorem store_length (row : MixedCompiledRow) : (store row).length ≤ 8 := by
@@ -158,7 +162,7 @@ theorem fit : demandHeight (bytes events rows).length ≤ UInt64.size := by
 variable (data : ProverData (ZMod SP1Prime))
 
 /-- Original permission guard for every original store or host byte demand at its actual address. -/
-def guardTable : Table (ZMod SP1Prime) :=
+@[expose] def guardTable : Table (ZMod SP1Prime) :=
   PermissionTables.table image (bytes events rows) data (fit run routed)
 
 /-- All rows of the permission guard satisfy their original circuit. -/
@@ -172,7 +176,7 @@ private theorem selected :
   exact Option.isSome_iff_exists.mpr ⟨ids,found⟩
 
 /-- Original fixed interval resource with actual counts inferred from the guard ledger. -/
-noncomputable def membershipTable : Table (ZMod SP1Prime) :=
+@[expose] noncomputable def membershipTable : Table (ZMod SP1Prime) :=
   let t := image.writePermissionTable (p := SP1Prime)
   let ids := (t.readers? ((guardTable run routed data).interactionsWith t.channel.toRaw)).get (selected run routed data)
   t.buildMembership (WritePermissionProvider.membership_height_lt_uint64 image)

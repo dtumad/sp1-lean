@@ -1,27 +1,31 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallTable
-import SP1Clean.Proofs.Completeness.MixedHaltPadding
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallTable
+public import SP1Clean.Proofs.Completeness.MixedHaltPadding
 import SP1Clean.Math.WordEquality
+import ToClean.Air.MessageFilter
 
 /-! # Signed Exit emissions from genuine mixed syscall instructions -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedExitDemand
 open Circuit Air.Flat Channels Semantics Soundness Machine FormalModel.Shard
-private abbrev F := ZMod SP1Prime
 
 /-- The actual gate and reduced x10 value emitted by each original ECALL row. -/
-def emit (r : SyscallInstrsChip.Inputs F) : Interaction F :=
+@[expose] def emit (r : SyscallInstrsChip.Inputs SP1Field) : Interaction SP1Field :=
   exitChannel.pushedIfValue r.is_halt (SyscallInstrsChip.exitMessage r)
 
 /-- The single verifier-visible exit word corresponding to a successful HALT. -/
-def push (code : BitVec 32) : Interaction F := exitChannel.pushedValue ⟨(code.toNat : F)⟩
+@[expose] def push (code : BitVec 32) : Interaction SP1Field := exitChannel.pushedValue ⟨(code.toNat : SP1Field)⟩
 
-private theorem inactive (r : SyscallInstrsChip.Inputs F) (off : r.is_halt = 0) (msg : Array F) :
+private theorem inactive (r : SyscallInstrsChip.Inputs SP1Field) (off : r.is_halt = 0) (msg : Array SP1Field) :
     balanceOf [emit r] msg = 0 := by
   rw [balanceOf_cons]
   simp [emit,off,Interaction.signedMult,Channel.pushedIfValue,balanceOf]
 
 private theorem contribution {image : ProgramImage} {s t : ExecutionState} {call : CoreSyscallEvent}
-    (step : ExecutionStep (policy SP1Prime image) image.program s (.syscall call) t) (frontier : AccessFrontier) (msg : Array F) :
+    (step : ExecutionStep (policy SP1Prime image) image.program s (.syscall call) t) (frontier : AccessFrontier) (msg : Array SP1Field) :
     balanceOf [emit (syscallInstruction frontier call)] msg = balanceOf ((hostExitAfter none (.syscall call)).toList.map push) msg := by
   have canonical : ∃ k : SyscallKind, call.rawCode = k.code := by
     cases step with
@@ -38,7 +42,7 @@ private theorem contribution {image : ProgramImage} {s t : ExecutionState} {call
   by_cases zero : call.rawCode = 0
   · have small := (step.halt_bounds zero).2
     have word : r.op_b_memory.prev_value = wordOfNat call.arg1.toNat := rfl
-    have value : SyscallInstrsChip.exitMessage r = ⟨((call.arg1.setWidth 32).toNat : F)⟩ := by
+    have value : SyscallInstrsChip.exitMessage r = ⟨((call.arg1.setWidth 32).toNat : SP1Field)⟩ := by
       unfold SyscallInstrsChip.exitMessage
       rw [word,Word.reduce_eq_toBitVec64 _ (wordOfNat_isU64 _),toBitVec64_wordOfNat,BitVec.ofNat_toNat,BitVec.setWidth_eq,BitVec.toNat_setWidth,
         Nat.mod_eq_of_lt small]
@@ -52,14 +56,14 @@ private theorem contribution {image : ProgramImage} {s t : ExecutionState} {call
     rw [hostExitAfter,ite_eq_right nonhalt]
     rfl
 
-private def row (c : MixedCompiledRow) : List (Interaction F) := (c.syscallInput? (p := SP1Prime)).toList.map emit
-private def event (e : ExecutionEvent) : List (Interaction F) := (hostExitAfter none e).toList.map push
+private def row (c : MixedCompiledRow) : List (Interaction SP1Field) := (c.syscallInput? (p := SP1Prime)).toList.map emit
+private def event (e : ExecutionEvent) : List (Interaction SP1Field) := (hostExitAfter none e).toList.map push
 
 /-- All generated physical ECALL rows contribute exactly the new terminal word on the
 complete event tape. The ECALL shape padding remains physically present with zero weight. -/
 theorem signed {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution limits SP1Prime image source target events) {compiled : List MixedCompiledRow}
-    (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some compiled) (msg : Array F) :
+    (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some compiled) (msg : Array SP1Field) :
     balanceOf ((MixedSyscallTable.inputs compiled).map emit) msg = balanceOf ((events.filterMap (hostExitAfter none)).map push) msg := by
   obtain ⟨_,rr,length⟩ := admissibleExecution_routeMixedRows run
   cases Option.some.inj (rr.symm.trans routed)

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteReturnedBlocks
+module
+
+public import SP1Clean.Proofs.Completeness.WriteReturnedBlocks
 import SP1Clean.Proofs.Completeness.WriteBlockLedgers
 
 /-! # Funding the private placement of each direct WRITE block
@@ -8,15 +10,16 @@ pointer. Each enabled side of a physical placement belongs to an occupied word o
 same permanent node. A crossing between two guest windows can read a block twice.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
 open scoped Classical
-private abbrev F := ZMod SP1Prime
 
 /-- Private demand groups built from the packet and dispatch columns already collected.
 An empty direct hint retains any aligned guest read required by the packet, while hooks
 and other descriptors contribute no private block demand. -/
-def Entry.directGroups (e : Entry) : List (Group F) :=
+@[expose] def Entry.directGroups (e : Entry) : List (Group SP1Field) :=
   if e.dispatch.flags.direct = 1 then
     let header := e.dispatch.request.header
     let address := header.address.toBitVec64.toNat
@@ -24,13 +27,13 @@ def Entry.directGroups (e : Entry) : List (Group F) :=
     packetGroups (Address.toNat header.clock) address e.packet.1.toNat 14 e.dispatch.pointer e.packet.2 0 bytes
   else []
 
-private theorem occupied {g : Group F} {bytes : Bytes} {c : Contents F} {clk addr len : Nat}
+private theorem occupied {g : Group SP1Field} {bytes : Bytes} {c : Contents SP1Field} {clk addr len : Nat}
     {buffer : List (BitVec 64)} (count : buffer.length = WriteObservations.wordCount addr len)
     (size : bytes.length = len)
     (member : g ∈ packetGroups clk addr len 14 c.pointer buffer 0 bytes) (right : Bool)
     (active : (if right then g.rightGate else g.leftGate) = 1) :
     ∃ j : Fin (wordCount bytes), 8*j.val < bytes.length ∧
-      ∀ br wr : F, (Words.populate c bytes j.val br wr).direct = g.block right := by
+      ∀ br wr : SP1Field, (Words.populate c bytes j.val br wr).direct = g.block right := by
   obtain ⟨⟨w,i⟩,atWord,rfl⟩ := List.mem_map.mp member
   have inside := (List.getElem?_eq_some_iff.mp (List.mk_mem_zipIdx_iff_getElem?.mp atWord)).1
   have last : i < (addr%8+len+7)/8 := by simpa only [count,WriteObservations.wordCount] using inside
@@ -67,13 +70,13 @@ private theorem direct_node {bytes : Bytes} {clock prior : Nat} {before : Store 
       node.words = (nodeRows readers node.step bytes).words := by
   obtain ⟨node,atNode,_,first,_,ptr,_,words,_⟩ :=
     (Batch.direct bytes).rows_at prior clock before after stored readers ⟨0,by simp [Batch.buffers]⟩
-  have mode := congrArg (fun s : Cursor F => s.source.direct) first
+  have mode := congrArg (fun s : Cursor SP1Field => s.source.direct) first
   exact ⟨node,List.mem_of_getElem? atNode,ptr,mode,words⟩
 
 private theorem in_direct_batch {bytes : Bytes} {clock prior : Nat} {before : Store × Nat} {after : Store}
     (readers : Readers) (stored : (Batch.direct bytes).Publishes clock before after)
     {clk addr len : Nat} {buf : List (BitVec 64)} (count : buf.length = WriteObservations.wordCount addr len)
-    (size : bytes.length = len) {g : Group F}
+    (size : bytes.length = len) {g : Group SP1Field}
     (member : g ∈ packetGroups clk addr len 14 (Address.ofNat (before.1.size+1)) buf 0 bytes)
     (right : Bool) (enabled : (if right then g.rightGate else g.leftGate) = 1) :
     ∃ node ∈ ((Batch.direct bytes).rows prior clock before readers).nodes, ∃ row ∈ node.words,
@@ -96,7 +99,7 @@ word at that cut's fresh pointer. The supplied multiplicity is indexed by the en
 theorem native_direct_blocks {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers)
     {entries : List Entry} (collected : native? image source events readers = some entries)
-    {g : Group F} (member : g ∈ entries.flatMap Entry.directGroups) (right : Bool)
+    {g : Group SP1Field} (member : g ∈ entries.flatMap Entry.directGroups) (right : Bool)
     (enabled : (if right then g.rightGate else g.leftGate) = 1) :
     ∃ row ∈ (inputs entries).words, row.directGate = 1 ∧ row.direct = g.block right ∧
       row.blockReads = readers.blocks (g.block right) := by

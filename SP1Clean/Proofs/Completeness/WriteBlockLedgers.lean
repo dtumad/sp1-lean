@@ -1,6 +1,9 @@
-import SP1Clean.Math.SP1Field
-import SP1Clean.Proofs.Completeness.WriteAllocationWordTables
-import ToClean.Circuit.EmittedInteraction
+module
+
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Proofs.Completeness.WriteAllocationWordTables
+public import ToClean.Circuit.EmittedInteraction
+import SP1Clean.Native.Operations.AddressOperation
 
 /-! # Signed block traffic of the grouped placement and allocation-word tables
 
@@ -8,18 +11,18 @@ Both placement pulls and the two independently gated allocation-word sites are p
 physical row. The direct push uses the checked auxiliary cell for its multiplicity.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat
 open scoped Classical
 
-private abbrev F := ZMod SP1Prime
-
 /-- Two pull sites per grouped placement, including ignored streams and demand padding. -/
-def groupBlocks (r : Group F × F) : List (Interaction F) :=
+@[expose] def groupBlocks (r : Group SP1Field × SP1Field) : List (Interaction SP1Field) :=
   [blockChannel.pulledIfValue (r.2*r.1.leftGate) (r.1.block false),
    blockChannel.pulledIfValue (r.2*r.1.rightGate) (r.1.block true)]
 
-private theorem group_values (r : Var Group F) (n : Nat) (env : Environment F) :
+private theorem group_values (r : Var Group SP1Field) (n : Nat) (env : Environment SP1Field) :
     ((groupMain r).operations n).interactionValuesWith blockChannel.toRaw env =
       [blockChannel.pulledIfValue (ProvableStruct.eval env r).leftGate ((ProvableStruct.eval env r).block false),
        blockChannel.pulledIfValue (ProvableStruct.eval env r).rightGate ((ProvableStruct.eval env r).block true)] := by
@@ -33,33 +36,33 @@ private theorem group_values (r : Var Group F) (n : Nat) (env : Environment F) :
   simp only [Group.leftGate,Group.rightGate,Group.block,circuit_norm]
 
 /-- The complete two-site block ledger on any physical grouped placement, including padding. -/
-theorem groupInput_blocks (env : Environment F) :
+theorem groupInput_blocks (env : Environment SP1Field) :
     (groupComponent (p := SP1Prime)).operations.interactionValuesWith blockChannel.toRaw env =
       groupBlocks (groupComponent.rowInput env) := by
   let I := ProvablePair Group field
-  let input := varFromOffset I (F := F) 0
+  let input := varFromOffset I (F := SP1Field) 0
   rw [Operations.interactionValuesWith,Component.interactionsWith_eq]
   change ((Guarded.main groupCircuit groupGuardSupported input).operations (size I)).interactionValuesWith _ env =
     groupBlocks (valueFromOffset I 0 env)
   rw [Guarded.main_interactionValuesWith]
   change (((groupMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   rw [group_values]
-  have proj (i : Var (ProvablePair Group field) F) : ProvableStruct.eval env i.1 = (eval env i).1 := by simp only [circuit_norm]
+  have proj (i : Var (ProvablePair Group field) SP1Field) : ProvableStruct.eval env i.1 = (eval env i).1 := by simp only [circuit_norm]
   simp only [List.map_cons,List.map_nil,Channel.pulledIfValue,Guarded.eval_activity,proj,input,eval_varFromOffset_valueFromOffset,groupBlocks]
 
 /-- The grouped placement table filled at Clean's demand-mode height. -/
-def groupTable (rows : List (Group F)) (data : ProverData F) (fit : WitnessGeneration.demandHeight rows.length ≤ UInt64.size) : Table F :=
+@[expose] def groupTable (rows : List (Group SP1Field)) (data : ProverData SP1Field) (fit : WitnessGeneration.demandHeight rows.length ≤ UInt64.size) : Table SP1Field :=
   Table.ofInputs groupComponent (WitnessGeneration.guardedRows rows) data
     ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial)
 
 /-- Physical grouped placements satisfy all constraints and guarantees for their generated windows. -/
-theorem groupTable_valid (rows : List (Group F)) (honest : ∀ r ∈ rows, r.Valid ∧ r.HonestCoordinates)
-    (data : ProverData F) (fit) : (groupTable rows data fit).Constraints ∧ (groupTable rows data fit).Guarantees := by
+theorem groupTable_valid (rows : List (Group SP1Field)) (honest : ∀ r ∈ rows, r.Valid ∧ r.HonestCoordinates)
+    (data : ProverData SP1Field) (fit) : (groupTable rows data fit).Constraints ∧ (groupTable rows data fit).Guarantees := by
   apply Table.ofInputs_valid
-  exact WitnessGeneration.guardedRows_all (fun r : Group F => r.Valid ∧ r.HonestCoordinates) honest
+  exact WitnessGeneration.guardedRows_all (fun r : Group SP1Field => r.Valid ∧ r.HonestCoordinates) honest
 
 /-- Full signed block ledger, preserving left and right occurrences even at zero activity. -/
-theorem groupTable_blocks (rows : List (Group F)) (data : ProverData F) (fit) :
+theorem groupTable_blocks (rows : List (Group SP1Field)) (data : ProverData SP1Field) (fit) :
     (groupTable rows data fit).interactionsWith blockChannel.toRaw = (WitnessGeneration.guardedRows rows).flatMap groupBlocks :=
   Table.ofInputs_ledger groupComponent (WitnessGeneration.guardedRows rows) data
     ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial) blockChannel.toRaw groupBlocks groupInput_blocks
@@ -69,14 +72,13 @@ end SP1Clean.WriteEffects
 namespace SP1Clean.WriteAllocation.Words
 open Circuit Air.Flat WriteEffects
 open scoped Classical
-private abbrev F := ZMod SP1Prime
 
 /-- Both the returned-block pull and direct-block supply use the shared word bytes. -/
-def blockTraffic (r : Row F × F) : List (Interaction F) :=
+@[expose] def blockTraffic (r : Row SP1Field × SP1Field) : List (Interaction SP1Field) :=
   [blockChannel.pulledIfValue (r.2*r.1.hookGate) r.1.returned,
    blockChannel.emittedValue (r.2*(r.1.directGate*r.1.blockReads)) r.1.direct]
 
-private theorem word_block_values (r : Var Row F) (n : Nat) (env : Environment F) :
+private theorem word_block_values (r : Var Row SP1Field) (n : Nat) (env : Environment SP1Field) :
     ((wordMain r).operations n).interactionValuesWith blockChannel.toRaw env =
       [blockChannel.pulledIfValue (ProvableStruct.eval env r).hookGate (ProvableStruct.eval env r).returned,
        blockChannel.emittedValue (env (var ⟨n⟩)) (ProvableStruct.eval env r).direct] := by
@@ -86,23 +88,23 @@ private theorem word_block_values (r : Var Row F) (n : Nat) (env : Environment F
     simp [cursorChannel,blockChannel,HostHintQueue.wordChannel,circuit_norm]
   rw [Operations.interactionValuesWith,raw]
   simp only [List.map_cons,List.map_nil,Channel.eval_pulledIf,Channel.eval_emitted]
-  have z : Eval.eval env (0 : fields 3 (Expression F)) = (0 : fields 3 F) := by
-    change eval env (#v[0,0,0] : fields 3 (Expression F)) = #v[0,0,0]
+  have z : Eval.eval env (0 : fields 3 (Expression SP1Field)) = (0 : fields 3 SP1Field) := by
+    change eval env (#v[0,0,0] : fields 3 (Expression SP1Field)) = #v[0,0,0]
     simp only [circuit_norm]
   rcases r with ⟨⟨⟨_,_,_,_,_⟩,_,_⟩,_,_,_,⟨_,_⟩,_,_⟩
   simp only [z,Row.hookGate,Row.returned,Row.direct,Payload.used,circuit_norm]
 
 /-- The complete two-site block ledger on any constrained physical word environment. -/
-theorem wordInput_blocks (env : Environment F) (valid : (wordComponent (p := SP1Prime)).operations.ConstraintsHold env)
+theorem wordInput_blocks (env : Environment SP1Field) (valid : (wordComponent (p := SP1Prime)).operations.ConstraintsHold env)
     (binary : IsBool (wordComponent.rowInput env).2) :
     wordComponent.operations.interactionValuesWith blockChannel.toRaw env = blockTraffic (wordComponent.rowInput env) := by
   let I := ProvablePair Row field
-  let input := varFromOffset I (F := F) 0
-  have proj (i : Var (ProvablePair Row field) F) : ProvableStruct.eval env i.1 = (eval env i).1 := by simp only [circuit_norm]
+  let input := varFromOffset I (F := SP1Field) 0
+  have proj (i : Var (ProvablePair Row field) SP1Field) : ProvableStruct.eval env i.1 = (eval env i).1 := by simp only [circuit_norm]
   have flag : env input.2 = (wordComponent.rowInput env).2 := by
     simp only [input,Guarded.eval_activity,eval_varFromOffset_valueFromOffset,Component.rowInput]
     rfl
-  have gate (x : Var Row F) : env (x.directGate*x.blockReads) =
+  have gate (x : Var Row SP1Field) : env (x.directGate*x.blockReads) =
       (ProvableStruct.eval env x).directGate*(ProvableStruct.eval env x).blockReads := by
     rcases x with ⟨⟨⟨_,_,_,_,_⟩,_,_⟩,_,_,_,⟨_,_⟩,_,_⟩
     simp only [Row.directGate,circuit_norm]
@@ -125,12 +127,12 @@ theorem wordInput_blocks (env : Environment F) (valid : (wordComponent (p := SP1
 
 /-- Both original block occurrences of every allocation word. The direct push weight is proved
 from the generated auxiliary and the guarded constraints, including on inactive rows. -/
-theorem wordTable_blocks (rows : List (Row F)) (honest : ∀ r ∈ rows, r.Valid) (data : ProverData F) (fit) :
+theorem wordTable_blocks (rows : List (Row SP1Field)) (honest : ∀ r ∈ rows, r.Valid) (data : ProverData SP1Field) (fit) :
     (wordTable rows data fit).interactionsWith blockChannel.toRaw = (WitnessGeneration.guardedRows rows).flatMap blockTraffic := by
-  let inputs := WitnessGeneration.guardedRows (F := F) rows
+  let inputs := WitnessGeneration.guardedRows (F := SP1Field) rows
   let c := wordComponent (p := SP1Prime)
   let actual := c.inputData inputs data
-  have all := WitnessGeneration.guardedRows_all (F := F) Row.Valid honest
+  have all := WitnessGeneration.guardedRows_all (F := SP1Field) Row.Valid honest
   unfold wordTable Table.ofInputs
   refine (Table.build_interactions c inputs actual (.empty _) _ _ _ blockChannel.toRaw).trans ?_
   apply List.flatMap_congr

@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
+import SP1Clean.Alignment.Chips.SubwChip.Contracts
+public import SP1Clean.Soundness.Grounding.RTypeChips
 
 /-! # Subw instruction grounding -/
+
+public section
 
 open LeanRV64D
 

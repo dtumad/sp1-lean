@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostLocalCoreMemory
+module
+
+public import SP1Clean.Soundness.HostLocalCoreMemory
 import SP1Clean.Soundness.LocalCoreTouches
 
 /-! # Low-clock bounds from the full host Memory ledger
@@ -7,6 +9,8 @@ Original instruction and refresh pushes use constraints, Byte guarantees, and Pr
 Auxiliary pushes remain in the physical ledger and supply their own local clock bounds. Full record conservation then transfers
 these bounds to predecessors; no instruction-only Memory balance is asserted.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostLocalCore
 

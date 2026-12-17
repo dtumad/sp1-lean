@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.MixedMemoryValues
+module
+
+public import SP1Clean.Proofs.Completeness.MixedMemoryValues
 import SP1Clean.Proofs.Completeness.WriteAccessIntervals
 
 /-! # Selecting an original Memory receipt at a semantic CPU cut
@@ -7,6 +9,8 @@ At a touched location the next later transfer displaces the exact word held at t
 cut. Its own event starts no earlier than the cut, so clipping the receipt to the actual row
 clock preserves coverage. When the sequence is exhausted, the final Memory boundary owns it.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 

@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostTableRegistry
+module
+
+public import SP1Clean.Soundness.HostTableRegistry
 
 /-! # Commitment histories in the installed local machine
 
@@ -7,6 +9,8 @@ All other physical contributions on that bank's private channel are excluded by 
 metadata. Verifier-owned endpoints therefore let the existing bank history theorem apply
 without an auxiliary balance, provider, or semantic boundary premise.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostHintReadBanks
 
@@ -36,7 +40,7 @@ private def outside {α : Type*} (deferred : Bool) (tables : List α) : List α 
     tables.drop (bankStart deferred + 8 + gap deferred + 1)
 
 /-- The physical COMMIT or deferred tables, followed by that bank's physical terminal. -/
-def bankTables (deferred : Bool) (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) : List (Table (ZMod p)) :=
+@[expose] def bankTables (deferred : Bool) (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) : List (Table (ZMod p)) :=
   indices.map fun index =>
     (HostTableRegistry.installedBankSlot image source final bankFinal extra channels deferred index).table witness
 
@@ -108,7 +112,7 @@ theorem calls_eq_slot_tables (deferred : Bool)
     ite_false, ite_true, Nat.reduceSub, min_eq_left (by decide : 8 ≤ 18),
     min_eq_left (by decide : 8 ≤ 10), List.ofFn_eq_map] using read
 
-theorem tables_aligned (deferred : Bool)
+private theorem tables_aligned (deferred : Bool)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) :
     List.Forall₂ (fun index table => (view deferred index).component = table.component)
       indices (bankTables deferred witness) := by

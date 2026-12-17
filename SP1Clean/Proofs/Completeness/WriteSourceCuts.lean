@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.WriteSourcePulls
-import SP1Clean.Proofs.Completeness.WriteSourceCoverage
+module
+
+public import SP1Clean.Soundness.WriteSourcePulls
+public import SP1Clean.Proofs.Completeness.WriteSourceCoverage
 
 /-! # A genuine predecessor at a checked execution cut funds its exact read
 
@@ -7,6 +9,8 @@ The original Memory pull is looked up in the complete 31-table physical inventor
 true interval is clipped at the accessing row's incoming clock, so aliases within that
 instruction cannot overwrite the value read at the cut.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.Counted
 

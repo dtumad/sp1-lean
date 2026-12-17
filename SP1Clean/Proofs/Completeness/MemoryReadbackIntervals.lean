@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.MemoryVersionHistory
-import SP1Clean.Semantics.Memory.MemorySnapshot
+module
+
+public import SP1Clean.Proofs.Completeness.MemoryVersionHistory
+public import SP1Clean.Semantics.Memory.MemorySnapshot
 
 /-! # Closed read-back intervals and sparse untouched finalizers
 
@@ -8,6 +10,8 @@ record at timestamp zero belongs to an untouched location when every genuine acc
 strictly advances its timestamp. The additional sparse location starts with its source
 snapshot word and retains that word for every probe time.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.MemoryHistoryAccess
 

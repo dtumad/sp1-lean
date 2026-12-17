@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedProgramFetches
-import SP1Clean.Proofs.Completeness.MixedSyscallTable
+module
+
+public import SP1Clean.Proofs.Completeness.MixedProgramFetches
+public import SP1Clean.Proofs.Completeness.MixedSyscallTable
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
 import SP1Clean.Soundness.HostCallProjection
 
@@ -10,9 +12,10 @@ event's PC, with its fixed register operands. Padding retains a disabled pull
 at each additional physical row.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness
-private abbrev F := ZMod SP1Prime
 
 /-- The released ECALL reader and ROM agree on all PC limbs, register fields and flags. -/
 theorem syscallInstruction_programMessage (incoming : AccessFrontier) (call : CoreSyscallEvent) :
@@ -59,14 +62,14 @@ end MixedProgramFetches
 
 namespace MixedSyscallTable
 
-private theorem row_program (env : Environment F) :
+private theorem row_program (env : Environment SP1Field) :
     HostCallLedger.producer.operations.interactionValuesWith programChannel.toRaw env =
       [programChannel.pulledIfValue (HostCallLedger.input env).is_real (SyscallInstrsChip.programMessage (HostCallLedger.input env))] := by
   rw [Operations.interactionValuesWith,← HostCallProjection.other_interactions _ (by
     apply ne_of_apply_ne RawChannel.name
     decide),Component.interactionsWith_eq]
   change List.map (AbstractInteraction.eval env)
-      (((SyscallInstrsChip.main (varFromOffset SyscallInstrsChip.Inputs 0 : Var SyscallInstrsChip.Inputs F)).operations
+      (((SyscallInstrsChip.main (varFromOffset SyscallInstrsChip.Inputs 0 : Var SyscallInstrsChip.Inputs SP1Field)).operations
         (size SyscallInstrsChip.Inputs)).interactionsWith programChannel.toRaw) = _
   rw [SyscallInstrsChip.Ledger.syscallInstrsInteractionsWith_program]
   simp only [List.map_cons,List.map_nil]
@@ -79,13 +82,13 @@ private theorem row_program (env : Environment F) :
   simp only [SyscallInstrsChip.programMsg,SyscallInstrsChip.programMessage,circuit_norm]
 
 /-- One complete physical pull per generated ECALL input, followed by every zero-multiplicity padding pull. -/
-theorem program_ledger (compiled : List MixedCompiledRow) (data : ProverData F) (hint : ProverHint F) (fit) :
+theorem program_ledger (compiled : List MixedCompiledRow) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     (table compiled data hint fit).interactionsWith programChannel.toRaw =
       (compiled.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).map (fun r => programChannel.pulledValue (SyscallInstrsChip.programMessage r)) ++
         List.replicate (WitnessGeneration.demandPadding (compiled.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length)
           (programChannel.pulledIfValue 0 (SyscallInstrsChip.programMessage padding)) := by
   let actual := table compiled data hint fit
-  let pull (r : SyscallInstrsChip.Inputs F) := programChannel.pulledIfValue r.is_real (SyscallInstrsChip.programMessage r)
+  let pull (r : SyscallInstrsChip.Inputs SP1Field) := programChannel.pulledIfValue r.is_real (SyscallInstrsChip.programMessage r)
   have ledger : actual.interactionsWith programChannel.toRaw = (inputs compiled).map pull := by
     rw [← all_inputs compiled data actual.data hint fit,List.map_map]
     change actual.table.flatMap _ = _
@@ -103,7 +106,7 @@ theorem program_ledger (compiled : List MixedCompiledRow) (data : ProverData F) 
   | syscall f c call => cases h; rfl
 
 /-- Reading just the active pulls gives the chronological ECALL subsequence, including repeated identical fetches. -/
-theorem active_program_ledger (compiled : List MixedCompiledRow) (data : ProverData F) (hint : ProverHint F) (fit) :
+theorem active_program_ledger (compiled : List MixedCompiledRow) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     ((table compiled data hint fit).interactionsWith programChannel.toRaw).filter (fun i => decide (i.mult ≠ 0)) =
       (compiled.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).map (fun r => programChannel.pulledValue (SyscallInstrsChip.programMessage r)) := by
   rw [program_ledger,List.filter_append,List.filter_replicate]
@@ -111,14 +114,14 @@ theorem active_program_ledger (compiled : List MixedCompiledRow) (data : ProverD
   apply List.filter_eq_self.mpr
   intro i seen
   obtain ⟨_,_,rfl⟩ := List.mem_map.mp seen
-  exact decide_eq_true (one_ne_zero : (1 : F) ≠ 0)
+  exact decide_eq_true (one_ne_zero : (1 : SP1Field) ≠ 0)
 
 /-- The generated active pulls are exactly the ECALL subsequence of fetches from the
 original program image, retaining its event order and duplicate PCs. -/
 theorem active_program_fetches {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}
     {events : List ExecutionEvent} (run : AdmissibleExecution limits SP1Prime image source target events) {compiled : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some compiled)
-    (data : ProverData F) (hint : ProverHint F) (fit) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     ((table compiled data hint fit).interactionsWith programChannel.toRaw).filter (fun i => decide (i.mult ≠ 0)) =
       (compiled.filterMap fun r => match r with
         | .ordinary _ => none

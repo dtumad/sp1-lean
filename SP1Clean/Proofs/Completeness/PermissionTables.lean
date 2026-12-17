@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.WritePermissionBalance
-import SP1Clean.Math.SP1Field
-import ToClean.Air.GuardedLedger
-import ToClean.Air.StaticMembershipReaders
+module
+
+public import SP1Clean.Soundness.WritePermissionBalance
+public import SP1Clean.Math.SP1Field
+public import ToClean.Air.GuardedLedger
+public import ToClean.Air.StaticMembershipReaders
 
 /-! # Generating the native permission tables at their actual byte demand
 
@@ -9,23 +11,23 @@ The dynamic guard checks one complete writable-interval membership for each requ
 Its fixed provider counts those exact signed interval pulls, including repeated equal requests.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.PermissionTables
 
 open Circuit Air.Flat WitnessGeneration Semantics WritePermissionProvider
 
-private abbrev F := ZMod SP1Prime
-
 /-- Canonical typed permission inputs, preserving the order and multiplicities of the byte writes. -/
-def inputs (bytes : List ℕ) : List (Inputs F) := bytes.map (fun addr => ⟨Address.ofNat addr⟩)
+@[expose] def inputs (bytes : List ℕ) : List (Inputs SP1Field) := bytes.map (fun addr => ⟨Address.ofNat addr⟩)
 
 /-- The original guarded table at the rounded physical height of all requested bytes. -/
-def table (image : ProgramImage) (bytes : List ℕ) (data : ProverData F)
-    (fit : demandHeight bytes.length ≤ UInt64.size) : Table F :=
+@[expose] def table (image : ProgramImage) (bytes : List ℕ) (data : ProverData SP1Field)
+    (fit : demandHeight bytes.length ≤ UInt64.size) : Table SP1Field :=
   Table.ofInputs (component image) (guardedRows (inputs bytes)) data
     ((guardedRows_length _).trans_le (by simpa only [inputs, List.length_map] using fit)) (fun _ => trivial)
 
 /-- All physical constraints and guarantees follow from the actual writable byte addresses. -/
-theorem valid (image : ProgramImage) (bytes : List ℕ) (data : ProverData F) (fit)
+theorem valid (image : ProgramImage) (bytes : List ℕ) (data : ProverData SP1Field) (fit)
     (permitted : ∀ addr ∈ bytes, addr < 2 ^ 48 ∧ image.readOnly addr = false) :
     (table image bytes data fit).Constraints ∧ (table image bytes data fit).Guarantees := by
   apply Table.ofInputs_valid
@@ -37,9 +39,9 @@ theorem valid (image : ProgramImage) (bytes : List ℕ) (data : ProverData F) (f
     by simpa only [Address.toNat_ofNat _ bounded] using allowed⟩
 
 /-- Each original guard row gives one permission push at its own activity, including padding. -/
-theorem ledger (image : ProgramImage) (bytes : List ℕ) (data : ProverData F) (fit) :
+theorem ledger (image : ProgramImage) (bytes : List ℕ) (data : ProverData SP1Field) (fit) :
     (table image bytes data fit).interactionsWith channel.toRaw =
-      (guardedRows (F := F) (inputs bytes)).map (fun row => channel.pushedIfValue row.2 row.1.address) := by
+      (guardedRows (F := SP1Field) (inputs bytes)).map (fun row => channel.pushedIfValue row.2 row.1.address) := by
   rw [List.map_eq_flatMap]
   apply Table.ofInputs_ledger
   intro env
@@ -53,7 +55,7 @@ theorem ledger (image : ProgramImage) (bytes : List ℕ) (data : ProverData F) (
   simp only [varFromOffset_pair, circuit_norm, explicit_provable_type, Channel.pushedIfValue, Channel.pushedValue, mul_one]
 
 /-- Discarding only zero weights leaves one unit push per actual byte, with repeats preserved. -/
-theorem byte_sum (image : ProgramImage) (bytes : List ℕ) (data : ProverData F) (fit) (msg : Array F) :
+theorem byte_sum (image : ProgramImage) (bytes : List ℕ) (data : ProverData SP1Field) (fit) (msg : Array SP1Field) :
     balanceOf ((table image bytes data fit).interactionsWith channel.toRaw) msg =
       balanceOf ((bytes.map (fun a => Address.ofNat (p := SP1Prime) a)).map channel.pushedValue) msg := by
   rw [ledger, guarded_push_sum channel _ Inputs.address]
@@ -82,12 +84,12 @@ private theorem interval_pulls (image : ProgramImage) :
     exact False.elim ((by decide : "SP1WritePermission" ≠ "sp1.native.write_permission") same)
 
 /-- The physical fixed membership counts fund the entire signed interval ledger of the guard. -/
-theorem membership (image : ProgramImage) (bytes : List ℕ) (data : ProverData F) (fit)
+theorem membership (image : ProgramImage) (bytes : List ℕ) (data : ProverData SP1Field) (fit)
     (permitted : ∀ addr ∈ bytes, addr < 2 ^ 48 ∧ image.readOnly addr = false) :
     let t := image.writePermissionTable (p := SP1Prime)
     let guard := table image bytes data fit
     ∃ ids, t.readers? (guard.interactionsWith t.channel.toRaw) = some ids ∧
-      let physical := t.buildMembership (membership_height_lt_uint64 image) (fun i => ((ReaderCounts.counts ids)[i] : F)) data
+      let physical := t.buildMembership (membership_height_lt_uint64 image) (fun i => ((ReaderCounts.counts ids)[i] : SP1Field)) data
       physical.Constraints ∧ physical.Guarantees ∧ physical.length = t.height ∧
         LogUpBalanced (physical.interactionsWith t.channel.toRaw ++ guard.interactionsWith t.channel.toRaw) := by
   intro t guard

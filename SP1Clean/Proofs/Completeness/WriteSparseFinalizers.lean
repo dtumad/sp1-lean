@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteSourceCoverage
+module
+
+public import SP1Clean.Proofs.Completeness.WriteSourceCoverage
 import SP1Clean.Proofs.Completeness.WriteCountedCost
 
 /-! # Compiling untouched WRITE keys into the original Memory finalizers
@@ -8,6 +10,8 @@ records. The register and RAM tables then draw from the same strictly ordered ke
 and carry its actual predecessor cursors. Every selected physical input is published at unit
 multiplicity by the ordinary source registry, before any probe-routing choice is made.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.SparseBoundary
 
@@ -25,16 +29,16 @@ structure Terminal (F : Type) where
   record : MemoryMsg F
 
 /-- A chronological history supplies its last pushed record. -/
-def terminalOfEntry (e : MemRecordEntry) : Terminal (ZMod p) :=
+@[expose] def terminalOfEntry (e : MemRecordEntry) : Terminal (ZMod p) :=
   ⟨e.addr, decide (32 ≤ e.addr), e.toMemoryMsg⟩
 
 /-- A new sparse key contributes the record output by its own original snapshot row. -/
-def terminalOfRows (snapshot : MemorySnapshot) (data : ProverData (ZMod p)) (r : Rows (ZMod p)) : Terminal (ZMod p) :=
+@[expose] def terminalOfRows (snapshot : MemorySnapshot) (data : ProverData (ZMod p)) (r : Rows (ZMod p)) : Terminal (ZMod p) :=
   ⟨r.key, r.ram, sourceRecord snapshot r.ram (Environment.fromArray r.initial data)⟩
 
 /-- Sort terminal payloads once by physical address. Duplicate WRITE reads at an otherwise
 untouched key have already collapsed to one authentic boundary pair in `buildAll`. -/
-def terminals (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess) (requested : List ℕ)
+@[expose] def terminals (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess) (requested : List ℕ)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) : List (Terminal (ZMod p)) :=
   let touched := memoryFinalEntries stream
   let extras := buildAll snapshot ((memoryInitialEntries stream).map MemRecordEntry.addr) requested data hint
@@ -82,7 +86,7 @@ theorem terminals_keys (snapshot : MemorySnapshot) (stream : List MemoryHistoryA
   · simp [used, ks]
 
 /-- The original finalizer requires a canonical payload in its own address space. -/
-def Terminal.Valid (r : Terminal (ZMod p)) : Prop :=
+@[expose] def Terminal.Valid (r : Terminal (ZMod p)) : Prop :=
   Word.toNat (MemoryBoundary.address r.record) = r.key ∧ MemoryMsg.isU64 r.record ∧
     MemoryMsg.ClkBound r.record ∧ (if r.ram then FinalRamProvider.Domain r.record else FinalRegisterProvider.Domain r.record)
 
@@ -168,13 +172,13 @@ private theorem inputs_valid {r : Terminal (ZMod p)} (valid : r.Valid) (previous
 
 /-- Multiset.Walk the shared ordered key inventory for either pair of register/RAM boundary components.
 Every key advances the predecessor even when its row belongs to the other table. -/
-def orderedInputs {I F : Type} (ram : Bool) (input : ℕ → Terminal F → I) (previous : ℕ) : List (Terminal F) → List I
+@[expose] def orderedInputs {I F : Type} (ram : Bool) (input : ℕ → Terminal F → I) (previous : ℕ) : List (Terminal F) → List I
   | [] => []
   | row :: rest =>
     let tail := orderedInputs ram input (row.key + 1) rest
     if row.ram = ram then input previous row :: tail else tail
 
-theorem orderedInputs_member {I F : Type} (input : ℕ → Terminal F → I) {row : Terminal F}
+private theorem orderedInputs_member {I F : Type} (input : ℕ → Terminal F → I) {row : Terminal F}
     {rows : List (Terminal F)} (member : row ∈ rows) (previous : ℕ) :
     ∃ prev, input prev row ∈ orderedInputs row.ram input previous rows := by
   induction rows generalizing previous with
@@ -218,12 +222,12 @@ theorem orderedInputs_length {I F : Type} (ram : Bool) (input : ℕ → Terminal
     by_cases tag : first.ram = ram <;> simp [orderedInputs, tag, ih, beq_iff_eq]
 
 /-- Active inputs for the original finalizer carry the full terminal record at each key. -/
-def finalInputs (ram : Bool) (previous : ℕ) (rows : List (Terminal (ZMod p))) :
+@[expose] def finalInputs (ram : Bool) (previous : ℕ) (rows : List (Terminal (ZMod p))) :
     List (OrderedMemoryProvider.Inputs MemoryMsg (ZMod p)) :=
   orderedInputs ram (fun prev r => (OrderedMemoryProvider.populate r.record prev r.key).1) previous rows
 
 /-- Build the actual original table, including its genuine physical padding. -/
-def finalTable (ram : Bool) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def finalTable (ram : Bool) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p))
     (fit : WitnessGeneration.demandHeight (finalInputs ram 0 rows).length ≤ UInt64.size) : Table (ZMod p) :=
   let inputs := finalInputs ram 0 rows
   Table.ofInputs (originalFinal ram) (WitnessGeneration.guardedRows inputs) data
@@ -337,7 +341,7 @@ theorem compiled_finalizers_valid (snapshot : MemorySnapshot) (stream : List Mem
 
 /-- Replace the two original finalizer slots in a physical source family with their concrete
 generated tables. Every other source is read unchanged. -/
-def withFinalTables (raw : Source → Table (ZMod p)) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def withFinalTables (raw : Source → Table (ZMod p)) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p))
     (fit : ∀ ram, WitnessGeneration.demandHeight (finalInputs ram 0 rows).length ≤ UInt64.size) (id : Source) : Table (ZMod p) :=
   match id with
   | .finalizer ram => finalTable ram rows data (fit ram)

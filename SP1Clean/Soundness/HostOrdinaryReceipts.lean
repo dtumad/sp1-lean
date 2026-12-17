@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostSailBoundary
-import SP1Clean.Soundness.ProtectedOrdinaryReceipt
+module
+
+public import SP1Clean.Soundness.HostSailBoundary
+public import SP1Clean.Soundness.ProtectedOrdinaryReceipt
 
 /-! # Install ordinary receipt producers in the existing mixed assembly
 
@@ -10,6 +12,8 @@ with the host inventory, next to its ordered observation consumer, before the pr
 installed. The host proofs hide both observation protocols. HostObserved adds the verifier links
 selected by the supplied source and target.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostOrdinaryReceipts
 
@@ -25,7 +29,7 @@ local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := p
   (supportedChipFor (p := p) id).kind.provableCols
 
 /-- The original registration order selects the receipt-bearing protected instruction. -/
-def replace (index : ℕ) (original : Component (ZMod p)) : Component (ZMod p) :=
+@[expose] def replace (index : ℕ) (original : Component (ZMod p)) : Component (ZMod p) :=
   if within : 7 ≤ index ∧ index < 32 then
     ProtectedOrdinaryReceipt.component
       (InstructionChipId.all[index - 7]'(by rw [InstructionChipId.all_length]; omega))
@@ -153,7 +157,7 @@ private theorem replacement_names :
       ⟨index, by simpa only [List.length_map] using right⟩).1
 
 /-- Install the producers without moving or removing any physical table. -/
-def ensemble (image : ProgramImage) (source target : ExecutionSnapshot)
+@[expose] def ensemble (image : ProgramImage) (source target : ExecutionSnapshot)
     (final : HostHintQueue.State (ZMod p))
     (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
@@ -203,7 +207,7 @@ theorem table_names :
       (others := others) (resources := resources) (channels := channels) (names := names)
 
 /-- Each instruction retains its original physical position under a typed receipt registration. -/
-def slot (index : Fin 25) : TableSlot
+@[expose] def slot (index : Fin 25) : TableSlot
     (ensemble (p := p) image source target final others resources channels names).tables
     (ProtectedOrdinaryReceipt.component (InstructionChipId.all[index.val]'(by
       rw [InstructionChipId.all_length]; exact index.isLt))) where
@@ -214,7 +218,7 @@ def slot (index : Fin 25) : TableSlot
       Nat.add_sub_cancel_left]
 
 /-- Read the literal receipt-bearing instruction table through its typed registration. -/
-def instructionTable (index : Fin 25)
+@[expose] def instructionTable (index : Fin 25)
     (witness : EnsembleWitness (ensemble image source target final others resources channels names)) : Table (ZMod p) :=
   (slot index).table witness
 
@@ -303,7 +307,7 @@ private theorem layout (image : ProgramImage) (source target : ExecutionSnapshot
   exact replacement_layout index
 
 /-- Forget only the additional receipts, retaining every physical row and public field. -/
-def baseWitness (witness : EnsembleWitness (ensemble image source target final others resources channels names)) :
+@[expose] def baseWitness (witness : EnsembleWitness (ensemble image source target final others resources channels names)) :
     EnsembleWitness (HostSailBoundary.ensemble image source target final others resources channels names) :=
   witness.projectPrefix (HostSailBoundary.ensemble image source target final others resources channels names)
     (by rw [tables_length])
@@ -323,7 +327,7 @@ private theorem construction_layout (index : Fin
   · exact facts.2
 
 /-- Original arrays also construct the producer installation, with no additional witnesses. -/
-def construct (witness : EnsembleWitness
+@[expose] def construct (witness : EnsembleWitness
     (HostSailBoundary.ensemble image source target final others resources channels names)) :
     EnsembleWitness (ensemble image source target final others resources channels names) :=
   witness.projectPrefix (ensemble image source target final others resources channels names)

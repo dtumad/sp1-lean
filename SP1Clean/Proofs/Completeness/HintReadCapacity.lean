@@ -1,14 +1,18 @@
-import SP1Clean.Soundness.HostHintReadCoverage
-import SP1Clean.Semantics.Resources.HintReadDemand
-import SP1Clean.FormalModel.ShardResources
-import ToClean.Air.DemandPadding
-import ToClean.Air.Footprint
+module
+
+public import SP1Clean.Soundness.HostHintReadCoverage
+public import SP1Clean.Semantics.Resources.HintReadDemand
+public import SP1Clean.FormalModel.ShardResources
+public import ToClean.Air.DemandPadding
+public import ToClean.Air.Footprint
 
 /-! # HINT_READ physical channel capacity
 
 The handler and both word consumers contribute their complete physical interaction lists,
 before any cancellation. Demand padding retains those interactions even on inactive word rows.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.HintReadCapacity
 

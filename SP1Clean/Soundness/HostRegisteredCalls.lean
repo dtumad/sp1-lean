@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostQueueCallProjection
+module
+
+public import SP1Clean.Soundness.HostQueueCallProjection
 
 /-! # Actual host-call classification with the shared ENTER/VERIFY receipt
 
@@ -7,6 +9,8 @@ The profile changes one receiver at its existing position. This projection authe
 codes and dispatch from instruction handoffs; whole-execution replay for the extended profile
 also needs memory, commitment and exit agreement.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostRegisteredCalls
 

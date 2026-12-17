@@ -1,5 +1,9 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservationSuccessor
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservationSuccessor
 import SP1Clean.FormalModel.ShardHeader
+import SP1Clean.Math.WordEquality
+import ToClean.Air.MessageFilter
 
 /-! # Constructing the public ordinary-observation endpoint of a mixed execution
 
@@ -7,6 +11,8 @@ The installed terminal consumes the final held observation from the chronologica
 tape. The complete semantic endpoint fixes its mode, its normalized PC, and its wrapping
 retirement counter, including empty and host-only segments.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 open Circuit Air.Flat Semantics Machine FormalModel.Shard OrdinaryObservation

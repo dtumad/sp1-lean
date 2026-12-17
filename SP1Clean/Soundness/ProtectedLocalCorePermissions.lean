@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.ProtectedStorePermissions
-import SP1Clean.Soundness.ProtectedLocalCoreProjection
+module
+
+public import SP1Clean.Soundness.ProtectedStorePermissions
+public import SP1Clean.Soundness.ProtectedLocalCoreProjection
 import SP1Clean.Soundness.LocalCoreChannels
 
 /-! # Permission sources in the protected local tables
@@ -8,6 +10,8 @@ The component inventory is exhaustive: only the fixed writable-interval table su
 the four store wrappers emit gated pulls, and every other component is silent on both permission
 channels. The host assembly derives authenticated permission requests from these facts.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.ProtectedLocalCore
 

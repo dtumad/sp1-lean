@@ -1,6 +1,10 @@
-import SP1Clean.Proofs.Operations.WriteClassifiedRoute
-import SP1Clean.Proofs.Completeness.WriteDestination
-import SP1Clean.Native.Operations.WriteCursorBoundary
+module
+
+public import SP1Clean.Proofs.Operations.WriteClassifiedRoute
+public import SP1Clean.Proofs.Completeness.WriteDestination
+public import SP1Clean.Native.Operations.WriteCursorBoundary
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Chronological dispatch rows from mixed execution
 
@@ -9,14 +13,14 @@ other host calls intervene. Every byte counter and reply ordinal comes from the 
 host prefix. A direct hint receives the next permanent identity from the allocation frontier.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 
 open Semantics Machine FormalModel.Shard TraceGen Soundness
 
-private abbrev F := ZMod SP1Prime
-
 /-- Only WRITE advances the chronological dispatch cursor. -/
-def advanceWriteClock (previous : Nat) : ExecutionEvent → Nat
+@[expose] def advanceWriteClock (previous : Nat) : ExecutionEvent → Nat
   | .syscall call => if call.rawCode = SyscallKind.write.code then call.clock + 1 else previous
   | .ordinary => previous
 
@@ -39,21 +43,21 @@ theorem dispatch_clock_le {policy : HostPolicy} {program : GuestProgram} {source
       split <;> omega
 
 /-- Counter consumed by this dispatch's arithmetic step. -/
-def previousCount (route : WriteRoute) (earlier : WriteStreams) : Nat :=
+@[expose] def previousCount (route : WriteRoute) (earlier : WriteStreams) : Nat :=
   match route with
   | .hook _ => earlier.hooks.length
   | _ => destinationOffset route earlier
 
 /-- Amount added to the selected stream counter. -/
-def countDelta (route : WriteRoute) (length : Nat) : Nat :=
+@[expose] def countDelta (route : WriteRoute) (length : Nat) : Nat :=
   match route with
   | .stdout | .stderr | .publicValues => length
   | .hook _ => 1
   | .ignored | .hint => 0
 
 /-- The existing dispatch encoding with its natural positions already computed. -/
-def dispatchColumns (fd address length : BitVec 64) (callClock previousClock : Nat) (incoming : StreamCursor F)
-    (offset count : Nat) (host : HostState) (store : HintQueue.Store) : Dispatch F :=
+@[expose] def dispatchColumns (fd address length : BitVec 64) (callClock previousClock : Nat) (incoming : StreamCursor SP1Field)
+    (offset count : Nat) (host : HostState) (store : HintQueue.Store) : Dispatch SP1Field :=
   let route := WriteRoute.ofDescriptor fd
   let delta := countDelta route length.toNat
   let pred := address.toNat - 1
@@ -67,8 +71,8 @@ def dispatchColumns (fd address length : BitVec 64) (callClock previousClock : N
     returned := Address.ofNat ((host.replies.head?.map (·.hints.length)).getD 0) }
 
 /-- Construct the original dispatch row directly from running stream lengths. -/
-def StreamCounts.dispatch (earlier : StreamCounts) (fd address length : BitVec 64) (callClock previousClock : Nat)
-    (host : HostState) (store : HintQueue.Store) : Dispatch F :=
+@[expose] def StreamCounts.dispatch (earlier : StreamCounts) (fd address length : BitVec 64) (callClock previousClock : Nat)
+    (host : HostState) (store : HintQueue.Store) : Dispatch SP1Field :=
   let route := WriteRoute.ofDescriptor fd
   let offset := match route with
     | .stdout => earlier.stdout
@@ -78,14 +82,14 @@ def StreamCounts.dispatch (earlier : StreamCounts) (fd address length : BitVec 6
   let count := match route with
     | .hook _ => earlier.hooks
     | _ => offset
-  let incoming : StreamCursor F := ⟨Address.ofNat previousClock,Address.ofNat earlier.stdout,Address.ofNat earlier.stderr,
+  let incoming : StreamCursor SP1Field := ⟨Address.ofNat previousClock,Address.ofNat earlier.stdout,Address.ofNat earlier.stderr,
     Address.ofNat earlier.publicValues,Address.ofNat earlier.hooks⟩
   dispatchColumns fd address length callClock previousClock incoming offset count host store
 
 /-- Populate the dispatcher from the semantic host transcript, including the actual reply count
 and the allocation frontier after previously consumed nodes. -/
-def dispatchRow (fd address length : BitVec 64) (callClock previousClock : Nat) (earlier : WriteStreams)
-    (host : HostState) (store : HintQueue.Store) : Dispatch F :=
+@[expose] def dispatchRow (fd address length : BitVec 64) (callClock previousClock : Nat) (earlier : WriteStreams)
+    (host : HostState) (store : HintQueue.Store) : Dispatch SP1Field :=
   let route := WriteRoute.ofDescriptor fd
   dispatchColumns fd address length callClock previousClock (finalCursor previousClock earlier)
     (destinationOffset route earlier) (previousCount route earlier) host store
@@ -104,16 +108,16 @@ theorem dispatchRow_length (fd address len : BitVec 64) (clk prev : Nat) (earlie
     (bitVecToWord (p := SP1Prime) len)[2]] = _
   simp [bitVecToWord, Address.ofNat, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
 
-private theorem three_eq (x : fields 3 F) : threeLimbs (fun i => x[i.val]) = x := by
+private theorem three_eq (x : fields 3 SP1Field) : threeLimbs (fun i => x[i.val]) = x := by
   ext i inside
   interval_cases i <;> rfl
 
-private theorem selections (route : WriteRoute) (earlier : WriteStreams) (clock : Nat) (d : Dispatch F)
+private theorem selections (route : WriteRoute) (earlier : WriteStreams) (clock : Nat) (d : Dispatch SP1Field)
     (prior : d.previous = finalCursor clock earlier) (n : Nat) (length : d.length = Address.ofNat n) :
     d.outputPosition (routeFlags route) = Address.ofNat (destinationOffset route earlier) ∧
     d.oldCounter (routeFlags route) = Address.ofNat (previousCount route earlier) ∧
     d.increment (routeFlags route) = Address.ofNat (countDelta route n) := by
-  have low (x : fields 3 F) : #v[x[0], x[1], x[2]] = x := three_eq x
+  have low (x : fields 3 SP1Field) : #v[x[0], x[1], x[2]] = x := three_eq x
   have zero : Address.ofNat (p := SP1Prime) 0 = #v[0,0,0] := by decide
   have one : Address.ofNat (p := SP1Prime) 1 = #v[1,0,0] := by decide
   cases route <;> simp [routeFlags, Dispatch.outputPosition, Dispatch.oldCounter, Dispatch.increment, DispatchFlags.hook,
@@ -137,7 +141,7 @@ theorem dispatchRow_valid (fd address length : BitVec 64) (clk previousClock : N
     rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord]
   have one : Address.ofNat (p := SP1Prime) 1 = #v[1,0,0] := by decide
   refine ⟨?_, ?_, len.symm, select.1.symm, select.2.1.symm, select.2.2.symm, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · change routeFlags route = flagsFor ((WriteRoute.ofDescriptor (bitVecToWord (p := SP1Prime) fd).toBitVec64).tag : F)
+  · change routeFlags route = flagsFor ((WriteRoute.ofDescriptor (bitVecToWord (p := SP1Prime) fd).toBitVec64).tag : SP1Field)
     rw [toBitVec64_bitVecToWord]; exact (semantic_flags fd).symm
   · change (bitVecToWord (p := SP1Prime) length)[3] = 0
     simp [bitVecToWord, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
@@ -171,11 +175,11 @@ private theorem counter_le_cost (route : WriteRoute) (before after : WriteStream
     List.length_append, List.map_append, List.sum_append] <;> omega
 
 private theorem cursor_next {route : WriteRoute} {host next : HostState} {bytes : Bytes}
-    (effect : route.Effect host bytes next) (earlier : WriteStreams) (previous clock : Nat) (r : Dispatch F)
+    (effect : route.Effect host bytes next) (earlier : WriteStreams) (previous clock : Nat) (r : Dispatch SP1Field)
     (prior : r.previous = finalCursor previous earlier) (stamp : r.nextClock = Address.ofNat (clock+1))
     (updated : r.nextCounter = Address.ofNat (previousCount route earlier + countDelta route bytes.length)) :
     r.next (routeFlags route) = finalCursor (clock+1) (earlier.append (WriteStreams.ofEvent route host bytes)) := by
-  have low (x : fields 3 F) : #v[x[0], x[1], x[2]] = x := three_eq x
+  have low (x : fields 3 SP1Field) : #v[x[0], x[1], x[2]] = x := three_eq x
   cases route with
   | hook fd =>
     obtain ⟨_, _, used, _⟩ := effect

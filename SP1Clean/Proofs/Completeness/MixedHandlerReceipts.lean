@@ -1,7 +1,11 @@
-import SP1Clean.Proofs.Completeness.HostControlTables
-import SP1Clean.Proofs.Completeness.HintHostCallLedger
-import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
-import SP1Clean.Proofs.Completeness.WritePacketTables
+module
+
+public import SP1Clean.Proofs.Completeness.HostControlTables
+public import SP1Clean.Proofs.Completeness.HintHostCallLedger
+public import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
+public import SP1Clean.Proofs.Completeness.WritePacketTables
+import SP1ToMathlib.ListChronology
+import ToClean.Air.GuardedLedger
 
 /-! # Physical HostCall receipts of the WRITE and commitment tables
 
@@ -9,14 +13,15 @@ The packet table and all sixteen commitment lanes consume each complete message
 from the original execution, charging every inactive padding site at its actual height.
 -/
 
+public section
+
 namespace SP1Clean
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
 namespace WritePacket
 
 /-- The clock, code, arguments and result expected on every chronological WRITE label. -/
-def selectCall : ExecutionEvent → Option (HostCallChip.Message F)
+@[expose] def selectCall : ExecutionEvent → Option (HostCallChip.Message SP1Field)
   | .ordinary => none
   | .syscall c => if c.rawCode = SyscallKind.write.code then some (eventHostMessage c) else none
 
@@ -26,7 +31,7 @@ theorem call_receipts {limits : ResourceLimits} {image : ProgramImage} {source t
     {events : List ExecutionEvent} {packets : List WriteObservations.Packet}
     (run : AdmissibleExecution limits SP1Prime image source target events)
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    (data : ProverData F) (fit : demandHeight ((WriteBuffer.packetRows (p := SP1Prime) events packets).map
+    (data : ProverData SP1Field) (fit : demandHeight ((WriteBuffer.packetRows (p := SP1Prime) events packets).map
       (fun r => fromHeader r.span.header)).length ≤ UInt64.size) :
     let rs := (WriteBuffer.packetRows (p := SP1Prime) events packets).map (fun r => fromHeader r.span.header)
     let ledger := (table rs data fit).interactionsWith HostCallChip.channel.toRaw
@@ -55,7 +60,7 @@ end WritePacket
 namespace TraceGen.CommitBanks
 open HostCommitChip
 
-private theorem lane_calls (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData F) (fit) :
+private theorem lane_calls (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData SP1Field) (fit) :
     (laneTable d slot rows data fit).interactionsWith HostCallChip.channel.toRaw =
       (guardedRows (lane slot rows)).map (fun r => HostCallChip.channel.pulledIfValue r.2 r.1.call) := by
   rw [List.map_eq_flatMap]
@@ -69,12 +74,12 @@ private theorem lane_calls (d : Bool) (slot : Fin 8) (rows : List Entry) (data :
   exact active ▸ law
 
 /-- The eight physically padded HostCall receiver lanes in one commitment bank. -/
-noncomputable def callLedger (d : Bool) (rows : List Entry) (data : ProverData F)
-    (fits : ∀ slot, demandHeight (lane slot rows).length ≤ UInt64.size) : List (Interaction F) :=
+noncomputable def callLedger (d : Bool) (rows : List Entry) (data : ProverData SP1Field)
+    (fits : ∀ slot, demandHeight (lane slot rows).length ≤ UInt64.size) : List (Interaction SP1Field) :=
   (List.finRange 8).flatMap fun slot => (laneTable d slot rows data (fits slot)).interactionsWith HostCallChip.channel.toRaw
 
 /-- Lane selection spends every original update once, counting each padded row separately. -/
-theorem callLedger_receipts (d : Bool) (rows : List Entry) (data : ProverData F) (fits) :
+theorem callLedger_receipts (d : Bool) (rows : List Entry) (data : ProverData SP1Field) (fits) :
     (callLedger d rows data fits).length = declarationSites rows ∧
       ∀ msg, balanceOf (callLedger d rows data fits) msg = balanceOf ((rows.map (fun e => e.2.call)).map HostCallChip.channel.pulledValue) msg := by
   constructor
@@ -103,8 +108,8 @@ namespace TraceGen.MixedSyscallTable
 /-- The full admitted syscall sequence partitions into the actual control, queue, commitment
 and WRITE receiver groups. Every repeated call contributes its original sign and multiplicity. -/
 theorem receiver_partition {policy : HostPolicy} {program : Semantics.GuestProgram} {a b : ExecutionState} {es : List ExecutionEvent}
-    (path : ExecutionPath policy program a es b) (msg : Array F) :
-    let spend (xs : List (HostCallChip.Message F)) := balanceOf (xs.map HostCallChip.channel.pulledValue) msg
+    (path : ExecutionPath policy program a es b) (msg : Array SP1Field) :
+    let spend (xs : List (HostCallChip.Message SP1Field)) := balanceOf (xs.map HostCallChip.channel.pulledValue) msg
     spend (es.filterMap eventCall?) =
       spend ((ControlHandlers.calls .halt es).map eventHostMessage) +
       spend ((ControlHandlers.calls .noop es).map eventHostMessage) +
@@ -113,8 +118,8 @@ theorem receiver_partition {policy : HostPolicy} {program : Semantics.GuestProgr
       spend ((CommitBanks.calls true es).map eventHostMessage) +
       spend (es.filterMap WritePacket.selectCall) := by
   intro spend
-  let : DecidableEq F := FiniteField.instDecidableEq
-  have add (m : HostCallChip.Message F) (xs : List (HostCallChip.Message F)) :
+  let : DecidableEq SP1Field := FiniteField.instDecidableEq
+  have add (m : HostCallChip.Message SP1Field) (xs : List (HostCallChip.Message SP1Field)) :
       spend (m :: xs) = (if (HostCallChip.channel.pulledValue m).msg = msg then (HostCallChip.channel.pulledValue m).signedMult else 0) + spend xs := by
     exact balanceOf_cons (i := HostCallChip.channel.pulledValue m) (is := xs.map HostCallChip.channel.pulledValue) (msg := msg)
   induction path with

@@ -1,12 +1,16 @@
-import SP1Clean.Native.Operations.HintQueueSeal
+module
+
+public import SP1Clean.Native.Operations.HintQueueSeal
 import SP1Clean.Proofs.Completeness.HintQueueSnapshot
-import ToClean.Air.TableBuild
+public import ToClean.Air.TableBuild
 
 /-! # Constructing the physical outgoing hint walk from its actual persistent store
 
 The public target fixes the word shape. The witness follows the final private head once per
 buffer and retains its two node identities on every word, including its terminal padding.
 -/
+
+public section
 
 namespace SP1Clean.HostHintSnapshot
 
@@ -15,7 +19,7 @@ open Circuit Air.Flat Semantics Semantics.HintQueue
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Read the actual tail once per target buffer, keeping node identities on all of its words. -/
-def liveInputs (store : Store) (start head : ℕ) : List Bytes → List (Inputs (ZMod p))
+@[expose] def liveInputs (store : Store) (start head : ℕ) : List Bytes → List (Inputs (ZMod p))
   | [] => []
   | bytes :: rest =>
     let tail := ((node? store head).map Node.tail).getD 0
@@ -63,7 +67,7 @@ private theorem live_valid [Fact (2 ^ 17 < p)] {target : List Bytes} (fit : fits
       · exact ih suffix _ _ later
 
 /-- Populate exactly the preallocated height with the live walk and zero rows on padding. -/
-def inputsFor (store : Store) (head : ℕ) (hints : List Bytes) : List (Inputs (ZMod p)) :=
+@[expose] def inputsFor (store : Store) (head : ℕ) (hints : List Bytes) : List (Inputs (ZMod p)) :=
   let live := (liveInputs (p := p) store 0 head hints).toArray
   List.ofFn fun i : Fin (inventory (p := p) hints).height => live[i.val]?.getD (Shape.padding, 0, 0)
 
@@ -114,7 +118,7 @@ private theorem fixed_inputs (store : Store) (head : ℕ) (hints : List Bytes) (
   exact fixed_of_shape hints ⟨idx, inside⟩ row.2.1 row.2.2
 
 /-- Construct the outgoing physical reader using the actual store and head. -/
-def tableFor (store : Store) (head : ℕ) (hints : List Bytes) (fit : fits hints = true)
+@[expose] def tableFor (store : Store) (head : ℕ) (hints : List Bytes) (fit : fits hints = true)
     (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := component (p := p) hints
   let rows := inputsFor store head hints
@@ -161,7 +165,7 @@ private theorem fixed_input (hints : List Bytes) (state : State (ZMod p))
   exact fixed_ticket state
 
 /-- Construct the compulsory physical seal with all eight fields of the private final state. -/
-def tableFor (hints : List Bytes) (state : State (ZMod p)) (data : ProverData (ZMod p)) : Table (ZMod p) :=
+@[expose] def tableFor (hints : List Bytes) (state : State (ZMod p)) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := component (p := p) hints
   let rows : List (c.Input (ZMod p)) := [(1, state, 1)]
   let own := c.inputData rows data

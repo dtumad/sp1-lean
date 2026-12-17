@@ -1,7 +1,9 @@
-import SP1Clean.Proofs.Completeness.EventBuckets
-import SP1Clean.Soundness.StateCanon
-import SP1Clean.FormalModel.TraceGen.Bump
-import SP1Clean.Machine.Ledger.InteractionProjection
+module
+
+public import SP1Clean.Proofs.Completeness.EventBuckets
+public import SP1Clean.Soundness.StateCanon
+public import SP1Clean.FormalModel.TraceGen.Bump
+public import SP1Clean.Machine.Ledger.InteractionProjection
 
 /-!
 # Canonical State inventories
@@ -24,6 +26,8 @@ connect these projections to built tables. Keeping the semantic inventory below 
 lets the native compiler derive physical capacity from the existing execution limit.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 open SP1Clean.Channels
@@ -43,7 +47,7 @@ deriving DecidableEq, Repr
 namespace StateRecord
 
 /-- Canonical limb split of a semantic clock and program counter. -/
-def canonical (clock pc : ℕ) : StateRecord where
+@[expose] def canonical (clock pc : ℕ) : StateRecord where
   clkHigh := clock / 2 ^ 24
   clkLow := clock % 2 ^ 24
   pc0 := pc % 2 ^ 16
@@ -51,7 +55,7 @@ def canonical (clock pc : ℕ) : StateRecord where
   pc2 := pc / 2 ^ 32 % 2 ^ 16
 
 /-- The `StateBump` input which pulls this possibly drifted record. -/
-def toBumpEvent (record : StateRecord) : StateBumpEvent where
+@[expose] def toBumpEvent (record : StateRecord) : StateBumpEvent where
   clkHigh := record.clkHigh
   clkLow := record.clkLow
   pc0 := record.pc0
@@ -59,7 +63,7 @@ def toBumpEvent (record : StateRecord) : StateBumpEvent where
   pc2 := record.pc2
 
 /-- The canonical record obtained by running the `StateBump` carry cascade. -/
-def normalize (record : StateRecord) : StateRecord where
+@[expose] def normalize (record : StateRecord) : StateRecord where
   clkHigh := record.toBumpEvent.nextClkHigh
   clkLow := record.toBumpEvent.nextClkLow
   pc0 := record.toBumpEvent.nextPc0
@@ -67,11 +71,11 @@ def normalize (record : StateRecord) : StateRecord where
   pc2 := record.toBumpEvent.nextPc2
 
 /-- A field embedding used only at the interaction-ledger boundary. -/
-def toMessage {p : ℕ} [NeZero p] (record : StateRecord) : StateMsg (ZMod p) :=
+@[expose] def toMessage {p : ℕ} [NeZero p] (record : StateRecord) : StateMsg (ZMod p) :=
   ⟨record.clkHigh, record.clkLow, record.pc0, record.pc1, record.pc2⟩
 
 /-- The exact Clean lookup key of the embedded State record. -/
-def key {p : ℕ} [NeZero p] (record : StateRecord) : LookupKey :=
+@[expose] def key {p : ℕ} [NeZero p] (record : StateRecord) : LookupKey :=
   msgToken Channels.stateChannel (record.toMessage (p := p))
 
 end StateRecord
@@ -85,7 +89,7 @@ structure StateBoundary where
 namespace StateBoundary
 
 /-- Construct both public endpoints from semantic clocks and program counters. -/
-def canonical (initialClock initialPc finalClock finalPc : ℕ) : StateBoundary where
+@[expose] def canonical (initialClock initialPc finalClock finalPc : ℕ) : StateBoundary where
   initial := StateRecord.canonical initialClock initialPc
   final := StateRecord.canonical finalClock finalPc
 
@@ -125,24 +129,24 @@ end StateRecord
 
 /-- Fall-through instructions add four to the low PC limb and their duration to the low
 clock limb. Carries are performed by the subsequent StateBump row. -/
-def StateRecord.fallThrough (clock pc duration : ℕ) : StateRecord :=
+@[expose] def StateRecord.fallThrough (clock pc duration : ℕ) : StateRecord :=
   { StateRecord.canonical clock pc with clkLow := clock % 2 ^ 24 + duration, pc0 := pc % 2 ^ 16 + 4 }
 
 /-- A selected destination supplies all three PC limbs and the clock still carries through StateBump. -/
-def StateRecord.selected (clock target duration : ℕ) : StateRecord :=
+@[expose] def StateRecord.selected (clock target duration : ℕ) : StateRecord :=
   { StateRecord.canonical clock target with clkLow := clock % 2 ^ 24 + duration }
 
 namespace RoutedEvent
 
 /-- The canonical State record consumed by this instruction occurrence. -/
-def pullState (routed : RoutedEvent) : StateRecord :=
+@[expose] def pullState (routed : RoutedEvent) : StateRecord :=
   StateRecord.canonical routed.clock routed.pc
 
 /-- The *uncanonicalized* State record emitted by the instruction row.
 
 Straight-line chips add four only to `pc0`; the three control-flow chips emit their already-limbed
 computed target.  Every chip adds eight to the low 24-bit clock without carrying. -/
-def rawPushState : RoutedEvent → StateRecord
+@[expose] def rawPushState : RoutedEvent → StateRecord
   | ⟨.jal, event⟩ => StateRecord.selected event.clk event.jalTarget 8
   | ⟨.jalr, event⟩ =>
       StateRecord.selected event.clk (event.jalrTarget - event.jalrTarget % 2) 8
@@ -204,16 +208,16 @@ theorem rawPushState_pcBits {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (routed
   cases id <;> first | exact straightRawPush_pc _ _ | exact controlRawPush_pc _ _
 
 /-- Canonical successor after the optional State refresh. -/
-def nextState (routed : RoutedEvent) : StateRecord := routed.rawPushState.normalize
+@[expose] def nextState (routed : RoutedEvent) : StateRecord := routed.rawPushState.normalize
 
 /-- Exactly one refresh when the instruction's raw push is not already canonical. -/
-def stateBumpEvents (routed : RoutedEvent) : List StateBumpEvent :=
+@[expose] def stateBumpEvents (routed : RoutedEvent) : List StateBumpEvent :=
   if routed.rawPushState = routed.nextState then [] else [routed.rawPushState.toBumpEvent]
 
 end RoutedEvent
 
 /-- All canonical State refresh rows, in chronological instruction order. -/
-def stateBumpEvents (events : List RoutedEvent) : List StateBumpEvent :=
+@[expose] def stateBumpEvents (events : List RoutedEvent) : List StateBumpEvent :=
   events.flatMap RoutedEvent.stateBumpEvents
 
 @[simp] theorem RoutedEvent.stateBumpEvents_eq_nil_iff (routed : RoutedEvent) :
@@ -238,7 +242,7 @@ theorem stateBumpEvents_length_le (events : List RoutedEvent) :
 
 /-- The exact semantic range assumptions needed by the StateBump table.  In particular this makes
 the top-clock and top-pc no-overflow obligations visible rather than hiding them in trace assembly. -/
-def StateBumpReady (events : List RoutedEvent) : Prop :=
+@[expose] def StateBumpReady (events : List RoutedEvent) : Prop :=
   ∀ routed ∈ events, routed.rawPushState ≠ routed.nextState →
     routed.rawPushState.toBumpEvent.WellFormed
 
@@ -258,24 +262,24 @@ theorem stateBumpEvents_wellFormed {events : List RoutedEvent}
 /-! ## Chronological record and key links -/
 
 /-- The instruction link followed immediately by its optional canonicalizing refresh. -/
-def routedStateRecordLinks (routed : RoutedEvent) : List (StateRecord × StateRecord) :=
+@[expose] def routedStateRecordLinks (routed : RoutedEvent) : List (StateRecord × StateRecord) :=
   [(routed.pullState, routed.rawPushState)] ++
     if routed.rawPushState = routed.nextState then []
     else [(routed.rawPushState, routed.nextState)]
 
 /-- The one semantic execution order. -/
-def chronologicalStateRecordLinks (events : List RoutedEvent) :
+@[expose] def chronologicalStateRecordLinks (events : List RoutedEvent) :
     List (StateRecord × StateRecord) :=
   events.flatMap routedStateRecordLinks
 
 /-- Field-free adjacency and endpoint condition for the generated State stream. -/
-def StateChronology : StateRecord → List RoutedEvent → StateRecord → Prop
+@[expose] def StateChronology : StateRecord → List RoutedEvent → StateRecord → Prop
   | held, [], final => held = final
   | held, routed :: rest, final =>
       routed.pullState = held ∧ StateChronology routed.nextState rest final
 
 /-- Embed the chronological links into the exact Clean lookup-key representation. -/
-def chronologicalStateLinks {p : ℕ} [NeZero p] (events : List RoutedEvent) :
+@[expose] def chronologicalStateLinks {p : ℕ} [NeZero p] (events : List RoutedEvent) :
     List (LookupKey × LookupKey) :=
   (chronologicalStateRecordLinks events).map fun link =>
     (link.1.key (p := p), link.2.key (p := p))
@@ -322,7 +326,7 @@ def physicalInstructionStateLinks {p : ℕ} [NeZero p] (events : List RoutedEven
   (EventBuckets.physical events).map (instructionStateLink (p := p))
 
 /-- Refresh links in their separate physical table order. -/
-def physicalStateBumpLinks {p : ℕ} [NeZero p] (events : List RoutedEvent) :
+@[expose] def physicalStateBumpLinks {p : ℕ} [NeZero p] (events : List RoutedEvent) :
     List (LookupKey × LookupKey) :=
   events.flatMap fun routed =>
     if routed.rawPushState = routed.nextState then []

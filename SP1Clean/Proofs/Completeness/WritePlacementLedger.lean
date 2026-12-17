@@ -1,7 +1,10 @@
+module
+
 import ToClean.Air.WalkLedger
-import SP1Clean.Proofs.Completeness.WriteCollectedGroups
-import SP1Clean.Proofs.Completeness.WriteEffectAssembly
+public import SP1Clean.Proofs.Completeness.WriteCollectedGroups
+public import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 import SP1Clean.Proofs.Operations.WritePlacementEdges
+import ToClean.Air.GuardedLedger
 
 /-! # Funding all WRITE byte placements from the mixed execution
 
@@ -10,12 +13,13 @@ by its occupied guest bytes. Empty windows and disabled physical rows still cont
 their two sites to the capacity calculation.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness Witness
-private abbrev F := ZMod SP1Prime
-private abbrev edge (g : Group F) := (g.previous,g.next)
+private abbrev edge (g : Group SP1Field) := (g.previous,g.next)
 
-private theorem disjointSums {A : Type*} (xs : List A) (left right : A → List (Interaction F))
+private theorem disjointSums {A : Type*} (xs : List A) (left right : A → List (Interaction SP1Field))
     (paid : ∀ x ∈ xs, LogUpBalanced (left x ++ right x)) : LogUpBalanced (xs.flatMap left ++ xs.flatMap right) := by
   induction xs with
   | nil => intro msg; rfl
@@ -38,7 +42,7 @@ private theorem placement_sum {image : ProgramImage} {source target : ExecutionS
   apply disjointSums
   intro e used
   let gs := e.placementGroups full
-  have bit (g : Group F) (member : g ∈ gs) : IsBool g.plan.nonempty := by
+  have bit (g : Group SP1Field) (member : g ∈ gs) : IsBool g.plan.nonempty := by
     rcases List.mem_append.mp member with priv | pub
     · exact (native_direct_groups_valid run readers collected g (List.mem_flatMap.mpr ⟨e,used,priv⟩)).1.2.2.2.1
     · exact (native_public_groups run readers collected g (List.mem_flatMap.mpr ⟨e,used,pub⟩)).1.1.2.2.2.1
@@ -56,7 +60,7 @@ private theorem placement_sum {image : ProgramImage} {source target : ExecutionS
 /-- Exact physical match and count for the installed dispatch and grouped word tables. -/
 theorem compiled_positions {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {readers : WriteAllocation.Readers}
-    {entries : List Entry} (collected : native? image source events readers = some entries) (data : ProverData F) (dh gh) :
+    {entries : List Entry} (collected : native? image source events readers = some entries) (data : ProverData SP1Field) (dh gh) :
     let full := WriteStreams.fromEndpoints source.host target.host
     let ds := (inputs entries).dispatches
     let gs := entries.flatMap (Entry.placementGroups full)

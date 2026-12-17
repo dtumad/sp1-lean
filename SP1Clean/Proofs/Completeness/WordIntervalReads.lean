@@ -1,6 +1,8 @@
-import SP1Clean.Semantics.Memory.WordIntervalTable
-import SP1Clean.Semantics.Memory.MemorySpan
-import ToClean.Air.StaticMembershipReaders
+module
+
+public import SP1Clean.Semantics.Memory.WordIntervalTable
+public import SP1Clean.Semantics.Memory.MemorySpan
+public import ToClean.Air.StaticMembershipReaders
 
 /-! # Counting fixed snapshot rows for guest buffer spans
 
@@ -9,13 +11,15 @@ requests its authentic fixed row once. Repeated spans pay again, including a rep
 of the same fixed message. The cost follows the number of interior changes and nonempty spans.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.WordIntervalReads
 
 open Circuit Air.Flat Semantics
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The original fixed entries intersected by one read, without expanding its cell list. -/
-def sourceRows (memory : ByteMemory) (cells : ℕ) (span : MemorySpan) : List (MemoryInterval (BitVec 64)) :=
+@[expose] def sourceRows (memory : ByteMemory) (cells : ℕ) (span : MemorySpan) : List (MemoryInterval (BitVec 64)) :=
   (memory.wordPartition cells).intersecting (span.address / 8) span.pastLastCell
 
 /-- Any in-range word of the buffer is supplied by a retained original fixed row. -/
@@ -40,7 +44,7 @@ theorem sourceRows_length (memory : ByteMemory) (cells : ℕ) (span : MemorySpan
     omega
 
 /-- All active membership requests retain the physical order of their spans and rows. -/
-def requests (memory : ByteMemory) (cells : ℕ) (name : String) (spans : List MemorySpan) : List (Interaction (ZMod p)) :=
+@[expose] def requests (memory : ByteMemory) (cells : ℕ) (name : String) (spans : List MemorySpan) : List (Interaction (ZMod p)) :=
   let t := memory.wordTable (p := p) cells name
   (spans.flatMap (sourceRows memory cells)).map (fun r => t.channel.pulledValue ⟨r.encodeWords,1⟩)
 

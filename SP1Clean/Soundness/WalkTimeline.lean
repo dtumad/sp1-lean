@@ -1,5 +1,7 @@
-import SP1Clean.Semantics.Transition.DurationTime
-import SP1Clean.Soundness.GenericWalk
+module
+
+public import SP1Clean.Semantics.Transition.DurationTime
+public import SP1Clean.Soundness.GenericWalk
 
 /-! # The timeline determined by a State walk
 
@@ -8,6 +10,8 @@ a total timeline and makes every row advance to its actual successor index. This
 of instruction decoding, event interpretation, and the trajectory subsequently grounded.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.TimedGrounding
 
 open SP1Clean.Semantics SP1Clean.Channels
@@ -15,11 +19,11 @@ open SP1Clean.Semantics SP1Clean.Channels
 variable {p : ℕ}
 
 /-- The natural width of a row's State edge. -/
-def rowDuration (row : RowFacts p) : ℕ :=
+@[expose] def rowDuration (row : RowFacts p) : ℕ :=
   StateMsg.timeNat row.statePush - StateMsg.timeNat row.statePull
 
 /-- The State edges determine their own timeline; only the structural lower bound is needed. -/
-noncomputable def rowTimeline (initialClock : ℕ) (rows : List (RowFacts p))
+@[expose] noncomputable def rowTimeline (initialClock : ℕ) (rows : List (RowFacts p))
     (gap : ∀ row ∈ rows, StateMsg.timeNat row.statePull + 8 ≤ StateMsg.timeNat row.statePush) : Timeline :=
   Timeline.ofDurations initialClock (rows.map rowDuration) (by
     intro width member

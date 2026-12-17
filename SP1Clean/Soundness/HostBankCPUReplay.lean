@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.HostQueueCPUReplay
-import SP1Clean.Soundness.HostHintReadBanks
-import SP1Clean.Semantics.Host.BankReplay
+module
+
+public import SP1Clean.Soundness.HostQueueCPUReplay
+public import SP1Clean.Soundness.HostHintReadBanks
+public import SP1Clean.Semantics.Host.BankReplay
 
 /-! # Commitment histories agree with the ordered CPU tape
 
@@ -9,6 +11,8 @@ projection. Selecting each bank's arguments preserves its clock and multiplicity
 and bank chronology then identifies the lists, including repeated overwrites. The semantic bank
 fold is a projection of the existing full host interpreter.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostBankCPUReplay
 
@@ -20,15 +24,15 @@ variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 /-- Use Clean's field equality when projecting the original physical balance. -/
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
 
-def label (message : HostCallChip.Message (ZMod p)) : ℕ × (BitVec 64 × BitVec 64) :=
+@[expose] def label (message : HostCallChip.Message (ZMod p)) : ℕ × (BitVec 64 × BitVec 64) :=
   (clkNat message.clk_high message.clk_low, Word.toBitVec64 message.arg1, Word.toBitVec64 message.arg2)
 
-def stamped (deferred : Bool) (message : HostCallChip.Message (ZMod p)) :
+@[expose] def stamped (deferred : Bool) (message : HostCallChip.Message (ZMod p)) :
     Option (ℕ × (BitVec 64 × BitVec 64)) :=
   (bankCall? deferred (Word.toBitVec64 message.code) (Word.toBitVec64 message.arg1)
     (Word.toBitVec64 message.arg2)).map fun args => (clkNat message.clk_high message.clk_low, args)
 
-noncomputable def stampedCPU (deferred : Bool) (data : ProverData (ZMod p)) (row : ExecutionRow p) :
+@[expose] noncomputable def stampedCPU (deferred : Bool) (data : ProverData (ZMod p)) (row : ExecutionRow p) :
     Option (ℕ × (BitVec 64 × BitVec 64)) :=
   (bankEvent? deferred row.event).map fun args => (StateMsg.timeNat (row.edge data).1, args)
 

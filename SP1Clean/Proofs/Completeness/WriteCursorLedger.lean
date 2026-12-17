@@ -1,8 +1,11 @@
+module
+
 import SP1Clean.Proofs.Completeness.WriteCursorWalk
-import SP1Clean.Proofs.Completeness.WriteStreamTerminal
-import SP1Clean.Proofs.Completeness.WriteEffectAssembly
+public import SP1Clean.Proofs.Completeness.WriteStreamTerminal
+public import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 import SP1Clean.Proofs.Operations.WriteChronologyRows
 import ToClean.Air.WalkLedger
+import ToClean.Air.GuardedLedger
 
 /-! # Exact physical funding of the chronological WRITE cursor
 
@@ -10,12 +13,13 @@ The verifier opens the cursor once. Each padded dispatcher contributes a pull an
 a push, and the fixed closing row consumes the latest clock with the four final counters.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
 
-private theorem close_pull (source target : ExecutionSnapshot) (events : List ExecutionEvent) (data : ProverData F) :
+private theorem close_pull (source target : ExecutionSnapshot) (events : List ExecutionEvent) (data : ProverData SP1Field) :
     (closeTable source target events data).interactionsWith cursorChannel.toRaw =
       [cursorChannel.pulledValue (finalCursor (events.foldl advanceWriteClock source.clock) (.fromEndpoints source.host target.host))] := by
   let c := closeComponent (p := SP1Prime) source target
@@ -36,7 +40,7 @@ private theorem close_pull (source target : ExecutionSnapshot) (events : List Ex
 public initial push and singleton terminal pull give a balanced physical ledger. -/
 theorem compiled_cursor (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {readers : WriteAllocation.Readers} {entries : List Witness.Entry}
-    (collected : Witness.native? image source events readers = some entries) (data : ProverData F) (fits) :
+    (collected : Witness.native? image source events readers = some entries) (data : ProverData SP1Field) (fits) :
     let table := dispatchTable (Witness.inputs entries).dispatches data fits
     let xs := [cursorChannel.pushedValue (initialCursor source.clock)] ++ table.interactionsWith cursorChannel.toRaw ++
       (closeTable source target events data).interactionsWith cursorChannel.toRaw
@@ -47,7 +51,7 @@ theorem compiled_cursor (run : AdmissibleExecution (.native SP1Prime) SP1Prime i
   let start := initialCursor (p := SP1Prime) source.clock
   let last := finalCursor (p := SP1Prime) (events.foldl advanceWriteClock source.clock) (.fromEndpoints source.host target.host)
   let ch := cursorChannel (p := SP1Prime)
-  let edge := fun r : Dispatch F => (r.previous,r.next r.flags)
+  let edge := fun r : Dispatch SP1Field => (r.previous,r.next r.flags)
   have generated : rows = dispatchInputs image source events := by
     have proj := Witness.dispatch_projection image source.host readers source.clock source.realize (HintQueue.ofList source.host.io.hints) events
     rw [← Witness.native?,collected,Option.map_some,native_dispatch_replay run] at proj
@@ -60,7 +64,7 @@ theorem compiled_cursor (run : AdmissibleExecution (.native SP1Prime) SP1Prime i
   have ledger : xs = [ch.pushedValue start] ++ (WitnessGeneration.guardedRows rows).flatMap dispatchCursors ++ [ch.pulledValue last] := by
     dsimp only [xs]
     rw [close_pull,real]
-  have sizes (rs : List (Dispatch F × F)) : (rs.flatMap dispatchCursors).length = 2 * rs.length := by
+  have sizes (rs : List (Dispatch SP1Field × SP1Field)) : (rs.flatMap dispatchCursors).length = 2 * rs.length := by
     induction rs with
     | nil => rfl
     | cons r rs ih => simp only [List.flatMap_cons,List.length_append,ih,List.length_cons]; change 2 + _ = _; omega

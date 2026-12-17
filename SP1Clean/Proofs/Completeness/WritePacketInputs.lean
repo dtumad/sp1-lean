@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Completeness.WritePacketHandoff
-import SP1Clean.Proofs.Completeness.WriteBufferBatch
+module
+
+public import SP1Clean.Proofs.Completeness.WritePacketHandoff
+public import SP1Clean.Proofs.Completeness.WriteBufferBatch
 
 /-! # Compiling the released instruction packet from the chronological physical span
 
 The span's three clock limbs uniquely determine the native packet's four timestamp
 pieces. Reconstructing the packet takes one pass over the ordered WRITE batch.
 -/
+
+public section
 
 namespace SP1Clean.WritePacket
 
@@ -14,7 +18,7 @@ open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- Recover a packet's four timestamp pieces directly from its three 16-bit header limbs. -/
-def fromHeader (h : Header (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def fromHeader (h : Header (ZMod p)) : Inputs (ZMod p) :=
   ⟨⟨h.clock[0], (h.clock[1].val % 256 : ℕ), (h.clock[1].val / 256 : ℕ), h.clock[2]⟩,
     h.descriptor, h.address, h.length⟩
 

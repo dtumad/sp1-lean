@@ -1,10 +1,14 @@
-import SP1Clean.Soundness.SnapshotMemoryConstraintScope
+module
+
+public import SP1Clean.Soundness.SnapshotMemoryConstraintScope
 
 /-! # Constraint-column scope of the original RAM initializer
 
 Each fixed interval read and each offset address addition uses columns inside the same
 physical RAM row. The ordered Memory wrapper adds its two canonical boundary ranks.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.SnapshotMemoryEnsemble
 open Air.Flat Circuit Semantics

@@ -1,11 +1,16 @@
-import SP1Clean.Soundness.SnapshotMemoryScope
+module
+
+public import SP1Clean.Soundness.SnapshotMemoryScope
 import ToClean.Circuit.SubcircuitProjection
+import ToClean.Air.ExpressionScope
 
 /-! # Constraint-column scope of the original incoming Memory rows
 
 The original assertions read only their own columns when a spatial gap count is appended.
 The bit and word decompositions use the witness offsets of their actual bundled subcircuits.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.SnapshotMemoryEnsemble
 open Air.Flat Circuit Semantics Gadgets

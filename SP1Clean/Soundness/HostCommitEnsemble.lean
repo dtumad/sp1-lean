@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.HostCommitBank
+module
+
+public import SP1Clean.Soundness.HostCommitBank
 import ToClean.Air.EnsembleBuild
 import ToClean.Air.TableBuild
+import ToClean.Air.ChannelClosure
 
 /-! # A commitment bank bound by its actual Clean verifier
 
@@ -13,6 +16,8 @@ balanced ledger. Its auxiliary premises are static circuit-interface/provider pr
 witness-specific semantic boundary facts. Installation in the mixed machine remains separate.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HostCommitEnsemble
 
 open Circuit Air.Flat HostCommitChip Semantics HostCommitBank
@@ -20,7 +25,7 @@ open Circuit Air.Flat HostCommitChip Semantics HostCommitBank
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Canonical field words for the selected bank of the actual incoming host. -/
-def sourceValues (deferred : Bool) (source : HostState) : Vector (Word (ZMod p)) 8 :=
+@[expose] def sourceValues (deferred : Bool) (source : HostState) : Vector (Word (ZMod p)) 8 :=
   (if deferred then source.deferred else source.committed).map fun value =>
     Semantics.bitVecToWord (value.setWidth 64)
 
@@ -30,7 +35,7 @@ theorem source_apply (deferred : Bool) (source : HostState) :
   cases deferred <;> simp [HostCommitBoundary.start, sourceValues, State.apply, State.decode,
     Vector.map_map, Function.comp_def, Semantics.toBitVec64_bitVecToWord]
 
-def ensemble (deferred : Bool) (source : HostState) (auxiliary : List (Component (ZMod p)))
+@[expose] def ensemble (deferred : Bool) (source : HostState) (auxiliary : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
     (names : ((components (p := p) deferred ++ auxiliary).map (·.circuit.name)).Nodup)
     (channelNames : (((stateChannel deferred).toRaw :: Channels.byteChannel.toRaw ::
@@ -87,10 +92,10 @@ variable (witness : Witness (p := p) (deferred := deferred) (source := source)
   (auxiliary := auxiliary) (channels := channels) (names := names)
   (channelNames := channelNames) (registered := registered))
 
-def bankTables :=
+@[expose] def bankTables :=
   witness.tables.take (components (p := p) deferred).length
 
-theorem tables_aligned :
+private theorem tables_aligned :
     List.Forall₂ (fun index table => (view deferred index).component = table.component) indices (bankTables witness) := by
   have viewsAligned : List.Forall₂ (fun view table => view.component = table.component)
       (views deferred) (bankTables witness) := by
@@ -99,7 +104,7 @@ theorem tables_aligned :
     simpa only [← List.map_take, ensemble, List.take_left', HostCommitBank.components, List.length_map, bankTables] using same.symm
   simpa only [views, List.forall₂_map_left_iff] using viewsAligned
 
-theorem auxiliary_silent
+private theorem auxiliary_silent
     (privateChannel : ∀ component ∈ auxiliary, (stateChannel deferred).toRaw ∉ component.circuit.channels) :
     (witness.tables.drop (components (p := p) deferred).length).flatMap
       (·.interactionsWith (stateChannel deferred).toRaw) = [] := by

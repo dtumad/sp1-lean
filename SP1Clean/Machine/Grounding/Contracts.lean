@@ -1,13 +1,16 @@
-import SP1Clean.Soundness.GroundingAdapter
+module
+
+public import SP1Clean.Soundness.GroundingAdapter
 import SP1Clean.Soundness.RefreshElimination
 import SP1Clean.Soundness.Grounding.RTypeChips
-import SP1Clean.Soundness.Grounding.ITypeChips
-import SP1Clean.Soundness.Grounding.ALUTypeChips
-import SP1Clean.Soundness.Grounding.JTypeChips
-import SP1Clean.Soundness.Grounding.ControlFlowChips
-import SP1Clean.Machine.Grounding.Memory
+public import SP1Clean.Soundness.Grounding.ITypeChips
+public import SP1Clean.Soundness.Grounding.ALUTypeChips
+public import SP1Clean.Soundness.Grounding.JTypeChips
+public import SP1Clean.Soundness.Grounding.ControlFlowChips
+public import SP1Clean.Machine.Grounding.Memory
 import SP1Clean.Soundness.MemoryFrontier
 import SP1Clean.Soundness.SystemMemoryRows
+import Mathlib.Tactic.IntervalCases
 
 /-! # Chip grounding contracts
 
@@ -28,6 +31,8 @@ generation nor a received Memory guarantee supplies this chronology.
 Witness-specialized contracts and ledger views over `sp1Ensemble` remain for consumers that have
 not moved to the component-local interfaces shared by the native boot and local assemblies (#16).
 -/
+
+public section
 
 open LeanRV64D
 
@@ -99,7 +104,7 @@ scoped macro "chip_base_immediate " viewDecoded:ident ", " circ:ident ", " rowVi
 /-- The `rd == x0` routing conclusion for one decoded row, phrased against the descriptor's declared
 `RdGuard`.  A chip contract proves it from the chip's own routing constraint and canonical Program
 decode; `readiness` may then consume it (notably `.nonX0` chips' `op_a ≠ 0` invariant). -/
-def RdGuardFact (chip : SupportedChip p) (view : Trace.RowView (ZMod p)) : Prop :=
+@[expose] def RdGuardFact (chip : SupportedChip p) (view : Trace.RowView (ZMod p)) : Prop :=
   match chip.rdGuard with
   | .any => True
   | .nonX0 => view.adapter.op_a ≠ 0
@@ -127,7 +132,7 @@ variable [Fact (2 ^ 25 < p)]
 
 /-- Legacy ensemble specialization of the readiness boundary. New assemblies use
 `ChipReadinessLocalContract`, and existing witness-facing consumers retain this proposition. -/
-def ChipReadinessContract (chip : SupportedChip p) : Prop :=
+@[expose] def ChipReadinessContract (chip : SupportedChip p) : Prop :=
   ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
     witness.Constraints → witness.BalancedChannels →
     ∀ decoded : DecodedInstructionRow p, decoded.chip = chip →
@@ -147,7 +152,7 @@ def ChipReadinessContract (chip : SupportedChip p) : Prop :=
 
 /-- Legacy ensemble specialization of the circuit-assumption boundary. New assemblies use
 `ChipAssumptionsLocalContract`. -/
-def ChipAssumptionsContract (chip : SupportedChip p) : Prop :=
+@[expose] def ChipAssumptionsContract (chip : SupportedChip p) : Prop :=
   ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
     witness.Constraints → witness.BalancedChannels →
     ∀ decoded : DecodedInstructionRow p, decoded.chip = chip →
@@ -162,7 +167,7 @@ def ChipAssumptionsContract (chip : SupportedChip p) : Prop :=
 /-- The state-dependent readiness boundary shared by every chip-family constructor.  It is asked
 only after the row's open circuit inputs and all three live register-source bindings have been
 derived from the exact grounded Memory interactions. -/
-def ChipReadinessLocalContract (chip : SupportedChip p) : Prop :=
+@[expose] def ChipReadinessLocalContract (chip : SupportedChip p) : Prop :=
   ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
     decoded.chip = chip → DecodedRowStaticInputs decoded proverData →
       (decoded.toChipRow proverData).is_real = 1 →
@@ -182,7 +187,7 @@ def ChipReadinessLocalContract (chip : SupportedChip p) : Prop :=
 dependent proposition keeps the selected chip descriptor folded while individual bundle instances
 are elaborated; unfolding a full `GeneralFormalCircuit` merely to discover its `Assumptions`
 projection is both semantically irrelevant and prohibitively expensive. -/
-def ChipAssumptionsLocalContract (chip : SupportedChip p) : Prop :=
+@[expose] def ChipAssumptionsLocalContract (chip : SupportedChip p) : Prop :=
   ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
     decoded.chip = chip → DecodedRowStaticInputs decoded proverData →
       (decoded.toChipRow proverData).is_real = 1 →

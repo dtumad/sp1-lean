@@ -1,8 +1,13 @@
-import SP1Clean.Semantics.Host.HostSail
-import SP1Clean.FormalModel.Contracts.HostCall
-import SP1Clean.Soundness.SyscallRowSemantics
+module
+
+public import SP1Clean.Semantics.Host.HostSail
+public import SP1Clean.FormalModel.Contracts.HostCall
+public import SP1Clean.Soundness.SyscallRowSemantics
+public import SP1Clean.Semantics.Transition.MicroTime
 
 /-! # Identifying a physical ECALL instruction with its actual host event -/
+
+public section
 
 namespace SP1Clean.Soundness
 open Semantics

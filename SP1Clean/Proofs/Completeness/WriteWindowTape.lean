@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.WriteGroupRows
+module
+
+public import SP1Clean.Proofs.Completeness.WriteGroupRows
+public import SP1Clean.Proofs.Completeness.WriteEffectRows
 
 /-! # Grouped words from a successful WRITE cut
 
@@ -7,6 +10,8 @@ ignored writes, and the payload bytes are obtained by executing the released rea
 The owner is a routing identity; a separate chronological allocation assigns persistent pointers.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Semantics Machine FormalModel.Shard TraceGen Soundness
 open TraceGen.WriteObservations Semantics
@@ -14,7 +19,7 @@ open TraceGen.WriteObservations Semantics
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Destination tag used on the physical placement channel. Hooks address the consumed reply. -/
-def effectSink : WriteRoute → Nat
+@[expose] def effectSink : WriteRoute → Nat
   | .hook _ => 3
   | route => route.tag
 

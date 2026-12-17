@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostFinalMemoryView
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryView
 
 /-! # Private Memory receipts in the physical host ledger
 
@@ -7,6 +9,8 @@ property of registered circuits. Selecting the seven boundary tables therefore p
 these ledgers exactly, while their Byte guarantees still come from the full assembly.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HostFinalMemory
 
 open Circuit Air.Flat Channels Semantics
@@ -14,13 +18,13 @@ open Circuit Air.Flat Channels Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- The only protocols introduced by complete outgoing Memory validation. -/
-def privateChannels (target : MemorySnapshot) : List (RawChannel (ZMod p)) :=
+@[expose] def privateChannels (target : MemorySnapshot) : List (RawChannel (ZMod p)) :=
   [(FinalMemoryValue.channel false).toRaw, (FinalMemoryValue.channel true).toRaw,
    FinalMemoryChange.channel.toRaw, (FinalRegisterValue.membership target).channel.toRaw,
    (InitialMemoryLookup.membership target.memory (2 ^ 48) "sp1.native.target_memory").channel.toRaw]
 
 /-- Installed handlers/resources keep the final-memory receipt protocols private. -/
-def PrivateInterface (target : MemorySnapshot) (others : List (HostLocalHandoff.Receiver (p := p)))
+@[expose] def PrivateInterface (target : MemorySnapshot) (others : List (HostLocalHandoff.Receiver (p := p)))
     (resources : List (Component (ZMod p))) : Prop :=
   ∀ channel ∈ privateChannels (p := p) target, ∀ component ∈ others.map (·.component) ++ resources,
     channel ∉ component.circuit.channels

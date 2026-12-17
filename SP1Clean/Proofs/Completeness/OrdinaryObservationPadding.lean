@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.OrdinaryObservationHistory
-import SP1Clean.Soundness.OrdinaryObservation
+module
+
+public import SP1Clean.Proofs.Completeness.OrdinaryObservationHistory
+public import SP1Clean.Soundness.OrdinaryObservation
 import ToClean.Air.MessageFilter
 
 /-! # Constructing the installed ordinary observation consumer with padding
@@ -9,6 +11,8 @@ consumer row. Additional physical rows use Clean's own demand-mode padding input
 table's committed prefixes and their prover data are constructed together.
 -/
 
+public section
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit Air.Flat Semantics TraceGen
@@ -17,7 +21,7 @@ open Soundness.OrdinaryObservation (consumer)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- The live history followed by the padding rows selected by the installed demand mode. -/
-def paddedInputs (source : SailSnapshot) (events : List RoutedEvent) (padding : ℕ) : List (RowInput (ZMod p)) :=
+@[expose] def paddedInputs (source : SailSnapshot) (events : List RoutedEvent) (padding : ℕ) : List (RowInput (ZMod p)) :=
   (history (startFor source) events).1.map activeRow ++ List.replicate padding 0
 
 omit [Fact (2 ^ 25 < p)] in
@@ -27,7 +31,7 @@ theorem paddedInputs_length (source : SailSnapshot) (events : List RoutedEvent) 
   simp only [paddedInputs, List.length_append, List.length_map, history_length, List.length_replicate]
 
 /-- Populate all rows using their canonical named input data and Clean's existing builder. -/
-def paddedTable (source : SailSnapshot) (events : List RoutedEvent) (padding : ℕ)
+@[expose] def paddedTable (source : SailSnapshot) (events : List RoutedEvent) (padding : ℕ)
     (data : ProverData (ZMod p)) (height : events.length + padding ≤ UInt64.size) : Table (ZMod p) :=
   let rows := paddedInputs source events padding
   Table.build consumer rows (consumer.inputData rows data) (ProverHint.empty _)

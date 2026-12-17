@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.WriteGroup
+module
+
+public import SP1Clean.Proofs.Operations.WriteGroup
 import SP1Clean.Proofs.Completeness.WriteEffectRows
 
 /-! # Constructing and reading grouped WRITE rows
@@ -8,13 +10,15 @@ buffer. A single aligned guest word may span two destination blocks. Every posit
 is stated over ordinary byte indices, including the exact last lane of a partial block.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Semantics
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- The witness columns for a single observed word, even when its selected window is empty. -/
-def Group.populate (octets : Octets (ZMod p)) (sink : ZMod p) (owner : fields 3 (ZMod p))
+@[expose] def Group.populate (octets : Octets (ZMod p)) (sink : ZMod p) (owner : fields 3 (ZMod p))
     (first size base : Nat) (bytes : Bytes) : Group (ZMod p) :=
   let position := Address.ofNat (p := p) base
   let index := base/8
@@ -42,7 +46,7 @@ private theorem offset_aligned (word lane : Nat) (small : lane < 8) :
 
 /-- Source and output cursor columns implement the natural window bounds, without wrapping
 even when the last selected guest address is the last representable RAM address. -/
-theorem Group.populate_coordinates (octets : Octets (ZMod p)) (sink : ZMod p) (owner : fields 3 (ZMod p))
+private theorem Group.populate_coordinates (octets : Octets (ZMod p)) (sink : ZMod p) (owner : fields 3 (ZMod p))
     (first size base word : Nat) (bytes : Bytes) (key : octets.key = Address.ofNat (8*word))
     (f : first < 8) (n : first + size ≤ 8) (positive : 0 < 8*word + first)
     (guest : 8*word < 2^48) (out : base+size < 2^48) :

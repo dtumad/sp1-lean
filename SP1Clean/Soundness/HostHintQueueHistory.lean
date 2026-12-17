@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostQueueHistory
-import SP1Clean.Soundness.HostHintQueueBoundary
+module
+
+public import SP1Clean.Soundness.HostQueueHistory
+public import SP1Clean.Soundness.HostHintQueueBoundary
 
 /-! # Byte-exact queue replay from the installed AIR
 
@@ -10,6 +12,8 @@ bytes. Agreement with a separately claimed outgoing snapshot, WRITE/hook allocat
 the mixed CPU/Memory execution remain separate obligations.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HostHintQueueHistory
 
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue HostHintReadLocal HostQueueOrder
@@ -19,7 +23,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
 /-- Complete replay, with current store/frontier truth at every prefix of the physical path. -/
-def History (hints : List Bytes) (final : State (ZMod p)) (upper : Store) (path : List (Row (p := p))) : Prop :=
+@[expose] def History (hints : List Bytes) (final : State (ZMod p)) (upper : Store) (path : List (Row (p := p))) : Prop :=
   ∃ finalStore finalHints, Extends (ofList hints).1 finalStore ∧ Extends finalStore upper ∧
     final.Binds finalStore finalHints ∧ replay? (path.map HostQueueHistory.event) hints = some finalHints ∧
     HintQueueHistory.Prefixes edge HostQueueHistory.event path (ofList hints).1 finalStore hints

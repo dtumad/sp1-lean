@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteNativeBlockBalance
+module
+
+public import SP1Clean.Proofs.Completeness.WriteNativeBlockBalance
 import SP1Clean.Proofs.Completeness.WriteWitnessAllocationCounts
 
 /-! # One physical group, fixed block source, and four allocation tables
@@ -8,9 +10,10 @@ walk is then funded once, preserving its internal cursor receipts and independen
 queue words. Both the three private joins and the external block ledger use that same table.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- All data-dependent sizes and block indices used to generate the six native tables from a
 single chronological collection. Multiplicities are computed from the assigned occurrences. -/
@@ -36,7 +39,7 @@ structure SixTables (entries : List Entry) (source target : HostState) where
 
 /-- Build the six physical schedules from the collected rows and public endpoints. The size
 checks are exactly the bounds required by the installed backend components. -/
-def sixTables? (entries : List Entry) (source target : HostState) : Option (SixTables entries source target) := do
+@[expose] def sixTables? (entries : List Entry) (source target : HostState) : Option (SixTables entries source target) := do
   let (direct, publicReads, returns) ← blockIndices? entries source target
   let full := WriteStreams.fromEndpoints source target
   let rows := inputs entries
@@ -52,44 +55,44 @@ def sixTables? (entries : List Entry) (source target : HostState) : Option (SixT
 variable {entries : List Entry} {source target : HostState}
 
 /-- One chronological group for every guest word on every descriptor route. -/
-def SixTables.groups (s : SixTables entries source target) (data : ProverData F) : Table F :=
+@[expose] def SixTables.groups (s : SixTables entries source target) (data : ProverData SP1Field) : Table SP1Field :=
   groupTable (entries.flatMap (Entry.placementGroups (.fromEndpoints source target))) data s.groupFit
 
 /-- Single fixed provider funded by the public placement and returned-word reads together. -/
-def SixTables.fixed (s : SixTables entries source target) (data : ProverData F) : Table F :=
+@[expose] def SixTables.fixed (s : SixTables entries source target) (data : ProverData SP1Field) : Table SP1Field :=
   (blockTable (p := SP1Prime) (.fromEndpoints source target)).buildPayload blockChannel (by intros; trivial)
-    s.fixedFit (fun i => ((ReaderCounts.counts (s.publicReads ++ s.returns))[i] : F)) data
+    s.fixedFit (fun i => ((ReaderCounts.counts (s.publicReads ++ s.returns))[i] : SP1Field)) data
 
 /-- Shared chronological allocation openings. -/
-def SixTables.calls (s : SixTables entries source target) (data : ProverData F) : Table F :=
+@[expose] def SixTables.calls (s : SixTables entries source target) (data : ProverData SP1Field) : Table SP1Field :=
   openTable (inputs entries).openings data s.openFit
 
 /-- Shared allocation steps at permanent node pointers. -/
-def SixTables.nodes (s : SixTables entries source target) (data : ProverData F) : Table F :=
+@[expose] def SixTables.nodes (s : SixTables entries source target) (data : ProverData SP1Field) : Table SP1Field :=
   stepTable (inputs entries).nodes data s.nodeFit
 
 /-- One original contents seed per permanent node. -/
-def SixTables.seeds (s : SixTables entries source target) (data : ProverData F) : Table F :=
+@[expose] def SixTables.seeds (s : SixTables entries source target) (data : ProverData SP1Field) : Table SP1Field :=
   Words.seedTable (inputs entries).contents data s.seedFit
 
 /-- The sole funded word table used by both cursor and block joins. -/
-def SixTables.words (s : SixTables entries source target) (data : ProverData F) : Table F :=
+@[expose] def SixTables.words (s : SixTables entries source target) (data : ProverData SP1Field) : Table SP1Field :=
   Words.wordTable (fundedWords (inputs entries).words s.direct) data (by rw [fundedWords_length]; exact s.wordFit)
 
 /-- The original physical ledgers for the three private allocation channels. -/
-noncomputable def SixTables.privateLedgers (s : SixTables entries source target) (data : ProverData F) : List (List (Interaction F)) :=
+@[expose] noncomputable def SixTables.privateLedgers (s : SixTables entries source target) (data : ProverData SP1Field) : List (List (Interaction SP1Field)) :=
   [(s.calls data).interactionsWith WriteAllocation.cursorChannel.toRaw ++ (s.nodes data).interactionsWith WriteAllocation.cursorChannel.toRaw,
    (s.nodes data).interactionsWith contentsChannel.toRaw ++ (s.seeds data).interactionsWith contentsChannel.toRaw,
    (s.seeds data).interactionsWith Words.cursorChannel.toRaw ++ (s.words data).interactionsWith Words.cursorChannel.toRaw]
 
 /-- All four external sites use the original block channel and this same funded word table. -/
-noncomputable def SixTables.blockLedger (s : SixTables entries source target) (data : ProverData F) : List (Interaction F) :=
+@[expose] noncomputable def SixTables.blockLedger (s : SixTables entries source target) (data : ProverData SP1Field) : List (Interaction SP1Field) :=
   (s.groups data).interactionsWith blockChannel.toRaw ++ (s.words data).interactionsWith blockChannel.toRaw ++
     (s.fixed data).interactionsWith blockChannel.toRaw
 
 /-- Validation of the original six components, their private joins, and their signed block
 ledger. At full native limits, the external count needs its separate sharp physical test. -/
-structure SixTables.Checked (s : SixTables entries source target) (data : ProverData F) : Prop where
+structure SixTables.Checked (s : SixTables entries source target) (data : ProverData SP1Field) : Prop where
   /-- These are exactly the six schedules output by the executable construction. -/
   computed : sixTables? entries source target = some s
   /-- Original identities, constraints, guarantees, signed block balance and exact block count. -/
@@ -103,7 +106,7 @@ structure SixTables.Checked (s : SixTables entries source target) (data : Prover
   seeds : (s.seeds data).component = Words.seedComponent ∧ (s.seeds data).Constraints ∧ (s.seeds data).Guarantees
   /-- All three private joins meet signed, physical count, and message-matching checks. -/
   privateMatches : ∀ ledger ∈ s.privateLedgers data, LogUpBalanced ledger ∧
-    (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger
+    (Balance.logUp (F := SP1Field)).fits ledger.length = true ∧ BalancedInteractions ledger
   /-- Funding leaves the immutable word and its independent queue-reader count in place. -/
   queueWords : (fundedWords (inputs entries).words s.direct).map (fun r => (r.wordReads,r.word)) =
     (inputs entries).words.map (fun r => (r.wordReads,r.word))
@@ -112,8 +115,8 @@ structure SixTables.Checked (s : SixTables entries source target) (data : Prover
 identifies the openings, nodes, seeds and words used by both physical component arguments.
 Initial block multiplicities need no external input. -/
 theorem native_six_tables {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
-    (nodeReads : HintQueue.NodeRecord F → F) (wordReads : HintQueue.WordRecord F → F) :
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field)
+    (nodeReads : HintQueue.NodeRecord SP1Field → SP1Field) (wordReads : HintQueue.WordRecord SP1Field → SP1Field) :
     let readers : Readers := ⟨nodeReads,fun _ => 0,wordReads⟩
     ∃ entries, native? image source events readers = some entries ∧
       ∃ s : SixTables entries source.host target.host, s.Checked data := by

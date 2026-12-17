@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.MixedSnapshotChanges
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSnapshotChanges
 import SP1Clean.Proofs.Completeness.ProgramOperandEncoding
 import ToClean.Air.GuardedLedger
 
@@ -9,11 +11,11 @@ close it at the clock of its final transfer. Grouping the full transfer stream b
 location preserves every repeated register or RAM access and proves both multisets equal.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness
 open WriteProbe.SparseBoundary MemoryHistoryAccess
-
-private abbrev F := ZMod SP1Prime
 
 private theorem nextEntry {a b : MemoryHistoryAccess} (linked : a.Continues b) : a.pushedEntry = b.pulledEntry := by
   obtain ⟨same,clock,word⟩ := linked
@@ -75,9 +77,9 @@ private theorem genesis_entry {image : ProgramImage} {source target : ExecutionS
   let s := source.sail.memorySnapshot
   let r := terminalOfEntry (p := SP1Prime) h.finalEntry
   have lay := addresses_in_layout run routed
-  have mem : r ∈ terminals s tape [] (ProverData.empty F) (ProverHint.empty F) := List.mem_mergeSort.mpr
+  have mem : r ∈ terminals s tape [] (ProverData.empty SP1Field) (ProverHint.empty SP1Field) := List.mem_mergeSort.mpr
     (List.mem_append_left _ (List.mem_map_of_mem (List.mem_map_of_mem (f := MemoryLocationHistory.finalEntry) atHistory)))
-  have valid := terminals_valid s tape [] lay (ProverData.empty F) (ProverHint.empty F) r mem
+  have valid := terminals_valid s tape [] lay (ProverData.empty SP1Field) (ProverHint.empty SP1Field) r mem
   have seen : h.loc ∈ touchedMemoryLocations tape := memoryLocationHistories_map_loc tape ▸ List.mem_map_of_mem (f := MemoryLocationHistory.loc) atHistory
   have canonical := canonical_of_mem_touched lay.canonical seen
   have key := MemLoc.busAddress_injective_of_canonical valid.canonical.1 canonical (valid.canonical.2.2.symm.trans valid.1)

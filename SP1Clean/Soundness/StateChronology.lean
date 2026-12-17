@@ -1,4 +1,7 @@
-import SP1Clean.Soundness.TypedTimeContracts
+module
+
+public import SP1Clean.Soundness.TypedTimeContracts
+import SP1Clean.Soundness.GoodnessFilter
 
 /-! # Canonical chronology from a balanced State graph
 
@@ -8,6 +11,8 @@ provide canonical targets. Two goodness passes rule out noncanonical cycles befo
 cancel under re-limbing. The remaining ranked graph contains every execution occurrence.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.StateChronology
 
 open SP1Clean.Channels SP1Clean.Semantics Multiset.RankedGrounding
@@ -15,7 +20,7 @@ open SP1Clean.Channels SP1Clean.Semantics Multiset.RankedGrounding
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Bounds needed to preserve State time and PC values under canonical re-limbing. -/
-def Good (message : StateMsg (ZMod p)) : Prop :=
+@[expose] def Good (message : StateMsg (ZMod p)) : Prop :=
   message.clk_high.val < 2 ^ 24 ∧ message.pc1.val < 2 ^ 16 ∧ message.pc2.val < 2 ^ 16
 
 /-- Executing edges' row-local classification, before global clock/PC bounds are known. -/

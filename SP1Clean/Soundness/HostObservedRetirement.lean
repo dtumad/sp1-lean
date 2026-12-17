@@ -1,6 +1,10 @@
-import SP1Clean.FormalModel.Contracts.SailBoundary
+module
+
+public import SP1Clean.FormalModel.Contracts.SailBoundary
 
 /-! # Reading the Sail retirement count from the terminal word -/
+
+public section
 
 namespace SP1Clean.Soundness.HostObserved
 

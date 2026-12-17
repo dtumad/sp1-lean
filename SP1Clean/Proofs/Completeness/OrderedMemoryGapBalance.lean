@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.OrderedMemoryGapTables
-import SP1Clean.Proofs.Completeness.WriteQuietLedgers
+module
+
+public import SP1Clean.Proofs.Completeness.OrderedMemoryGapTables
+public import SP1Clean.Proofs.Completeness.WriteQuietLedgers
+import ToClean.Air.GuardedLedger
 
 /-! # Closing both physical sides of quiet-opening gap reads
 
@@ -8,6 +11,8 @@ side is the actual guarded quiet-opening table. Each compiled opening consumes o
 irrespective of how many word reads its separate version output funds.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe.SparseBoundary
 
 open Circuit Air.Flat Semantics Soundness OrderedMemoryGapProviders
@@ -15,11 +20,11 @@ open Circuit Air.Flat Semantics Soundness OrderedMemoryGapProviders
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
 
 /-- A single gap request per physical active opening. Repeated endpoint pairs are retained. -/
-def openingEdges (openings : List (QuietOpening.Inputs (ZMod p))) :
+@[expose] def openingEdges (openings : List (QuietOpening.Inputs (ZMod p))) :
     List (Word (ZMod p) × Word (ZMod p)) := openings.map (fun r => (r.1.previous,r.1.current))
 
 /-- The first three registered source tables, in physical order. -/
-def gapTables (s : MemorySnapshot) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def gapTables (s : MemorySnapshot) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p))
     (fits : ∀ ram : Bool, WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
     (openings : List (QuietOpening.Inputs (ZMod p))) : List (Table (ZMod p)) :=
   let reads := openingEdges openings
@@ -68,7 +73,7 @@ theorem gapTables_balanced (s : MemorySnapshot) (rows : List (Terminal (ZMod p))
 
 /-- Exact physical cost on this channel. The three demand heights are respectively
 for registers, RAM and quiet openings; the sole terminal contributes one more occurrence. -/
-def gapCost {F : Type} (rows : List (Terminal F)) (openings : ℕ) : ℕ :=
+@[expose] def gapCost {F : Type} (rows : List (Terminal F)) (openings : ℕ) : ℕ :=
   WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == false)).length +
     WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == true)).length + 1 +
     WitnessGeneration.demandHeight openings

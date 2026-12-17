@@ -1,12 +1,16 @@
-import SP1Clean.Proofs.Chips.WritePacket.Ledger
-import SP1Clean.Proofs.Operations.WriteBufferLedger
-import ToClean.Air.Authentication
+module
+
+public import SP1Clean.Proofs.Chips.WritePacket.Ledger
+public import SP1Clean.Proofs.Operations.WriteBufferLedger
+public import ToClean.Air.Authentication
 
 /-! # Physical consumers of the native WRITE read receipt
 
 Both length and buffer-word rows issue one Boolean-gated pull. In particular no malformed
 multiplicity on the pull side can fund a different consumer under field-sum balance.
 -/
+
+public section
 
 namespace SP1Clean
 

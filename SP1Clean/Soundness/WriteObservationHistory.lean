@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.CoreRowTransport
+module
+
+public import SP1Clean.Soundness.CoreRowTransport
 import SP1Clean.Math.WordEquality
-import SP1Clean.Semantics.Memory.MemorySnapshot
+public import SP1Clean.Semantics.Memory.MemorySnapshot
 
 /-! # Read-only observations at a cut in the physical Memory history
 
@@ -8,6 +10,8 @@ The incoming public snapshot seeds each location. A physical push in the row's e
 replaces the held word; all earlier accesses are read-backs. Sampling the held word takes no
 Memory interaction. The same location can be sampled repeatedly at the same or different cuts.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.WriteObservationHistory
 
@@ -31,13 +35,13 @@ theorem effectPush?_some {loc : MemLoc} {row : RowFacts p} {msg : MemoryMsg (ZMo
   exact ⟨List.mem_of_find?_eq_some found, by simpa only [atEffect, decide_eq_true_eq] using List.find?_some found⟩
 
 /-- Carry a single physical word across this row, using the row's existing full Memory footprint. -/
-def carry (loc : MemLoc) (prior : Word (ZMod p)) (row : RowFacts p) : Word (ZMod p) :=
+@[expose] def carry (loc : MemLoc) (prior : Word (ZMod p)) (row : RowFacts p) : Word (ZMod p) :=
   ((effectPush? loc row).map (·.value)).getD prior
 
 variable [Fact p.Prime]
 
 /-- Observe the prefix ending strictly before `cut`, seeded by the complete incoming snapshot. -/
-def wordAt (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (loc : MemLoc) : Word (ZMod p) :=
+@[expose] def wordAt (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (loc : MemLoc) : Word (ZMod p) :=
   (rows.take cut).foldl (carry loc) (bitVecToWord (snapshot.read loc))
 
 private theorem carry_truth {program : GuestProgram} {traj : Trajectory} {initial : SailState} {tl : Timeline}

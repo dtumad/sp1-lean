@@ -1,7 +1,11 @@
-import SP1Clean.Native.Operations.HostHintQueueTerminal
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.Native.Operations.HostHintQueueTerminal
+public import ToClean.Air.TableBuild
 
 /-! # Constructing the physical outgoing hint cursor -/
+
+public section
 
 namespace SP1Clean.HostHintQueueTerminal
 
@@ -10,7 +14,7 @@ open Circuit Air.Flat HostHintQueue
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Materialize the last semantic hint access as two canonical timestamp limbs. -/
-def inputFor (clock : BitVec 48) : Inputs (ZMod p) :=
+@[expose] def inputFor (clock : BitVec 48) : Inputs (ZMod p) :=
   ⟨1, 1, (clock.toNat / 2 ^ 24 : ℕ), (clock.toNat % 2 ^ 24 : ℕ)⟩
 
 private theorem input_valid (clock : BitVec 48) : Valid (inputFor (p := p) clock) := by
@@ -40,7 +44,7 @@ private theorem fixed_input (target : State (ZMod p)) (clock : BitVec 48)
   repeat' constructor
 
 /-- The official row builder constructs the single verifier-fixed table for every private clock. -/
-def tableFor (target : State (ZMod p)) (clock : BitVec 48) (data : ProverData (ZMod p)) : Table (ZMod p) :=
+@[expose] def tableFor (target : State (ZMod p)) (clock : BitVec 48) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := component target
   let rows := [inputFor clock]
   let own := c.inputData rows data

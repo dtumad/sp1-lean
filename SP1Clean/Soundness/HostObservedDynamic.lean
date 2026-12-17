@@ -1,8 +1,11 @@
+module
+
 import SP1Clean.Soundness.HostObservedHistory
-import SP1Clean.Soundness.HostObservedProducers
+public import SP1Clean.Soundness.HostObservedProducers
 import SP1Clean.Soundness.HostObservedRetirement
-import SP1Clean.Soundness.OrdinaryObservationProjection
-import SP1Clean.FormalModel.ShardDynamic
+public import SP1Clean.Soundness.OrdinaryObservationProjection
+public import SP1Clean.FormalModel.ShardDynamic
+import SP1Clean.Soundness.HostObservedConsumer
 
 /-! # The complete Sail bookkeeping of the physically grounded trace
 
@@ -10,6 +13,8 @@ A chronological CPU walk and the actual observation tape have identical ordinary
 Their common order identifies the last ordinary successor, even if host calls follow it.
 Together with the terminal counter this binds all five dynamic target fields.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostObserved
 

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.ChipLedger
+module
+
+public import SP1Clean.Proofs.Completeness.ChipLedger
 import SP1Clean.Proofs.Completeness.CanonicalClosureWellFormed
 import SP1Clean.Soundness.TypedProgram
 import ToClean.Air.TableEvaluation
@@ -14,6 +16,8 @@ Canonical provider balance also needs servable keys, room for the rebuilt provid
 the complete channel count after closure. That count includes disabled interaction sites.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open Air.Flat (Table)
@@ -23,7 +27,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- **Consumers only pull.** Every access the trace's consumer skeleton emits on a bus a preprocessed
 provider supplies carries nonpositive multiplicity. -/
-def ConsumersOnlyPull (trace : SupportedCoreTraceWitness p) : Prop :=
+@[expose] def ConsumersOnlyPull (trace : SupportedCoreTraceWitness p) : Prop :=
   ∀ a ∈ trace.skeletonLedger,
     SupportedCoreTraceWitness.preprocessedKey (LookupAccessList.keyOf a) = true →
     LookupAccessList.multOf a ≤ 0
@@ -195,7 +199,7 @@ theorem skeleton_program_mult_nonpos (wf : trace.WellFormed) {access : LookupAcc
 
 /-- The one residual polarity fact: only Byte accesses in the provider-free *actual Clean ledger*
 need to be supplied. -/
-def ByteConsumersOnlyPull : Prop :=
+@[expose] def ByteConsumersOnlyPull : Prop :=
   ∀ access ∈ trace.skeletonLedger,
     (LookupAccessList.keyOf access).1 = InteractionKind.Byte →
       LookupAccessList.multOf access ≤ 0

@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservation
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservation
+import Mathlib.Tactic.IntervalCases
 
 /-! # Closing an ordinary observation chain across host calls
 
@@ -6,6 +9,8 @@ A host-only suffix preserves every register used by the observation terminal. Fo
 consisting entirely of host calls this constructs the actual sentinel link fixed by both
 supplied snapshots, also when the incoming nextPC is absent or exceeds the three bus limbs.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 open Semantics Machine FormalModel.Shard OrdinaryObservation
@@ -66,7 +71,7 @@ open Circuit Air.Flat
 open Soundness.OrdinaryObservation (terminalComponent)
 
 /-- A selected terminal gets one row; an unselected mode gets an empty physical table. -/
-def observationTerminalTable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (mode : Mode)
+@[expose] def observationTerminalTable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (mode : Mode)
     (entry : Option (TerminalInputs (ZMod p))) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let component := terminalComponent (p := p) mode
   let rows := entry.toList
@@ -108,7 +113,7 @@ theorem observationTerminalTable_ledger {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 <
     exact congrArg (fun x => [x]) (c.rowInput_buildRow input prepared prepared (ProverHint.empty _))
 
 /-- All three installed terminal components, in their physical order. -/
-def observationTerminalTables {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
+@[expose] def observationTerminalTables {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
     (selected : Mode) (input : TerminalInputs (ZMod p)) (data : ProverData (ZMod p)) : List (Table (ZMod p)) :=
   ([.empty, .nonempty, .any] : List Mode).map fun mode =>
     observationTerminalTable mode (if mode = selected then some input else none) data

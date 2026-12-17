@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.QuietWordPartition
-import SP1Clean.Proofs.Completeness.WordIntervalReads
-import SP1Clean.Proofs.Completeness.MixedMemoryValues
+module
+
+public import SP1Clean.Proofs.Completeness.QuietWordPartition
+public import SP1Clean.Proofs.Completeness.WordIntervalReads
+public import SP1Clean.Proofs.Completeness.MixedMemoryValues
 
 /-! # Guest-buffer intervals that retain one source word at every execution cut
 
@@ -9,12 +11,14 @@ Memory history and regions that can share a fixed snapshot opening. Selecting th
 the actual compiled accesses, including refreshes and padded HINT_READ writes.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.QuietWordIntervals
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard
 
 /-- The aligned indices of original RAM accesses. Register keys occupy a separate address space. -/
-def touchedCells (stream : List MemoryHistoryAccess) : Finset ℕ :=
+@[expose] def touchedCells (stream : List MemoryHistoryAccess) : Finset ℕ :=
   ((touchedMemoryLocations stream).filterMap fun
     | .ram c => some c.toNat
     | .reg _ => none).toFinset

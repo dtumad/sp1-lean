@@ -1,9 +1,13 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallRows
-import SP1Clean.Proofs.Completeness.WriteObservations
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallRows
+public import SP1Clean.Proofs.Completeness.WriteObservations
 import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
-import SP1Clean.Proofs.Chips.WritePacket.Formal
+public import SP1Clean.Proofs.Chips.WritePacket.Formal
 
 /-! # Constructing native WRITE packet headers from mixed Sail executions -/
+
+public section
 
 namespace SP1Clean.TraceGen
 

@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteDispatchReplay
+module
+
+public import SP1Clean.Proofs.Completeness.WriteDispatchReplay
 import SP1ToMathlib.MultisetWalk.Indexed
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Stream cursor continuity on the constructed WRITE rows
 
@@ -7,13 +10,14 @@ At each instruction cut the four counters are the actual stream deltas from the
 incoming host. Only a WRITE changes the clock recorded on the stream cursor.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Semantics Machine FormalModel.Shard TraceGen Soundness
-private abbrev F := ZMod SP1Prime
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
 private noncomputable def cutCursor (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
-    (i : Nat) : StreamCursor F :=
+    (i : Nat) : StreamCursor SP1Field :=
   let state := ((executionTrajectory (policy SP1Prime image) image.program source.realize events i).getD source.realize)
   finalCursor ((events.take i).foldl advanceWriteClock source.clock) (.fromEndpoints source.host state.host)
 
@@ -72,12 +76,12 @@ private theorem cursor_step (run : AdmissibleExecution (.native SP1Prime) SP1Pri
 /-- The constructed dispatch rows form one chronological walk, including an empty
 dispatch list and a suffix of instructions after the last WRITE. -/
 theorem dispatchInputs_walk (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) :
-    Multiset.Walk.IsWalk (fun r : Dispatch F => (r.previous,r.next r.flags)) (initialCursor source.clock)
+    Multiset.Walk.IsWalk (fun r : Dispatch SP1Field => (r.previous,r.next r.flags)) (initialCursor source.clock)
       (finalCursor (events.foldl advanceWriteClock source.clock) (.fromEndpoints source.host target.host))
       (dispatchInputs image source events) := by
   let readers : WriteAllocation.Readers := ⟨fun _ => 0,fun _ => 0,fun _ => 0⟩
   rw [(dispatchInputs_positions run readers).2,List.map_filterMap]
-  have walk := Multiset.Walk.of_filterMap_zipIdx (fun r : Dispatch F => (r.previous,r.next r.flags))
+  have walk := Multiset.Walk.of_filterMap_zipIdx (fun r : Dispatch SP1Field => (r.previous,r.next r.flags))
     (fun x => (Witness.position image source events readers x.1 x.2).map Witness.Entry.dispatch)
     (cutCursor image source events) events 0 (fun i e found => by
       simp only [Nat.zero_add]

@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostHintReadPartition
+module
+
+public import SP1Clean.Soundness.HostHintReadPartition
 import SP1ToMathlib.ListChronology
 
 /-! # Conservation of padded HINT_READ word charges
@@ -7,6 +9,8 @@ The shared cursor gives every active transfer one active handler, including the 
 last transfer. Distinct handler clocks separate their physical occurrences. Each handler's
 span then fixes the number of transfers from its authenticated x11 word.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostHintReadPartition
 

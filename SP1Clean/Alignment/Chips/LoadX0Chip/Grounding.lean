@@ -1,7 +1,11 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.LoadX0Chip.Contracts
 
 /-! # LoadX0 instruction grounding -/
+
+public section
 
 open LeanRV64D
 
@@ -21,16 +25,16 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The LoadX0 descriptor in the supported Core registry. -/
-def loadX0ChipDescriptor : SupportedChip p :=
+@[expose] def loadX0ChipDescriptor : SupportedChip p :=
   ⟨.loadX0, LoadX0Chip.kind, LoadX0Chip.circuit, LoadX0Chip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadX0ChipDescriptor_table :
+private theorem loadX0ChipDescriptor_table :
     (loadX0ChipDescriptor (p := p)).table =
       (LoadX0Chip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadX0ChipDescriptor_rdGuard :
+private theorem loadX0ChipDescriptor_rdGuard :
     (loadX0ChipDescriptor (p := p)).rdGuard = .onlyX0 := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -242,7 +246,7 @@ theorem loadX0_oneHot
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The `AddressOperation` input physically composed by LoadX0. -/
-def loadX0AddressInput (input : LoadX0Chip.Inputs (ZMod p)) :
+@[expose] def loadX0AddressInput (input : LoadX0Chip.Inputs (ZMod p)) :
     AddressOperation.Inputs (ZMod p) :=
   ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0],
     input.offset_bit[1], input.offset_bit[2], LoadX0Chip.isReal input⟩
@@ -654,7 +658,7 @@ theorem LoadX0Chip.immutableItypeTimestampContract :
         LoadX0Chip.isReal, LoadX0Chip.opcodeVal, Circuits.Types.ITypeReader.toAdapterView,
         circuit_norm]
 
-theorem loadX0Chip_viewOf_decoded
+private theorem loadX0Chip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨loadX0ChipDescriptor (p := p), physical⟩ data).view =
@@ -662,14 +666,14 @@ theorem loadX0Chip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded loadX0
 
-theorem loadX0Chip_ramAccessOf_decoded
+private theorem loadX0Chip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨loadX0ChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf LoadX0Chip.circuit LoadX0Chip.generation LoadX0Chip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded loadX0
 
-theorem loadX0Chip_viewClockBounds_env
+private theorem loadX0Chip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (guarantees : (LoadX0Chip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
@@ -679,7 +683,7 @@ theorem loadX0Chip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv loadX0
 
-theorem loadX0Chip_timestampBounds_env
+private theorem loadX0Chip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadX0Chip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -699,7 +703,7 @@ theorem loadX0Chip_timestampBounds_env
     LoadX0Chip.immutableItypeTimestampContract data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadX0Chip_isRam_env
+private theorem loadX0Chip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadX0Chip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -710,7 +714,7 @@ theorem loadX0Chip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv loadX0 LoadX0Chip.isReal
 
-theorem loadX0Chip_viewClockBounds
+private theorem loadX0Chip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadX0ChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -719,7 +723,7 @@ theorem loadX0Chip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds loadX0
 
-theorem loadX0Chip_timestampBounds
+private theorem loadX0Chip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadX0ChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -772,7 +776,7 @@ theorem loadX0Chip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p
   chipTypedMemoryInteractions p loadX0 immutableRamMemoryInteractions
 
 /-- LoadX0 instantiates the authenticated immutable RAM/I-type interaction shape. -/
-noncomputable def loadX0Chip_immutableRamMemoryInteractionShape :
+@[expose] noncomputable def loadX0Chip_immutableRamMemoryInteractionShape :
     ImmutableRamMemoryInteractionShape (loadX0ChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by

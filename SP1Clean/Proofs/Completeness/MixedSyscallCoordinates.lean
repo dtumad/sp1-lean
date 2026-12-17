@@ -1,6 +1,10 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
 
 /-! # Architectural and physical coordinates of a compiled ECALL -/
+
+public section
 
 namespace SP1Clean.TraceGen
 

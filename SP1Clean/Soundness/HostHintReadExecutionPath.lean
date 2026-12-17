@@ -1,10 +1,17 @@
-import SP1Clean.Semantics.Execution.ExecutionReplay
-import SP1Clean.Semantics.Memory.InstructionWrite
+module
+
+public import SP1Clean.Semantics.Execution.ExecutionReplay
+public import SP1Clean.Semantics.Memory.InstructionWrite
 import SP1Clean.Semantics.Host.HostHalt
-import SP1Clean.Semantics.Execution.EventExecution
-import SP1Clean.Semantics.Transition.MicroTime
-import SP1Clean.Semantics.Transition.EventTime
-import SP1Clean.Soundness.HostHintReadExecution
+public import SP1Clean.Semantics.Execution.EventExecution
+public import SP1Clean.Semantics.Transition.MicroTime
+public import SP1Clean.Semantics.Transition.EventTime
+public import SP1Clean.Soundness.HostHintReadExecution
+import SP1Clean.Soundness.HostHintReadInstructionExecution
+import SP1Clean.Soundness.HostHintReadLocalPermissions
+import SP1Clean.Soundness.HostLocalCoreRom
+import SP1Clean.Soundness.HostQueueCurrent
+public import SP1Clean.Soundness.RomWriteProtection
 
 /-! # Local execution soundness for the installed instruction, control, and hint AIR
 
@@ -16,6 +23,8 @@ Empty segments remain identity paths; inactive padding contributes no execution 
 This is the installed source-hint assembly's soundness theorem. Complete outgoing snapshot and
 Exit-bus binding, the WRITE handler, and constructive completeness remain separate obligations.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 
@@ -65,7 +74,7 @@ theorem GroundingCarrier.instruction_step_at (valid : image.Valid)
 
 /-- Per-occurrence ordinary retirement, registered chip effect and write authorization on
 a fixed CPU tape. All host events are justified by their concrete host replay. -/
-def GroundingCarrier.OrdinarySteps (valid : image.Valid)
+@[expose] def GroundingCarrier.OrdinarySteps (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness) : Prop :=
   ∀ {n : ℕ} {current next : ExecutionState} {row : DecodedInstructionRow p},
     carrier.ordered[n]? = some (.instruction row) →

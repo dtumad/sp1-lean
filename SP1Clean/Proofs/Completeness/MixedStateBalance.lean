@@ -1,30 +1,34 @@
-import SP1Clean.Proofs.Completeness.MixedStateCuts
-import SP1Clean.Proofs.Completeness.ProgramOperandEncoding
-import SP1Clean.Soundness.SystemStateRows
-import SP1Clean.FormalModel.ShardHeader
+module
+
+public import SP1Clean.Proofs.Completeness.MixedStateCuts
+public import SP1Clean.Proofs.Completeness.ProgramOperandEncoding
+public import SP1Clean.Soundness.SystemStateRows
+public import SP1Clean.FormalModel.ShardHeader
+import ToClean.Air.MessageFilter
 
 /-! # Signed CPU State balance of the chronological mixed tape -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedStateBalance
 open Circuit Air.Flat Channels Semantics Machine Soundness FormalModel.Shard
-private abbrev F := ZMod SP1Prime
 
 /-- Materialize the two native CPU State handoffs of one active instruction or normalization. -/
-def pair (e : StateRecord × StateRecord) : List (Interaction F) :=
+@[expose] def pair (e : StateRecord × StateRecord) : List (Interaction SP1Field) :=
   (statePairInteractions 1 (e.1.toMessage,e.2.toMessage)).map TypedInteraction.raw
 
-private def weight (s : StateRecord) (msg : Array F) : F :=
+private def weight (s : StateRecord) (msg : Array SP1Field) : SP1Field :=
   if (Channels.stateChannel.pushedIfValue 1 s.toMessage).msg = msg then 1 else 0
 
-private theorem signed_pair (a b : StateRecord) (msg : Array F) :
+private theorem signed_pair (a b : StateRecord) (msg : Array SP1Field) :
     balanceOf (pair (a,b)) msg = weight b msg - weight a msg := by
   simp only [pair,statePairInteractions,List.map_cons,List.map_nil,TypedInteraction.pulledIfValue_raw,
-    TypedInteraction.pushedIfValue_raw,balanceOf_cons,show balanceOf ([] : List (Interaction F)) msg = 0 from rfl,
+    TypedInteraction.pushedIfValue_raw,balanceOf_cons,show balanceOf ([] : List (Interaction SP1Field)) msg = 0 from rfl,
     add_zero,weight,Channel.pulledIfValue,Channel.pushedIfValue,Interaction.signedMult]
   split <;> split <;> simp_all
 
 private theorem chain_sum (a b : StateRecord) (edges : List (StateRecord × StateRecord))
-    (valid : LookupAccessList.IsHandoffChain a edges b) (msg : Array F) :
+    (valid : LookupAccessList.IsHandoffChain a edges b) (msg : Array SP1Field) :
     balanceOf (edges.flatMap pair) msg = weight b msg - weight a msg := by
   induction edges generalizing a with
   | nil => change a = b at valid; rw [valid,sub_self]; rfl

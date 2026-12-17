@@ -1,8 +1,12 @@
-import ToClean.Air.TableEvaluation
+module
+
+public import ToClean.Air.TableEvaluation
 import ToClean.Air.MessageFilter
-import SP1Clean.Proofs.Chips.LoadByteStaticChip.Complete
-import SP1Clean.Proofs.Chips.LoadByteStaticChip.Transport
-import SP1Clean.Proofs.Completeness.ProviderInteractions
+public import SP1Clean.Proofs.Chips.LoadByteStaticChip.Complete
+public import SP1Clean.Proofs.Chips.LoadByteStaticChip.Transport
+public import SP1Clean.Proofs.Completeness.ProviderInteractions
+import SP1Clean.Circuits.Gadgets.LtUnsigned
+import SP1Clean.Machine.Ledger.CleanLedger
 
 /-! # Occurrence-preserving LoadByte replacement in an assembled ledger
 
@@ -18,6 +22,8 @@ canonical inventory still requires transporting residual lookups to that invento
 does not establish that agreement.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.LoadByteStatic
 
 open Air.Flat Circuit
@@ -27,29 +33,29 @@ open SP1Clean.Channels (byteChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The exact original selected-limb pull, even when its multiplicity is zero. -/
-def selectedPull (input : Inputs (ZMod p)) : Interaction (ZMod p) :=
+@[expose] def selectedPull (input : Inputs (ZMod p)) : Interaction (ZMod p) :=
   byteChannel.pulledIfValue (isReal input)
     ⟨3, 0, input.selected_limb_low_byte, highByte input⟩
 
 /-- One existing U8Range provider input for the selected occurrence. Inactive rows use valid
 zero bytes, preserving arbitrary inactive consumer values without making provider rows invalid. -/
-def selectedProviderInput (input : Inputs (ZMod p)) : ByteChip.PairInputs (ZMod p) :=
+@[expose] def selectedProviderInput (input : Inputs (ZMod p)) : ByteChip.PairInputs (ZMod p) :=
   ⟨isReal input * input.selected_limb_low_byte, isReal input * highByte input, isReal input⟩
 
 /-- The provider's push retains a distinct occurrence even when another provider has the same key. -/
-def selectedPush (input : Inputs (ZMod p)) : Interaction (ZMod p) :=
+@[expose] def selectedPush (input : Inputs (ZMod p)) : Interaction (ZMod p) :=
   byteChannel.pushedIfValue (isReal input)
     ⟨3, 0, isReal input * input.selected_limb_low_byte, isReal input * highByte input⟩
 
 /-- The old consumer table uses the existing event/witness infrastructure. -/
-def originalTable (inputs : List (Inputs (ZMod p))) (bounded : inputs.length ≤ UInt64.size) (data : ProverData (ZMod p))
+@[expose] def originalTable (inputs : List (Inputs (ZMod p))) (bounded : inputs.length ≤ UInt64.size) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) : Air.Flat.Table (ZMod p) :=
   Air.Flat.Table.buildAt LoadByteChip.component inputs data
     (LoadByteChip.component.inputData inputs data) hint bounded (by trivial)
     (Component.inputData_consistent ..)
 
 /-- The replacement changes only the component, preserving the generated cells. -/
-def replacementTable (inputs : List (Inputs (ZMod p))) (bounded : inputs.length ≤ UInt64.size) (data : ProverData (ZMod p))
+@[expose] def replacementTable (inputs : List (Inputs (ZMod p))) (bounded : inputs.length ≤ UInt64.size) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) : Air.Flat.Table (ZMod p) :=
   Air.Flat.Table.buildAt LoadByteStaticChip.component inputs data
     (LoadByteStaticChip.component.inputData inputs data) hint bounded (by trivial)
@@ -57,20 +63,20 @@ def replacementTable (inputs : List (Inputs (ZMod p))) (bounded : inputs.length 
 
 /-- The old assembly's dedicated provider rows; there is one physical row per input, including
 padding. Aggregation is intentionally absent from both sides of this comparison. -/
-def selectedProviderTable (inputs : List (Inputs (ZMod p))) (bounded : inputs.length ≤ UInt64.size) (data : ProverData (ZMod p))
+@[expose] def selectedProviderTable (inputs : List (Inputs (ZMod p))) (bounded : inputs.length ≤ UInt64.size) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) : Air.Flat.Table (ZMod p) :=
   Air.Flat.Table.buildAt ByteChip.U8Range.component (inputs.map selectedProviderInput) data
     (ByteChip.U8Range.component.inputData (inputs.map selectedProviderInput) data) hint
     (by exact (List.length_map _).le.trans bounded) (by trivial) (Component.inputData_consistent ..)
 
 /-- The original assembled table list, with arbitrary shared residual tables. -/
-def originalAssembly (inputs : List (Inputs (ZMod p))) (bounded : inputs.length ≤ UInt64.size) (data : ProverData (ZMod p))
+@[expose] def originalAssembly (inputs : List (Inputs (ZMod p))) (bounded : inputs.length ≤ UInt64.size) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (residual : List (Air.Flat.Table (ZMod p))) :
     List (Air.Flat.Table (ZMod p)) :=
   originalTable inputs bounded data hint :: selectedProviderTable inputs bounded data hint :: residual
 
 /-- The replacement leaves every residual table untouched. -/
-def replacementAssembly (inputs : List (Inputs (ZMod p))) (bounded : inputs.length ≤ UInt64.size) (data : ProverData (ZMod p))
+@[expose] def replacementAssembly (inputs : List (Inputs (ZMod p))) (bounded : inputs.length ≤ UInt64.size) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (residual : List (Air.Flat.Table (ZMod p))) :
     List (Air.Flat.Table (ZMod p)) := replacementTable inputs bounded data hint :: residual
 
@@ -310,7 +316,7 @@ private theorem removed_balance (inputs : List (Inputs (ZMod p)))
         balanceOf]
 
 /-- Concrete bounded field-sum acceptance used by this replacement theorem. -/
-def BoundedLogUp (interactions : List (Interaction (ZMod p))) : Prop :=
+@[expose] def BoundedLogUp (interactions : List (Interaction (ZMod p))) : Prop :=
   interactions.length < p ∧ LogUpBalanced interactions
 
 /-- Complete per-channel balance and its raw-count bound transport from old to new. The reverse

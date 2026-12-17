@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.OrderedMemoryGapSources
-import SP1Clean.Proofs.Completeness.OrderedMemoryGapFunding
+module
+
+public import SP1Clean.Proofs.Completeness.OrderedMemoryGapSources
+public import SP1Clean.Proofs.Completeness.OrderedMemoryGapFunding
 import ToClean.Air.GuardedLedger
 
 /-! # Exact gap weights of the three canonical source tables
@@ -8,6 +10,8 @@ The previous and current words come from the same typed inputs as the original M
 walk. Padding and every unread edge stay in the physical tables. Their zero contributions
 drop out only when computing the signed total at an individual message.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.SparseBoundary
 

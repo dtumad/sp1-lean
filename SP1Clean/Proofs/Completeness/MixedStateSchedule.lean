@@ -1,6 +1,9 @@
-import SP1Clean.Proofs.Completeness.StateInventory
-import SP1Clean.Proofs.Completeness.ExecutionObservationSuccessor
+module
+
+public import SP1Clean.Proofs.Completeness.StateInventory
+public import SP1Clean.Proofs.Completeness.ExecutionObservationSuccessor
 import SP1Clean.Semantics.Execution.ParkedSyscall
+import SP1Clean.FormalModel.ShardNextPC
 
 /-! # Raw and normalized State messages along mixed execution
 
@@ -8,16 +11,18 @@ The instruction posts its native clock and PC limbs before carrying. StateBump c
 same coordinates to the public split, including simultaneous crossings at a syscall.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 open Machine Semantics FormalModel.Shard
 
 namespace StateRecord
 
 /-- The full clock denoted by the physical high and low fields, even before a carry. -/
-def clockValue (r : StateRecord) : ℕ := r.clkHigh * 2 ^ 24 + r.clkLow
+@[expose] def clockValue (r : StateRecord) : ℕ := r.clkHigh * 2 ^ 24 + r.clkLow
 
 /-- The PC denoted by all three physical limbs, including a raw fall-through addition. -/
-def pcValue (r : StateRecord) : ℕ := r.pc0 + r.pc1 * 2 ^ 16 + r.pc2 * 2 ^ 32
+@[expose] def pcValue (r : StateRecord) : ℕ := r.pc0 + r.pc1 * 2 ^ 16 + r.pc2 * 2 ^ 32
 
 /-- A StateBump row produces precisely the canonical coordinates of the raw row it consumed. -/
 theorem normalize_eq_canonical (r : StateRecord) (valid : r.toBumpEvent.WellFormed) :
@@ -75,7 +80,7 @@ end StateRecord
 
 /-- The exact State edge emitted by an ECALL. HALT parks at one and every continuing call
 increments the low PC limb by four, with an uncarried 264-tick low clock in either case. -/
-def syscallPushedState (call : CoreSyscallEvent) : StateRecord :=
+@[expose] def syscallPushedState (call : CoreSyscallEvent) : StateRecord :=
   if call.syscallId = haltSyscallId then StateRecord.selected call.clock haltPc.toNat 264
   else StateRecord.fallThrough call.clock call.pc.toNat 264
 

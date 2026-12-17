@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteDispatchRows
-import SP1Clean.Proofs.Completeness.WriteProbeDemand
+module
+
+public import SP1Clean.Proofs.Completeness.WriteDispatchRows
+public import SP1Clean.Proofs.Completeness.WriteProbeDemand
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Incremental WRITE stream positions on the mixed CPU tape
 
@@ -7,12 +10,14 @@ The packed dispatcher needs only four lengths. The actual register observation a
 the selected byte count, and every accepted hook advances its reply ordinal once.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.StreamCounts
 
 open Semantics Machine FormalModel.Shard TraceGen
 
 /-- Advance the four positions using the same event and packet as the original dispatcher. -/
-def advance (s : StreamCounts) : ExecutionEvent → Option WriteObservations.Packet → StreamCounts
+@[expose] def advance (s : StreamCounts) : ExecutionEvent → Option WriteObservations.Packet → StreamCounts
   | .syscall call, some p => s.record (WriteRoute.ofDescriptor call.arg1) p.1.toNat
   | _, _ => s
 

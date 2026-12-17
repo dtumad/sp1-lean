@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteSparseInitializers
+module
+
+public import SP1Clean.Proofs.Completeness.WriteSparseInitializers
 import ToClean.Air.GuardedLedger
 
 /-! # Raw Memory receipts for generated sparse snapshot and finalizer rows
@@ -7,6 +9,8 @@ A positive source row is decoded at its actual physical table data. The snapshot
 canonical address uniquely determine its full zero-time Memory message. Thus the
 incoming and outgoing occurrences for every extra key agree in every field.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.SparseBoundary
 
@@ -36,7 +40,7 @@ private theorem same_snapshot {snapshot : MemorySnapshot} {key : ℕ} {l r : Mem
 
 /-- The initial record at a finalizer's key uses zero local time and the authentic source
 snapshot value. The original three address limbs are preserved exactly. -/
-def genesis (snapshot : MemorySnapshot) (r : Terminal (ZMod p)) : MemoryMsg (ZMod p) :=
+@[expose] def genesis (snapshot : MemorySnapshot) (r : Terminal (ZMod p)) : MemoryMsg (ZMod p) :=
   { r.record with clk_high := 0, clk_low := 0, value := Semantics.bitVecToWord (snapshot.read (MemoryMsg.locOf r.record)) }
 
 omit [Fact (2 ^ 25 < p)] in
@@ -108,7 +112,7 @@ private theorem active_publication (snapshot : MemorySnapshot) (ram : Bool) (pre
   exact actual
 
 /-- Raw Memory interactions of an actual built incoming row at its physical private data. -/
-noncomputable def initialValues (snapshot : MemorySnapshot) (ram : Bool) (data : ProverData (ZMod p))
+@[expose] noncomputable def initialValues (snapshot : MemorySnapshot) (ram : Bool) (data : ProverData (ZMod p))
     (row : OrderedMemoryProvider.RowInput (InitialPayload ram) (ZMod p)) : List (Interaction (ZMod p)) :=
   match ram with
   | false =>

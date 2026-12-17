@@ -1,6 +1,10 @@
-import SP1Clean.Soundness.SP1Ensemble
+module
+
+public import SP1Clean.Soundness.SP1Ensemble
 import ToClean.Air.TableBuild
 import ToClean.Air.EnsembleBuild
+import Mathlib.Tactic.IntervalCases
+public import SP1Clean.Machine.Ledger.InteractionProjection
 
 /-!
 # Every table speaks only on the ensemble's channels
@@ -22,6 +26,8 @@ StoreByte — get theirs computed rather than declared), and the requirement hal
 Both are definitional, so the whole sweep is `rfl` plus `circuit_norm`.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open SP1Clean
@@ -34,12 +40,11 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The five core buses. `SyscallInstrs` additionally uses the syscall and public-values buses;
 all other physical tables and the public verifier stay within this list. -/
-def sp1CoreChannels : List (RawChannel (ZMod p)) :=
+@[expose] def sp1CoreChannels : List (RawChannel (ZMod p)) :=
   [Channels.stateChannel.toRaw, Channels.byteChannel.toRaw,
    Channels.programChannel.toRaw, Channels.memoryChannel.toRaw,
    Channels.exitChannel.toRaw]
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma sp1CoreChannels_eq :
     sp1CoreChannels (p := p) =
       [Channels.stateChannel.toRaw, Channels.byteChannel.toRaw,
@@ -414,7 +419,6 @@ private theorem memoryInitProvider_channels_subset :
 
 -- `[Fact (2 ^ 24 < p)]` feeds the file's derived `Fact (2 ^ 17 < p)` instance the circuit needs;
 -- the linter sees only the final term.
-set_option linter.unusedSectionVars false in
 @[nolint unusedArguments]
 private theorem memoryFinalizeProvider_channels_subset :
     (MemoryFinalizeChip.circuit (p := p)).channels ⊆ sp1CoreChannels (p := p) := by
@@ -516,7 +520,7 @@ theorem sp1ProviderTables_channels_subset_core : ∀ c ∈ sp1ProviderTables (p 
 /-- The `SyscallInstrs` table's stable ensemble position. Spelled here as well as in `BumpDecode`
 (whose `syscallInstrsIndex` is definitionally this same number) because this file sits *below* that
 one and cannot cite it. -/
-def syscallTablePosition : ℕ := instructionTableCount + stateSilentProviderTableCount + 2
+@[expose] def syscallTablePosition : ℕ := instructionTableCount + stateSilentProviderTableCount + 2
 
 /-- The syscall table is the twenty-ninth provider, and every other provider id is something else.
 Stated over `Fin` rather than a bounded `ℕ` so `decide` sees a *closed* proposition: an `ℕ`-indexed
@@ -1091,7 +1095,6 @@ private theorem memoryInitProvider_exitChannel_not_mem :
   simp only [circuit_norm, List.mem_cons, List.not_mem_nil, or_self,
     Nat.reduceEqDiff, false_and, and_false] at h
 
-set_option linter.unusedSectionVars false in
 @[nolint unusedArguments]
 private theorem memoryFinalizeProvider_exitChannel_not_mem :
     (exitChannel (p := p)).toRaw ∉ (MemoryFinalizeChip.circuit (p := p)).channels := by

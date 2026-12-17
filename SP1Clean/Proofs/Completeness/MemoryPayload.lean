@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedMemoryRecords
-import SP1Clean.Soundness.Grounding.MemoryCell
+module
+
+public import SP1Clean.Proofs.Completeness.MixedMemoryRecords
+public import SP1Clean.Soundness.Grounding.MemoryCell
 import SP1Clean.Semantics.Resources.HostPayloadChange
 
 /-! # Live byte counts on real Memory transfers
@@ -9,11 +11,13 @@ operands contribute zero. Summing changes over one retirement permits padding wr
 clears and value-preserving accesses without bounding artificial intermediate states.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MemoryHistoryAccess
 open Semantics Soundness
 
 /-- Number of nonzero little-endian bytes in a Memory-bus word. -/
-def liveOctets (word : BitVec 64) : ℕ :=
+@[expose] def liveOctets (word : BitVec 64) : ℕ :=
   (Finset.univ.filter fun i : Fin 8 => (wordBytes word)[i] ≠ 0).card
 
 private abbrev cells : Nat := 2 ^ 45

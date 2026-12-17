@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.ResourceBoundary
-import SP1Clean.FormalModel.ShardResources
-import SP1Clean.Soundness.HostFinalMemoryExecution
+module
+
+public import SP1Clean.Native.Operations.ResourceBoundary
+public import SP1Clean.FormalModel.ShardResources
+public import SP1Clean.Soundness.HostFinalMemoryExecution
 
 /-! # Enforced endpoint resources for the installed mixed assembly
 
@@ -14,13 +16,15 @@ snapshot and intermediate peaks remains A4; WRITE and its request/allocation led
 remain A5. This intermediate assembly does not instantiate the full Shard soundness target.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.ResourceEnsemble
 open Circuit Air.Flat Semantics Machine
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Add resource assertions on a fresh channel while retaining the original tables and ledgers. -/
-def install (limits : ResourceLimits) (source target : ExecutionSnapshot)
+@[expose] def install (limits : ResourceLimits) (source target : ExecutionSnapshot)
     (base : Ensemble (ZMod p) SP1PublicIO) : Ensemble (ZMod p) SP1PublicIO :=
   (ResourceBoundary.checker limits source target).install base
 
@@ -44,13 +48,13 @@ theorem checks_of_admissible {limits : ResourceLimits} {image : ProgramImage}
 variable [Fact (2 ^ 25 < p)]
 
 /-- The current seven-call complete-memory assembly with actual endpoint-resource enforcement. -/
-def ensemble (limits : ResourceLimits) (image : ProgramImage) (source target : ExecutionSnapshot)
+@[expose] def ensemble (limits : ResourceLimits) (image : ProgramImage) (source target : ExecutionSnapshot)
     (final : HostHintQueue.State (ZMod p)) :
     Ensemble (ZMod p) SP1PublicIO :=
   install limits source target (HostFinalMemory.Installed image source target final)
 
 /-- A derived proof view retains every table of the original installed assembly. -/
-def baseWitness {limits : ResourceLimits} {image : ProgramImage}
+@[expose] def baseWitness {limits : ResourceLimits} {image : ProgramImage}
     {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
 
     (witness : EnsembleWitness (ensemble limits image source target final)) :

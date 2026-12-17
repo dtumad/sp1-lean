@@ -1,8 +1,13 @@
-import SP1Clean.Proofs.Completeness.SparseTape
-import SP1Clean.Semantics.Execution.SupervisorMachine
-import SP1Clean.Semantics.Execution.KeccakReplay
+module
+
+public import SP1Clean.Proofs.Completeness.SparseTape
+public import SP1Clean.Semantics.Execution.SupervisorMachine
+public import SP1Clean.Semantics.Execution.KeccakReplay
+import SP1Clean.Semantics.Execution.ExecutionFrame
 
 /-! # Exact finite replay of encoded supervisor traces with Keccak -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 open Semantics Machine LeanRV64D Advance FormalModel.Shard ExecutionSnapshot

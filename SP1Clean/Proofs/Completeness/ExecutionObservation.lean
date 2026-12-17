@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.MixedCompiledRows
-import SP1Clean.Proofs.Completeness.OrdinaryObservationPadding
-import ToClean.Air.DemandPadding
+module
+
+public import SP1Clean.Proofs.Completeness.MixedCompiledRows
+public import SP1Clean.Proofs.Completeness.OrdinaryObservationPadding
+public import ToClean.Air.DemandPadding
 
 /-! # Compiling the ordinary observation history of an admissible local execution
 
@@ -9,16 +11,18 @@ ordinary transitions in tape order; every syscall advances the same replay. This
 uses the ordinary rows' State receipts and does not produce the mixed Memory ledger.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 open Semantics Machine FormalModel.Shard
 
 /-- The ordinary observation receipt carried by a mixed compiler entry. -/
-def MixedCompiledRow.ordinaryObservation? : MixedCompiledRow → Option RoutedEvent
+@[expose] def MixedCompiledRow.ordinaryObservation? : MixedCompiledRow → Option RoutedEvent
   | .ordinary row => some row.routed
   | .syscall .. => none
 
 /-- Select ordinary observations from the same chronological compiler output used by the other tables. -/
-noncomputable def routeObservations? (host : HostPolicy) (program : GuestProgram)
+@[expose] noncomputable def routeObservations? (host : HostPolicy) (program : GuestProgram)
     (frontier : AccessFrontier) (current : ExecutionState) (events : List ExecutionEvent) : Option (List RoutedEvent) :=
   (routeMixedRows? host program frontier current events).map (List.filterMap MixedCompiledRow.ordinaryObservation?)
 
@@ -67,7 +71,7 @@ theorem routeObservations?_at {host : HostPolicy} {program : GuestProgram} {curr
 
 /-- Every ordinary tape position has exactly its compiler row at the rank of that position.
 Both the clock and the program counter are read from its actual incoming complete state. -/
-def ObservesOrdinary (host : HostPolicy) (program : GuestProgram) (current : ExecutionState)
+@[expose] def ObservesOrdinary (host : HostPolicy) (program : GuestProgram) (current : ExecutionState)
     (events : List ExecutionEvent) (rows : List RoutedEvent) : Prop :=
   ∀ cut, events[cut]? = some .ordinary → ∃ row before pc,
     rows[((events.take cut).countP ExecutionEvent.isOrdinary)]? = some row ∧

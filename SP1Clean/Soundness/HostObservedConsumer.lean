@@ -1,10 +1,14 @@
-import SP1Clean.Soundness.HostObservedLedger
+module
+
+public import SP1Clean.Soundness.HostObservedLedger
 
 /-! # Byte authentication for the installed ordinary consumer
 
 The receipt-producing replacement preserves the complete Byte ledger and its verifier prefix.
 The table occurrences therefore inherit the Byte facts of the complete-memory assembly.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostObserved
 

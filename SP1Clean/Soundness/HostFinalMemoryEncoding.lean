@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostFinalMemoryExecution
-import SP1Clean.Soundness.InstructionReleaseLinks
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryExecution
+public import SP1Clean.Soundness.InstructionReleaseLinks
 import SP1Clean.Soundness.InstructionMemoryEncoding
 import SP1Clean.Soundness.LocalCoreEventUniqueness
 
@@ -10,6 +12,8 @@ increasing clock order. At each ordinary cut its physical row authenticates the 
 memory span and the jump link. Ordinary, HALT and syscall rows all enforce the active clock
 phase through their physical CPUState reader.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostFinalMemory
 

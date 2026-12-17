@@ -1,10 +1,15 @@
-import SP1Clean.Soundness.WriteSourceRows
+module
+
+public import SP1Clean.Soundness.WriteSourceRows
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
 
 /-! # Every genuine predecessor pull publishes its WRITE supply record
 
 Recover the exact physical source occurrence in the reverse direction, including repeated
 register aliases. The source uses the accessing row's own clock for its upper endpoint.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.AccessInventory
 open Circuit Air.Flat Soundness Channels
@@ -131,7 +136,7 @@ theorem final_records_of_pull (ram : Bool) (env : Environment (ZMod p)) (weight 
 
 /-- The last eligible incoming clock comes from this particular physical source:
 ordinary or host incoming clock, refresh installation time, or the final 48-bit suffix. -/
-noncomputable def upper (id : Source) (env : Environment (ZMod p)) : ZMod p × ZMod p :=
+@[expose] noncomputable def upper (id : Source) (env : Environment (ZMod p)) : ZMod p × ZMod p :=
   match id with
   | .ordinary instruction =>
     let state := eval env ((OrdinarySources.layout (p := p) instruction).incoming (varFromOffset _ 0))

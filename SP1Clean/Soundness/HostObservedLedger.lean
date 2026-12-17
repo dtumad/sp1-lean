@@ -1,11 +1,17 @@
-import SP1Clean.Soundness.HostObserved
-import SP1Clean.Soundness.OrdinaryObservation
+module
+
+public import SP1Clean.Soundness.HostObserved
+public import SP1Clean.Soundness.OrdinaryObservation
+import SP1Clean.Soundness.CoreTableProjection
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
 
 /-! # Physical participants of the installed ordinary observation protocols
 
 The receipt channel connects the 25 protected producers to the ordinary consumer. The observation
 state channel connects that consumer, its three terminal components and the verifier endpoints.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostObserved
 
@@ -305,7 +311,7 @@ theorem state_interactions (witness : EnsembleWitness (ensemble image source tar
   simp [channel]
 
 /-- The ordinary consumer or a particular terminal, read directly from the raw accepted table. -/
-def observationTable (witness : EnsembleWitness (ensemble image source target final)) (i : Fin 4) :
+@[expose] def observationTable (witness : EnsembleWitness (ensemble image source target final)) (i : Fin 4) :
     Table (ZMod p) :=
   (observationSlot i).table witness
 
@@ -360,7 +366,7 @@ open SP1Clean.OrdinaryObservation (TerminalInputs Mode terminal stateChannel)
 open SP1Clean.Soundness.OrdinaryObservation (terminalRows terminalEdge terminal_state_ledger terminal_rows_valid)
 
 /-- Every terminal in the three physical tables, tagged with the mode of its actual component. -/
-def terminals (witness : EnsembleWitness (ensemble image source target final)) :
+@[expose] def terminals (witness : EnsembleWitness (ensemble image source target final)) :
     List (Mode × TerminalInputs (ZMod p)) :=
   ((terminalRows (observationTable witness 1)).map (Prod.mk .empty)) ++
   ((terminalRows (observationTable witness 2)).map (Prod.mk .nonempty)) ++

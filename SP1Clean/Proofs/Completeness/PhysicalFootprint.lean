@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.Assembly
-import ToClean.Air.Footprint
-import SP1Clean.Semantics.Resources.ResourceLimits
+module
+
+public import SP1Clean.Proofs.Completeness.Assembly
+public import ToClean.Air.Footprint
+public import SP1Clean.Semantics.Resources.ResourceLimits
 
 /-! # Exact construction costs of the ordinary trace compiler
 
@@ -9,6 +11,8 @@ The Halt table has its required padding row and SyscallInstrs is empty in this c
 Actual circuit interaction widths then give an exact cost for every channel. Mixed execution
 uses a separate inventory including the host tables.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.SupportedCoreTraceWitness
 open Air.Flat TraceGen Semantics
@@ -27,12 +31,12 @@ theorem providerTableFor_length (id : ProviderTableId) :
   simp only [providerTableFor, Table.build_length, providerInputsFor_length]
 
 /-- Exact physical heights from event/occurrence inputs. The public verifier allocates no table. -/
-def physicalHeights : List ℕ :=
+@[expose] def physicalHeights : List ℕ :=
   InstructionChipId.all.map (fun id => (trace.instructionEvents id).length) ++
     ProviderTableId.all.map trace.providerHeight
 
 /-- Exact channel demand, including every actual public-verifier interaction and physical row. -/
-noncomputable def channelDemand (channel : RawChannel (ZMod p)) : ℕ :=
+@[expose] noncomputable def channelDemand (channel : RawChannel (ZMod p)) : ℕ :=
   ((sp1Ensemble (p := p)).verifierOperations.interactionsWith channel).length +
     (InstructionChipId.all.map fun id =>
       (trace.instructionEvents id).length * (supportedChipFor (p := p) id).table.channelWidth channel).sum +

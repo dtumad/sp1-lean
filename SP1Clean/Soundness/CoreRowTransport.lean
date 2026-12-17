@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.CoreTouches
-import SP1Clean.Soundness.MixedRowTransport
-import SP1Clean.Soundness.WalkTimeline
+module
+
+public import SP1Clean.Soundness.CoreTouches
+public import SP1Clean.Soundness.MixedRowTransport
+public import SP1Clean.Soundness.WalkTimeline
 
 /-! # Shared semantic transport through alignment and refresh rewriting
 
@@ -9,6 +11,8 @@ reads inside their pre-effect windows. Only equal-value prior records at the sam
 earlier time may replace the original pulls. These lemmas carry arbitrary trajectory step/frame
 facts through the structural transformation; they do not assert host execution.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.NativeCore
 
@@ -76,11 +80,11 @@ theorem rewritten_core {initialClock : ℕ} {row : RowFacts p} {touches : List (
   · exact fun touch member => ok.slotOfClkBound touch member (prior _ (List.of_mem_zip member).1)
 
 /-- Canonical State messages on a row, independent of its Memory touch representation. -/
-noncomputable def canonicalRow (row : RowFacts p) : RowFacts p :=
+@[expose] noncomputable def canonicalRow (row : RowFacts p) : RowFacts p :=
   stateRespell row (canonState row.statePull) (canonState row.statePush)
 
 /-- Apply each chosen refresh rewrite and normalize the State endpoints, retaining list order. -/
-noncomputable def rewrittenRows (rows : List (RowFacts p)) (touches : List (List (Touch p))) :
+@[expose] noncomputable def rewrittenRows (rows : List (RowFacts p)) (touches : List (List (Touch p))) :
     List (RowFacts p) :=
   (rows.zip touches).map (fun pair => canonicalRow (alignedOf pair.1 pair.2))
 
@@ -146,7 +150,7 @@ variable {facts : ExecutionRow p → RowFacts p} {events : List (ExecutionRow p)
   {initialFrontier physicalFinal : MemLoc → Option (MemoryMsg (ZMod p))}
 
 /-- The complete event footprints determine the timeline through their preserved State edges. -/
-noncomputable def ExecutionCarrier.timeline
+@[expose] noncomputable def ExecutionCarrier.timeline
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal) : Timeline :=
   rowTimeline (StateMsg.timeNat incoming) carrier.rows (fun row member => (carrier.rowOK row member).timeGap)
 

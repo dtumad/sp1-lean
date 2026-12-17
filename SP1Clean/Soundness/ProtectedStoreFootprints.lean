@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.ProtectedLocalCorePermissions
-import SP1Clean.Soundness.RomWriteProtection
+module
+
+public import SP1Clean.Soundness.ProtectedLocalCorePermissions
+public import SP1Clean.Soundness.RomWriteProtection
 
 /-! # Store footprints are authorized by their permission pulls
 
@@ -7,6 +9,8 @@ The permission pulls and semantic write view use the same original chip output. 
 symbolic byte offsets therefore authorizes every byte in `MemWrite.covers`, including partial
 writes beside ROM, from the row's own pulls, without a semantic permission hypothesis.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.ProtectedLocalCore
 

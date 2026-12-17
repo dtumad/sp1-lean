@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Math.WordEquality
-import SP1Clean.Proofs.Completeness.WriteQuietLedgers
-import SP1Clean.Proofs.Completeness.WriteProbeTable
-import SP1Clean.Semantics.Memory.MemorySpan
+public import SP1Clean.Proofs.Completeness.WriteQuietLedgers
+public import SP1Clean.Proofs.Completeness.WriteProbeTable
+public import SP1Clean.Semantics.Memory.MemorySpan
 import ToClean.Air.GuardedLedger
 
 /-! # Serving the actual word reads of a quiet WRITE opening
@@ -10,6 +12,8 @@ A packet supplies the incoming clock and an untouched span inside its aligned wo
 footprint. The opening table publishes one version at the span's exact natural width.
 The ordinary probe table consumes that version once for each cell at the packet clock.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.QuietOpening
 
@@ -29,11 +33,11 @@ namespace PacketOpening
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The physical row carries the multiplicity of this particular packet's reads. -/
-def supply (o : PacketOpening (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def supply (o : PacketOpening (ZMod p)) : Inputs (ZMod p) :=
   (o.range, (o.span.pastLastCell - o.span.address / 8 : ℕ))
 
 /-- Each active probe uses the original packet clock and the shared full-width version. -/
-def probes (o : PacketOpening (ZMod p)) : List (WriteProbe.Inputs (ZMod p)) :=
+@[expose] def probes (o : PacketOpening (ZMod p)) : List (WriteProbe.Inputs (ZMod p)) :=
   o.span.cells.map fun cell => populate o.range.version (Address.ofNat (8 * cell)) o.clock
 
 /-- Every read of a clipped span meets the ordinary probe circuit's prover assumptions. -/

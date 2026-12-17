@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.HintReadLedger
-import SP1Clean.Proofs.Completeness.MixedPermissionDemand
+module
+
+public import SP1Clean.Proofs.Completeness.HintReadLedger
+public import SP1Clean.Proofs.Completeness.MixedPermissionDemand
 
 /-! # Physical HINT_READ permission pulls at the exact emitted byte addresses
 
@@ -7,14 +9,14 @@ The two original word tables retain eight occurrences per padded physical row. T
 sum pays for exactly the guest bytes of successful reads, including every mandatory final word.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedPermissionDemand
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard HintQueue HintReadWordChip HintReadTransfers
 
-private abbrev F := ZMod SP1Prime
-
-private def wordAddresses (r : RowInput F) := List.ofFn (fun i : Fin 8 => Address.offset r.1.address (i.val : F))
-private def permissionValues (r : RowInput F) : List (Interaction F) :=
+private def wordAddresses (r : RowInput SP1Field) := List.ofFn (fun i : Fin 8 => Address.offset r.1.address (i.val : SP1Field))
+private def permissionValues (r : RowInput SP1Field) : List (Interaction SP1Field) :=
   (wordAddresses r).map (WritePermissionProvider.channel.pulledIfValue r.2)
 
 private theorem byteRanges (start n : ℕ) :
@@ -26,7 +28,7 @@ private theorem byteRanges (start n : ℕ) :
     simpa only [Nat.one_mul,Nat.mul_comm n 8] using (List.range'_append (s := start) (m := 8*n) (n := 8) (step := 1))
 
 private theorem row_addresses (address : ℕ) (aligned : address % 8 = 0) :
-    List.ofFn (fun i : Fin 8 => Address.offset (Address.ofNat (p := SP1Prime) address) (i.val : F)) =
+    List.ofFn (fun i : Fin 8 => Address.offset (Address.ofNat (p := SP1Prime) address) (i.val : SP1Field)) =
       (List.range' address 8).map (Address.ofNat (p := SP1Prime)) := by
   apply List.ext_getElem
   · simp
@@ -69,8 +71,8 @@ theorem hint_addresses {image : ProgramImage} {source target : ExecutionSnapshot
   conv_rhs => rw [← List.map_getElem_finRange events,List.flatMap_map]
   exact List.flatMap_congr (fun i _ => batch_addresses run (List.getElem?_eq_getElem i.isLt))
 
-private theorem values_off (msg : Array F) : balanceOf (permissionValues 0) msg = 0 := by
-  let addrs := wordAddresses (0 : RowInput F)
+private theorem values_off (msg : Array SP1Field) : balanceOf (permissionValues 0) msg = 0 := by
+  let addrs := wordAddresses (0 : RowInput SP1Field)
   change balanceOf (addrs.map (WritePermissionProvider.channel.pulledIfValue 0)) msg = 0
   induction addrs with
   | nil => rfl
@@ -80,8 +82,8 @@ private theorem values_off (msg : Array F) : balanceOf (permissionValues 0) msg 
 
 /-- The signed permission balance of both actual physical word clients, at each complete payload key. -/
 theorem hint_sum {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F) (next last)
-    (msg : Array F) :
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field) (next last)
+    (msg : Array SP1Field) :
     let es := history image source events
     balanceOf ((wordTable false es data next).interactionsWith WritePermissionProvider.channel.toRaw) msg +
       balanceOf ((wordTable true es data last).interactionsWith WritePermissionProvider.channel.toRaw) msg =

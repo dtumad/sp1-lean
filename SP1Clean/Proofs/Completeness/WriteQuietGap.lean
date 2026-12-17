@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.WriteSparseOrder
-import SP1Clean.Proofs.Completeness.QuietWordIntervals
+module
+
+public import SP1Clean.Proofs.Completeness.WriteSparseOrder
+public import SP1Clean.Proofs.Completeness.QuietWordIntervals
 
 /-! # Looking up the original Memory edge for an untouched span
 
@@ -8,12 +10,14 @@ row. A binary search on that same key array finds consecutive ranks on either si
 a quiet span. Both sentinels participate, including when the original inventory is empty.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe.SparseBoundary
 
 open Circuit Semantics TraceGen
 
 /-- The rank pair at a physical boundary position. The last position is the terminal row. -/
-def gapAt (keys : Array ℕ) (pos : Fin (keys.size + 1)) : ℕ × ℕ :=
+@[expose] def gapAt (keys : Array ℕ) (pos : Fin (keys.size + 1)) : ℕ × ℕ :=
   (if prev : 0 < pos.val then keys[pos.val - 1]'(by have := pos.isLt; omega) + 1 else 0,
    if next : pos.val < keys.size then keys[pos.val] + 1 else 2^48 + 1)
 
@@ -66,12 +70,12 @@ theorem gapPosition_covers (keys : Array ℕ) {first last : ℕ} (window : last 
 
 /-- The edge belongs to an active row of the original physical register or RAM provider,
 or to its single fixed terminal. -/
-def HasEdge {F : Type} (start : ℕ) (rows : List (Terminal F)) (edge : ℕ × ℕ) : Prop :=
+@[expose] def HasEdge {F : Type} (start : ℕ) (rows : List (Terminal F)) (edge : ℕ × ℕ) : Prop :=
   (∃ ram, edge ∈ orderedInputs ram (fun previous r => (previous,r.key + 1)) start rows) ∨
     edge = (lastCursor start rows,2^48 + 1)
 
 /-- All consecutive rank pairs in their original cursor order, followed by the terminal. -/
-def rowEdges {F : Type} (previous : ℕ) : List (Terminal F) → List (ℕ × ℕ)
+@[expose] def rowEdges {F : Type} (previous : ℕ) : List (Terminal F) → List (ℕ × ℕ)
   | [] => [(previous,2^48 + 1)]
   | row :: rows => (previous,row.key + 1) :: rowEdges (row.key + 1) rows
 
@@ -125,7 +129,7 @@ theorem gapAt_bounds (keys : Array ℕ) (bounded : ∀ k ∈ keys, k < 2^48) (i 
 
 /-- An untouched x12 still needs its temporal register record when the shard performs WRITE.
 Untouched guest words use the clipped source intervals. -/
-def registerRequests (needsLength : Bool) : List ℕ := if needsLength then [12] else []
+@[expose] def registerRequests (needsLength : Bool) : List ℕ := if needsLength then [12] else []
 
 /-- Every address in the clipped guest interval is absent from the original physical key array.
 This uses the same authenticated history, including HINT writes, that supplies the ordered rows. -/

@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedMemoryHistory
-import SP1Clean.Proofs.Completeness.MixedBumpInventory
+module
+
+public import SP1Clean.Proofs.Completeness.MixedMemoryHistory
+public import SP1Clean.Proofs.Completeness.MixedBumpInventory
 import SP1Clean.Soundness.TypedMemoryBalance
 
 /-! # Comparing real Memory writes with the mixed compiler's replay
@@ -10,14 +12,14 @@ fixes the value at every cut. The HINT_READ word tables provide their original
 typed Memory messages, including the removal of precisely the zero-multiplicity padding.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
 open Air.Flat Circuit Channels Semantics Soundness Machine FormalModel.Shard
 
-private abbrev F := ZMod SP1Prime
-
 /-- A chronological post at a fixed location. -/
-def post (access : MemoryHistoryAccess) := (access.current, access.pushed)
+@[expose] def post (access : MemoryHistoryAccess) := (access.current, access.pushed)
 
 private theorem heldAt_of_ordered_posts {left right : List MemoryHistoryAccess}
     (same : left.map post = right.map post) (seed : BitVec 64) (clock : ℕ) :
@@ -51,7 +53,7 @@ theorem heldAt_of_posts {left right : List MemoryHistoryAccess}
   · exact List.pairwise_map.mpr (List.pairwise_map.mp orderedRight)
 
 /-- Timestamp and value of the predecessor consumed by the same access. -/
-def prior (access : MemoryHistoryAccess) := (access.previous, access.pulled)
+@[expose] def prior (access : MemoryHistoryAccess) := (access.previous, access.pulled)
 
 private theorem posts_shift (first : MemoryHistoryAccess) (rest : List MemoryHistoryAccess)
     (chain : (first :: rest).IsChain MemoryHistoryAccess.Continues) :
@@ -86,26 +88,26 @@ theorem posts_of_priors {left right : MemoryLocationHistory}
   rw [shifts left physical, shifts right compiled, final]
   exact same.append_right _
 
-private def hintPair (r : HintReadWordChip.RowInput F) : List (TypedInteraction (memoryChannel (p := SP1Prime))) :=
+private def hintPair (r : HintReadWordChip.RowInput SP1Field) : List (TypedInteraction (memoryChannel (p := SP1Prime))) :=
   [TypedInteraction.pulledIfValue memoryChannel r.2 r.1.ram.prior,
    TypedInteraction.pushedIfValue memoryChannel r.2 r.1.ram.pushed]
 
-private theorem hintMessages (last : Bool) (entries : List (Bool × HintReadWordChip.RowInput F))
-    (data : ProverData F) (height) :
+private theorem hintMessages (last : Bool) (entries : List (Bool × HintReadWordChip.RowInput SP1Field))
+    (data : ProverData SP1Field) (height) :
     typedTableInteractionsWith (HintReadTransfers.wordTable last entries data height) memoryChannel =
       (HintReadTransfers.physicalInputs last entries).flatMap hintPair := by
   apply List.map_injective_iff.mpr TypedInteraction.raw_injective
   rw [typedTableInteractionsWith_raw, HintReadTransfers.wordTable_memory, List.map_flatMap]
   rfl
 
-private theorem hintSide (last : Bool) (entries : List (Bool × HintReadWordChip.RowInput F))
-    (active : ∀ e ∈ entries, e.2.2 = 1) (select : List (TypedInteraction (memoryChannel (p := SP1Prime))) → List (MemoryMsg F))
-    (value : HintReadWordChip.RowInput F → MemoryMsg F)
-    (enabled : ∀ row : HintReadWordChip.RowInput F, row.2 = 1 → select (hintPair row) = [value row])
+private theorem hintSide (last : Bool) (entries : List (Bool × HintReadWordChip.RowInput SP1Field))
+    (active : ∀ e ∈ entries, e.2.2 = 1) (select : List (TypedInteraction (memoryChannel (p := SP1Prime))) → List (MemoryMsg SP1Field))
+    (value : HintReadWordChip.RowInput SP1Field → MemoryMsg SP1Field)
+    (enabled : ∀ row : HintReadWordChip.RowInput SP1Field, row.2 = 1 → select (hintPair row) = [value row])
     (inactive : select (hintPair 0) = []) :
     (HintReadTransfers.physicalInputs last entries).flatMap (fun row => select (hintPair row)) =
       (HintReadTransfers.selected last entries).map value := by
-  have live (row : HintReadWordChip.RowInput F) (inRows : row ∈ HintReadTransfers.selected last entries) :
+  have live (row : HintReadWordChip.RowInput SP1Field) (inRows : row ∈ HintReadTransfers.selected last entries) :
       select (hintPair row) = [value row] := by
     obtain ⟨entry, inside, rfl⟩ := List.mem_map.mp inRows
     exact enabled entry.2 (active entry (List.mem_filter.mp inside).1)
@@ -116,8 +118,8 @@ private theorem hintSide (last : Bool) (entries : List (Bool × HintReadWordChip
 
 /-- Both signed sides of the physical HINT_READ Memory ledger, including the removal of
 exactly the inactive padding. Their order is the compiler's order within this variant. -/
-theorem hint_table_memory (last : Bool) (entries : List (Bool × HintReadWordChip.RowInput F))
-    (data : ProverData F) (height) (active : ∀ e ∈ entries, e.2.2 = 1) :
+theorem hint_table_memory (last : Bool) (entries : List (Bool × HintReadWordChip.RowInput SP1Field))
+    (data : ProverData SP1Field) (height) (active : ∀ e ∈ entries, e.2.2 = 1) :
     let messages := typedTableInteractionsWith (HintReadTransfers.wordTable last entries data height) memoryChannel
     let rows := HintReadTransfers.selected last entries
     consumedMessages messages = rows.map (fun r => r.1.ram.prior) ∧
@@ -129,7 +131,7 @@ theorem hint_table_memory (last : Bool) (entries : List (Bool × HintReadWordChi
       TypedInteraction.pushedIfValue, Channel.pulledIfValue, Channel.pushedIfValue, TypedInteraction.mult,
       TypedInteraction.message, ProvableType.fromElements_toElements]
 
-private theorem variants (entries : List (Bool × HintReadWordChip.RowInput F)) :
+private theorem variants (entries : List (Bool × HintReadWordChip.RowInput SP1Field)) :
     ((HintReadTransfers.selected false entries) ++ (HintReadTransfers.selected true entries)).Perm (entries.map Prod.snd) := by
   induction entries with
   | nil => rfl
@@ -146,7 +148,7 @@ private theorem variants (entries : List (Bool × HintReadWordChip.RowInput F)) 
 both sides of the Memory ledger, independently of their physical heights. -/
 theorem hint_tables_memory {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
-    (data : ProverData F) (height : ∀ last, WitnessGeneration.demandHeight (HintReadTransfers.selected last (HintReadTransfers.history image source events)).length ≤ UInt64.size) :
+    (data : ProverData SP1Field) (height : ∀ last, WitnessGeneration.demandHeight (HintReadTransfers.selected last (HintReadTransfers.history image source events)).length ≤ UInt64.size) :
     let h := HintReadTransfers.history image source events
     let messages (last : Bool) := typedTableInteractionsWith (HintReadTransfers.wordTable last h data (height last)) memoryChannel
     (consumedMessages (messages false) ++ consumedMessages (messages true)).Perm (h.map (fun e => e.2.1.ram.prior)) ∧
@@ -159,7 +161,7 @@ theorem hint_tables_memory {image : ProgramImage} {source target : ExecutionSnap
     by simpa only [List.map_append, List.map_map, Function.comp_def] using (variants h).map (fun r => r.1.ram.pushed)⟩
 
 /-- The genuine CPU touches without the distinct register refresh table. -/
-def instruction : MixedCompiledRow → List MemoryHistoryAccess
+@[expose] def instruction : MixedCompiledRow → List MemoryHistoryAccess
   | .ordinary row => row.stamped.map (MemoryHistoryAccess.ofStamped row.routed.clock)
   | .syscall frontier base call => (scheduleAccessPlan frontier base (syscallRegisterPlan call)).stampedTouches.map
       (MemoryHistoryAccess.ofStamped base)

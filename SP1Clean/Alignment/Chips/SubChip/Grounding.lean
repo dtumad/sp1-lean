@@ -1,7 +1,11 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.SubChip.Contracts
 
 /-! # Sub instruction grounding -/
+
+public section
 
 open LeanRV64D
 

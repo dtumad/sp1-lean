@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.WritePacket.Ledger
-import SP1Clean.Soundness.HostLocalHandoff
+module
+
+public import SP1Clean.Proofs.Chips.WritePacket.Ledger
+public import SP1Clean.Soundness.HostLocalHandoff
 
 /-! # Exact HostCall dispatch with the native WRITE receiver
 
@@ -7,6 +9,8 @@ The active WRITE packet table consumes each complete released call at its physic
 Combining its signed physical ledger with the original supervisor's ledger closes a single
 CPU-to-receiver permutation over all eight host calls.
 -/
+
+public section
 
 namespace SP1Clean.WritePacket
 
@@ -20,7 +24,7 @@ private theorem call_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
   simp [ChannelInteraction.toRaw, HostCallChip.channel, WriteProbe.readChannel, channel, Channel.toRaw]
 
 /-- A packet row consumes its full HostCall payload exactly when its physical gate is active. -/
-def receiver : ReceiverView (HostCallChip.channel (p := p)) where
+@[expose] def receiver : ReceiverView (HostCallChip.channel (p := p)) where
   component := component
   activity := (varFromOffset (ProvablePair Inputs field) 0).2
   message env := eval env (varFromOffset (ProvablePair Inputs field) 0).1.call

@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.HintSnapshotTables
-import SP1Clean.Proofs.Operations.HintQueueSnapshot
+module
+
+public import SP1Clean.Proofs.Completeness.HintSnapshotTables
+public import SP1Clean.Proofs.Operations.HintQueueSnapshot
 import SP1Clean.Proofs.Operations.HintSnapshotPositions
 import ToClean.Air.MessageFilter
 import ToClean.Air.TableEvaluation
@@ -9,6 +11,8 @@ import ToClean.Air.TableEvaluation
 The seal supplies the first cursor. Within each buffer the cursor retains both node
 identities. The padded last word moves to the tail, and the final word reaches zero.
 -/
+
+public section
 
 namespace SP1Clean.HostHintSnapshot
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue

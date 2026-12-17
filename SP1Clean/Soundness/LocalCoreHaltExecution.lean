@@ -1,8 +1,12 @@
-import SP1Clean.Soundness.LocalCoreTransport
+module
+
+public import SP1Clean.Soundness.LocalCoreTransport
 import SP1Clean.Soundness.WalkTimeline
 import SP1Clean.Soundness.CoreExecutionTrajectory
 import SP1Clean.Soundness.CoreInstructionExecution
 import SP1Clean.Soundness.CoreHaltExecution
+import SP1Clean.Soundness.HaltGrounding
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Stateful HALT grounding for local shards
 
@@ -11,6 +15,8 @@ currency then determine the complete host transition on the carrier's paired rep
 the HALT step/frame obligation without a boot assumption or a caller-supplied HALT successor.
 ROM preservation and active SyscallInstrs effects remain explicit obligations.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.LocalCore
 

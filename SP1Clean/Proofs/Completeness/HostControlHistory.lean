@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
-import SP1Clean.Proofs.Completeness.MixedSyscallRows
-import SP1Clean.Native.Operations.HostExitBoundary
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
+public import SP1Clean.Proofs.Completeness.MixedSyscallRows
+public import SP1Clean.Native.Operations.HostExitBoundary
 
 /-! # Terminal and no-effect host handoffs of the original mixed tape
 
@@ -8,6 +10,8 @@ Control calls need no independent host witness. Their fields are the instruction
 raw code, inputs and result. The semantic path proves whether there was a terminal call,
 including zero-valued exits and already-stopped empty segments.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.ControlHandlers
 
@@ -18,21 +22,21 @@ inductive Bucket where
   | halt | noop
 
 /-- Filter by the released full syscall code. Both no-effect calls share one physical slot. -/
-def Bucket.accepts : Bucket → BitVec 64 → Bool
+@[expose] def Bucket.accepts : Bucket → BitVec 64 → Bool
   | .halt, code => decide (code = 0)
   | .noop, code => decide (code = SyscallKind.enterUnconstrained.code ∨ code = SyscallKind.verifyProof.code)
 
 /-- Ordered CPU events in one of the two control tables. -/
-def calls (kind : Bucket) (events : List ExecutionEvent) : List CoreSyscallEvent :=
+@[expose] def calls (kind : Bucket) (events : List ExecutionEvent) : List CoreSyscallEvent :=
   events.filterMap fun
     | .ordinary => none
     | .syscall call => if kind.accepts call.rawCode then some call else none
 
 /-- Populated active HALT inputs in chronological order. -/
-def haltRows (events : List ExecutionEvent) := (calls .halt events).map (fun c => HostHaltChip.populate (eventHostMessage (p := SP1Prime) c))
+@[expose] def haltRows (events : List ExecutionEvent) := (calls .halt events).map (fun c => HostHaltChip.populate (eventHostMessage (p := SP1Prime) c))
 
 /-- Populated active ENTER and VERIFY rows in chronological order. -/
-def noopRows (events : List ExecutionEvent) := (calls .noop events).map (eventHostMessage (p := SP1Prime))
+@[expose] def noopRows (events : List ExecutionEvent) := (calls .noop events).map (eventHostMessage (p := SP1Prime))
 
 private theorem present {k : Bucket} {call : CoreSyscallEvent} {events : List ExecutionEvent} (member : call ∈ calls k events) :
     ExecutionEvent.syscall call ∈ events ∧ k.accepts call.rawCode = true := by

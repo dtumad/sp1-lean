@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostFinalMemoryExecution
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryExecution
 import SP1Clean.Soundness.LocalCoreLookups
 
 /-! # The complete-memory host assembly is lookup-free
@@ -10,6 +12,8 @@ provider. Lookup freedom is proved once per building block over any admissible f
 core, the protected stores, the HostCall ledger, the receivers and resources, the target checks,
 the HALT padding replacement and the two receipt installations.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostFinalMemory
 

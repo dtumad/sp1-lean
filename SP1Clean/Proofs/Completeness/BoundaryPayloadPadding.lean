@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
-import SP1Clean.Proofs.Completeness.BoundaryPayloadTape
-import ToClean.Air.DemandPadding
+module
+
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadTape
+public import ToClean.Air.DemandPadding
 
 /-! # Locally checked padding inputs for the four dynamic payload tables
 
@@ -8,47 +10,48 @@ The exact demand height is the native table's height, including zero-height
 empty demand. Zero gates carry neither a receipt nor a retirement transition.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
-private def idleClock : ClockParts F := ⟨0,0,0,0⟩
+private def idleClock : ClockParts SP1Field := ⟨0,0,0,0⟩
 
 private theorem clockBound : idleClock.Bounded := by simp [idleClock,ClockParts.Bounded]
 
 /-- Disabled RAM padding has two valid architectural zero words. -/
-def Ram.padding : Ram F := ⟨idleClock,0,#v[0,0,0,0],#v[0,0,0,0],0⟩
+def Ram.padding : Ram SP1Field := ⟨idleClock,0,#v[0,0,0,0],#v[0,0,0,0],0⟩
 
 /-- Padding uses the same clock and word checks as each physical transfer. -/
 theorem Ram.padding_valid : IsBool padding.active ∧ padding.clock.Bounded ∧ padding.prior.isU64 ∧ padding.next.isU64 :=
   ⟨Or.inl rfl,clockBound,by apply Word.isU64_of_cases <;> norm_num [padding],by apply Word.isU64_of_cases <;> norm_num [padding]⟩
 
 /-- A disabled READ carries locally consistent uncharged amounts. -/
-def Host.padding : Host F := {Host.readInput idleClock 0 with active := 0}
+def Host.padding : Host SP1Field := {Host.readInput idleClock 0 with active := 0}
 
 theorem Host.padding_valid : padding.Valid :=
   ⟨Or.inl rfl,(Host.readInput_valid idleClock 0 clockBound (by decide)).2⟩
 
 /-- A disabled grouping row advances neither the private ordinal nor either sum. -/
-def Part.padding : Part F := ⟨⟨⟨0,0,0,0⟩,0,0⟩,⟨0,0,0,0⟩,0,0,0,0,0⟩
+def Part.padding : Part SP1Field := ⟨⟨⟨0,0,0,0⟩,0,0⟩,⟨0,0,0,0⟩,0,0,0,0,0⟩
 
 private theorem zeroAdd : AddressSum.Spec (p := SP1Prime) ⟨0,0,0⟩ :=
   AddressSum.spec_ofNat 0 0 (by decide)
 
 theorem Part.padding_valid : padding.Valid := by
   refine ⟨Or.inl rfl,Or.inl rfl,Or.inl (zero_add 0),rfl,?_,zeroAdd,zeroAdd⟩
-  have limbs : (#v[0,0,0] : fields 3 F) = 0 := by decide
+  have limbs : (#v[0,0,0] : fields 3 SP1Field) = 0 := by decide
   simpa only [padding,advance,active,zero_add,limbs] using zeroAdd
 
 /-- Padding stays at the zero cut with a zero whole-event signed change. -/
-def Retirement.padding : Retirement F := ⟨0,0,0,0,BoundaryPayload.encode SP1Prime 0 0 0 0,0⟩
+def Retirement.padding : Retirement SP1Field := ⟨0,0,0,0,BoundaryPayload.encode SP1Prime 0 0 0 0,0⟩
 
 theorem Retirement.padding_valid (limit : ℕ) : padding.Valid limit := by
   exact ⟨Or.inl rfl,zeroAdd,Address.bounded_ofNat 0,Nat.le_refl _,
     BoundaryPayload.encode_valid limit 0 0 0 0 (by decide) (by decide) (by decide) (by decide) rfl (Nat.zero_le _)⟩
 
 /-- The exact demand rows of a component with an embedded native activity field. -/
-def padded {R : Type*} (rows : List R) (padding : R) : List R := rows ++ List.replicate (demandPadding rows.length) padding
+@[expose] def padded {R : Type*} (rows : List R) (padding : R) : List R := rows ++ List.replicate (demandPadding rows.length) padding
 
 /-- Each component's padding is charged to its own height. -/
 theorem padded_length {R : Type*} (rows : List R) (padding : R) : (padded rows padding).length = demandHeight rows.length := by

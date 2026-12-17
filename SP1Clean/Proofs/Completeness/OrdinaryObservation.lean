@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.OrdinaryObservation
+module
+
+public import SP1Clean.Proofs.Operations.OrdinaryObservation
 import SP1Clean.Proofs.Chips.ByteChip.ByteChip
 import SP1Clean.Proofs.Chips.ByteChip.RangeChip
 import SP1Clean.Proofs.Chips.ProgramProviderChip
@@ -6,9 +8,9 @@ import SP1Clean.Proofs.Chips.MemoryProviderChip
 import SP1Clean.Proofs.Chips.MemoryFinalizeChip
 import SP1Clean.Proofs.Chips.StateBumpChip.Formal
 import SP1Clean.Proofs.Chips.MemoryBumpChip.Formal
-import SP1Clean.Proofs.Chips.HaltChip.Witgen
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
+public import SP1Clean.Proofs.Chips.HaltChip.Witgen
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
 import ToClean.Gadgets.BitwiseByte
 
 /-! # Constructing physical ordinary observation rows
@@ -17,6 +19,8 @@ The standard Clean table builder uses the same local population and witness IR a
 Computability comes from the bundled circuit proof. Clock order
 is a semantic input condition for this subsystem; the mixed compiler derives it from execution.
 -/
+
+public section
 
 namespace SP1Clean
 
@@ -30,7 +34,7 @@ variable {generation : WitnessGeneration.DemandMode (ZMod p) Inputs}
 
 /-- The standard table builder preserves every supplied observation input within Clean's physical
 row-index capacity. This is a table representation bound, separate from execution semantics. -/
-def construct (inputs : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def construct (inputs : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
     (bounded : inputs.length ≤ UInt64.size)
     (consistent : data.tables (circuit (p := p)).name (size Inputs) = (inputs.map toElements).toArray) : Table (ZMod p) :=
   Table.build { circuit := circuit, generation := .demand generation, Assumptions := (circuit).Assumptions }

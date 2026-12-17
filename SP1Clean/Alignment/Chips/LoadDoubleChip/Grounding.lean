@@ -1,7 +1,11 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.LoadDoubleChip.Contracts
 
 /-! # LoadDouble instruction grounding -/
+
+public section
 
 open LeanRV64D
 
@@ -21,16 +25,16 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The LoadDouble descriptor in the supported Core registry. -/
-def loadDoubleChipDescriptor : SupportedChip p :=
+@[expose] def loadDoubleChipDescriptor : SupportedChip p :=
   ⟨.loadDouble, LoadDoubleChip.kind, LoadDoubleChip.circuit, LoadDoubleChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadDoubleChipDescriptor_table :
+private theorem loadDoubleChipDescriptor_table :
     (loadDoubleChipDescriptor (p := p)).table =
       (LoadDoubleChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadDoubleChipDescriptor_rdGuard :
+private theorem loadDoubleChipDescriptor_rdGuard :
     (loadDoubleChipDescriptor (p := p)).rdGuard = .nonX0 := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -182,7 +186,7 @@ theorem LoadDoubleChip.itypeTimestampContract :
       simp only [input, readerInput, LoadDoubleChip.rowView,
         Circuits.Types.ITypeReader.toAdapterView, circuit_norm]
 
-theorem loadDoubleChip_viewOf_decoded
+private theorem loadDoubleChip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨loadDoubleChipDescriptor (p := p), physical⟩ data).view =
@@ -190,14 +194,14 @@ theorem loadDoubleChip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded loadDouble
 
-theorem loadDoubleChip_ramAccessOf_decoded
+private theorem loadDoubleChip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨loadDoubleChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf LoadDoubleChip.circuit LoadDoubleChip.generation LoadDoubleChip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded loadDouble
 
-theorem loadDoubleChip_viewClockBounds_env
+private theorem loadDoubleChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (guarantees : (LoadDoubleChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
@@ -207,7 +211,7 @@ theorem loadDoubleChip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv loadDouble
 
-theorem loadDoubleChip_timestampBounds_env
+private theorem loadDoubleChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadDoubleChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -228,7 +232,7 @@ theorem loadDoubleChip_timestampBounds_env
     data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadDoubleChip_isRam_env
+private theorem loadDoubleChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadDoubleChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -239,7 +243,7 @@ theorem loadDoubleChip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv loadDouble (fun input => input.is_real)
 
-theorem loadDoubleChip_viewClockBounds
+private theorem loadDoubleChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadDoubleChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -248,7 +252,7 @@ theorem loadDoubleChip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds loadDouble
 
-theorem loadDoubleChip_timestampBounds
+private theorem loadDoubleChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadDoubleChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -302,7 +306,7 @@ theorem loadDoubleChip_typedMemoryInteractions_eq (decoded : DecodedInstructionR
   chipTypedMemoryInteractions p loadDouble loadMemoryInteractions
 
 /-- LoadDouble instantiates the authenticated normal-load interaction shape. -/
-noncomputable def loadDoubleChip_loadMemoryInteractionShape :
+@[expose] noncomputable def loadDoubleChip_loadMemoryInteractionShape :
     LoadMemoryInteractionShape (loadDoubleChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by

@@ -1,18 +1,23 @@
-import SP1Clean.Proofs.Completeness.InstructionProgramOpcode
+module
+
+public import SP1Clean.Proofs.Completeness.InstructionProgramOpcode
+import SP1Clean.Alignment.Chips.DivRemChip.Contracts
+import SP1Clean.Soundness.Grounding.ALUTypeChips
 
 /-! # Physical instruction Program messages -/
+
+public section
 
 namespace SP1Clean.TraceGen.InstructionProgram
 
 open SP1Clean.Semantics
 open Circuit Air.Flat Soundness Channels InstalledInstructionTables
-private abbrev F := ZMod SP1Prime
 
-private noncomputable def viewOpcode (id : InstructionChipId) (env : Environment F) : F :=
+private noncomputable def viewOpcode (id : InstructionChipId) (env : Environment SP1Field) : SP1Field :=
   let chip := supportedChipFor (p := SP1Prime) id
   (chip.kind.view ((installedInstruction id).rowInput env) (chip.table.rowOutput env)).opcode
 
-private theorem projected_opcode (id : InstructionChipId) (env : Environment F) (direct : id ≠ .divRem) :
+private theorem projected_opcode (id : InstructionChipId) (env : Environment SP1Field) (direct : id ≠ .divRem) :
     viewOpcode id env = inputOpcode id ((installedInstruction id).rowInput env) := by
   cases id
   case add => rfl
@@ -21,7 +26,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
   case sub => rfl
   case subw => rfl
   case bitwise =>
-    let v := varFromOffset (F := F) BitwiseChip.Inputs 0
+    let v := varFromOffset (F := SP1Field) BitwiseChip.Inputs 0
     let off := size BitwiseChip.Inputs
     have fromInput : (installedInstruction .bitwise).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
     have fromOutput : (supportedChipFor (p := SP1Prime) .bitwise).table.rowOutput env = Eval.eval env ((BitwiseChip.circuit (p := SP1Prime)).output v off) := rfl
@@ -31,7 +36,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     change (let cs := Eval.eval env ((BitwiseChip.elaborated (p := SP1Prime)).output v off); cs.is_xor * 3 + cs.is_or * 4 + cs.is_and * 5) = _
     simp only [v,off,circuit_norm]
   case lt =>
-    let v := varFromOffset (F := F) LtChip.Inputs 0
+    let v := varFromOffset (F := SP1Field) LtChip.Inputs 0
     let off := size LtChip.Inputs
     have fromInput : (installedInstruction .lt).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
     have fromOutput : (supportedChipFor (p := SP1Prime) .lt).table.rowOutput env = Eval.eval env ((LtChip.circuit (p := SP1Prime)).output v off) := rfl
@@ -41,7 +46,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     change (let cs := Eval.eval env ((LtChip.elaborated (p := SP1Prime)).output v off); cs.is_slt * 9 + cs.is_sltu * 10) = _
     simp only [v,off,circuit_norm]
   case shiftLeft =>
-    let v := varFromOffset (F := F) ShiftLeftChip.Inputs 0
+    let v := varFromOffset (F := SP1Field) ShiftLeftChip.Inputs 0
     let off := size ShiftLeftChip.Inputs
     have fromInput : (installedInstruction .shiftLeft).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
     have fromOutput : (supportedChipFor (p := SP1Prime) .shiftLeft).table.rowOutput env = Eval.eval env ((ShiftLeftChip.circuit (p := SP1Prime)).output v off) := rfl
@@ -51,7 +56,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     change (let cs := Eval.eval env ((ShiftLeftChip.elaborated (p := SP1Prime)).output v off); cs.is_sll * 6 + cs.is_sllw * 21) = _
     simp only [ShiftLeftChip.directOutput_eq,v,off,circuit_norm]
   case shiftRight =>
-    let v := varFromOffset (F := F) ShiftRightChip.Inputs 0
+    let v := varFromOffset (F := SP1Field) ShiftRightChip.Inputs 0
     let off := size ShiftRightChip.Inputs
     have fromInput : (installedInstruction .shiftRight).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
     have fromOutput : (supportedChipFor (p := SP1Prime) .shiftRight).table.rowOutput env = Eval.eval env ((ShiftRightChip.circuit (p := SP1Prime)).output v off) := rfl
@@ -63,7 +68,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
   case jal => rfl
   case jalr => rfl
   case branch =>
-    let v := varFromOffset (F := F) BranchChip.Inputs 0
+    let v := varFromOffset (F := SP1Field) BranchChip.Inputs 0
     let off := size BranchChip.Inputs
     have fromInput : (installedInstruction .branch).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
     have fromOutput : (supportedChipFor (p := SP1Prime) .branch).table.rowOutput env = Eval.eval env ((BranchChip.circuit (p := SP1Prime)).output v off) := rfl
@@ -83,7 +88,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
   case storeWord => rfl
   case storeDouble => rfl
   case mul =>
-    let v := varFromOffset (F := F) MulChip.Inputs 0
+    let v := varFromOffset (F := SP1Field) MulChip.Inputs 0
     let off := size MulChip.Inputs
     have fromInput : (installedInstruction .mul).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
     have fromOutput : (supportedChipFor (p := SP1Prime) .mul).table.rowOutput env = Eval.eval env ((MulChip.circuit (p := SP1Prime)).output v off) := rfl
@@ -98,7 +103,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     rw [eval_varFromOffset_valueFromOffset] at eq
     exact eq
 
-private theorem selected_sum {cols : DivRemChip.Columns F} {c : DivRemContract.Case}
+private theorem selected_sum {cols : DivRemChip.Columns SP1Field} {c : DivRemContract.Case}
     (selected : DivRemContract.Selected cols c) :
     cols.is_div + cols.is_divu + cols.is_rem + cols.is_remu + cols.is_divw + cols.is_remw + cols.is_divuw + cols.is_remuw = 1 := by
   have hDiv := selected.flag_eq .div
@@ -113,10 +118,10 @@ private theorem selected_sum {cols : DivRemChip.Columns F} {c : DivRemContract.C
     simp [DivRemContract.Case.flag] at hDiv hDivu hRem hRemu hDivw hRemw hDivuw hRemuw <;>
     simp [hDiv, hDivu, hRem, hRemu, hDivw, hRemw, hDivuw, hRemuw]
 
-private theorem divRem_projected (env : Environment F) {c : DivRemContract.Case}
+private theorem divRem_projected (env : Environment SP1Field) {c : DivRemContract.Case}
     (selected : DivRemContract.Selected (Soundness.DivRemChip.physicalCols env) c) :
     viewOpcode .divRem env = inputOpcode .divRem ((installedInstruction .divRem).rowInput env) := by
-  let v := varFromOffset (F := F) DivRemChip.Inputs 0
+  let v := varFromOffset (F := SP1Field) DivRemChip.Inputs 0
   let off := size DivRemChip.Inputs
   let cols := Soundness.DivRemChip.physicalCols env
   have sum := selected_sum selected
@@ -158,7 +163,7 @@ private theorem divRem_projected (env : Environment F) {c : DivRemContract.Case}
   rw [hDiv, hRem, hRemu, hDivw, hRemw, hDivuw, hRemuw] at sum ⊢
   linear_combination 16 * sum
 
-private theorem selected_of_spec (env : Environment F) (spec : (installedInstruction .divRem).Spec env)
+private theorem selected_of_spec (env : Environment SP1Field) (spec : (installedInstruction .divRem).Spec env)
     (real : ((installedInstruction .divRem).rowInput env).is_real = 1) :
     ∃ c, DivRemContract.Selected (Soundness.DivRemChip.physicalCols env) c := by
   have out : (installedInstruction .divRem).rowOutput env = (supportedChipFor .divRem).table.rowOutput env := rfl
@@ -166,12 +171,12 @@ private theorem selected_of_spec (env : Environment F) (spec : (installedInstruc
   change DivRemChip.Spec ((installedInstruction .divRem).rowInput env) ((supportedChipFor .divRem).table.rowOutput env) env.data at spec
   exact spec.2.selection real
 
-private theorem divRem_assumptions (e : InstructionChipId.divRem.Event) (data : ProverData F) :
+private theorem divRem_assumptions (e : InstructionChipId.divRem.Event) (data : ProverData SP1Field) :
     (installedInstruction .divRem).circuit.Assumptions (activeInput .divRem e) data :=
   ⟨wordOfNat_isU64 _, wordOfNat_isU64 _⟩
 
 private theorem divRem_opcode (e : InstructionChipId.divRem.Event)
-    (valid : InstructionChipId.divRem.Valid e) (data : ProverData F) (hint : ProverHint F) :
+    (valid : InstructionChipId.divRem.Valid e) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let cells := (installedInstruction .divRem).buildRow (activeInput .divRem e) data hint
     let env := Environment.fromArray cells data
     viewOpcode .divRem env = inputOpcode .divRem ((installedInstruction .divRem).rowInput env) := by
@@ -189,7 +194,7 @@ private theorem divRem_opcode (e : InstructionChipId.divRem.Event)
 /-- Every generated, routed ordinary instruction row carries its complete event Program message. -/
 theorem active_payload (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (route : opcode id e ∈ id.route.opcodes.map Opcode.toNat)
-    (gen evaluation : ProverData F) (hint : ProverHint F) :
+    (gen evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) :
     programPayload id evaluation ((installedInstruction id).buildRow (activeInput id e) gen hint) = message id e := by
   let cells := (installedInstruction id).buildRow (activeInput id e) gen hint
   let env := Environment.fromArray cells gen
@@ -201,7 +206,7 @@ theorem active_payload (id : InstructionChipId) (e : id.Event) (valid : id.Valid
     · exact projected_opcode id env direct
   rw [show (installedInstruction id).rowInput env = activeInput id e from (installedInstruction id).rowInput_buildRow ..,
     packed_opcode id e route] at physical
-  have op : view.opcode = ((fields id e).opcode : F) := physical
+  have op : view.opcode = ((fields id e).opcode : SP1Field) := physical
   have parts := active_parts id e gen gen hint
   change (view.state.pc, view.adapter) = _ at parts
   obtain ⟨pc, adapter⟩ := Prod.mk.inj parts

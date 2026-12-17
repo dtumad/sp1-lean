@@ -1,19 +1,22 @@
-import SP1Clean.Soundness.AllocationWordWalk
+module
+
+public import SP1Clean.Soundness.AllocationWordWalk
 import SP1ToMathlib.MultisetWalk.Allocation
 
 /-! # Grounding complete immutable word walks in physical seed occurrences -/
 
+public section
+
 namespace SP1Clean.WriteAllocation.Words
 open Semantics
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 
-private def nexts (r : Row F) : List (Cursor F) := if r.payload.more = 1 then [r.next] else []
+private def nexts (r : Row SP1Field) : List (Cursor SP1Field) := if r.payload.more = 1 then [r.next] else []
 
-private def stops (r : Row F) : List (Option (Cursor F)) := if r.payload.more = 1 then [] else [none]
+private def stops (r : Row SP1Field) : List (Option (Cursor SP1Field)) := if r.payload.more = 1 then [] else [none]
 
-private theorem ends_split (rs : List (Row F)) :
-    ((rs.map (fun r => (wordEdge r).2)) : Multiset (Option (Cursor F))) =
+private theorem ends_split (rs : List (Row SP1Field)) :
+    ((rs.map (fun r => (wordEdge r).2)) : Multiset (Option (Cursor SP1Field))) =
       ↑((rs.flatMap nexts).map some) + ↑(rs.flatMap stops) := by
   induction rs with
   | nil => simp
@@ -26,38 +29,38 @@ private theorem ends_split (rs : List (Row F)) :
       simp only [List.map_cons,List.flatMap_cons,edge,nexts,stops,h,ite_false,List.cons_append,
         List.nil_append,← Multiset.cons_coe,Multiset.add_cons,ih]
 
-private def rank : Option (Cursor F) → Nat
+private def rank : Option (Cursor SP1Field) → Nat
   | some c => Address.toNat c.index
   | none => 2^48
 
-private theorem increases (r : Row F) (v : r.Valid) : rank (wordEdge r).1 < rank (wordEdge r).2 := by
+private theorem increases (r : Row SP1Field) (v : r.Valid) : rank (wordEdge r).1 < rank (wordEdge r).2 := by
   change Address.toNat r.prior.index < rank (if r.payload.more = 1 then some r.next else none)
   split
   · change Address.toNat r.prior.index < Address.toNat r.nextIndex
     have inc := v.2.2.2.1.2.2.2
-    change Address.toNat r.nextIndex = Address.toNat r.prior.index + Address.toNat (#v[1,0,0] : fields 3 F) at inc
-    rw [inc,show Address.toNat (#v[1,0,0] : fields 3 F) = 1 by decide]
+    change Address.toNat r.nextIndex = Address.toNat r.prior.index + Address.toNat (#v[1,0,0] : fields 3 SP1Field) at inc
+    rw [inc,show Address.toNat (#v[1,0,0] : fields 3 SP1Field) = 1 by decide]
     exact Nat.lt_succ_self _
   · exact Address.toNat_lt v.2.2.2.1.1
 
 /-- Consuming the exact private cursor multiset partitions all physical words among their
 seeds. Strictly increasing word indices exclude disconnected components, including rows
 with zero external readers. -/
-theorem partition (seeds : List (Contents F)) (rows : List (Row F))
+theorem partition (seeds : List (Contents SP1Field)) (rows : List (Row SP1Field))
     (matchEnds : (seeds.map start ++ rows.flatMap (fun r => if r.payload.more = 1 then [r.next] else [])).Perm
       (rows.map Row.prior)) (checked : ∀ r ∈ rows, r.Valid) :
-    ∃ paths : List (List (Row F)),
+    ∃ paths : List (List (Row SP1Field)),
       List.Forall₂ (fun seed rs => Multiset.Walk.IsWalk wordEdge (some (start seed)) none rs) seeds paths ∧
         paths.flatten.Perm rows := by
   let opens := seeds.map (fun s => some (start s))
   let terminals := rows.flatMap stops
   have paired := Multiset.coe_eq_coe.mpr (matchEnds.map some)
-  change ((seeds.map start ++ rows.flatMap nexts).map some : Multiset (Option (Cursor F))) = ((rows.map Row.prior).map some : Multiset (Option (Cursor F))) at paired
+  change ((seeds.map start ++ rows.flatMap nexts).map some : Multiset (Option (Cursor SP1Field))) = ((rows.map Row.prior).map some : Multiset (Option (Cursor SP1Field))) at paired
   simp only [List.map_append,List.map_map,← Multiset.coe_add,Function.comp_def] at paired
   have ledger : (opens : Multiset _) + (rows : Multiset _).map (fun r => (wordEdge r).2) =
       (terminals : Multiset _) + (rows : Multiset _).map (fun r => (wordEdge r).1) := by
     rw [Multiset.map_coe,ends_split,Multiset.map_coe]
-    change _ = ↑(rows.flatMap stops) + (rows.map (fun r : Row F => some r.prior) : Multiset (Option (Cursor F)))
+    change _ = ↑(rows.flatMap stops) + (rows.map (fun r : Row SP1Field => some r.prior) : Multiset (Option (Cursor SP1Field)))
     rw [← paired]
     dsimp only [opens]
     ac_rfl

@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.ProviderInteractions
+module
+
+public import SP1Clean.Proofs.Completeness.ProviderInteractions
+public import SP1Clean.Machine.Ledger.CleanLedger
 
 /-! # From provider rows to table ledgers
 
@@ -11,6 +14,8 @@ corollaries recover the intended natural counts as integers. This capacity condi
 to the trace generator. The circuit only sees the count modulo the field characteristic.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open Air.Flat (Table)
@@ -22,11 +27,11 @@ variable {p : ℕ}
 
 /-- Replace only an access's multiplicity by the centered representative of an actual field
 multiplicity. -/
-def withFieldMultiplicity (access : LookupAccess) (multiplicity : ZMod p) : LookupAccess :=
+@[expose] def withFieldMultiplicity (access : LookupAccess) (multiplicity : ZMod p) : LookupAccess :=
   (access.1, access.2.1, access.2.2.1, signedVal multiplicity)
 
 /-- One provider occurrence's access with the multiplicity the built Clean row actually carries. -/
-def actualProviderAccess (access : LookupAccess) (multiplicity : ℕ) : LookupAccess :=
+@[expose] def actualProviderAccess (access : LookupAccess) (multiplicity : ℕ) : LookupAccess :=
   withFieldMultiplicity (p := p) access (multiplicity : ZMod p)
 
 /-- Restoring the intended count is the only step that needs a multiplicity bound.
@@ -78,7 +83,7 @@ theorem val_ite_bit (c : Prop) [Decidable c] :
 /-! ## `U8Range` -/
 
 /-- The access one `U8Range` occurrence contributes. -/
-def u8RangeAccess (e : TraceGen.ByteEntry) : LookupAccess :=
+@[expose] def u8RangeAccess (e : TraceGen.ByteEntry) : LookupAccess :=
   (InteractionKind.Byte, "SP1Byte", [3, 0, e.b, e.c], (e.multiplicity : ℤ))
 
 theorem u8Range_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
@@ -117,7 +122,7 @@ theorem u8Range_traceTable_cleanAccesses (entries : List TraceGen.ByteEntry)
 
 /-- The access one `MSB` occurrence contributes: the high bit `MSB` derives in-circuit is the second cell, and the provider
 computes it, so it is not part of the occurrence the consumer names. -/
-def msbAccess (e : TraceGen.ByteEntry) : LookupAccess :=
+@[expose] def msbAccess (e : TraceGen.ByteEntry) : LookupAccess :=
   (InteractionKind.Byte, "SP1Byte", [5, if 128 ≤ e.b then 1 else 0, e.b, 0], (e.multiplicity : ℤ))
 
 theorem msb_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
@@ -155,7 +160,7 @@ theorem msb_traceTable_cleanAccesses (entries : List TraceGen.ByteEntry)
 
 /-- The access one `AndByte` occurrence contributes: the bitwise AND is the second cell, and the provider
 computes it, so it is not part of the occurrence the consumer names. -/
-def andAccess (e : TraceGen.ByteEntry) : LookupAccess :=
+@[expose] def andAccess (e : TraceGen.ByteEntry) : LookupAccess :=
   (InteractionKind.Byte, "SP1Byte", [0, e.b &&& e.c, e.b, e.c], (e.multiplicity : ℤ))
 
 theorem and_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
@@ -194,7 +199,7 @@ theorem and_traceTable_cleanAccesses (entries : List TraceGen.ByteEntry)
 
 /-- The access one `OrByte` occurrence contributes: the bitwise OR is the second cell, and the provider
 computes it, so it is not part of the occurrence the consumer names. -/
-def orAccess (e : TraceGen.ByteEntry) : LookupAccess :=
+@[expose] def orAccess (e : TraceGen.ByteEntry) : LookupAccess :=
   (InteractionKind.Byte, "SP1Byte", [1, e.b ||| e.c, e.b, e.c], (e.multiplicity : ℤ))
 
 theorem or_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
@@ -233,7 +238,7 @@ theorem or_traceTable_cleanAccesses (entries : List TraceGen.ByteEntry)
 
 /-- The access one `XorByte` occurrence contributes: the bitwise XOR is the second cell, and the provider
 computes it, so it is not part of the occurrence the consumer names. -/
-def xorAccess (e : TraceGen.ByteEntry) : LookupAccess :=
+@[expose] def xorAccess (e : TraceGen.ByteEntry) : LookupAccess :=
   (InteractionKind.Byte, "SP1Byte", [2, e.b ^^^ e.c, e.b, e.c], (e.multiplicity : ℤ))
 
 theorem xor_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
@@ -272,7 +277,7 @@ theorem xor_traceTable_cleanAccesses (entries : List TraceGen.ByteEntry)
 
 /-- The access one `Ltu` occurrence contributes: the unsigned comparison is the second cell, and the provider
 computes it, so it is not part of the occurrence the consumer names. -/
-def ltuAccess (e : TraceGen.ByteEntry) : LookupAccess :=
+@[expose] def ltuAccess (e : TraceGen.ByteEntry) : LookupAccess :=
   (InteractionKind.Byte, "SP1Byte", [4, if e.b < e.c then 1 else 0, e.b, e.c], (e.multiplicity : ℤ))
 
 theorem ltu_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
@@ -311,7 +316,7 @@ theorem ltu_traceTable_cleanAccesses (entries : List TraceGen.ByteEntry)
 
 /-- The access one range occurrence at `width` contributes. The width itself is a key cell: SP1's
 byte table serves all seventeen widths through one channel, so the width is what separates them. -/
-def rangeAccess (width : RangeChip.Width) (e : TraceGen.RangeEntry) : LookupAccess :=
+@[expose] def rangeAccess (width : RangeChip.Width) (e : TraceGen.RangeEntry) : LookupAccess :=
   (InteractionKind.Byte, "SP1Byte", [6, e.a, width.val, 0], (e.multiplicity : ℤ))
 
 theorem range_traceTable_actualAccesses (width : RangeChip.Width)
@@ -360,13 +365,13 @@ The provider circuit range-checks the three pc limbs and the `op_a_0` flag, and 
 `opB`/`opC` by construction — so those cells round-trip through `ZMod.val` for free. `opcode`,
 `opA`, `opA0`, `immB` and `immC` it passes straight through, so their round trip is a
 trace-generator obligation and is stated here rather than assumed silently. -/
-def RomKeyFits (e : TraceGen.RomEntry) : Prop :=
+@[expose] def RomKeyFits (e : TraceGen.RomEntry) : Prop :=
   e.opcode < 2 ^ 24 ∧ e.opA < 2 ^ 24 ∧ e.opA0 < 2 ^ 24 ∧ e.immB < 2 ^ 24 ∧ e.immC < 2 ^ 24
 
 /-- The access one committed ROM entry contributes: its fetch address as three 16-bit limbs, the
 decoded operands (the two 64-bit slots limbed exactly as the fetch message carries them), the three
 flags, and its explicit fetch count. -/
-def programEntryAccess (e : TraceGen.RomEntry) : LookupAccess :=
+@[expose] def programEntryAccess (e : TraceGen.RomEntry) : LookupAccess :=
   (InteractionKind.Program, "SP1Program",
     [e.pc % 2 ^ 16, e.pc / 2 ^ 16 % 2 ^ 16, e.pc / 2 ^ 32 % 2 ^ 16, e.opcode, e.opA,
       e.opB % 2 ^ 16, e.opB / 2 ^ 16 % 2 ^ 16, e.opB / 2 ^ 32 % 2 ^ 16, e.opB / 2 ^ 48 % 2 ^ 16,

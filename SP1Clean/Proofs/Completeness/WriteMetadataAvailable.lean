@@ -1,6 +1,10 @@
-import SP1Clean.Proofs.Completeness.WriteMetadataDemand
+module
+
+public import SP1Clean.Proofs.Completeness.WriteMetadataDemand
 import SP1Clean.Proofs.Completeness.WriteFixedDataCapacity
 import SP1Clean.Proofs.Completeness.WriteReturnedBlocks
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Fixed endpoint ownership of native hook metadata
 
@@ -9,14 +13,15 @@ reverse the physical allocation order, so each buffer length uses the original l
 within that same reply. Both indices come from the collector at the genuine execution cut.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness.Metadata
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
-private abbrev F := ZMod SP1Prime
 
 private theorem descriptor_limb {fd : BitVec 64} {hook : BitVec 32}
     (selected : WriteRoute.ofDescriptor fd = .hook hook) :
-    Address.ofNat (p := SP1Prime) hook.toNat = #v[(hook.toNat : F),0,0] := by
+    Address.ofNat (p := SP1Prime) hook.toNat = #v[(hook.toNat : SP1Field),0,0] := by
   have supported : hook ∈ hookDescriptors := by
     unfold WriteRoute.ofDescriptor at selected
     split_ifs at selected with _ _ _ _ member; cases selected
@@ -30,7 +35,7 @@ private theorem hook_of_flag (fd : BitVec 64) (live : (routeFlags (WriteRoute.of
   case hook k => exact ⟨k,rfl⟩
   all_goals simp [route,routeFlags,DispatchFlags.hook] at live
 
-private def hookKeys (n : Nat) (k : BitVec 32) (size count : Nat) : List (Record F) :=
+private def hookKeys (n : Nat) (k : BitVec 32) (size count : Nat) : List (Record SP1Field) :=
   [(Query.descriptor n).encode k.toNat,(Query.length (.request n)).encode size,(Query.returnCount n).encode count]
 
 private theorem hook_keys_available {source target : HostState} (n : Nat) (k : BitVec 32) (bytes : Bytes) (hints : List Bytes)
@@ -44,9 +49,9 @@ private theorem hook_keys_available {source target : HostState} (n : Nat) (k : B
   · exact h ▸ metadata_available (q := .length (.request n)) trivial checked (by simp [Query.lookup,StreamKey.contents,reply])
   · exact h ▸ metadata_available (q := .returnCount n) trivial checked (by simp [Query.lookup,reply])
 
-private theorem hook_encoding (r : Dispatch F) {n size count : Nat} {fd : BitVec 64} {k : BitVec 32}
+private theorem hook_encoding (r : Dispatch SP1Field) {n size count : Nat} {fd : BitVec 64} {k : BitVec 32}
     (route : WriteRoute.ofDescriptor fd = .hook k) (ordinal : r.previous.replies = Address.ofNat n)
-    (tag : r.request.route = (k.toNat : F)) (length : r.length = Address.ofNat size) (returned : r.returned = Address.ofNat count) :
+    (tag : r.request.route = (k.toNat : SP1Field)) (length : r.length = Address.ofNat size) (returned : r.returned = Address.ofNat count) :
     r.metadataReads = hookKeys n k size count := by
   have zero : Address.ofNat (p := SP1Prime) 0 = #v[0,0,0] := by decide
   simp only [Dispatch.metadataReads,Dispatch.metadata,ordinal,tag,length,returned,hookKeys,Query.encode,Query.coordinates,
@@ -54,8 +59,8 @@ private theorem hook_encoding (r : Dispatch F) {n size count : Nat} {fd : BitVec
 
 private theorem dispatch_tag (fd address len : BitVec 64) (clock previous : Nat) (earlier : WriteStreams)
     (current : HostState) (store : Store) :
-    (dispatchRow fd address len clock previous earlier current store).request.route = ((WriteRoute.ofDescriptor fd).tag : F) := by
-  change ((WriteRoute.ofDescriptor (bitVecToWord (p := SP1Prime) fd).toBitVec64).tag : F) = _
+    (dispatchRow fd address len clock previous earlier current store).request.route = ((WriteRoute.ofDescriptor fd).tag : SP1Field) := by
+  change ((WriteRoute.ofDescriptor (bitVecToWord (p := SP1Prime) fd).toBitVec64).tag : SP1Field) = _
   rw [toBitVec64_bitVecToWord]
 
 private theorem dispatch_available {source target current next : HostState} (fd address len : BitVec 64)
@@ -63,8 +68,8 @@ private theorem dispatch_available {source target current next : HostState} (fd 
     (effect : (WriteRoute.ofDescriptor fd).Effect current bytes next)
     (joined : WriteStreams.fromEndpoints source target = earlier.append ((WriteStreams.ofEvent (WriteRoute.ofDescriptor fd) current bytes).append later))
     (checked : inventoryOK (.fromEndpoints source target) = true)
-    (r : Dispatch F) (emitted : r = dispatchRow fd address len clock previous earlier current store)
-    (live : r.flags.hook = 1) {key : Record F} (used : key ∈ r.metadataReads) :
+    (r : Dispatch SP1Field) (emitted : r = dispatchRow fd address len clock previous earlier current store)
+    (live : r.flags.hook = 1) {key : Record SP1Field} (used : key ∈ r.metadataReads) :
     (streamTable (p := SP1Prime) source target).Spec key := by
   have flags : r.flags = routeFlags (WriteRoute.ofDescriptor fd) := congrArg Dispatch.flags emitted
   obtain ⟨k,route⟩ := hook_of_flag fd ((congrArg DispatchFlags.hook flags).symm.trans live)
@@ -118,7 +123,7 @@ private theorem node_available {source target current next : HostState} {route :
     have ordinal : step.reply = Address.ofNat n := by
       change scale (1-step.direct) step.reply = Address.ofNat n at reply
       rw [gate] at reply
-      have one (x : fields 3 F) : scale 1 x = x := by
+      have one (x : fields 3 SP1Field) : scale 1 x = x := by
         ext j hj
         interval_cases j <;> simp [scale]
       rwa [one] at reply

@@ -1,5 +1,9 @@
-import SP1Clean.Proofs.Completeness.SparseTape
-import SP1Clean.FormalModel.ShardRelease
+module
+
+public import SP1Clean.Proofs.Completeness.SparseTape
+public import SP1Clean.FormalModel.ShardRelease
+import SP1Clean.FormalModel.ShardResources
+import SP1Clean.Semantics.Execution.ExecutionFrame
 
 /-! # Reconstructing a finite boundary at an arbitrary release tape cut
 
@@ -7,6 +11,8 @@ Sparse replay computes the entire intermediate Sail, host and clock snapshot. A 
 suffix authenticates its initial PC by fetching from the protected ROM. An empty suffix
 inherits the admitted final PC, which may lie outside the ROM.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 open Semantics Machine LeanRV64D FormalModel.Shard

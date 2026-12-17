@@ -1,6 +1,8 @@
+module
+
 import SP1Clean.Soundness.InstructionOpcode
-import SP1Clean.Soundness.RowSoundness
-import SP1Clean.Semantics.Execution.ExecutionEncoding
+public import SP1Clean.Soundness.RowSoundness
+public import SP1Clean.Semantics.Execution.ExecutionEncoding
 
 /-! # Memory encoding of a grounded physical instruction
 
@@ -8,6 +10,8 @@ The Program row identifies the architectural base and offset. The load reader's 
 address bounds and the store address operation supply width alignment and the complete guest
 span for the wrapped RV64 address.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 

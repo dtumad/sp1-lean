@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.HintReadTables
+module
+
+public import SP1Clean.Proofs.Completeness.HintReadTables
+import ToClean.Air.MessageFilter
 
 /-! # Signed HINT_READ cursor ledger of the two generated tables
 
@@ -7,26 +10,26 @@ word rows cancel in chronological order. Regrouping by installed table and addin
 zero-weight padding preserves the signed sum for every serialized message key.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.HintReadTransfers
 open Semantics Machine FormalModel.Shard HintQueue
 open Circuit Air.Flat HintReadWordChip
 
-private abbrev F := ZMod SP1Prime
-
 /-- Signed private-cursor interactions of one physical word row, guarded by its activity. -/
-def cursorValues (row : RowInput F) : List (Interaction F) :=
+@[expose] def cursorValues (row : RowInput SP1Field) : List (Interaction SP1Field) :=
   [stateChannel.pulledIfValue row.2 row.1.previous, stateChannel.pushedIfValue row.2 row.1.next]
 
 /-- The handler supplies the initial word cursor and receives the final one. A tape position
 without a HINT_READ contributes no endpoints. -/
-def endpoints (rows : List WordEntry) : List (Interaction F) :=
+def endpoints (rows : List WordEntry) : List (Interaction SP1Field) :=
   match rows.head?, rows.getLast? with
   | some first, some last => [stateChannel.pushedValue first.2.1.previous, stateChannel.pulledValue last.2.1.next]
   | _, _ => []
 
 /-- The chronological list of actual word-chain endpoints for all HINT_READ positions. -/
 noncomputable def endpointLedger (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) :
-    List (Interaction F) :=
+    List (Interaction SP1Field) :=
   (List.finRange events.length).flatMap fun pos => endpoints ((rowsAt? image source events pos.val).getD [])
 
 /-- Each nonempty logical batch in the endpoint ledger supplies exactly the two messages
@@ -50,16 +53,16 @@ theorem endpoints_eq_handler (store : Store) (head previousClock clock : ℕ) (e
     List.getLast?_map, List.getLast?_range, Nat.add_sub_cancel, Option.map_some, entry]
   rw [first, final]
 
-private def indicator (state : State F) (msg : Array F) : F := if (toElements state).toArray = msg then 1 else 0
+private def indicator (state : State SP1Field) (msg : Array SP1Field) : SP1Field := if (toElements state).toArray = msg then 1 else 0
 
-private theorem cursor_delta (row : RowInput F) (msg : Array F) :
+private theorem cursor_delta (row : RowInput SP1Field) (msg : Array SP1Field) :
     balanceOf (cursorValues row) msg = row.2 * (indicator row.1.next msg - indicator row.1.previous msg) := by
   by_cases before : (toElements row.1.previous).toArray = msg <;>
     by_cases after : (toElements row.1.next).toArray = msg <;>
       simp [cursorValues, indicator, Channel.pulledIfValue, Channel.pushedIfValue,
         Interaction.signedMult, before, after, balanceOf]
 
-private theorem endpoint_delta (first final : State F) (msg : Array F) :
+private theorem endpoint_delta (first final : State SP1Field) (msg : Array SP1Field) :
     balanceOf [stateChannel.pushedValue first, stateChannel.pulledValue final] msg =
       indicator first msg - indicator final msg := by
   by_cases before : (toElements first).toArray = msg <;> by_cases after : (toElements final).toArray = msg <;>
@@ -114,7 +117,7 @@ private theorem at_closed {image : ProgramImage} {source target : ExecutionSnaps
         (Request.mk call.clock cursor.2 call.arg1.toNat bytes).cursor_closed frontier current.sail span
     · simp [rowsAt?, present, read, endpoints, LogUpBalanced, balanceOf]
 
-private theorem combined_balance {α : Type} (positions : List α) (batch : α → List WordEntry) (msg : Array F)
+private theorem combined_balance {α : Type} (positions : List α) (batch : α → List WordEntry) (msg : Array SP1Field)
     (closed : ∀ p ∈ positions, LogUpBalanced (endpoints (batch p) ++ (batch p).flatMap (fun e => cursorValues e.2))) :
     balanceOf (positions.flatMap (endpoints ∘ batch)) msg +
       balanceOf ((positions.flatMap batch).flatMap (fun e => cursorValues e.2)) msg = 0 := by
@@ -129,12 +132,12 @@ private theorem combined_balance {α : Type} (positions : List α) (batch : α �
 
 /-- Both demand-padded word variants recover the signed sum of the original chronological rows
 on any channel whose disabled physical row has zero weight. -/
-theorem physical_sum (values : RowInput F → List (Interaction F)) (entries : List WordEntry) (msg : Array F)
+theorem physical_sum (values : RowInput SP1Field → List (Interaction SP1Field)) (entries : List WordEntry) (msg : Array SP1Field)
     (off : balanceOf (values 0) msg = 0) :
     balanceOf ((physicalInputs false entries).flatMap values) msg +
       balanceOf ((physicalInputs true entries).flatMap values) msg =
       balanceOf (entries.flatMap (fun e => values e.2)) msg := by
-  have padding (n : ℕ) : balanceOf ((List.replicate n (0 : RowInput F)).flatMap values) msg = 0 := by
+  have padding (n : ℕ) : balanceOf ((List.replicate n (0 : RowInput SP1Field)).flatMap values) msg = 0 := by
     induction n with
     | zero => rfl
     | succ n ih => rw [List.replicate_succ, List.flatMap_cons, balanceOf_append, ih, off, add_zero]
@@ -152,7 +155,7 @@ theorem physical_sum (values : RowInput F → List (Interaction F)) (entries : L
 against the call endpoints, at every message key. Heights are derived from the same execution. -/
 theorem tables_cursor_closed {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (execution : AdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
-    (data : ProverData F) :
+    (data : ProverData SP1Field) :
     let entries := history image source events
     ∃ nextHeight lastHeight,
       let next := wordTable false entries data nextHeight
@@ -167,7 +170,7 @@ theorem tables_cursor_closed {image : ProgramImage} {source target : ExecutionSn
   intro msg
   have physical := physical_sum cursorValues entries msg (by
     rw [cursor_delta]
-    change 0 * _ = (0 : F)
+    change 0 * _ = (0 : SP1Field)
     simp)
   have sum := combined_balance (List.finRange events.length)
     (fun i => (rowsAt? image source events i.val).getD []) msg (fun i _ => at_closed execution (List.getElem?_eq_getElem i.isLt))

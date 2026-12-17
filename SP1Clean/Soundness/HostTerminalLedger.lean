@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.HostQueueCallProjection
-import SP1Clean.Soundness.HostHintReadBanks
+public import SP1Clean.Soundness.HostHintReadBanks
 import ToClean.Air.UnitBalance
 
 /-! # Terminal receipts in the installed host ledger
@@ -8,6 +10,8 @@ The canonical ledger authenticates the optional outgoing exit. Only the HALT rec
 produces a receipt; its full call remains tied to the instruction inventory by HostCall balance.
 Disabled endpoint pulls remain in the original interaction-count bound.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostTerminalLedger
 
@@ -20,7 +24,7 @@ variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
 
 /-- Select the complete exit word from a HALT call. -/
-def receipt? (message : HostCallChip.Message (ZMod p)) : Option (Word (ZMod p)) :=
+@[expose] def receipt? (message : HostCallChip.Message (ZMod p)) : Option (Word (ZMod p)) :=
   if Word.toBitVec64 message.code = 0 then some message.arg1 else none
 
 omit [Fact (2 ^ 25 < p)] in

@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostHintQueueBoundary
-import ToClean.Air.TableSlot
+module
+
+public import SP1Clean.Soundness.HostHintQueueBoundary
+public import ToClean.Air.TableSlot
 
 /-! # Registered positions of native host component blocks
 
@@ -9,6 +11,8 @@ The installed reference accounts for the protected CPU prefix and its HALT repla
 consumers read original tables through `TableSlot`, without maintaining their own offsets.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HostTableRegistry
 
 open Circuit Air.Flat Semantics HostHintReadLocal HostHintReadHandoff HostCommitBank
@@ -16,7 +20,7 @@ open Circuit Air.Flat Semantics HostHintReadLocal HostHintReadHandoff HostCommit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Existing receivers and source resources followed by the registered extension block. -/
-def auxiliary (hints : List Bytes) (extra : List (Component (ZMod p))) : List (Component (ZMod p)) :=
+@[expose] def auxiliary (hints : List Bytes) (extra : List (Component (ZMod p))) : List (Component (ZMod p)) :=
   (receiver :: HostCallReceivers.available).map (·.component) ++
     (wordResources ++ (sourceResources hints ++ extra))
 
@@ -33,10 +37,10 @@ theorem auxiliary_length (hints : List Bytes) (extra : List (Component (ZMod p))
   omega
 
 /-- Start of each consecutive eight-handler bank in the receiver inventory. -/
-def bankStart (deferred : Bool) : ℕ := if deferred then 11 else 3
+@[expose] def bankStart (deferred : Bool) : ℕ := if deferred then 11 else 3
 
 /-- Physical bank position inside the host block, including its administrative terminal. -/
-def bankPosition (deferred : Bool) : Index → ℕ
+@[expose] def bankPosition (deferred : Bool) : Index → ℕ
   | some slot => bankStart deferred + slot.val
   | none => if deferred then 26 else 25
 
@@ -48,7 +52,7 @@ theorem bankPosition_lt (deferred : Bool) (index : Index) : bankPosition deferre
       ite_false, ite_true] <;> omega
 
 /-- Typed receiver and terminal references, independent of the enclosing CPU prefix. -/
-def bankSlot (hints : List Bytes) (extra : List (Component (ZMod p))) (deferred : Bool) (index : Index) :
+@[expose] def bankSlot (hints : List Bytes) (extra : List (Component (ZMod p))) (deferred : Bool) (index : Index) :
     TableSlot (auxiliary (p := p) hints extra) (view deferred index).component where
   index := ⟨bankPosition deferred index, by
     rw [auxiliary_length]
@@ -69,7 +73,7 @@ variable (image : ProgramImage) (source : ExecutionSnapshot)
 
 /-- Transport any registered host slot through installation of the CPU prefix
 and replacement of the earlier HALT component. -/
-def install {component : Component (ZMod p)}
+@[expose] def install {component : Component (ZMod p)}
     (slot : TableSlot (auxiliary source.host.io.hints extra) component) :
     TableSlot (HostHintQueueBoundary.ensemble image source final bankFinal HostCallReceivers.available
       (sourceResources source.host.io.hints ++ extra) channels sourceNames sourceRegistration.unique
@@ -97,7 +101,7 @@ theorem install_lookup {component : Component (ZMod p)}
   exact found
 
 /-- Typed bank registration in the actual boundary-installed local ensemble. -/
-def installedBankSlot (deferred : Bool) (index : Index) :
+@[expose] def installedBankSlot (deferred : Bool) (index : Index) :
     TableSlot (HostHintQueueBoundary.ensemble image source final bankFinal HostCallReceivers.available
       (sourceResources source.host.io.hints ++ extra) channels sourceNames sourceRegistration.unique
       sourceRegistration.tables sourceRegistration.boundary).tables (view deferred index).component :=

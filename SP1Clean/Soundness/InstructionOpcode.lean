@@ -1,10 +1,14 @@
-import SP1Clean.Soundness.WitnessDecode
+module
+
+public import SP1Clean.Soundness.WitnessDecode
 
 /-! # Opcode membership of a grounded ordinary instruction
 The selected flags and authenticated circuit columns place every active opcode in the existing
 instruction family's route. This also distinguishes the two jump-link producers on the shared
 Program ledger.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 

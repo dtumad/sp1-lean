@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteSparseInitializers
+module
+
+public import SP1Clean.Proofs.Completeness.WriteSparseInitializers
 import SP1Clean.Proofs.Completeness.SnapshotReadDirections
-import ToClean.Air.StaticMembershipReaders
+public import ToClean.Air.StaticMembershipReaders
 
 /-! # Funding the original source register and RAM membership providers
 
@@ -8,19 +10,19 @@ The sparse Memory compiler emits the real ordered initializer tables. Their phys
 membership pulls determine the counts at each verifier-fixed register or interval index.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe.SparseBoundary
 open Circuit Air.Flat Semantics Soundness TraceGen FormalModel.Shard SnapshotReadDirections
 
-private abbrev F := ZMod SP1Prime
-
 /-- The actual verifier-fixed payload type for one of the two source address spaces. -/
-def MembershipRow (ram : Bool) : TypeMap := if ram then MemoryIntervalRow else RegisterSnapshotRow
+@[expose] def MembershipRow (ram : Bool) : TypeMap := if ram then MemoryIntervalRow else RegisterSnapshotRow
 
 instance (ram : Bool) : ProvableType (MembershipRow ram) := by
   cases ram <;> dsimp [MembershipRow] <;> infer_instance
 
 /-- The component's fixed source inventory with its own private membership channel. -/
-def members (snapshot : MemorySnapshot) (ram : Bool) : StaticTable F (MembershipRow ram) :=
+@[expose] def members (snapshot : MemorySnapshot) (ram : Bool) : StaticTable SP1Field (MembershipRow ram) :=
   match ram with
   | false => snapshot.registerTable
   | true => InitialMemoryLookup.membership snapshot.memory (2^48) "sp1.native.initial_memory"
@@ -60,7 +62,7 @@ private theorem reads (snapshot : MemorySnapshot) (ram : Bool) :
     simp only [List.mem_map] at used
   all_goals obtain ⟨x, present, rfl⟩ := used
   · obtain ⟨raw, same⟩ := List.mem_filter.mp present
-    have all (i : Var SnapshotRegisterProvider.Inputs F) (n : ℕ) :
+    have all (i : Var SnapshotRegisterProvider.Inputs SP1Field) (n : ℕ) :
         ((SnapshotRegisterProvider.main snapshot i).operations n).interactions.all
           (fun a => a.direction == .pull || a.channel.name == "SP1Memory") = true := by rfl
     have checked := List.all_eq_true.mp (all _ _) x raw
@@ -69,10 +71,10 @@ private theorem reads (snapshot : MemorySnapshot) (ram : Bool) :
     change (x.direction == .pull || "sp1.native.source_registers" == "SP1Memory") = true at checked
     simpa [AbstractInteraction.guard] using checked
   · obtain ⟨raw, same⟩ := List.mem_filter.mp present
-    have all (i : Var Word F) (n : ℕ) : ((SnapshotRamProvider.main snapshot i).operations n).interactions.all (allowed false) = true := by
-      have addr (i : Var AddressOperation.Inputs F) (n : ℕ) : ((AddressOperation.circuit.main i).operations n).interactions.all (allowed false) = true :=
+    have all (i : Var Word SP1Field) (n : ℕ) : ((SnapshotRamProvider.main snapshot i).operations n).interactions.all (allowed false) = true := by
+      have addr (i : Var AddressOperation.Inputs SP1Field) (n : ℕ) : ((AddressOperation.circuit.main i).operations n).interactions.all (allowed false) = true :=
         otherChannels false AddressOperation.circuit.base (by rfl) i n
-      have word (i : Var Word F) (n : ℕ) : ((InitialMemoryRead.main snapshot.memory i).operations n).interactions.all (allowed false) = true :=
+      have word (i : Var Word SP1Field) (n : ℕ) : ((InitialMemoryRead.main snapshot.memory i).operations n).interactions.all (allowed false) = true :=
         wordAllowed false snapshot.memory i n
       simp only [SnapshotRamProvider.main, circuit_norm, GeneralFormalCircuit.toSubcircuit_interactions, InitialMemoryRead.circuit,
         InitialMemoryRead.circuitNamed, List.all_append, addr, word]
@@ -87,12 +89,12 @@ private theorem reads (snapshot : MemorySnapshot) (ram : Bool) :
 /-- For the actual initializer's ordered signed ledger, all physical preallocated membership
 counts, original row checks and weighted balance are obtained from the generated Memory history. -/
 theorem initial_memberships (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess) (requested : List Nat)
-    (guest : MemoryAddressesInLayout stream) (data : ProverData F) (hint : ProverHint F) (ram : Bool) :
+    (guest : MemoryAddressesInLayout stream) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (ram : Bool) :
     let rows := terminals snapshot stream requested data hint
     let client := initialTable snapshot ram rows data (terminal_count_fit ram snapshot stream requested guest.canonical data hint)
     let fixed := members snapshot ram
     ∃ ids, fixed.readers? (client.interactionsWith fixed.channel.toRaw) = some ids ∧
-      let physical := fixed.buildMembership (members_fit snapshot ram) (fun i => ((ReaderCounts.counts ids)[i] : F)) data
+      let physical := fixed.buildMembership (members_fit snapshot ram) (fun i => ((ReaderCounts.counts ids)[i] : SP1Field)) data
       physical.Constraints ∧ physical.Guarantees ∧ physical.length = fixed.height ∧
         LogUpBalanced (physical.interactionsWith fixed.channel.toRaw ++ client.interactionsWith fixed.channel.toRaw) := by
   intro rows client fixed

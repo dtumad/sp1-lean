@@ -1,7 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.MulChip.Contracts
+public import SP1Clean.Soundness.Grounding.RTypeChips
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Mul instruction grounding -/
+
+public section
 
 open LeanRV64D
 

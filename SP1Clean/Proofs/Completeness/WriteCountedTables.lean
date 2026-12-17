@@ -1,8 +1,10 @@
-import SP1Clean.Soundness.WriteSourceActivity
-import SP1Clean.Proofs.Completeness.WriteProbeTables
+module
+
+public import SP1Clean.Soundness.WriteSourceActivity
+public import SP1Clean.Proofs.Completeness.WriteProbeTables
 import SP1Clean.Proofs.Completeness.FieldClosure
 import ToClean.Air.MessageFilter
-import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.BigOperators.Fin
 
 /-! # Constructing the counted native WRITE supply and both physical ledgers
 
@@ -11,6 +13,8 @@ source occurrence, so equal messages can be counted repeatedly without overfundi
 row. Both supply and read tables use their registered power-of-two demand padding.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe.Counted
 
 open Circuit Air.Flat
@@ -18,16 +22,16 @@ open Circuit Air.Flat
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Select live original receipts in physical order. -/
-def live (rows : List (ZMod p × Readback (ZMod p))) := (rows.filter (fun r => r.1 = 1)).map Prod.snd
+@[expose] def live (rows : List (ZMod p × Readback (ZMod p))) := (rows.filter (fun r => r.1 = 1)).map Prod.snd
 
 /-- An assigned probe retains its exact occurrence and its full incoming clock. -/
 abbrev Request (n : ℕ) (F : Type) := Fin n × fields 3 F
 
 /-- Each original occurrence receives the precise number of probes that chose it. -/
-def count {n : ℕ} (requests : List (Request n (ZMod p))) (i : Fin n) : ℕ := requests.countP (fun r => r.1 = i)
+@[expose] def count {n : ℕ} (requests : List (Request n (ZMod p))) (i : Fin n) : ℕ := requests.countP (fun r => r.1 = i)
 
 /-- Count every selected position in a single traversal of the original request sequence. -/
-def counts {n : ℕ} (requests : List (Request n (ZMod p))) : Vector ℕ n :=
+@[expose] def counts {n : ℕ} (requests : List (Request n (ZMod p))) : Vector ℕ n :=
   requests.foldl (fun totals r => totals.set r.1.val (totals[r.1] + 1)) (Vector.replicate n 0)
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
@@ -44,12 +48,12 @@ private theorem counts_from {n : ℕ} (requests : List (Request n (ZMod p))) (st
       simp [count, same, Vector.getElem_set_ne _ _ different]
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
-theorem counts_at {n : ℕ} (requests : List (Request n (ZMod p))) (i : Fin n) : (counts requests)[i] = count requests i := by
+private theorem counts_at {n : ℕ} (requests : List (Request n (ZMod p))) (i : Fin n) : (counts requests)[i] = count requests i := by
   have zero : (Vector.replicate n (0 : ℕ))[i] = 0 := Vector.getElem_replicate i.isLt
   simpa only [counts, zero, Nat.zero_add] using counts_from requests (Vector.replicate n 0) i
 
 /-- All live supply rows, with no deduplication by address or encoded version. -/
-def allocated (records : List (Readback (ZMod p))) (requests : List (Request records.length (ZMod p))) :=
+@[expose] def allocated (records : List (Readback (ZMod p))) (requests : List (Request records.length (ZMod p))) :=
   let sourceArray := records.toArray
   let totals := counts requests
   List.ofFn fun i : Fin records.length => ReadbackSupply.populate (sourceArray[i.val]'(by simp [sourceArray])) totals[i]
@@ -61,7 +65,7 @@ private theorem allocated_eq (records : List (Readback (ZMod p))) (requests : Li
   rfl
 
 /-- Restore the probes in original WRITE header and packet-word order, regardless of source order. -/
-def probes (records : List (Readback (ZMod p))) (requests : List (Request records.length (ZMod p))) :=
+@[expose] def probes (records : List (Readback (ZMod p))) (requests : List (Request records.length (ZMod p))) :=
   let sourceArray := records.toArray
   requests.map fun r =>
     let record := sourceArray[r.1.val]'(by simp [sourceArray])
@@ -74,15 +78,15 @@ theorem probes_eq (records : List (Readback (ZMod p))) (requests : List (Request
   rfl
 
 /-- The installed supply demand scheduler pads with all-zero inputs. -/
-def padding : ReadbackSupply.Inputs (ZMod p) :=
+@[expose] def padding : ReadbackSupply.Inputs (ZMod p) :=
   ⟨#v[0, 0, 0], ⟨0, 0, 0, 0⟩, ⟨0, 0, 0, 0⟩, #v[0, 0, 0, 0], 0, 0⟩
 
 /-- The complete fixed cells for the local supply table. -/
-def physical (rows : List (ReadbackSupply.Inputs (ZMod p))) :=
+@[expose] def physical (rows : List (ReadbackSupply.Inputs (ZMod p))) :=
   rows ++ List.replicate (WitnessGeneration.demandPadding rows.length) padding
 
 /-- The local table uses Clean's generated rows and its own actual input prefix. -/
-def table (rows : List (ReadbackSupply.Inputs (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def table (rows : List (ReadbackSupply.Inputs (ZMod p))) (data : ProverData (ZMod p))
     (fits : WitnessGeneration.demandHeight rows.length ≤ UInt64.size) : Table (ZMod p) :=
   let actual : List (ReadbackSupply.Inputs (ZMod p)) := physical rows
   Table.build ReadbackSupply.component actual (ReadbackSupply.component.inputData actual data) (.empty _)
@@ -181,7 +185,7 @@ theorem version_balanced (records : List (Readback (ZMod p))) (requests : List (
   exact add_neg_cancel _
 
 /-- Original clocks fit the 24-bit limbs used by the registered supply component. -/
-def Bounded (r : Readback (ZMod p)) : Prop :=
+@[expose] def Bounded (r : Readback (ZMod p)) : Prop :=
   r.previousHigh.val < 2 ^ 24 ∧ r.previousLow.val < 2 ^ 24 ∧ r.currentHigh.val < 2 ^ 24 ∧ r.currentLow.val < 2 ^ 24
 
 private theorem allocated_inputs (records : List (Readback (ZMod p))) (requests : List (Request records.length (ZMod p)))

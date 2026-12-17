@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteCountedRouting
+module
+
+public import SP1Clean.Proofs.Completeness.WriteCountedRouting
 import ToClean.Air.LookupFree
 
 /-! # Shared canonical prover data for the counted WRITE tables
@@ -6,6 +8,8 @@ import ToClean.Air.LookupFree
 The circuit inputs come from the exact committed row prefixes. Changing the table map or
 public input does not affect their polynomial constraints or their structural channels.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.Counted
 open Circuit Air.Flat

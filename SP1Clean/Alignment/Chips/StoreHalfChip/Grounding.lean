@@ -1,7 +1,11 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Machine.Grounding.Contracts
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # StoreHalf instruction grounding -/
+
+public section
 
 open LeanRV64D
 
@@ -21,11 +25,11 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The StoreHalf descriptor in the supported Core registry. -/
-def storeHalfChipDescriptor : SupportedChip p :=
+@[expose] def storeHalfChipDescriptor : SupportedChip p :=
   ⟨.storeHalf, StoreHalfChip.kind, StoreHalfChip.circuit, StoreHalfChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeHalfChipDescriptor_table :
+private theorem storeHalfChipDescriptor_table :
     (storeHalfChipDescriptor (p := p)).table =
       (StoreHalfChip.component (p := p)) := rfl
 
@@ -42,7 +46,7 @@ theorem storeHalfChipDescriptor_ramAccess (input : StoreHalfChip.Inputs (ZMod p)
       some (StoreHalfChip.ramAccessView input output) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeHalfChipDescriptor_rdGuard :
+private theorem storeHalfChipDescriptor_rdGuard :
     (storeHalfChipDescriptor (p := p)).rdGuard = .any := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -54,7 +58,7 @@ theorem storeHalfChipDescriptor_assumptions_iff
   chipAssumptionsIff storeHalf
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeHalfAssumptions_env
+private theorem storeHalfAssumptions_env
     (env : Environment (ZMod p)) (data : ProverData (ZMod p))
     (base : Word.isU64
       ((circuitRowViewOf StoreHalfChip.circuit StoreHalfChip.generation
@@ -73,7 +77,7 @@ theorem storeHalfAssumptions_env
   · simpa only [StoreHalfChip.Inputs.op_c_imm, StoreHalfChip.rowView,
       Circuits.Types.ITypeReader.toAdapterView] using immediate
 
-theorem storeHalfSpec_of_decoded
+private theorem storeHalfSpec_of_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (h : ((storeHalfChipDescriptor (p := p)).decodeRow data physical).chipSpec data) :
     StoreHalfChip.Spec
@@ -86,7 +90,7 @@ theorem storeHalfSpec_of_decoded
   exact chipSpec_of_literalDescriptor StoreHalfChip.kind StoreHalfChip.circuit StoreHalfChip.generation
     rfl .storeHalf data physical h
 
-theorem storeHalfAdvanceReady_of_decoded
+private theorem storeHalfAdvanceReady_of_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (program : GuestProgram) (state : SailState)
     (h : StoreHalfChip.AdvanceReady
@@ -584,7 +588,7 @@ theorem StoreHalfChip.immutableItypeTimestampContract :
       simp only [input, readerInput, StoreHalfChip.rowView,
         Circuits.Types.ITypeReader.toAdapterView, circuit_norm]
 
-theorem storeHalfChip_viewOf_decoded
+private theorem storeHalfChip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨storeHalfChipDescriptor (p := p), physical⟩ data).view =
@@ -592,14 +596,14 @@ theorem storeHalfChip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded storeHalf
 
-theorem storeHalfChip_ramAccessOf_decoded
+private theorem storeHalfChip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨storeHalfChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf StoreHalfChip.circuit StoreHalfChip.generation StoreHalfChip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded storeHalf
 
-theorem storeHalfChip_viewClockBounds_env
+private theorem storeHalfChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (guarantees : (StoreHalfChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
@@ -609,7 +613,7 @@ theorem storeHalfChip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv storeHalf
 
-theorem storeHalfChip_timestampBounds_env
+private theorem storeHalfChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (StoreHalfChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -629,7 +633,7 @@ theorem storeHalfChip_timestampBounds_env
     StoreHalfChip.immutableItypeTimestampContract data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeHalfChip_isRam_env
+private theorem storeHalfChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (StoreHalfChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -640,7 +644,7 @@ theorem storeHalfChip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv storeHalf (fun input => input.is_real)
 
-theorem storeHalfChip_viewClockBounds
+private theorem storeHalfChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = storeHalfChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -649,7 +653,7 @@ theorem storeHalfChip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds storeHalf
 
-theorem storeHalfChip_timestampBounds
+private theorem storeHalfChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = storeHalfChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -701,7 +705,7 @@ theorem storeHalfChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRo
   chipTypedMemoryInteractions p storeHalf immutableRamMemoryInteractions
 
 /-- StoreHalf instantiates the authenticated immutable RAM/I-type interaction shape. -/
-noncomputable def storeHalfChip_immutableRamMemoryInteractionShape :
+@[expose] noncomputable def storeHalfChip_immutableRamMemoryInteractionShape :
     ImmutableRamMemoryInteractionShape (storeHalfChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by

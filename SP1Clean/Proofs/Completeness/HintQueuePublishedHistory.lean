@@ -1,11 +1,16 @@
-import SP1Clean.Proofs.Completeness.HintQueuePublicationRange
-import SP1Clean.Semantics.Resources.HostReceiptResources
+module
+
+public import SP1Clean.Proofs.Completeness.HintQueuePublicationRange
+public import SP1Clean.Semantics.Resources.HostReceiptResources
+import SP1Clean.Proofs.Completeness.WriteWitnessInputs
 
 /-! # Exhaustive immutable publication history across a mixed execution
 
 Consecutive allocation intervals meet exactly at the persistent frontier. The actual chronology collects every
 fresh node and its padded words once, including buffers since popped from the public outgoing queue.
 -/
+
+public section
 
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue

@@ -1,7 +1,10 @@
-import SP1Clean.Soundness.HostCallLedger
+module
+
+public import SP1Clean.Soundness.HostCallLedger
 import ToClean.Circuit.SubcircuitProjection
 import ToClean.Air.EnsembleProjection
 import ToClean.Air.ExpressionScope
+import SP1Clean.Proofs.Chips.CoreSyscallChip.Bridge
 
 /-! # The host wrapper retains instruction constraints and State chronology
 
@@ -9,6 +12,8 @@ The wrapper uses the exact released instruction input type. Its full-code guard 
 constraint witnesses and its single host receipt extends the channel inventory.
 Every original channel occurrence remains in order, including on padding rows.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostCallProjection
 

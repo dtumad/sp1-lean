@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.HostQueueCPUOrder
+module
+
+public import SP1Clean.Soundness.HostQueueCPUOrder
 import SP1Clean.Soundness.HostCommitBank
-import SP1Clean.Semantics.Host.QueueReplay
-import SP1Clean.Semantics.Host.HostReceiptProfile
+public import SP1Clean.Semantics.Host.QueueReplay
+public import SP1Clean.Semantics.Host.HostReceiptProfile
 import SP1Clean.Proofs.Chips.HostHaltChip.Bridge
 import SP1Clean.Proofs.Chips.HostNoopChip.Bridge
 
@@ -11,6 +13,8 @@ The installed control handlers preserve the hint queue and exclude WRITE. The re
 receivers are exactly HINT_READ and the two HINT_LEN variants. Their physical rows determine
 the semantic queue actions, including the natural read length rather than its modular image.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.HostQueueCallProjection
 
@@ -22,11 +26,11 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 /-- Use Clean's field equality when projecting the original physical balance. -/
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
 
-def project (message : HostCallChip.Message (ZMod p)) : Option HintQueue.Event :=
+@[expose] def project (message : HostCallChip.Message (ZMod p)) : Option HintQueue.Event :=
   queueCallEvent? (Word.toBitVec64 message.code) (Word.toBitVec64 message.arg2)
     (Word.toBitVec64 message.result)
 
-def safe (message : HostCallChip.Message (ZMod p)) : Prop :=
+@[expose] def safe (message : HostCallChip.Message (ZMod p)) : Prop :=
   Word.toBitVec64 message.code ≠ SyscallKind.write.code
 
 private def ControlCode (includeVerify : Bool) (code : Word (ZMod p)) : Prop :=
@@ -252,7 +256,7 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
     component.circuit.channels ⊆ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw :: channels)}
 
 /-- Physical control and commitment handlers in the installed receiver prefix. -/
-def controlTables
+@[expose] def controlTables
     (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels)) :=
   ((HostLocalHandoff.receiverTables witness).drop 1).take 18
 
@@ -392,7 +396,7 @@ theorem calls_run_or_queue
   exact calls_run_or_queue_of_guarantees witness constraints (byte_guarantees witness interface constraints balanced) message member
 
 /-- Keep the call clock with its queue observation, so order comparison retains event contents. -/
-def stamped (message : HostCallChip.Message (ZMod p)) : Option (ℕ × HintQueue.Event) :=
+@[expose] def stamped (message : HostCallChip.Message (ZMod p)) : Option (ℕ × HintQueue.Event) :=
   (project message).map fun event => (clkNat message.clk_high message.clk_low, event)
 
 private theorem projection_of_split {Message Row Label : Type*}

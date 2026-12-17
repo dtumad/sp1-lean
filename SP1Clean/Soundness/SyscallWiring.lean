@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.ChipContracts
-import SP1Clean.Soundness.SyscallGrounding
+module
+
+public import SP1Clean.Soundness.ChipContracts
+public import SP1Clean.Soundness.SyscallGrounding
 
 /-! # Ordinary row facts from incoming Memory currency
 
@@ -10,6 +12,8 @@ each row `isU64 ∧ ClkBound` for its pulls before asking for the step fact, so 
 rebuilt from that antecedent (`DecodedInstructionRow.memoryChannelGuarantees_of_pullCurrency`)
 rather than from the walk's output. The operand bounds read currency only through
 `localValueAt_stepStart_iff`, so they are stated over the shard's trajectory. -/
+
+public section
 
 open LeanRV64D
 

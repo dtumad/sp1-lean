@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.LocalCoreEventUniqueness
-import SP1Clean.Soundness.CoreExecutionEvents
-import SP1Clean.Semantics.Execution.SailBookkeeping
+module
+
+public import SP1Clean.Soundness.LocalCoreEventUniqueness
+public import SP1Clean.Soundness.CoreExecutionEvents
+public import SP1Clean.Semantics.Execution.SailBookkeeping
 
 /-! # Reading ordinary receipts in the order of the grounded CPU tape
 
@@ -9,6 +11,8 @@ StateBump canonicalization. Their timestamps fix the same order as the observati
 The last such successor is the semantic nextPC, including when host calls follow it.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.OrdinaryObservation
 
 open Circuit Air.Flat Channels NativeCore Semantics Machine
@@ -16,12 +20,12 @@ open Circuit Air.Flat Channels NativeCore Semantics Machine
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Each ordinary CPU row carries its raw receipt, and host rows carry none. -/
-noncomputable def cpuReceipt (data : ProverData (ZMod p)) : ExecutionRow p → Option (StateMsg (ZMod p))
+@[expose] noncomputable def cpuReceipt (data : ProverData (ZMod p)) : ExecutionRow p → Option (StateMsg (ZMod p))
   | .instruction row => some (statePushMessage (row.toChipRow data))
   | .halt _ | .syscall _ => none
 
 /-- Undo the uncarried eight-tick successor increment to rank the original ordinary source. -/
-def receiptRank (message : StateMsg (ZMod p)) : ℕ :=
+@[expose] def receiptRank (message : StateMsg (ZMod p)) : ℕ :=
   clkNat message.clk_high (message.clk_low - 8)
 
 /-- Exactly the physical ordinary CPU source clock ranks each published receipt. -/

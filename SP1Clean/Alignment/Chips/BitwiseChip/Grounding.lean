@@ -1,6 +1,10 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # Bitwise instruction grounding -/
+
+public section
 
 open LeanRV64D
 

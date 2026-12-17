@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.SnapshotMemoryEnsemble
+module
+
+public import SP1Clean.Soundness.SnapshotMemoryEnsemble
 import ToClean.Air.ExpressionScope
 import ToClean.Circuit.EmptyChannelInterface
 
@@ -9,6 +11,8 @@ that all multiplicities and message limbs read columns of the original table, ev
 wider row is supplied. For RAM, each byte lookup owns its 89 local cells; the seven
 subsequent byte lookups in a word also allocate four address cells apiece.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.SnapshotMemoryEnsemble
 

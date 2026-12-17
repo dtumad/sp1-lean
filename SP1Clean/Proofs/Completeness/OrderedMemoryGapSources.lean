@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteQuietGap
+module
+
+public import SP1Clean.Proofs.Completeness.WriteQuietGap
 import SP1Clean.Math.WordEquality
 import ToClean.Air.PayloadReadCounts
 
@@ -9,12 +11,14 @@ combined active edges are unique even at an empty inventory. The full four-limb 
 identified by the compiler therefore receives its exact multiplicity on one original row.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe.SparseBoundary
 
 open Circuit Air.Flat Semantics Soundness TraceGen
 
 /-- The active edges in physical table order, including the sole terminal. -/
-def sourceEdges {F : Type} (previous : ℕ) (rows : List (Terminal F)) : List (ℕ × ℕ) :=
+@[expose] def sourceEdges {F : Type} (previous : ℕ) (rows : List (Terminal F)) : List (ℕ × ℕ) :=
   let edge := fun before (r : Terminal F) => (before,r.key + 1)
   orderedInputs false edge previous rows ++
     (orderedInputs true edge previous rows ++ [(lastCursor previous rows, 2^48+1)])
@@ -86,7 +90,7 @@ private theorem edge_bounds {F : Type} (previous : ℕ) (rows : List (Terminal F
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
 
 /-- Encoding of both endpoints in the physical four-limb payload. -/
-def encodeGap (edge : ℕ × ℕ) : Word (ZMod p) × Word (ZMod p) := (cursor edge.1,cursor edge.2)
+@[expose] def encodeGap (edge : ℕ × ℕ) : Word (ZMod p) × Word (ZMod p) := (cursor edge.1,cursor edge.2)
 
 private theorem decode_cursor {n : ℕ} (h : n < 2^64) : Word.toNat (cursor (p := p) n) = n := by
   rw [cursor, ← Word.toBitVec64_toNat (Semantics.isU64_bitVecToWord _), Semantics.toBitVec64_bitVecToWord,

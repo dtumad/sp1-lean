@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteSparseInitializers
+module
+
+public import SP1Clean.Proofs.Completeness.WriteSparseInitializers
 import ToClean.Air.GuardedLedger
 
 /-! # Fixed cursor endpoints of generated sparse Memory inventories
@@ -7,6 +9,8 @@ Both original providers use the same register/RAM key walk. One actual terminal 
 closes the final occupied key to the verifier's fixed endpoint, including for an empty walk.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe.SparseBoundary
 
 open Circuit Air.Flat Semantics TraceGen Channels Soundness
@@ -14,7 +18,7 @@ open Circuit Air.Flat Semantics TraceGen Channels Soundness
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Encode the ordered verifier cursor in its four little-endian 16-bit limbs. -/
-def cursor (n : ℕ) : Word (ZMod p) := Semantics.bitVecToWord (BitVec.ofNat 64 n)
+@[expose] def cursor (n : ℕ) : Word (ZMod p) := Semantics.bitVecToWord (BitVec.ofNat 64 n)
 
 private theorem cursor_value {n : ℕ} (fits : n < 2 ^ 64) : Word.toNat (cursor (p := p) n) = n := by
   rw [cursor, ← Word.toBitVec64_toNat (Semantics.isU64_bitVecToWord _), Semantics.toBitVec64_bitVecToWord,
@@ -25,7 +29,7 @@ private theorem cursor_zero : cursor (p := p) 0 = OrderedMemoryEnsemble.startKey
   norm_num [cursor, Semantics.bitVecToWord, OrderedMemoryEnsemble.startKey]
 
 /-- The actual outgoing cursor after all active register and RAM rows. -/
-def lastCursor {F : Type} (previous : ℕ) : List (Terminal F) → ℕ
+@[expose] def lastCursor {F : Type} (previous : ℕ) : List (Terminal F) → ℕ
   | [] => previous
   | first :: rest => lastCursor (first.key + 1) rest
 
@@ -37,7 +41,7 @@ private theorem lastCursor_bound {F : Type} (rows : List (Terminal F)) (previous
 
 /-- Generate one original terminal row between the final occupied address cursor and the
 fixed native end marker. Its data and witness input are built by the stock component. -/
-def terminalTable (name : String) (distinct : name ≠ "SP1Byte") (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p)) : Table (ZMod p) :=
+@[expose] def terminalTable (name : String) (distinct : name ≠ "SP1Byte") (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := (OrderedMemoryEnsemble.terminalView (p := p) name distinct).component
   Table.ofInputs c [OrderedBoundaryEnd.populate (cursor (lastCursor 0 rows)) OrderedMemoryEnsemble.endKey] data (by change 1 ≤ UInt64.size; decide) (fun _ => trivial)
 
@@ -231,7 +235,7 @@ private theorem end_balance (name : String) (distinct : name ≠ "SP1Byte") (row
 
 /-- Literal ordered-control ledger at the fixed verifier and its three physical register,
 RAM and terminal tables. -/
-noncomputable def orderLedger (name : String) (reg ram terminal : Table (ZMod p)) (env : Environment (ZMod p)) : List (Interaction (ZMod p)) :=
+@[expose] noncomputable def orderLedger (name : String) (reg ram terminal : Table (ZMod p)) (env : Environment (ZMod p)) : List (Interaction (ZMod p)) :=
   let ch := (OrderedBoundary.channel (p := p) name).toRaw
   let verifier := OrderedBoundaryVerifier.verifierProgram (PublicIO := unit) name OrderedMemoryEnsemble.startKey OrderedMemoryEnsemble.endKey
   verifier.circuitOperations.interactionValuesWith ch env ++ reg.interactionsWith ch ++ ram.interactionsWith ch ++ terminal.interactionsWith ch
@@ -286,7 +290,7 @@ private theorem final_order_length (ram : Bool) (rows : List (Terminal (ZMod p))
 
 /-- Exact combined physical cost of either private order channel. Each physical provider row,
 the verifier and the terminal contributes a literal pull/push pair. -/
-def orderCost {F : Type} (rows : List (Terminal F)) : ℕ :=
+@[expose] def orderCost {F : Type} (rows : List (Terminal F)) : ℕ :=
   4 + 2 * WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == false)).length +
     2 * WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == true)).length
 
