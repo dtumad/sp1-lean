@@ -73,7 +73,8 @@ private theorem unused : ∀ i ∈ originalZeroByteSlots, cost ctx w i = 0 := by
   · exact fixed_silent ctx w _ (.final true) (by decide) rfl (by decide)
 
 /-- Sum of the eight physical lane heights of one commitment bank. -/
-def bankHeight (d : Bool) := ((List.finRange 8).map fun slot => height ctx w (bankIndex d slot)).sum
+@[expose] def bankHeight (d : Bool) :=
+  ((List.finRange 8).map fun slot => (originalTable ctx w (bankIndex d slot)).length).sum
 
 /-- The entire residual Byte inventory as a function of its actual physical table heights. -/
 theorem originalResidualByteSites_eq :

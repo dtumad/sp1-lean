@@ -43,6 +43,10 @@ variable {ctx : InstalledAssembly.Context}
   [0,2,3,5,55,56,57,64,90] ++ [false,true].flatMap (fun d => (List.finRange 8).map (bankIndex d)) ++
     originalZeroByteSlots
 
+theorem residualSlot_outside {i : Fin 98} (used : i ∈ originalResidualSlots) : i.val < 32 ∨ 55 ≤ i.val := by
+  have outside : ∀ j ∈ originalResidualSlots, j.val < 32 ∨ 55 ≤ j.val := by decide
+  exact outside i used
+
 /-- All physical occurrences on the residual original slots. -/
 @[expose] noncomputable def originalResidualByteSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
   (originalResidualSlots.map fun i => ((originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw).length).sum

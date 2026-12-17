@@ -39,12 +39,12 @@ theorem originalResidualByteSites_after_funding (w : EnsembleWitness (withCumula
   apply congrArg List.sum
   apply List.map_congr_left
   intro i member
-  have allOutside : originalResidualSlots.all (fun j => decide (j.val < 32 ∨ 55 ≤ j.val)) = true := by decide +kernel
-  have outside := of_decide_eq_true (List.all_eq_true.mp allOutside i member)
-  let slot := TableSlot.ofIndex (withCumulativeResources ctx).tables ⟨i.val, by
-    rw [withCumulativeResources_count]
-    omega⟩
-  exact congrArg List.length (ByteFunding.table_ledger ctx w typed slot outside Channels.byteChannel.toRaw)
+  have present (v : EnsembleWitness (withCumulativeResources ctx)) :
+      v.tables[i.val]? = some (originalTable ctx v i) :=
+    List.getElem?_eq_getElem (by rw [← v.same_length,withCumulativeResources_count]; omega)
+  have same := ByteFunding.slot_ledger ctx w typed i.val (residualSlot_outside member) Channels.byteChannel.toRaw
+  rw [present,present,Option.map_some,Option.map_some] at same
+  exact congrArg List.length (Option.some.inj same)
 
 variable {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
