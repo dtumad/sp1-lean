@@ -64,15 +64,11 @@ theorem compiled_observer_byte_ledger (b : Block) {original : Source → Table F
       b.previous.flatMap (·.interactionsWith byte) ++ (suffix.drop 5).flatMap (·.interactionsWith byte) := by
   intro initial ordered spatial event full
   rw [show (full.tables.drop 98).flatMap (·.interactionsWith byte) = _ from resource_byte_tail ctx spatial]
-  have size : (ordered.tables.take 98).length = 98 := by
-    simp only [List.length_take,← ordered.same_length,OrderedGaps.table_count]; rfl
   change ((spatial.tables.drop 98).map (·.interactionsWith byte)).flatten = _
   rw [List.map_drop]
   dsimp only [spatial,install]
-  rw [EnsembleWitness.ofTables_tables,withDerivedData_tableLedgers]
-  change ((((ordered.tables.take 98 ++ (b.previous ++ ordered.tables.drop 103)) ++ b.added).map
-    (·.interactionsWith byte)).drop 98).flatten = _
-  rw [List.append_assoc,List.map_append,List.drop_left' (by rwa [List.length_map])]
+  rw [EnsembleWitness.ofTables_tables, withDerivedData_tableLedgers, ← List.map_drop,
+    packet_tail ctx ordered b.previous b.added cert.previous_roles]
   change ((b.previous ++ ordered.tables.drop 103) ++ b.added).flatMap (·.interactionsWith byte) = _
   rw [List.flatMap_append,List.flatMap_append,extra_silent b cert,List.append_nil]
   rw [show (ordered.tables.drop 103).flatMap (·.interactionsWith byte) = _ from

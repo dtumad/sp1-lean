@@ -74,11 +74,11 @@ private theorem snapshot_decoder_height (w : EnsembleWitness (NativeShard.assemb
 private theorem installed_heights (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) (roles added) :
     (install ctx w b.previous b.added roles added).heights =
       (w.heights.take 98 ++ (b.previous.map Table.length ++ w.heights.drop 103)) ++ b.added.map Table.length := by
-  have counts := congrArg (List.map List.length) (install_arrays ctx w b.previous b.added roles added)
-  simp only [List.map_map] at counts
-  change (install ctx w b.previous b.added roles added).heights =
-    ((w.tables.take 98 ++ (b.previous ++ w.tables.drop 103)) ++ b.added).map Table.length at counts
-  simpa only [List.map_append,List.map_take,List.map_drop,EnsembleWitness.heights] using counts
+  have counts : (install ctx w b.previous b.added roles added).heights =
+      ((packetWindow ctx).fill w b.previous ++ b.added).map Table.length := by
+    rw [install, EnsembleWitness.ofTables_heights]
+  rw [TableWindow.fill, List.map_append, List.map_append, List.map_append, List.map_take, List.map_drop] at counts
+  exact counts
 
 private theorem placed_heights (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) (roles added)
     {ram words : ℕ} (hi : w.heights[1]? = some ram) (hf : w.heights[4]? = some ram) (ht : w.heights[95]? = some ram)

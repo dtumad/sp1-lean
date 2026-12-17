@@ -140,28 +140,21 @@ theorem installed_observer_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)
     let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     (full.tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
   intro spatial full
-  have n : w.tables.length = 118 := w.same_length.symm.trans (OrderedGaps.table_count ctx)
   have size : (spatial.tables.map Table.table).length = 120 := (List.length_map ..).trans (spatial.same_length.symm.trans (table_count ctx))
   rw [show full.tables.map Table.table = _ from ProgramCounterInstallation.compile_arrays ..,
-    List.getElem?_append_left (by omega),show spatial.tables.map Table.table = _ from install_arrays ..]
-  change (((w.tables.take 98 ++ (b.previous ++ w.tables.drop 103)) ++ b.added).map Table.table)[i]? = _
-  rw [List.getElem?_map,List.getElem?_append_left (by simp only [List.length_append,List.length_take,List.length_drop,n,show b.previous.length = 5 from rfl]; omega),
-    List.getElem?_append_right (by simp only [List.length_take,n]; omega),show (w.tables.take 98).length = 98 by simp [n],List.getElem?_append_right (by change 5 ≤ i - 98; omega),
-    show b.previous.length = 5 from rfl,List.getElem?_drop,show 103 + (i - 98 - 5) = i by omega,List.getElem?_map]
+    List.getElem?_append_left (by omega)]
+  exact install_retained ctx w b.previous b.added roles added i inside (.inr afterPacket)
 
 private theorem installed_dispatch_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) (roles added) :
     let spatial := install ctx w b.previous b.added roles added
     let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     ((dispatchSlot ctx).table full).table = (w.tables[106]'(by rw [← w.same_length,OrderedGaps.table_count]; decide)).table := by
   intro spatial full
-  have slotCells (v : EnsembleWitness (withEventCounter ctx)) :
-      (v.tables.map Table.table)[106]? = some ((dispatchSlot ctx).table v).table := by
-    change (v.tables.map Table.table)[(dispatchSlot ctx).index.val]? = _
-    rw [List.getElem?_map,List.getElem?_eq_getElem (v.same_length ▸ (dispatchSlot ctx).index.isLt)]
-    rfl
+  have slotCells : (full.tables.map Table.table)[106]? = some ((dispatchSlot ctx).table full).table :=
+    (dispatchSlot ctx).rows_lookup full
   have result := installed_observer_cells w b roles added 106 (by decide) (by decide)
   change (full.tables.map Table.table)[106]? = (w.tables.map Table.table)[106]? at result
-  rw [slotCells full,List.getElem?_map,List.getElem?_eq_getElem (show 106 < w.tables.length by rw [← w.same_length,OrderedGaps.table_count]; decide)] at result
+  rw [slotCells,List.getElem?_map,List.getElem?_eq_getElem (show 106 < w.tables.length by rw [← w.same_length,OrderedGaps.table_count]; decide)] at result
   exact Option.some.inj result
 
 attribute [local irreducible] OrderedGaps.assembly SpatialReads.assembly ProgramCounterInstallation.compile
