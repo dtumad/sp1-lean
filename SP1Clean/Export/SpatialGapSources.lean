@@ -1,11 +1,17 @@
-import SP1Clean.Export.SpatialQuietOpeningSoundness
+module
+
+public import SP1Clean.Export.SpatialQuietOpeningSoundness
 import SP1Clean.Soundness.OrderedMemoryGapLedger
+import ToClean.Air.AppendedAuthentication
+import ToClean.Air.TableEvaluation
 
 /-! # Physical sources of a quiet opening's gap
 
 The two counters and the fixed-word table leave the ordered gap protocol untouched.
 Its entire ledger consists of the three incoming Memory tables and the opening table.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 

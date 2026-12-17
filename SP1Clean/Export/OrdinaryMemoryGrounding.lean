@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.OrdinaryMemoryTransfers
-import SP1Clean.Proofs.Completeness.GeneratedInstructionEffect
+public import SP1Clean.Proofs.Completeness.GeneratedInstructionEffect
 import SP1Clean.Semantics.Transition.OrdinaryAccessValues
 
 /-! # The genuine instruction row recovers the Sail successor
@@ -8,6 +10,8 @@ The compiled prior permutation authenticates every Memory word read by the origi
 registered chip. The complete native address encoding and the sequential execution of
 its access plan therefore supply the incoming register and byte-addressed RAM contents.
 -/
+
+public section
 
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 

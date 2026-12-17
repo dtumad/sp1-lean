@@ -1,6 +1,8 @@
+module
+
 import SP1Clean.Export.WriteBoundarySourceGrounding
-import SP1Clean.Export.WriteHostSourceGrounding
-import SP1Clean.Soundness.WritePacketReceiver
+public import SP1Clean.Export.WriteHostSourceGrounding
+public import SP1Clean.Soundness.WritePacketReceiver
 
 /-! # HINT_READ word ownership in the complete host dispatch
 
@@ -8,6 +10,8 @@ The signed HostCall ledger includes the installed WRITE packet receiver. Every p
 HINT_READ word follows the genuine word-cursor chain to a HINT_READ handler, whose full
 payload identifies an actual ECALL in this complete dispatch.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

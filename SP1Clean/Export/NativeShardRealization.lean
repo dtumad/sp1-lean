@@ -1,6 +1,9 @@
-import SP1Clean.Export.BoundaryPayloadCompleteness
+module
+
+public import SP1Clean.Export.BoundaryPayloadCompleteness
 import SP1Clean.Export.BoundaryPayloadSoundness
-import SP1Clean.Soundness.Shard.Contract
+public import SP1Clean.Soundness.Shard.Contract
+import SP1Clean.Semantics.Execution.ClockDeterminacy
 
 /-! # The native AIR ensemble realizes the supported RISC-V execution paths
 
@@ -8,6 +11,8 @@ A public statement fixes complete local endpoints, the guest image and the
 immutable commitment declaration. The unrestricted raw soundness theorem and
 the explicit compiler meet at the release encoding and installed shard preset.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Machine FormalModel.Shard
@@ -17,7 +22,7 @@ attribute [local irreducible] assembly HintPeaks.assembly HostResources.assembly
 /-- The public compiler interface returns a generated witness after checking its
 header and exact supplied tape. The underlying unfiltered generation succeeds on
 every admitted input by `complete`. -/
-def checkedCompiler (header : SP1PublicIO SP1Field) (events : List ExecutionEvent) : Option (EnsembleWitness (assembly ctx)) := do
+@[expose] def checkedCompiler (header : SP1PublicIO SP1Field) (events : List ExecutionEvent) : Option (EnsembleWitness (assembly ctx)) := do
   let witness ← TraceGen.SparseTape.compileBoundary? ctx events
   if ProvableType.toElements witness.publicInput = ProvableType.toElements header ∧ checkExecution ctx witness events = true then
     some witness
@@ -64,7 +69,7 @@ theorem soundnessTarget : Soundness.Shard.SoundnessTarget (assembly ctx) ctx.lim
   exact ⟨events, Soundness.Shard.interpretation_iff.mpr ⟨facts.header_eq, run⟩⟩
 
 /-- A proof-independent compiler for the canonical raw ensemble, with exact labels even on untrusted submissions. -/
-def compilerTarget (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
+@[expose] def compilerTarget (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     Soundness.Shard.CompilerTarget (assembly ctx) ctx.limits ctx.commitments ctx.image ctx.source ctx.target where
   compile := checkedCompiler ctx
   sound := by
@@ -81,13 +86,13 @@ def compilerTarget (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset
     exact ⟨w, (checkedCompiler_eq_some_iff ctx).mpr built⟩
 
 /-- The 130-table native AIR realizes the labeled machine that takes the complete Sail/host/clock transition. -/
-def realizes (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
+@[expose] def realizes (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     Realizes (sp1Machine SP1Prime ctx.image) (assembly ctx) .logUp (Soundness.Shard.boundary ctx.source ctx.target)
       (Soundness.Shard.admissible ctx.limits ctx.commitments ctx.image ctx.source ctx.target) :=
   ⟨soundnessTarget ctx, compilerTarget ctx preset⟩
 
 /-- The sound and complete Clean specification, forgetting the witness compiler. -/
-def formalEnsemble (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) : CompleteEnsemble SP1Field SP1PublicIO .logUp :=
+@[expose] def formalEnsemble (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) : CompleteEnsemble SP1Field SP1PublicIO .logUp :=
   (realizes ctx preset).toCompleteEnsemble
 
 /-- For a fixed submitted event tape, some physical witness checks at the claimed header

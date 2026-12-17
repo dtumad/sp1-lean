@@ -1,6 +1,8 @@
-import SP1Clean.Export.HintOccupancyFunding
-import SP1Clean.Export.HintOccupancyProjection
-import SP1Clean.Export.SparseSpatialCells
+module
+
+public import SP1Clean.Export.HintOccupancyFunding
+public import SP1Clean.Export.HintOccupancyProjection
+public import SP1Clean.Export.SparseSpatialCells
 
 /-! # Computing physical incoming and fresh hint occupancy on the spatial witness
 
@@ -9,16 +11,18 @@ outgoing node store. One installation marks its original allocator rows and appe
 occupancy components. The two height and encoding checks use the actual inputs.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard Soundness
 open Export NativeShard SpatialReads WriteEffects.Witness HintNodeOccupancy WitnessGeneration
 
 /-- Chronological WRITE entries with precisely the fresh-node readers from the same sparse run. -/
-def ObservedRows.entries (raw : ObservedRows) (ctx : InstalledAssembly.Context) : List Entry :=
+@[expose] def ObservedRows.entries (raw : ObservedRows) (ctx : InstalledAssembly.Context) : List Entry :=
   writeEntries raw.retirements (freshReads ctx.source ctx.target raw.retirements raw.outgoing.1).readers
 
 /-- Decorate the existing allocator and append the incoming and fresh node occupancy rows. -/
-def addHintPeaks? (ctx : InstalledAssembly.Context) (base : EnsembleWitness (HintPeaks.prior ctx))
+@[expose] def addHintPeaks? (ctx : InstalledAssembly.Context) (base : EnsembleWitness (HintPeaks.prior ctx))
     (entries : List Entry) (store : Store) : Option (EnsembleWitness (HintPeaks.assembly ctx)) :=
   let data := ProverData.empty SP1Field
   let rows := populateSteps store (inputs entries).nodes
@@ -32,7 +36,7 @@ def addHintPeaks? (ctx : InstalledAssembly.Context) (base : EnsembleWitness (Hin
 
 /-- The data-only 125-table hint occupancy compiler. The ordered, spatial, allocation and
 occupancy installations all consume the same sparse retirement pass. -/
-def compileHintPeaks? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) :
+@[expose] def compileHintPeaks? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) :
     Option (EnsembleWitness (HintPeaks.assembly ctx)) := do
   let (raw,input,ordered) ← compileOrdered? ctx events
   let base ← input.allocation? ctx events raw ordered

@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadOriginalFunding
+module
+
+public import SP1Clean.Export.BoundaryPayloadOriginalFunding
 
 /-! # Complete signed balance of the generated 130-table witness
 
@@ -6,6 +8,8 @@ All signed checks apply to the same actual installed tables. Six new channels ar
 paid by the original records and the ordered tape. Each older channel retains its
 original balance on the unmodified row arrays.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload

@@ -1,7 +1,22 @@
-import SP1Clean.Export.BoundaryPayloadRamRecords
+module
+
+public import SP1Clean.Export.BoundaryPayloadRamRecords
 import SP1Clean.Export.BoundaryPayloadRamWindow
+import SP1Clean.Alignment.Chips.LoadByteChip.Grounding
+import SP1Clean.Alignment.Chips.LoadDoubleChip.Grounding
+import SP1Clean.Alignment.Chips.LoadHalfChip.Grounding
+import SP1Clean.Alignment.Chips.LoadWordChip.Grounding
+import SP1Clean.Alignment.Chips.LoadX0Chip.Grounding
+import SP1Clean.Alignment.Chips.StoreByteChip.Grounding
+import SP1Clean.Alignment.Chips.StoreDoubleChip.Grounding
+import SP1Clean.Alignment.Chips.StoreHalfChip.Grounding
+import SP1Clean.Alignment.Chips.StoreWordChip.Grounding
+import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
+import SP1Clean.Soundness.FetchDiscriminant
 
 /-! # The signed contribution of each original CPU event to the RAM byte count -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteObservationAssembly

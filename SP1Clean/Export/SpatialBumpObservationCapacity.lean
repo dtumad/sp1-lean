@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialHintReadCapacity
-import SP1Clean.Export.SpatialByteFunding
+module
+
+public import SP1Clean.Export.SpatialHintReadCapacity
+public import SP1Clean.Export.SpatialByteFunding
+import SP1Clean.Export.OrderedSnapshotSources
 
 /-! # Physical heights of the mixed refresh and ordinary observation tables
 
@@ -8,6 +11,8 @@ The ordinary observation consumer has one scheduled row per routed ordinary even
 before padding. The same three committed arrays survive spatial installation and
 Byte provider regeneration.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WitnessGeneration
@@ -25,7 +30,7 @@ theorem originalTable_length_replace (w : EnsembleWitness (withCumulativeResourc
 
 /-- The physical Byte widths of memory refresh, state refresh and ordinary observation are
 six, six and four, respectively. All three heights include their own demand padding. -/
-noncomputable def refreshObservationCost (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
+@[expose] noncomputable def refreshObservationCost (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
   6 * (originalTable ctx w 55).length + 6 * (originalTable ctx w 56).length + 4 * (originalTable ctx w 90).length
 
 /-- Height-weighted cost of these three clients is preserved under the final bank generation. -/

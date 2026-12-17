@@ -1,4 +1,6 @@
-import SP1Clean.Export.WritePhysicalCoverage
+module
+
+public import SP1Clean.Export.WritePhysicalCoverage
 
 /-! # Canonical addresses throughout the physical Memory replay
 
@@ -6,6 +8,8 @@ The actual access pairs retain the original three address fields. Starting at th
 authenticated Sail snapshot therefore fixes the raw key of every later record,
 including host RAM writes, intermediate aliases, refreshes and finalizers.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 
@@ -56,7 +60,7 @@ private theorem all_addresses (core : EnsembleWitness (LocalCore.ensemble (p := 
     rfl
 
 /-- A physical key is the exact canonical three-field encoding of its decoded location. -/
-def CanonicalReceiptKey (r : Readback SP1Field) : Prop :=
+@[expose] def CanonicalReceiptKey (r : Readback SP1Field) : Prop :=
   Address.Bounded r.key ∧ Address.toNat r.key = (keyLocation r.key).busAddress
 
 private theorem canonical_key (prior : MemoryMsg SP1Field) (r : Readback SP1Field)

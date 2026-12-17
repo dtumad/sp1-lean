@@ -1,10 +1,14 @@
-import SP1Clean.Export.WriteObservationAssembly
+module
+
+public import SP1Clean.Export.WriteObservationAssembly
 
 /-! # Projecting the public WRITE verifiers onto their installed physical tables
 
 The public cursor endpoint emits on two private channels. All other registered channels
 keep exactly the same ordered verifier and table traffic after both public projections.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -15,11 +19,11 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Hos
 attribute [local irreducible] preprocessing
 
 /-- Retain all physical tables and their canonical data beneath the public verifiers. -/
-def observed (w : EnsembleWitness (assembly image source target final)) : EnsembleWitness (preprocessing image source target final) :=
+@[expose] def observed (w : EnsembleWitness (assembly image source target final)) : EnsembleWitness (preprocessing image source target final) :=
   w.withEnsemble _ (by unfold assembly withCursors; rfl)
 
 /-- Use the same physical witness and canonical data with the two public WRITE checks installed. -/
-def withPublicChecks (w : EnsembleWitness (preprocessing image source target final)) : EnsembleWitness (assembly image source target final) :=
+@[expose] def withPublicChecks (w : EnsembleWitness (preprocessing image source target final)) : EnsembleWitness (assembly image source target final) :=
   w.withEnsemble _ (by unfold assembly withCursors; rfl)
 
 theorem withPublicChecks_publicInput (w : EnsembleWitness (preprocessing image source target final)) :
@@ -85,7 +89,7 @@ theorem withPublicChecks_ledger (w : EnsembleWitness (preprocessing image source
 /-- The physical observer receives immutable commitment declarations from an external provider.
 Every other registered channel must pass its raw balance check, including the observer's own
 public check and both stream cursors. -/
-def DeclarationsOpen {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) : Prop :=
+@[expose] def DeclarationsOpen {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) : Prop :=
   ∀ ch ∈ ens.channels, ch ≠ CommitmentDeclaration.channel.toRaw → LogUpBalanced (w.interactionsWith ch)
 
 /-- A standalone globally balanced observer also satisfies its open declaration interface. -/
@@ -100,7 +104,7 @@ theorem DeclarationsOpen.channel {ens : Ensemble SP1Field SP1PublicIO} {w : Ense
 
 /-- The physical host and transcript tables share all observer ledgers except the two
 publication protocols whose supplies may be installed outside the observer itself. -/
-def ExternalSourcesOpen {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) : Prop :=
+@[expose] def ExternalSourcesOpen {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) : Prop :=
   ∀ ch ∈ ens.channels, ch ≠ CommitmentDeclaration.channel.toRaw → ch ≠ WriteProbe.versionChannel.toRaw →
     LogUpBalanced (w.interactionsWith ch)
 

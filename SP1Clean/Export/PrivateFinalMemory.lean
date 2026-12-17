@@ -1,7 +1,9 @@
-import SP1Clean.Export.BootSlots
-import SP1Clean.Circuits.Channels.FinalMemoryBoundary
-import SP1Clean.FormalModel.Contracts.FinalMemoryChange
-import SP1Clean.Semantics.Memory.PatchIntervals
+module
+
+public import SP1Clean.Export.BootSlots
+public import SP1Clean.Circuits.Channels.FinalMemoryBoundary
+public import SP1Clean.FormalModel.Contracts.FinalMemoryChange
+public import SP1Clean.Semantics.Memory.PatchIntervals
 
 /-! # Authenticate outgoing memory in the physical slot assignment
 
@@ -10,6 +12,8 @@ cells. Extract its complete word and activity from the installed expressions.
 The resulting assertion takes the sparse opening and the same field vector as
 the native row checks. It has no independent input for either finalizer's messages.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateFinalMemory
 open Circuit Air.Flat Semantics Channels FinalMemoryChange
@@ -50,7 +54,7 @@ theorem checkRamRow_iff (s : MemorySnapshot) (es : List (MemLoc × BitVec 64)) (
     exact ⟨rfl, member⟩
 
 /-- A signed publication consumes an eligible interval only at nonzero multiplicity. -/
-def checkRamPort (s : MemorySnapshot) (es : List (MemLoc × BitVec 64))
+@[expose] def checkRamPort (s : MemorySnapshot) (es : List (MemLoc × BitVec 64))
     (entry : StaticTable.Entry MemoryIntervalRow SP1Field) (weight : SP1Field) : Bool :=
   weight == 0 || (entry.eligible == 1 && checkRamRow s es entry.payload)
 
@@ -74,7 +78,7 @@ theorem checkRamPort_iff (s : MemorySnapshot) (es : List (MemLoc × BitVec 64))
 
 /-- Use the only push on the per-kind final-value channel. The port must carry
 a complete Memory message in the upstream declared field order. -/
-def port? (c : Component SP1Field) (ram : Bool) : Option (Var Entry SP1Field) := do
+@[expose] def port? (c : Component SP1Field) (ram : Bool) : Option (Var Entry SP1Field) := do
   let [i] := c.operations.interactions.filter (fun i =>
     i.channel.name == (FinalMemoryValue.channel (p := SP1Prime) ram).name) | none
   guard (i.direction == .push)
@@ -84,7 +88,7 @@ def port? (c : Component SP1Field) (ram : Bool) : Option (Var Entry SP1Field) :=
   else none
 
 /-- Retain all physical rows, gating the original activity by public-capacity occupancy. -/
-def receipts (b : SlotEnsemble.Block SP1Field) (port : Var Entry SP1Field) : Var (Opening b.capacity) SP1Field :=
+@[expose] def receipts (b : SlotEnsemble.Block SP1Field) (port : Var Entry SP1Field) : Var (Opening b.capacity) SP1Field :=
   Vector.ofFn fun i =>
     let entry := SlotEnsemble.rebind (I := Entry) port b.input.2[i.val]
     ((b.input.1[i.val] * entry.1.1,entry.1.2),entry.2)
@@ -102,7 +106,7 @@ theorem receipts_at (b : SlotEnsemble.Block SP1Field) (port : Var Entry SP1Field
   exact Prod.ext (Prod.ext (congrArg (env b.input.1[i.val] * ·) h.1.1) h.1.2) h.2
 
 /-- Locate the native final-value port on both blocks and concatenate their rows. -/
-def wires? (regs ram : SlotEnsemble.Block SP1Field) : Option (Var (Opening (regs.capacity + ram.capacity)) SP1Field) := do
+@[expose] def wires? (regs ram : SlotEnsemble.Block SP1Field) : Option (Var (Opening (regs.capacity + ram.capacity)) SP1Field) := do
   let rp ← port? regs.component false
   let mp ← port? ram.component true
   return (receipts regs rp).append (receipts ram mp)
@@ -111,7 +115,7 @@ def wires? (regs ram : SlotEnsemble.Block SP1Field) : Option (Var (Opening (regs
 abbrev Input (changes width : Nat) := ProvablePair (Opening changes) (fields width)
 
 /-- Install these ports on a shared physical assignment of a given public width. -/
-def circuit (s : MemorySnapshot) (n width : Nat) {m : Nat} (wires : Var (Opening m) SP1Field) :
+@[expose] def circuit (s : MemorySnapshot) (n width : Nat) {m : Nat} (wires : Var (Opening m) SP1Field) :
     FormalAssertion SP1Field (Input n width) :=
   (boundaryCircuit s n m).contramap (J := Input n width)
     (fun x => (x.1,SlotEnsemble.rebind (I := Opening m) wires x.2))
@@ -152,16 +156,16 @@ theorem spec_of_checkFinal (s t : MemorySnapshot) {n width m : Nat} (wires : Var
 
 /-- Public layout of the two published finalizer blocks in the same order as the native tables.
 A compact caller starts at zero. The complete boot layout uses its actual offset. -/
-def blocks (offset regs ram : Nat) : SlotEnsemble.Block SP1Field × SlotEnsemble.Block SP1Field :=
+@[expose] def blocks (offset regs ram : Nat) : SlotEnsemble.Block SP1Field × SlotEnsemble.Block SP1Field :=
   let reg := WriteSourceRegistry.publisher (p := SP1Prime) (.finalizer false)
   let mem := WriteSourceRegistry.publisher (p := SP1Prime) (.finalizer true)
   (⟨reg,regs,offset⟩,⟨mem,ram,offset + regs * (1+reg.width)⟩)
 
 /-- Total fields through the end of a block. -/
-def blockEnd (b : SlotEnsemble.Block SP1Field) := b.offset + b.capacity * (1+b.component.width)
+@[expose] def blockEnd (b : SlotEnsemble.Block SP1Field) := b.offset + b.capacity * (1+b.component.width)
 
 /-- Setup checks that both blocks fit and uses the relative operations of the supplied native components. -/
-def circuit? (s : MemorySnapshot) (n width : Nat) (regs ram : SlotEnsemble.Block SP1Field) :
+@[expose] def circuit? (s : MemorySnapshot) (n width : Nat) (regs ram : SlotEnsemble.Block SP1Field) :
     Option (FormalAssertion SP1Field (Input n width)) := do
   guard (blockEnd regs ≤ ram.offset && blockEnd ram ≤ width)
   let wires ← wires? regs ram
@@ -173,7 +177,7 @@ attribute [local irreducible] NativeShard.assembly Payload.assembly
 
 /-- The whole-boot layout through the last finalizer. Only its three initial
 memory tables depend on the source. All five component identities are public. -/
-def initialComponents (s : MemorySnapshot) : List (Component SP1Field) :=
+@[expose] def initialComponents (s : MemorySnapshot) : List (Component SP1Field) :=
   OrderedGaps.sourceIds.map (Soundness.OrderedMemoryGapProviders.component (p := SP1Prime) s) ++
     [WriteSourceRegistry.publisher (.finalizer false),WriteSourceRegistry.publisher (.finalizer true)]
 
@@ -193,7 +197,7 @@ private theorem component_at (ctx : InstalledAssembly.Context) (i : Fin 5) :
     HostResources.retains_spatial ctx (by omega) (by omega) (by omega) (by omega), spatial_at ctx i]
   cases (initialComponents ctx.source.sail.memorySnapshot)[i.val]? <;> simp [same]
 
-theorem tables_prefix (ctx : InstalledAssembly.Context) :
+private theorem tables_prefix (ctx : InstalledAssembly.Context) :
     (Payload.assembly ctx).tables.take 5 = initialComponents ctx.source.sail.memorySnapshot := by
   apply List.ext_getElem?
   intro i
@@ -210,7 +214,7 @@ private theorem layout_take (off : Nat) (xs : List (Component SP1Field × Nat)) 
   | cons x xs ih => cases n <;> simp [SlotEnsemble.layout, ih]
 
 /-- Public physical coordinates for the first five blocks. -/
-def bootLayout (s : MemorySnapshot) (caps : Vector Nat 130) : List (SlotEnsemble.Block SP1Field) :=
+@[expose] def bootLayout (s : MemorySnapshot) (caps : Vector Nat 130) : List (SlotEnsemble.Block SP1Field) :=
   SlotEnsemble.layout (size SP1PublicIO) ((initialComponents s).zip caps.toList)
 
 private theorem take_zip_left {α : Type _} {β : Type _} (xs : List α) (ys : List β) (n : Nat) :
@@ -229,7 +233,7 @@ theorem installed_layout (ctx : InstalledAssembly.Context) (caps : Vector Nat 13
 
 /-- Install on the same assignment as the whole-boot verifier, with all component
 code and offsets chosen from the public image and budgets before private execution. -/
-def bootCircuit? (c : FormalModel.BootClaim) (caps : Vector Nat 130) (n width : Nat) :=
+@[expose] def bootCircuit? (c : FormalModel.BootClaim) (caps : Vector Nat 130) (n width : Nat) :=
   let bs := bootLayout c.image.memorySnapshot caps
   match bs[3]?, bs[4]? with
   | some regs, some ram => circuit? c.image.memorySnapshot n width regs ram

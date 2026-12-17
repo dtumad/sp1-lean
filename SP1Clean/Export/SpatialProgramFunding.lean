@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialProgramCompilation
+module
+
+public import SP1Clean.Export.SpatialProgramCompilation
 import SP1Clean.Export.MixedFetcherBalance
 import SP1Clean.Proofs.Completeness.InstalledProgramPayload
 import SP1Clean.Proofs.Completeness.OrdinaryProgramFetches
@@ -9,6 +11,8 @@ Every generated CPU or ECALL pull has the complete message selected by its actua
 The counted ROM pays those pulls with their multiplicities. Disabled CPU rows and the
 optional checkpoint HALT row are included in the physical occurrence bound.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels

@@ -1,5 +1,8 @@
-import SP1Clean.Export.InstalledAssembly
-import SP1Clean.FormalModel.ShardRelease
+module
+
+public import SP1Clean.Export.InstalledAssembly
+public import SP1Clean.FormalModel.ShardRelease
+public import SP1Clean.Semantics.Resources.HostReceiptResources
 
 /-! # Resource bounds of the seven-handler execution recovered from raw acceptance
 
@@ -7,6 +10,8 @@ Every cut uses the actual intermediate state of the accepted execution. The nati
 covers nine of the ten semantic measures. The transient complete-boundary payload includes
 guest RAM and Sail output as well as the host payload.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 open Semantics

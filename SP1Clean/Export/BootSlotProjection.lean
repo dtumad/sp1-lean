@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootSlots
+module
+
+public import SP1Clean.Export.BootSlots
 
 /-! # Opening occupied boot rows
 
@@ -6,6 +8,8 @@ Every packed assignment determines a raw submission, even before verification.
 The verifier also checks the header and the prefix flags discarded by the projection.
 No execution or compiler call occurs during this conversion.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution
 open Air.Flat Semantics Machine FormalModel
@@ -16,7 +20,7 @@ variable {c : BootClaim} {caps : Vector Nat 130}
 
 /-- Drop only the vacant suffix in a valid packed assignment. Derive heights
 from its physical lists so that the projection is total on arbitrary cells. -/
-def SlotWitness.physical (w : SlotWitness c caps) : PhysicalWitness c :=
+@[expose] def SlotWitness.physical (w : SlotWitness c caps) : PhysicalWitness c :=
   let ctx := context c w.hints w.target
   let ens := assembly ctx
   let hs := capacities ctx caps
@@ -34,7 +38,7 @@ private theorem SlotWitness.heights (w : SlotWitness c caps) :
   exact List.toList_toArray
 
 /-- These are the only checks lost by forgetting the padded representation. -/
-def SlotWitness.Frame (w : SlotWitness c caps) : Prop :=
+@[expose] def SlotWitness.Frame (w : SlotWitness c caps) : Prop :=
   let ctx := context c w.hints w.target
   let env := Environment.fromArray w.installed.toArray (.empty _)
   SlotEnsemble.header SP1PublicIO env = ctx.header ∧

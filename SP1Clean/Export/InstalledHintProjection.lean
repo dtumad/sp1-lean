@@ -1,6 +1,10 @@
-import SP1Clean.Export.InstalledHintAssembly
+module
+
+public import SP1Clean.Export.InstalledHintAssembly
 
 /-! # Projection of the physical private-cursor table -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 
@@ -17,7 +21,7 @@ private theorem prefix_components (witness : EnsembleWitness (assembly context))
   rw [← FixedHintAssembly.tables_length (context.withClock 0), List.take_left, fixed_tables context 0 clock]
 
 /-- Retain the actual arrays in all old slots, reconstructing Clean's canonical prover data. -/
-def project (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) : EnsembleWitness (base context clock) :=
+@[expose] def project (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) : EnsembleWitness (base context clock) :=
   EnsembleWitness.ofTables _ (witness.tables.take 99) witness.publicInput (prefix_components witness clock)
 
 theorem project_header (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) :

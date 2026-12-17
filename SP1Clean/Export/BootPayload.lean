@@ -1,7 +1,9 @@
-import SP1Clean.Export.BootEditWitness
-import SP1Clean.Export.BootHostCheck
-import SP1Clean.Export.BootRamCharge
-import SP1Clean.Native.Operations.BoundaryPayloadEndpoints
+module
+
+public import SP1Clean.Export.BootEditWitness
+public import SP1Clean.Export.BootHostCheck
+public import SP1Clean.Export.BootRamCharge
+public import SP1Clean.Native.Operations.BoundaryPayloadEndpoints
 
 /-! # Complete measurements for the payload retirement table
 
@@ -9,6 +11,8 @@ A checked byte opening is shared with the final RAM provider. The host
 uses the advice masks. The public image fixes the initial RAM charge.
 Together they force the two measurements carried by the terminal row.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootPayload
 open Circuit Semantics Machine FormalModel BootExecution BootRamSupport BoundaryPayload
@@ -25,7 +29,7 @@ def Joint (add : AddressSum.Inputs SP1Field → Prop) (limit base : Nat)
     BootTotals.Charge add limit mem hi z.2
 
 /-- Natural meaning of both endpoints, including their range guards. -/
-def Measured (limit a b : Nat) (z : Measurements SP1Field) : Prop :=
+@[expose] def Measured (limit a b : Nat) (z : Measurements SP1Field) : Prop :=
   EndpointsFit limit a b ∧ z = (Address.ofNat a, Address.ofNat b)
 
 private theorem joint_iff {limit first last h k : Nat} (small : limit ≤ 2^29+124)

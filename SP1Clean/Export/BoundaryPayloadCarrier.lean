@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteCpuGrounding
+module
+
+public import SP1Clean.Export.WriteCpuGrounding
 
 /-! # Uniqueness of the physical retirement order and its cuts
 
@@ -6,6 +8,8 @@ Any exhaustive native grounding orders the same CPU row occurrences by strictly
 increasing incoming State clock. Its event tape and every cut coincide with the
 ones recovered by the memory and host resource proofs.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU

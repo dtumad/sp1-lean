@@ -1,6 +1,10 @@
-import SP1Clean.Export.InstalledHintAssembly
+module
+
+public import SP1Clean.Export.InstalledHintAssembly
 
 /-! # The single public queue pull in the timestamp-indexed verifier -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 

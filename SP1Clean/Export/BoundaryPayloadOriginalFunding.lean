@@ -1,12 +1,18 @@
-import SP1Clean.Export.BoundaryPayloadGroupedFunding
+module
+
+public import SP1Clean.Export.BoundaryPayloadGroupedFunding
 import SP1Clean.Export.BoundaryPayloadPublisherLedgers
 import ToClean.Air.RelabelInverse
+import ToClean.Air.AppendedAuthentication
+import ToClean.Air.GatedFunding
 
 /-! # Funding original payload records and every older native channel
 
 A receiver is generated from each selected original row, including duplicate
 messages. The full physical publication ledger still contains all disabled rows.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload Semantics

@@ -1,11 +1,17 @@
-import SP1Clean.Export.InstalledHintRows
-import SP1Clean.Export.WriteMixedHostData
+module
+
+public import SP1Clean.Export.InstalledHintRows
+public import SP1Clean.Export.WriteMixedHostData
+import ToClean.Air.TableEvaluation
 
 /-! # Commitment declarations in the native WRITE observer
 
 The public verifier and observer suffix preserve every physical declaration occurrence on
 public and deferred COMMIT rows. The mixed constructor reads those same sixteen tables.
 -/
+
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
 

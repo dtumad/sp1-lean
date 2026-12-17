@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialWriteTape
+module
+
+public import SP1Clean.Export.SpatialWriteTape
 import SP1Clean.Export.NativeCumulativeSoundness
+import ToClean.Air.TableEvaluation
 
 /-! # Event and read ceilings for the spatial execution
 
@@ -7,6 +10,8 @@ The Program provider and WRITE dispatcher keep their physical rows when the orde
 memory prefix is projected onto the native observer. The public counters therefore bound
 each grounded CPU carrier and the read work on that very observer.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Channels Semantics Soundness WriteEffects WriteObservationAssembly HostHintReadCPU CumulativeBudget

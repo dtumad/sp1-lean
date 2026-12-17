@@ -1,5 +1,8 @@
-import SP1Clean.Export.InstalledFixedPreset
+module
+
+public import SP1Clean.Export.InstalledFixedPreset
 import SP1Clean.Semantics.Memory.ChangeCapacity
+import SP1Clean.Export.FixedRamCapacity
 
 /-! # Verifier costs and thirteen-table mixed-shard capacity
 
@@ -8,6 +11,8 @@ verifier traffic is bounded independently of the endpoint contents. This leaves 
 preset for the ten preallocated providers and three HINT_READ tables, while other demand
 components spend their own measured shared-channel headroom.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Soundness Machine

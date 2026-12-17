@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadProjection
+module
+
+public import SP1Clean.Export.BoundaryPayloadProjection
 import ToClean.Air.AppendedAuthentication
 
 /-! # The four private payload ledgers on the original verifier witness
@@ -6,6 +8,8 @@ import ToClean.Air.AppendedAuthentication
 The relabeled 125-table prefix contributes only to the two source channels. All
 physical sites on the other four new channels come from the five appended tables.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload

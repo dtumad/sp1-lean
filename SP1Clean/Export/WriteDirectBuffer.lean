@@ -1,7 +1,12 @@
+module
+
 import SP1Clean.Export.WriteDirectNode
-import SP1Clean.Export.WriteGuestLanes
+public import SP1Clean.Export.WriteGuestLanes
+import Mathlib.Tactic.IntervalCases
 
 /-! # A whole raw direct WRITE hint from authenticated guest Memory -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects WriteSourceRegistry
@@ -37,7 +42,7 @@ private theorem stored_group_lane (w : EnsembleWitness (native image source targ
 
 /-- The actual persistent direct node has the specified byte length. Its i-th byte comes
 from the original aligned Memory word covering x11+i at the incoming dispatcher clock. -/
-def DirectBufferAt (w : EnsembleWitness (native image source target)) (store : Store) (d : Dispatch SP1Field) : Prop :=
+@[expose] def DirectBufferAt (w : EnsembleWitness (native image source target)) (store : Store) (d : Dispatch SP1Field) : Prop :=
     ∃ node, node? store (Address.toNat d.pointer) = some node ∧ node.bytes.length = Address.toNat d.length ∧
       ∀ i : Fin node.bytes.length, GuestByteAt w d i.val node.bytes[i.val]
 

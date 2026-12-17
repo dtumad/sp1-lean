@@ -1,6 +1,9 @@
-import SP1Clean.Export.WriteMixedSupplyBounds
-import SP1Clean.Proofs.Completeness.WritePointReads
+module
+
+public import SP1Clean.Export.WriteMixedSupplyBounds
+public import SP1Clean.Proofs.Completeness.WritePointReads
 import ToClean.Air.DemandHeightInterval
+import SP1Clean.Export.WriteMixedSupplyCapacity
 
 /-! # Routing x12 and touched WRITE words through their temporal predecessors
 
@@ -8,6 +11,8 @@ The original Memory stream supplies the ordinary, syscall, hint and refresh acce
 The boundary adds x12 exactly when there is a WRITE packet. Every touched buffer read
 selects its original predecessor or finalizer without adding its address to the boundary.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedSourceTables
 

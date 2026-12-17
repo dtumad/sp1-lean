@@ -1,4 +1,6 @@
-import SP1Clean.Export.NativeShardSoundness
+module
+
+public import SP1Clean.Export.NativeShardSoundness
 
 /-! # Which resource ceilings the endpoint-only public checker can distinguish
 
@@ -6,6 +8,8 @@ For the observer and commitment installation, the public resource checker measur
 snapshots and elapsed time. The event charge of a snapshot is zero. This pinpoints the
 additional work a physical event-count protocol must authenticate.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Air.Flat Semantics Machine FormalModel.Shard

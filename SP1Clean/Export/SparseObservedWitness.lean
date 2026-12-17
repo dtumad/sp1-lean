@@ -1,5 +1,9 @@
-import SP1Clean.Export.NativeShardCompilation
-import SP1Clean.Export.SparseObservedRows
+module
+
+public import SP1Clean.Export.NativeShardCompilation
+public import SP1Clean.Export.SparseObservedRows
+import SP1Clean.FormalModel.ShardHeader
+import ToClean.Air.EnsembleCells
 
 /-! # Constructing the public native shard witness from its chronological tape
 
@@ -8,6 +12,8 @@ before canonicalizing the rows. The statement then appends the verifier-owned co
 provider and installs the public endpoint checks. The observed row and declaration
 receipts apply to the computed witness at its own public header and heights.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export
@@ -23,7 +29,7 @@ private theorem success : (observed? ctx events).isSome := by
   exact Option.isSome_iff_exists.mpr ⟨made,built⟩
 
 /-- Read both sets of generated arrays. The semantic proof and resource bounds erase. -/
-def observedRows : ObservedRows := (observed? ctx events).get (success execution preset)
+@[expose] def observedRows : ObservedRows := (observed? ctx events).get (success execution preset)
 
 /-- All physical observations and their installed protocols belong to the computed rows. -/
 theorem observedRows_correct : (observedRows execution preset).Correct execution preset := by
@@ -97,14 +103,14 @@ private theorem suffix_registered :
   exact prepared.registered
 
 /-- Canonicalize all funded original components and append the nineteen generated observations. -/
-def observedWitness : EnsembleWitness (NativeShard.observer ctx) :=
+@[expose] def observedWitness : EnsembleWitness (NativeShard.observer ctx) :=
   let actual := observedRows execution preset
   let original := EnsembleWitness.ofTables (base ctx.image ctx.source ctx.target (targetToken ctx.target))
     actual.original.tables ctx.header (observedRows_correct execution preset).2.1
   withPublicChecks (WriteObservationAssembly.build original actual.suffix (suffix_registered execution preset))
 
 /-- Install the remaining declaration table, commitment assertions and resource checks. -/
-def nativeWitness : EnsembleWitness (NativeShard.assembly ctx) :=
+@[expose] def nativeWitness : EnsembleWitness (NativeShard.assembly ctx) :=
   NativeShard.statementWitness (ctx := ctx) execution (observedWitness execution preset) (.empty SP1Field)
 
 attribute [local irreducible] base WriteGeneratedByteClients.supervisor

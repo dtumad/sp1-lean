@@ -1,6 +1,8 @@
-import SP1Clean.Export.PrivateRamByte
-import SP1Clean.Native.Operations.AddressSuccessor
-import SP1Clean.Semantics.Memory.PatchIntervals
+module
+
+public import SP1Clean.Export.PrivateRamByte
+public import SP1Clean.Native.Operations.AddressSuccessor
+public import SP1Clean.Semantics.Memory.PatchIntervals
 
 /-! # Adjacent-byte changes in privately opened RAM
 
@@ -8,6 +10,8 @@ The native interval partition splits precisely where successive bytes differ. Th
 queries below share the private word opening. Both address and value come from the
 authenticated byte requests, including the carry into the next word or address limb.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateRamByte
 open Circuit Semantics FinalMemoryChange
@@ -29,7 +33,7 @@ provable_struct_eval_lemmas Edge
 abbrev EdgeInput (n : Nat) := ProvablePair (Opening n) Edge
 
 /-- The low three limbs used by the native address gadgets. -/
-def addressDigits {R : Type} (a : Word R) : fields 3 R := #v[a[0],a[1],a[2]]
+@[expose] def addressDigits {R : Type} (a : Word R) : fields 3 R := #v[a[0],a[1],a[2]]
 
 omit [Fact (2^17 < p)] in
 /-- Evaluating the selected limbs commutes with the projection. -/
@@ -53,13 +57,13 @@ theorem addressDigits_toNat {a : Word (ZMod p)} (h : Word.toNat a < 2^48) :
   omega
 
 /-- A change label for two adjacent authentic byte queries. -/
-def EdgeValid (s : MemorySnapshot) {n : Nat} (x : EdgeInput n (ZMod p)) : Prop :=
+@[expose] def EdgeValid (s : MemorySnapshot) {n : Nat} (x : EdgeInput n (ZMod p)) : Prop :=
   Valid s (x.1,x.2.before) ∧ Valid s (x.1,x.2.after) ∧
     Word.toNat x.2.after.address = Word.toNat x.2.before.address + 1 ∧
     x.2.changed = if x.2.before.value = x.2.after.value then 0 else 1
 
 /-- Classify an interior edge using the exact address successor and two bounded RAM reads. -/
-def edgeCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (EdgeInput n) where
+@[expose] def edgeCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (EdgeInput n) where
   main x := do
     assertion (circuit s n) (x.1,x.2.before)
     assertion (circuit s n) (x.1,x.2.after)

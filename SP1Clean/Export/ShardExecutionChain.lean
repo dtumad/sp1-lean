@@ -1,5 +1,7 @@
-import SP1Clean.Export.ShardCommitmentChain
-import SP1Clean.FormalModel.Contracts.StockExecutionChain
+module
+
+public import SP1Clean.Export.ShardCommitmentChain
+public import SP1Clean.FormalModel.Contracts.StockExecutionChain
 
 /-! # Native execution endpoints in released Core records
 
@@ -8,13 +10,15 @@ cumulative exit code, including on empty shards following that HALT. Both come f
 the same authenticated host endpoints. PC and timestamp use the released limb orders.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockExecutionChain
 open InstalledAssembly (Context LocalStatement SP1Field)
 
 /-- The three PC limbs in the verifying key and shard proof. -/
-def corePc (pc : BitVec 64) : SP1Word48 SP1Field :=
+@[expose] def corePc (pc : BitVec 64) : SP1Word48 SP1Field :=
   let word := Semantics.bitVecToWord (p := SP1Prime) pc
   #v[word[0],word[1],word[2]]
 
@@ -39,7 +43,7 @@ def snapshotCoordinates (s : ExecutionSnapshot) : Coordinates SP1Field :=
 private theorem snapshotCoordinates_eq (s : ExecutionSnapshot) : snapshotCoordinates s = coreCoordinates s.realize := rfl
 
 /-- Populate the Core execution fields on the same records used for commitment publication. -/
-def withCoordinates (base : LocalStatement → SP1PublicValues SP1Field) (s : LocalStatement) : SP1PublicValues SP1Field :=
+@[expose] def withCoordinates (base : LocalStatement → SP1PublicValues SP1Field) (s : LocalStatement) : SP1PublicValues SP1Field :=
   let src := snapshotCoordinates s.context.source
   let dst := snapshotCoordinates s.context.target
   { base s with pc_start := src.pc, initial_timestamp := src.timestamp, prev_exit_code := src.exitCode
@@ -222,7 +226,7 @@ theorem AcceptedChain.core_coordinates {image : ProgramImage} {banks : Commitmen
 
 /-- Check every submitted coordinate pair against its native source and target. Comparing the
 two lists also checks their lengths, including duplicate identity cuts. -/
-def opensCoordinates (shards : List LocalStatement) (records : List (SP1PublicValues SP1Field)) : Bool :=
+@[expose] def opensCoordinates (shards : List LocalStatement) (records : List (SP1PublicValues SP1Field)) : Bool :=
   shards.map (fun s => (snapshotCoordinates s.context.source, snapshotCoordinates s.context.target)) ==
     records.map (fun v => (incoming v, outgoing v))
 
@@ -239,7 +243,7 @@ private theorem opens_attach {banks : CommitmentStatement} (shards : List LocalS
 
 /-- The shared submitted field arrays must pass the Core loops and open the native endpoints.
 The commitments may be published according to any schedule accepted by Core. -/
-def checkCoreOpenings (layout : SP1PublicValuesLayout) (entry : SP1Word48 SP1Field) (experimental : Bool)
+@[expose] def checkCoreOpenings (layout : SP1PublicValuesLayout) (entry : SP1Word48 SP1Field) (experimental : Bool)
     (banks : CommitmentStatement) (shards : List LocalStatement) (tapes : List (List ExecutionEvent))
     (raw : List (Array SP1Field)) : Bool :=
   (raw.mapM (SP1PublicValues.decode? layout)).any fun records =>

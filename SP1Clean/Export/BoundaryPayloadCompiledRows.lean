@@ -1,6 +1,11 @@
-import SP1Clean.Export.BoundaryPayloadCompiler
-import SP1Clean.Export.BoundaryPayloadSuffixLedgers
+module
+
+public import SP1Clean.Export.BoundaryPayloadCompiler
+public import SP1Clean.Export.BoundaryPayloadSuffixLedgers
 import ToClean.Air.TableReadback
+import SP1Clean.Proofs.Operations.BoundaryPayloadCutValues
+import SP1Clean.Proofs.Operations.BoundaryPayloadRowChecks
+import SP1Clean.Proofs.Operations.BoundaryPayloadSourceValues
 
 /-! # Recovering the actual generated signed rows and their complete occurrence list
 
@@ -8,6 +13,8 @@ The RAM receipt is the locally checked population output. Every other interactio
 is read from the native input cells, including all padding and the fixed terminal
 gate. The same installed witness retains the original local constraints.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
@@ -43,7 +50,7 @@ theorem compiled_constraints (w : EnsembleWitness (prior ctx)) (checked : w.Cons
   · exact endpointTable_checked _ _ _ _ _ valid.endpoints
 
 /-- The complete physical receipt arrays in installed order retain all padded inputs. -/
-def Inputs.encoded (input : Inputs) : SuffixRows :=
+@[expose] def Inputs.encoded (input : Inputs) : SuffixRows :=
   ⟨(padded input.ram Ram.padding).map (fun r => (r,r.measured)),padded input.host Host.padding,
     padded input.parts BoundaryPayload.Part.padding,padded (compileRetirements 0 input.groups) Retirement.padding,
     (Address.ofNat (finalRank 0 input.groups),1)⟩

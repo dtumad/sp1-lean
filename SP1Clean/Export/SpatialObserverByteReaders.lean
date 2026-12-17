@@ -1,6 +1,11 @@
-import SP1Clean.Export.SpatialObserverByteRegistry
+module
+
+public import SP1Clean.Export.SpatialObserverByteRegistry
 import SP1Clean.Export.SpatialRetainedObserverRows
 import SP1Clean.Proofs.Completeness.WriteQuietByteCost
+import SP1Clean.Export.WriteObservationByte
+import SP1Clean.FormalModel.ShardHeader
+import ToClean.Air.TableLedgerSlices
 
 /-! # Byte reader provenance of the generated spatial observer
 
@@ -8,6 +13,8 @@ The replaced packet roles use the newly compiled point and quiet block. Every
 retained observer role reads the original generated array at its old index. The
 immutable declaration, quiet source and resource tables carry no Byte traffic.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteObservationAssembly

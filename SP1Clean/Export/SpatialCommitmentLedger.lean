@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.SpatialRetainedLedgers
-import SP1Clean.Export.SpatialByteReaders
+public import SP1Clean.Export.SpatialByteReaders
 
 /-! # Commitment declarations on the funded spatial witness
 
@@ -7,6 +9,8 @@ The sixteen original public and deferred COMMIT lanes consume the fixed statemen
 declarations from slot 117. All padded requests and sixteen provider rows survive the
 spatial construction, both resource installations and the final Byte provider replacement.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard Channels

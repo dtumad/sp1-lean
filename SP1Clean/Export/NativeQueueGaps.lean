@@ -1,7 +1,11 @@
-import SP1Clean.Export.NativeQueueTransitions
+module
+
+public import SP1Clean.Export.NativeQueueTransitions
 import SP1Clean.Semantics.Host.QueueReplay
 
 /-! # Queue preservation at every physical CPU position between queue updates -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects WriteAllocation

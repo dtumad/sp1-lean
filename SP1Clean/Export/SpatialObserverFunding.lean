@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialByteFunding
-import SP1Clean.Export.SpatialRetainedProtocols
+module
+
+public import SP1Clean.Export.SpatialByteFunding
+public import SP1Clean.Export.SpatialRetainedProtocols
+public import SP1Clean.Export.NativeShardCompilation
 
 /-! # Funding the retained observer protocols on the spatial witness
 
@@ -7,6 +10,8 @@ The original observer accepts the very Byte bank constructed from its physical r
 inventory. The immutable declaration, spatial replacement, both resource counters and
 new Byte bank preserve the full ledgers of its retained HINT and host protocols.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard
@@ -16,7 +21,7 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- Independent scheduled occurrence count when the original release constructor proves one.
 The four allocation protocols have bounds on their complete physical ledgers. -/
-noncomputable def RetainedProtocol.sites (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
+@[expose] noncomputable def RetainedProtocol.sites (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     (rows : List MixedCompiledRow) (data : ProverData SP1Field) (entries : List Entry) : RetainedProtocol → Option Nat
   | .hintNode => some (InstalledAssembly.immutableNodeSites run data entries)
   | .hintWord => some (InstalledAssembly.immutableWordSites run data entries)

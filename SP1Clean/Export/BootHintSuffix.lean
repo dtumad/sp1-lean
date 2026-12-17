@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootHintShape
-import SP1Clean.Native.Operations.HintOccupancySource
-import ToClean.Air.StaticProviderCells
+module
+
+public import SP1Clean.Export.BootHintShape
+public import SP1Clean.Native.Operations.HintOccupancySource
+public import ToClean.Air.StaticProviderCells
 
 /-! # Suffix receipts from the checked incoming node bank
 
@@ -10,6 +12,8 @@ lengths in pointer order. The shared node bank supplies both eligibility
 and length. Its tape offsets run in the opposite direction.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootHintSuffix
 open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue HintNodeOccupancy BootHintShape
 
@@ -17,36 +21,36 @@ variable {m q width : Nat}
 
 /-- Shift real nodes by one to include the empty root. The index can also be
 the first slot beyond the suffix capacity, to detect a truncated inventory. -/
-def tag (bank : Bank m) : Nat → SP1Field
+@[expose] def tag (bank : Bank m) : Nat → SP1Field
   | 0 => 1
   | j+1 => if h : j < m then bank.tags[j] else 0
 
 /-- A node beyond the bank contributes zero bytes. -/
-def increment (bank : Bank m) (j : Nat) : fields 3 SP1Field :=
+@[expose] def increment (bank : Bank m) (j : Nat) : fields 3 SP1Field :=
   if h : j < m then bank.spans[j].bytes else Address.ofNat 0
 
 /-- Gate the previous total so the first padding row resets the sum to zero. -/
-def step (bank : Bank m) (bytes : Vector (fields 3 SP1Field) q) : Fin q → AddressSum.Inputs SP1Field
+@[expose] def step (bank : Bank m) (bytes : Vector (fields 3 SP1Field) q) : Fin q → AddressSum.Inputs SP1Field
   | ⟨0, h⟩ => ⟨Address.ofNat 0, Address.ofNat 0, bytes[0]'h⟩
   | ⟨j+1, h⟩ => ⟨(bytes[j]'(Nat.lt_of_succ_lt h)).map (tag bank (j+1) * ·),
       increment bank j, bytes[j+1]'h⟩
 
 /-- Pointer and node count coincide at every real root, including zero. -/
-def entry (bank : Bank m) (bytes : Vector (fields 3 SP1Field) q) (i : Fin q) :
+@[expose] def entry (bank : Bank m) (bytes : Vector (fields 3 SP1Field) q) (i : Fin q) :
     StaticTable.Entry Receipt SP1Field :=
   let bit := tag bank i.val
   let ptr := (Address.ofNat (p := SP1Prime) i.val).map (bit * ·)
   ⟨⟨ptr, ⟨ptr, bytes[i.val]⟩⟩, bit⟩
 
 /-- The suffix capacity is independent of the public capacity of the node bank. -/
-def Valid (add : AddressSum.Inputs SP1Field → Prop) (bank : Bank m) (flags : Vector SP1Field q)
+@[expose] def Valid (add : AddressSum.Inputs SP1Field → Prop) (bank : Bank m) (flags : Vector SP1Field q)
     (bytes : Vector (fields 3 SP1Field) q) : Prop :=
   (tag bank q = 0 ∧
     TablePadding.Equations (flags, Vector.ofFn fun i => tag bank i.val)) ∧
   ∀ i : Fin q, add (step bank bytes i)
 
 /-- Supply one byte total and the original provider multiplicity at each slot. -/
-def Installed (add : AddressSum.Inputs SP1Field → Prop) (bank : Bank m) (q : Nat)
+@[expose] def Installed (add : AddressSum.Inputs SP1Field → Prop) (bank : Bank m) (q : Nat)
     (flags : List SP1Field) (rows : List (Array SP1Field)) : Prop :=
   ∃ (bits : Vector SP1Field q) (bytes : Vector (fields 3 SP1Field) q), ∃ counts, bits.toList = flags ∧
     Valid add bank bits bytes ∧ StaticTable.Wired bits (entry bank bytes) counts rows

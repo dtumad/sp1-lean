@@ -1,8 +1,10 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootHostCharges
-import ToClean.Gadgets.PrefixLookup
+module
+
+public import SP1Clean.Export.BootHostCharges
+public import ToClean.Gadgets.PrefixLookup
 
 /-! # Host charges from the submitted masks
 
@@ -10,6 +12,8 @@ The queue scan supplies both marker counts. Four sums of live bits count the
 occupied queue slots and the two private output lengths. One prefix selection
 on the public replies supplies the cost of pending replies and recorded requests.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootHostCheck
 
@@ -58,7 +62,7 @@ theorem stream {n : Nat} (x : ByteBuffer.Input n SP1Field)
 variable {cap : AdviceCapacity}
 
 /-- Two output addresses for the host part of the boundary-byte checks. -/
-def Valid (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim)
+@[expose] def Valid (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim)
     (x : Advice cap c.publicInputs.replies.length SP1Field) (src dst : fields 3 SP1Field) : Prop :=
   Charges add c src dst
     (BootQueueCounts.counts x.source).2 x.source.1.1.toList.sum

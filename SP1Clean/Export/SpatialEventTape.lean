@@ -1,6 +1,10 @@
-import SP1Clean.Export.SpatialAllocationSoundness
-import SP1Clean.Semantics.Execution.CheckEventTape
+module
+
+public import SP1Clean.Export.SpatialAllocationSoundness
+public import SP1Clean.Semantics.Execution.CheckEventTape
 import SP1Clean.Semantics.Execution.ClockDeterminacy
+import SP1Clean.Export.SpatialHintWordCharges
+import SP1Clean.Soundness.HostHintReadTerminalProjection
 
 /-! # Checking the supplied mixed tape on the allocation-bounded native verifier
 
@@ -10,12 +14,14 @@ two complete boundary clocks therefore determine where each ordinary retirement 
 calls. A candidate can be checked directly against one physical table of any accepted witness.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine NativeCore WriteObservationAssembly WriteSourceRegistry HostHintReadCPU
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- Read active host-call observations from the original ECALL columns, including the HALT arm. -/
-def callsOfRows (rows : List (Array SP1Field)) : List CoreSyscallEvent :=
+@[expose] def callsOfRows (rows : List (Array SP1Field)) : List CoreSyscallEvent :=
   let inputs := rows.map fun cells => HostCallLedger.input (Environment.fromArray cells (ProverData.empty SP1Field))
   (inputs.filter fun row => decide (row.is_real = 1)).map syscallEventOfRow
 
@@ -54,7 +60,7 @@ private theorem carrier_calls (w : EnsembleWitness (withCumulativeResources ctx)
 namespace HostResources
 
 /-- Match the proposed labels to the physical ECALL cells of the supplied allocation-bounded witness. -/
-def checkTape (w : EnsembleWitness (withAllocationLimit ctx)) (candidate : List ExecutionEvent) : Bool :=
+@[expose] def checkTape (w : EnsembleWitness (withAllocationLimit ctx)) (candidate : List ExecutionEvent) : Bool :=
   let table := w.tables[58]'(by rw [← w.same_length, allocation_table_count]; decide)
   EventTape.check ctx.source.clock ctx.target.clock (callsOfRows table.table) candidate
 

@@ -1,11 +1,15 @@
-import SP1Clean.Export.ElfPublicOutput
-import SP1Clean.FormalModel.Contracts.StockPreprocessing
+module
+
+public import SP1Clean.Export.ElfPublicOutput
+public import SP1Clean.FormalModel.Contracts.StockPreprocessing
 
 /-! # Core public records with the supervisor machine key derived from ELF bytes
 
 Setup constructs all public key fields, including the BaseFold preprocessing commitment.
 The layout selects the released base or mprotect key type. Both use the same supervisor ROM.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
@@ -18,7 +22,7 @@ abbrev SupervisorKey := SP1MachineVerifyingKey SP1Field StockBasefold.Digest
 
 /-- Stock key configuration of a supervisor file. The feature-enabled layout includes the
 addresses of the three trap slots if the symbol exists, even without an untrusted heap. -/
-def supervisorConfig? (file : ByteArray) : SP1PublicValuesLayout → Option (SP1UntrustedConfig SP1Field)
+@[expose] def supervisorConfig? (file : ByteArray) : SP1PublicValuesLayout → Option (SP1UntrustedConfig SP1Field)
   | .base => some ⟨0,none⟩
   | .mprotect => (Elf.trapContext? file).map fun trap =>
       let slots := Vector.ofFn fun i : Fin 3 =>
@@ -53,7 +57,7 @@ theorem supervisorConfig_airAdmissible {file : ByteArray} {layout : SP1PublicVal
 
 /-- Compute the released program key from the supervisor ELF, including static tables and
 initialized memory. Setup can fail at ELF loading or during the initial septic sum. -/
-def elfMachineKey? (file : ByteArray) (layout : SP1PublicValuesLayout) : Option SupervisorKey :=
+@[expose] def elfMachineKey? (file : ByteArray) (layout : SP1PublicValuesLayout) : Option SupervisorKey :=
   (Elf.supervisor? file).bind fun image =>
     (StockProgramSetup.initial? (StockProgramSetup.messages image none)).bind fun start =>
       (supervisorConfig? file layout).map fun config =>
@@ -82,7 +86,7 @@ theorem elfMachineKey?_eq_some_iff (file : ByteArray) (layout : SP1PublicValuesL
 
 /-- The public Core checker whose only program parameter is the ELF itself. An application
 checking many records can keep the key returned by setup and call the record checker directly. -/
-def checkElfMachineCore (file : ByteArray) (layout : SP1PublicValuesLayout)
+@[expose] def checkElfMachineCore (file : ByteArray) (layout : SP1PublicValuesLayout)
     (experimental : Bool) (input : HostInputs) (target : ExecutionSnapshot) (banks : CommitmentStatement)
     (exit : BitVec 32) (output : Bytes) (status : StockPublicOutput.ExpectedStatus)
     (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array SP1Field)) : Bool :=

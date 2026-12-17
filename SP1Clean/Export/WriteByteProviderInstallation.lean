@@ -1,11 +1,15 @@
-import SP1Clean.Export.WriteMixedControlTables
-import SP1Clean.Proofs.Completeness.ByteProviderBalance
+module
+
+public import SP1Clean.Export.WriteMixedControlTables
+public import SP1Clean.Proofs.Completeness.ByteProviderBalance
 
 /-! # Installing the complete Byte demand window in the mixed supervisor
 
 The supervisor retains the six original Byte components and seventeen Range components at
 positions 32 through 54. The row construction here uses that exact residual window.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteByteProviderInstallation
 open Circuit Air.Flat Semantics Soundness Machine WriteSourceRegistry LookupAccessList
@@ -14,7 +18,7 @@ open Soundness.ByteProviderDemand hiding component table tables
 variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
 
 /-- Component identity in the original verifier order, relative to position 32. -/
-def provider (pos : Fin 23) : Id := all[pos.val]'(by exact pos.isLt)
+@[expose] def provider (pos : Fin 23) : Id := all[pos.val]'(by exact pos.isLt)
 
 /-- Enumerating the physical slots visits each registered Byte or Range provider in order. -/
 theorem ofFn_provider {α : Type*} (f : Id → α) :
@@ -37,7 +41,7 @@ theorem window_of_registered {components : List (Component SP1Field)}
 
 /-- Build all 23 installed provider buckets from a single native tally. The only partial
 step checks the physical height used by Clean's table constructor. -/
-def tables? (reads : List (Interaction SP1Field)) (data : ProverData SP1Field) : Option (Fin 23 → Table SP1Field) :=
+@[expose] def tables? (reads : List (Interaction SP1Field)) (data : ProverData SP1Field) : Option (Fin 23 → Table SP1Field) :=
   let ledger := tally reads
   let support := ledger.demands.map fun d => messageKey d.message
   let count := fun k : LookupKey => (ledger.net ("SP1Byte",fieldMessage k)).natAbs
@@ -143,7 +147,7 @@ theorem remaining_valid : ∀ i a b c d, let t := (remaining image source target
 
 /-- Every original remaining slot is generated from the support and counts of the native
 tally on the physical reads. -/
-def ofReaders (reads : List (Interaction SP1Field))
+@[expose] def ofReaders (reads : List (Interaction SP1Field))
     (serve : ∀ item ∈ reads, item.mult ≠ 0 → ByteServable (messageKey item.msg)) :
     WriteMixedControlTables.Remaining image source target finish :=
   remaining image source target finish (requested reads) (readerCount reads) (requested_servable reads serve) data

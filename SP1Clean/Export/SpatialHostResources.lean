@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialHintReadCapacity
+module
+
+public import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge
 
 /-! # One spatial accumulator for read bytes and padded guest writes
@@ -7,6 +9,8 @@ The event-counted shard contains both charge sources. The original HINT_READ han
 63 issues its padded word count and the original WRITE dispatcher at 106 issues its byte
 length. The same two appended tables receive both kinds and fix one terminal per key.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Soundness CumulativeBudget Semantics
@@ -20,7 +24,7 @@ abbrev names := CumulativeInstallation.names (base ctx)
 abbrev readPrefix := CumulativeInstallation.marked (base ctx) (dispatchSlot ctx)
 
 /-- Public ceilings in each accumulator's native unit. -/
-def limits : Vector ℕ 2 := #v[ctx.limits.readBytes, ctx.limits.writeBytes / 8]
+@[expose] def limits : Vector ℕ 2 := #v[ctx.limits.readBytes, ctx.limits.writeBytes / 8]
 
 private theorem hint_registered : (base ctx).tables[63]? = some HostHintReadChip.component := by
   let final := ctx.rebasedHintQueue
@@ -37,10 +41,10 @@ private theorem hint_registered : (base ctx).tables[63]? = some HostHintReadChip
   rfl
 
 /-- The previous HINT handler occupies the original slot after spatial and event installation. -/
-def hintSlot : TableSlot (base ctx).tables HostHintReadChip.component := TableSlot.ofGetElem? (hint_registered ctx)
+@[expose] def hintSlot : TableSlot (base ctx).tables HostHintReadChip.component := TableSlot.ofGetElem? (hint_registered ctx)
 
 /-- The original HINT_READ handler slot after the dispatcher decoration. -/
-def prefixHint : TableSlot (readPrefix ctx).tables HostHintReadChip.component :=
+@[expose] def prefixHint : TableSlot (readPrefix ctx).tables HostHintReadChip.component :=
   CumulativeInstallation.markedOther (base ctx) (dispatchSlot ctx) (hintSlot ctx) (by change (106 : ℕ) ≠ 63; decide)
 
 private theorem hint_channels (ens : Ensemble SP1Field SP1PublicIO) (slot : TableSlot ens.tables HostHintReadChip.component)
@@ -83,7 +87,7 @@ theorem table_count : (assembly ctx).tables.length = 123 := by
   rw [List.length_set,CumulativeInstallation.table_count,withEventCounter_count]
 
 /-- Every slot away from the two publishers survives both charge decorations. -/
-def retainedSourceSlot {c : Component SP1Field} (old : TableSlot (base ctx).tables c)
+@[expose] def retainedSourceSlot {c : Component SP1Field} (old : TableSlot (base ctx).tables c)
     (hint : old.index.val ≠ (hintSlot ctx).index.val) (dispatch : old.index.val ≠ (dispatchSlot ctx).index.val) :
     TableSlot (sources ctx).tables c :=
   let read := CumulativeInstallation.markedOther (base ctx) (dispatchSlot ctx) old dispatch.symm
@@ -106,7 +110,7 @@ theorem retained : Ensemble.SameRows (fun ch => ch ≠ (chargeChannel (names ctx
     (hint_channels ctx (readPrefix ctx) (prefixHint ctx) (List.mem_cons_of_mem _ List.mem_cons_self))
 
 /-- Recover the original 121 tables from both clocked source decorations. -/
-def sourceBase (w : EnsembleWitness (sources ctx)) : EnsembleWitness (base ctx) :=
+@[expose] def sourceBase (w : EnsembleWitness (sources ctx)) : EnsembleWitness (base ctx) :=
   (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).transport ((retained ctx).transport w)
 
 theorem sourceBase_rows (w : EnsembleWitness (sources ctx)) (i : Fin (base ctx).tables.length) :
@@ -119,7 +123,7 @@ theorem sourceBase_rows (w : EnsembleWitness (sources ctx)) (i : Fin (base ctx).
   exact (read.rows ((retained ctx).transport w) i).trans ((retained ctx).rows w j)
 
 /-- The original event-counted witness consists of the very same source arrays. -/
-def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (base ctx) :=
+@[expose] def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (base ctx) :=
   sourceBase ctx ((appended ctx).project w)
 
 /-- Every authentic old array survives both source decorations. -/

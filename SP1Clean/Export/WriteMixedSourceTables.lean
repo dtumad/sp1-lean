@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteGeneratedRamSources
-import SP1Clean.Export.WriteBoundaryBuild
+module
+
+public import SP1Clean.Export.WriteGeneratedRamSources
+public import SP1Clean.Export.WriteBoundaryBuild
 
 /-! # Physical Memory producers for a released mixed execution
 
@@ -8,13 +10,15 @@ word transfer and register refresh. Their independent demand heights are bounded
 released run, including empty buckets and the two HINT_READ variants.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteMixedSourceTables
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteSourceRegistry WitnessGeneration
 
 /-- An ordinary physical bucket is the stable projection from the complete mixed tape. -/
-def bucket (rows : List MixedCompiledRow) (id : InstructionChipId) : List id.Event :=
+@[expose] def bucket (rows : List MixedCompiledRow) (id : InstructionChipId) : List id.Event :=
   EventBuckets.ofChronological (rows.filterMap MixedCompiledRow.ordinaryObservation?) id
 
 /-- The legal array indices for the actual per-table rounded heights. -/
@@ -53,7 +57,7 @@ theorem heights {image : ProgramImage} {source target : ExecutionSnapshot} {even
 
 /-- Construct an original Memory source whose physical index lies after the six boundary
 components. The two finalizers belong to the generated boundary prefix. -/
-def table (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field))
+@[expose] def table (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field))
     (fit : Heights rows words) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     (id : Source) → 6 ≤ position id → Table SP1Field
   | .ordinary id, _ => InstalledInstructionTables.table id (bucket rows id) data hint (fit.ordinary id)

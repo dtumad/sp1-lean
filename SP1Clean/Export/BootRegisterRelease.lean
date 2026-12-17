@@ -1,6 +1,9 @@
+module
+
 import SP1Clean.Export.BootSnapshotCapacity
-import SP1Clean.Export.BootRegisterBalance
-import SP1Clean.Export.BootProviderCapacity
+public import SP1Clean.Export.BootRegisterBalance
+public import SP1Clean.Export.BootProviderCapacity
+import SP1Clean.Export.BootSnapshotLedger
 
 /-! # Boot acceptance with arithmetic outgoing register balance
 
@@ -9,12 +12,14 @@ checks the remaining channels, every field occurrence bound and the submitted ph
 rows. The release compiler has a fixed public allocation of 32 reader slots.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootRegisterBalance
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
 attribute [local irreducible] Payload.assembly
 
 /-- Native balances retained after delegating the outgoing register ledger to Clean. -/
-def remaining (name : String) : Bool := name != SnapshotMembership.name true false
+@[expose] def remaining (name : String) : Bool := name != SnapshotMembership.name true false
 
 private theorem restored_iff {n b k m : Nat} (c : BootClaim) (h : HintOpening n b k)
     (tables : HostHintQueue.PrivateSource.Providers.Tables) (ram : Table SP1Field)
@@ -40,7 +45,7 @@ private theorem restored_iff {n b k m : Nat} (c : BootClaim) (h : HintOpening n 
 
 /-- At public reader capacity `m`, the shared arithmetic assignment plus native checks
 on the other channels verify the submitted opening and bank. -/
-def Accepts {n b k : Nat} (c : BootClaim) (r : BootProviders.RamCapacity) (m : Nat)
+@[expose] def Accepts {n b k : Nat} (c : BootClaim) (r : BootProviders.RamCapacity) (m : Nat)
     (h : HintOpening n b k) (bank : BootProviders.Bank c r) : Prop :=
   ∃ readers, pack? m h.registerReaderCells = some readers ∧
     (withProviders c (hintCapacity n b k) r m).Spec (BootProviders.input c r h bank,readers) ∧

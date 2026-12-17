@@ -1,6 +1,12 @@
-import SP1Clean.Export.WriteAllocationPersistentQueue
+module
+
+public import SP1Clean.Export.WriteAllocationPersistentQueue
+import SP1Clean.Export.WriteAllocationFrontier
+import SP1Clean.Soundness.HintAllocationStore
 
 /-! # Uniqueness of the full persistent store of an accepted native segment -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation

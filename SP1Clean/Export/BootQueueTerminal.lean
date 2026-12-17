@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootQueueSeal
+module
+
+public import SP1Clean.Export.BootQueueSeal
 
 /-! # Queue terminal equations with variable endpoints
 
@@ -6,6 +8,8 @@ Use the original seal's row variables, order comparison and all four
 ledger sites. Only the queue lengths and allocation ceiling need inputs
 from outside the physical row. The verifier shares the same queue lengths.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootQueueSeal
 open Circuit Air.Flat Semantics HostHintQueue HostHintSnapshot
@@ -25,11 +29,11 @@ def ports (z : Var Counters SP1Field) : List (AbstractInteraction SP1Field) :=
    (stateChannel.pushedIf row.2.2 (rebase z.outgoing)).toRaw]
 
 /-- The verifier opens and closes the same canonical queue states. -/
-def boundary (z : Var Counters SP1Field) : List (AbstractInteraction SP1Field) :=
+@[expose] def boundary (z : Var Counters SP1Field) : List (AbstractInteraction SP1Field) :=
   [(stateChannel.pushed (rebase z.incoming)).toRaw, (stateChannel.pulled (rebase z.outgoing)).toRaw]
 
 /-- Embed all four queue counters as constants for both the seal and the verifier. -/
-def literals (x : Counters SP1Field) : Var Counters SP1Field :=
+@[expose] def literals (x : Counters SP1Field) : Var Counters SP1Field :=
   ⟨const (M := fields 3) x.incoming, const (M := fields 3) x.outgoing,
    const (M := fields 3) x.words, const (M := fields 3) x.ceiling⟩
 

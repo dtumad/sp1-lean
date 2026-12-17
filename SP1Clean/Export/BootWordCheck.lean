@@ -1,7 +1,9 @@
-import SP1Clean.Export.BootWordKey
-import SP1Clean.Native.Operations.AddressSum
-import SP1Clean.Native.Operations.WordOrder
-import ToClean.Air.PackedProvider
+module
+
+public import SP1Clean.Export.BootWordKey
+public import SP1Clean.Native.Operations.AddressSum
+public import SP1Clean.Native.Operations.WordOrder
+public import ToClean.Air.PackedProvider
 
 /-! # Checking the physical order of incoming hint words
 
@@ -12,28 +14,30 @@ inactive rows are arbitrary. The compact channel can then recover the
 ordered native inventory without transmitting the original address limbs.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootWordCheck
 open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue BootWordOrder BootWordKey
 
 variable {m : Nat}
 
 /-- A three-limb slack witnesses the distance to the largest field representative. -/
-def coordinate (a : fields 3 SP1Field) : Prop :=
+@[expose] def coordinate (a : fields 3 SP1Field) : Prop :=
   ∃ slack : fields 3 SP1Field, (AddressSum.circuit (p := SP1Prime)).Spec
     ⟨a, slack, Address.ofNat (SP1Prime - 1)⟩
 
 /-- Mask the limbs before range checking so an inactive key is always zero. -/
-def keys (w : SP1Field) (r : WordRecord SP1Field) : Prop :=
+@[expose] def keys (w : SP1Field) (r : WordRecord SP1Field) : Prop :=
   coordinate (r.pointer.map (w * ·)) ∧ coordinate (r.index.map (w * ·))
 
 /-- If the second row is inactive, compare zero to a word of four unit limbs.
 Otherwise the prefix property ensures both keys are active. -/
-def pair (b : PackedRows.Bank WordRecord m SP1Field) (i : Fin (m-1)) : ProvablePair Word Word SP1Field :=
+@[expose] def pair (b : PackedRows.Bank WordRecord m SP1Field) (i : Fin (m-1)) : ProvablePair Word Word SP1Field :=
   let w := b.1[i.val+1]
   ((rank b.2[i.val]).map (w * ·), (rank b.2[i.val+1]).map (fun x => w*x + (1-w)))
 
 /-- Every addition and comparison is indexed by the public capacity. -/
-def check (b : PackedRows.Bank WordRecord m SP1Field) : Prop :=
+@[expose] def check (b : PackedRows.Bank WordRecord m SP1Field) : Prop :=
   (∀ i : Fin m, keys b.1[i.val] b.2[i.val]) ∧
   ∀ i : Fin (m-1), (WordOrder.circuit true).Spec (pair b i)
 

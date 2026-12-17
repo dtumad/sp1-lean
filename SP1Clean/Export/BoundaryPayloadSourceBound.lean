@@ -1,6 +1,8 @@
+module
+
 import SP1Clean.Export.BoundaryPayloadInteriorBalance
-import SP1Clean.Export.BoundaryPayloadPublisherLedgers
-import SP1Clean.Export.BoundaryPayloadReceiptMeaning
+public import SP1Clean.Export.BoundaryPayloadPublisherLedgers
+public import SP1Clean.Export.BoundaryPayloadReceiptMeaning
 
 /-! # Binding the complete signed peak check to the original RAM and host records
 
@@ -8,6 +10,8 @@ All six actual verifier balances are used on a single physical witness. The two
 source permutations transport the signed cutoff sum from the checked receivers
 to the original 125-table trace.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload

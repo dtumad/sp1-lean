@@ -1,9 +1,12 @@
-import SP1Clean.Export.MixedPhysicalMemoryBalance
-import SP1Clean.Proofs.Completeness.MixedHaltPadding
+module
+
+public import SP1Clean.Export.MixedPhysicalMemoryBalance
+public import SP1Clean.Proofs.Completeness.MixedHaltPadding
 import ToClean.Air.MessageFilter
 import SP1Clean.Proofs.Completeness.MixedFinalChangeLedger
 import SP1Clean.Export.WritePointSourceCapacity
 import ToClean.Air.Footprint
+import SP1Clean.Proofs.Completeness.MixedMemoryHandoffLedger
 
 /-! # SP1Memory funding at both sparse boundaries
 
@@ -11,6 +14,8 @@ Each distinct used word opens at local time zero and closes against its exact te
 record. Extra requested words cancel at those endpoints. The legacy checkpoint table
 can contribute six disabled interactions and keeps its physical count.
 -/
+
+public section
 
 namespace SP1Clean.Export.MixedPhysicalMemory
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
@@ -69,14 +74,14 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (keys : List ℕ) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 /-- The compiler's sparse incoming Memory table for either tagged bank. -/
-noncomputable def initial (ram : Bool) : Table SP1Field :=
+@[expose] noncomputable def initial (ram : Bool) : Table SP1Field :=
   let s := source.sail.memorySnapshot
   let stream := MixedMemoryHistory.stream image source events rows
   initialTable s ram (terminals s stream keys data hint) data
     (terminal_count_fit ram s stream keys (MixedMemoryHistory.canonical run.1 routed) data hint)
 
 /-- Physical contributors to the signed memory handoff, including the inactive checkpoint row. -/
-noncomputable def ledger : List (Interaction SP1Field) :=
+@[expose] noncomputable def ledger : List (Interaction SP1Field) :=
   let init := initial run routed keys data hint
   let tables := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
   let pair (ram : Bool) := (init ram).interactionsWith memoryChannel.toRaw ++ (tables (.finalizer ram)).interactionsWith memoryChannel.toRaw

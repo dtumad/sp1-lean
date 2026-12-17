@@ -1,8 +1,13 @@
-import SP1Clean.Export.WriteAllocationWordSeeds
-import SP1Clean.Export.WriteAllocationStoreBinding
+module
+
+public import SP1Clean.Export.WriteAllocationWordSeeds
+public import SP1Clean.Export.WriteAllocationStoreBinding
 import SP1Clean.Soundness.AllocationWordWalk
+import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
 
 /-! # The exhaustive physical word cursor ledger of freshly allocated immutable buffers -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteSourceRegistry

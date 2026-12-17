@@ -1,7 +1,10 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootSlotBounds
+module
+
+public import SP1Clean.Export.BootSlotBounds
+import ToClean.Air.DemandHeightInterval
 
 /-! # Retained WRITE rows and compiler-generated resource checks
 
@@ -9,6 +12,8 @@ The counted packet trace survives the Byte provider rebuild, the resource
 receivers and queue extensions except for the singleton seal replaced in
 place. The two dynamic resource suffixes count host calls and fresh nodes.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution.SlotCapacity
 
@@ -24,10 +29,10 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   {output : EnsembleWitness (Payload.assembly ctx)} (made : SparseTape.compileBoundary? ctx events = some output)
 
 /-- Total fresh word inventory, including all nodes later consumed. -/
-def historicalWords (limits : ResourceLimits) := (limits.boundaryBytes + limits.writeBytes - 125) / 8
+@[expose] def historicalWords (limits : ResourceLimits) := (limits.boundaryBytes + limits.writeBytes - 125) / 8
 
 /-- Each fresh node stores at least one word. -/
-def nodeCount (limits : ResourceLimits) := min limits.allocatedHints (historicalWords limits)
+@[expose] def nodeCount (limits : ResourceLimits) := min limits.allocatedHints (historicalWords limits)
 
 include execution in
 theorem storedBounds (bounds : ctx.limits.LE (.native SP1Prime)) (readers : WriteAllocation.Readers)
@@ -44,7 +49,7 @@ theorem storedBounds (bounds : ctx.limits.LE (.native SP1Prime)) (readers : Writ
   exact ⟨le_min allocated (stored.trans words),words⟩
 
 /-- Numeric height bounds, irrespective of which provider pass supplied the arrays. -/
-def Height {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (i n : Nat) : Prop :=
+@[expose] def Height {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (i n : Nat) : Prop :=
   ∀ h, w.heights[i]? = some h → h ≤ n
 
 /-- An equality on the authentic physical cells transfers a numeric height bound. -/
@@ -99,7 +104,7 @@ theorem extensions {counted : EnsembleWitness (SpatialReads.withEventCounter ctx
     exact (Option.some.inj found.symm).trans_le (demandHeight_mono bound)
 
 /-- The two call headers each carry at most 65,536 charges, rounded together. -/
-def charges : Rule where
+@[expose] def charges : Rule where
   position := 121
   height _ := 2^17
   covers := by
@@ -109,7 +114,7 @@ def charges : Rule where
     exact (extensions run preset (compileOpened?_rows built) (computed rfl rfl)).2.1
 
 /-- Every fresh suffix check is charged against the same allocated node inventory. -/
-def fresh : Rule where
+@[expose] def fresh : Rule where
   position := 124
   height c := demandHeight (nodeCount c.limits)
   covers := by

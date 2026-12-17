@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteMixedReadFunding
+module
+
+public import SP1Clean.Export.WriteMixedReadFunding
 import SP1Clean.Proofs.Completeness.WriteCountedCost
 
 /-! # Supply indices and source validity for the generated WRITE observer
@@ -7,6 +9,8 @@ The actual padded original tables fit the counted supplier's array type. Its row
 computed from the physical occurrences. The native address space, execution duration and
 HINT byte charge suffice even before constructing the remaining supervisor components.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedSourceTables
 

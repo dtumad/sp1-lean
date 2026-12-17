@@ -1,5 +1,8 @@
-import SP1Clean.Export.WriteObservationBuild
+module
+
+public import SP1Clean.Export.WriteObservationBuild
 import SP1Clean.Export.WriteObservationReads
+import ToClean.Air.AppendedAuthentication
 
 /-! # Exact read-protocol balances after canonical installation
 
@@ -8,12 +11,14 @@ using these five protocols. Their raw balances therefore hold in the fully regis
 including all later host, queue and output components.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics WriteProbe WriteSourceRegistry
 
 /-- Internal channels connecting the first five WRITE observer tables to their original publishers. -/
-def readProtocols : List (RawChannel SP1Field) :=
+@[expose] def readProtocols : List (RawChannel SP1Field) :=
   [readbackChannel.toRaw, versionChannel.toRaw, readChannel.toRaw, WritePacket.channel.toRaw, WriteBuffer.channel.toRaw]
 
 private def uses (ch : RawChannel SP1Field) (t : Table SP1Field) : Bool := (t.component.circuit.channels.map RawChannel.name).contains ch.name

@@ -1,15 +1,19 @@
-import SP1Clean.Soundness.Shard.Trace
+module
+
+public import SP1Clean.Soundness.Shard.Trace
 import SP1Clean.Semantics.ReleasePolicy
 import SP1Clean.Semantics.Resources.HostReceiptResources
-import SP1Clean.Native.Operations.HostHintTarget
+public import SP1Clean.Native.Operations.HostHintTarget
 import SP1Clean.Soundness.Shard.TargetEndpoint
-import SP1Clean.Soundness.ResourceEnsemble
+public import SP1Clean.Soundness.ResourceEnsemble
 
 /-! # Host assembly at a recovered hint timestamp
 
 The physical public assembly projects to these 99 slots at the timestamp recovered from its
 terminal table. This module proves the source-to-target observations of that projection.
 -/
+
+public section
 
 namespace SP1Clean.Export.FixedHintAssembly
 
@@ -32,7 +36,7 @@ structure Context where
 
 /-- Each suffix of the immutable source queue has a head equal to its remaining length.
 The allocation frontier stays at the size of the incoming queue throughout the seven-call profile. -/
-def Context.finalHints (context : Context) : HostHintQueue.State SP1Field :=
+@[expose] def Context.finalHints (context : Context) : HostHintQueue.State SP1Field :=
   HostHintQueue.State.encode context.cursorClock.toNat context.target.host.io.hints.length
     context.source.host.io.hints.length
 
@@ -63,13 +67,13 @@ theorem declarationFresh (image : ProgramImage) (source target : ExecutionSnapsh
   exact of_decide_eq_true rfl
 
 /-- The seven-call assembly with its verifier-owned commitment statement. -/
-def committedAssembly (context : Context) : Ensemble SP1Field SP1PublicIO :=
+@[expose] def committedAssembly (context : Context) : Ensemble SP1Field SP1PublicIO :=
   CommitmentEnsemble.install context.commitments (withoutCommitments context)
     (declarationFresh context.image context.source context.target context.finalHints context.commitments)
     (Shard.declarationsRegistered context.image context.source context.target context.finalHints)
 
 /-- Check the invariant Sail frame, canonical public endpoints, and exact outgoing host. -/
-def assembly (context : Context) : Ensemble SP1Field SP1PublicIO :=
+@[expose] def assembly (context : Context) : Ensemble SP1Field SP1PublicIO :=
   ResourceEnsemble.install context.limits context.source context.target
     ((HostHintTarget.checker context.source.host context.target.host (Address.toNat context.finalHints.head)).install
       (committedAssembly context))

@@ -1,8 +1,10 @@
-import SP1Clean.Export.BootEditWitness
+module
+
+public import SP1Clean.Export.BootEditWitness
 import SP1Clean.Export.BootStreamRows
-import SP1Clean.Native.Operations.ClockParts
-import SP1Clean.Native.Operations.WriteCursorBoundary
-import ToClean.Gadgets.PrefixSelection
+public import SP1Clean.Native.Operations.ClockParts
+public import SP1Clean.Native.Operations.WriteCursorBoundary
+public import ToClean.Gadgets.PrefixSelection
 
 /-! # Closing the WRITE cursor from the boot header and stream masks
 
@@ -12,11 +14,13 @@ read the private counters, while the claim fixes the public output length.
 No terminal position needs its own witness.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootWriteCursor
 open Air.Flat Circuit Gadgets Semantics Machine FormalModel BootExecution WriteEffects
 
 /-- The header already splits the final clock at both bus boundaries. -/
-def parts {R : Type} (h : SP1PublicIO R) : ClockParts R :=
+@[expose] def parts {R : Type} (h : SP1PublicIO R) : ClockParts R :=
   ⟨h.final_clk_0_16, h.final_clk_16_24, h.final_clk_24_32, h.final_clk_32_48⟩
 
 theorem eval_clock (env : Environment SP1Field) (h : Var SP1PublicIO SP1Field) :
@@ -40,13 +44,13 @@ theorem clock_of_header (cells : Array SP1Field)
 variable {cap : AdviceCapacity}
 
 /-- The outgoing clock, byte counts and number of consumed hook replies. -/
-def cursor (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
+@[expose] def cursor (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
     (limbs : fields 3 SP1Field) : StreamCursor SP1Field :=
   ⟨limbs, PrefixMask.pick Address.ofNat x.stdout.1, PrefixMask.pick Address.ofNat x.stderr.1,
     Address.ofNat c.output.length, PrefixMask.pick Address.ofNat x.repliesUsed⟩
 
 /-- The same five fields on the actual header and advice wires. -/
-def cursorExpr (c : BootClaim) (x : Var (Advice cap c.publicInputs.replies.length) SP1Field)
+@[expose] def cursorExpr (c : BootClaim) (x : Var (Advice cap c.publicInputs.replies.length) SP1Field)
     (limbs : Var (fields 3) SP1Field) : Var StreamCursor SP1Field :=
   ⟨limbs, PrefixMask.pickExpr Address.ofNat x.stdout.1, PrefixMask.pickExpr Address.ofNat x.stderr.1,
     const (M := fields 3) (Address.ofNat c.output.length), PrefixMask.pickExpr Address.ofNat x.repliesUsed⟩

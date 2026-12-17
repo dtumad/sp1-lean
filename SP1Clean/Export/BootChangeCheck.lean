@@ -1,5 +1,8 @@
-import SP1Clean.Export.BootChangeRows
-import SP1Clean.Export.BootChangeOrder
+module
+
+public import SP1Clean.Export.BootChangeRows
+public import SP1Clean.Export.BootChangeOrder
+import SP1Clean.Export.FixedRamCapacity
 
 /-! # Public checks for the provider's final-memory opening
 
@@ -7,6 +10,8 @@ Two Clean assertions and two independently balanced exact channels check the wor
 already in the target providers. All dimensions depend on the source and public
 capacity. Neither the endpoint nor a separate list of changed keys is an input.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootChangeCheck
 open Air.Flat Circuit Semantics FormalModel FinalMemoryChange
@@ -20,7 +25,7 @@ abbrev Counts (s : MemorySnapshot) := fields (BootChangeSource.bank s).length
 variable {n : Nat}
 
 /-- Every comparison is local to one edit or two neighboring sorted entries. -/
-def circuit (n : Nat) : FormalAssertion SP1Field (Input n) :=
+@[expose] def circuit (n : Nat) : FormalAssertion SP1Field (Input n) :=
   ((BootChangeRows.circuit n).contramap (J := Input n) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
     ((BootChangeOrder.circuit n).contramap Prod.snd Prod.snd (fun _ _ => by simp only [circuit_norm]))
 
@@ -29,7 +34,7 @@ theorem assumptions (x : Input n SP1Field) : (circuit n).Assumptions x :=
 
 /-- The public guard is per direction. Exact balance is checked separately for
 the weighted source bank and the unit-weight copy of the private slots. -/
-def Valid (s : MemorySnapshot) (x : Input n SP1Field) (counts : Counts s SP1Field) : Prop :=
+@[expose] def Valid (s : MemorySnapshot) (x : Input n SP1Field) (counts : Counts s SP1Field) : Prop :=
   n < SP1Prime ∧ (circuit n).Spec x ∧
     LogUpBalanced (BootChangeSource.ledger s counts (BootChangeRows.queries x.1)) ∧
     LogUpBalanced (BootChangeOrder.ledger x.1.1 x.2)
@@ -59,7 +64,7 @@ theorem extract {s : MemorySnapshot} {x : Input n SP1Field} {counts : Counts s S
 
 /-- Quantify only auxiliary advice. The original opening remains the one used by
 both providers, in its original order. -/
-def Accepts (s : MemorySnapshot) (words : Opening n SP1Field) : Prop :=
+@[expose] def Accepts (s : MemorySnapshot) (words : Opening n SP1Field) : Prop :=
   ∃ intervals sorted counts, Valid s ((words, intervals), sorted) counts
 
 /-- Every minimal patch supplies the local witnesses and balances, and conversely. -/
@@ -78,7 +83,7 @@ theorem accepts_iff (s : MemorySnapshot) (words : Opening n SP1Field) :
     exact ⟨intervals, sorted, counts, fits, ⟨rows, ordered⟩, paid, copied⟩
 
 /-- Read every occupied slot, preserving its position relative to other edits. -/
-def entries (words : Opening n SP1Field) : List (MemLoc × BitVec 64) :=
+@[expose] def entries (words : Opening n SP1Field) : List (MemLoc × BitVec 64) :=
   words.toList.filterMap decodeSlot
 
 private theorem roundTrip (x : Option (MemLoc × BitVec 64)) :
@@ -91,7 +96,7 @@ theorem entries_encode (slots : Vector (Option (MemLoc × BitVec 64)) n) :
   exact congrArg (fun f => slots.toList.filterMap f) (funext roundTrip)
 
 /-- Re-encoding detects malformed keys, nonbinary flags and hidden vacancy data. -/
-def check (s : MemorySnapshot) (words : Opening n SP1Field) : Bool :=
+@[expose] def check (s : MemorySnapshot) (words : Opening n SP1Field) : Bool :=
   let slots := words.map decodeSlot
   decide (n < SP1Prime) &&
     decide (toElements (M := Opening n) words = toElements (M := Opening n) (slots.map encodeSlot)) &&

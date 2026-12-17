@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootPayload
+module
+
+public import SP1Clean.Export.BootPayload
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Public payload terminal equations
@@ -8,6 +10,8 @@ specialization. The replacement checks both sums and their bounds in the
 opening, leaving only a zero constant, the ticket, the private rank and the
 same two cut messages in the physical row.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootPayload
 open Circuit Air.Flat BoundaryPayload

@@ -1,4 +1,7 @@
-import SP1Clean.Export.BoundaryPayloadMemoryReplay
+module
+
+public import SP1Clean.Export.BoundaryPayloadMemoryReplay
+import SP1Clean.Export.WriteReplayEffects
 
 /-! # Actual CPU RAM writes stay in the represented window
 
@@ -6,6 +9,8 @@ A physical CPU push has a predecessor on a nonempty per-location walk. Its
 first record is an actual word of the incoming Sail snapshot. Reading the first
 octet of that word proves the entire aligned word index is in range.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU

@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteMixedPermissionLedger
+module
+
+public import SP1Clean.Export.WriteMixedPermissionLedger
 import ToClean.Air.TableEvaluation
 
 /-! # The original permission guard and all six consumers after physical installation -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 
@@ -16,7 +20,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : Ho
     (remaining : WriteMixedFixedResources.Remaining image source target finish)
 
 /-- The verifier-selected original guard occupies position 61. -/
-def guardSlot (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field) :
+@[expose] def guardSlot (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field) :
     TableSlot (base image source target finish).tables (WritePermissionProvider.component image) :=
   TableSlot.ofGetElem? (WriteMixedFixedResources.registered_at image source target finish (.permission false))
 

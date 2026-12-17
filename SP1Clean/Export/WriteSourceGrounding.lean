@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteSourceProjection
-import SP1Clean.Soundness.HostObservedProducers
-import SP1Clean.Soundness.WriteSourcePulls
+module
+
+public import SP1Clean.Export.WriteSourceProjection
+public import SP1Clean.Soundness.HostObservedProducers
+public import SP1Clean.Soundness.WriteSourcePulls
 import SP1Clean.Soundness.WriteSourceActivity
 
 /-! # Authentic Memory predecessors from the physical supervisor
@@ -9,6 +11,8 @@ Read-back publishers and the execution decoder see the same ordinary rows, with 
 incoming State and active Memory pulls. The identification uses the original physical arrays
 for any final hint cursor and any host event tape.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

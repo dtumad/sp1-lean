@@ -1,11 +1,15 @@
+module
+
 import SP1Clean.Export.WriteAllocationBudget
-import SP1Clean.Export.WriteDirectCalls
+public import SP1Clean.Export.WriteDirectCalls
 
 /-! # Charging physical WRITE dispatches for immutable allocations
 
 Dispatcher tickets partition the active allocated-node occurrences into exact batches.
 The physical count is unchanged by row permutations, padding and zero-buffer hook replies.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects
@@ -14,11 +18,11 @@ attribute [local instance 2000] FiniteField.instDecidableEq
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- The natural size encoded by a physical allocation ticket. -/
-def allocationTicketCount (t : QueueTicket SP1Field) : ℕ :=
+@[expose] def allocationTicketCount (t : QueueTicket SP1Field) : ℕ :=
   Address.toNat #v[t.direct + ((1 : SP1Field) - t.direct) * t.returned[0],((1 : SP1Field) - t.direct) * t.returned[1],((1 : SP1Field) - t.direct) * t.returned[2]]
 
 /-- A physical WRITE contributes its ticket's batch size exactly when it allocates. -/
-def dispatchAllocations (d : Dispatch SP1Field) : ℕ :=
+@[expose] def dispatchAllocations (d : Dispatch SP1Field) : ℕ :=
   if d.flags.direct + d.flags.hook = 1 then allocationTicketCount (d.ticket d.flags) else 0
 
 private theorem gated_allocations (rows : List (Dispatch SP1Field × SP1Field)) (valid : ∀ r ∈ rows, IsBool r.2) :

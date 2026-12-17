@@ -1,12 +1,17 @@
+module
+
 import SP1Clean.Export.MixedInstructionCapacity
-import SP1Clean.Export.WriteMixedExitLedger
+public import SP1Clean.Export.WriteMixedExitLedger
 import SP1Clean.Export.WriteGeneratedByteClients
+import SP1Clean.Export.WriteHostSourceGrounding
 
 /-! # Original CPU State rows recovered from the mixed supervisor
 
 The ordinary, StateBump, checkpoint and ECALL buckets keep the same input cells
 through the wrapper projections. ECALL alone drops its appended host columns.
 -/
+
+public section
 
 namespace SP1Clean.Export.MixedCpuState
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard

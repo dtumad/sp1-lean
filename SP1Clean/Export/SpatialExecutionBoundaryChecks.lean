@@ -1,7 +1,12 @@
+module
+
 import SP1Clean.Export.SpatialPublicChecks
-import SP1Clean.Export.SpatialClosedBoundaryChecks
+public import SP1Clean.Export.SpatialClosedBoundaryChecks
+import SP1Clean.FormalModel.ShardHeader
 
 /-! # The public source and Sail frame assertions on the complete spatial witness -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
@@ -27,12 +32,12 @@ def ExecutionBoundaryCheck.channel (ctx : InstalledAssembly.Context) : Execution
   | .sail => (sailCheck ctx).channel (memory ctx)
 
 /-- Semantic contract checked on the witness's public input at this boundary. -/
-def ExecutionBoundaryCheck.Spec (ctx : InstalledAssembly.Context) (input : SP1PublicIO SP1Field) : ExecutionBoundaryCheck → Prop
+@[expose] def ExecutionBoundaryCheck.Spec (ctx : InstalledAssembly.Context) (input : SP1PublicIO SP1Field) : ExecutionBoundaryCheck → Prop
   | .source => LocalSourceBoundary.Spec ctx.image ctx.source input
   | .sail => SailBoundary.Spec ctx.source ctx.target input
 
 /-- Position in the final 62-channel physical registry. -/
-def ExecutionBoundaryCheck.index : ExecutionBoundaryCheck → Fin 62
+@[expose] def ExecutionBoundaryCheck.index : ExecutionBoundaryCheck → Fin 62
   | .source => 55
   | .sail => 58
 
@@ -108,7 +113,7 @@ private theorem source_ledger (ctx : InstalledAssembly.Context)
   exact (Soundness.HostHintQueueBoundary.projected_silent_interactions b ch reg quiet).trans (fm.trans obs)
 
 /-- Number of physical zero-check occurrences: each assertion emits its own push and pull. -/
-def ExecutionBoundaryCheck.sites : ExecutionBoundaryCheck → Nat
+@[expose] def ExecutionBoundaryCheck.sites : ExecutionBoundaryCheck → Nat
   | .source => 16
   | .sail => 14
 

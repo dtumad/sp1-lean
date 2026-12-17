@@ -1,7 +1,11 @@
-import SP1Clean.Export.NativeExecutionPath
+module
+
+public import SP1Clean.Export.NativeExecutionPath
 import SP1Clean.Soundness.HostHintReadFinalSnapshot
 
 /-! # Native endpoint PC, clock, and the complete bounded Memory observation -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU WriteSourceRegistry

@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootProviderCapacity
+module
+
+public import SP1Clean.Export.BootProviderCapacity
 
 /-! # Final-memory demand at a public word capacity
 
@@ -8,13 +10,15 @@ capacity fixes the expression list. The native occurrence bound charges the occu
 words and every physical producer, including disabled rows.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootChangePorts
 open Air.Flat Circuit Semantics FinalMemoryChange FormalModel
 
 variable {n : Nat}
 
 /-- One symbolic pull per word, wired directly to the provider opening. -/
-def ports (words : Var (Opening n) SP1Field) : List (AbstractInteraction SP1Field) :=
+@[expose] def ports (words : Var (Opening n) SP1Field) : List (AbstractInteraction SP1Field) :=
   words.toList.map fun e => (channel.pulledIf e.1.1 e.1.2).toRaw
 
 /-- The port list and its channel widths are fixed before evaluating any cells. -/
@@ -26,7 +30,7 @@ theorem layout (words : Var (Opening n) SP1Field) :
   rfl
 
 /-- Count occupied demand sites as naturals, without field arithmetic. -/
-def count (words : Opening n SP1Field) : Nat := words.toList.countP (·.1.1 == 1)
+@[expose] def count (words : Opening n SP1Field) : Nat := words.toList.countP (·.1.1 == 1)
 
 /-- Evaluating the symbolic list reads the same keys and flags as the two providers. -/
 theorem eval_ports (words : Var (Opening n) SP1Field) (env : Environment SP1Field) :
@@ -67,7 +71,7 @@ private theorem encoded (slots : List (Option (MemLoc × BitVec 64))) :
 
 /-- Both observations of the native verifier's ledger are preserved separately.
 The native demand is evaluated at its own environment. -/
-def Matches (s t : MemorySnapshot) (words : Var (Opening n) SP1Field) (env : Environment SP1Field) : Prop :=
+@[expose] def Matches (s t : MemorySnapshot) (words : Var (Opening n) SP1Field) (env : Environment SP1Field) : Prop :=
   ∀ native : Environment SP1Field,
     let demand := (FinalMemoryChangeBoundary.closed (p := SP1Prime) s t).operations.interactionValuesWith
       channel.toRaw native

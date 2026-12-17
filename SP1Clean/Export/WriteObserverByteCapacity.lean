@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteObserverByteReaders
-import SP1Clean.Export.WriteObserverRows
+module
+
+public import SP1Clean.Export.WriteObserverByteReaders
+public import SP1Clean.Export.WriteObserverRows
 import SP1Clean.Proofs.Completeness.HintQueuePublishedHistory
 import SP1Clean.Proofs.Completeness.HintQueueSnapshot
 import ToClean.Air.DemandHeightInterval
@@ -11,12 +13,14 @@ aligned-read height. The allocation step uses the padded number of fresh nodes, 
 nodes subsequently consumed by the same execution.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteAllocation WriteEffects.Witness WitnessGeneration
 
 /-- Physical Byte occurrences computed from the chronological observer inputs. -/
-def observerByteSites (entries : List Entry) : Nat :=
+@[expose] def observerByteSites (entries : List Entry) : Nat :=
   observerByteCost (demandHeight (inputs entries).packets.length)
     (demandHeight (WriteObservations.wordProbes (inputs entries).packets))
     (demandHeight (inputs entries).nodes.length)
@@ -60,7 +64,7 @@ theorem observer_allocation_count {image : ProgramImage} {source target : Execut
 
 /-- Preset reservation from real event, tick, byte, allocation and historical queue ceilings.
 Each of the three independent demands is rounded with the installed scheduler. -/
-def observerByteBudget (limits : ResourceLimits) : Nat :=
+@[expose] def observerByteBudget (limits : ResourceLimits) : Nat :=
   let calls := min limits.events (limits.ticks / 264)
   let words := (limits.readBytes + 14 * calls) / 8
   let nodes := min limits.allocatedHints ((limits.boundaryBytes + limits.writeBytes - 125) / 8)

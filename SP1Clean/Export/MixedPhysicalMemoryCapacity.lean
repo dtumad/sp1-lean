@@ -1,4 +1,10 @@
-import SP1Clean.Export.MixedPhysicalMemoryBoundary
+module
+
+public import SP1Clean.Export.MixedPhysicalMemoryBoundary
+import SP1Clean.Export.WritePointSourceCapacity
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+import SP1Clean.Proofs.Completeness.WriteCountedCost
+public import SP1Clean.Proofs.Completeness.WriteQuietGap
 
 /-! # Complete physical occurrence count for SP1Memory
 
@@ -6,6 +12,8 @@ Every interior transfer contributes one pull and one push per original readback 
 The sparse source and finalizer of each bank have the same physical height. The
 checkpoint contributes at most six more sites, all within the installed prime field.
 -/
+
+public section
 
 namespace SP1Clean.Export.MixedPhysicalMemory
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard

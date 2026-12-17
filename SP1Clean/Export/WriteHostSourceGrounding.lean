@@ -1,6 +1,9 @@
-import SP1Clean.Export.WriteSourceGrounding
-import SP1Clean.Soundness.HostHintReadExecutionRows
+module
+
+public import SP1Clean.Export.WriteSourceGrounding
+public import SP1Clean.Soundness.HostHintReadExecutionRows
 import SP1Clean.Soundness.HostHintReadTerminalProjection
+import Mathlib.Tactic.IntervalCases
 
 /-! # Host predecessor records at their actual incoming State cuts
 
@@ -8,6 +11,8 @@ The ECALL instruction and the HINT_READ word tables publish at the same incoming
 the corresponding decoded CPU event. Physical row identity and activity determine every
 record, independently of the host dispatch profile.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 
@@ -291,7 +296,7 @@ theorem host_core_ledger (witness : EnsembleWitness (HostObserved.ensemble image
 
 /-- The queue endpoint, final-memory consumers and ordinary observation wrappers change
 these physical ledgers when projecting the supervisor onto its host tables. -/
-def projectionChannels : List (RawChannel SP1Field) :=
+@[expose] def projectionChannels : List (RawChannel SP1Field) :=
   HostHintQueueBoundary.boundaryChannels ++ HostFinalMemory.receiptChannels ++
     [InstructionReceipt.channel.toRaw, OrdinaryObservation.stateChannel.toRaw]
 

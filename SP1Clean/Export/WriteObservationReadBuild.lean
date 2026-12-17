@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Export.WriteMixedSupplyBounds
-import SP1Clean.Export.WriteMixedBankBalances
-import SP1Clean.Export.WriteInstalledReadBalances
-import SP1Clean.Proofs.Completeness.WriteReadFront
+public import SP1Clean.Export.WriteMixedBankBalances
+public import SP1Clean.Export.WriteInstalledReadBalances
+public import SP1Clean.Proofs.Completeness.WriteReadFront
+import SP1Clean.Export.WriteMixedSupplyCapacity
+import SP1Clean.Proofs.Completeness.WriteCountedCost
 
 /-! # Compiling the first five native WRITE observer tables together
 
@@ -9,6 +13,8 @@ A released mixed execution generates its original Memory sources and all five re
 tables. Their actual positive predecessors pay every x12 and aligned buffer read. The proof
 derives the source route, physical heights, clock bounds and channel balances from that run.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

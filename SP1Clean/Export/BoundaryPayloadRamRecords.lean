@@ -1,14 +1,18 @@
-import SP1Clean.Export.BoundaryPayloadOrdinaryPorts
+module
+
+public import SP1Clean.Export.BoundaryPayloadOrdinaryPorts
 import SP1Clean.Export.BoundaryPayloadCpuRows
 import SP1Clean.Export.BoundaryPayloadHintPorts
 
 /-! # The complete decoded RAM source multiset on the original witness -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness NativeCore BoundaryPayload WriteObservationAssembly
 
 /-- The optional RAM message of an original decoded instruction, before the activity filter. -/
-noncomputable def decodedRam (data : ProverData SP1Field) (row : DecodedInstructionRow SP1Prime) : Option (HostRamAccessChip.Message SP1Field) :=
+@[expose] noncomputable def decodedRam (data : ProverData SP1Field) (row : DecodedInstructionRow SP1Prime) : Option (HostRamAccessChip.Message SP1Field) :=
   let chip := row.toChipRow data
   chip.ramAccess.map (ordinaryMessage chip.view)
 

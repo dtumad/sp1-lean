@@ -1,7 +1,9 @@
-import ToClean.Gadgets.ByteChunks
-import SP1Clean.FormalModel.BootEditFrame
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Semantics.ISA.Decode
+module
+
+public import ToClean.Gadgets.ByteChunks
+public import SP1Clean.FormalModel.BootEditFrame
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Semantics.ISA.Decode
 import SP1Clean.Math.WordEquality
 
 /-! # Private boot streams and control fields at public capacities
@@ -10,6 +12,8 @@ One position per byte and one per buffer are sufficient for each FIFO, even
 when the hint is empty. The reply cursor is a prefix of the public reply list.
 The other control data are two 64-bit words and one Boolean.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution
 open Circuit Gadgets Semantics Machine FormalModel BootClaim
@@ -49,7 +53,7 @@ namespace Advice
 variable {c : BootClaim} {cap : AdviceCapacity}
 
 /-- Storage consumed by a semantic boundary. -/
-def Fits (cap : AdviceCapacity) (hs : List Bytes) (d : EndpointData c) :=
+@[expose] def Fits (cap : AdviceCapacity) (hs : List Bytes) (d : EndpointData c) :=
   ByteChunks.cost hs ≤ cap.queue ∧ ByteChunks.cost d.remainingHints ≤ cap.queue ∧
     d.stdout.length ≤ cap.output ∧ d.stderr.length ≤ cap.output
 
@@ -58,7 +62,7 @@ instance (hs : List Bytes) (d : EndpointData c) : Decidable (Fits cap hs d) := b
   infer_instance
 
 /-- Populate all eight ranges once. -/
-def pack (cap : AdviceCapacity) (hs : List Bytes) (d : EndpointData c) :
+@[expose] def pack (cap : AdviceCapacity) (hs : List Bytes) (d : EndpointData c) :
     Advice cap c.publicInputs.replies.length SP1Field :=
   ⟨ByteChunks.pack cap.queue hs, ByteChunks.pack cap.queue d.remainingHints,
     ByteBuffer.pack cap.output d.stdout, ByteBuffer.pack cap.output d.stderr,
@@ -66,7 +70,7 @@ def pack (cap : AdviceCapacity) (hs : List Bytes) (d : EndpointData c) :
     bitVecToWord d.nextPC, bitVecToWord d.retired, if d.increment then 1 else 0⟩
 
 /-- Decode the endpoint once. The cursor controls both requests and replies. -/
-def endpoint (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) : EndpointData c :=
+@[expose] def endpoint (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) : EndpointData c :=
   ⟨x.nextPC.toBitVec64, x.retired.toBitVec64, decide (x.increment = 1), ByteChunks.opened x.target,
     ⟨PrefixMask.length x.repliesUsed, Nat.lt_succ_of_le (by
       unfold PrefixMask.length
@@ -91,7 +95,7 @@ theorem unpack {hs : List Bytes} {d : EndpointData c} (room : Fits cap hs d) :
   · exact ByteBuffer.opened_pack byte_lt room.2.2.2
 
 /-- The checks share the same opening across all uses of each stream. -/
-def Valid {replies : Nat} (x : Advice cap replies SP1Field) : Prop :=
+@[expose] def Valid {replies : Nat} (x : Advice cap replies SP1Field) : Prop :=
   (ByteChunks.circuit cap.queue byte_lt).Spec x.source ∧
   (ByteChunks.circuit cap.queue byte_lt).Spec x.target ∧
   (ByteBuffer.circuit cap.output byte_lt).Spec x.stdout ∧
@@ -102,7 +106,7 @@ def Valid {replies : Nat} (x : Advice cap replies SP1Field) : Prop :=
 
 /-- A single assertion over public dimensions. All consumers of streams, control
 words and host counters refer to fields of the same advice assignment. -/
-def circuit (cap : AdviceCapacity) (replies : Nat) : FormalAssertion SP1Field (Advice cap replies) where
+@[expose] def circuit (cap : AdviceCapacity) (replies : Nat) : FormalAssertion SP1Field (Advice cap replies) where
   main x := do
     assertion (ByteChunks.circuit cap.queue byte_lt) x.source
     assertion (ByteChunks.circuit cap.queue byte_lt) x.target
@@ -159,7 +163,7 @@ theorem valid_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length 
     exact eq.symm ▸ valid_pack room
 
 /-- Execute the structural checks by canonical re-encoding. -/
-def check (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) : Bool :=
+@[expose] def check (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) : Bool :=
   decide (Fits cap (ByteChunks.opened x.source) (endpoint c x) ∧
     x = pack cap (ByteChunks.opened x.source) (endpoint c x))
 

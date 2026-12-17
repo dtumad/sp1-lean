@@ -1,7 +1,10 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootSlotPackets
+module
+
+public import SP1Clean.Export.BootSlotPackets
+import ToClean.Air.DemandHeightInterval
 
 /-! # Dynamic WRITE and immutable hint allocations
 
@@ -10,6 +13,8 @@ front. One dispatch and at most one allocation opening are charged to a WRITE.
 Each placement consumes a guest word. The nodes and their seeds agree one
 for one, and the shared word walk is paid by all historical hint bytes.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution.SlotCapacity
 

@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteFundedByteProviders
+module
+
+public import SP1Clean.Export.WriteFundedByteProviders
 import ToClean.Air.SelectedFootprint
 import ToClean.Air.DemandHeightInterval
 
@@ -9,10 +11,12 @@ and check the target snapshot. Their actual circuit widths apply to every physic
 even for a word requested only by a native read-only observer.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteSparseByteCapacity
 open Circuit Air.Flat Semantics Soundness Machine TraceGen Channels WriteSourceRegistry WriteProbe.AccessInventory
 /-- Select exactly the native Byte channel by its unique installed name. -/
-def onByte (a : AbstractInteraction SP1Field) := a.channel.name == "SP1Byte"
+@[expose] def onByte (a : AbstractInteraction SP1Field) := a.channel.name == "SP1Byte"
 
 /-- An original supervisor component has exactly the Byte width read from its symbolic row. -/
 theorem named_width {image : ProgramImage} {initial final : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
@@ -169,7 +173,7 @@ theorem register_boundary_sites (snapshot : MemorySnapshot) :
     simp only [OrderedBoundaryEnd.main,circuit_norm,GeneralFormalCircuit.toSubcircuit_interactions,ordered name apart]
 
 /-- Number of distinct RAM words in the generated boundary, including native read-only requests. -/
-def ramCount (initial : ExecutionSnapshot) (stream : List MemoryHistoryAccess) (keys : List ℕ)
+@[expose] def ramCount (initial : ExecutionSnapshot) (stream : List MemoryHistoryAccess) (keys : List ℕ)
     (data : ProverData SP1Field) (hint : ProverHint SP1Field) : ℕ :=
   ((terminals initial.sail.memorySnapshot stream keys data hint).filter (fun r => r.ram == true)).length
 

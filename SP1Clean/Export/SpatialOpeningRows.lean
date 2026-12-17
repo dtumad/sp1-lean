@@ -1,4 +1,7 @@
-import SP1Clean.Export.SpatialReadBlock
+module
+
+public import SP1Clean.Export.SpatialReadBlock
+public import SP1Clean.Export.OrderedSnapshotCompilation
 
 /-! # Quiet-opening provenance on the spatial block
 
@@ -6,6 +9,8 @@ The selected opening array is constructed from the aligned word intervals of the
 genuine packet tape at the cuts in the same original Memory history. These same rows
 determine the charged gap sites and the counted rank-pair emissions.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard
@@ -25,11 +30,11 @@ noncomputable def openingInputs :=
     ((boundary ctx events mixed packets data hint).map Terminal.key).toArray (batch events packets)
 
 /-- One occurrence per padded register final key, RAM final key, terminal, and opening. -/
-noncomputable def gapSites : ℕ := gapCost (boundary ctx events mixed packets data hint)
+@[expose] noncomputable def gapSites : ℕ := gapCost (boundary ctx events mixed packets data hint)
   (openingInputs ctx events mixed packets data hint).length
 
 /-- The installed opening table has precisely these genuine, generated rows. -/
-def Block.FromOpenings (b : Block) : Prop :=
+@[expose] def Block.FromOpenings (b : Block) : Prop :=
   ∃ h, b.opening = QuietOpening.table ctx.source.sail.memory (openingInputs ctx events mixed packets data hint) data h
 
 /-- The physically installed source providers pay the selected opening array, before

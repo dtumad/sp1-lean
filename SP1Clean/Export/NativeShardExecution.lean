@@ -1,7 +1,11 @@
-import SP1Clean.Export.NativeShardProjection
-import SP1Clean.Export.NativeExecutionEndpoint
+module
+
+public import SP1Clean.Export.NativeShardProjection
+public import SP1Clean.Export.NativeExecutionEndpoint
 
 /-! # The complete native Sail/host path recovered from the 118-table public statement -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness HostHintReadCPU NativeCore

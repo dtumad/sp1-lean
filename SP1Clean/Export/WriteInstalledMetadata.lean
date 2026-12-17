@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteObserverSlotLedger
-import SP1Clean.Proofs.Completeness.WriteMetadataTable
+module
+
+public import SP1Clean.Export.WriteObserverSlotLedger
+public import SP1Clean.Proofs.Completeness.WriteMetadataTable
 
 /-! # The counted metadata ledger of the installed native WRITE observer -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

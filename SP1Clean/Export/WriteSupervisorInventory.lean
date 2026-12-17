@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteByteProviderInstallation
+module
+
+public import SP1Clean.Export.WriteByteProviderInstallation
 
 /-! # Exhaustive typed inventory of the mixed supervisor after its six boundary tables
 
@@ -6,6 +8,8 @@ Memory publishers, host handlers, fixed resources and control tables cover all p
 outside the residual window of 23 Byte and Range tables. Each case identifies the actual
 component and its physical index.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 open Circuit Air.Flat Semantics Soundness Machine WriteProbe.AccessInventory

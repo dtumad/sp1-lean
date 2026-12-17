@@ -1,6 +1,9 @@
-import CleanArkLib.Slots
+module
+
+public import CleanArkLib.Slots
 import SP1Clean.Export.BootControlRows
-import SP1Clean.Export.BootSlotProjection
+public import SP1Clean.Export.BootSlotProjection
+import SP1Clean.Proofs.Chips.CoreSyscallChip.Bridge
 
 /-! # Public commitment declarations at the physical ECALL slots
 
@@ -9,6 +12,8 @@ limbs and the eight supported codes. Consequently the low limb alone identifies
 each commitment call on a real row. Neither a second code lookup nor an event
 tape is needed. The packed verifier tests a product at fixed public offsets.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables
 open Air.Flat Circuit Semantics Machine FormalModel Soundness BootExecution
@@ -48,7 +53,7 @@ def Declares (cells : List (Array SP1Field)) (code : BitVec 64) : Prop :=
   ∃ r ∈ cells, (row r).is_real = 1 ∧ (row r).op_a_memory.prev_value[0] = (code.toNat : SP1Field)
 
 /-- Both public flags report actual declaration presence, including absence. -/
-def Flags (c : BootClaim) (cells : List (Array SP1Field)) : Prop :=
+@[expose] def Flags (c : BootClaim) (cells : List (Array SP1Field)) : Prop :=
   (Declares cells SyscallKind.commit.code ↔ c.commitments.commit = true) ∧
   (Declares cells SyscallKind.commitDeferred.code ↔ c.commitments.commitDeferred = true)
 
@@ -181,7 +186,7 @@ private theorem product_iff (b : Block SP1Field) (cells : Array SP1Field) (code 
     exact ⟨i, live, real, codeEq⟩
 
 /-- The ECALL block, including the offset of its mask in the common input. -/
-def block? (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :=
+@[expose] def block? (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :=
   (blocks (assembly ctx) (capacities ctx caps))[ecallPosition]?
 
 private theorem registered (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
@@ -207,7 +212,7 @@ theorem block_eq (ctx other : InstalledAssembly.Context) (caps : Vector Nat 130)
 
 /-- The public declaration bit selects one of two equations. Absence
 requires an inverse of the product in the same field. -/
-def declared (flag : Bool) (x : SP1Field) : Prop :=
+@[expose] def declared (flag : Bool) (x : SP1Field) : Prop :=
   if flag then x = 0 else ∃ y, x * y = 1
 
 theorem declared_iff (flag : Bool) (x : SP1Field) : declared flag x ↔ (x = 0 ↔ flag = true) := by
@@ -221,7 +226,7 @@ theorem declared_iff (flag : Bool) (x : SP1Field) : declared flag x ↔ (x = 0 �
 
 /-- A public ECALL block and two factored polynomial zero tests.
 The assignment supplies only the values of the common field vector. -/
-def Installed (c : BootClaim) (caps : Vector Nat 130) (cells : Array SP1Field) : Prop :=
+@[expose] def Installed (c : BootClaim) (caps : Vector Nat 130) (cells : Array SP1Field) : Prop :=
   ∃ b, block? (context c [] (c.boot [])) caps = some b ∧
     declared c.commitments.commit (product b cells SyscallKind.commit.code) ∧
     declared c.commitments.commitDeferred (product b cells SyscallKind.commitDeferred.code)

@@ -1,4 +1,6 @@
-import SP1Clean.Export.ShardMemoryHandoffs
+module
+
+public import SP1Clean.Export.ShardMemoryHandoffs
 
 /-! # The first use of a stock supervisor address
 
@@ -7,13 +9,15 @@ At an active cut the final CPU access is strictly earlier than the register
 refresh. This leaves just the first-use convention for RAM initializers.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
 open InstalledAssembly (Context SP1Field)
 
 /-- At the first access, check the credited origin against either the boot word or
 the initializer. Later CPU values and clocks are derived from native execution. -/
-def firstUseMatchesOrigin (origin : Event) (source : Option Nat) : List MemoryTouch → Bool
+@[expose] def firstUseMatchesOrigin (origin : Event) (source : Option Nat) : List MemoryTouch → Bool
   | [] => true
   | op :: rest =>
     if op.posted.key = origin.key then
@@ -25,7 +29,7 @@ def firstUseMatchesOrigin (origin : Event) (source : Option Nat) : List MemoryTo
 supply the first word, including padding, only if that entire post agrees with
 the worker's credited initialization. No later initializer may reset the address.
 This check does not inspect CPU pulls, their clocks or the local endpoint rows. -/
-def checkInitializers (image : ProgramImage) (activity : Activity) (inputs : List LocalMemoryInput) : Bool :=
+@[expose] def checkInitializers (image : ProgramImage) (activity : Activity) (inputs : List LocalMemoryInput) : Bool :=
   let ops := inputs.flatMap LocalMemoryInput.touches
   (activity.keys image.loadedWordAddresses).all fun k =>
     firstUseMatchesOrigin (memoryOrigin image activity k) (some (image.initialMemory.readWord k).toNat) ops

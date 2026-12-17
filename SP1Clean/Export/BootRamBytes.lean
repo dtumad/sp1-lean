@@ -1,6 +1,9 @@
-import SP1Clean.Export.PrivateRamWindow
-import SP1Clean.Export.BootChangeCheck
-import SP1Clean.Export.BootRamPatch
+module
+
+public import SP1Clean.Export.PrivateRamWindow
+public import SP1Clean.Export.BootChangeCheck
+public import SP1Clean.Export.BootRamPatch
+import Mathlib.Tactic.IntervalCases
 
 /-! # Local byte differences on the existing edit opening
 
@@ -9,6 +12,8 @@ endpoints bind the eight little-endian lanes, including carries at the end
 of RAM. The circuit has constant size per edit independently of the physical
 interval count.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootRamBytes
 open Semantics FinalMemoryChange Circuit PrivateRamByte BootRamEdges
@@ -82,15 +87,15 @@ def rowCircuit : FormalAssertion SP1Field Row :=
       (unpack.contramap (fun x => (x.1.2, x.2.2.after)) (fun x => (x.1.2, x.2.2.after))
         (fun _ _ => by simp only [circuit_norm])))
 
-theorem row_assumptions (x : Row SP1Field) : rowCircuit.Assumptions x :=
+private theorem row_assumptions (x : Row SP1Field) : rowCircuit.Assumptions x :=
   ⟨window_assumptions _, trivial, trivial⟩
 
 /-- A register or vacancy has RAM tag zero, so all its lane weights vanish. -/
-def pieces {R : Type} [Mul R] [Sub R] (x : Row R) : List (MemoryIntervalRow R) :=
+@[expose] def pieces {R : Type} [Mul R] [Sub R] (x : Row R) : List (MemoryIntervalRow R) :=
   lanes (n := 8) (fun i => x.2.2.points[i.val]) fun i =>
     x.1.1.2.ram * (x.2.2.after[i.val] - x.2.2.before[i.val])
 
-theorem pieces_bounded {x : Row SP1Field} (ok : rowCircuit.Spec x) :
+private theorem pieces_bounded {x : Row SP1Field} (ok : rowCircuit.Spec x) :
     ∀ r ∈ pieces x, Bounded r := by
   have window : windowCircuit.Spec (x.1.1.2.address, x.2.2.points) := ok.1
   intro r mem
@@ -180,7 +185,7 @@ variable {n : Nat}
 abbrev Input (n : Nat) := ProvablePair (BootChangeRows.Input n) (ProvableVector Witness n)
 
 /-- Project one opening entry and its two local certificates. -/
-def item {R : Type} (x : Input n R) (i : Fin n) : Row R :=
+@[expose] def item {R : Type} (x : Input n R) (i : Fin n) : Row R :=
   (x.1.1[i.val], x.1.2[i.val], x.2[i.val])
 
 private theorem eval_item (env : Environment SP1Field) (x : Var (Input n) SP1Field) (i : Fin n) :
@@ -188,7 +193,7 @@ private theorem eval_item (env : Environment SP1Field) (x : Var (Input n) SP1Fie
   simp only [item, circuit_norm, getElem_eval_vector (α := Entry)]
 
 /-- Each original slot supplies eight differences once. -/
-def circuit (n : Nat) : FormalAssertion SP1Field (Input n) :=
+@[expose] def circuit (n : Nat) : FormalAssertion SP1Field (Input n) :=
   FormalAssertion.all (List.ofFn fun i : Fin n =>
     rowCircuit.contramap (fun x => item x i) (fun x => item x i) (fun env x => eval_item env x i))
 
@@ -202,7 +207,7 @@ private theorem circuit_spec (x : Input n SP1Field) :
   rfl
 
 /-- Full list of edit endpoints, including every zero-weight lane. -/
-def rows {R : Type} [Mul R] [Sub R] (x : Input n R) : List (MemoryIntervalRow R) :=
+@[expose] def rows {R : Type} [Mul R] [Sub R] (x : Input n R) : List (MemoryIntervalRow R) :=
   (List.ofFn (item x)).flatMap pieces
 
 private theorem eval_pieces (env : Environment SP1Field) (x : Var Row SP1Field) :

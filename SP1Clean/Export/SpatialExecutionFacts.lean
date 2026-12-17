@@ -1,8 +1,11 @@
+module
+
 import SP1Clean.Export.SpatialExecutionEndpoint
 import SP1Clean.Export.NativeAllocationCost
-import SP1Clean.Export.HintOccupancyReplay
+public import SP1Clean.Export.HintOccupancyReplay
 import SP1Clean.Export.SpatialPublicChecks
-import SP1Clean.Export.SpatialResourceSoundness
+public import SP1Clean.Export.SpatialResourceSoundness
+import SP1Clean.Export.SpatialReadAuthentication
 
 /-! # The complete release execution recovered from spatial acceptance
 
@@ -10,6 +13,8 @@ The original immutable declarations and both public checks remain on the same ph
 ledger as the replay. They bind its event tape to the supplied header, full endpoints
 and release-specific encoding. The dispatcher measures read bytes on exactly that tape.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard HostHintReadCPU WriteObservationAssembly WriteProbe
@@ -28,7 +33,7 @@ private theorem declaration_paid (w : EnsembleWitness (withCumulativeResources c
 
 /-- The particular replay's resource peaks follow from the live occupancy of the physical
 observer store. Stronger verifiers can supply those bounds on the same witness. -/
-def ReplayedHintPeaks (w : EnsembleWitness (withCumulativeResources ctx)) (events : List ExecutionEvent) : Prop :=
+@[expose] def ReplayedHintPeaks (w : EnsembleWitness (withCumulativeResources ctx)) (events : List ExecutionEvent) : Prop :=
   (∀ store, PersistentQueue (hostObserver ctx w) store → HintQueue.StoreFits ctx.limits store) →
     executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .liveHints ≤ ctx.limits.liveHints ∧
     executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .liveHintBytes ≤ ctx.limits.liveHintBytes

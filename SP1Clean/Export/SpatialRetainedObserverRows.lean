@@ -1,13 +1,18 @@
+module
+
 import SP1ToMathlib.ListFilterMap
 import SP1Clean.Export.SpatialReadLedgerRegistry
 import SP1Clean.Export.NativeShardSourceCells
-import SP1Clean.Export.OrderedSnapshotSources
+public import SP1Clean.Export.OrderedSnapshotSources
+import ToClean.Air.TableEvaluation
 
 /-! # Retention of the original observer rows by spatial snapshot installation
 
 The fourteen roles after the replaced packet prefix retain their original arrays at
 their registered positions. The appended immutable declaration uses its own channel.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteObservationAssembly

@@ -1,7 +1,9 @@
-import SP1Clean.Export.HintOccupancyCompilation
+module
+
+public import SP1Clean.Export.HintOccupancyCompilation
 import SP1Clean.Export.HintOccupancyCapstone
-import SP1Clean.Export.HintOccupancyStatement
-import SP1Clean.Export.SparseSpatialCells
+public import SP1Clean.Export.HintOccupancyStatement
+public import SP1Clean.Export.SparseSpatialCells
 
 /-! # Constructive raw acceptance of the complete native shard
 
@@ -9,6 +11,8 @@ The allocation and hint-occupancy ensembles accept every release-encodable execu
 in their installed capacity. Each theorem uses the heights of the witness built for
 that execution, including every original, observer, fixed and padding row.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics FormalModel.Shard Machine HintNodeOccupancy

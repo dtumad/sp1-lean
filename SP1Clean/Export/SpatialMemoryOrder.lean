@@ -1,11 +1,18 @@
-import SP1Clean.Export.SpatialRetainedLedgers
+module
+
+public import SP1Clean.Export.SpatialRetainedLedgers
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
+public import SP1Clean.Export.CheckedLedger
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
+import ToClean.Air.TableEvaluation
 
 /-! # The two ordered Memory walks on the spatial witness
 
 The incoming and outgoing walks visit the same sorted register and RAM keys. Their
 two verifier endpoints, padded provider rows and terminal give the exact occurrence count.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
@@ -20,7 +27,7 @@ inductive MemoryOrder
 namespace MemoryOrder
 
 /-- The name used by the physical ordered register, RAM and terminal components. -/
-def name : MemoryOrder → String
+@[expose] def name : MemoryOrder → String
   | .initial => SnapshotMemoryEnsemble.channelName
   | .final => OrderedFinalProvider.channelName
 
@@ -294,7 +301,7 @@ private theorem install_ledger (ctx : InstalledAssembly.Context) (w : EnsembleWi
 
 /-- The two physical order ledgers have the exact same size at their generated heights.
 The public endpoints and terminal account for four occurrences, including on an empty tape. -/
-noncomputable def sites (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (mixed : List MixedCompiledRow)
+@[expose] noncomputable def sites (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (mixed : List MixedCompiledRow)
     (packets : List WriteObservations.Packet) (data : ProverData SP1Field) (hint : ProverHint SP1Field) : ℕ :=
   let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
   orderCost (terminals ctx.source.sail.memorySnapshot (MixedMemoryHistory.stream ctx.image ctx.source events mixed) keys data hint)

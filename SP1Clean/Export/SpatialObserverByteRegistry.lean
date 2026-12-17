@@ -1,7 +1,9 @@
+module
+
 import SP1ToMathlib.ListFilterMap
 import SP1Clean.Export.SpatialReadLedgerRegistry
-import SP1Clean.Export.SpatialReadCharges
-import SP1Clean.Export.CumulativeCompilation
+public import SP1Clean.Export.SpatialReadCharges
+public import SP1Clean.Export.CumulativeCompilation
 import ToClean.Air.TableLedgerSlices
 
 /-! # Byte ledgers after installing the spatial resource counters
@@ -9,6 +11,8 @@ import ToClean.Air.TableLedgerSlices
 Both accounting decorations preserve the entire reader suffix. The three resource
 tables have no Byte occurrences, and the verifier retains its original header reads.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard WriteObservationAssembly

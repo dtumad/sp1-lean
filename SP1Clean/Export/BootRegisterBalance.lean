@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootProviders
+module
+
+public import SP1Clean.Export.BootProviders
 import SP1Clean.Export.BootSnapshotLedger
-import ToClean.Air.PortBalance
+public import ToClean.Air.PortBalance
 
 /-! # Arithmetic balance of the outgoing register provider and its native reader
 
@@ -9,6 +11,8 @@ activity. The provider pushes the same tagged message with its original count. T
 projections depend only on physical cells, even when the native channel is instantiated
 at a private target snapshot.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootRegisterBalance
 open Circuit Air.Flat Semantics Soundness
@@ -121,14 +125,14 @@ private theorem provider_ledger (t : MemorySnapshot) (physical : Table SP1Field)
   exact same.trans (by simp [PrivateRegisterProvider.cells,publications,Vector.toList_ofFn])
 
 /-- Decode the checker input at its fixed native offset. -/
-def rowInput (cells : Array SP1Field) : FinalRegisterCheck.RowInput SP1Field :=
+@[expose] def rowInput (cells : Array SP1Field) : FinalRegisterCheck.RowInput SP1Field :=
   valueFromOffset FinalRegisterCheck.RowInput 0 (Environment.fromArray cells (.empty SP1Field))
 
 /-- The canonical vacant register read in the bounded channel layout. -/
-def inactive : FinalRegisterCheck.RowInput SP1Field := (fromElements (Vector.replicate _ 0),0)
+@[expose] def inactive : FinalRegisterCheck.RowInput SP1Field := (fromElements (Vector.replicate _ 0),0)
 
 /-- Pad the actual physical rows with disabled slots. Oversize inputs fail at the public bound. -/
-def pack? (m : Nat) (cells : List (Array SP1Field)) : Option (ProvableVector FinalRegisterCheck.RowInput m SP1Field) :=
+@[expose] def pack? (m : Nat) (cells : List (Array SP1Field)) : Option (ProvableVector FinalRegisterCheck.RowInput m SP1Field) :=
   if fits : cells.length ≤ m then
     some ⟨((cells.map rowInput ++ List.replicate (m-cells.length) inactive).toArray),by
       simp only [List.size_toArray,List.length_append,List.length_map,List.length_replicate]
@@ -201,14 +205,14 @@ abbrev Joint (c : FormalModel.BootClaim) (hc : HostHintQueue.PrivateSource.Provi
   ProvablePair (BootProviders.Input c hc r) (ProvableVector FinalRegisterCheck.RowInput m)
 
 /-- Both assertions use exactly the same provider columns. -/
-def withProviders (c : FormalModel.BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
+@[expose] def withProviders (c : FormalModel.BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (m : Nat) : FormalAssertion SP1Field (Joint c hc r m) :=
   ((BootProviders.circuit c hc r).contramap (J := Joint c hc r m) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
     ((circuit m).contramap (fun x => (x.1.registers,x.2)) (fun x => (x.1.registers,x.2))
       (fun _ x => by obtain ⟨⟨_,_,_⟩,_⟩ := x; simp only [circuit_norm]))
 
 /-- Construct the additional reader slots from the boot opening's original table 94. -/
-def joint? (c : FormalModel.BootClaim) (r : BootProviders.RamCapacity) (m : Nat) {n b k : Nat}
+@[expose] def joint? (c : FormalModel.BootClaim) (r : BootProviders.RamCapacity) (m : Nat) {n b k : Nat}
     (h : BootExecution.HintOpening n b k) (bank : BootProviders.Bank c r) :
     Option (Joint c (BootExecution.hintCapacity n b k) r m SP1Field) :=
   (pack? m h.registerReaderCells).map (fun reads => (BootProviders.input c r h bank,reads))

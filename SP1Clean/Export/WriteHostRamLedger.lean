@@ -1,7 +1,10 @@
-import SP1Clean.Export.WriteGeneratedByteClients
+module
+
+public import SP1Clean.Export.WriteGeneratedByteClients
 import SP1Clean.Export.WriteHostSourceGrounding
-import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Export.CheckedLedger
 import SP1Clean.Proofs.Completeness.HintHandlerTransfers
+import ToClean.Air.TableEvaluation
 
 /-! # Host RAM access funding on the mixed supervisor
 
@@ -9,6 +12,8 @@ Each physical HINT_READ word publishes and consumes the same host access. Only t
 continuing and final transfer tables use this channel. Their separately padded heights
 count both occurrences, including on disabled rows.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteHostRamLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
@@ -63,7 +68,7 @@ theorem supervisor_ledger (w : EnsembleWitness (base image source target finish)
     List.flatMap_append,rest,List.append_nil,words,List.flatMap_cons,List.flatMap_cons,List.flatMap_nil,List.append_nil]
 
 /-- Both occurrences per padded word transfer. A terminal word is emitted on every HINT_READ. -/
-def sites (events : List ExecutionEvent) : ℕ :=
+@[expose] def sites (events : List ExecutionEvent) : ℕ :=
   let lengths := events.filterMap HintReadDemand.length?
   2 * (WitnessGeneration.demandHeight (HintReadDemand.continuing lengths) +
     WitnessGeneration.demandHeight lengths.length)

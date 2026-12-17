@@ -1,8 +1,21 @@
-import SP1Clean.Export.BoundaryPayloadSourceCells
-import SP1Clean.Export.BoundaryPayloadReplaySources
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceCells
+public import SP1Clean.Export.BoundaryPayloadReplaySources
 import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
+import SP1Clean.Alignment.Chips.LoadByteChip.Grounding
+import SP1Clean.Alignment.Chips.LoadDoubleChip.Grounding
+import SP1Clean.Alignment.Chips.LoadHalfChip.Grounding
+import SP1Clean.Alignment.Chips.LoadWordChip.Grounding
+import SP1Clean.Alignment.Chips.LoadX0Chip.Grounding
+import SP1Clean.Alignment.Chips.StoreByteChip.Grounding
+import SP1Clean.Alignment.Chips.StoreDoubleChip.Grounding
+import SP1Clean.Alignment.Chips.StoreHalfChip.Grounding
+import SP1Clean.Alignment.Chips.StoreWordChip.Grounding
 
 /-! # The genuine decoded RAM transfer on every active ordinary instruction -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Channels Semantics Soundness BoundaryPayload WriteObservationAssembly
@@ -10,7 +23,7 @@ open TraceGen.OrdinaryMemory TraceGen.MemoryHistoryAccess WriteProbe.OrdinarySou
 
 /-- A decoded ordinary RAM port carries its real displaced and posted words at the
 original CPU clock and the aligned key used by the original Memory circuit. -/
-def ordinaryMessage (v : Trace.RowView SP1Field) (r : Trace.RamAccessView SP1Field) : HostRamAccessChip.Message SP1Field :=
+@[expose] def ordinaryMessage (v : Trace.RowView SP1Field) (r : Trace.RamAccessView SP1Field) : HostRamAccessChip.Message SP1Field :=
   let state := statePullOfView v
   ⟨state.clk_high,state.clk_low,r.address[0],r.address[1],r.address[2],r.priorValue,r.newValue⟩
 

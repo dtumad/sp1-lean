@@ -1,4 +1,6 @@
-import SP1Clean.Export.NativeHostStreams
+module
+
+public import SP1Clean.Export.NativeHostStreams
 import SP1Clean.Export.NativeTerminalEndpoint
 
 /-! # A native mixed execution between the two supplied full SP1 snapshots
@@ -7,6 +9,8 @@ The signed ledger of the installed native observation assembly determines the co
 chronological CPU carrier. Its Sail execution and all eight supported host calls realize both
 supplied snapshots, including all guest memory, output streams, queues and commitment banks.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU HostHintReadLocal
@@ -49,7 +53,7 @@ theorem NativeRealizedExecution.target_eq {valid : image.Valid} {c : GroundingCa
       (execution.target_streams writes tape checked fit raw output)) (execution.target_state fit raw).1
 
 /-- The persistent queue store and the complete endpoint-realizing physical observation tape. -/
-def RealizedObservation (w : EnsembleWitness (native image source target)) (store : Store) : Prop :=
+@[expose] def RealizedObservation (w : EnsembleWitness (native image source target)) (store : Store) : Prop :=
   PersistentQueue w store ∧ ∃ (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
       (ds : List (Dispatch SP1Field)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length),
       NativeRealizedExecution w valid c paths target.realize ∧ ObservedWriteTape w store ds ∧ RealizedMemoryReplay w paths ∧

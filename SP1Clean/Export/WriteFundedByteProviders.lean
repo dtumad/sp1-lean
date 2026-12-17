@@ -1,4 +1,7 @@
-import SP1Clean.Export.WriteGeneratedByteClients
+module
+
+public import SP1Clean.Export.WriteGeneratedByteClients
+import ToClean.Air.TableEvaluation
 
 /-! # Funding and installing the full native Byte bus
 
@@ -6,6 +9,8 @@ The original and observer tables determine their physical reads first. Those exa
 then populate all 23 provider slots. Every provider keeps its generated cells through
 canonical data replacement and native read-back decoration.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteFundedByteProviders
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels WriteSourceRegistry

@@ -1,6 +1,10 @@
-import SP1Clean.Export.BoundaryPayloadReceiverCapacity
-import SP1Clean.Export.BoundaryPayloadOriginalFunding
+module
+
+public import SP1Clean.Export.BoundaryPayloadReceiverCapacity
+public import SP1Clean.Export.BoundaryPayloadOriginalFunding
 import SP1Clean.Proofs.Completeness.BoundaryPayloadCapacity
+import SP1Clean.Export.BoundaryPayloadPublisherLedgers
+import ToClean.Air.RelabelInverse
 
 /-! # Field capacity of every channel on the constructed 130-table witness
 
@@ -8,6 +12,8 @@ The two published channels include every disabled prefix site. The four private
 channels use the independently padded RAM, host, grouping and retirement tables.
 All 64 earlier channel sizes are preserved on the installed witness.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat WitnessGeneration Semantics Machine TraceGen FormalModel.Shard BoundaryPayload

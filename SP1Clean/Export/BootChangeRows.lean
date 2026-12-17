@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootChangeSource
-import SP1Clean.Native.Operations.WordOrder
+module
+
+public import SP1Clean.Export.BootChangeSource
+public import SP1Clean.Native.Operations.WordOrder
 
 /-! # Canonical final-memory slots
 
@@ -7,6 +9,8 @@ Each slot borrows one old word from the public source bank, including a fixed
 register-zero read for vacancies. A live RAM address must be aligned. The interval
 bound and the change in value are checked locally. This does not order edits.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootChangeRows
 open Air.Flat Circuit Semantics FinalMemoryChange BootChangeSource
@@ -56,7 +60,7 @@ def Spec (e : Entry SP1Field) (r : WordIntervalRow SP1Field) : Prop :=
 
 /-- Occupancy is forced by exact equality to the vacancy or by a changed word.
 The source tag may not be changed independently of the slot key. -/
-def row : FormalAssertion SP1Field (ProvablePair Entry WordIntervalRow) where
+@[expose] def row : FormalAssertion SP1Field (ProvablePair Entry WordIntervalRow) where
   main x := do
     let e := x.1
     let r := x.2
@@ -153,7 +157,7 @@ abbrev Input (n : Nat) := ProvablePair (Opening n) (Advice n)
 variable {n : Nat}
 
 /-- Each source read is wired to the tag of the corresponding checked edit. -/
-def queries {F : Type} (x : Input n F) : ProvableVector Origin n F :=
+@[expose] def queries {F : Type} (x : Input n F) : ProvableVector Origin n F :=
   Vector.ofFn fun i => (x.1[i.val].1.2.ram, x.2[i.val])
 
 theorem eval_queries (env : Environment SP1Field) (x : Var (Input n) SP1Field) :
@@ -166,7 +170,7 @@ theorem eval_queries (env : Environment SP1Field) (x : Var (Input n) SP1Field) :
   simp only [circuit_norm]
 
 /-- Assert the same change predicate on each of the original slots. -/
-def circuit (n : Nat) : FormalAssertion SP1Field (Input n) :=
+@[expose] def circuit (n : Nat) : FormalAssertion SP1Field (Input n) :=
   FormalAssertion.all (List.ofFn fun i : Fin n =>
     row.contramap (fun x => (x.1[i.val], x.2[i.val])) (fun x => (x.1[i.val], x.2[i.val]))
       (fun _ _ => by simp only [circuit_norm, getElem_eval_vector (α := Entry)]))

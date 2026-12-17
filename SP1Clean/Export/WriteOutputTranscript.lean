@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteObservedStreams
+module
+
+public import SP1Clean.Export.WriteObservedStreams
 
 /-! # Reassemble the three released output streams from chronological guest writes -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
@@ -26,7 +30,7 @@ private theorem count_output (wanted : WriteRoute)
 
 /-- Each matching call contributes its entire x12-byte guest buffer. Their ordered concatenation
 is exactly the local output stream, including the zero-call and zero-length cases. -/
-def OutputTranscript (w : EnsembleWitness (native image source target)) (path : List (Dispatch SP1Field)) (wanted : WriteRoute) (stream : Bytes) : Prop :=
+@[expose] def OutputTranscript (w : EnsembleWitness (native image source target)) (path : List (Dispatch SP1Field)) (wanted : WriteRoute) (stream : Bytes) : Prop :=
   ∃ payload : Dispatch SP1Field → Bytes, stream = path.flatMap payload ∧ ∀ d ∈ path,
     (d.route ≠ wanted → payload d = []) ∧ (d.route = wanted → (payload d).length = d.request.header.length.toNat ∧
       ∀ i : Fin (payload d).length, GuestByteAt w d i.val (payload d)[i.val])

@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadInternalLedgers
+module
+
+public import SP1Clean.Export.BoundaryPayloadInternalLedgers
 import SP1Clean.Proofs.Operations.BoundaryPayloadRowChecks
 import SP1Clean.Proofs.Operations.BoundaryPayloadCutValues
 import SP1Clean.Proofs.Operations.BoundaryPayloadSourceValues
@@ -9,6 +11,8 @@ The RAM population is the actual circuit output at each physical row. The
 remaining inputs include every disabled position, and the endpoint rank is read
 from its unique preallocated row.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
@@ -27,7 +31,7 @@ structure SuffixRows where
   endpoint : Endpoints SP1Field
 
 /-- Actual interactions in the order in which the appended tables issue them. -/
-def SuffixRows.interactions (rs : SuffixRows) (initial final : ℕ) : List (Interaction SP1Field) :=
+@[expose] def SuffixRows.interactions (rs : SuffixRows) (initial final : ℕ) : List (Interaction SP1Field) :=
   rs.ram.flatMap (fun r => [ramChannel.pulledIfValue r.1.active r.1.transfer,contributionChannel.pushedIfValue r.1.active r.2]) ++
   rs.host.flatMap (fun r => [headerChannel.pulledIfValue r.active r.header,contributionChannel.pushedIfValue r.active r.receipt]) ++
   rs.parts.flatMap (fun r => [contributionChannel.pulledIfValue r.active r.receipt,prefixChannel.pulledIfValue r.active r.before,

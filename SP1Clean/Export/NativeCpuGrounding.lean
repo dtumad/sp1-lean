@@ -1,7 +1,12 @@
-import SP1Clean.Export.NativeOrdinaryGrounding
-import SP1Clean.Soundness.HostHintReadExecution
+module
+
+public import SP1Clean.Export.NativeOrdinaryGrounding
+public import SP1Clean.Soundness.HostHintReadExecution
+import SP1Clean.Export.NativeCpuStepInputs
 
 /-! # Grounding original instructions and legacy HALT on the complete native trace -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU WriteEffects WriteSourceRegistry

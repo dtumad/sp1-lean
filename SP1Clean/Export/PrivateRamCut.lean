@@ -1,4 +1,6 @@
-import SP1Clean.Export.PrivateRamEdge
+module
+
+public import SP1Clean.Export.PrivateRamEdge
 import SP1Clean.Semantics.Memory.MemoryTable
 
 /-! # Change points over the closed RAM endpoint window
@@ -7,6 +9,8 @@ The native interval payload can name zero and the exclusive upper endpoint. Neit
 is an interior change. Interior queries bind their exact field address to an authenticated
 pair of adjacent bytes. The same circuit accepts all three cases.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateRamByte
 open Circuit Semantics FinalMemoryChange
@@ -28,7 +32,7 @@ provable_struct_eval_lemmas Cut
 abbrev CutInput (n : Nat) := ProvablePair (Opening n) Cut
 
 /-- Canonical representation of a RAM endpoint in the physical four-limb layout. -/
-def pointWord (a : Nat) : Word (ZMod p) := bitVecToWord (BitVec.ofNat 64 a)
+@[expose] def pointWord (a : Nat) : Word (ZMod p) := bitVecToWord (BitVec.ofNat 64 a)
 
 private def Routed (c : Cut (ZMod p)) : Prop :=
   if c.point = pointWord 0 ∨ c.point = pointWord (2^48) then c.bit = 0

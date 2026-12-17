@@ -1,5 +1,7 @@
-import SP1Clean.Export.CumulativeSoundness
-import SP1Clean.Proofs.Completeness.CumulativeTables
+module
+
+public import SP1Clean.Export.CumulativeSoundness
+public import SP1Clean.Proofs.Completeness.CumulativeTables
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Building the complete shared read installation from its original native witness
@@ -9,6 +11,8 @@ the additions at that same physical height, then bind the immutable key and ceil
 and private final value at the sole terminal. All rows share Clean's canonical data.
 -/
 
+public section
+
 namespace SP1Clean.Export.CumulativeInstallation
 open Circuit Air.Flat CumulativeBudget WriteEffects
 attribute [local instance 2000] FiniteField.instDecidableEq
@@ -16,7 +20,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] {P : TypeMap} [ProvableType 
   (base : Ensemble (ZMod p) P) (slot : TableSlot base.tables dispatchComponent) (w : EnsembleWitness base)
 
 /-- Genuine clock and unsigned length of each enabled dispatcher row, retaining repeated charges. -/
-def stamps : List (Stamped p) :=
+@[expose] def stamps : List (Stamped p) :=
   ((sourceRows base slot w).filter (fun r => decide (r.2 = 1))).map fun r => (r.1.request.header.clock,Address.toNat r.1.payloadLength)
 
 /-- The exact charged sequence uses at most the original physical dispatcher height. -/
@@ -28,7 +32,7 @@ theorem sum_stamps : ((stamps base slot w).map Prod.snd).sum = activeReads (read
   simp only [stamps,activeReads,readSource,List.filter_map,List.map_map,Function.comp_def,ReadSource.receipt]
 
 /-- The two concrete new tables funded solely by the original complete WRITE inputs. -/
-def suffix (limit : ℕ) : List (Table (ZMod p)) :=
+@[expose] def suffix (limit : ℕ) : List (Table (ZMod p)) :=
   [additionTable (names base) 0 (stamps base slot w) (slot.table w).table.length (stamps_length base slot w) (slot.table w).length_le w.data,
    terminalTable (names base) #v[limit] #v[activeReads (readSource base slot w)] (by decide) w.data]
 
@@ -36,7 +40,7 @@ private theorem suffix_components (limit : ℕ) : (suffix base slot w limit).map
 
 /-- Decorate the source and install both generated tables, rebinding the entire physical
 inventory to a single committed prover-data store. -/
-def compile (limit : ℕ) : EnsembleWitness (assembly base slot #v[limit] (by decide)) :=
+@[expose] def compile (limit : ℕ) : EnsembleWitness (assembly base slot #v[limit] (by decide)) :=
   (appended base slot #v[limit] (by decide)).extend ((retained base slot).symm.transport w)
     (suffix base slot w limit) (suffix_components base slot w limit)
 

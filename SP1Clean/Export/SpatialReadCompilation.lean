@@ -1,36 +1,39 @@
-import SP1Clean.Export.SparseOrderedSnapshots
-import SP1Clean.Export.SparseSpatialReadBlock
+module
+
+public import SP1Clean.Export.SparseOrderedSnapshots
+public import SP1Clean.Export.SparseSpatialReadBlock
 import SP1Clean.Export.SpatialCommitmentLedger
 import SP1Clean.Export.SpatialObserverFunding
-import SP1Clean.Export.SpatialSyscallFunding
+public import SP1Clean.Export.SpatialSyscallFunding
 import SP1Clean.Export.MixedCpuStateLedger
-import SP1Clean.Export.SpatialPublicValuesFunding
-import SP1Clean.Export.SpatialPermissionMembership
-import SP1Clean.Export.SpatialOrdinaryObservationFunding
+public import SP1Clean.Export.SpatialPublicValuesFunding
+public import SP1Clean.Export.SpatialPermissionMembership
+public import SP1Clean.Export.SpatialOrdinaryObservationFunding
 import SP1Clean.Export.SpatialWriteCursorFunding
-import SP1Clean.Export.SpatialWritePositionFunding
-import SP1Clean.Export.SpatialFinalMemoryLedgers
+public import SP1Clean.Export.SpatialWritePositionFunding
+public import SP1Clean.Export.SpatialFinalMemoryLedgers
 import SP1Clean.Export.SpatialSnapshotMembership
 import SP1Clean.Export.SpatialMemoryFunding
-import SP1Clean.Export.SpatialMemoryOrder
-import SP1Clean.Export.SpatialHostRamFunding
-import SP1Clean.Export.SpatialHostCallFunding
+public import SP1Clean.Export.SpatialMemoryOrder
+public import SP1Clean.Export.SpatialHostRamFunding
+public import SP1Clean.Export.SpatialHostCallFunding
 import SP1Clean.Export.SpatialExitFunding
-import SP1Clean.Export.SpatialWriteEffectLedgers
+public import SP1Clean.Export.SpatialWriteEffectLedgers
 import SP1Clean.Export.SpatialProgramFunding
-import SP1Clean.Export.SpatialResidualByteCapacity
-import SP1Clean.Export.SpatialObserverByteCapacity
+public import SP1Clean.Export.SpatialResidualByteCapacity
+public import SP1Clean.Export.SpatialObserverByteCapacity
 import SP1Clean.Export.SpatialByteReaders
 import SP1Clean.Export.CumulativeCompilation
 import SP1Clean.Export.SpatialCompilerHeights
-import SP1Clean.Export.SpatialHintReadCapacity
-import SP1Clean.Export.SpatialReadEvents
-import SP1Clean.Export.SpatialReadCharges
-import SP1Clean.Export.SpatialReadbackLedger
-import SP1Clean.Export.SpatialOpeningRows
+public import SP1Clean.Export.SpatialHintReadCapacity
+public import SP1Clean.Export.SpatialReadEvents
+public import SP1Clean.Export.SpatialReadCharges
+public import SP1Clean.Export.SpatialReadbackLedger
+public import SP1Clean.Export.SpatialOpeningRows
 import SP1Clean.Export.WriteProbeCapacity
 import SP1Clean.Export.WriteSplitPacketTables
 import SP1Clean.Export.WriteQuietCapacity
+import SP1Clean.Proofs.Completeness.WriteCountedCost
 
 /-! # Populating the spatial WRITE observer on a release execution
 
@@ -38,6 +41,8 @@ One packet block contains the five original read roles, its quiet opening and th
 fixed aligned-word source. The mixed physical inventory and the packet compiler
 select the same 31 publishers at their genuine positions.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
@@ -238,7 +243,7 @@ theorem CumulativeByteReservation.with_hint_reads {base : EnsembleWitness (withE
 /-- The physical allocator cells come from every chronological WRITE, with the immutable
 reader counts chosen from the same admitted run. This provenance survives later changes to
 the verifier, provider bank and queue seal. -/
-def AllocatorOrigin (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
+@[expose] def AllocatorOrigin (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     (data : ProverData SP1Field) (cells : Option (List (Array SP1Field))) : Prop :=
   ∃ entries, WriteEffects.Witness.native? ctx.image ctx.source events (HintQueueReaders.freshDemand run).readers = some entries ∧
     ∃ fit, cells = some (WriteAllocation.stepTable (WriteEffects.Witness.inputs entries).nodes data fit).table
@@ -355,7 +360,7 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
 
 /-- Populate the 121-table event-counted spatial ensemble from the retained sparse tape,
 using the original publisher rows exactly as they occur on its incoming ordered witness. -/
-def countedWitness? : Option (EnsembleWitness (withEventCounter ctx)) :=
+@[expose] def countedWitness? : Option (EnsembleWitness (withEventCounter ctx)) :=
   let raw := SparseTape.observedRows execution preset
   let batch := WriteBuffer.packetRows (p := SP1Prime) events (SparseTape.observedPackets raw.retirements)
   countedBlock? ctx (SparseTape.orderedWitness execution preset) (raw.retirements.flatMap SparseTape.Retirement.memory)

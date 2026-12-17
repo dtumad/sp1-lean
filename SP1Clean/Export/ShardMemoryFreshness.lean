@@ -1,4 +1,6 @@
-import SP1Clean.Export.ShardMemoryInitialization
+module
+
+public import SP1Clean.Export.ShardMemoryInitialization
 
 /-! # Fresh HINT_READ destinations suffice for the supervisor Global check
 
@@ -7,6 +9,8 @@ padded destination. Check only addresses, starting with the complete ELF image.
 The occupied chunks come from the native hint queue. Unoccupied padding posts
 zero, exactly the credit for an unallocated word.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger

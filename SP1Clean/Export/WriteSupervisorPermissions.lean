@@ -1,6 +1,10 @@
-import SP1Clean.Export.WritePermissionSupport
+module
+
+public import SP1Clean.Export.WritePermissionSupport
 
 /-! # Every original supervisor occurrence on the write-permission channel -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WritePermissionProvider WriteSourceRegistry WriteProbe.AccessInventory

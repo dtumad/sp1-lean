@@ -1,6 +1,9 @@
-import SP1Clean.Export.WritePointSourceCapacity
-import SP1Clean.Export.CheckedLedger
-import SP1Clean.Proofs.Completeness.WriteQuietLedgers
+module
+
+public import SP1Clean.Export.WritePointSourceCapacity
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Proofs.Completeness.WriteQuietLedgers
+import SP1Clean.Proofs.Completeness.WriteCountedCost
 
 /-! # Exact source ledger sizes of the spatial WRITE read block
 
@@ -8,6 +11,8 @@ There is one publisher occurrence for every original physical outgoing Memory si
 row of the point supplier, the quiet opening and the combined probe contributes one version
 occurrence, including zero-weight padding in all three tables.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedSourceTables
 

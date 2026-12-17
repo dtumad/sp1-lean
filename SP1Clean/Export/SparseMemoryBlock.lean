@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.SparseRetirements
-import SP1Clean.Export.WriteMixedSourceRecords
+module
+
+public import SP1Clean.Proofs.Completeness.SparseRetirements
+public import SP1Clean.Export.WriteMixedSourceRecords
 
 /-! # The original Memory publisher tables from finite retirement groups
 
@@ -7,6 +9,8 @@ All 31 physical publishers use the same stable sequence of instruction, handler 
 RAM inputs. Both finalizers use the complete chronological old/new Memory records
 and the incoming sparse snapshot. Every table is built with its real Clean generator.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Machine FormalModel.Shard
@@ -55,7 +59,7 @@ theorem physical_histories {image : ProgramImage} {source : ExecutionSnapshot} {
 
 /-- The original instruction/ECALL, HINT_READ, refresh and finalizer tables, built from
 the same sparse input pass at the two concrete memory boundaries. -/
-def memorySources? (source : ExecutionSnapshot) (rows : List Retirement) (requested : List Nat)
+@[expose] def memorySources? (source : ExecutionSnapshot) (rows : List Retirement) (requested : List Nat)
     (data : ProverData SP1Field) (hint : ProverHint SP1Field) :=
   sourceTables? source.sail.memorySnapshot (rows.map Retirement.instruction) (rows.flatMap Retirement.words)
     (rows.flatMap Retirement.memory) requested data hint

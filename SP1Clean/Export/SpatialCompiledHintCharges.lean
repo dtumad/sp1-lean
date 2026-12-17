@@ -1,11 +1,15 @@
+module
+
 import SP1Clean.Export.SpatialReadCompilation
-import SP1Clean.Export.SpatialHintWordCharges
+public import SP1Clean.Export.SpatialHintWordCharges
 
 /-! # Exact guest-write charges on the canonical spatial compiler witness
 
 The execution supplies its mixed rows and two HINT transfer tables through the usual
 compiler. The final Byte provider installation preserves the charge on those same cells.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 

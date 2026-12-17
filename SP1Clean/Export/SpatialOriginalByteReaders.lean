@@ -1,5 +1,10 @@
-import SP1Clean.Export.SpatialOriginalSlots
+module
+
+public import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.WriteOriginalByteDirections
+public import SP1Clean.Export.NativeShardCompilation
+public import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Export.OrderedSnapshotSources
 
 /-! # Physical Byte readers in the original supervisor
 
@@ -8,6 +13,8 @@ positions use either a rebuilt snapshot client or the instruction compiler's ori
 array. All three constructions retain the exact published bytes in the cumulative
 witness. The marked program ROM has no Byte occurrences.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard

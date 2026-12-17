@@ -1,5 +1,7 @@
-import SP1Clean.Export.InstalledFixedInventory
-import ToClean.Air.Footprint
+module
+
+public import SP1Clean.Export.InstalledFixedInventory
+public import ToClean.Air.Footprint
 
 /-! # Per-channel widths of the 25 installed ordinary instruction circuits
 
@@ -8,11 +10,13 @@ permission requests and the final ordinary receipt. Each check reduces the nativ
 own interaction list after composing its proved subcircuits.
 -/
 
+public section
+
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Soundness
 
 /-- Maximum number of occurrences on a named channel in one physical ordinary instruction row. -/
-def ordinaryRowBound (name : String) : Nat :=
+@[expose] def ordinaryRowBound (name : String) : Nat :=
   if name = (Channels.byteChannel (p := SP1Prime)).name then 126
   else if name = (Channels.memoryChannel (p := SP1Prime)).name then 6
   else if name = (WritePermissionProvider.channel (p := SP1Prime)).name then 8

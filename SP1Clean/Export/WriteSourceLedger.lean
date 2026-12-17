@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteSourceProjection
+module
+
+public import SP1Clean.Export.WriteSourceProjection
 
 /-! # The complete read-back ledger at the installed supervisor registry -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 
@@ -36,7 +40,7 @@ theorem verifier_silent (env : Environment SP1Field) :
 variable {image source target final}
 
 /-- The original source tables, with all their rows and canonical supervisor data. -/
-def rawSource (w : EnsembleWitness (withSources image source target final)) (id : Source) : Table SP1Field :=
+@[expose] def rawSource (w : EnsembleWitness (withSources image source target final)) (id : Source) : Table SP1Field :=
   raw (project w) id
 
 theorem rawSource_component (w : EnsembleWitness (withSources image source target final)) (id : Source) :

@@ -1,8 +1,12 @@
-import SP1Clean.Export.WriteAllocatedPayloads
-import SP1Clean.Export.WritePublicSlices
-import SP1Clean.Soundness.WriteStreamPrefixes
+module
+
+public import SP1Clean.Export.WriteAllocatedPayloads
+public import SP1Clean.Export.WritePublicSlices
+public import SP1Clean.Soundness.WriteStreamPrefixes
 
 /-! # Complete guest-to-host byte attribution on one raw chronological WRITE tape -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects

@@ -1,6 +1,9 @@
+module
+
 import SP1Clean.Proofs.Completeness.MixedSyscallMemoryLedger
-import SP1Clean.Export.WriteGeneratedHostSources
+public import SP1Clean.Export.WriteGeneratedHostSources
 import SP1Clean.Proofs.Completeness.WriteFinalSourceBounds
+import SP1Clean.Export.WriteHostSourceGrounding
 
 /-! # The clock limbs of every physical ECALL read-back
 
@@ -8,6 +11,8 @@ A unit ECALL receipt identifies one of the three register reads of an actual mix
 Its previous timestamp comes from the original mixed Memory tape, and its closing clock from
 that syscall's real CPU position. Disabled rows have no unit receipt.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

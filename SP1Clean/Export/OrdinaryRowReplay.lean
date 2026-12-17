@@ -1,12 +1,17 @@
-import SP1Clean.Export.OrdinaryMemoryGrounding
+module
+
+public import SP1Clean.Export.OrdinaryMemoryGrounding
 import SP1Clean.Proofs.Completeness.OrdinaryPostValue
 import SP1Clean.Proofs.Completeness.UntouchedMemory
+import SP1Clean.Proofs.Completeness.CompiledProgramOpcode
 
 /-! # Replaying the constructed ordinary AIR row on its source and target
 
 The public ROM and the actual plan ground the native instruction. The deterministic Sail
 successor then constrains every register and RAM word the constructed table posts.
 -/
+
+public section
 
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 

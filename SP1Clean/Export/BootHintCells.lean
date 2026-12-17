@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootHintShape
-import SP1Clean.Native.Operations.HintQueueSource
-import ToClean.Air.StaticProviderCells
+module
+
+public import SP1Clean.Export.BootHintShape
+public import SP1Clean.Native.Operations.HintQueueSource
+public import ToClean.Air.StaticProviderCells
 
 /-! # Wiring the node provider from bounded offsets
 
@@ -8,6 +10,8 @@ The physical pointer and predecessor columns depend only on the row index
 and the eligibility bit. The length comes from the marker scan. All three
 fields are constrained even for nodes that are never read.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootHintCells
 
@@ -17,7 +21,7 @@ open BootHintSpans BootHintShape
 variable {m n width : Nat}
 
 /-- The two pointers are public constants gated by the real-node mask. -/
-def entry (bank : Bank m) (i : Fin m) : StaticTable.Entry NodeRecord SP1Field :=
+@[expose] def entry (bank : Bank m) (i : Fin m) : StaticTable.Entry NodeRecord SP1Field :=
   let bit := bank.tags[i.val]
   ⟨⟨(Address.ofNat (i.val+1)).map (bit * ·), (Address.ofNat i.val).map (bit * ·),
     Address.asWord bank.spans[i.val].bytes⟩, bit⟩
@@ -102,7 +106,7 @@ private theorem at_index (xs : List Bytes) (fit : ByteChunks.cost xs < 2^48)
     exact congrArg (fun r => StaticTable.Entry.mk r (0 : SP1Field)) (disabled i.val)
 
 /-- Physical rows including their original counts, at the public capacity. -/
-def Installed (add : AddressSum.Inputs SP1Field → Prop) (weights : Vector SP1Field (n+1))
+@[expose] def Installed (add : AddressSum.Inputs SP1Field → Prop) (weights : Vector SP1Field (n+1))
     (next : ∀ m : Nat, Bank m → Prop) (m : Nat) (flags : List SP1Field) (rows : List (Array SP1Field)) : Prop :=
   ∃ (bits : Vector SP1Field m) (bank : Bank m), ∃ counts, bits.toList = flags ∧
     Valid add weights bits bank ∧ StaticTable.Wired bits (entry bank) counts rows ∧ next m bank

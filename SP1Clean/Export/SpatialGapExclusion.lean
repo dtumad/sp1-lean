@@ -1,6 +1,10 @@
-import SP1Clean.Export.SpatialGapSources
-import SP1Clean.Export.SpatialReplayInputs
+module
+
+public import SP1Clean.Export.SpatialGapSources
+public import SP1Clean.Export.SpatialReplayInputs
 import SP1Clean.Export.WriteQuietReplay
+import SP1Clean.Soundness.OrderedMemoryGapErasure
+import SP1Clean.Soundness.OrderedMemoryGaps
 
 /-! # Quiet gaps in the source frontier of the recovered CPU execution
 
@@ -8,6 +12,8 @@ The original core uses the same source tables after erasing their appended count
 cells. Its strict ordered walk therefore excludes every source record from a
 matched quiet opening.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness WriteProbe SnapshotMemoryEnsemble

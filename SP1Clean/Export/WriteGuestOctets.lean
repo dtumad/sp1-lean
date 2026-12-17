@@ -1,10 +1,14 @@
+module
+
 import SP1Clean.Export.WriteGuardedHandoffs
-import SP1Clean.Export.WriteDirectLanes
-import SP1Clean.Export.WriteObservationReads
+public import SP1Clean.Export.WriteDirectLanes
+public import SP1Clean.Export.WriteObservationReads
 import SP1Clean.Proofs.Operations.WriteOctetRows
 import SP1Clean.Soundness.WriteBufferCoverage
 
 /-! # Selected guest octets from the original physical Memory suppliers -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry

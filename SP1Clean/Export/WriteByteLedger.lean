@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteByteConsumers
+module
+
+public import SP1Clean.Export.WriteByteConsumers
 import SP1Clean.Export.WriteByteProviderInstallation
-import SP1Clean.Export.WriteObservationBuild
+public import SP1Clean.Export.WriteObservationBuild
 
 /-! # Byte demand and supply on the installed native ledger
 
@@ -9,20 +11,22 @@ that interval out of the full ledger preserves every verifier, supervisor and ob
 site, including padding and multiple occurrences of the same message.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteByteLedger
 open Circuit Air.Flat Semantics Soundness Channels WriteSourceRegistry ByteProviderDemand
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 variable (w : EnsembleWitness (base image source target finish))
 
 /-- All original physical reader tables in verifier order. -/
-def clients : List (Table SP1Field) := w.tables.take 32 ++ w.tables.drop 55
+@[expose] def clients : List (Table SP1Field) := w.tables.take 32 ++ w.tables.drop 55
 
 /-- The 23 actual provider slots in the supervisor. -/
-def providers : List (Table SP1Field) := (w.tables.drop 32).take 23
+@[expose] def providers : List (Table SP1Field) := (w.tables.drop 32).take 23
 
 /-- Actual Byte pulls requested by the verifier, every original client and the native
 observation extension. This list is the input to the provider tally. -/
-noncomputable def demand (suffix : List (Table SP1Field)) : List (Interaction SP1Field) :=
+@[expose] noncomputable def demand (suffix : List (Table SP1Field)) : List (Interaction SP1Field) :=
   w.verifierInteractionsWith byteChannel.toRaw ++ (clients w ++ suffix).flatMap (·.interactionsWith byteChannel.toRaw)
 
 /-- All nonprovider interactions lie on the selected channel, independently of any

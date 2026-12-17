@@ -1,7 +1,12 @@
-import SP1Clean.Export.WriteReturnedBuffers
-import SP1Clean.Proofs.Operations.WriteAllocationTickets
+module
+
+public import SP1Clean.Export.WriteReturnedBuffers
+public import SP1Clean.Proofs.Operations.WriteAllocationTickets
+import SP1Clean.Export.WriteObservationByte
 
 /-! # Actual dispatch tickets and their ordered allocations in raw native witnesses -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects WriteSourceRegistry
@@ -23,7 +28,7 @@ theorem allocation_ticket_ledger (w : EnsembleWitness (preprocessing image sourc
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
 
 /-- Actual allocating dispatcher inputs, selected by their physical activity and route. -/
-def allocatingDispatches (w : EnsembleWitness (preprocessing image source target final)) : List (Dispatch SP1Field) :=
+@[expose] def allocatingDispatches (w : EnsembleWitness (preprocessing image source target final)) : List (Dispatch SP1Field) :=
   ((guardedInputs Dispatch ((slot image source target final 8).table w)).filter
     (fun r => decide (ticketGate r = 1))).map Prod.fst
 

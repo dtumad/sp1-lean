@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadInstallation
+module
+
+public import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.HintOccupancyProjection
 import ToClean.Air.AppendedBuild
 
@@ -8,6 +10,8 @@ All thirteen publisher relabelings retain their original constraints and source
 arrays. Erasing the five payload receivers preserves every original signed ledger,
 the header, and the execution facts that the queue-peak verifier authenticates.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics BoundaryPayload
@@ -98,7 +102,7 @@ private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assemb
   silent := fun ch old _ added used => old_separate ctx ch old (extra_registered ctx added used)
 
 /-- Delete exactly the new rows and the new publication occurrences. -/
-def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
+@[expose] def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
   (stage ctx).project w
 
 theorem project_header (w : EnsembleWitness (assembly ctx)) : (project ctx w).publicInput = w.publicInput :=

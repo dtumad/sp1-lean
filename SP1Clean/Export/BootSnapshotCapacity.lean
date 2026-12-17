@@ -1,5 +1,8 @@
-import SP1Clean.Export.BootCompiledRows
+module
+
+public import SP1Clean.Export.BootCompiledRows
 import ToClean.Air.DemandHeightInterval
+import SP1Clean.Proofs.Completeness.MixedRamFootprint
 
 /-! # Public sizes of the outgoing snapshot readers in compiled boot executions
 
@@ -9,6 +12,8 @@ rows. RAM fits the public event budget plus the number of words the host can wri
 rounded to the native demand height.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
 open NativeShard NativeShard.SpatialReads WriteProbe.SparseBoundary
@@ -16,7 +21,7 @@ open NativeShard NativeShard.SpatialReads WriteProbe.SparseBoundary
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
 
 /-- Public capacities of the outgoing register and RAM membership readers. -/
-def targetReaderCapacity (limits : ResourceLimits) (ram : Bool) : Nat :=
+@[expose] def targetReaderCapacity (limits : ResourceLimits) (ram : Bool) : Nat :=
   if ram then WitnessGeneration.demandHeight (limits.events + limits.writeBytes / 8) else 32
 
 /-- The data-only compiler respects the public capacity on both outgoing readers,

@@ -1,11 +1,15 @@
-import SP1Clean.Export.InstalledBumpPreset
-import SP1Clean.Proofs.Completeness.Providers
+module
+
+public import SP1Clean.Export.InstalledBumpPreset
+public import SP1Clean.Proofs.Completeness.Providers
 
 /-! # The two demand-padded refresh tables of a mixed shard
 
 Both registered components use their canonical builder with the same prover data. Active rows
 use the register window refreshes and CPU-state normalizations at their actual tape positions.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard

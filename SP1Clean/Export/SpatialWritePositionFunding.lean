@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialObserverFunding
+module
+
+public import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.WriteObserverSlotLedger
 import SP1Clean.Proofs.Completeness.WritePlacementLedger
 
@@ -8,12 +10,14 @@ The two actual guarded tables are the chronological dispatcher and grouped guest
 words. Their independently padded heights include all inactive placement sites.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteEffects WriteEffects.Witness
 open WriteObservationAssembly WriteSourceRegistry
 
 /-- Two physical positions on every padded dispatcher and every padded grouped guest word. -/
-def writePositionSites (events : List ExecutionEvent) (packets : List WriteObservations.Packet) :=
+@[expose] def writePositionSites (events : List ExecutionEvent) (packets : List WriteObservations.Packet) :=
   2 * (WitnessGeneration.demandHeight (events.countP WriteObservations.isWriteCall) +
     WitnessGeneration.demandHeight (WriteObservations.wordProbes packets))
 

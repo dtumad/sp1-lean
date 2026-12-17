@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialReplayInputs
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Export.SpatialReplayInputs
+public import SP1Clean.Export.CheckedLedger
 import SP1Clean.Proofs.Operations.WriteChronologyRows
 
 /-! # The final WRITE ticket on the native spatial witness
@@ -7,6 +9,8 @@ import SP1Clean.Proofs.Operations.WriteChronologyRows
 The public verifier requests the outgoing stream cursor once. The fixed terminal has
 exactly one row, whose own constraints force a unit publication of that same cursor.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics WriteEffects WriteObservationAssembly

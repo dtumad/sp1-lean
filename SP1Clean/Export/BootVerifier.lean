@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootQueueTerminal
-import SP1Clean.Export.BootRegistry
+module
+
+public import SP1Clean.Export.BootQueueTerminal
+public import SP1Clean.Export.BootRegistry
 import SP1Clean.Export.BootWriteTerminal
 import SP1Clean.Export.SpatialExecutionBoundaryChecks
 import SP1Clean.Export.SpatialStreamCheck
@@ -12,6 +14,8 @@ We separate their payloads from the one variable-length part of the verifier, th
 changed-location pulls. Specializing the payloads recovers the original ordered list
 even on rejected endpoints. In particular the four guards are retained.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootVerifier
 open Air.Flat Circuit Semantics FormalModel Soundness NativeShard.SpatialReads
@@ -96,7 +100,7 @@ structure Terms where
   resourceError : Expression SP1Field
 
 /-- The exact literals of the native installation, before using any acceptance facts. -/
-def literals (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot) : Terms where
+@[expose] def literals (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot) : Terms where
   queue := BootQueueSeal.literals (BootQueueSeal.encode c (c.publicInputs.hints ++ hs) t.host.io.hints)
   queueError := .const (if (c.publicInputs.hints ++ hs).length < 2 ^ 48 then 0 else 1)
   bank d := const (M := ProvableVector Word 8) (HostCommitEnsemble.sourceValues d t.host)
@@ -113,7 +117,7 @@ def literals (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot) : Terms w
   resourceError := .const (if ResourceBoundary.checkBounds c.limits (c.boot hs) t then 0 else 1)
 
 /-- The only variable-length segment. Each changed location consumes one native key. -/
-def changes (c : BootClaim) (t : ExecutionSnapshot) : List (AbstractInteraction SP1Field) :=
+@[expose] def changes (c : BootClaim) (t : ExecutionSnapshot) : List (AbstractInteraction SP1Field) :=
   (((c.boot []).sail.memorySnapshot.changes t.sail.memorySnapshot).map
     (FinalMemoryChange.encode (p := SP1Prime))).map fun k =>
       (FinalMemoryChange.channel.pulled (const k)).toRaw

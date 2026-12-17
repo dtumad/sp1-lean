@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteGeneratedSelection
-import SP1Clean.Export.WriteMixedSourceRecords
+module
+
+public import SP1Clean.Export.WriteGeneratedSelection
+public import SP1Clean.Export.WriteMixedSourceRecords
 
 /-! # Funding every WRITE read from its genuine mixed physical source
 
@@ -7,6 +9,8 @@ The released execution determines the ordinary, ECALL, HINT_READ, refresh and fi
 Each repeated x12 or buffer request selects a covering predecessor in that same assembled
 supervisor. A request can therefore be routed without additional clock, coverage or row evidence.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedSourceTables
 

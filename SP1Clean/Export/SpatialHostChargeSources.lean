@@ -1,10 +1,15 @@
-import SP1Clean.Export.SpatialHostResources
+module
+
+public import SP1Clean.Export.SpatialHostResources
+public import SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge
 
 /-! # The two physical sources of host resource charges
 
 Each ordered occurrence of the shared charge channel in the 121-table prefix comes from
 a HINT_READ or WRITE header. Both inventories include arbitrary disabled rows.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget WriteEffects
@@ -15,7 +20,7 @@ private abbrev charge := chargeChannel (p := SP1Prime) (names ctx)
 private abbrev state := stateChannel (p := SP1Prime) (names ctx)
 
 /-- One charge and its original gate per HINT header, in physical order. -/
-def hintWork (w : EnsembleWitness (base ctx)) : List (Source SP1Prime) :=
+@[expose] def hintWork (w : EnsembleWitness (base ctx)) : List (Source SP1Prime) :=
   let t := (hintSlot ctx).table w
   t.table.map fun row =>
     let r := valueFromOffset HintSource.Input 0 (t.environment row)

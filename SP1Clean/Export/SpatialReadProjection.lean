@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialCumulativeResources
-import SP1Clean.Export.OrderedMemoryErasure
+module
+
+public import SP1Clean.Export.SpatialCumulativeResources
+public import SP1Clean.Export.OrderedMemoryErasure
+import ToClean.Air.TableEvaluation
 
 /-! # Recovering the original endpoint tables from a spatial witness
 
@@ -9,6 +12,8 @@ and their complete signed ledgers on every original channel except the WRITE ver
 channel, where the removed opening rows publish quiet memory versions.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness WriteProbe
 
@@ -16,7 +21,7 @@ local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 variable (ctx : InstalledAssembly.Context)
 
 /-- The common spatial registry before its public event and read-byte counters. -/
-def projectSpatial (w : EnsembleWitness (withCumulativeResources ctx)) : EnsembleWitness (assembly ctx) :=
+@[expose] def projectSpatial (w : EnsembleWitness (withCumulativeResources ctx)) : EnsembleWitness (assembly ctx) :=
   ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx)
     (CumulativeInstallation.project (withEventCounter ctx) (dispatchSlot ctx) w)
 
@@ -27,7 +32,7 @@ theorem projectSpatial_ledger (w : EnsembleWitness (withCumulativeResources ctx)
     (cumulative_ledger ctx w ch (List.mem_cons_of_mem _ registered))
 
 /-- Recover the ordered 118-table witness, undoing the dispatcher and ROM decorations. -/
-def projectOrdered (w : EnsembleWitness (withCumulativeResources ctx)) :
+@[expose] def projectOrdered (w : EnsembleWitness (withCumulativeResources ctx)) :
     EnsembleWitness (OrderedGaps.assembly ctx) := (appended ctx).project (projectSpatial ctx w)
 
 /-- The ordered prefix authenticates the original public header. -/
@@ -79,7 +84,7 @@ theorem projectOrdered_ledger (w : EnsembleWitness (withCumulativeResources ctx)
     (projectSpatial_ledger ctx w ch registered)
 
 /-- Recover the original endpoint witness by erasing the three incoming gap-count cells. -/
-def projectNative (w : EnsembleWitness (withCumulativeResources ctx)) : EnsembleWitness (NativeShard.assembly ctx) :=
+@[expose] def projectNative (w : EnsembleWitness (withCumulativeResources ctx)) : EnsembleWitness (NativeShard.assembly ctx) :=
   OrderedGaps.erase ctx (projectOrdered ctx w)
 
 /-- The original endpoint header on this projection is the one committed by the spatial witness. -/
@@ -103,7 +108,7 @@ theorem projectNative_ledger (w : EnsembleWitness (withCumulativeResources ctx))
   exact (OrderedGaps.erase_ledger ctx _ ch other).trans (projectOrdered_ledger ctx w ch old outside)
 
 /-- The quiet opening at its original position after erasing the two resource extensions. -/
-def spatialOpening : TableSlot (assembly ctx).tables (QuietOpening.component ctx.source.sail.memory) := by
+@[expose] def spatialOpening : TableSlot (assembly ctx).tables (QuietOpening.component ctx.source.sail.memory) := by
   apply TableSlot.ofGetElem? (i := 118)
   rw [(appended ctx).tables,List.getElem?_append_right (by rw [OrderedGaps.table_count]),OrderedGaps.table_count]
   rfl

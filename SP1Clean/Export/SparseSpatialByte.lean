@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialByteFunding
+module
+
+public import SP1Clean.Export.SpatialByteFunding
 import SP1Clean.Export.SpatialObserverByteRegistry
 import ToClean.Air.ComputedReadCounts
 import ToClean.Air.EnsembleCells
@@ -10,13 +12,15 @@ A successful native tally installs its provider rows at those exact slots. For t
 spatial clients this computation returns the canonical funded witness.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.ByteFunding
 open Circuit Air.Flat Semantics Soundness ByteProviderDemand
 
 variable (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx))
 
 /-- All real and disabled Byte interactions of the public verifier and its spatial clients. -/
-def physicalReaders : List (Interaction SP1Field) :=
+@[expose] def physicalReaders : List (Interaction SP1Field) :=
   let ens := withCumulativeResources ctx
   (ens.verifierOperations.interactionValues w.data.publicEnvironment).filter (fun i => i.channel.name == (Channels.byteChannel (p := SP1Prime)).toRaw.name) ++
     (w.tables.take 32 ++ w.tables.drop 55).flatMap (fun t => t.interactions.filter (fun i => i.channel.name == (Channels.byteChannel (p := SP1Prime)).toRaw.name))
@@ -32,7 +36,7 @@ theorem physicalReaders_eq : physicalReaders ctx w = readers ctx w := by
 
 /-- Rebuild the exact 23 provider buckets and bind every retained table to the final data.
 Construction takes the physical witness and the public context. -/
-def replace? : Option (EnsembleWitness (withCumulativeResources ctx)) :=
+@[expose] def replace? : Option (EnsembleWitness (withCumulativeResources ctx)) :=
   match built : WriteByteProviderInstallation.tables? (physicalReaders ctx w) w.data with
   | none => none
   | some paid => some (installBank ctx w (List.ofFn paid) (WriteByteProviderInstallation.tables?_components built))

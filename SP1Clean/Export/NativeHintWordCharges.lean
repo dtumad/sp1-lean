@@ -1,7 +1,10 @@
-import SP1Clean.Export.NativeHintResources
+module
+
+public import SP1Clean.Export.NativeHintResources
 import SP1Clean.Soundness.HintWordChargePartition
 import SP1Clean.Soundness.HostQueueCPUReplay
-import SP1Clean.Semantics.Resources.HintReadDemand
+public import SP1Clean.Semantics.Resources.HintReadDemand
+import SP1Clean.Export.NativeWriteCallCoverage
 
 /-! # HINT_READ word charges on an accepted eight-handler witness
 
@@ -9,6 +12,8 @@ The physical HostCall permutation gives the read headers their original decoded 
 Together with the exact cursor inventory this accounts for all padded transfers, even in
 segments that include allocating WRITEs.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

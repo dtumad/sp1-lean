@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialHintReadCapacity
-import SP1Clean.Export.MixedInstructionCapacity
+module
+
+public import SP1Clean.Export.SpatialHintReadCapacity
+public import SP1Clean.Export.MixedInstructionCapacity
 
 /-! # Partition of the first 98 spatial Byte tables
 
@@ -8,35 +10,37 @@ leaves 43 original slots. The partition retains their individual padded rows eve
 a registered table is Byte-silent.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine WriteProbe.AccessInventory
 
 variable {ctx : InstalledAssembly.Context}
 
 /-- The 25 ordinary CPU tables followed by ECALL at their installed positions. -/
-def instructionTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table SP1Field) :=
+@[expose] def instructionTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table SP1Field) :=
   WriteMixedSourceTables.instructionFetchers (fun id => originalTable ctx w (publisherIndex id))
 
 /-- Complete Byte traffic on the 35 installed instruction, RAM and read tables. -/
-noncomputable def instructionAndReadByteSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
+@[expose] noncomputable def instructionAndReadByteSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
   ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)).sum +
     ((hintReadTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length +
     ((instructionTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length +
     (((openingSlot ctx).table w).interactionsWith Channels.byteChannel.toRaw).length
 
 /-- Actual slot of each of the sixteen commitment lanes. -/
-def bankIndex (d : Bool) (slot : Fin 8) : Fin 98 :=
+@[expose] def bankIndex (d : Bool) (slot : Fin 8) : Fin 98 :=
   ⟨WriteMixedHostTables.position (.bank d (some slot)),by
     change 63 + ((if d then 11 else 3) + slot.val) < 98
     cases d <;> simp <;> omega⟩
 
 /-- The original roles other than the provider bank and the already reserved 32 original clients. -/
-def originalResidualSlots : List (Fin 98) :=
+@[expose] def originalResidualSlots : List (Fin 98) :=
   [0,2,3,5,55,56,57,64,90] ++ [false,true].flatMap (fun d => (List.finRange 8).map (bankIndex d)) ++
     [6,59,60,61,62,65,82,83,86,87,88,89,91,92,93,94,96,97]
 
 /-- All physical occurrences on the residual original slots. -/
-noncomputable def originalResidualByteSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
+@[expose] noncomputable def originalResidualByteSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
   (originalResidualSlots.map fun i => ((originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw).length).sum
 
 private def window (start count : ℕ) (inside : start + count ≤ 98) : List (Fin 98) :=

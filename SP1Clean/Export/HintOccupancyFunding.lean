@@ -1,7 +1,9 @@
-import SP1Clean.Export.HintOccupancySourceFunding
-import SP1Clean.Export.CheckedLedger
-import SP1Clean.Proofs.Completeness.HintOccupancyCounts
-import SP1Clean.Proofs.Completeness.HintOccupancyTables
+module
+
+public import SP1Clean.Export.HintOccupancySourceFunding
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Proofs.Completeness.HintOccupancyCounts
+public import SP1Clean.Proofs.Completeness.HintOccupancyTables
 
 /-! # Funding all physical suffix receipts from one admitted segment
 
@@ -9,6 +11,8 @@ The fixed table supplies the original parents and each fresh table row issues on
 its actual child fanout. Both source and receiver include every padding occurrence.
 The original allocator and the fresh receiver also match ticket for ticket.
 -/
+
+public section
 
 namespace SP1Clean.Export.HintOccupancy
 open Circuit Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard TraceGen WriteEffects.Witness WitnessGeneration HintNodeOccupancy
@@ -29,7 +33,7 @@ theorem fresh_fits {store : Store} : demandHeight (populateSteps store (inputs e
     (native_word_capacity (run.mono native) readers collected))).trans (show 2^29 ≤ UInt64.size by decide)
 
 /-- The second appended table uses the actual original allocation records. -/
-def freshFor (data : ProverData SP1Field) (store : Store) : Table SP1Field :=
+@[expose] def freshFor (data : ProverData SP1Field) (store : Store) : Table SP1Field :=
   compiledTable limits (populateSteps store (inputs entries).nodes) data (fresh_fits run native readers collected)
 
 include finish in
@@ -39,7 +43,7 @@ theorem freshFor_checked (data : ProverData SP1Field) :
   exact native_steps_valid run native readers collected finish
 
 /-- The mandatory unit publications at all original guarded allocation rows. -/
-def tickets (entries : List Entry) : List (Interaction SP1Field) :=
+@[expose] def tickets (entries : List Entry) : List (Interaction SP1Field) :=
   (guardedRows (inputs entries).nodes).map (fun r => nodeTicket.pushedIfValue r.2 r.1.node.node)
 
 include run native readers collected in

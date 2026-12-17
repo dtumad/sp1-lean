@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadSourceSlots
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceSlots
 import ToClean.Air.AppendedAuthentication
 
 /-! # Complete publisher inventory at the two fresh source channels
@@ -7,6 +9,8 @@ An original table with no added port cannot publish a payload receipt. Scanning
 the actual physical registry therefore retains exactly the thirteen designated
 source positions; their original order is fixed independently of all table contents.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
@@ -34,7 +38,7 @@ private theorem untouched (w : EnsembleWitness (marked ctx)) (i : Fin 125)
   exact old_separate ctx ch ((prior ctx).tables_channels _ (List.getElem_mem old) used) fresh
 
 /-- Publisher enumeration in the installed physical order. -/
-def physicalPublishers : List Publisher := (List.finRange 125).filterMap (fun i => atPosition i.val)
+@[expose] def physicalPublishers : List Publisher := (List.finRange 125).filterMap (fun i => atPosition i.val)
 
 attribute [local irreducible] marked
 

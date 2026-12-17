@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteMixedSourceAssembly
-import SP1Clean.Soundness.HostTableRegistry
+module
+
+public import SP1Clean.Export.WriteMixedSourceAssembly
+public import SP1Clean.Soundness.HostTableRegistry
 import SP1Clean.Soundness.HostObservedLedger
 
 /-! # Original commitment and observation slots of the WRITE supervisor
@@ -7,6 +9,8 @@ import SP1Clean.Soundness.HostObservedLedger
 The host block references the actual commitment components and the ordinary observation registry.
 These references are disjoint from all read-back publishers and keep their native positions.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedHostTables
 
@@ -20,21 +24,21 @@ inductive Index
   deriving DecidableEq
 
 /-- Enumerate the participants in both bank histories and the ordinary observation protocol. -/
-def indices : List Index :=
+@[expose] def indices : List Index :=
   [false,true].flatMap (fun d => HostCommitBank.indices.map (.bank d)) ++ (List.finRange 4).map .observation
 
 /-- Physical table index in the original supervisor component list. -/
-def position : Index → ℕ
+@[expose] def position : Index → ℕ
   | .bank d i => 63 + HostTableRegistry.bankPosition d i
   | .observation i => 90 + i.val
 
 /-- The original Clean component at a commitment or observation slot. -/
-def component : Index → Component SP1Field
+@[expose] def component : Index → Component SP1Field
   | .bank d i => (HostCommitBank.view d i).component
   | .observation i => (Soundness.OrdinaryObservation.tables (p := SP1Prime))[i.val]'i.isLt
 
 /-- Find the generated bank or observation participant at a supervisor position. -/
-def indexAt (i : ℕ) : Option Index := indices.find? (fun id => position id == i)
+@[expose] def indexAt (i : ℕ) : Option Index := indices.find? (fun id => position id == i)
 
 theorem position_of_indexAt {i : ℕ} {id : Index} (found : indexAt i = some id) : position id = i :=
   eq_of_beq (List.find?_some (p := fun candidate => position candidate == i) found)

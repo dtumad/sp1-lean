@@ -1,5 +1,7 @@
-import SP1Clean.Export.OrderedSnapshotCompilation
-import SP1Clean.Export.InstalledFixedPreset
+module
+
+public import SP1Clean.Export.OrderedSnapshotCompilation
+public import SP1Clean.Export.InstalledFixedPreset
 import SP1Clean.Export.WriteSparseByteCapacity
 import SP1Clean.Proofs.Completeness.MixedRamFootprint
 
@@ -8,6 +10,8 @@ import SP1Clean.Proofs.Completeness.MixedRamFootprint
 Source initialization, finalization and target checking share one distinct RAM inventory.
 Its height follows from one RAM operand per CPU step and eight write bytes per HINT_READ word.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.OrderedGaps
 

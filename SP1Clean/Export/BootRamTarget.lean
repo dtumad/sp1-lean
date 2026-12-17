@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootRamBytes
-import SP1Clean.Export.BootRamPartition
+module
+
+public import SP1Clean.Export.BootRamBytes
+public import SP1Clean.Export.BootRamPartition
 
 /-! # Authenticating an ordered RAM bank from the same edits as the endpoint
 
@@ -8,6 +10,8 @@ eight signed unit intervals. Every row of the padded target contributes its
 two endpoints, including real zero bytes and slots with a zero lookup count.
 Both the checker and its port layout are independent of the private target.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootRamTarget
 open Circuit Semantics BootRamEdges BootRamShape
@@ -101,7 +105,7 @@ private theorem balanced_iff (ok : BootChangeCheck.Valid s x counts)
     exact ⟨Semantics.isU64_bitVecToWord _, Semantics.isU64_bitVecToWord _, le_rfl⟩
 
 /-- A native memory determines every tag, payload and padding position. -/
-def Canonical (t : ByteMemory) (bank : BootRamShape.Input m SP1Field) : Prop :=
+@[expose] def Canonical (t : ByteMemory) (bank : BootRamShape.Input m SP1Field) : Prop :=
   let rs := t.intervals (2^48)
   rs.length ≤ m ∧ 2 ^ Nat.clog 2 rs.length ≤ m ∧
     (∀ i : Fin m, bank.1[i.val] = if i.val < 2 ^ Nat.clog 2 rs.length then 1 else 0) ∧

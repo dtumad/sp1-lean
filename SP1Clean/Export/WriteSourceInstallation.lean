@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteSourceRegistry
+module
+
+public import SP1Clean.Export.WriteSourceRegistry
 
 /-! # Native WRITE publishers in the supervisor ensemble -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 
@@ -55,7 +59,7 @@ attribute [local irreducible] base
 
 /-- Register every physical source under the dedicated native read-back protocol before
 connecting the counted supplier. The verifier still owns the public program and snapshots. -/
-def withSources : Ensemble (ZMod SP1Prime) SP1PublicIO :=
+@[expose] def withSources : Ensemble (ZMod SP1Prime) SP1PublicIO :=
   let old := base image source target final
   { old with
     tables := old.tables.mapIdx decorate

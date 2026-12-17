@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteSourceGrounding
+module
+
+public import SP1Clean.Export.WriteSourceGrounding
 
 /-! # Physical register refreshes and final Memory sources for WRITE
 
@@ -6,6 +8,8 @@ The administrative accesses in the local Memory history read exactly the arrays 
 publisher registry. Each genuine register refresh funds its closed read-back interval and
 each active register or RAM finalizer funds the suffix beginning at its record timestamp.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

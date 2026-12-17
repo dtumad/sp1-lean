@@ -1,7 +1,12 @@
-import SP1Clean.Export.NativeBankEndpoint
+module
+
+public import SP1Clean.Export.NativeBankEndpoint
 import SP1Clean.Soundness.HostHintReadTerminalAgreement
+import SP1Clean.Export.NativeWriteCallCoverage
 
 /-! # The exact optional terminal status on the native eight-handler replay -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU

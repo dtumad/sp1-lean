@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootChangePorts
-import SP1Clean.Native.Operations.WordOrder
+module
+
+public import SP1Clean.Export.BootChangePorts
+public import SP1Clean.Native.Operations.WordOrder
 import ToClean.Air.GuardedLedger
 
 /-! # Distinct changed-word keys through a sorted copy
@@ -8,6 +10,8 @@ The boot compiler may put the edits in any order. A second block of the same siz
 is sorted by tagged address, with vacant slots at the beginning. One exact channel
 ties all cells of the two blocks together. Only consecutive ranks are compared.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootChangeOrder
 open Air.Flat Circuit Semantics FinalMemoryChange
@@ -75,7 +79,7 @@ theorem ledger_iff (original sorted : Opening n SP1Field) (fits : n < SP1Prime) 
 
 /-- The address fits in the three low limbs. The leading digit is zero for a
 vacancy, one for a register, and two for an aligned RAM cell. -/
-def rank {F : Type} [Add F] (x : Entry F) : Word F :=
+@[expose] def rank {F : Type} [Add F] (x : Entry F) : Word F :=
   #v[x.1.2.address[0], x.1.2.address[1], x.1.2.address[2], x.1.1 + x.1.2.ram]
 
 private theorem eval_rank (env : Environment SP1Field) (e : Var Entry SP1Field) :
@@ -100,7 +104,7 @@ private theorem compare_iff (a b : Word SP1Field) (u eq : SP1Field)
     simp [same, hit, diff]
 
 /-- Local order and vacancy check for adjacent edits in the sorted copy. -/
-def pair : FormalAssertion SP1Field (ProvablePair Entry Entry) where
+@[expose] def pair : FormalAssertion SP1Field (ProvablePair Entry Entry) where
   main x := do
     let a := rank x.1
     let b := rank x.2
@@ -128,7 +132,7 @@ def pair : FormalAssertion SP1Field (ProvablePair Entry Entry) where
       (compare_iff _ _ _ _ l r h_env).mpr (fun same => (off same).2)⟩
 
 /-- The same component applies at every neighboring pair of the sorted opening. -/
-def circuit (n : Nat) : FormalAssertion SP1Field (Opening n) :=
+@[expose] def circuit (n : Nat) : FormalAssertion SP1Field (Opening n) :=
   FormalAssertion.all (List.ofFn fun i : Fin (n-1) =>
     pair.contramap (fun x => (x[i.val], x[i.val + 1])) (fun x => (x[i.val], x[i.val + 1]))
       (fun _ _ => by simp only [circuit_norm, getElem_eval_vector (α := Entry)]))

@@ -1,5 +1,7 @@
-import SP1Clean.Export.CumulativeInstallation
-import SP1Clean.Export.NativeEventSoundness
+module
+
+public import SP1Clean.Export.CumulativeInstallation
+public import SP1Clean.Export.NativeEventSoundness
 import SP1Clean.Export.NativeReadCapacity
 
 /-! # The resource-accounted native shard
@@ -8,6 +10,8 @@ The existing public statement fixes the actual dispatcher at slot 106. The share
 addition table and verifier-owned terminal registry are installed after its 119 slots.
 The first registry key encodes the independently advertised read-byte ceiling.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteObservationAssembly CumulativeBudget
@@ -23,12 +27,12 @@ theorem dispatcher_at : (assembly ctx).tables[106]? = some dispatchComponent :=
   (observer_component ctx 8 (by decide)).trans rfl
 
 /-- The original guarded dispatcher after installing the Program event count. -/
-def eventDispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent :=
+@[expose] def eventDispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent :=
   ProgramCounterInstallation.retainedSlot (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
     (TableSlot.ofGetElem? (dispatcher_at ctx)) (by change (6 : ℕ) ≠ 106; decide)
 
 /-- The shared resource accounting installation hosting the authenticated WRITE charge. -/
-def withCumulativeResources : Ensemble SP1Field SP1PublicIO :=
+@[expose] def withCumulativeResources : Ensemble SP1Field SP1PublicIO :=
   CumulativeInstallation.assembly (withEventCounter ctx) (eventDispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
 
 /-- Addition and terminal rows are shared across the supported cumulative resources. -/

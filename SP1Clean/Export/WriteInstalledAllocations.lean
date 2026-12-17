@@ -1,6 +1,8 @@
+module
+
 import ToClean.Air.AppendedAuthentication
-import SP1Clean.Export.WriteObservationBuild
-import SP1Clean.Proofs.Completeness.WriteWitnessAllocationCounts
+public import SP1Clean.Export.WriteObservationBuild
+public import SP1Clean.Proofs.Completeness.WriteWitnessAllocationCounts
 
 /-! # Physical closure of the four native WRITE allocation tables
 
@@ -8,6 +10,8 @@ The first fifteen observer components and the original supervisor are silent on 
 private allocation channels. Canonical rebinding therefore preserves the exact chronological
 ledgers of the four constructed tables, including every inactive padding occurrence.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -18,10 +22,10 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Hos
 attribute [local irreducible] base preprocessing withSources assembly
 
 /-- The three internal protocols of the allocation call, node, contents seed and padded words. -/
-def allocationProtocols : List (RawChannel SP1Field) := [cursorChannel.toRaw,contentsChannel.toRaw,Words.cursorChannel.toRaw]
+@[expose] def allocationProtocols : List (RawChannel SP1Field) := [cursorChannel.toRaw,contentsChannel.toRaw,Words.cursorChannel.toRaw]
 
 /-- Physical tables in their installed order, with each family padded exactly once per shard. -/
-def allocationTables (r : WriteEffects.Witness.Inputs) (data : ProverData SP1Field)
+@[expose] def allocationTables (r : WriteEffects.Witness.Inputs) (data : ProverData SP1Field)
     (hc : WitnessGeneration.demandHeight r.openings.length ≤ UInt64.size)
     (hn : WitnessGeneration.demandHeight r.nodes.length ≤ UInt64.size)
     (hs : WitnessGeneration.demandHeight r.contents.length ≤ UInt64.size)

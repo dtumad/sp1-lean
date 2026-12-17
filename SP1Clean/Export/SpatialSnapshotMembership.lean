@@ -1,6 +1,8 @@
+module
+
 import ToClean.Air.TableSlotEvaluation
-import SP1Clean.Export.SnapshotMembershipRegistry
-import SP1Clean.Export.SpatialRetainedLedgers
+public import SP1Clean.Export.SnapshotMembershipRegistry
+public import SP1Clean.Export.SpatialRetainedLedgers
 import SP1Clean.Export.OrderedSnapshotSources
 
 /-! # Snapshot membership on the event-counted spatial compiler
@@ -8,6 +10,8 @@ import SP1Clean.Export.OrderedSnapshotSources
 The two incoming initializers read their source snapshot. The two outgoing checkers
 read their target snapshot. Each bank counts the actual pulls of that same witness.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.SnapshotMembership
 

@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootWriteCursor
+module
+
+public import SP1Clean.Export.BootWriteCursor
 import SP1Clean.Export.BootTotals
 
 /-! # The public boot header with a variable final clock
@@ -9,11 +11,13 @@ resource bounds. Only four range-checked limbs of the header are private.
 All other fields, including the execution flag, are fixed at installation.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootFrame
 open Circuit Air.Flat Semantics Machine FormalModel BootExecution BootWriteCursor
 
 /-- A nonnegative difference witnesses advancement past the initial clock. -/
-def Advanced (add : AddressSum.Inputs SP1Field → Prop) (p : ClockParts SP1Field) : Prop :=
+@[expose] def Advanced (add : AddressSum.Inputs SP1Field → Prop) (p : ClockParts SP1Field) : Prop :=
   ∃ d, add ⟨Address.ofNat 2, d, p.address⟩
 
 theorem advanced_iff (p : ClockParts SP1Field) (ok : p.Bounded) :

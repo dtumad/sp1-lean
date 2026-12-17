@@ -1,7 +1,9 @@
-import SP1Clean.Export.BootRamLedger
-import SP1Clean.Export.PrivateHintProviders
+module
+
+public import SP1Clean.Export.BootRamLedger
+public import SP1Clean.Export.PrivateHintProviders
 import ToClean.Air.TableRefill
-import SP1Clean.Export.PrivateRegisterProvider
+public import SP1Clean.Export.PrivateRegisterProvider
 
 /-! # Bounded private hint publications in a complete boot proof
 
@@ -11,13 +13,15 @@ The outgoing RAM provider is reconstructed from sparse signed interval publicati
 register provider carries its 32 counts. The other 125 tables retain their registry order.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Machine Semantics Semantics.HintQueue FormalModel HostHintQueue PrivateSource
 open NativeShard.SpatialReads.Payload
 attribute [local irreducible] assembly
 
 /-- All original node and suffix occurrences fit at their rounded public table heights. -/
-def hintCapacity (nodes bytes words : Nat) : Providers.Capacity :=
+@[expose] def hintCapacity (nodes bytes words : Nat) : Providers.Capacity :=
   ⟨nodes,bytes,2 ^ Nat.clog 2 nodes,words,2 ^ Nat.clog 2 (nodes+1)⟩
 
 private inductive Part where
@@ -67,7 +71,7 @@ private def Witness.tableAt {c : BootClaim} (w : Witness c) (i : Fin 130) : Tabl
   w.rows.tables[i.val]'(by rw [tableCount w]; exact i.isLt)
 
 /-- The full physical tables at positions 86, 87 and 123 in the native registry. -/
-def Witness.hintTables {c : BootClaim} (w : Witness c) : Providers.Tables :=
+@[expose] def Witness.hintTables {c : BootClaim} (w : Witness c) : Providers.Tables :=
   ⟨w.tableAt 86,w.tableAt 87,w.tableAt 123⟩
 
 private theorem installed {c : BootClaim} (w : Witness c) :
@@ -106,17 +110,17 @@ namespace HintOpening
 variable {n b k : Nat}
 
 /-- The external FIFO suffix following the public input buffers. -/
-def suffix (h : HintOpening n b k) (c : BootClaim) :=
+@[expose] def suffix (h : HintOpening n b k) (c : BootClaim) :=
   (PrivateSource.hints h.source.fifo.1).drop c.publicInputs.hints.length
 
 /-- Complete native cells of the outgoing register reader at registry position 94. -/
-def registerReaderCells (h : HintOpening n b k) : List (Array SP1Field) := h.remaining[92]
+@[expose] def registerReaderCells (h : HintOpening n b k) : List (Array SP1Field) := h.remaining[92]
 
 /-- Physical lookup and guard cells of the outgoing RAM reader at registry position 95. -/
-def ramReaderCells (h : HintOpening n b k) : List (Array SP1Field) := h.remaining[93]
+@[expose] def ramReaderCells (h : HintOpening n b k) : List (Array SP1Field) := h.remaining[93]
 
 /-- All register words at the opened endpoint with their original signed multiplicities. -/
-def registerRows (h : HintOpening n b k) (c : BootClaim) : PrivateRegisterProvider.Rows SP1Field :=
+@[expose] def registerRows (h : HintOpening n b k) (c : BootClaim) : PrivateRegisterProvider.Rows SP1Field :=
   PrivateRegisterProvider.rows (h.endpoint.snapshot c).sail.memorySnapshot h.registerCounts
 
 private def arrays (h : HintOpening n b k) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field)
@@ -185,21 +189,21 @@ theorem restored_ram_cells (h : HintOpening n b k) (c : BootClaim) (t : Provider
     cellsAt h c t rs ram built 95 (by rw [← w.same_length,table_count]; decide)⟩
 
 /-- Check the sparse endpoint and run a verifier on the structurally assembled physical rows. -/
-def checkRestoredWith (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field)
+@[expose] def checkRestoredWith (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field)
     (ram : Table SP1Field) (verify : EnsembleWitness (assembly (context c (h.suffix c) (h.endpoint.snapshot c))) → Bool) : Bool :=
   c.image.memorySnapshot.minimalPatch h.endpoint.entries && (h.restoredRows? c t rs ram).any verify
 
 /-- Check the minimal endpoint, all rows and the native balances selected by name. -/
-def checkRestoredOn (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field)
+@[expose] def checkRestoredOn (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field)
     (ram : Table SP1Field) (selected : String → Bool) : Bool :=
   h.checkRestoredWith c t rs ram (fun w => checkRowsOn c (h.suffix c) (h.endpoint.snapshot c) w selected)
 
 /-- Check the residual boot rows with the authenticated providers installed at their original positions. -/
-def checkRestored (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) : Bool :=
+@[expose] def checkRestored (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) : Bool :=
   h.checkRestoredOn c t rs ram (fun _ => true)
 
 /-- Materialize the three shared hint providers after their boot assertion passes. -/
-def hintTables (h : HintOpening n b k) (c : BootClaim)
+@[expose] def hintTables (h : HintOpening n b k) (c : BootClaim)
     (ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source) : Providers.Tables :=
   let range := ((Providers.bootCircuit_spec h.source _).mp ok).2.2
   h.source.realize ok.1 range (.empty SP1Field)
@@ -218,7 +222,7 @@ theorem hintTables_checked (h : HintOpening n b k) (c : BootClaim)
   exact ⟨checked.1,checked.2.1⟩
 
 /-- Check the opened providers, minimal endpoint and complete native physical rows. -/
-def check (h : HintOpening n b k) (c : BootClaim) : Bool :=
+@[expose] def check (h : HintOpening n b k) (c : BootClaim) : Bool :=
   if ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source then
     (BootRamLedger.restore? c h.endpoint h.ramPorts (.empty SP1Field)).any (h.checkRestored c (h.hintTables c ok) (h.registerRows c))
   else false
@@ -379,7 +383,7 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
   exact fun ch member key => (w.rows.refillTables_balance tables cert ch key).trans (balanced ch member key)
 
 /-- Compile a bounded physical boot opening for the supplied private suffix. -/
-def compileHintOpening? (c : BootClaim) (n b k : Nat) (hs : List Bytes) : Option (HintOpening n b k) :=
+@[expose] def compileHintOpening? (c : BootClaim) (n b k : Nat) (hs : List Bytes) : Option (HintOpening n b k) :=
   match compileOpened? c hs with
   | none => none
   | some w => if w.native.hasHintCapacity n b k then some (w.toHintOpening n b k) else none

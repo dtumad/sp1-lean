@@ -1,6 +1,10 @@
-import SP1Clean.Export.NativeHintResources
+module
+
+public import SP1Clean.Export.NativeHintResources
 
 /-! # Native HINT execution and timed grounding at the represented current queue -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects

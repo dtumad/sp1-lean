@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteCpuGrounding
-import SP1Clean.Export.WriteRealizedTranscript
+module
+
+public import SP1Clean.Export.WriteCpuGrounding
+public import SP1Clean.Export.WriteRealizedTranscript
 
 /-! # Positions of observed WRITE calls on the complete CPU timeline -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
@@ -9,7 +13,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Hos
 
 /-- The dispatcher and its original CPU row agree on the complete ECALL message. Its
 incoming State cut uses exactly the timestamp that authenticated x12 and each RAM byte. -/
-def DispatchAt {w : EnsembleWitness (assembly image source target final)} (carrier : GroundingCarrier (cpuBoundary w))
+@[expose] def DispatchAt {w : EnsembleWitness (assembly image source target final)} (carrier : GroundingCarrier (cpuBoundary w))
     (pos : Fin carrier.ordered.length) (d : Dispatch SP1Field) : Prop :=
   carrier.timeline.start pos.val = Address.toNat d.request.header.clock ∧
     ∃ input, carrier.ordered[pos.val] = .syscall input ∧

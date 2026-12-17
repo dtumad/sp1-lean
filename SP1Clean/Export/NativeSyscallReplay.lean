@@ -1,7 +1,11 @@
-import SP1Clean.Export.NativeCpuStepInputs
+module
+
+public import SP1Clean.Export.NativeCpuStepInputs
 import SP1Clean.Soundness.SyscallRunEvent
 
 /-! # Labeled ECALL steps on the reconstructed native CPU and paired Sail/host replay -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU WriteEffects

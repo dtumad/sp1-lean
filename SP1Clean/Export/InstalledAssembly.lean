@@ -1,9 +1,16 @@
+module
+
 import SP1Clean.Export.InstalledHintProjection
-import SP1Clean.Export.InstalledHintVerifier
+public import SP1Clean.Export.InstalledHintVerifier
 import SP1Clean.FormalModel.Contracts.ShardHeaderEquality
 import ToClean.Air.MessageFilter
+public import SP1Clean.Semantics.ReleasePolicy
+import SP1Clean.Semantics.Resources.HostReceiptResources
+import SP1Clean.Soundness.Shard.TargetEndpoint
 
 /-! # Soundness with a private queue timestamp -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 

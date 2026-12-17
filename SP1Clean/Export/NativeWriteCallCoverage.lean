@@ -1,7 +1,13 @@
-import SP1Clean.Export.NativeHostReadContracts
-import SP1Clean.Export.WriteDispatchOrigin
+module
+
+public import SP1Clean.Export.NativeHostReadContracts
+public import SP1Clean.Export.WriteDispatchOrigin
+import SP1Clean.Export.WriteWordOwner
+import SP1Clean.Proofs.Chips.WritePacket.Physical
 
 /-! # Every real CPU WRITE enters the chronological dispatcher -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore WriteSourceRegistry
@@ -9,7 +15,7 @@ attribute [local irreducible] withSources preprocessing assembly HostLocalCore.t
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- Decode WRITE on the complete original x5 word. -/
-def writeCall (m : HostCallChip.Message SP1Field) : Bool := decide (m.code.toBitVec64 = SyscallKind.write.code)
+@[expose] def writeCall (m : HostCallChip.Message SP1Field) : Bool := decide (m.code.toBitVec64 = SyscallKind.write.code)
 
 private theorem packet_calls (t : Table SP1Field) :
     ReceiverView.tableMessages WritePacket.receiver t = ((enabledInputs (guardedInputs WritePacket.Inputs t)).map WritePacket.Inputs.call) := by

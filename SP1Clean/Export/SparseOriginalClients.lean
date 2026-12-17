@@ -1,5 +1,7 @@
-import SP1Clean.Export.SparseFixedBlock
-import SP1Clean.Export.WriteGeneratedByteClients
+module
+
+public import SP1Clean.Export.SparseFixedBlock
+public import SP1Clean.Export.WriteGeneratedByteClients
 
 /-! # The 75 original nonprovider tables on one sparse execution
 
@@ -8,12 +10,14 @@ counts. Their two finalizer slots reuse the generated Memory source arrays. The
 remaining tables are selected by the original verifier's typed position inventory.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export
 open WriteProbe.SparseBoundary WriteProbe.AccessInventory WriteSourceRegistry WriteGeneratedByteClients
 
 /-- Build the original six slots from their ordered terminals, sharing both generated finalizers. -/
-def boundaryTables? (snapshot : MemorySnapshot) (ends : List (Terminal SP1Field)) (data : ProverData SP1Field)
+@[expose] def boundaryTables? (snapshot : MemorySnapshot) (ends : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (memory : Source → Table SP1Field) : Option (Fin 6 → Table SP1Field) :=
   if fits : ∀ ram : Bool, WitnessGeneration.demandHeight (ends.filter (fun r => r.ram == ram)).length ≤ UInt64.size then
     let initial := fun ram => initialTable snapshot ram ends data (fits ram)
@@ -23,7 +27,7 @@ def boundaryTables? (snapshot : MemorySnapshot) (ends : List (Terminal SP1Field)
   else none
 
 /-- Compile every nonprovider before any of the original 23 Byte and Range providers is filled. -/
-def clientFamily? (image : ProgramImage) (source target : ExecutionSnapshot) (events : List ExecutionEvent)
+@[expose] def clientFamily? (image : ProgramImage) (source target : ExecutionSnapshot) (events : List ExecutionEvent)
     (groups : List Retirement) (out : SparseQueue.Cursor) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     Option (Origin → Table SP1Field) := do
   let keys := WriteBoundaryBuild.demandKeys events (observedPackets groups)

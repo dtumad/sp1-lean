@@ -1,8 +1,12 @@
-import SP1Clean.Export.WritePlacementWalks
+module
+
+public import SP1Clean.Export.WritePlacementWalks
 import SP1Clean.Proofs.Operations.WriteChronologyRows
-import SP1Clean.Soundness.WriteReplyChronology
+public import SP1Clean.Soundness.WriteReplyChronology
 
 /-! # One exhaustive stream cursor walk over every raw WRITE dispatcher -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry

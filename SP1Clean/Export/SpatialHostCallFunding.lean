@@ -1,4 +1,7 @@
-import SP1Clean.Export.SpatialHostCallGeometry
+module
+
+public import SP1Clean.Export.SpatialHostCallGeometry
+public import SP1Clean.Proofs.Completeness.MixedHandlerReceipts
 
 /-! # The entire funded HostCall protocol of the spatial resource shard
 
@@ -7,17 +10,19 @@ execution. Their exact site count follows the independent demand heights of the
 instruction, control, queue, sixteen commitment lanes and rebuilt WRITE packet.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteObservationAssembly WitnessGeneration
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- The newly installed packet is generated from the execution's original authenticated headers. -/
-def Block.FromPackets (b : Block) (events : List ExecutionEvent) (packets : List WriteObservations.Packet) (data : ProverData SP1Field) : Prop :=
+@[expose] def Block.FromPackets (b : Block) (events : List ExecutionEvent) (packets : List WriteObservations.Packet) (data : ProverData SP1Field) : Prop :=
   let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
   ∃ fit, b.packet = WritePacket.table (batch.map (fun r => WritePacket.fromHeader r.span.header)) data fit
 
 /-- Complete count of all physical HostCall occurrences at their actual independent heights. -/
-noncomputable def hostCallSites
+@[expose] noncomputable def hostCallSites
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     (data : ProverData SP1Field) (packets : List WriteObservations.Packet) : Nat :=
   demandHeight (events.filterMap MixedSyscallTable.eventCall?).length +

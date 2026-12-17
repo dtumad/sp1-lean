@@ -1,12 +1,17 @@
+module
+
 import SP1Clean.Export.WriteOriginalInstallation
-import SP1Clean.Export.WriteHostSourceGrounding
+public import SP1Clean.Export.WriteHostSourceGrounding
 import SP1Clean.Proofs.Completeness.MixedSyscallRouting
+import ToClean.Air.TableEvaluation
 
 /-! # Physical scope of the release ECALL channels
 
 The ECALL slot carries every generic routing and PublicValues occurrence before
 the host auxiliary tables. The generic routing ledger ends at that slot.
 -/
+
+public section
 
 namespace SP1Clean.Export.MixedSyscallLedger
 open Circuit Air.Flat Channels Machine Semantics Soundness TraceGen FormalModel.Shard WriteSourceRegistry
@@ -16,7 +21,7 @@ inductive Protocol where
   | routing | publicValues
 
 /-- The original raw channel used by the release instruction. -/
-def Protocol.channel : Protocol → RawChannel SP1Field
+@[expose] def Protocol.channel : Protocol → RawChannel SP1Field
   | .routing => (syscallChannel (p := SP1Prime)).toRaw
   | .publicValues => (publicValuesChannel (p := SP1Prime)).toRaw
 

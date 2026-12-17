@@ -1,9 +1,13 @@
+module
+
 import SP1Clean.Export.WriteAllocationSource
-import SP1Clean.Export.WriteHintRecordOrigins
+public import SP1Clean.Export.WriteHintRecordOrigins
 import SP1Clean.Export.WriteObservationByte
-import SP1Clean.Export.WritePhysicalCuts
+public import SP1Clean.Export.WritePhysicalCuts
 
 /-! # Physical channel evidence for the original CPU and Memory replay -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness WriteSourceRegistry
@@ -44,10 +48,10 @@ theorem replayChannels_internal (w : EnsembleWitness (assembly image source targ
   all_goals exact ⟨ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl),ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)⟩
 
 /-- Each registered replay protocol has a balanced physical ledger on the input observer. -/
-def ReplayFunding (w : EnsembleWitness (assembly image source target final)) : Prop :=
+@[expose] def ReplayFunding (w : EnsembleWitness (assembly image source target final)) : Prop :=
   ∀ ch ∈ replayChannels w, ch ∈ (assembly image source target final).channels → w.BalancedChannel ch
 
-theorem ReplayFunding.of_open {w : EnsembleWitness (assembly image source target final)} (fit : w.InteractionsFit .logUp)
+private theorem ReplayFunding.of_open {w : EnsembleWitness (assembly image source target final)} (fit : w.InteractionsFit .logUp)
     (raw : ExternalSourcesOpen w) : ReplayFunding w :=
   fun ch used registered => raw.channel fit ch registered (replayChannels_internal w used).1 (replayChannels_internal w used).2
 
@@ -216,7 +220,7 @@ theorem native_replay_inputs (w : EnsembleWitness (assembly image source target 
 
 /-- The complete original CPU and HINT read inventories of this physical witness, including
 refresh edges at their actual positions in the per-location Memory replay. -/
-noncomputable def replayEntries (w : EnsembleWitness (assembly image source target final)) (aligned : List (RowFacts SP1Prime)) :=
+@[expose] noncomputable def replayEntries (w : EnsembleWitness (assembly image source target final)) (aligned : List (RowFacts SP1Prime)) :=
   let old := supervisor (observed w)
   let core := HostFinalMemory.coreWitness (HostObserved.baseWitness old)
   let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness old)

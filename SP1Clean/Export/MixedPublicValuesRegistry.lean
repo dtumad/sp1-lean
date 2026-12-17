@@ -1,6 +1,10 @@
-import SP1Clean.Export.MixedHostCallTables
-import SP1Clean.Export.MixedPublicValuesLedger
+module
+
+public import SP1Clean.Export.MixedHostCallTables
+public import SP1Clean.Export.MixedPublicValuesLedger
 import SP1Clean.Export.MixedSyscallLedger
+public import SP1Clean.Export.WriteGeneratedByteClients
+import ToClean.Air.TableEvaluation
 
 /-! # The historical PublicValues channel in the original supervisor
 
@@ -8,6 +12,8 @@ The wrapped ECALL instruction and the sixteen mutable commitment lanes contribut
 every occurrence in this 98-table assembly. The other host handlers, resources
 and verifier have no sites on this channel.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedHostTables
 open Circuit Air.Flat Channels Machine Semantics Soundness TraceGen FormalModel.Shard WriteSourceRegistry

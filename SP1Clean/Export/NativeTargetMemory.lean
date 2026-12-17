@@ -1,7 +1,12 @@
-import SP1Clean.Export.NativeEndpointMemory
-import SP1Clean.Soundness.HostFinalMemoryExecution
+module
+
+public import SP1Clean.Export.NativeEndpointMemory
+public import SP1Clean.Soundness.HostFinalMemoryExecution
+import SP1Clean.Export.WriteObservationByte
 
 /-! # The supplied target's complete bounded register and RAM values -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU WriteSourceRegistry

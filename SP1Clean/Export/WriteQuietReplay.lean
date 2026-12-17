@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteRealizedReplay
-import SP1Clean.Export.WriteCpuMemory
-import SP1Clean.FormalModel.Contracts.WriteQuietRange
+module
+
+public import SP1Clean.Export.WriteRealizedReplay
+public import SP1Clean.Export.WriteCpuMemory
+public import SP1Clean.FormalModel.Contracts.WriteQuietRange
 
 /-! # Point and quiet versions on one realized Memory history
 
@@ -8,6 +10,8 @@ A quiet version covers aligned RAM keys strictly between two consecutive origina
 source ranks. Its fixed snapshot word agrees with the replay at every clock because
 the original frontier and therefore its complete history at each such key are empty.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteProbe WriteSourceRegistry

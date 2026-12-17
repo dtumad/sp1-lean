@@ -1,5 +1,7 @@
-import SP1Clean.Export.WritePhysicalWords
-import SP1Clean.Proofs.Completeness.WriteSourceCoverage
+module
+
+public import SP1Clean.Export.WritePhysicalWords
+public import SP1Clean.Proofs.Completeness.WriteSourceCoverage
 
 /-! # Native probe coverage for all occupied CPU cuts
 
@@ -7,6 +9,8 @@ One actual Memory replay is fixed for each location. For every physical CPU even
 legal x12 or aligned guest-RAM address, the complete original inventory contains a
 live receipt accepted by the native probe for the exact replayed 64-bit word.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

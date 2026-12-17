@@ -1,11 +1,15 @@
-import SP1Clean.Export.SpatialByteFunding
-import SP1Clean.Export.SpatialInstructionCapacity
+module
+
+public import SP1Clean.Export.SpatialByteFunding
+public import SP1Clean.Export.SpatialInstructionCapacity
 
 /-! # Instruction and read capacity after replacing the Byte providers
 
 Every instruction, HINT_READ, RAM and aligned WRITE slot in the reservation lies outside
 the provider bank. Their complete Byte ledgers keep the same size after funding.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 

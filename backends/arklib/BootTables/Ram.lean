@@ -1,5 +1,7 @@
-import BootTables.Provider
-import SP1Clean.Export.BootRamCells
+module
+
+public import BootTables.Provider
+public import SP1Clean.Export.BootRamCells
 import SP1Clean.Export.BootHintSource
 
 /-! # RAM provider columns at public offsets
@@ -9,6 +11,8 @@ the entire fixed component check on the original assembly's final RAM block.
 The surrounding ensemble still checks all interactions on the same cells.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootTables.Ram
 open Air.Flat Circuit Semantics Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads.Payload FinalMemoryChange SlotEnsemble
@@ -17,13 +21,13 @@ attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- The final RAM provider follows the fixed physical registry. -/
-def position := WriteMixedFixedResources.position (.final true)
+@[expose] def position := WriteMixedFixedResources.position (.final true)
 
 variable {n : Nat}
 
 /-- This wiring consults only the public boot claim, public capacities and
 the original word and table openings. -/
-def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n SP1Field) (cells : Array SP1Field) : Prop :=
+@[expose] def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n SP1Field) (cells : Array SP1Field) : Prop :=
   publicProvider c caps position cells fun m flags rows =>
     BootRamCells.Installed c.image.memorySnapshot words m flags rows
 

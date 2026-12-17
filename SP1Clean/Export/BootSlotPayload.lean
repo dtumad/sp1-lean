@@ -1,8 +1,11 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootSlotBounds
+module
+
+public import SP1Clean.Export.BootSlotBounds
 import SP1Clean.Export.BoundaryPayloadReceiverCapacity
+import ToClean.Air.DemandHeightInterval
 
 /-! # Charging the signed payload tables to the original publishers
 
@@ -10,6 +13,8 @@ Every retirement group has a nonempty bucket, and its parts retain the exact
 contribution multiplicities. The two publisher budgets therefore suffice for
 the receiver, prefix and summary tables under power-of-two padding.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution.SlotCapacity
 
@@ -52,7 +57,7 @@ def publisher (f : HostSources.Family) : Rule where
     exact (List.length_map ..).symm.trans_le (callSites run preset generated f)
 
 /-- Per-word publishers take one physical row per eight bytes, plus padding. -/
-def hintWords (last : Bool) : Rule where
+@[expose] def hintWords (last : Bool) : Rule where
   position := Payload.position (.inl (.hint last))
   height c := c.limits.writeBytes / 4
   covers := by

@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootHintOpening
+module
+
+public import SP1Clean.Export.BootHintOpening
 import SP1Clean.Export.BoundaryPayloadCompiledCells
 
 /-! # Recovering retained physical rows from a compiled boot opening
@@ -7,6 +9,8 @@ The boot compiler checks the public header and the generated boundary witness.
 The final payload pass appends its own rows and preserves the original physical cells.
 These equalities let each table use the capacity proof for its own generator.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen

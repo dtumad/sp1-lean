@@ -1,4 +1,6 @@
-import SP1Clean.Export.SparseObserverEffects
+module
+
+public import SP1Clean.Export.SparseObserverEffects
 import SP1Clean.Export.WriteObserverByteReaders
 
 /-! # Funding the original Byte providers from the installed observer's physical occurrences
@@ -8,12 +10,14 @@ observer components. The same native tally builds the original provider window a
 the complete Byte ledger after the readback decorations and suffix installation.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export WriteSourceRegistry
 open WriteGeneratedByteClients ByteProviderDemand
 
 /-- Select all real and disabled Byte sites of the physical observer tables in order. -/
-def observerByteRows (suffix : List (Table SP1Field)) : List (Interaction SP1Field) :=
+@[expose] def observerByteRows (suffix : List (Table SP1Field)) : List (Interaction SP1Field) :=
   suffix.flatMap fun t => t.interactions.filter (fun i => i.channel.name == (Channels.byteChannel (p := SP1Prime)).toRaw.name)
 
 /-- Name selection coincides with typed channel selection for all nineteen registered tables. -/

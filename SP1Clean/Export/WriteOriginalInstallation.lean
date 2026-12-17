@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteObservationBuild
+module
+
+public import SP1Clean.Export.WriteObservationBuild
 
 /-! # Original physical tables retained by the native observation assembly -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteSourceRegistry

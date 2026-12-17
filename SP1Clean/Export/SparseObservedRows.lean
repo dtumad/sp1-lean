@@ -1,5 +1,8 @@
-import SP1Clean.Export.SparseObserverByte
-import SP1Clean.Export.WriteJointObservation
+module
+
+public import SP1Clean.Export.SparseObserverByte
+public import SP1Clean.Export.WriteJointObservation
+import SP1Clean.FormalModel.ShardHeader
 
 /-! # Executable original supervisor and all nineteen native observation tables
 
@@ -7,6 +10,8 @@ A single finite retirement pass supplies the Memory version publishers, guest ob
 fresh allocation funding, and closing immutable cursor. The observer's real Byte interactions
 enter the original 23-bucket data generator before one canonical ensemble is assembled.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export WriteSourceRegistry
@@ -25,7 +30,7 @@ structure ObservedRows where
 
 /-- The declared target queue token of the observed supervisor. Its outgoing reader and seal
 supply the real private head, allocation frontier and timestamp on the observation side. -/
-def targetToken (target : ExecutionSnapshot) : HostHintQueue.State SP1Field := HostHintQueueBoundary.initial target.host.io.hints
+@[expose] def targetToken (target : ExecutionSnapshot) : HostHintQueue.State SP1Field := HostHintQueueBoundary.initial target.host.io.hints
 
 private def observerTables (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (entries : List Entry)
     (packets : List WriteObservations.Packet) (out : SparseQueue.Cursor) (family : Origin → Table SP1Field) (data : ProverData SP1Field) : Option (List (Table SP1Field)) :=
@@ -46,7 +51,7 @@ def observationTables? (ctx : InstalledAssembly.Context) (events : List Executio
 
 /-- Compile the observer alongside its own original supervisor, using a single sparse pass and
 the actual Byte demands of both pieces. -/
-def observed? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) : Option ObservedRows :=
+@[expose] def observed? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) : Option ObservedRows :=
   let data := ProverData.empty SP1Field
   match retirements? ctx.image ctx.source events with
   | none => none
@@ -96,7 +101,7 @@ theorem observationTables?_of_cuts {ctx : InstalledAssembly.Context} {events : L
   rfl
 
 /-- The physical registration, canonical cells and signed observation receipts for the emitted rows. -/
-def ObservedRows.Correct {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+@[expose] def ObservedRows.Correct {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (made : ObservedRows) : Prop :=
     let bounds := InstalledAssembly.nativeBounds preset

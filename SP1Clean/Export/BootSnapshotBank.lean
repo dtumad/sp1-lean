@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootSnapshotKey
-import SP1Clean.Export.BootWordScan
-import ToClean.Air.OrderedProvider
+module
+
+public import SP1Clean.Export.BootSnapshotKey
+public import SP1Clean.Export.BootWordScan
+public import ToClean.Air.OrderedProvider
 
 /-! # Recover the outgoing hint bank from aligned word candidates
 
@@ -9,22 +11,24 @@ ordinal of each active word along with its eight-field payload. This is
 sensitive to order and repetition, without assuming distinct buffers.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootSnapshotBank
 open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue BootSnapshotOrder BootSnapshotKey
 
 variable {m n : Nat}
 
 /-- Rank plus the two flags, the word index, the byte length and four value limbs. -/
-def channel : Channel SP1Field (ProvablePair field (fields 8)) where
+@[expose] def channel : Channel SP1Field (ProvablePair field (fields 8)) where
   name := "sp1.boot.target_queue"
   Guarantees _ _ := True
 
 /-- The chunk's unpadded length replaces the incoming reverse pointer. -/
-def message {R : Type} [OfNat R 256] [Mul R] [Add R] (f : ChunkRows.Frame R) : fields 8 R :=
+@[expose] def message {R : Type} [OfNat R 256] [Mul R] [Add R] (f : ChunkRows.Frame R) : fields 8 R :=
   let w := Word.ofBytes f.bytes
   #v[f.first, f.last, f.index, f.length, w[0], w[1], w[2], w[3]]
 
-theorem sequence_eq (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime) :
+private theorem sequence_eq (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime) :
     ChunkRows.sequence (p := SP1Prime) message xs = (rows xs).map compact := by
   induction xs with
   | nil => simp [ChunkRows.sequence, rows]
@@ -45,10 +49,10 @@ theorem sequence_eq (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime) :
     rfl
 
 /-- An ordinal from the prefix sum and one candidate per byte slot. -/
-def source (x : ByteChunks.Input n SP1Field) :=
+@[expose] def source (x : ByteChunks.Input n SP1Field) :=
   ChunkRows.candidates message (ByteChunks.slots x)
 
-theorem source_spec (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) (small : n < SP1Prime) :
+private theorem source_spec (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) (small : n < SP1Prime) :
     let xs' := source (ByteChunks.pack n xs)
     PackedRows.Binary xs' ∧ PackedRows.selected xs' = (rows xs).map compact := by
   dsimp only [source]
@@ -56,7 +60,7 @@ theorem source_spec (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) (small :
   exact ChunkRows.candidates_spec _ _ _
 
 /-- Inactive rows do not constrain the unused payloads. -/
-def keys (coord : fields 3 SP1Field → Prop) (bit : SP1Field) (r : Payload SP1Field) : Prop :=
+@[expose] def keys (coord : fields 3 SP1Field → Prop) (bit : SP1Field) (r : Payload SP1Field) : Prop :=
   coord (r.index.map (bit * ·)) ∧ coord ((threeLow r.length).map (bit * ·)) ∧ bit * r.length[3] = 0
 
 private theorem keys_off (r : Payload SP1Field) : keys BootWordCheck.coordinate 0 r := by
@@ -99,7 +103,7 @@ private theorem full_keys (xs ys : List (Payload SP1Field)) (left : ∀ x ∈ xs
     simpa [hi, hj] using congrArg (fun l => l[i]?) eq
 
 /-- Padding, bounded coordinates and a fixed-length channel. -/
-def Valid (coord : fields 3 SP1Field → Prop) (x : ByteChunks.Input n SP1Field)
+@[expose] def Valid (coord : fields 3 SP1Field → Prop) (x : ByteChunks.Input n SP1Field)
     (flags : Vector SP1Field m) (b : PackedRows.Bank Payload m SP1Field) : Prop :=
   TablePadding.Equations (flags, b.1) ∧
     (∀ i : Fin m, keys coord b.1[i.val] b.2[i.val]) ∧

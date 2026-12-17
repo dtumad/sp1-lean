@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootPhysicalRegistry
+module
+
+public import SP1Clean.Export.BootPhysicalRegistry
 
 /-! # Installed Byte and Range rows in the bounded boot verifier
 
@@ -6,12 +8,14 @@ Each of the six Byte components and seventeen Range components has a public row
 verifier. Its private block opens the physical table, including zero-count padding.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootByteRows
 open Circuit Air.Flat Semantics FormalModel Soundness Machine BootExecution NativeShard.SpatialReads
 open BoundaryPayload
 
 /-- The original paid provider in physical order, starting at position 32. -/
-def component (j : Fin 23) : Component SP1Field :=
+@[expose] def component (j : Fin 23) : Component SP1Field :=
   ByteProviderDemand.component (WriteByteProviderInstallation.provider j)
 
 private theorem untouched : ∀ j : Fin 23, (Payload.atPosition (32 + j.val)).isNone = true := by decide
@@ -30,11 +34,11 @@ private theorem registered (ctx : InstalledAssembly.Context) (j : Fin 23) :
   rfl
 
 /-- Typed reference to the same provider for every choice of private hints and endpoint. -/
-def slot (ctx : InstalledAssembly.Context) (j : Fin 23) :
+@[expose] def slot (ctx : InstalledAssembly.Context) (j : Fin 23) :
     TableSlot (Payload.assembly ctx).tables (component j) := TableSlot.ofGetElem? (registered ctx j)
 
 /-- One Clean assertion with an independently chosen public row capacity for each provider. -/
-def circuit (capacity : Fin 23 → Nat) := TableRegistry.circuit component capacity (List.finRange 23)
+@[expose] def circuit (capacity : Fin 23 → Nat) := TableRegistry.circuit component capacity (List.finRange 23)
 
 /-- Every occupied provider row is checked, with the same equations as the installed table. -/
 theorem witness_iff (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx))

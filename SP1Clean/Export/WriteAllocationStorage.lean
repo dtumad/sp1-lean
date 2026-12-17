@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.WriteAllocationFrontier
-import SP1Clean.Export.WriteAllocationSource
+public import SP1Clean.Export.WriteAllocationSource
 import SP1Clean.Soundness.HintAllocationStore
 
 /-! # The unique persistent node layout of an accepted native segment
@@ -7,6 +9,8 @@ import SP1Clean.Soundness.HintAllocationStore
 Once bytes have been decoded for each physical node, the incoming queue and the actual
 sealed frontier determine the complete extended store, including popped nodes.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation

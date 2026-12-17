@@ -1,8 +1,12 @@
-import SP1Clean.Export.WriteDirectCalls
-import SP1Clean.Export.WriteGuestOctets
-import SP1Clean.Soundness.WritePlacementCoverage
+module
+
+public import SP1Clean.Export.WriteDirectCalls
+public import SP1Clean.Export.WriteGuestOctets
+public import SP1Clean.Soundness.WritePlacementCoverage
 
 /-! # The original guest byte and absolute destination position of every WRITE lane -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
@@ -10,7 +14,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- One byte equals an extraction at its actual guest address and incoming clock from a
 physical word read of the installed observer. -/
-def GuestByteAt (w : EnsembleWitness (native image source target)) (d : Dispatch SP1Field) (i : Nat) (b : BitVec 8) : Prop :=
+@[expose] def GuestByteAt (w : EnsembleWitness (native image source target)) (d : Dispatch SP1Field) (i : Nat) (b : BitVec 8) : Prop :=
   ∃ s : WriteBuffer.Step SP1Field, s.Valid ∧ ReadReceipt w s.read ∧
     s.read.clock = d.request.header.clock ∧ ∃ lane : Fin 8,
       Address.toNat s.read.key + lane.val = d.request.header.address.toNat + i ∧

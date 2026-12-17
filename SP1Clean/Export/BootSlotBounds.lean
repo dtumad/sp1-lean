@@ -1,7 +1,9 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootTableRows
+module
+
+public import SP1Clean.Export.BootTableRows
 import SP1Clean.Export.BootSlots
 import SP1Clean.Export.BootProviderCapacity
 
@@ -13,6 +15,8 @@ the value of its interaction gates. Each rule uses the corresponding generator
 or the installed fixed-column metadata.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootExecution.SlotCapacity
 
 open Circuit Air.Flat Semantics Machine FormalModel NativeShard NativeShard.SpatialReads
@@ -22,7 +26,7 @@ attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.a
 variable {c : BootClaim} {w : OpenedWitness c} {hs : List Bytes}
 
 /-- Bound the actual padded row count at one position of the installed registry. -/
-def At (w : OpenedWitness c) (i n : Nat) : Prop :=
+@[expose] def At (w : OpenedWitness c) (i n : Nat) : Prop :=
   ∀ h, w.rows.heights[i]? = some h → h ≤ n
 
 /-- The position and allocation depend only on public data. -/
@@ -67,7 +71,7 @@ theorem ofFixed {component : Component SP1Field}
   exact bound _ matchRows
 
 /-- The 56 registered instruction, Byte/Range and control blocks use their generator bounds. -/
-def family (f : BootTableRows.Family) : Rule where
+@[expose] def family (f : BootTableRows.Family) : Rule where
   position := (BootTableRows.position f).val
   height c := BootTableRows.releaseCapacity c f
   covers := fun preset built =>

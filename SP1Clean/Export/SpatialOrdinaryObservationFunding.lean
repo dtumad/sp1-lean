@@ -1,11 +1,15 @@
-import SP1Clean.Export.SpatialObserverFunding
-import SP1Clean.Export.WriteOrdinaryReceipts
+module
+
+public import SP1Clean.Export.SpatialObserverFunding
+public import SP1Clean.Export.WriteOrdinaryReceipts
 
 /-! # Ordinary instruction receipts on the spatial witness
 
 The rebuilt Memory and WRITE tables preserve the physical receipt and observation
 ledgers. Both balances refer to the same generated supervisor and event tape.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard WriteObservationAssembly WriteSourceRegistry

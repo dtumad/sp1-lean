@@ -1,11 +1,17 @@
-import SP1Clean.Export.SnapshotMembershipRegistry
+module
+
+public import SP1Clean.Export.SnapshotMembershipRegistry
 import SP1Clean.Soundness.HostFinalMemoryTransport
+import SP1Clean.Export.SpatialReadLedgerRegistry
+import SP1Clean.Export.WriteSupervisorInventory
 
 /-! # Registered physical participants of the three final Memory protocols
 
 Each complete-value receipt pairs a published finalizer with its own target checker.
 The tagged-change protocol pairs the two target checkers with the verifier.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.FinalMemoryLedgers
 
@@ -20,22 +26,22 @@ inductive Kind where
 namespace Kind
 
 /-- Actual channel in the registered assembly. -/
-def channel : Kind → RawChannel SP1Field
+@[expose] def channel : Kind → RawChannel SP1Field
   | .value ram => (FinalMemoryValue.channel ram).toRaw
   | .changes => FinalMemoryChange.channel.toRaw
 
 /-- Physical slot of the first contributing table. -/
-def first : Kind → Nat
+@[expose] def first : Kind → Nat
   | .value ram => if ram then 4 else 3
   | .changes => WriteMixedFixedResources.position (.check false)
 
 /-- Physical slot of the second contributing table. -/
-def second : Kind → Nat
+@[expose] def second : Kind → Nat
   | .value ram => WriteMixedFixedResources.position (.check ram)
   | .changes => WriteMixedFixedResources.position (.check true)
 
 /-- The public snapshot comparison contributes one pull for each changed tagged word. -/
-def demand (ctx : InstalledAssembly.Context) : Kind → List (Interaction SP1Field)
+@[expose] def demand (ctx : InstalledAssembly.Context) : Kind → List (Interaction SP1Field)
   | .changes => (ctx.source.sail.memorySnapshot.changes ctx.target.sail.memorySnapshot).map
       (fun loc => FinalMemoryChange.channel.pulledValue (FinalMemoryChange.encode loc))
   | .value _ => []

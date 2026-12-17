@@ -1,6 +1,8 @@
-import SP1Clean.Export.NativeReadCharges
+module
+
+public import SP1Clean.Export.NativeReadCharges
 import SP1Clean.Export.NativeHeaderExit
-import SP1Clean.Export.NativeShardDeclarations
+public import SP1Clean.Export.NativeShardDeclarations
 import SP1Clean.Soundness.Shard.Contract
 import SP1Clean.FormalModel.Contracts.ShardHeaderEquality
 
@@ -9,6 +11,8 @@ import SP1Clean.FormalModel.Contracts.ShardHeaderEquality
 The public statement checks endpoint occupancy and elapsed ticks. The semantic resource
 usage of the entire trace is measured on the same realized execution.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Machine Soundness HostHintReadCPU NativeCore FormalModel.Shard WriteObservationAssembly

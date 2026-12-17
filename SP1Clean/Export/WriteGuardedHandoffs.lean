@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteAllocationWalks
+module
+
+public import SP1Clean.Export.WriteAllocationWalks
 
 /-! # Exact guarded message handoffs in an arbitrary native witness -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry

@@ -1,9 +1,13 @@
-import SP1Clean.Export.WritePublicPermissions
-import SP1Clean.Export.WriteEndpointJoins
+module
+
+public import SP1Clean.Export.WritePublicPermissions
+public import SP1Clean.Export.WriteEndpointJoins
 import SP1Clean.Export.OrdinaryRowCapacity
 import SP1Clean.Proofs.Completeness.HintReadCapacity
 
 /-! # Exact permission-channel occurrences and characteristic fit for the native observer -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WritePermissionProvider WriteSourceRegistry WriteProbe.AccessInventory

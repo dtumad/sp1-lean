@@ -1,5 +1,7 @@
-import SP1Clean.Export.CumulativeInstallation
-import ToClean.Air.EnsembleRelabel
+module
+
+public import SP1Clean.Export.CumulativeInstallation
+public import ToClean.Air.EnsembleRelabel
 
 /-! # Retaining the original shard under shared resource accounting
 
@@ -7,6 +9,8 @@ The new WRITE occurrence occupies the original dispatcher. Every prior row, cons
 and signed channel ledger projects to the earlier public verifier at its own height.
 Only this dispatcher can issue the new clocked charges.
 -/
+
+public section
 
 namespace SP1Clean.Export.CumulativeInstallation
 open Circuit Air.Flat CumulativeBudget WriteEffects
@@ -48,7 +52,7 @@ theorem retained : Ensemble.SameRows (fun ch => ch ∈ base.channels) base (mark
     next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩)
 
 /-- Recover the earlier public verifier witness from the same rows. -/
-def project {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size} (w : EnsembleWitness (assembly base slot limits fits)) : EnsembleWitness base :=
+@[expose] def project {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size} (w : EnsembleWitness (assembly base slot limits fits)) : EnsembleWitness base :=
   (retained base slot).transport ((appended base slot limits fits).project w)
 
 variable {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size}
@@ -103,12 +107,12 @@ def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (name
   slot.setSelf _
 
 /-- Marking the dispatcher preserves all other physical roles at their original indices. -/
-def markedOther {c : Component (ZMod p)} (other : TableSlot base.tables c)
+@[expose] def markedOther {c : Component (ZMod p)} (other : TableSlot base.tables c)
     (different : slot.index.val ≠ other.index.val) : TableSlot (marked base slot).tables c :=
   other.setOther slot.index.val (ReadSource.component (names base)) different
 
 /-- Read the exact published charge of every original row, retaining duplicates and zero gates. -/
-def sourceRows (w : EnsembleWitness base) : List (ReadSource.Input (ZMod p)) :=
+@[expose] def sourceRows (w : EnsembleWitness base) : List (ReadSource.Input (ZMod p)) :=
   let t := slot.table w
   t.table.map fun row => valueFromOffset ReadSource.Input 0 (t.environment row)
 

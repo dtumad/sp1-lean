@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.PrivateHintLookup
-import ToClean.Air.WeightedPayloadTable
+module
+
+public import SP1Clean.Native.Operations.PrivateHintLookup
+public import ToClean.Air.WeightedPayloadTable
 
 /-! # Transport between the private source port and the native hint provider
 
@@ -8,6 +10,8 @@ at its weighted channel interface. A passing private port reconstructs a native
 physical table with precisely its balance for every message. Every checked native
 source table fits back into the arithmetic port at any sufficient public capacity.
 -/
+
+public section
 
 namespace SP1Clean.HostHintQueue.PrivateSource
 open Circuit Air.Flat Semantics Semantics.HintQueue
@@ -26,7 +30,7 @@ private theorem source_valid (xs : List Bytes) :
 
 /-- Native source height and the complete finite inventory obey the same guard
 used by the existing host compiler. -/
-def InRange (xs : List Bytes) := xs.length + (xs.map List.length).sum < 2^48
+@[expose] def InRange (xs : List Bytes) := xs.length + (xs.map List.length).sum < 2^48
 
 private theorem covered {x : SourcePorts nodes bytes count SP1Field} (ok : (sourceCircuit nodes bytes count).Spec x)
     (bounds : InRange (hints x.1)) :
@@ -36,7 +40,7 @@ private theorem covered {x : SourcePorts nodes bytes count SP1Field} (ok : (sour
 
 /-- Rebuild the original SP1 provider from arbitrary field weights without expanding
 multiplicities into unit requests. -/
-def rebuild (x : SourcePorts nodes bytes count SP1Field) (ok : (sourceCircuit nodes bytes count).Spec x)
+@[expose] def rebuild (x : SourcePorts nodes bytes count SP1Field) (ok : (sourceCircuit nodes bytes count).Spec x)
     (bounds : InRange (hints x.1)) (data : ProverData SP1Field) : Table SP1Field :=
   let xs := hints x.1
   let table := sourceWordInventory (p := SP1Prime) xs

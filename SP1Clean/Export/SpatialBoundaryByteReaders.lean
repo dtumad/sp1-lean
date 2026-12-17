@@ -1,6 +1,11 @@
-import SP1Clean.Export.SpatialOriginalSlots
+module
+
+public import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.WriteOriginalByteDirections
 import SP1Clean.Export.WriteSparseByteCapacity
+public import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Soundness.HostObservedConsumer
+import ToClean.Air.TableEvaluation
 
 /-! # Physical Byte requests of the spatial ordered Memory boundary
 
@@ -8,6 +13,8 @@ The incoming register, RAM and terminal rows retain their original Byte checks w
 count is added. The outgoing order terminal uses its own checked generated row. Each complete
 Byte ledger is preserved at its physical position through both resource installations.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteProbe WriteProbe.SparseBoundary

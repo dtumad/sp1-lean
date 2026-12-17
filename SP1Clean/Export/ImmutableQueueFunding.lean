@@ -1,8 +1,12 @@
-import SP1Clean.Export.CheckedLedger
-import SP1Clean.Export.HintSnapshotCapacity
-import SP1Clean.Proofs.Completeness.HintHandlerTransfers
+module
+
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Export.HintSnapshotCapacity
+public import SP1Clean.Proofs.Completeness.HintHandlerTransfers
 import SP1Clean.Proofs.Completeness.HintSnapshotRecords
-import SP1Clean.Proofs.Completeness.HintQueueJointFunding
+public import SP1Clean.Proofs.Completeness.HintQueueJointFunding
+import SP1Clean.Export.FixedHintCapacity
+import SP1Clean.Proofs.Completeness.HintQueueSnapshot
 
 /-! # Joint native funding of the immutable queue node and word ledgers
 
@@ -11,6 +15,8 @@ two dynamic allocation publishers are traversed in physical slot order. All ten 
 the same admitted tape, outgoing pointer and immutable reader counts. Declaration of a raw
 assembly witness also requires the other installed tables and channels.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 
@@ -44,20 +50,20 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
 
 /-- Physical readers and publishers in original registry order, followed by the final snapshot
 and the node and word tables from the same WRITE allocation. -/
-noncomputable def immutableTables {entries : List Entry} (s : SixTables entries source.host target.host) : List (Table SP1Field) :=
+@[expose] noncomputable def immutableTables {entries : List Entry} (s : SixTables entries source.host target.host) : List (Table SP1Field) :=
   let final := HintQueueReaders.finalCursor run
   let snap := HostHintSnapshot.tableFor final.1 final.2 target.host.io.hints (admissible_hint_snapshot_fits run) data
   HintHandlers.readerTables run data ++ [HintQueueReaders.fixedNodes run data, HintQueueReaders.fixedWords run data,
     snap, s.nodes data, s.words data]
 
 /-- Every padded HINT_READ and nonempty HINT_LEN row, fixed input node, snapshot row and allocation row. -/
-noncomputable def immutableNodeSites (entries : List Entry) : Nat :=
+@[expose] noncomputable def immutableNodeSites (entries : List Entry) : Nat :=
   (HintHandlers.readTable run data).length + (HintHandlers.lengthTable run false data).length +
     (sourceTable (p := SP1Prime) source.host.io.hints).height +
     (HostHintSnapshot.inventory (p := SP1Prime) target.host.io.hints).height + demandHeight (inputs entries).nodes.length
 
 /-- Every padded HINT_READ header and transfer, fixed input word, snapshot row and allocation word. -/
-noncomputable def immutableWordSites (entries : List Entry) : Nat :=
+@[expose] noncomputable def immutableWordSites (entries : List Entry) : Nat :=
   (HintHandlers.readTable run data).length + (HintHandlers.transferTable run false data).length +
     (HintHandlers.transferTable run true data).length + (sourceWordInventory (p := SP1Prime) source.host.io.hints).height +
     (HostHintSnapshot.inventory (p := SP1Prime) target.host.io.hints).height + demandHeight (inputs entries).words.length

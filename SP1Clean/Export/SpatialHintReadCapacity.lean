@@ -1,5 +1,10 @@
-import SP1Clean.Export.SpatialOriginalSlots
+module
+
+public import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Proofs.Completeness.HintHandlerTransfers
+public import SP1Clean.Export.NativeShardCompilation
+public import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Export.OrderedSnapshotSources
 
 /-! # HINT_READ funding on the generated spatial resource witness
 
@@ -7,6 +12,8 @@ The original call handler, continuing transfers and final transfers keep their g
 arrays through both counter installations. Their combined Byte demand is paid by the same
 execution's HINT_READ bytes and number of calls.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry WriteObservationAssembly
@@ -101,7 +108,7 @@ theorem HintReadRows.heights {ens : Ensemble SP1Field SP1PublicIO} {w : Ensemble
     (congrArg WitnessGeneration.demandHeight (HintReadTransfers.selected_length run last))))
 
 /-- The three genuine physical tables in call, continuing-transfer and final-transfer order. -/
-def hintReadTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table SP1Field) :=
+@[expose] def hintReadTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table SP1Field) :=
   [originalTable ctx w 63,originalTable ctx w 84,originalTable ctx w 85]
 
 /-- Every retained channel has the literal ledger of the three generated HINT_READ tables. -/

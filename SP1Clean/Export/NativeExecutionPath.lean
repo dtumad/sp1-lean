@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeQueueSynchronization
-import SP1Clean.Soundness.HostHintReadExecutionPath
+module
+
+public import SP1Clean.Export.NativeQueueSynchronization
+public import SP1Clean.Soundness.HostHintReadExecutionPath
 
 /-! # Reconstructing a mixed Sail/host execution from the raw native witness
 
@@ -8,6 +10,8 @@ incoming snapshot. At every cut the physical Memory histories return that exact 
 guest words. The outgoing PC, clock, live Memory frontier, and remaining hints are exposed
 separately from equality of the complete outgoing snapshot.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding

@@ -1,11 +1,15 @@
-import SP1Clean.Export.CheckedLedger
-import SP1Clean.Proofs.Completeness.WritePacketAssembly
+module
+
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Proofs.Completeness.WritePacketAssembly
 
 /-! # Complete physical read, header and cursor ledgers of a WRITE packet batch
 
 All reads share one probe table. The packet and word consumers pad independently, and
 each span and word contributes both ends of its cursor edge, including on disabled rows.
 -/
+
+public section
 
 namespace SP1Clean.Export.WritePacketReadCapacity
 

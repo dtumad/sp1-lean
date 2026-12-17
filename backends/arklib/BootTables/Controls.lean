@@ -1,5 +1,7 @@
-import CleanArkLib.Gates
-import SP1Clean.Export.BootEditWitness
+module
+
+public import CleanArkLib.Gates
+public import SP1Clean.Export.BootEditWitness
 
 /-! # Boot controls as local polynomial equations
 
@@ -8,11 +10,13 @@ read the original advice. Both layouts and every equation are independent of
 the values of those inputs.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootTables
 
 open Circuit CleanArkLib.TableSystem BootExecution FormalModel Gadgets
 
-theorem advice_local (cap : AdviceCapacity) (replies : Nat) : Gates.Local (Advice.circuit cap replies) := by
+private theorem advice_local (cap : AdviceCapacity) (replies : Nat) : Gates.Local (Advice.circuit cap replies) := by
   simp [Gates.Local, Gates.ops, Advice.circuit, ByteChunks.circuit, ByteBuffer.circuit,
     PrefixMask.circuit, WordRangeCheck.circuit, WordRangeCheck.main,
     ToBits.rangeCheck, ToBits.toBits, FormalAssertion.toSubcircuit_interactions,
@@ -20,7 +24,7 @@ theorem advice_local (cap : AdviceCapacity) (replies : Nat) : Gates.Local (Advic
 
 /-- Only the local suffixes of the two assertions are existentially quantified.
 There is one zero-register check per public edit slot, including vacant slots. -/
-def Controls {c : BootClaim} {layout : Layout} (w : EditWitness c layout) : Prop :=
+@[expose] def Controls {c : BootClaim} {layout : Layout} (w : EditWitness c layout) : Prop :=
   (∀ i : Fin layout.words, ∃ aux, Gates.Holds BootChangeZero.row w.edits[i.val] aux) ∧
   ∃ aux, Gates.Holds (Advice.circuit layout.advice c.publicInputs.replies.length) w.advice aux
 

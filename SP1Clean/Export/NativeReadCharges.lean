@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.NativeExecutionEndpoint
-import SP1Clean.Export.NativeDispatchAccounting
+public import SP1Clean.Export.NativeDispatchAccounting
 
 /-! # Total read work from the authenticated native dispatch inventory
 
@@ -7,6 +9,8 @@ Each physical WRITE contributes the natural value of its own incoming x12. Every
 event contributes zero. This includes ignored descriptors, zero-length requests and
 overlapping reads at different cuts.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU
@@ -41,7 +45,7 @@ private theorem other_charge {policy : HostPolicy} {program : Semantics.GuestPro
       HostExecution.readByteCount,empty,Option.getD_some,List.map_nil,List.sum_nil]
 
 /-- Total requested bytes on precisely the physically active dispatcher rows. -/
-def physicalReadBytes (w : EnsembleWitness (native image source target)) : ℕ :=
+@[expose] def physicalReadBytes (w : EnsembleWitness (native image source target)) : ℕ :=
   ((physicalDispatches (observed w)).map (fun d => d.request.header.length.toNat)).sum
 
 /-- The same full CPU/Sail replay values every active dispatch header exactly once. -/

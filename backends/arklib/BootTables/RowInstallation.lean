@@ -1,7 +1,11 @@
-import BootTables.Stable
-import CleanArkLib.Installation
-import SP1Clean.Export.BootGuards
-import SP1Clean.Export.BootPayloadTerminal
+module
+
+public import BootTables.Stable
+public import CleanArkLib.Installation
+public import SP1Clean.Export.BootGuards
+public import SP1Clean.Export.BootPayloadTerminal
+import SP1Clean.Export.BootSlotStreams
+public import SP1Clean.Export.BootWriteTerminal
 
 /-! # Connect the boot terminals to a public set of rows
 
@@ -9,6 +13,8 @@ The reference assembly only supplies shapes and the unchanged checks.
 The three designated positions read the same parameters as the verifier.
 No assertion is made about whether the reference boot itself can halt.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables.RowInstallation
 open Circuit Air.Flat Air.Flat.SlotEnsemble Semantics FormalModel Soundness Machine BootExecution
@@ -18,11 +24,11 @@ open CleanArkLib.TableSystem.Slots
 attribute [local irreducible] assembly
 
 /-- These eight physical positions have shared fixed-column checks. -/
-def replaced : List Nat := [86, 87, 96, 97, 105, 108, 110, 123]
+@[expose] def replaced : List Nat := [86, 87, 96, 97, 105, 108, 110, 123]
 
 /-- The circuit at each position, parametrized by the field terms supplied
 to the two boundary ledgers and to the payload endpoints. -/
-def row (terms : BootVerifier.Terms) (z : Var BootPayload.Measurements SP1Field)
+@[expose] def row (terms : BootVerifier.Terms) (z : Var BootPayload.Measurements SP1Field)
     (i : Nat) (a : Component SP1Field) : Equations SP1Field :=
   if i = 109 then ⟨BootQueueSeal.constraints terms.queue, BootQueueSeal.ports terms.queue⟩
   else if i = 112 then ⟨BootWriteTerminal.constraints terms.cursor, BootWriteTerminal.interactions terms.cursor⟩
@@ -30,7 +36,7 @@ def row (terms : BootVerifier.Terms) (z : Var BootPayload.Measurements SP1Field)
   else .ofComponent a
 
 /-- The externally padded pulls occupy their own ledger. -/
-def setup (c : BootClaim) (caps : Vector Nat 130) (terms : BootVerifier.Terms)
+@[expose] def setup (c : BootClaim) (caps : Vector Nat 130) (terms : BootVerifier.Terms)
     (z : Var BootPayload.Measurements SP1Field) : Installation SP1Field :=
   let ref := context c [] (c.boot [])
   ⟨blocks (assembly ref) (capacities ref caps), row terms z,

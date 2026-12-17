@@ -1,8 +1,13 @@
+module
+
 import SP1Clean.Export.WriteReplayChannels
-import SP1Clean.Export.WriteAllocationStoreUnique
+public import SP1Clean.Export.WriteAllocationStoreUnique
 import SP1Clean.Soundness.HostQueueCallProjection
+import SP1Clean.Export.WriteObservationByte
 
 /-! # Local contracts of all original host receivers under the complete native ledger -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness WriteSourceRegistry HostHintQueue

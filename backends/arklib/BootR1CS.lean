@@ -1,12 +1,16 @@
-import SP1Clean.Export.BootTableRelease
-import SP1Clean.FormalModel.ElfBootClaim
-import CleanArkLib.Assertion
+module
+
+public import SP1Clean.Export.BootTableRelease
+public import SP1Clean.FormalModel.ElfBootClaim
+public import CleanArkLib.Assertion
 
 /-! # The boot table assertion in ArkLib's matrix relation
 
 The public boot claim fixes the circuit. All typed fields are private. The remaining
 native obligations refer to the very same fields decoded from the ArkLib witness.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTableRelease
 open Circuit FormalModel Machine BootExecution BootTableRows CleanArkLib
@@ -34,7 +38,7 @@ variable {n b k : Nat} {c : BootClaim} {r : BootProviders.RamCapacity} {regs row
 
 /-- Verify a single submitted native opening and the actual private ArkLib coordinates.
 Public allocations determine the size of the private witness. -/
-def checkWitness (system : AssertionR1CS (circuit c (hintCapacity n b k) r regs rows capacity))
+@[expose] def checkWitness (system : AssertionR1CS (circuit c (hintCapacity n b k) r regs rows capacity))
     (s : BootProviders.Submission c n b k r) (wit : Fin (system.signals - 1) → SP1Field) : Bool :=
   let pub := fun _ : Fin 0 => (0 : SP1Field)
   system.checkWith pub wit (assumptions c _ r regs rows capacity _) (checkOpening c r regs rows capacity s)

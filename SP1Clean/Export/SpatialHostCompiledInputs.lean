@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialHostResourceCompilation
-import SP1Clean.Export.SpatialReadCompilation
+module
+
+public import SP1Clean.Export.SpatialHostResourceCompilation
+public import SP1Clean.Export.SpatialReadCompilation
 import SP1Clean.Proofs.Completeness.HintHandlerTransfers
 
 /-! # The original mixed compiler supplies the two-resource input contract
@@ -8,6 +10,8 @@ The generated HINT header sequence carries x11 from the interpreted call at each
 Its span count includes one final word even for empty and eight-byte-aligned payloads.
 The registered table's mandatory power-of-two padding issues no extra work.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat WitnessGeneration CumulativeBudget Semantics Soundness TraceGen FormalModel.Shard Machine WriteProbe.AccessInventory

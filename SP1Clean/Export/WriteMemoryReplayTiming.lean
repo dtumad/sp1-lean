@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteMemoryReplay
-import SP1Clean.Proofs.Completeness.WriteCountedTables
+module
+
+public import SP1Clean.Export.WriteMemoryReplay
+public import SP1Clean.Proofs.Completeness.WriteCountedTables
 
 /-! # Clock bounds for the full original Memory ledger
 
@@ -7,6 +9,8 @@ The physical frontier equation transfers range checks from source records, CPU w
 refresh writes to every consumed record. The HINT_READ words use their two installed tables'
 Byte guarantees. This breaks the timestamp dependency before chronological replay.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

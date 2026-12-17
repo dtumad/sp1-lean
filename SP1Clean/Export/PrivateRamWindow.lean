@@ -1,4 +1,9 @@
-import SP1Clean.Export.PrivateRamEndpoints
+module
+
+public import SP1Clean.Export.PrivateRamEndpoints
+import SP1Clean.Math.WordEquality
+import SP1Clean.Native.Operations.MemoryRank
+import SP1Clean.Native.Operations.WordRangeCheck
 
 /-! # Candidate addresses contributed by one private word slot
 
@@ -6,6 +11,8 @@ Every RAM word exposes its eight byte addresses and its exclusive end. Register 
 empty slots use the same nine-wire layout. Repeated or redundant candidates are valid.
 The last link can carry into the one-past-RAM endpoint.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateRamByte
 open Circuit Semantics
@@ -93,7 +100,7 @@ theorem window_canonical {x : Window (ZMod p)} (ok : windowCircuit.Spec x) (i : 
   ⟨step.1, step.2.2.1⟩
 
 /-- Populate every point, including candidates for keys shared by several slots. -/
-def populateWindow (a : Nat) : ProvableVector Word 9 (ZMod p) := Vector.ofFn (fun i : Fin 9 => pointWord (a + i.val))
+@[expose] def populateWindow (a : Nat) : ProvableVector Word 9 (ZMod p) := Vector.ofFn (fun i : Fin 9 => pointWord (a + i.val))
 
 /-- The genuine nine addresses satisfy the assertion whenever all eight bytes fit in RAM. -/
 theorem window_complete (a : Nat) (room : a+8 ≤ 2^48) :

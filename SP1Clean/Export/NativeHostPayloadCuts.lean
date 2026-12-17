@@ -1,12 +1,17 @@
-import SP1Clean.Export.NativeDispatchAccounting
-import SP1Clean.Semantics.Resources.HostPayloadChange
-import SP1Clean.Semantics.Resources.HintReadDemand
+module
+
+public import SP1Clean.Export.NativeDispatchAccounting
+public import SP1Clean.Semantics.Resources.HostPayloadChange
+public import SP1Clean.Semantics.Resources.HintReadDemand
+import SP1ToMathlib.MultisetWalk.Charges
 
 /-! # Signed host payload over every prefix of the recovered native CPU walk
 
 Each WRITE consumes its own authenticated guest length and route. Each HINT_READ
 consumes exactly the unpadded item. All other retirements preserve host payload.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding
@@ -16,10 +21,10 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
   OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
 
 /-- The encoded item removed by a HINT_READ retirement, measured before guest padding. -/
-def hintDebit (e : ExecutionEvent) : ℤ := ((HintReadDemand.length? e).map fun (n : ℕ) => 8 + (n : ℤ)).getD 0
+@[expose] def hintDebit (e : ExecutionEvent) : ℤ := ((HintReadDemand.length? e).map fun (n : ℕ) => 8 + (n : ℤ)).getD 0
 
 /-- Signed host work of the genuine WRITE route and full guest length. -/
-def dispatchDelta (d : Dispatch SP1Field) : ℤ :=
+@[expose] def dispatchDelta (d : Dispatch SP1Field) : ℤ :=
   let change := d.route.payloadChange d.request.header.length.toNat
   (change.produced : ℤ) - change.consumed
 

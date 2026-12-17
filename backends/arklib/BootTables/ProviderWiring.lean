@@ -1,17 +1,21 @@
-import CleanArkLib.Wiring
-import SP1Clean.Export.BootSnapshotOrder
-import SP1Clean.Native.Operations.HintQueueSnapshot
-import SP1Clean.Native.Operations.HintOccupancySource
-import SP1Clean.Native.Operations.HintQueueSource
-import SP1Clean.Native.Operations.HintQueueWordSource
-import SP1Clean.Native.Operations.WriteStreamSource
-import SP1Clean.Native.Operations.WriteBlockSource
+module
+
+public import CleanArkLib.Wiring
+public import SP1Clean.Export.BootSnapshotOrder
+public import SP1Clean.Native.Operations.HintQueueSnapshot
+public import SP1Clean.Native.Operations.HintOccupancySource
+public import SP1Clean.Native.Operations.HintQueueSource
+public import SP1Clean.Native.Operations.HintQueueWordSource
+public import SP1Clean.Native.Operations.WriteStreamSource
+public import SP1Clean.Native.Operations.WriteBlockSource
 
 /-! # Row circuits shared by the public and opened provider installations
 
 The fixed prefix of a provider can change without changing the equation
 on the eligibility flag or the message emitted at its supplied weight.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables.ProviderWiring
 open Air.Flat Circuit Semantics Gadgets

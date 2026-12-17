@@ -1,6 +1,11 @@
-import SP1Clean.Export.SpatialReadInstallation
-import SP1Clean.Export.NativeMixedEventCounter
+module
+
+public import SP1Clean.Export.SpatialReadInstallation
+public import SP1Clean.Export.NativeMixedEventCounter
 import SP1Clean.Export.FixedImageCapacity
+public import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Export.OrderedSnapshotSources
+import ToClean.Air.TableEvaluation
 
 /-! # The event budget on the installed spatial READ witness
 
@@ -8,6 +13,8 @@ Replacing the Memory and WRITE roles preserves the physical program ROM. Its ori
 padded rows count precisely the same mixed events and add one counted declaration in
 the final public table. The fixed-image height bounds the whole event channel.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard

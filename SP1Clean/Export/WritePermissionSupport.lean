@@ -1,6 +1,11 @@
-import SP1Clean.Export.WritePermissionInstallation
+module
+
+public import SP1Clean.Export.WritePermissionInstallation
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
 
 /-! # Physical support of the native write-permission channel -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WritePermissionProvider WriteSourceRegistry WriteProbe.AccessInventory
@@ -49,7 +54,7 @@ private theorem original_ordinary_silent (id : InstructionChipId)
   cases id <;> first | (exact False.elim (other (by decide))) | (exact quiet_sound (of_decide_eq_true rfl))
 
 /-- Physical positions of the four STORE tables, permission guard and both HINT_READ word tables. -/
-def permissionPositions : List Nat := [25,26,27,28,61,84,85]
+@[expose] def permissionPositions : List Nat := [25,26,27,28,61,84,85]
 
 attribute [local irreducible] base HostLocalCore.tables LocalCore.tables
 

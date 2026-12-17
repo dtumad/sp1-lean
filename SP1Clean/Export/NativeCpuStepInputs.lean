@@ -1,7 +1,13 @@
-import SP1Clean.Export.NativeCpuInduction
+module
+
+public import SP1Clean.Export.NativeCpuInduction
 import SP1Clean.Soundness.HostHintReadSyscallExecution
+import SP1Clean.Soundness.HostLocalCoreProgram
+import SP1Clean.Soundness.SyscallInputs
 
 /-! # Clock, running-state and instruction evidence at an original native CPU step -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteSourceRegistry

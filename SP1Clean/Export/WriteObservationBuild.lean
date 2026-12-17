@@ -1,8 +1,10 @@
-import SP1Clean.Export.WriteObservationSources
+module
+
+public import SP1Clean.Export.WriteObservationSources
 import SP1Clean.Proofs.Completeness.WriteCountedRouting
 import SP1Clean.Proofs.Completeness.WriteCountedData
 import SP1Clean.Proofs.Completeness.WriteBufferAssembly
-import ToClean.Air.AppendedBuild
+public import ToClean.Air.AppendedBuild
 import ToClean.Air.MessageFilter
 
 /-! # Installing the source, supply and probe rows at their genuine physical positions
@@ -10,6 +12,8 @@ import ToClean.Air.MessageFilter
 The source data comes from the original supervisor's actual tables. Counted routing emits the
 requested reads and closes the raw private channels against those exact physical publications.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -21,7 +25,7 @@ attribute [local irreducible] base withSources preprocessing
 
 /-- Assemble the complete observer suffix against the actual original supervisor. All arrays
 are canonically rebound to the shared public header and full list of tables. -/
-def build (original : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
+@[expose] def build (original : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
     (registered : suffix.map (·.component) = tables source target) :
     EnsembleWitness (preprocessing image source target final) :=
   (appended image source target final).extend (installSources original) suffix registered

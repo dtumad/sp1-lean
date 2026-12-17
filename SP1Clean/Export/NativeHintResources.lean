@@ -1,7 +1,15 @@
-import SP1Clean.Export.NativeQueuePrepend
-import SP1Clean.Soundness.HostQueueHistory
+module
+
+public import SP1Clean.Export.NativeQueuePrepend
+public import SP1Clean.Soundness.HostQueueHistory
+public import SP1Clean.Export.NativeSyscallReplay
+import SP1Clean.Export.NativeWriteCallCoverage
+import SP1Clean.Soundness.HostHintReadLocalExecution
+import SP1Clean.Soundness.HostQueueCurrent
 
 /-! # Native HINT_READ and HINT_LEN records, clocks and memory permissions -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue

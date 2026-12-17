@@ -1,7 +1,9 @@
-import SP1Clean.Native.Operations.HintOccupancySource
-import SP1Clean.Export.FixedHintCapacity
-import SP1Clean.Proofs.Completeness.WriteWitnessAllocationCapacity
-import ToClean.Air.StaticReadCounts
+module
+
+public import SP1Clean.Native.Operations.HintOccupancySource
+public import SP1Clean.Export.FixedHintCapacity
+public import SP1Clean.Proofs.Completeness.WriteWitnessAllocationCapacity
+public import ToClean.Air.StaticReadCounts
 
 /-! # Constructing and funding the incoming hint occupancy source
 
@@ -10,12 +12,14 @@ a multi-hint reply. A source pointer is resolved against the public suffix inven
 The counted provider keeps its one physical site per padded row regardless of demand.
 -/
 
+public section
+
 namespace SP1Clean.Export.HintOccupancy
 open Circuit Air.Flat Machine Semantics Semantics.HintQueue TraceGen FormalModel.Shard
 open WriteEffects.Witness HintNodeOccupancy
 
 /-- Incoming occupancies requested by the literal parent pointers of the collected node rows. -/
-def sourceReads (hints : List Bytes) (entries : List Entry) : List (Receipt SP1Field) :=
+@[expose] def sourceReads (hints : List Bytes) (entries : List Entry) : List (Receipt SP1Field) :=
   incomingReads hints ((inputs entries).nodes.map fun r => Address.toNat r.node.node.tail)
 
 /-- The native resource limits imply that the complete incoming suffix inventory is encodable. -/
@@ -32,7 +36,7 @@ variable {image : ProgramImage} {src dst : ExecutionSnapshot} {events : List Exe
 
 /-- Allocate the request multiplicities on the fixed source rows from the same execution's
 native node inputs. Empty and repeated parent reads use the ordinary counted provider. -/
-def sourceTableFor (hints : List Bytes) (entries : List Entry) (data : ProverData SP1Field) (fits : SourceEncodable hints) : Table SP1Field :=
+@[expose] def sourceTableFor (hints : List Bytes) (entries : List Entry) (data : ProverData SP1Field) (fits : SourceEncodable hints) : Table SP1Field :=
   (HintNodeOccupancy.sourceTable hints).countedPayload channel
     (fun r allowed _ => (source_sound _ r allowed).1) (source_height_bound _).2
     (sourceReads hints entries) (incomingReads_covered fits _) data

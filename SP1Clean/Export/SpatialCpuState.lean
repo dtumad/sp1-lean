@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Export.MixedCpuStateRows
-import SP1Clean.Export.SpatialByteFunding
-import SP1Clean.Export.SpatialRetainedLedgers
-import SP1Clean.Export.NativeShardCompilation
+public import SP1Clean.Export.SpatialByteFunding
+public import SP1Clean.Export.SpatialRetainedLedgers
+public import SP1Clean.Export.NativeShardCompilation
 import SP1Clean.Soundness.LocalCoreState
 
 /-! # Physical CPU State edges on the spatial shard
@@ -9,6 +11,8 @@ import SP1Clean.Soundness.LocalCoreState
 The verifier closes the chronological chain, and the instruction, StateBump, checkpoint
 and ECALL tables supply its interior. Every disabled row keeps its two physical sites.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
@@ -60,7 +64,7 @@ private theorem observer_registered (ctx : InstalledAssembly.Context) : Channels
 
 /-- All signed and disabled CPU State occurrences of a physical local core, in ledger order.
 The legacy checkpoint contributes a full pair for each of its physical rows. -/
-noncomputable def cpuStateRows {image : ProgramImage} {s : ExecutionSnapshot}
+@[expose] noncomputable def cpuStateRows {image : ProgramImage} {s : ExecutionSnapshot}
     (w : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image s)) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
   statePairInteractions 1 (finalBoundaryStateMessage w.publicInput, initialBoundaryStateMessage w.publicInput) ++
     (LocalCore.instructionRows w).flatMap (fun r =>

@@ -1,5 +1,7 @@
-import SP1Clean.Export.ShardGlobalMemory
-import SP1Clean.FormalModel.Contracts.StockProgramSetup
+module
+
+public import SP1Clean.Export.ShardGlobalMemory
+public import SP1Clean.FormalModel.Contracts.StockProgramSetup
 
 /-! # Released Core key fields at the native boot boundary
 
@@ -7,12 +9,14 @@ The verifier fixes the key before checking the submitted records. One decoding o
 entry PC, configuration, initial global sum, every shard contribution and the native witnesses.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger
 open InstalledAssembly (Context SP1Field)
 
 /-- Validate the released global curve loop on the same records as the native boot check. -/
-def checkKeyedBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
+@[expose] def checkKeyedBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
     (experimental : Bool) (ctx : Context) (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard)
     (chunks : List Rows) (raw : List (Array SP1Field)) : Bool :=
   key.pc_start == corePc ctx.image.entry && ctx.source.equivalent (bootSource ctx.image input) &&
@@ -55,7 +59,7 @@ theorem checkKeyedBootCore_sound {D : Type} {layout : SP1PublicValuesLayout} {ke
 
 /-- Check a submitted Core chain and recompute the initial global digest from its loaded
 image. The untrusted-program flag determines whether page permissions enter setup. -/
-def checkProgramBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
+@[expose] def checkProgramBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
     (pages : FormalModel.StockProgramSetup.ProtectionImage) (experimental : Bool) (ctx : Context)
     (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard) (chunks : List Rows)
     (raw : List (Array SP1Field)) : Bool :=

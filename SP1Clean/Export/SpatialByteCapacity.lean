@@ -1,8 +1,12 @@
+module
+
 import SP1Clean.Export.OrderedRamCapacity
-import SP1Clean.Export.SpatialCumulativeResources
-import SP1Clean.Export.WriteObserverByteReaders
+public import SP1Clean.Export.SpatialCumulativeResources
+public import SP1Clean.Export.WriteObserverByteReaders
 import SP1Clean.Proofs.Completeness.WriteQuietByteCost
 import ToClean.Air.SelectedFootprint
+import SP1Clean.Export.WriteObserverByteCapacity
+import SP1Clean.Export.WriteSparseByteCapacity
 
 /-! # Shared Byte capacity of touched RAM and aligned WRITE words
 
@@ -10,6 +14,8 @@ Five physical tables share one Byte ledger. The RAM initializer, finalizer and t
 checker use the same distinct-cell height. The buffer-word table and its octet decoder
 use the same aligned-read height. Every padded row spends its full circuit width.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 

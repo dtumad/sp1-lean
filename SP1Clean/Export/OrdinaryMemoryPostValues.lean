@@ -1,5 +1,11 @@
-import SP1Clean.Export.OrdinaryRowReplay
-import SP1Clean.Export.OrdinaryMemoryPostClock
+module
+
+public import SP1Clean.Export.OrdinaryRowReplay
+public import SP1Clean.Export.OrdinaryMemoryPostClock
+import SP1Clean.Export.OrdinaryMemoryTransfers
+import SP1Clean.Proofs.Completeness.OrdinaryPostValue
+import SP1Clean.Proofs.Completeness.UntouchedMemory
+import SP1Clean.Semantics.Transition.OrdinaryAccessValues
 
 /-! # Exact ordinary output records at Sail retirement
 
@@ -7,6 +13,8 @@ The physical push and the scheduled touch agree in all clock/address fields. The
 canonical 64-bit words both denote the Sail content at that same micro-time. Restoring
 the words to the header permutation preserves duplicates and yields the full ledger.
 -/
+
+public section
 
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard

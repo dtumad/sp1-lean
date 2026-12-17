@@ -1,6 +1,9 @@
-import SP1Clean.Export.BootBlockRows
-import SP1Clean.Native.Operations.WriteBlockSource
-import ToClean.Air.PackedProvider
+module
+
+public import SP1Clean.Export.BootBlockRows
+public import SP1Clean.Native.Operations.WriteBlockSource
+public import ToClean.Air.PackedProvider
+import SP1Clean.Export.BootBlockKeys
 
 /-! # Fixed WRITE block positions from three variable prefixes
 
@@ -9,6 +12,8 @@ slot. The auxiliary ledger charges all four sites, even for vacant rows.
 An omitted live block would overflow the native table on its own.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootBlockCells
 
 open Air.Flat Circuit Gadgets Semantics FormalModel BootExecution WriteEffects BootStreamRows
@@ -16,7 +21,7 @@ open Air.Flat Circuit Gadgets Semantics FormalModel BootExecution WriteEffects B
 variable {cap : AdviceCapacity} {width m : Nat}
 
 /-- The ordinal separates identical bytes at different physical positions. -/
-def channel : Channel SP1Field (ProvablePair field StreamBlock) where
+@[expose] def channel : Channel SP1Field (ProvablePair field StreamBlock) where
   name := "sp1.boot.stream_blocks"
   Guarantees _ _ := True
 
@@ -28,7 +33,7 @@ theorem ledger_fits (c : BootClaim) (x : Advice cap c.publicInputs.replies.lengt
   omega
 
 /-- Omitted-tag tests and all fixed fields of the dense destination array. -/
-def Installed (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
+@[expose] def Installed (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
     (m : Nat) (flags : List SP1Field) (rows : List (Array SP1Field)) : Prop :=
   BootBlockRows.Fits c x m ∧
   PackedRows.Installed channel (BootBlockRows.rows c x m) m flags rows

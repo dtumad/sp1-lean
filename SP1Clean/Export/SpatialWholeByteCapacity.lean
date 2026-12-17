@@ -1,11 +1,15 @@
-import SP1Clean.Export.SpatialOriginalBytePartition
-import SP1Clean.Export.SpatialObserverByteCapacity
+module
+
+public import SP1Clean.Export.SpatialOriginalBytePartition
+public import SP1Clean.Export.SpatialObserverByteCapacity
 
 /-! # Occurrence capacity of the installed spatial Byte channel
 
 The public verifier and the last 25 tables contribute their literal ledger lengths. The two
 original client ranges cover the rest of the demand used to regenerate the provider bank.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat

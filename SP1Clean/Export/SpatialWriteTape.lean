@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialReplayInputs
-import SP1Clean.Export.WriteRealizedTranscript
+module
+
+public import SP1Clean.Export.SpatialReplayInputs
+public import SP1Clean.Export.WriteRealizedTranscript
 
 /-! # Chronological WRITE effects on the accepted spatial observer
 
@@ -8,6 +10,8 @@ are erased. Their actual rows determine the ordered calls, persistent hints, occ
 guest lanes, public streams and hook replies. The two external supplies are commitment
 declarations and WRITE versions.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteProbe WriteEffects WriteObservationAssembly

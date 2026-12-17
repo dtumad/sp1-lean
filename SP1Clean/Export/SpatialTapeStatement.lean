@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialEventTape
-import ToClean.Air.EnsembleCheck
+module
+
+public import SP1Clean.Export.SpatialEventTape
+public import ToClean.Air.EnsembleCheck
 
 /-! # Raw native AIR verification for a supplied event tape
 
@@ -7,6 +9,8 @@ The same witness supplies the ordered table rows for Clean's raw constraint and 
 checker, and the ECALL observations for mixed-tape verification. The existential statement keeps
 the public header and every physical height fixed.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics Machine
@@ -16,11 +20,11 @@ variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
 
 /-- Finite lookup inventory of the allocation-bounded 123-table verifier. -/
-def description : EnsembleCheck (withAllocationLimit ctx) :=
+@[expose] def description : EnsembleCheck (withAllocationLimit ctx) :=
   .ofLookupFree ((host_lookupFree ctx).set (HostHintSnapshot.Seal.Allocations.lookups ..) _)
 
 /-- Check all native constraints, the complete occurrence bound, signed ledgers and the supplied tape. -/
-def checkExecution (w : EnsembleWitness (withAllocationLimit ctx)) (events : List ExecutionEvent) : Bool :=
+@[expose] def checkExecution (w : EnsembleWitness (withAllocationLimit ctx)) (events : List ExecutionEvent) : Bool :=
   (description ctx).checkWitness w && checkTape ctx w events
 
 /-- A single Boolean checks the raw witness and the exact execution labels at the complete endpoints. -/

@@ -1,11 +1,13 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootAdvice
-import SP1Clean.Native.Operations.WriteStreamSource
+module
+
+public import SP1Clean.Export.BootAdvice
+public import SP1Clean.Native.Operations.WriteStreamSource
 import SP1Clean.Proofs.Completeness.WriteStreamCapacity
-import ToClean.Gadgets.PrefixLookup
-import Mathlib.Data.List.Nodup
+public import ToClean.Gadgets.PrefixLookup
+public import Mathlib.Data.List.Nodup
 
 /-! # WRITE metadata from bounded boot advice
 
@@ -15,12 +17,14 @@ The reply mask therefore picks a prefix of the public row order. The two
 private output lengths each need just three linear forms in the byte mask.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootStreamRows
 
 open Circuit Gadgets Semantics Machine FormalModel BootClaim BootExecution WriteEffects
 
 /-- Both WRITE providers consume these same slices of the boot streams. -/
-def streams (c : BootClaim) (d : EndpointData c) : WriteStreams :=
+@[expose] def streams (c : BootClaim) (d : EndpointData c) : WriteStreams :=
   ⟨d.stdout, d.stderr, c.output, c.publicInputs.replies.take d.consumed.val⟩
 
 theorem fromEndpoints (c : BootClaim) (hs : List Bytes) (d : EndpointData c)
@@ -32,7 +36,7 @@ theorem fromEndpoints (c : BootClaim) (hs : List Bytes) (d : EndpointData c)
   rw [List.length_drop, Nat.sub_sub_self (Nat.le_of_lt_succ d.consumed.isLt), streams]
 
 /-- A public representability check for all advice assignments at this capacity. -/
-def publicCost (c : BootClaim) (cap : AdviceCapacity) : Nat :=
+@[expose] def publicCost (c : BootClaim) (cap : AdviceCapacity) : Nat :=
   3 + cap.output + cap.output + c.output.length + (c.publicInputs.replies.map HookReply.payloadCost).sum
 
 /-- The incoming boundary pays for all replies, even unused ones. The outgoing
@@ -166,7 +170,7 @@ theorem nodup_metadata (s : WriteStreams) (ok : inventoryOK s = true) :
 abbrev Entry := StaticTable.Entry Record SP1Field
 
 /-- The same inactive record is used for unconsumed hooks and table padding. -/
-def blank : Entry := ⟨fromElements (Vector.replicate (size Record) 0), 0⟩
+@[expose] def blank : Entry := ⟨fromElements (Vector.replicate (size Record) 0), 0⟩
 
 private def live (row : Record SP1Field) : Entry := ⟨row, 1⟩
 

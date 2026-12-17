@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootRamLanes
-import SP1Clean.Export.BootRamSupport
-import Mathlib.Algebra.BigOperators.Ring.Finset
+module
+
+public import SP1Clean.Export.BootRamLanes
+public import SP1Clean.Export.BootRamSupport
+public import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-! # Exact debit and credit totals for RAM edits
 
@@ -8,6 +10,8 @@ Each lane contributes at most one byte per physical slot, so each column
 has a natural lift bounded by the public edit capacity. Only after lifting
 the columns do we add the eight counts and apply the sparse patch identity.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootRamTotals
 open Semantics FinalMemoryChange TraceGen.MemoryHistoryAccess BootRamLanes BootRamSupport

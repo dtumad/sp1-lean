@@ -1,6 +1,9 @@
-import SP1Clean.Export.BoundaryPayloadRamMeasure
-import SP1Clean.Proofs.Completeness.BoundaryPayloadMeaning
-import SP1Clean.Soundness.BoundaryPayloadCutSources
+module
+
+public import SP1Clean.Export.BoundaryPayloadRamMeasure
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadMeaning
+public import SP1Clean.Soundness.BoundaryPayloadCutSources
+public import SP1Clean.Export.BoundaryPayloadSourceRecords
 
 /-! # Relating checked signed receipts to original RAM and host messages
 
@@ -8,6 +11,8 @@ The same captured source message determines both the retirement cutoff and the
 signed byte contribution. RAM counts all eight lanes of each authenticated word.
 The host calculation inspects the actual classified emission and unpadded length.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Semantics BoundaryPayload WriteEffects

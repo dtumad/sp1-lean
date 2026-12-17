@@ -1,4 +1,6 @@
-import SP1Clean.Export.CommitmentReaderLedger
+module
+
+public import SP1Clean.Export.CommitmentReaderLedger
 import SP1Clean.Export.WriteObservationBuild
 
 /-! # Commitment receipts on the public shard witness
@@ -6,6 +8,8 @@ import SP1Clean.Export.WriteObservationBuild
 The fixed source appends sixteen physical declaration sites. The two public assertion
 verifiers inspect the same input and preserve every previously registered channel ledger.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 
@@ -18,7 +22,7 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (w : EnsembleWitness (observer ctx)) (data : ProverData SP1Field)
 
 /-- Install both public checks on the same physical rows, header and canonical data. -/
-def withStatementChecks (base : EnsembleWitness (withDeclarations ctx)) : EnsembleWitness (assembly ctx) :=
+@[expose] def withStatementChecks (base : EnsembleWitness (withDeclarations ctx)) : EnsembleWitness (assembly ctx) :=
   (ResourceBoundary.checker ctx.limits ctx.source ctx.target).lift
     (ens := (CommitmentBoundary.checker ctx.commitments).install (withDeclarations ctx))
     ((CommitmentBoundary.checker ctx.commitments).lift (ens := withDeclarations ctx) base)
@@ -47,7 +51,7 @@ private theorem checked_tables (base : EnsembleWitness (withDeclarations ctx)) :
 attribute [local irreducible] assembly withDeclarations withStatementChecks
 
 /-- Canonically append the physical declaration source, then apply the statement and resource checks. -/
-def statementWitness : EnsembleWitness (assembly ctx) :=
+@[expose] def statementWitness : EnsembleWitness (assembly ctx) :=
   withStatementChecks (ctx := ctx) (withFundedDeclarations execution w data)
 
 /-- The generated declaration source satisfies its circuit on the canonical 118-table witness. -/
@@ -73,7 +77,7 @@ theorem statementWitness_header : (statementWitness (ctx := ctx) execution w dat
   (checked_header (ctx := ctx) (withFundedDeclarations execution w data)).trans
     (withFundedDeclarations_header execution w data)
 
-theorem statementWitness_ledger (ch : RawChannel SP1Field) (member : ch ∈ (observer ctx).channels) :
+private theorem statementWitness_ledger (ch : RawChannel SP1Field) (member : ch ∈ (observer ctx).channels) :
     (statementWitness (ctx := ctx) execution w data).interactionsWith ch = w.interactionsWith ch ++
       (CommitmentReaders.provider execution.1.1 execution.2.2 data).interactionsWith ch :=
   (withStatementChecks_ledger (ctx := ctx) (withFundedDeclarations execution w data) ch member).trans

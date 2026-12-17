@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialCumulativeResources
-import SP1Clean.Export.CumulativeCompilation
+module
+
+public import SP1Clean.Export.SpatialCumulativeResources
+public import SP1Clean.Export.CumulativeCompilation
+public import SP1Clean.Export.OrderedSnapshotCompilation
 
 /-! # Preserving original protocol occurrences across spatial witness construction
 
@@ -7,6 +10,8 @@ Rebuilding the Memory boundaries and snapshot clients, replacing the five WRITE 
 and appending the two spatial tables leave all other registered protocols unchanged.
 The event and cumulative counters then retain the full earlier ledger.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard

@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootReaderRows
-import ToClean.Air.CertifiedTables
+module
+
+public import SP1Clean.Export.BootReaderRows
+public import ToClean.Air.CertifiedTables
 
 /-! # Local constraints of the five reconstructed boot providers
 
@@ -7,6 +9,8 @@ The structural decoder installs the cells produced by the three hint providers, 
 register bank and the RAM bank. Their local constraints survive restoration into the
 complete ensemble, whose height and channel checks still inspect those same tables.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootProviderRows
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution HostHintQueue.PrivateSource NativeShard.SpatialReads

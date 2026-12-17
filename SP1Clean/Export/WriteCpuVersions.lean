@@ -1,8 +1,13 @@
+module
+
 import SP1Clean.Export.WriteCpuGrounding
-import SP1Clean.Export.WriteReplayEffects
-import SP1Clean.Soundness.WriteObservationHistory
+public import SP1Clean.Export.WriteReplayEffects
+public import SP1Clean.Soundness.WriteObservationHistory
+import SP1Clean.Export.WriteReplayWindows
 
 /-! # Equality of timestamped physical replay and actual CPU prefix replay -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU

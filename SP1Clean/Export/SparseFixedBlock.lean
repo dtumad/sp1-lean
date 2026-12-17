@@ -1,6 +1,8 @@
-import SP1Clean.Export.SparseHostBlock
-import SP1Clean.Export.SparseFixedMembership
-import SP1Clean.Proofs.Completeness.SparseFixedPayloads
+module
+
+public import SP1Clean.Export.SparseHostBlock
+public import SP1Clean.Export.SparseFixedMembership
+public import SP1Clean.Proofs.Completeness.SparseFixedPayloads
 
 /-! # The eleven verifier-fixed resources on the actual sparse retirement pass
 
@@ -9,16 +11,18 @@ inventory, and immutable HINT sources all use the same chronological groups. WRI
 packets select the ordered boundary openings directly, before immutable counts are filled.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Export
 open WriteAllocation WriteEffects WriteProbe.SparseBoundary
 
 /-- The actual observed WRITE packets, independent of later immutable reader assignment. -/
-def observedPackets (groups : List Retirement) : List WriteObservations.Packet :=
+@[expose] def observedPackets (groups : List Retirement) : List WriteObservations.Packet :=
   groups.filterMap fun r => r.host.write.map Witness.Prepared.packet
 
 /-- Build all original fixed resources from the sparse pass and its outgoing queue store. -/
-def fixedTables? (image : ProgramImage) (source target : ExecutionSnapshot) (events : List ExecutionEvent)
+@[expose] def fixedTables? (image : ProgramImage) (source target : ExecutionSnapshot) (events : List ExecutionEvent)
     (groups : List Retirement) (cursor : SparseQueue.Cursor) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     Option (WriteMixedFixedResources.Index → Table SP1Field) := do
   let rows := groups.map Retirement.instruction

@@ -1,5 +1,7 @@
-import SP1Clean.Export.HintOccupancyRegistry
-import SP1Clean.Machine.Assembly.Extension
+module
+
+public import SP1Clean.Export.HintOccupancyRegistry
+public import SP1Clean.Machine.Assembly.Extension
 import ToClean.Air.AppendedBuild
 
 /-! # The native shard verifier with both live hint peaks
@@ -9,13 +11,15 @@ publishes fixed incoming suffix totals, and the second checks every newly alloca
 suffix. All three use the same complete immutable node identities.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics HintNodeOccupancy
 
 variable (ctx : InstalledAssembly.Context)
 
 /-- Register the ticket and parent lookup while retaining every existing physical role. -/
-def registered : Ensemble SP1Field SP1PublicIO :=
+@[expose] def registered : Ensemble SP1Field SP1PublicIO :=
   Machine.registerChannels (prior ctx) [nodeTicket.toRaw, channel.toRaw] (by decide) (by
     intro name member
     rcases List.mem_cons.mp member with rfl | last
@@ -24,7 +28,7 @@ def registered : Ensemble SP1Field SP1PublicIO :=
       exact (channel_names_fresh ctx).2)
 
 /-- Keep the original allocator's witness columns while issuing each new ticket in its own row. -/
-def marked : Ensemble SP1Field SP1PublicIO :=
+@[expose] def marked : Ensemble SP1Field SP1PublicIO :=
   (registered ctx).replaceComponent (allocator ctx) AllocationSource.component rfl (by
     intro ch used
     rw [AllocationSource.channels] at used
@@ -40,10 +44,10 @@ theorem marked_names : (marked ctx).tables.map (·.circuit.name) = (prior ctx).t
   (allocator ctx).set_names AllocationSource.component rfl
 
 /-- The fixed public suffixes and the independently padded fresh allocations. -/
-def extra : List (Component SP1Field) := [source ctx.source.host.io.hints,stepComponent ctx.limits]
+@[expose] def extra : List (Component SP1Field) := [source ctx.source.host.io.hints,stepComponent ctx.limits]
 
 /-- The installed 125-table verifier. -/
-def assembly : Ensemble SP1Field SP1PublicIO :=
+@[expose] def assembly : Ensemble SP1Field SP1PublicIO :=
   Machine.appendTables (marked ctx) (extra ctx) (by
     change ["sp1.native.hint_suffix_occupancy.source","sp1.native.hint_suffix_step"].Nodup
     decide) (by

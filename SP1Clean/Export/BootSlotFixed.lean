@@ -1,13 +1,18 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootSlotBounds
+module
+
+public import SP1Clean.Export.BootSlotBounds
+import SP1Clean.Export.FixedRamCapacity
 
 /-! # Boot providers at their physical public capacities
 
 Program and source-memory heights come from the public image. The outgoing
 RAM bank and the two private hint providers use the release payload ceiling.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution.SlotCapacity
 
@@ -40,7 +45,7 @@ private theorem programAt :
   exact (SpatialReads.countedProgramSlot ctx).lookup
 
 /-- The event counter preserves the preprocessed ROM height. -/
-def program : Rule where
+@[expose] def program : Rule where
   position := WriteMixedFixedResources.position .program
   height c := FixedProgramProvider.Preprocessed.height (p := SP1Prime) c.image
   covers := by
@@ -50,7 +55,7 @@ def program : Rule where
     exact fixed.1.le
 
 /-- Public boot register inventory and the byte-interval inventory of the loaded image. -/
-def initial (ram : Bool) : Rule where
+@[expose] def initial (ram : Bool) : Rule where
   position := WriteMixedFixedResources.position (.initial ram)
   height c := if ram then
     (InitialMemoryLookup.membership (p := SP1Prime) c.image.memorySnapshot.memory (2^48) "sp1.native.initial_memory").height
@@ -67,7 +72,7 @@ def initial (ram : Bool) : Rule where
     · exact fixed.1.le
 
 /-- The public program determines its own table of byte write permissions. -/
-def permissions : Rule where
+@[expose] def permissions : Rule where
   position := WriteMixedFixedResources.position (.permission true)
   height c := (c.image.writePermissionTable (p := SP1Prime)).height
   covers := by
@@ -78,7 +83,7 @@ def permissions : Rule where
 
 /-- The outgoing registers occupy 32 rows. Each live RAM byte contributes at most
 two boundaries to the table of constant intervals. -/
-def target (ram : Bool) : Rule where
+@[expose] def target (ram : Bool) : Rule where
   position := WriteMixedFixedResources.position (.final ram)
   height c := if ram then (BootProviders.releaseCapacity c).ports else 32
   covers := by
@@ -106,7 +111,7 @@ def target (ram : Bool) : Rule where
         omega)
 
 /-- The source payload pays for every initial node and every padded hint word. -/
-def hint (word : Bool) : Rule where
+@[expose] def hint (word : Bool) : Rule where
   position := WriteMixedFixedResources.position (.hint word)
   height := BootProviders.releaseHintWords
   covers := by
@@ -126,7 +131,7 @@ def hint (word : Bool) : Rule where
       exact fixed.1.trans_le bound.2.2.2.2.1
 
 /-- A suffix table has an extra row for the empty root, followed by power-of-two padding. -/
-def suffix : Rule where
+@[expose] def suffix : Rule where
   position := 123
   height c := 2 * (min c.limits.liveHints (BootProviders.releaseHintWords c) + 1)
   covers := by

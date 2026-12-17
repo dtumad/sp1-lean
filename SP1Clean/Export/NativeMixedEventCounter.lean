@@ -1,6 +1,10 @@
-import SP1Clean.Export.NativeProgramCounter
-import SP1Clean.Export.NativeShardSourceCells
-import SP1Clean.Proofs.Completeness.MixedProgramFetches
+module
+
+public import SP1Clean.Export.NativeProgramCounter
+public import SP1Clean.Export.NativeShardSourceCells
+public import SP1Clean.Proofs.Completeness.MixedProgramFetches
+import SP1Clean.FormalModel.ShardHeader
+import ToClean.Air.TableEvaluation
 
 /-! # Counting the canonical mixed compiler's actual events on the public shard
 
@@ -9,6 +13,8 @@ declaration builders preserve those cells, so reading the physical multiplicity 
 on the funded public witness counts the routed execution. This funds the 119th table at
 the actual advertised ceiling using only the semantic execution.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard Channels

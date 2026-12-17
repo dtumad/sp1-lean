@@ -1,15 +1,19 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Native.Operations.WriteBlockSource
-import SP1Clean.Math.SP1Field
-import Mathlib.Data.List.Nodup
+module
+
+public import SP1Clean.Native.Operations.WriteBlockSource
+public import SP1Clean.Math.SP1Field
+public import Mathlib.Data.List.Nodup
 
 /-! # Distinct keys of the WRITE block provider
 
 Equal byte strings can appear at many positions. The owner and block index
 distinguish their actual rows, so every real row has eligibility one.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootBlockRows
 

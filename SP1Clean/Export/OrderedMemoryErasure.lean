@@ -1,4 +1,6 @@
-import SP1Clean.Export.OrderedMemoryGapInstallation
+module
+
+public import SP1Clean.Export.OrderedMemoryGapInstallation
 import SP1Clean.Export.NativeProgramCounter
 import ToClean.Air.LookupFreeBuild
 import SP1Clean.Soundness.OrderedMemoryGapErasure
@@ -8,6 +10,8 @@ import SP1Clean.Soundness.OrderedMemoryGapErasure
 Only the first three incoming tables have a wider physical row. Each original role
 recovers its own prefix at every row; the other 115 tables retain all physical arrays.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.OrderedGaps
 

@@ -1,6 +1,8 @@
-import SP1Clean.Export.NativeShardExitFunding
-import SP1Clean.Export.SpatialByteFunding
-import SP1Clean.Export.SpatialRetainedLedgers
+module
+
+public import SP1Clean.Export.NativeShardExitFunding
+public import SP1Clean.Export.SpatialByteFunding
+public import SP1Clean.Export.SpatialRetainedLedgers
 
 /-! # The public Exit ledger after spatial installation and Byte funding
 
@@ -8,6 +10,8 @@ The source snapshots, final memory checks, and the replaced and appended WRITE
 tables are all silent on Exit. The complete physical ledger therefore keeps
 its original signed balance and field-fitting occurrence count.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard

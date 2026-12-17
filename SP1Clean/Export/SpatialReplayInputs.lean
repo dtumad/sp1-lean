@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialReadProjection
-import SP1Clean.Export.NativeEventSoundness
+module
+
+public import SP1Clean.Export.SpatialReadProjection
+public import SP1Clean.Export.NativeEventSoundness
 
 /-! # CPU and Memory replay on the accepted spatial witness
 
@@ -7,6 +9,8 @@ Removing the opening table and the fixed commitment source leaves their respecti
 publication channels open. The twelve protocols used by CPU and HINT replay retain
 their signed messages, multiplicities and occurrence bounds on this projection.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness WriteProbe WriteObservationAssembly

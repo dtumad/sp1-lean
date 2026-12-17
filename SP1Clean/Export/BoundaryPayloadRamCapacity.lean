@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadCompiledCells
+module
+
+public import SP1Clean.Export.BoundaryPayloadCompiledCells
 
 /-! # Capacity of the eleven RAM publisher tables on the constructive spatial witness
 
@@ -7,15 +9,17 @@ two HINT_READ publishers have independent rounded demands paid by guest write by
 Both bounds include every original physical row, even when the source gate is zero.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard BoundaryPayload
 
 /-- The physical ordinary RAM source occurrences, with zero multiplicities retained. -/
-def ordinaryRamSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) : ℕ :=
+@[expose] def ordinaryRamSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) : ℕ :=
   (RamSources.instructions.attach.flatMap (fun i => ramOccurrences ctx w (.ordinary i.val i.property))).length
 
 /-- The independently padded continuing and terminal word publishers. -/
-def hintRamSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) : ℕ :=
+@[expose] def hintRamSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) : ℕ :=
   (ramOccurrences ctx w (.hint false)).length + (ramOccurrences ctx w (.hint true)).length
 
 /-- Number of raw source sites for the RAM receipt channel on the actual witness. -/

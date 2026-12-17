@@ -1,4 +1,6 @@
-import SP1Clean.Export.HintOccupancyProjection
+module
+
+public import SP1Clean.Export.HintOccupancyProjection
 import SP1Clean.Proofs.Operations.HintOccupancySoundness
 import SP1Clean.Proofs.Completeness.HintOccupancyTables
 
@@ -8,6 +10,8 @@ The fixed incoming inventory and guarded fresh-node table are the only publisher
 A unit parent pull therefore names a genuine incoming suffix or an active fresh
 child with the same complete pointer and both totals.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Semantics.HintQueue HintNodeOccupancy WriteObservationAssembly
@@ -29,7 +33,7 @@ private theorem allowed {limits : ResourceLimits} {t : Table SP1Field} (role : t
   rw [role] at checked
   exact step_valid_of_parent limits _ checked
 
-theorem fixed_or_fresh {hints : List Bytes} {fixed dynamic : Table SP1Field} {limits : ResourceLimits}
+private theorem fixed_or_fresh {hints : List Bytes} {fixed dynamic : Table SP1Field} {limits : ResourceLimits}
     (first : fixed.component = source hints) (second : dynamic.component = stepComponent limits)
     (fixedOk : fixed.Constraints) (dynamicOk : dynamic.Constraints)
     (paid : BalancedInteractions (fixed.interactionsWith channel.toRaw ++ dynamic.interactionsWith channel.toRaw)) :

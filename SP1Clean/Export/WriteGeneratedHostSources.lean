@@ -1,8 +1,10 @@
+module
+
 import SP1Clean.Export.WriteHostSourceGrounding
-import SP1Clean.Export.WriteRefreshTables
-import SP1Clean.Proofs.Completeness.MixedMemorySyscall
-import SP1Clean.Proofs.Completeness.MixedSyscallTable
-import SP1Clean.Proofs.Completeness.WriteSourceCoverage
+public import SP1Clean.Export.WriteRefreshTables
+public import SP1Clean.Proofs.Completeness.MixedMemorySyscall
+public import SP1Clean.Proofs.Completeness.MixedSyscallTable
+public import SP1Clean.Proofs.Completeness.WriteSourceCoverage
 
 /-! # Original WRITE predecessors from the generated mixed instruction tables
 
@@ -11,13 +13,15 @@ receipt in its actual physical producer. These are statements about the generate
 at any evaluation data, as required when installing them in a common supervisor.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory
 
 /-- The actual native receipt for the predecessor of a canonical mixed access. -/
-def compiledReadback (base : ℕ) (access : MemoryHistoryAccess) : Readback SP1Field :=
+@[expose] def compiledReadback (base : ℕ) (access : MemoryHistoryAccess) : Readback SP1Field :=
   AccessSupply.atClock ((base / 2 ^ 24 : ℕ), (base % 2 ^ 24 : ℕ)) access.pulledEntry.toMemoryMsg
 
 /-- A scheduled receipt covers every representable cut within its clipped predecessor

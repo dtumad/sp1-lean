@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootPhysicalRegistry
+module
+
+public import SP1Clean.Export.BootPhysicalRegistry
 
 /-! # Public row verifiers for the ordinary RISC-V instruction registry
 
@@ -8,12 +10,14 @@ boot endpoint and host queue. Its bounded Clean row assertion can therefore be f
 before the prover supplies its physical rows.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootInstructionRows
 open Circuit Air.Flat Semantics FormalModel Soundness Machine BootExecution NativeShard.SpatialReads
 open BoundaryPayload
 
 /-- The installed instruction, including the RAM publication on memory families. -/
-def component (id : InstructionChipId) : Component SP1Field :=
+@[expose] def component (id : InstructionChipId) : Component SP1Field :=
   if port : id ∈ RamSources.instructions then RamSources.component (.ordinary id port)
   else WriteSourceRegistry.publisher (.ordinary id)
 
@@ -31,11 +35,11 @@ private theorem registered (ctx : InstalledAssembly.Context) (id : InstructionCh
   cases id <;> rfl
 
 /-- Typed reference into the final 130-table registry for any ordinary instruction. -/
-def slot (ctx : InstalledAssembly.Context) (id : InstructionChipId) :
+@[expose] def slot (ctx : InstalledAssembly.Context) (id : InstructionChipId) :
     TableSlot (Payload.assembly ctx).tables (component id) := TableSlot.ofGetElem? (registered ctx id)
 
 /-- One arithmetic assertion for all 25 physical families at their individual public heights. -/
-def circuit (capacity : InstructionChipId → Nat) := TableRegistry.circuit component capacity InstructionChipId.all
+@[expose] def circuit (capacity : InstructionChipId → Nat) := TableRegistry.circuit component capacity InstructionChipId.all
 
 /-- Check precisely the submitted local rows of every ordinary family. Occupied padding
 keeps its physical cells. The statement holds for any complete assembled witness that fits. -/

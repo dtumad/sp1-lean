@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteFundedByteProviders
+module
+
+public import SP1Clean.Export.WriteFundedByteProviders
 import ToClean.Air.ComputedReadCounts
 
 /-! # Executable funding for all 23 native Byte and Range tables
@@ -8,12 +10,14 @@ zero rows. The normal Clean tally allocates the exact paid buckets. A further na
 extension can contribute its evaluated reads before any of these providers is built.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteGeneratedByteClients
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels WriteSourceRegistry
 open ByteProviderDemand
 
 /-- Evaluate the actual public program and client-table rows and select the registered Byte channel by name. -/
-def collect (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
+@[expose] def collect (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
     (data : ProverData SP1Field) (header : SP1PublicIO SP1Field) (clients : List (Table SP1Field)) : List (Interaction SP1Field) :=
   let program := (base image source target finish).verifierOperations
   (program.interactionValues (headerData data header).publicEnvironment).filter (fun i => i.channel.name == (byteChannel (p := SP1Prime)).toRaw.name) ++
@@ -50,7 +54,7 @@ theorem collect_eq : collect image source target finish data header (tables run 
   exact ens.table_filter_name byteChannel.toRaw client.table (List.mem_of_getElem? client.component) byteReg
 
 /-- Insert the funded 23-table window between its original generated reader slices. -/
-def assemble (clients : List (Table SP1Field)) (paid : Fin 23 → Table SP1Field) : List (Table SP1Field) :=
+@[expose] def assemble (clients : List (Table SP1Field)) (paid : Fin 23 → Table SP1Field) : List (Table SP1Field) :=
   clients.take 32 ++ List.ofFn paid ++ clients.drop 32
 
 private theorem restore {α : Type*} (ts : List α) (size : ts.length = 98) :

@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootChangeCheck
+module
+
+public import SP1Clean.Export.BootChangeCheck
 
 /-! # Excluding x0 from the boot memory opening
 
@@ -7,15 +9,17 @@ a vacant slot has zero register weight, including at RAM address zero. The chang
 checker already establishes canonical tags, addresses, occupancy and minimality.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootChangeZero
 open Circuit Semantics FinalMemoryChange
 
 /-- On a canonical slot, only an occupied register row needs a nonzero address. -/
-def Allowed (e : Entry SP1Field) : Prop :=
+@[expose] def Allowed (e : Entry SP1Field) : Prop :=
   e.1.1 = 0 ∨ e.1.2.ram = 1 ∨ e.1.2.address[0] ≠ 0
 
 /-- Use a single witness for the register weight divided by the low address limb. -/
-def row : FormalAssertion SP1Field Entry where
+@[expose] def row : FormalAssertion SP1Field Entry where
   main e := do
     let low := e.1.2.address[0]
     let reg := e.1.1 * (1 - e.1.2.ram)
@@ -45,7 +49,7 @@ def row : FormalAssertion SP1Field Entry where
 variable {n : Nat}
 
 /-- Apply the x0 check directly to the shared opening in its original order. -/
-def circuit (n : Nat) : FormalAssertion SP1Field (Opening n) :=
+@[expose] def circuit (n : Nat) : FormalAssertion SP1Field (Opening n) :=
   FormalAssertion.all (List.ofFn fun i : Fin n =>
     row.contramap (fun x => x[i.val]) (fun x => x[i.val])
       (fun _ _ => by simp only [getElem_eval_vector (α := Entry)]))

@@ -1,4 +1,6 @@
-import SP1Clean.Export.PrivateRamEndpoints
+module
+
+public import SP1Clean.Export.PrivateRamEndpoints
 
 /-! # Excluding a genuine change from the interior of a physical interval
 
@@ -6,6 +8,8 @@ At a zero change bit the order check receives zero on both sides. At a genuine c
 certificate chooses either side of the interval. On the right the authenticated predecessor
 allows a single inclusive 48-bit comparator to handle the exclusive upper endpoint.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateRamByte
 open Circuit Semantics FinalMemoryChange
@@ -140,11 +144,11 @@ def interiorCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (I
     exact ⟨⟨trivial,h_spec.1⟩,⟨h_assumptions,h_spec.1⟩,h_spec.2⟩
 
 /-- Witness for ruling an arbitrary scheduled point out of the open interval. -/
-def populateExclusion (t : MemorySnapshot) (r : MemoryInterval) (a : Nat) : Exclusion (ZMod p) :=
+@[expose] def populateExclusion (t : MemorySnapshot) (r : MemoryInterval) (a : Nat) : Exclusion (ZMod p) :=
   ⟨populateCut t a, if a ≤ r.lower then 1 else 0⟩
 
 /-- Run the two physical endpoints and every interior test against one opening and one row. -/
-def batchCircuit (s : MemorySnapshot) (n m : Nat) :
+@[expose] def batchCircuit (s : MemorySnapshot) (n m : Nat) :
     FormalAssertion (ZMod p) (ProvablePair (EndsInput n) (ProvableVector Exclusion m)) :=
   ((endsCircuit s n).contramap (J := ProvablePair (EndsInput n) (ProvableVector Exclusion m)) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).andThen
     ((interiorCircuit s n).forEachWith m) (fun x ok => (FormalAssertion.forEachWith_assumptions ..).mpr fun _ =>

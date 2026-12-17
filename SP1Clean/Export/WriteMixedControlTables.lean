@@ -1,10 +1,14 @@
-import SP1Clean.Export.WriteMixedFixedResources
-import SP1Clean.Export.WriteOriginalInstallation
-import SP1Clean.Proofs.Completeness.MixedHaltPadding
-import SP1Clean.Proofs.Completeness.HintHandlerTables
-import SP1Clean.Proofs.Completeness.HostControlTables
+module
+
+public import SP1Clean.Export.WriteMixedFixedResources
+public import SP1Clean.Export.WriteOriginalInstallation
+public import SP1Clean.Proofs.Completeness.MixedHaltPadding
+public import SP1Clean.Proofs.Completeness.HintHandlerTables
+public import SP1Clean.Proofs.Completeness.HostControlTables
 
 /-! # Constructing original control and HINT receiver tables from one mixed execution -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedControlTables
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
@@ -20,7 +24,7 @@ inductive Index
   deriving DecidableEq
 
 /-- Position in the original physical registry. -/
-def position : Index → Nat
+@[expose] def position : Index → Nat
   | .stateBump => 56
   | .haltPadding => 57
   | .halt => 64
@@ -29,10 +33,10 @@ def position : Index → Nat
   | .hintLength empty => if empty then 83 else 82
 
 /-- Recognize the physical control-table slots. -/
-def indexAt (i : Nat) : Option Index := [.stateBump,.haltPadding,.halt,.noop,.hintRead,.hintLength false,.hintLength true].find? (fun k => position k == i)
+@[expose] def indexAt (i : Nat) : Option Index := [.stateBump,.haltPadding,.halt,.noop,.hintRead,.hintLength false,.hintLength true].find? (fun k => position k == i)
 
 /-- Actual components registered in the released-instruction supervisor. -/
-def component : Index → Component SP1Field
+@[expose] def component : Index → Component SP1Field
   | .stateBump => providerTableFor .stateBump
   | .haltPadding => HaltPaddingChip.component
   | .halt => HostCallReceivers.halt.component
@@ -79,7 +83,7 @@ variable {image source target finish} {events : List ExecutionEvent}
 
 /-- The state companion of the original mixed register refresh and the endpoint-selected
 legacy Exit table, together with HALT, the two no-effect calls and the three queue receivers. -/
-noncomputable def table : Index → Table SP1Field
+@[expose] noncomputable def table : Index → Table SP1Field
   | .stateBump => (InstalledAssembly.bumpTables (MixedBumpInput.memoryRows (rows.map MixedCompiledRow.bumpInput))
       (MixedBumpInput.stateRows (rows.map MixedCompiledRow.bumpInput)) data (WriteMixedSourceTables.heights run routed).memory (WriteMixedSourceTables.heights run routed).state).2
   | .haltPadding => MixedHaltPadding.table source target data
@@ -214,7 +218,7 @@ theorem original_arrays (k : Index) :
   rwa [same,offset] at physical
 
 /-- A physical native control table after receipt installation and canonical data replacement. -/
-def InstalledAt (full : EnsembleWitness (WriteObservationAssembly.preprocessing image source target finish)) (k : Index) (original : Table SP1Field) : Prop :=
+@[expose] def InstalledAt (full : EnsembleWitness (WriteObservationAssembly.preprocessing image source target finish)) (k : Index) (original : Table SP1Field) : Prop :=
   ∃ actual, full.tables[position k]? = some actual ∧ actual.component = component k ∧ actual.table = original.table ∧
     actual.data = full.data ∧ actual.Constraints ∧ actual.Guarantees ∧ ∀ ch, actual.interactionsWith ch = original.interactionsWith ch
 

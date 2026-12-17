@@ -1,5 +1,10 @@
-import SP1Clean.Export.InstalledFixedInventory
-import SP1Clean.Proofs.Completeness.HintReadCapacity
+module
+
+public import SP1Clean.Export.InstalledFixedInventory
+public import SP1Clean.Proofs.Completeness.HintReadCapacity
+import SP1Clean.Export.FixedHintCapacity
+import SP1Clean.Export.FixedImageCapacity
+import SP1Clean.Export.FixedRamCapacity
 
 /-! # A shard preset for the installed fixed providers
 
@@ -7,12 +12,14 @@ Every preallocated table receives its actual height. Its channel occurrences, in
 repeated emissions, share capacity with the verifier and the demand-generated tables.
 -/
 
+public section
+
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Machine Semantics Soundness Semantics.HintQueue
 
 /-- A release preset for fixed providers and the separately padded HINT_READ transfer block.
 The native event and clock ceilings are preserved. -/
-def fixedProviderPreset : ResourceLimits :=
+@[expose] def fixedProviderPreset : ResourceLimits :=
   { ResourceLimits.native SP1Prime with boundaryBytes := 2 ^ 29 + 124, writeBytes := 2 ^ 24 }
 
 /-- This release choice tightens the existing native resource domain. -/
@@ -27,7 +34,7 @@ theorem nativeBounds {limits : ResourceLimits} (fit : limits.LE fixedProviderPre
 
 /-- The simultaneous channel reservations for the ten fixed providers in physical order.
 The hint clock terminal has one row and emits twice. -/
-def fixedReservations (ctx : Context) : List (String × ℕ) :=
+@[expose] def fixedReservations (ctx : Context) : List (String × ℕ) :=
   [((Channels.programChannel (p := SP1Prime)).name, FixedProgramProvider.Preprocessed.height (p := SP1Prime) ctx.image),
    ((ctx.source.sail.memorySnapshot.registerTable (p := SP1Prime)).channel.name, 32),
    ((InitialMemoryLookup.membership (p := SP1Prime) ctx.source.sail.memory (2 ^ 48) "sp1.native.initial_memory").channel.name,
@@ -112,7 +119,7 @@ theorem fixed_occurrences_le (ctx : Context) {events : List ExecutionEvent}
 
 /-- The three physical HINT_READ heights obtained by independently padding the handler, the
 continuing word transfers and the final word of each call. Other events remain in the path. -/
-def hintReadHeights (events : List ExecutionEvent) (table : Component SP1Field) : ℕ :=
+@[expose] def hintReadHeights (events : List ExecutionEvent) (table : Component SP1Field) : ℕ :=
   let lengths := events.filterMap HintReadDemand.length?
   let calls := WitnessGeneration.demandHeight lengths.length
   slotRows HostHintReadCoverage.handler calls table +
@@ -162,7 +169,7 @@ theorem hintRead_occurrences_le (ctx : Context) {events : List ExecutionEvent}
   omega
 
 /-- Literal verifier-only occurrences before any table contributes to the per-channel count. -/
-def verifierOccurrences (ctx : Context) (name : String) : ℕ :=
+@[expose] def verifierOccurrences (ctx : Context) (name : String) : ℕ :=
   (assembly ctx).verifierOperations.interactions.countP (·.channel.name == name)
 
 /-- Each channel pays its verifier cost plus its actual weighted table heights. -/

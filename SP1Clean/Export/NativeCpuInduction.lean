@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteCpuReplay
+module
+
+public import SP1Clean.Export.WriteCpuReplay
 
 /-! # Ordered Host and Sail grounding on the complete native CPU carrier -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteSourceRegistry
@@ -10,7 +14,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 
 /-- The single-row proof interface receives exactly the earlier grounded prefix. It
 returns the step and frame for the genuine physical event at the next CPU index. -/
-def CpuAdvance (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) : Prop :=
+@[expose] def CpuAdvance (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) : Prop :=
   ∀ i : Fin c.ordered.length, PrefixSteps c valid i.val →
     let row := eventFacts (cpuBoundary w).data (cpuWords w) c.ordered[i.val]
     LocalStepFact (image.toGuestProgram valid) (c.trajectory valid) source.sail.realize c.timeline row ∧

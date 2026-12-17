@@ -1,5 +1,9 @@
-import SP1Clean.Export.WritePointRouting
+module
+
+public import SP1Clean.Export.WritePointRouting
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
+import SP1Clean.Export.WriteMixedSupplyCapacity
+import SP1Clean.Proofs.Completeness.WriteCountedCost
 
 /-! # Physical costs of the original temporal WRITE readback publishers
 
@@ -7,6 +11,8 @@ Original instruction, syscall and refresh sites are paid by the execution length
 HINT_READ words use the released write-byte charge, while final HINT words use one row per
 call. The boundary finalizers index only genuine Memory keys and the optional x12 key.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedSourceTables
 

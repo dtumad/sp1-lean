@@ -1,10 +1,15 @@
-import SP1Clean.Export.BootByteRows
+module
+
+public import SP1Clean.Export.BootByteRows
+import SP1Clean.Export.BoundaryPayloadCompiledCells
 
 /-! # Public capacities of the compiled Byte and Range provider bank
 
 The funding pass generates one row per distinct valid input key, then pads each
 provider independently. The final boot opening retains exactly those row arrays.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics Machine FormalModel Soundness ByteProviderDemand
@@ -41,7 +46,7 @@ open NativeShard NativeShard.SpatialReads
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
 
 /-- Each provider can store every possible operand in its own byte or range domain. -/
-def releaseHeight (j : Fin 23) := 2 ^ ByteProviderDemand.operandBits (WriteByteProviderInstallation.provider j)
+@[expose] def releaseHeight (j : Fin 23) := 2 ^ ByteProviderDemand.operandBits (WriteByteProviderInstallation.provider j)
 
 /-- The data-only compiler installs the funded provider rows at their public heights. -/
 theorem compiled_rows_fit {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}

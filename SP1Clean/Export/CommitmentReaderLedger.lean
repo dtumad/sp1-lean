@@ -1,11 +1,15 @@
-import SP1Clean.Export.CommitmentReaders
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Export.CommitmentReaders
+public import SP1Clean.Export.CheckedLedger
 
 /-! # Funding the physical declaration ledger
 
 The sixteen commitment lanes read the declarations selected by the chronological tape.
 Every fixed provider row and every padded lane contributes its own occurrence to the field bound.
 -/
+
+public section
 
 namespace SP1Clean.Export.CommitmentReaders
 
@@ -17,12 +21,12 @@ variable {limits : ResourceLimits} {image : ProgramImage} {source target : Execu
   (agreement : statement.Matches events) (data : ProverData SP1Field)
 
 /-- The reads of the eight original components of a physical bank, retaining padding. -/
-noncomputable def reads (d : Bool) : List (Interaction SP1Field) :=
+@[expose] noncomputable def reads (d : Bool) : List (Interaction SP1Field) :=
   (List.finRange 8).flatMap fun slot =>
     (WriteMixedHostTables.table run data (.bank d (some slot))).interactionsWith CommitmentDeclaration.channel.toRaw
 
 /-- The provider has sixteen sites, followed in the count by the actual heights of both banks. -/
-def sites : ℕ := 16 + CommitBanks.declarationSites (WriteMixedHostTables.bankRows run false) +
+@[expose] def sites : ℕ := 16 + CommitBanks.declarationSites (WriteMixedHostTables.bankRows run false) +
   CommitBanks.declarationSites (WriteMixedHostTables.bankRows run true)
 
 private theorem reads_length (d : Bool) :

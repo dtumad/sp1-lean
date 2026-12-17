@@ -1,12 +1,17 @@
-import SP1Clean.Export.PrivateHintSource
-import SP1Clean.Native.Operations.PrivateHintBudget
-import SP1Clean.Native.Operations.PrivateHintPrefix
+module
+
+public import SP1Clean.Export.PrivateHintSource
+public import SP1Clean.Native.Operations.PrivateHintBudget
+public import SP1Clean.Native.Operations.PrivateHintPrefix
+public import SP1Clean.Native.Operations.HintQueueSource
 
 /-! # Three hint-provider channels on one private FIFO
 
 One fixed allocation carries the queue, its suffix sums and the signed publications at the
 node, word and suffix channels. The source data is shared by all three checks.
 -/
+
+public section
 
 namespace SP1Clean.HostHintQueue.PrivateSource.Providers
 open Circuit Air.Flat Semantics Semantics.HintQueue
@@ -40,11 +45,11 @@ deriving ProvableStruct
 variable {c : Capacity}
 
 /-- Project the previously supported word opening from the shared assignment. -/
-def Opening.wordSource {R : Type} (x : Opening c R) : SourcePorts c.nodes c.bytes c.wordPorts R :=
+@[expose] def Opening.wordSource {R : Type} (x : Opening c R) : SourcePorts c.nodes c.bytes c.wordPorts R :=
   (x.fifo.1,x.words)
 
 /-- Authenticate all three batches, validating the queue and suffix sums once. -/
-def circuit (c : Capacity) : FormalAssertion SP1Field (Opening c) :=
+@[expose] def circuit (c : Capacity) : FormalAssertion SP1Field (Opening c) :=
   let suffixes := (Suffix.publications c.nodes c.bytes c.suffixPorts).contramap (J := Opening c)
     (fun x => (x.fifo,x.suffixes)) (fun x => (x.fifo,x.suffixes)) (fun env x => by cases x; simp only [circuit_norm])
   let nodes := ((nodeRows c.nodes c.bytes).publications c.nodePorts).contramap (J := Opening c)
@@ -87,10 +92,10 @@ theorem circuit_assumptions (x : Opening c SP1Field) : (circuit c).Assumptions x
   ⟨Suffix.publications_assumptions ..,(nodeRows _ _).publications_assumptions _,wordPublications_assumptions _⟩
 
 /-- Native source inventories charge one unit per node and per byte in the 48-bit domain. -/
-def nativeBudget : Fin (2^48) := ⟨2^48-1,by decide⟩
+@[expose] def nativeBudget : Fin (2^48) := ⟨2^48-1,by decide⟩
 
 /-- Bind the public FIFO prefix and the shared node/byte budget to the checked queue. -/
-def bootCircuit (c : Capacity) (ps : List Bytes) (limit : Fin (2^48) := nativeBudget) :
+@[expose] def bootCircuit (c : Capacity) (ps : List Bytes) (limit : Fin (2^48) := nativeBudget) :
     FormalAssertion SP1Field (Opening c) :=
   let inputPrefix := (PublicPrefix.circuit c.nodes c.bytes ps).contramap (J := Opening c)
     (fun x => x.fifo.1) (fun x => x.fifo.1) (fun _ x => by cases x; simp only [circuit_norm])
@@ -130,37 +135,37 @@ structure Tables where
   suffixes : Table SP1Field
 
 /-- Native metadata provider of this FIFO. -/
-def nodeProvider (xs : List Bytes) : StaticTable.PayloadProvider SP1Field NodeRecord :=
+@[expose] def nodeProvider (xs : List Bytes) : StaticTable.PayloadProvider SP1Field NodeRecord :=
   ⟨sourceTable xs,nodeChannel,fun r h _ => (sourceTable_sound xs r h).1,source_height_lt_uint64 xs⟩
 
 /-- Native word provider with the release inventory bound. -/
-def wordProvider (xs : List Bytes) : StaticTable.PayloadProvider SP1Field WordRecord :=
+@[expose] def wordProvider (xs : List Bytes) : StaticTable.PayloadProvider SP1Field WordRecord :=
   ⟨sourceWordInventory xs,wordChannel,fun r h _ => (sourceWordTable_sound xs r (sourceWordInventory_spec xs r h)).1,
     sourceWord_height_lt_uint64 xs⟩
 
 /-- Native occupancy provider, with the empty root at pointer zero. -/
-def suffixProvider (xs : List Bytes) : StaticTable.PayloadProvider SP1Field HintNodeOccupancy.Receipt :=
+@[expose] def suffixProvider (xs : List Bytes) : StaticTable.PayloadProvider SP1Field HintNodeOccupancy.Receipt :=
   ⟨HintNodeOccupancy.sourceTable xs,HintNodeOccupancy.channel,fun r h _ => (HintNodeOccupancy.source_sound xs r h).1,
     (HintNodeOccupancy.source_height_bound xs).2⟩
 
 /-- The original native circuits are installed in all three roles. -/
-def Tables.Installed (ts : Tables) (xs : List Bytes) :=
+@[expose] def Tables.Installed (ts : Tables) (xs : List Bytes) :=
   ts.nodes.component = source xs ∧ ts.words.component = sourceWord xs ∧ ts.suffixes.component = HintNodeOccupancy.source xs
 
 /-- Physical capacity includes the native padding rows in every provider. -/
-def Tables.Fits (ts : Tables) (c : Capacity) :=
+@[expose] def Tables.Fits (ts : Tables) (c : Capacity) :=
   ts.nodes.length ≤ c.nodePorts ∧ ts.words.length ≤ c.wordPorts ∧ ts.suffixes.length ≤ c.suffixPorts
 
 /-- Physical row constraints hold in all three tables. -/
-def Tables.Checked (ts : Tables) := ts.nodes.Constraints ∧ ts.words.Constraints ∧ ts.suffixes.Constraints
+@[expose] def Tables.Checked (ts : Tables) := ts.nodes.Constraints ∧ ts.words.Constraints ∧ ts.suffixes.Constraints
 
 /-- Exact signed funding on the three native channels. -/
-def Opening.Funds (x : Opening c SP1Field) (ts : Tables) :=
+@[expose] def Opening.Funds (x : Opening c SP1Field) (ts : Tables) :=
   StaticTable.Funds nodeChannel x.nodes ts.nodes ∧ StaticTable.Funds wordChannel x.words ts.words ∧
     StaticTable.Funds HintNodeOccupancy.channel x.suffixes ts.suffixes
 
 /-- Project the actual physical occurrences to the verifier's public capacities. -/
-def ofTables (c : Capacity) (xs : List Bytes) (ts : Tables) : Opening c SP1Field :=
+@[expose] def ofTables (c : Capacity) (xs : List Bytes) (ts : Tables) : Opening c SP1Field :=
   ⟨(pack c.nodes c.bytes xs,Suffix.packTotals c.nodes xs),StaticTable.packPorts NodeRecord c.nodePorts ts.nodes,
     StaticTable.packPorts WordRecord c.wordPorts ts.words,StaticTable.packPorts HintNodeOccupancy.Receipt c.suffixPorts ts.suffixes⟩
 
@@ -184,7 +189,7 @@ theorem ofTables_checked (ts : Tables) {xs : List Bytes} (ids : ts.Installed xs)
   rfl
 
 /-- Reconstruct native rows with exactly the funded occurrences of an accepted opening. -/
-def Opening.realize (x : Opening c SP1Field) (ok : (circuit c).Spec x) (range : InRange (hints x.fifo.1))
+@[expose] def Opening.realize (x : Opening c SP1Field) (ok : (circuit c).Spec x) (range : InRange (hints x.fifo.1))
     (data : ProverData SP1Field) : Tables :=
   let xs := hints x.fifo.1
   let paid := ((circuit_spec x range).mp ok).2

@@ -1,4 +1,7 @@
-import SP1Clean.Export.BootSnapshotRelease
+module
+
+public import SP1Clean.Export.BootSnapshotRelease
+import SP1Clean.Export.BootSnapshotLedger
 
 /-! # Physical occurrence counts of the outgoing snapshot channels
 
@@ -6,6 +9,8 @@ Both snapshot balances run in the arithmetic circuit. Their occurrence bounds st
 the complete native banks, including zero-weight publications, and every disabled reader row.
 The other channels can count the same signed ledger used for their native balance.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootSnapshotRelease
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
@@ -46,7 +51,7 @@ private theorem register_height (ctx : InstalledAssembly.Context) (w : EnsembleW
 
 /-- The two delegated counts use the physical reader and bank heights. The register bank has
 32 rows and the RAM bank contributes every interval, including zero-weight publications. -/
-def snapshotCount (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (name : String) : Nat :=
+@[expose] def snapshotCount (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (name : String) : Nat :=
   if name = SnapshotMembership.name true false then ((targetCheckSlot ctx false).table w).length + 32
   else 8 * ((targetCheckSlot ctx true).table w).length + ((targetMemorySlot ctx true).table w).length
 
@@ -76,7 +81,7 @@ theorem snapshotCount_exact (ctx : InstalledAssembly.Context) (w : EnsembleWitne
 
 /-- Check the header and the residual predicates. Each native balance pays its own
 occurrence bound and the two arithmetic balances use the physical snapshot dimensions. -/
-def checkRows (c : BootClaim) (hs : List Bytes) (target : ExecutionSnapshot)
+@[expose] def checkRows (c : BootClaim) (hs : List Bytes) (target : ExecutionSnapshot)
     (w : EnsembleWitness (Payload.assembly (context c hs target))) (tables : String → Bool) : Bool :=
   let ctx := context c hs target
   checkHeader c hs target w && (Payload.description ctx).checkSelectedWithCounts w tables remaining

@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialObserverByteReaders
-import SP1Clean.Export.SpatialByteFunding
+module
+
+public import SP1Clean.Export.SpatialObserverByteReaders
+public import SP1Clean.Export.SpatialByteFunding
 import SP1Clean.Export.SpatialBoundaryByteReaders
 import SP1Clean.Export.SpatialOriginalByteReaders
 
@@ -8,6 +10,8 @@ import SP1Clean.Export.SpatialOriginalByteReaders
 Splitting at the provider window and the end of the original supervisor assigns every
 reader to its actual generator. The verifier's public requests are part of that same demand.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Air.Flat Circuit Semantics Soundness TraceGen Machine FormalModel.Shard WriteSourceRegistry WriteObservationAssembly WriteProbe.AccessInventory

@@ -1,4 +1,8 @@
-import SP1Clean.Export.BootRamShape
+module
+
+public import SP1Clean.Export.BootRamShape
+import SP1Clean.Math.WordEquality
+public import ToClean.Gadgets.TablePadding
 
 /-! # From checked neighboring rows to a maximal partition
 
@@ -6,6 +10,8 @@ The virtual successor closes the RAM window even at full capacity. The
 virtual predecessor carries no authentic byte and fixes the first address.
 Every slot after the eligible prefix is canonical zero padding.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootRamShape
 open Circuit Semantics PrivateRamByte

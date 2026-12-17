@@ -1,13 +1,17 @@
+module
+
 import SP1Clean.Export.FixedRamCapacity
 import SP1Clean.Export.FixedImageCapacity
 import SP1Clean.Export.FixedHintCapacity
-import SP1Clean.Export.InstalledCapacity
+public import SP1Clean.Export.InstalledCapacity
 
 /-! # Preallocated providers of the installed ensemble
 
 The physical inventory determines each provider and its row width. Ordinary receipt installation
 only replaces demand components. The fixed clock terminal emits two interactions on one channel.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Soundness Semantics.HintQueue
@@ -24,7 +28,7 @@ private def fixedOld (ctx : Context) : List (Component SP1Field) :=
   (FinalRegisterValue.membership ctx.target.sail.memorySnapshot).component (FinalRegisterValue.membership_height_lt_uint64 ctx.target.sail.memorySnapshot),
   (InitialMemoryLookup.membership ctx.target.sail.memory (2^48) "sp1.native.target_memory").component (InitialMemoryLookup.membership_height_lt_uint64 ctx.target.sail.memory "sp1.native.target_memory")]
 /-- Keep precisely the components whose row counts are fixed by the verifier. -/
-def asFixed (c : Component SP1Field) : Option (Component SP1Field) := match c.generation with | .preallocated _ => some c | _ => none
+@[expose] def asFixed (c : Component SP1Field) : Option (Component SP1Field) := match c.generation with | .preallocated _ => some c | _ => none
 private theorem original_fixed (ctx : Context) : (originalTables ctx).filterMap asFixed = fixedOld ctx := by
   repeat' first | apply congrArg₂ List.cons | rfl
 private theorem ordinary_original (ctx : Context) (i : Fin 25) (bound : 7 + i.val < (originalTables ctx).length) : asFixed ((originalTables ctx).get ⟨7 + i.val, bound⟩) = none := by
@@ -162,9 +166,9 @@ theorem preallocated_tables (ctx : Context) : (assembly ctx).tables.filterMap as
         exact congrArg₂ List.append (original_fixed ctx) rfl
 
 /-- Native height of a preallocated row block, or zero for a demand component. -/
-def fixedHeight (c : Component SP1Field) : ℕ := match c.generation with | .preallocated m => m.height.toNat | _ => 0
+@[expose] def fixedHeight (c : Component SP1Field) : ℕ := match c.generation with | .preallocated m => m.height.toNat | _ => 0
 /-- Literal registered channel names emitted by one physical row, with repetitions. -/
-def rowChannelNames (c : Component SP1Field) : List String := c.operations.interactions.map (·.channel.name)
+@[expose] def rowChannelNames (c : Component SP1Field) : List String := c.operations.interactions.map (·.channel.name)
 /-- The exact public heights of all ten verifier-fixed tables. -/
 theorem fixed_heights (ctx : Context) : (fixedTables ctx).map fixedHeight =
   [FixedProgramProvider.Preprocessed.height (p := SP1Prime) ctx.image, 32,

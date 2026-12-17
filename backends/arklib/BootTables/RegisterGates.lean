@@ -1,6 +1,8 @@
-import CleanArkLib.LocalAssertions
-import SP1Clean.Export.PrivateRegisterProvider
-import SP1Clean.Math.SP1Field
+module
+
+public import CleanArkLib.LocalAssertions
+public import SP1Clean.Export.PrivateRegisterProvider
+public import SP1Clean.Math.SP1Field
 import ToClean.Gadgets.ReadLookups
 
 /-! # Polynomial checks for the final register bank
@@ -9,6 +11,8 @@ Each register uses the same edit vector and its own public fallback word.
 Only the local arithmetic witnesses are new. The counts, including zero
 counts, remain in the seven physical fields read by the channel ledger.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables.RegisterGates
 open Circuit Gadgets Semantics FinalMemoryChange CleanArkLib.TableSystem

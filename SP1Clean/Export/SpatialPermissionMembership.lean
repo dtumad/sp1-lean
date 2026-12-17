@@ -1,11 +1,17 @@
+module
+
 import SP1Clean.Export.FixedImageCapacity
-import SP1Clean.Export.SpatialObserverFunding
+public import SP1Clean.Export.SpatialObserverFunding
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
+import ToClean.Air.TableEvaluation
 
 /-! # Funding writable-interval membership on the spatial witness
 
 The permission guard reads one image interval per physical row. The fixed interval
 table supplies the occurrence count of each selected row, including repeated bytes.
 -/
+
+public section
 
 namespace SP1Clean.Export.SpatialPermissionMembership
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard WitnessGeneration
@@ -16,7 +22,7 @@ private theorem bus_name (image : ProgramImage) : (bus image).name = "sp1.native
   simp [bus,ProgramImage.writePermissionTable,StaticTable.ofRows,StaticTable.channel,circuit_norm]
 
 /-- The two independently padded native table heights count every physical membership site. -/
-def sites (image : ProgramImage) (events : List ExecutionEvent) (rows : List MixedCompiledRow) : Nat :=
+@[expose] def sites (image : ProgramImage) (events : List ExecutionEvent) (rows : List MixedCompiledRow) : Nat :=
   demandHeight (MixedPermissionDemand.bytes events rows).length + (image.writePermissionTable (p := SP1Prime)).height
 
 private theorem guard_width (image : ProgramImage) :

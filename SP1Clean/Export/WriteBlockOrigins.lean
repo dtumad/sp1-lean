@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteAllocationStoreUnique
+module
+
+public import SP1Clean.Export.WriteAllocationStoreUnique
 import SP1Clean.Proofs.Completeness.WriteBlockLedgers
 
 /-! # Sources of grouped WRITE byte blocks in arbitrary accepted native witnesses -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry
@@ -24,12 +28,12 @@ theorem allocation_block_ledger (w : EnsembleWitness (preprocessing image source
 
 /-- A concrete public block has one authentic owner, occupied position, extent and eight
 actual byte lanes in the public WRITE streams. -/
-def FixedBlock (s : WriteStreams) (b : StreamBlock SP1Field) : Prop :=
+@[expose] def FixedBlock (s : WriteStreams) (b : StreamBlock SP1Field) : Prop :=
   inventoryOK s = true ∧ ∃ k bytes i, k.contents s = some bytes ∧ 8 * i < bytes.length ∧ b = encodeBlock k bytes i
 
 /-- Block suppliers are either verifier-fixed endpoint rows or positive direct publications
 by enabled physical allocation words. -/
-def BlockOrigin (w : EnsembleWitness (preprocessing image source target final)) (b : StreamBlock SP1Field) : Prop :=
+@[expose] def BlockOrigin (w : EnsembleWitness (preprocessing image source target final)) (b : StreamBlock SP1Field) : Prop :=
   FixedBlock (.fromEndpoints source.host target.host) b ∨ ∃ r ∈ allocationWords w,
     r.directGate = 1 ∧ r.blockReads ≠ 0 ∧ r.direct = b
 
@@ -202,7 +206,7 @@ theorem native_returned_bytes (w : EnsembleWitness (assembly image source target
     contradiction
 
 /-- The enabled physical grouped placements, including empty guest-word windows. -/
-def allocationGroups (w : EnsembleWitness (preprocessing image source target final)) : List (WriteEffects.Group SP1Field) :=
+@[expose] def allocationGroups (w : EnsembleWitness (preprocessing image source target final)) : List (WriteEffects.Group SP1Field) :=
   enabledInputs (guardedInputs WriteEffects.Group ((slot image source target final 9).table w))
 
 /-- Each occupied grouped placement side pulls its genuine left or right destination block. -/

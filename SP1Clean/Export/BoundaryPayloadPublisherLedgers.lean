@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadPublisherInventory
+module
+
+public import SP1Clean.Export.BoundaryPayloadPublisherInventory
 
 /-! # Exact full ledgers of the thirteen original payload publishers
 
@@ -6,6 +8,8 @@ Projecting the physical order onto each source channel preserves the original
 RAM family order and the HINT_READ/WRITE header order. No fresh site on either
 channel is omitted from the physical height.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload

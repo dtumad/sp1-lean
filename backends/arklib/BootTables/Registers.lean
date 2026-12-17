@@ -1,8 +1,10 @@
-import BootTables.Provider
-import BootTables.RegisterGates
-import SP1Clean.Export.BootChangeCheck
+module
+
+public import BootTables.Provider
+public import BootTables.RegisterGates
+public import SP1Clean.Export.BootChangeCheck
 import SP1Clean.Export.BootHintSource
-import SP1Clean.Export.PrivateRegisterProvider
+public import SP1Clean.Export.PrivateRegisterProvider
 import ToClean.Air.StaticMembershipCells
 
 /-! # Register provider columns at public offsets
@@ -12,6 +14,8 @@ register numbers and eligibility tags are fixed by position. All seven cells
 per row, including each arbitrary signed count, must be the physical cells
 on which the ensemble checks its channel ledger.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables.Registers
 open Air.Flat Circuit Semantics Machine FormalModel Soundness BootExecution
@@ -65,7 +69,7 @@ private theorem registers_iff (s t : MemorySnapshot) (words : Opening n SP1Field
 open SlotEnsemble
 
 /-- The final register bank follows its physical registry position. -/
-def position := WriteMixedFixedResources.position (.final false)
+@[expose] def position := WriteMixedFixedResources.position (.final false)
 
 private def pattern (cap : Nat) : List SP1Field :=
   List.ofFn fun i : Fin cap => if i.val < 32 then 1 else 0

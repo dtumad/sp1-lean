@@ -1,15 +1,19 @@
-import SP1Clean.Export.WriteFundedInstallation
+module
+
+public import SP1Clean.Export.WriteFundedInstallation
 import SP1Clean.Export.WriteOriginalInstallation
-import SP1Clean.Proofs.Completeness.WriteEffectAssembly
+public import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 
 /-! # Local constraints and guarantees of the nineteen generated observer tables -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Machine WriteEffects.Witness
 
 /-- The three generated effect consumers surrounding the fixed stream-metadata source. -/
-def effectMiddle {events : List ExecutionEvent} {entries : List Entry} {streams : WriteStreams}
+@[expose] def effectMiddle {events : List ExecutionEvent} {entries : List Entry} {streams : WriteStreams}
     (cap : EffectFits events entries streams) (data : ProverData SP1Field) (metadata : Table SP1Field) : List (Table SP1Field) :=
   [WriteEffects.requestTable ((inputs entries).dispatches.map WriteEffects.Dispatch.request) data cap.requests,
    WriteEffects.octetTable (entries.flatMap Entry.decoderRows) data cap.decoders, metadata,

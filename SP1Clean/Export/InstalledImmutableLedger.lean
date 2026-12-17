@@ -1,7 +1,13 @@
-import SP1Clean.Export.InstalledHintRows
-import SP1Clean.Export.ImmutableQueueFunding
+module
+
+public import SP1Clean.Export.InstalledHintRows
+public import SP1Clean.Export.ImmutableQueueFunding
+public import SP1Clean.Export.WriteMixedControlTables
+import ToClean.Air.TableEvaluation
 
 /-! # Immutable node and word funding on the joint observation witness -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

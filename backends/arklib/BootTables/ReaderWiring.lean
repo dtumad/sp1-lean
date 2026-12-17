@@ -1,5 +1,7 @@
-import CleanArkLib.Wiring
-import SP1Clean.Proofs.Completeness.MixedTargetChecks
+module
+
+public import CleanArkLib.Wiring
+public import SP1Clean.Proofs.Completeness.MixedTargetChecks
 
 /-! # Arithmetic of the installed final memory readers
 
@@ -7,6 +9,8 @@ Changing the target memory changes the typed contract and the fixed columns.
 The guarded readers keep the same arithmetic and the same message at every
 occurrence, including the eight authenticated bytes of a word.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables.ReaderWiring
 open Air.Flat Circuit Semantics Soundness Gadgets Channels

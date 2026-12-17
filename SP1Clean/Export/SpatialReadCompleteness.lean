@@ -1,8 +1,12 @@
-import SP1Clean.Export.SpatialExecutionBoundaryChecks
+module
+
+public import SP1Clean.Export.SpatialExecutionBoundaryChecks
 import SP1Clean.Export.SpatialWriteTerminal
-import SP1Clean.Export.SpatialStreamCheck
-import SP1Clean.Export.SpatialInstructionCapacity
+public import SP1Clean.Export.SpatialStreamCheck
+public import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialWholeByteCapacity
+import SP1Clean.Export.SpatialMemoryRegistry
+public import SP1Clean.Export.SpatialPublicChecks
 
 /-! # Constructing the native spatial read witness
 
@@ -12,12 +16,14 @@ The regenerated provider bank serves the entire Byte demand within the field cha
 The physical channel inventory identifies this funded list with the entire registered ensemble.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteProbe
 
 /-- The physical protocols for native read authentication, event count and cumulative read bytes. -/
-def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel SP1Field) :=
+@[expose] def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel SP1Field) :=
   [Protocol.headers, .buffer, .reads, .versions].map Protocol.channel ++
     [(QuietOpening.source ctx.source.sail.memory).channel.toRaw, readbackChannel.toRaw, OrderedMemoryGap.channel.toRaw,
      WeightedCounter.channel SP1Field (ProgramCounterInstallation.name (assembly ctx)),
@@ -25,7 +31,7 @@ def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel SP1
      (CumulativeBudget.stateChannel (CumulativeInstallation.names (withEventCounter ctx))).toRaw]
 
 /-- Channels for which the spatial compiler supplies the full public LogUp obligation. -/
-def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel SP1Field) :=
+@[expose] def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel SP1Field) :=
   streamCheck ctx :: StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx ::
     ExecutionBoundaryCheck.source.channel ctx :: ExecutionBoundaryCheck.sail.channel ctx ::
     ClosedBoundaryCheck.host.channel ctx :: ClosedBoundaryCheck.memory.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++

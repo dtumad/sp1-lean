@@ -1,10 +1,12 @@
-import SP1Clean.Export.BoundaryPayloadSchedule
+module
+
+public import SP1Clean.Export.BoundaryPayloadSchedule
 import SP1Clean.Export.BoundaryPayloadAdmittedCuts
 import SP1Clean.Export.BoundaryPayloadRamActivity
 import SP1Clean.Export.BoundaryPayloadReceiptMeaning
-import SP1Clean.Export.BoundaryPayloadRamOrigins
+public import SP1Clean.Export.BoundaryPayloadRamOrigins
 import SP1Clean.Export.BoundaryPayloadHostOrigins
-import SP1Clean.Export.BoundaryPayloadOriginalFunding
+public import SP1Clean.Export.BoundaryPayloadOriginalFunding
 import SP1Clean.Proofs.Completeness.BoundaryPayloadGroupCuts
 import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiptBounds
 
@@ -14,6 +16,8 @@ Each generated receiver reconstructs the same source message and time exposed
 by the original 125 tables. The chronological scan therefore measures the
 complete admitted execution at its actual intermediate and final cuts.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness BoundaryPayload NativeCore WriteObservationAssembly HostHintReadCPU

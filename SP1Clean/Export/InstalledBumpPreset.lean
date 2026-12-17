@@ -1,11 +1,15 @@
-import SP1Clean.Export.InstalledObservationPreset
-import SP1Clean.Proofs.Completeness.MixedBumpInventory
+module
+
+public import SP1Clean.Export.InstalledObservationPreset
+public import SP1Clean.Proofs.Completeness.MixedBumpInventory
 
 /-! # Shared capacity of the two installed bump tables
 
 Register window changes and noncanonical CPU-state pushes demand different tables. Their
 padded rows both contribute to Byte, while each uses two entries of its own record channel.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard

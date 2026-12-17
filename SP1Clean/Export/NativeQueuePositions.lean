@@ -1,6 +1,11 @@
-import SP1Clean.Export.NativeControlGrounding
+module
+
+public import SP1Clean.Export.NativeControlGrounding
+import SP1Clean.Export.NativeWriteCallCoverage
 
 /-! # Positions of all physical queue operations on the same chronological CPU replay -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU HostHintReadLocal WriteSourceRegistry WriteEffects WriteAllocation
@@ -10,7 +15,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 
 /-- The complete payload and natural timestamp at a physical queue transition identify its
 original CPU event. An allocation must also carry that chronological dispatcher's exact ticket. -/
-def QueueAt (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch SP1Field))
+@[expose] def QueueAt (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch SP1Field))
     (i : Fin c.ordered.length) (op : QueueOperation) : Prop :=
   c.timeline.start i.val = HostQueueOrder.time (queueEdge op).2 ∧
     match op with

@@ -1,13 +1,18 @@
-import SP1Clean.Export.SpatialCpuState
+module
+
+public import SP1Clean.Export.SpatialCpuState
 import SP1Clean.Export.MixedCpuStatePayloads
 import SP1Clean.Proofs.Completeness.GeneratedControlState
-import SP1Clean.Proofs.Completeness.MixedStateBalance
+public import SP1Clean.Proofs.Completeness.MixedStateBalance
+import SP1Clean.Export.MixedCpuStateRows
 
 /-! # The physical CPU State ledger of the mixed compiler
 
 Each instruction bucket pays the State edge of every routed event. Decoding the
 actual projected tables preserves the cells and evaluator, including all padding.
 -/
+
+public section
 
 namespace SP1Clean.Export.MixedCpuState
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard

@@ -1,6 +1,9 @@
-import SP1Clean.Export.WritePhysicalKeys
+module
+
+public import SP1Clean.Export.WritePhysicalKeys
 import SP1Clean.Soundness.LocalCoreWordRanges
 import SP1Clean.Soundness.MemoryWordRanges
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # Grounded word limbs for every original read-back source
 
@@ -8,6 +11,8 @@ The actual Memory clocks and component push requirements close the chronological
 word-range induction. Receipt selection therefore preserves the exact field word
 needed by the native read probe as well as its interpreted 64-bit value.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

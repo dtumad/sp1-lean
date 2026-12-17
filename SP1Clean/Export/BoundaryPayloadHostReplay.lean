@@ -1,13 +1,18 @@
-import SP1Clean.Export.BoundaryPayloadHostPorts
+module
+
+public import SP1Clean.Export.BoundaryPayloadHostPorts
 import SP1Clean.Export.NativeHintPayloadCuts
 import SP1Clean.Export.SpatialExecutionEndpoint
 import SP1Clean.Export.BoundaryPayloadCarrier
+import SP1Clean.Export.SpatialReadAuthentication
 
 /-! # Host payload on the physical native verifier at every execution cut
 
 Only the two original enabled host headers contribute. Every signed change is
 joined to the retiring CPU clock and the same native memory and host replay.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Machine Semantics Semantics.HintQueue Soundness BoundaryPayload WriteEffects

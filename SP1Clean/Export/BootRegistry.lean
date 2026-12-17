@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootGeometry
+module
+
+public import SP1Clean.Export.BootGeometry
 
 /-! # Public registry of the installed boot tables
 
@@ -7,6 +9,8 @@ fixed table. Project the two registries before comparing them. Each verifier
 channel reads the preceding channel names. The program counter and cumulative
 resource checks also read the preceding table names.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution.Registry
 

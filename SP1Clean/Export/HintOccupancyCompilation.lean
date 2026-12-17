@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Export.HintOccupancyFunding
-import SP1Clean.Export.SparseHintPeakRows
+public import SP1Clean.Export.SparseHintPeakRows
+import SP1Clean.Export.SpatialProgramRegistry
 
 /-! # Funding both peak channels on the very same native compiler witness
 
@@ -7,6 +10,8 @@ Install the checked source and genuine fresh steps after retagging the physical
 allocation rows. The two new balances use the original allocator cells at slot 114.
 Every previously funded channel retains its ordered ledger and the same public input.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard TraceGen WriteEffects.Witness HintNodeOccupancy

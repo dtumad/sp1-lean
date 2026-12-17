@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Export.SpatialGapExclusion
-import SP1Clean.Export.SpatialWriteTape
+public import SP1Clean.Export.SpatialWriteTape
+import SP1Clean.Export.WriteQuietReplay
 
 /-! # Physical read receipts on one realized spatial memory history
 
@@ -8,6 +11,8 @@ quiet openings. A real probe obtains its whole version from one of these sources
 Its signed read receipt therefore identifies the word at the requested key and clock
 on the same replay used throughout the host tape.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 

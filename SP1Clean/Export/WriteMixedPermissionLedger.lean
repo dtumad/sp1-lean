@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteMixedFixedResources
+module
+
+public import SP1Clean.Export.WriteMixedFixedResources
 import SP1Clean.Proofs.Completeness.HintPermissionLedger
-import SP1Clean.Proofs.Completeness.StorePermissionLedger
+public import SP1Clean.Proofs.Completeness.StorePermissionLedger
 
 /-! # The original permission guard funds all six physical byte-writing clients
 
@@ -9,6 +11,8 @@ of byte addresses with the generated permission guard. Each signed contribution 
 actual native table at its physical layout and demand-rounded height.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 
 open Circuit Air.Flat Semantics Soundness TraceGen FormalModel.Shard Machine WritePermissionProvider
@@ -16,7 +20,7 @@ open WriteProbe.AccessInventory WriteSourceRegistry
 open WriteMixedSourceTables
 
 /-- The four original registry positions that request a byte permission during an ordinary step. -/
-def stores : List InstructionChipId := [.storeByte,.storeHalf,.storeWord,.storeDouble]
+@[expose] def stores : List InstructionChipId := [.storeByte,.storeHalf,.storeWord,.storeDouble]
 
 private theorem balance_collect {α : Type} (xs : List α) (lhs rhs : α → List (Interaction SP1Field)) (msg : Array SP1Field)
     (same : ∀ x ∈ xs, balanceOf (lhs x) msg = balanceOf (rhs x) msg) :

@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootRamLedger
+module
+
+public import SP1Clean.Export.BootRamLedger
 import SP1Clean.Export.BootSnapshotLedger
-import ToClean.Air.PortBalance
+public import ToClean.Air.PortBalance
 import SP1Clean.Proofs.Completeness.SnapshotReadDirections
 
 /-! # Physical interval reads on the outgoing RAM channel
@@ -10,6 +12,8 @@ lookup starts at the end of the reader input. Each subsequent byte uses the prev
 lookup's 89 witness cells and four cells for the next address. The gate on the reader
 row weights every pull, including repeated requests for the same interval.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootRamBalance
 open Circuit Semantics Air.Flat NativeShard.SpatialReads
@@ -63,7 +67,7 @@ private theorem word_raw (m : ByteMemory) (closing : Bool) (x : Var Word SP1Fiel
     List.filter_flatten,List.map_ofFn,Function.comp_def,List.append_nil,List.nil_append,ch,read,add,List.cons_append]
 
 /-- Offset of the interval lookup for a byte lane in a native word reader. -/
-def laneOffset (start : Nat) (lane : Fin 8) := start + lane.val * 93
+@[expose] def laneOffset (start : Nat) (lane : Fin 8) := start + lane.val * 93
 
 private def messages (n : Nat) : Vector (Var (StaticTable.Entry MemoryIntervalRow) SP1Field) 8 :=
   Vector.ofFn fun lane => interval (laneOffset n lane)
@@ -115,7 +119,7 @@ private theorem guarded_values (target : MemorySnapshot) (x : Var FinalRamCheck.
 
 /-- Eight interval pulls in byte order, decoded from the committed lookup cells and
 weighted by the activity of the physical RAM reader. -/
-def ports (cells : Array SP1Field) : Vector BootRamLedger.Port 8 :=
+@[expose] def ports (cells : Array SP1Field) : Vector BootRamLedger.Port 8 :=
   let env := Environment.fromArray cells (.empty SP1Field)
   let enabled := (valueFromOffset FinalRamCheck.RowInput 0 env).2
   Vector.ofFn fun lane =>
@@ -142,7 +146,7 @@ theorem reader_ledger (target : MemorySnapshot) (physical : Table SP1Field)
   rfl
 
 /-- Pulls in native row order and byte order within each word. -/
-def reads (cells : List (Array SP1Field)) : List BootRamLedger.Port :=
+@[expose] def reads (cells : List (Array SP1Field)) : List BootRamLedger.Port :=
   cells.flatMap fun row => (ports row).toList
 
 /-- Every physical RAM reader emits exactly eight occurrences, including disabled ones. -/
@@ -159,7 +163,7 @@ instance {publishers rows : Nat}
   inferInstanceAs (Decidable (LogUpCircuit.Balanced (PortBalance.encode _ x)))
 
 /-- Pack the actual reader and publisher cells at public capacities, rejecting truncation. -/
-def pack? (publishers rows : Nat) (ps : List BootRamLedger.Port) (cells : List (Array SP1Field)) :
+@[expose] def pack? (publishers rows : Nat) (ps : List BootRamLedger.Port) (cells : List (Array SP1Field)) :
     Option (PortBalance.Input (StaticTable.Entry MemoryIntervalRow) publishers (8*rows) SP1Field) :=
   if ps.length ≤ publishers ∧ cells.length ≤ rows then
     some (BootRamLedger.pack publishers ps,BootRamLedger.pack (8*rows) (reads cells))

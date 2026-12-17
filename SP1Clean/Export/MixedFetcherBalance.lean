@@ -1,6 +1,8 @@
-import SP1Clean.Export.MixedInstructionCapacity
+module
+
+public import SP1Clean.Export.MixedInstructionCapacity
 import SP1Clean.Proofs.Completeness.MixedSyscallFetches
-import SP1Clean.Proofs.Completeness.InstalledProgramFetches
+public import SP1Clean.Proofs.Completeness.InstalledProgramFetches
 
 /-! # Chronological ROM requests of the mixed instruction tables
 
@@ -8,6 +10,8 @@ The signed sum on each Program payload is computed from the complete 26 physical
 fetcher ledgers. Stable bucketing permutes the active chronological sequence, and
 every disabled occurrence contributes zero to the field sum.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.MixedProgramFetches
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels
@@ -26,7 +30,7 @@ theorem messages_eq_filterMap : messages run routed = rows.filterMap (fetch? ima
   exact Option.some_get _
 
 /-- Read the ECALL subsequence from the same chronological ROM decoder. -/
-def syscallFetch? (image : ProgramImage) (r : MixedCompiledRow) : Option (ProgramMsg SP1Field) :=
+@[expose] def syscallFetch? (image : ProgramImage) (r : MixedCompiledRow) : Option (ProgramMsg SP1Field) :=
   match r with
   | .ordinary _ => none
   | .syscall .. => fetch? image r
@@ -65,7 +69,7 @@ open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.
 open WriteProbe.AccessInventory WriteSourceRegistry
 
 /-- The decoded Program request of an actual active row generated at its table's local data. -/
-noncomputable def activeProgram (id : InstructionChipId) (gen : ProverData SP1Field) (hint : ProverHint SP1Field) (e : id.Event) : ProgramMsg SP1Field :=
+@[expose] noncomputable def activeProgram (id : InstructionChipId) (gen : ProverData SP1Field) (hint : ProverHint SP1Field) (e : id.Event) : ProgramMsg SP1Field :=
   InstalledInstructionTables.programPayload id gen ((ProtectedOrdinaryReceipt.component id).buildRow
     (InstalledInstructionTables.activeInput id e) gen hint)
 

@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Operations.CumulativeReadSource
-import ToClean.Air.ComponentReplacement
-import ToClean.Air.AppendedBuild
+module
+
+public import SP1Clean.Proofs.Operations.CumulativeReadSource
+public import ToClean.Air.ComponentReplacement
+public import ToClean.Air.AppendedBuild
 
 /-! # Installation of shared native cumulative accounting
 
@@ -9,13 +11,15 @@ One shared addition component and one verifier-fixed resource registry follow th
 tables. The base public verifier and all earlier registry entries are preserved.
 -/
 
+public section
+
 namespace SP1Clean.Export.CumulativeInstallation
 open Circuit Air.Flat CumulativeBudget WriteEffects
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] {P : TypeMap} [ProvableType P]
   (base : Ensemble (ZMod p) P) (slot : TableSlot base.tables dispatchComponent)
 
 /-- The new component and channel names are fresh against both original registries. -/
-def names : Names := Names.fresh (base.channels.map (·.name) ++ base.tables.map (·.circuit.name))
+@[expose] def names : Names := Names.fresh (base.channels.map (·.name) ++ base.tables.map (·.circuit.name))
 
 omit [Fact (2^17 < p)] in
 private theorem fresh :
@@ -27,7 +31,7 @@ private theorem fresh :
     fun m => b (List.mem_append_left _ m),fun m => b (List.mem_append_right _ m),ne⟩
 
 /-- Register the two shared ledgers, preserving the old verifier and every original channel. -/
-def registered : Ensemble (ZMod p) P :=
+@[expose] def registered : Ensemble (ZMod p) P :=
   { base with
     channels := (stateChannel (names base)).toRaw :: (chargeChannel (names base)).toRaw :: base.channels
     unique_channel_names := List.nodup_cons.mpr ⟨(by
@@ -38,7 +42,7 @@ def registered : Ensemble (ZMod p) P :=
     tables_channels := fun t m _ used => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (base.tables_channels t m used)) }
 
 /-- Only the identified dispatcher gains a clocked charge. -/
-def marked : Ensemble (ZMod p) P :=
+@[expose] def marked : Ensemble (ZMod p) P :=
   (registered base).replaceComponent slot (ReadSource.component (names base)) rfl (by
     intro ch used
     rw [ReadSource.channels] at used
@@ -53,11 +57,11 @@ private theorem marked_names : (marked base slot).tables.map (·.circuit.name) =
   slot.set_names (ReadSource.component (names base)) rfl
 
 /-- The same two new components serve the entire fixed resource registry. -/
-def extra {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : List (Component (ZMod p)) :=
+@[expose] def extra {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : List (Component (ZMod p)) :=
   [additionComponent (names base),terminalComponent (names base) limits fits]
 
 /-- Mark the original dispatcher and append the shared addition and fixed terminal components. -/
-def assembly {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : Ensemble (ZMod p) P :=
+@[expose] def assembly {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : Ensemble (ZMod p) P :=
   let old := marked base slot
   { old with
     tables := old.tables ++ extra base limits fits

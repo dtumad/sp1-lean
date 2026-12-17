@@ -1,5 +1,8 @@
-import SP1Clean.Export.BootPhysicalRegistry
+module
+
+public import SP1Clean.Export.BootPhysicalRegistry
 import SP1Clean.Export.BootCompiledRows
+import ToClean.Air.DemandHeightInterval
 
 /-! # Public verifier rows for refresh, dispatch and host control
 
@@ -7,6 +10,8 @@ These tables keep their compiled cells through the supervisor's publication and 
 passes. Memory refresh and ECALL carry the original write-source ports. The other
 components come from the control-table registry.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootControlRows
 open Circuit Air.Flat Semantics Soundness Machine FormalModel FormalModel.Shard TraceGen BootExecution
@@ -19,7 +24,7 @@ inductive Kind where
   deriving DecidableEq
 
 /-- The control blocks in the order used to pack a verifier witness. -/
-def all : List Kind := [.memoryBump,.stateBump,.haltPadding,.ecall,.halt,.noop,.hintLength false,.hintLength true]
+@[expose] def all : List Kind := [.memoryBump,.stateBump,.haltPadding,.ecall,.halt,.noop,.hintLength false,.hintLength true]
 
 @[simp] theorem mem_all (k : Kind) : k ∈ all := by rcases k with _|_|_|_|_|_|(_|_) <;> decide
 
@@ -63,7 +68,7 @@ private theorem registered (ctx : InstalledAssembly.Context) (k : Kind) :
   simp only [Payload.decorate,unchanged,Option.elim_none]
 
 /-- Reference the submitted table in the complete 130-table verifier. -/
-def slot (ctx : InstalledAssembly.Context) (k : Kind) : TableSlot (Payload.assembly ctx).tables (component k) :=
+@[expose] def slot (ctx : InstalledAssembly.Context) (k : Kind) : TableSlot (Payload.assembly ctx).tables (component k) :=
   TableSlot.ofGetElem? (registered ctx k)
 
 theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (k : Kind) :
@@ -78,7 +83,7 @@ theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload
   rcases k with _|_|_|_|_|_|(_|_) <;> rfl
 
 /-- Public physical heights include the generator's padding. Each HALT table has at most one row. -/
-def releaseHeight (limits : ResourceLimits) : Kind → Nat
+@[expose] def releaseHeight (limits : ResourceLimits) : Kind → Nat
   | .memoryBump => WitnessGeneration.demandHeight (3 * limits.events)
   | .stateBump | .ecall => WitnessGeneration.demandHeight limits.events
   | .haltPadding | .halt => 1

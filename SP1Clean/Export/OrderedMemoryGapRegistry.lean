@@ -1,4 +1,6 @@
-import SP1Clean.Export.NativeShardBoundary
+module
+
+public import SP1Clean.Export.NativeShardBoundary
 import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
 
 /-! # Locating the original Memory source slots and the fresh gap protocol
@@ -6,6 +8,8 @@ import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
 These facts identify the unchanged source snapshot providers in the complete public
 shard, including its existing verifier-check channels.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.OrderedGaps
 
@@ -20,7 +24,7 @@ variable (ctx : InstalledAssembly.Context)
 
 /-- The three final Memory components close the two published finalizers and their
 fixed upper sentinel. Their component identities include the readback decorations. -/
-def finalComponents : List (Component SP1Field) :=
+@[expose] def finalComponents : List (Component SP1Field) :=
   [WriteSourceRegistry.publisher (.finalizer false),WriteSourceRegistry.publisher (.finalizer true),
     (OrderedMemoryEnsemble.terminalView OrderedFinalProvider.channelName (by decide)).component]
 

@@ -1,5 +1,7 @@
-import SP1Clean.Export.BoundaryPayloadSourceRecords
-import SP1Clean.Export.BoundaryPayloadProjection
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceRecords
+public import SP1Clean.Export.BoundaryPayloadProjection
 
 /-! # Every selected original RAM and host slot publishes its exact source list
 
@@ -7,6 +9,8 @@ The new receipt at each site evaluates over the same physical arrays as the
 125-table projection. Disabled multiplicities and repeated records are preserved
 in these ordered ledger equations.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
@@ -30,7 +34,7 @@ private theorem marked_at (f : Publisher) : (marked ctx).tables[position f]? = s
 attribute [local irreducible] marked
 
 /-- The same source slot after installing its signed RAM or host publication. -/
-def markedSource (f : Publisher) : TableSlot (marked ctx).tables (publisher ctx f) :=
+@[expose] def markedSource (f : Publisher) : TableSlot (marked ctx).tables (publisher ctx f) :=
   TableSlot.ofGetElem? (marked_at ctx f)
 
 private theorem slot_cells {a b : Ensemble SP1Field SP1PublicIO} {keep : RawChannel SP1Field → Prop} {x y : Component SP1Field}

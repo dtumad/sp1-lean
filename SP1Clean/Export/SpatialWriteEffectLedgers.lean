@@ -1,7 +1,10 @@
-import SP1Clean.Export.SpatialRetainedObserverRows
-import SP1Clean.Export.SpatialReadBlock
-import SP1Clean.Export.SpatialByteFunding
+module
+
+public import SP1Clean.Export.SpatialRetainedObserverRows
+public import SP1Clean.Export.SpatialReadBlock
+public import SP1Clean.Export.SpatialByteFunding
 import SP1Clean.Export.WriteObservationHandoff
+import SP1Clean.Export.SpatialReadLedgerRegistry
 
 /-! # WRITE effects on the generated spatial observer
 
@@ -9,6 +12,8 @@ The release collector supplies the same packet batch to the new span and aligned
 tables and to the retained classifier and decoder. Each physical pair spends twice
 the padded demand on its effect channel.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteObservationAssembly
@@ -19,17 +24,17 @@ inductive BufferEffect where
   | header | word
 
 /-- Complete header or aligned-word receipt, at its released physical payload type. -/
-def BufferEffect.channel : BufferEffect → RawChannel SP1Field
+@[expose] def BufferEffect.channel : BufferEffect → RawChannel SP1Field
   | .header => WriteBuffer.effectHeaderChannel.toRaw
   | .word => WriteBuffer.wordChannel.toRaw
 
 /-- Number of physical occurrences on the two tables, including each disabled slot. -/
-def BufferEffect.sites (packets : List WriteObservations.Packet) : BufferEffect → Nat
+@[expose] def BufferEffect.sites (packets : List WriteObservations.Packet) : BufferEffect → Nat
   | .header => 2 * WitnessGeneration.demandHeight packets.length
   | .word => 2 * WitnessGeneration.demandHeight (WriteObservations.wordProbes packets)
 
 /-- Both spatial buffer arrays are generated from the same chronological release observations. -/
-def Block.FromBuffer (b : Block) (events : List ExecutionEvent) (packets : List WriteObservations.Packet) (data : ProverData SP1Field) : Prop :=
+@[expose] def Block.FromBuffer (b : Block) (events : List ExecutionEvent) (packets : List WriteObservations.Packet) (data : ProverData SP1Field) : Prop :=
   let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
   ∃ hs hw, b.spans = WriteBuffer.spanTable (batch.map WriteBuffer.PacketRows.span) data hs ∧
     b.words = WriteBuffer.wordTable (batch.flatMap WriteBuffer.PacketRows.steps) data hw

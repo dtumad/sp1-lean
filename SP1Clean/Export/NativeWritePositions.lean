@@ -1,7 +1,13 @@
+module
+
 import SP1Clean.Export.NativeWriteCallCoverage
-import SP1Clean.Export.NativeCpuInduction
+public import SP1Clean.Export.NativeCpuInduction
+import SP1Clean.Export.WriteGuardedHandoffs
+import SP1Clean.Proofs.Chips.WritePacket.Physical
 
 /-! # Exact WRITE positions on the same physical CPU and Sail trajectory -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects

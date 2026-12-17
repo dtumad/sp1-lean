@@ -1,12 +1,17 @@
-import SP1Clean.Export.SparseSpatialByte
-import SP1Clean.Export.SpatialChannelCount
-import SP1Clean.Export.SpatialHostCompiledInputs
+module
+
+public import SP1Clean.Export.SparseSpatialByte
+public import SP1Clean.Export.SpatialChannelCount
+public import SP1Clean.Export.SpatialHostCompiledInputs
+import SP1Clean.Export.SpatialProgramRegistry
 
 /-! # Reusing the funded spatial witness for both host resource counters
 
 The accumulator reads its input cells from the original HINT_READ and WRITE
 tables after the compiler has populated the physical Byte providers.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
@@ -21,7 +26,7 @@ theorem channels_eq : (assembly ctx).channels = (withCumulativeResources ctx).ch
 attribute [local irreducible] SpatialReads.assembly NativeShard.assembly ByteFunding.replace
 
 /-- The 121 event-counted arrays after the Byte providers have been funded. -/
-noncomputable def fundedBase (w : EnsembleWitness (base ctx))
+@[expose] noncomputable def fundedBase (w : EnsembleWitness (base ctx))
     (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w))) : EnsembleWitness (base ctx) :=
   CumulativeInstallation.project _ (dispatchSlot ctx) (ByteFunding.replace ctx (accountReads w) typed)
 
@@ -81,7 +86,7 @@ private theorem assemble_funding (old : EnsembleWitness (withCumulativeResources
 
 /-- Rebuild Byte counts from the posted spatial witness before constructing its shared
 WRITE and HINT_READ resource tables. -/
-def fundHost? (w : EnsembleWitness (base ctx)) : Option (EnsembleWitness (assembly ctx)) := do
+@[expose] def fundHost? (w : EnsembleWitness (base ctx)) : Option (EnsembleWitness (assembly ctx)) := do
   let paid ← ByteFunding.replace? ctx (accountReads w)
   compile? ctx (CumulativeInstallation.project (base ctx) (dispatchSlot ctx) paid)
 
@@ -99,7 +104,7 @@ theorem fundHost?_of_inputs (w : EnsembleWitness (base ctx))
   exact compile?_of_inputs ctx (fundedBase ctx w typed) inputs
 
 /-- Compile the two-resource ensemble from the same event-counted spatial data. -/
-def resourceWitness? {events : List ExecutionEvent}
+@[expose] def resourceWitness? {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) : Option (EnsembleWitness (assembly ctx)) :=
   (countedWitness? execution preset).bind (fundHost? ctx)

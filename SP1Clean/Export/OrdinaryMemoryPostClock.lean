@@ -1,12 +1,18 @@
+module
+
 import SP1Clean.Export.OrdinaryMemoryGrounding
-import SP1Clean.Proofs.Completeness.OrdinaryPostHeaders
+public import SP1Clean.Proofs.Completeness.OrdinaryPostHeaders
 import SP1Clean.Proofs.Completeness.OrdinaryPortSchedule
+import SP1Clean.Export.OrdinaryMemoryTransfers
+public import SP1Clean.Proofs.Completeness.MemoryHistory
 
 /-! # Complete addresses and clocks of constructed ordinary Memory outputs
 
 The registered CPU state supplies the high and low clock limbs. The actual stamped RAM/C/B/A
 schedule locates the current record on each port, including repeated references to one register.
 -/
+
+public section
 
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard

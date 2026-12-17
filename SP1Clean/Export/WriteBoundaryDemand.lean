@@ -1,7 +1,9 @@
-import SP1Clean.Export.WriteBoundaryBuild
-import SP1Clean.Proofs.Completeness.MixedMemorySelection
+module
+
+public import SP1Clean.Export.WriteBoundaryBuild
+public import SP1Clean.Proofs.Completeness.MixedMemorySelection
 import SP1Clean.Proofs.Completeness.UntouchedMemory
-import SP1Clean.Proofs.Completeness.WriteBufferBatch
+public import SP1Clean.Proofs.Completeness.WriteBufferBatch
 
 /-! # Funding actual WRITE requests from the authenticated source snapshot
 
@@ -11,13 +13,15 @@ including ordinary register writeback and the full padded HINT_READ span. The tw
 Memory finalizers therefore cover the actual read, with the same field limbs and the same clock.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteBoundaryBuild
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness WriteProbe WriteBuffer WriteProbe.SparseBoundary
 
 /-- Every repeated x12 and word request is passed to the sparse compiler in tape order.
 The boundary's existing ordered key inventory performs the physical deduplication. -/
-def demandKeys (events : List ExecutionEvent) (packets : List WriteObservations.Packet) : List ℕ :=
+@[expose] def demandKeys (events : List ExecutionEvent) (packets : List WriteObservations.Packet) : List ℕ :=
   (readDemand (packetRows (p := SP1Prime) events packets)).map fun entry => Address.toNat entry.2.key
 
 theorem mem_demandKeys {events : List ExecutionEvent} {packets : List WriteObservations.Packet}
@@ -145,7 +149,7 @@ theorem compiled_sparse_read {image : ProgramImage} {source target : ExecutionSn
 
 /-- The original mixed table occurrence which will supply a packet read before its event
 replaces that word. The bounds use the displaced record time and its true incoming CPU clock. -/
-def CompiledPredecessor (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
+@[expose] def CompiledPredecessor (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
     (rows : List MixedCompiledRow) (cut : ℕ) (read : Read SP1Field) : Prop :=
   ∃ (i : Fin rows.length) (before : ExecutionState) (a : MemoryHistoryAccess) (call : CoreSyscallEvent),
       events[cut]? = some (.syscall call) ∧ call.rawCode = SyscallKind.write.code ∧

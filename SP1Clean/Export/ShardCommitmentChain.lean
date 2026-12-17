@@ -1,5 +1,8 @@
-import SP1Clean.Export.BoundaryPayloadPartition
-import SP1Clean.FormalModel.Contracts.StockCommitmentChain
+module
+
+public import SP1Clean.Export.BoundaryPayloadPartition
+public import SP1Clean.FormalModel.Contracts.StockCommitmentChain
+import SP1Clean.Semantics.Execution.ClockDeterminacy
 
 /-! # Opening compiled native shards at the released Core commitment fields
 
@@ -9,17 +12,19 @@ authenticated words at the first executing shard. The caller supplies the other 
 of each named public record; this projection concerns the execution selector and commitments.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine FormalModel.Shard
 open InstalledAssembly (Context LocalStatement SP1Field)
 open FormalModel.StockCommitmentChain
 
 /-- Take the execution bit from the physically checked native header. -/
-def withExecutionBit (base : LocalStatement → SP1PublicValues SP1Field) (s : LocalStatement) : SP1PublicValues SP1Field :=
+@[expose] def withExecutionBit (base : LocalStatement → SP1PublicValues SP1Field) (s : LocalStatement) : SP1PublicValues SP1Field :=
   { base s with is_execution_shard := s.header.is_execution_shard }
 
 /-- Construct the rolling commitment fields of a native chain at any supplied Core record templates. -/
-def coreCommitments (banks : CommitmentStatement) (shards : List LocalStatement)
+@[expose] def coreCommitments (banks : CommitmentStatement) (shards : List LocalStatement)
     (base : LocalStatement → SP1PublicValues SP1Field) : List (SP1PublicValues SP1Field) :=
   attach banks false (shards.map (withExecutionBit base))
 

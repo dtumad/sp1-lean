@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Chips.FixedProgramProvider.EventCount
-import ToClean.Air.ComponentReplacement
-import ToClean.Air.VerifierChannel
+module
+
+public import SP1Clean.Proofs.Chips.FixedProgramProvider.EventCount
+public import ToClean.Air.ComponentReplacement
+public import ToClean.Air.VerifierChannel
 import ToClean.Air.WeightedCounterTable
 
 /-! # Installing the event counter at the existing Program ROM slot
@@ -9,6 +11,8 @@ The installation replaces the identified ROM circuit in place, registers a fresh
 channel and appends one bounded counter table. The original table names, positions and
 witness-generation modes are all carried into the installation.
 -/
+
+public section
 
 namespace SP1Clean.Export.ProgramCounterInstallation
 open Circuit Air.Flat Semantics FixedProgramProvider
@@ -19,7 +23,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] [Fact (2 < p)]
   (slot : TableSlot base.tables (Preprocessed.component image))
 
 /-- The ensemble with ROM accounting installed before the counter table is appended. -/
-def decorated (name : String) (fresh : name ∉ base.channels.map (·.name)) : Ensemble (ZMod p) P :=
+@[expose] def decorated (name : String) (fresh : name ∉ base.channels.map (·.name)) : Ensemble (ZMod p) P :=
   let registered : Ensemble (ZMod p) P :=
     { base with
       channels := WeightedCounter.channel (ZMod p) name :: base.channels
@@ -43,7 +47,7 @@ theorem table_names (name : String) (fresh : name ∉ base.channels.map (·.name
   slot.set_names (EventCount.component name image) rfl
 
 /-- The single bounded responder is installed alongside its weighted ROM sender. -/
-def install (name : String) (limit : ℕ)
+@[expose] def install (name : String) (limit : ℕ)
     (fresh : name ∉ base.channels.map (·.name)) (newTable : name ∉ base.tables.map (·.circuit.name)) : Ensemble (ZMod p) P :=
   let old := decorated base image slot name fresh
   { old with
@@ -63,12 +67,12 @@ def install (name : String) (limit : ℕ)
 /-- The usual name is independent of the program, limits and public snapshots. The
 freshness check also permits embedding the protocol in a larger ensemble that already
 uses the preferred name. -/
-def name : String := VerifierChannel.freshName "sp1.native.program.event_count"
+@[expose] def name : String := VerifierChannel.freshName "sp1.native.program.event_count"
   (base.channels.map (·.name) ++ base.tables.map (·.circuit.name))
 
 /-- Install the bounded physical protocol using only the typed ROM position and the
 public limit. Every registry obligation is discharged inside the construction. -/
-def assembly (limit : ℕ) : Ensemble (ZMod p) P :=
+@[expose] def assembly (limit : ℕ) : Ensemble (ZMod p) P :=
   let fresh := VerifierChannel.freshName_not_mem "sp1.native.program.event_count"
     (base.channels.map (·.name) ++ base.tables.map (·.circuit.name))
   install base image slot (name base) limit

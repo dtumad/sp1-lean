@@ -1,13 +1,18 @@
+module
+
 import SP1Clean.Export.SpatialHintReadCapacity
-import SP1Clean.Export.WriteHostSourceGrounding
-import SP1Clean.Export.WriteInstalledControlReceipts
+public import SP1Clean.Export.WriteHostSourceGrounding
+public import SP1Clean.Export.WriteInstalledControlReceipts
 import SP1Clean.Proofs.Completeness.MixedHandlerReceipts
+import ToClean.Air.TableEvaluation
 
 /-! # Physical HostCall geometry of the original generated supervisor
 
 The original mixed ECALL is the only producer. The twenty-one consecutive guarded
 or unit receiver tables cover HINT, control and the sixteen commitment lanes.
 -/
+
+public section
 
 namespace SP1Clean.Export.MixedHostCallTables
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
@@ -19,7 +24,7 @@ inductive Handler where
   deriving DecidableEq
 
 /-- The original verifier-defined receiver order, with distinct commitment lanes and queue routes. -/
-def handlers : List Handler :=
+@[expose] def handlers : List Handler :=
   [.control .hintRead,.control .halt,.control .noop] ++ (List.finRange 8).map (.commit false) ++ (List.finRange 8).map (.commit true) ++
     [.control (.hintLength false),.control (.hintLength true)]
 
@@ -43,7 +48,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 /-- The original control, queue, or commitment witness selected for a receiver. -/
-noncomputable def table (h : Handler) : Table SP1Field :=
+@[expose] noncomputable def table (h : Handler) : Table SP1Field :=
   match h with
   | .commit d s => WriteMixedHostTables.table run.1 data (.bank d (some s))
   | .control k => WriteMixedControlTables.table run routed data k

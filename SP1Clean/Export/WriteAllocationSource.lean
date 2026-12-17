@@ -1,10 +1,14 @@
-import SP1Clean.Export.WriteAllocationOrder
+module
+
+public import SP1Clean.Export.WriteAllocationOrder
 
 /-! # Authentic incoming persistent allocation frontier
 
 The original verifier checks the 48-bit incoming node count. Its singleton assertion
 channel remains funded by raw acceptance of the complete native installation.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness HostHintQueue WriteSourceRegistry

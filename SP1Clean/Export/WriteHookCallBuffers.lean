@@ -1,6 +1,12 @@
-import SP1Clean.Export.WriteAllocationCalls
+module
+
+public import SP1Clean.Export.WriteAllocationCalls
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Proofs.Completeness.WriteAllocationBatch
 
 /-! # Whole hook allocation batches matched to their actual dispatcher and public reply -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects WriteSourceRegistry
@@ -132,7 +138,7 @@ private theorem hook_node {d : Dispatch SP1Field} {c : Open SP1Field} {n : Step 
 
 /-- One physical allocating header and its complete prepend walk bind the public hook's
 returned buffers, in their original indexed order, to the actual persistent store. -/
-def ReturnedBatchAt (w : EnsembleWitness (native image source target)) (store : Store) (d : Dispatch SP1Field) : Prop :=
+@[expose] def ReturnedBatchAt (w : EnsembleWitness (native image source target)) (store : Store) (d : Dispatch SP1Field) : Prop :=
     ∃ call ∈ (allocationInputs (observed w)).1, call.ticket = d.ticket d.flags ∧ ∃ reply rows,
       (WriteStreams.fromEndpoints source.host target.host).hooks[Address.toNat d.previous.replies]? = some reply ∧
       Multiset.Walk.IsWalk (fun n : Step SP1Field => (n.before,n.after)) call.first call.last rows ∧

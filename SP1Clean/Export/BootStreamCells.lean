@@ -1,9 +1,11 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootStreamRows
-import ToClean.Air.StaticProviderCells
-import ToClean.Gadgets.TablePadding
+module
+
+public import SP1Clean.Export.BootStreamRows
+public import ToClean.Air.StaticProviderCells
+public import ToClean.Gadgets.TablePadding
 
 /-! # Installing the WRITE metadata provider at position 105
 
@@ -13,6 +15,8 @@ The padded physical prefix retains a count for every row and leaves all
 unused slots unrestricted.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootStreamCells
 
 open Air.Flat Circuit Gadgets Semantics FormalModel BootExecution WriteEffects BootStreamRows
@@ -20,7 +24,7 @@ open Air.Flat Circuit Gadgets Semantics FormalModel BootExecution WriteEffects B
 variable {cap : AdviceCapacity} {width m : Nat}
 
 /-- Extend the array by the fixed provider's inactive payload. -/
-def entry (bank : Array Entry) (i : Nat) : Entry := bank[i]?.getD blank
+@[expose] def entry (bank : Array Entry) (i : Nat) : Entry := bank[i]?.getD blank
 
 private theorem at_index (name : String) (rs : List (Record SP1Field)) (fresh : rs.Nodup)
     (tail : List Entry) (off : ∀ e ∈ tail, e = blank) (i : Nat) :
@@ -63,7 +67,7 @@ private theorem fixed (c : BootClaim) (x : Advice cap c.publicInputs.replies.len
   exact at_index _ _ (nodup_metadata _ ok) tail off i
 
 /-- Check the first omitted tag as well as the exact physical occupancy. -/
-def Valid (bank : Array Entry) (bits : Vector SP1Field m) : Prop :=
+@[expose] def Valid (bank : Array Entry) (bits : Vector SP1Field m) : Prop :=
   (entry bank m).eligible = 0 ∧
     TablePadding.Equations (bits, Vector.ofFn fun i => (entry bank i.val).eligible)
 
@@ -91,7 +95,7 @@ private theorem shape (bank : Array Entry) (bits : Vector SP1Field m) (t : Stati
     exact ⟨room, t.length, room, realBits, pad, flags⟩
 
 /-- Bind every occupied row to its metadata and the original free count column. -/
-def Installed (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
+@[expose] def Installed (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
     (m : Nat) (flags : List SP1Field) (rows : List (Array SP1Field)) : Prop :=
   let bank := entries c x
   ∃ (bits : Vector SP1Field m), ∃ counts, bits.toList = flags ∧ Valid bank bits ∧

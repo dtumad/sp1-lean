@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteMixedFixedResources
-import ToClean.Air.ComputedReadCounts
+module
+
+public import SP1Clean.Export.WriteMixedFixedResources
+public import ToClean.Air.ComputedReadCounts
 
 /-! # Fixed source, target and permission tables from actual sparse client ledgers
 
@@ -8,12 +10,14 @@ used to fill their registered membership tables. The caller supplies the real or
 terminal records, with no separate reader assignments or semantic provider proofs.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteMixedFixedResources
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard WitnessGeneration
 open WriteSourceRegistry WriteProbe.SparseBoundary
 
 /-- Materialize the original guard and its fixed interval provider from real write-byte occurrences. -/
-def permissionTables? (image : ProgramImage) (bytes : List Nat) (data : ProverData SP1Field) : Option (Table SP1Field × Table SP1Field) := do
+@[expose] def permissionTables? (image : ProgramImage) (bytes : List Nat) (data : ProverData SP1Field) : Option (Table SP1Field × Table SP1Field) := do
   if h : demandHeight bytes.length ≤ UInt64.size then
     let guard := PermissionTables.table image bytes data h
     let intervals ← (image.writePermissionTable (p := SP1Prime)).countedMembership? (WritePermissionProvider.membership_height_lt_uint64 image) guard data
@@ -21,7 +25,7 @@ def permissionTables? (image : ProgramImage) (bytes : List Nat) (data : ProverDa
   else none
 
 /-- Materialize the initial membership, target checker and target membership for one address kind. -/
-def endpointTables? (source target : MemorySnapshot) (ram : Bool) (ends : List (Terminal SP1Field)) (data : ProverData SP1Field) :
+@[expose] def endpointTables? (source target : MemorySnapshot) (ram : Bool) (ends : List (Terminal SP1Field)) (data : ProverData SP1Field) :
     Option (Table SP1Field × Table SP1Field × Table SP1Field) := do
   if h : demandHeight (ends.filter (fun r => r.ram == ram)).length ≤ UInt64.size then
     let init := initialTable source ram ends data h

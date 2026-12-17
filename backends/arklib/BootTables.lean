@@ -1,5 +1,8 @@
-import BootTables.Packed
-import BootTables.Parameters
+module
+
+public import BootTables.Packed
+public import BootTables.Parameters
+import SP1Clean.Export.BootChangeRegistry
 
 /-! # A public field assignment for bounded SP1 boot
 
@@ -9,6 +12,8 @@ shared header, advice, edits and two fixed tuples of terminal values.
 The decoded assembly is used only in the proof. Its public specialization
 preserves the same assignment even on the soundness path.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables.Public
 open Circuit Air.Flat Semantics Machine FormalModel Soundness BootExecution
@@ -22,7 +27,7 @@ variable (layout : Packed.Policy) (c : BootClaim) (w : EditWitness c (layout c))
 
 /-- All replacements are mandatory. The RAM opening also supplies the bytes
 that contribute to both payload terminals. -/
-def checks (cells : Array SP1Field) : List FixedCheck :=
+@[expose] def checks (cells : Array SP1Field) : List FixedCheck :=
   ⟨[Registers.position], Registers.Installed c (layout c).tables w.edits cells⟩ ::
   ⟨[Ram.position], Terminals.Charged c (layout c) w cells z⟩ ::
     Packed.sharedProviders layout c w cells
@@ -38,7 +43,7 @@ private theorem covers (cells : Array SP1Field) :
 
 /-- The sole demand outside the ordinary verifier ports. Its count charges
 only live entries. The same edits are checked against the source and target banks. -/
-def Tables : Prop :=
+@[expose] def Tables : Prop :=
   let program := Parameters.program c (layout c)
   let s := program.bind (Parameters.assignment w q z)
   s.Holds (size SP1PublicIO) FinalMemoryChange.channel.toRaw (checks layout c w z w.cells.toArray)
@@ -47,7 +52,7 @@ def Tables : Prop :=
 
 /-- All values of this relation are bounded field objects. No decoded
 snapshot, event trace or native checker is an input to the relation. -/
-def Holds : Prop :=
+@[expose] def Holds : Prop :=
   Packed.InRange c (layout c) ∧ Controls w ∧ Terminals.Clock w.cells.toArray ∧ Terminals.Queues c w q ∧
     BootGuards.Checked HintNodes.add c w.advice (BootGuards.header w) ∧
     Tables layout c w q z ∧ Declarations.Installed c (layout c).tables w.cells.toArray
@@ -133,7 +138,7 @@ theorem holds_iff (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
       ((controls_iff w).mp control) range valid queues measured).mpr tables, decls⟩
 
 /-- The two small tuples are internal field variables at a fixed width. -/
-def Satisfies : Prop :=
+@[expose] def Satisfies : Prop :=
   c.limits.LE InstalledAssembly.fixedProviderPreset ∧ (layout c).Safe c ∧
     ∃ q z, Holds layout c w q z
 
@@ -154,13 +159,13 @@ theorem check_iff (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
     slot_check_iff c _ safe.2.2.2.2.2]
 
 /-- The loader determines the public boot claim or the empty witness type. -/
-def accepts : (b : Option BootClaim) → Packed.Assignment layout b → Prop
+@[expose] def accepts : (b : Option BootClaim) → Packed.Assignment layout b → Prop
   | none, _ => False
   | some c, w => Satisfies layout c w
 
 /-- The index contains the ELF bytes, public inputs, commitments, output,
 exit code and limits. The verifier chooses the capacity policy once. -/
-def system : ConstraintSystem :=
+@[expose] def system : ConstraintSystem :=
   ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
     (W := fun c => Packed.Assignment layout c.resolve?) fun c _ => accepts layout c.resolve?
 
@@ -170,7 +175,7 @@ local instance (a b : ResourceLimits) : Decidable (a.LE b) := by
 
 /-- The executable path first checks both public bounds, including on
 layouts too large for an occurrence guard. The loader runs once. -/
-def check : (b : Option BootClaim) → Packed.Assignment layout b → Bool
+@[expose] def check : (b : Option BootClaim) → Packed.Assignment layout b → Bool
   | none, v => PEmpty.elim v
   | some c, v => decide (c.limits.LE InstalledAssembly.fixedProviderPreset) && decide ((layout c).Safe c) && v.check
 
@@ -199,7 +204,7 @@ private theorem preserves (b : Option BootClaim) (v : Packed.Assignment layout b
   | some c => exact ((satisfies_iff layout c v).mp ok).2.2
 
 /-- The identity on assignments. There is no residual proof or native submission. -/
-def forget : ConstraintSystem.Hom (system layout) (Packed.system layout) where
+@[expose] def forget : ConstraintSystem.Hom (system layout) (Packed.system layout) where
   index c := c
   stmt _ _ := ()
   oStmt _ _ _ := ()
@@ -207,7 +212,7 @@ def forget : ConstraintSystem.Hom (system layout) (Packed.system layout) where
   preserves c _ _ := preserves layout c.resolve?
 
 /-- Recover the executing private suffix for every accepting ELF assignment. -/
-def extract : ConstraintSystem.Hom (system layout) execution :=
+@[expose] def extract : ConstraintSystem.Hom (system layout) execution :=
   (Packed.extract layout).comp (forget layout)
 
 /-- Throughout the full release preset, the compiler's existing field vector

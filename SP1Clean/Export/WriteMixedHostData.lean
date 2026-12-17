@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteMixedHostAssembly
-import SP1Clean.Export.WriteOriginalInstallation
+module
+
+public import SP1Clean.Export.WriteMixedHostAssembly
+public import SP1Clean.Export.WriteOriginalInstallation
 
 /-! # Authenticated bank and ordinary observation tables at the complete observer's data
 
@@ -7,6 +9,8 @@ At all 22 positions the physical row arrays and every signed ledger survive rece
 and canonicalization against the complete public header. Local checks at those positions therefore
 do not require any facts about the residual generators.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedHostTables
 
@@ -56,7 +60,7 @@ private theorem channel_transfer (id : Index) (i : Interaction SP1Field) (member
 
 /-- A generated provider occupies its original position at the full witness's shared data.
 Its committed cells and all signed channel occurrences are exactly the generator's. -/
-def InstalledAt (full : EnsembleWitness (WriteObservationAssembly.preprocessing image source target finish))
+@[expose] def InstalledAt (full : EnsembleWitness (WriteObservationAssembly.preprocessing image source target finish))
     (id : Index) (original : Table SP1Field) : Prop :=
   ∃ actual, full.tables[position id]? = some actual ∧ actual.component = component id ∧ actual.table = original.table ∧
     actual.data = full.data ∧ actual.Constraints ∧ actual.Guarantees ∧

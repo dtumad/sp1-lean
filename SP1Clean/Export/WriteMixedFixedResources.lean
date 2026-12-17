@@ -1,8 +1,10 @@
-import SP1Clean.Export.WriteMixedHostAssembly
-import SP1Clean.Proofs.Completeness.MixedTargetMembership
-import SP1Clean.Proofs.Completeness.MixedProgramFetches
-import SP1Clean.Proofs.Completeness.MixedPermissionDemand
-import SP1Clean.Proofs.Completeness.HintQueueFixedReaders
+module
+
+public import SP1Clean.Export.WriteMixedHostAssembly
+public import SP1Clean.Proofs.Completeness.MixedTargetMembership
+public import SP1Clean.Proofs.Completeness.MixedProgramFetches
+public import SP1Clean.Proofs.Completeness.MixedPermissionDemand
+public import SP1Clean.Proofs.Completeness.HintQueueFixedReaders
 
 /-! # Installing the counted ROM and snapshot tables
 
@@ -12,6 +14,8 @@ checkers consume each terminal with its actual outgoing Sail word and snapshot c
 The permission guard and its fixed inventory use each actual store and HINT_READ byte.
 The two incoming hint resources pay their full share of metadata and word reads.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedFixedResources
 
@@ -29,7 +33,7 @@ inductive Index
   deriving DecidableEq
 
 /-- The actual original position of each fixed resource. -/
-def position : Index → ℕ
+@[expose] def position : Index → ℕ
   | .program => 6
   | .initial ram => if ram then 60 else 59
   | .permission fixed => if fixed then 62 else 61
@@ -38,7 +42,7 @@ def position : Index → ℕ
   | .final ram => if ram then 97 else 96
 
 /-- Identify the fixed resource at a physical supervisor position. -/
-def indexAt (i : ℕ) : Option Index :=
+@[expose] def indexAt (i : ℕ) : Option Index :=
   [.program,.initial false,.initial true,.permission false,.permission true,.hint false,.hint true,.check false,.check true,.final false,.final true].find? (fun id => position id == i)
 
 /-- A selected fixed resource occupies precisely its registered physical slot. -/
@@ -48,7 +52,7 @@ theorem position_of_indexAt {i : ℕ} {id : Index} (found : indexAt i = some id)
 variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
 
 /-- The original named component for each fixed resource. -/
-def component : Index → Component SP1Field
+@[expose] def component : Index → Component SP1Field
   | .program => FixedProgramProvider.Preprocessed.component image
   | .initial ram => (members source.sail.memorySnapshot ram).component (members_fit source.sail.memorySnapshot ram)
   | .permission fixed => if fixed then WritePermissionProvider.membershipComponent image else WritePermissionProvider.component image
@@ -117,7 +121,7 @@ private theorem fixed_fits (source target : ExecutionSnapshot) (closing ram : Bo
 variable (keys : List ℕ)
 
 /-- The original checker or initializer supplying the actual signed reads for the fixed table. -/
-noncomputable def client (closing ram : Bool) : Table SP1Field :=
+@[expose] noncomputable def client (closing ram : Bool) : Table SP1Field :=
   if closing then MixedTargetMemory.fromExecution native routed keys data hint ram else
     let stream := MixedMemoryHistory.stream image source events rows
     initialTable source.sail.memorySnapshot ram (terminals source.sail.memorySnapshot stream keys data hint) data
@@ -162,7 +166,7 @@ theorem funded (closing ram : Bool) :
   exact valid
 
 /-- Generate the fixed Program or private snapshot provider from this execution. -/
-noncomputable def table : Index → Table SP1Field
+@[expose] noncomputable def table : Index → Table SP1Field
   | .program => MixedProgramFetches.table run.1 routed data
   | .initial ram => provider run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) false ram
   | .permission fixed => if fixed then MixedPermissionDemand.membershipTable run.1 routed data else MixedPermissionDemand.guardTable run.1 routed data

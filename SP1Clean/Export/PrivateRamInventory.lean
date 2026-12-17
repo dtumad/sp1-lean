@@ -1,4 +1,6 @@
-import SP1Clean.Export.PrivateRamWindow
+module
+
+public import SP1Clean.Export.PrivateRamWindow
 
 /-! # Shared authenticated target RAM change points
 
@@ -6,16 +8,18 @@ The source fixes the public probes. Each private word adds its eight byte addres
 the following address. Each probe classifies the native change once for every consumer.
 -/
 
+public section
+
 namespace SP1Clean.Export.PrivateRamInterval
 open Circuit Semantics FinalMemoryChange PrivateRamByte
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- The original change points depend only on the verifier's public source. -/
-def sourcePoints (s : MemorySnapshot) := (s.memory.changePoints (2^48)).sort
+@[expose] def sourcePoints (s : MemorySnapshot) := (s.memory.changePoints (2^48)).sort
 
 /-- Number of candidate queries in the fixed verifier. -/
-def count (s : MemorySnapshot) (n : Nat) := (sourcePoints s).length + n * 9
+@[expose] def count (s : MemorySnapshot) (n : Nat) := (sourcePoints s).length + n * 9
 
 /-- A fixed list of complete change-point witnesses shared by every target RAM lookup. -/
 abbrev Inventory (s : MemorySnapshot) (n : Nat) := ProvablePair (Opening n) (ProvableVector Cut (count s n))
@@ -167,7 +171,7 @@ theorem schedule_bound (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.open
     omega
 
 /-- Classify all bound probes against the same private word opening. -/
-def inventoryCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Inventory s n) :=
+@[expose] def inventoryCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Inventory s n) :=
   (scheduleCircuit s n).conjunction ((cutCircuit s n).forEachWith (count s n))
 
 theorem schedule_assumptions (s : MemorySnapshot) {n : Nat} (x : Inventory s n (ZMod p)) :
@@ -187,7 +191,7 @@ theorem inventory_assumptions (s : MemorySnapshot) {n : Nat} (x : Inventory s n 
   ⟨schedule_assumptions s x,(FormalAssertion.forEachWith_assumptions ..).mpr fun _ => trivial⟩
 
 /-- The native compiler supplies the same probes regardless of the requested rows. -/
-def populateInventory (s t : MemorySnapshot) {n : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n) :
+@[expose] def populateInventory (s t : MemorySnapshot) {n : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n) :
     Inventory s n (ZMod p) := (slots.map encodeSlot,(schedule s slots).map (populateCut t))
 
 theorem inventory_complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPatch? t n = some slots) :

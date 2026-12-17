@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootProviders
-import SP1Clean.Export.BootSnapshotCapacity
+module
+
+public import SP1Clean.Export.BootProviders
+public import SP1Clean.Export.BootSnapshotCapacity
 import SP1Clean.Export.FixedRamCapacity
 import SP1Clean.Semantics.Memory.ChangeCapacity
 
@@ -11,11 +13,13 @@ The public image and release boundary budget therefore bound all three RAM alloc
 before the verifier sees the hint suffix or final snapshot.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootProviders
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution
 
 /-- Capacity covering the whole release profile for this public image and boundary budget. -/
-def releaseCapacity (c : BootClaim) : RamCapacity :=
+@[expose] def releaseCapacity (c : BootClaim) : RamCapacity :=
   let live := c.limits.boundaryBytes - 125
   let slots := 2 ^ Nat.clog 2 (2 * live + 1)
   ⟨32 + (c.image.memorySnapshot.memory.supportBelow (2^48)).card + live,slots,slots⟩
@@ -51,7 +55,7 @@ theorem release_fits {c : BootClaim} (w : OpenedWitness c) (checked : w.native.c
     exact changes.trans (Nat.add_le_add_left liveBound _)
 
 /-- The public release dimensions for the immutable hint word provider. -/
-def releaseHintWords (c : BootClaim) := 2 ^ Nat.clog 2 ((c.limits.boundaryBytes - 125) / 8)
+@[expose] def releaseHintWords (c : BootClaim) := 2 ^ Nat.clog 2 ((c.limits.boundaryBytes - 125) / 8)
 
 /-- Compiling the whole bounded claim with one public provider setup succeeds exactly for
 private inputs that execute. All arithmetic certificates come from the compiler. -/

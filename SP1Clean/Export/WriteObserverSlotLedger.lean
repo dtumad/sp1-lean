@@ -1,8 +1,12 @@
-import SP1Clean.Export.WriteObservationBuild
-import SP1Clean.Export.WriteObservationHandoff
+module
+
+public import SP1Clean.Export.WriteObservationBuild
+public import SP1Clean.Export.WriteObservationHandoff
 import ToClean.Air.TableLedgerSlices
 
 /-! # Physical channel occurrences at each canonically installed observer slot -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics WriteSourceRegistry

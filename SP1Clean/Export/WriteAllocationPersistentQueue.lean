@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteAllocationPhysicalWords
-import SP1Clean.Soundness.AllocationWordPartition
+module
+
+public import SP1Clean.Export.WriteAllocationPhysicalWords
+public import SP1Clean.Soundness.AllocationWordPartition
 
 /-! # The persistent hint store recovered from arbitrary accepted native rows -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation

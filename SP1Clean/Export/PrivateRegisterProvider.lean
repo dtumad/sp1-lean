@@ -1,8 +1,11 @@
-import SP1Clean.Circuits.Channels.FinalMemoryRead
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Native.Operations.FinalRegisterValue
-import ToClean.Air.StaticPayloadCells
+module
+
+public import SP1Clean.Circuits.Channels.FinalMemoryRead
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Native.Operations.FinalRegisterValue
+public import ToClean.Air.StaticPayloadCells
 import ToClean.Air.TableBuild
+import SP1Clean.Math.WordEquality
 
 /-! # The final register provider over a private word opening
 
@@ -10,6 +13,8 @@ The physical row number fixes the register index and eligibility. Each of the 32
 is a first-match read from the shared register/RAM opening, with its public initial
 register as fallback. The signed count is carried unchanged into the native channel.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateRegisterProvider
 open Circuit Semantics FinalMemoryChange
@@ -22,7 +27,7 @@ abbrev Rows := ProvableVector (ProvablePair Word field) 32
 abbrev Input (n : Nat) := ProvablePair (Opening n) Rows
 
 /-- Native register location at a physical provider index. -/
-def location (i : Fin 32) : MemLoc := .reg (BitVec.ofNat 5 i.val)
+@[expose] def location (i : Fin 32) : MemLoc := .reg (BitVec.ofNat 5 i.val)
 
 private theorem address_lt (i : Fin 32) : (location i).busAddress < 2^48 := by
   have h := (BitVec.ofNat 5 i.val).isLt
@@ -30,7 +35,7 @@ private theorem address_lt (i : Fin 32) : (location i).busAddress < 2^48 := by
   omega
 
 /-- Open the final value of one physical register against the common edit vector. -/
-def rowCircuit (s : MemorySnapshot) (n : Nat) (i : Fin 32) : FormalAssertion (ZMod p) (Input n) :=
+@[expose] def rowCircuit (s : MemorySnapshot) (n : Nat) (i : Fin 32) : FormalAssertion (ZMod p) (Input n) :=
   let key : ReadKey (ZMod p) := (1,encode (location i))
   let initial : Word (ZMod p) := bitVecToWord (s.read (location i))
   ((Gadgets.AssocRead.check ReadKey 4 n).contramap (J := Input n)
@@ -47,7 +52,7 @@ def rowCircuit (s : MemorySnapshot) (n : Nat) (i : Fin 32) : FormalAssertion (ZM
         simp only [circuit_norm]))
 
 /-- Bind all native register values, including the rows with count zero. -/
-def circuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Input n) :=
+@[expose] def circuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Input n) :=
   FormalAssertion.all (List.ofFn (rowCircuit s n))
 
 theorem assumptions (s : MemorySnapshot) {n : Nat} (x : Input n (ZMod p)) : (circuit s n).Assumptions x := by
@@ -73,15 +78,15 @@ theorem sound (s : MemorySnapshot) {n : Nat} {x : Input n (ZMod p)} (ok : (circu
   rw [← same,read_decodes s _ _ (address_lt i),toBitVec64_bitVecToWord]
 
 /-- All four canonical limbs at the 32 final register addresses. -/
-def values (t : MemorySnapshot) : ProvableVector Word 32 (ZMod p) :=
+@[expose] def values (t : MemorySnapshot) : ProvableVector Word 32 (ZMod p) :=
   Vector.ofFn fun i => bitVecToWord (t.read (location i))
 
 /-- Attach the original signed multiplicity to each word in its physical position. -/
-def withCounts {R : Type} (words : ProvableVector Word 32 R) (counts : Vector R 32) : Rows R :=
+@[expose] def withCounts {R : Type} (words : ProvableVector Word 32 R) (counts : Vector R 32) : Rows R :=
   words.zip counts
 
 /-- Populate each row with its complete native register value at the supplied count. -/
-def rows (t : MemorySnapshot) (counts : Vector (ZMod p) 32) : Rows (ZMod p) :=
+@[expose] def rows (t : MemorySnapshot) (counts : Vector (ZMod p) 32) : Rows (ZMod p) :=
   withCounts (values t) counts
 
 /-- On a bound patch, the arithmetic witness determines the complete register vector. -/
@@ -102,7 +107,7 @@ theorem complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPatch?
   exact ⟨read_encoded s t opened _ (address_lt i),isU64_bitVecToWord _⟩
 
 /-- Physical arrays in the order expected by the native target-register table. -/
-def cells (rs : Rows (ZMod p)) : List (Array (ZMod p)) :=
+@[expose] def cells (rs : Rows (ZMod p)) : List (Array (ZMod p)) :=
   List.ofFn fun i : Fin 32 =>
     (toElements (M := ProvablePair (StaticTable.Entry RegisterSnapshotRow) field)
       (⟨⟨(i.val : ZMod p),rs[i.val].1⟩,1⟩,rs[i.val].2)).toArray

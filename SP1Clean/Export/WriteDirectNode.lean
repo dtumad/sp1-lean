@@ -1,6 +1,12 @@
-import SP1Clean.Export.WriteDirectCalls
+module
+
+public import SP1Clean.Export.WriteDirectCalls
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Export.WriteHookCallBuffers
 
 /-! # The exact persistent node of each physical direct WRITE -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects

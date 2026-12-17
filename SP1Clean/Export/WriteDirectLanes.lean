@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteBlockOrigins
+module
+
+public import SP1Clean.Export.WriteBlockOrigins
 import SP1Clean.Proofs.Operations.WritePlacementPlans
 
 /-! # Actual guest lanes matched to immutable direct-hint blocks -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry

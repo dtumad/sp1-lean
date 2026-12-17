@@ -1,6 +1,8 @@
-import CleanArkLib.LocalAssertions
+module
+
+public import CleanArkLib.LocalAssertions
 import ToClean.Gadgets.ReadLookups
-import SP1Clean.Export.BootRamTarget
+public import SP1Clean.Export.BootRamTarget
 
 /-! # Polynomial checks for RAM interval openings
 
@@ -8,6 +10,8 @@ The byte windows and the padded interval partition use independent local
 witnesses. The same field inputs feed the signed endpoint ledger, including
 all zero weights and both occurrences of every repeated endpoint.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables.RamGates
 open Circuit Semantics CleanArkLib.TableSystem
@@ -93,7 +97,7 @@ theorem shape_local (m : Nat) : Gates.Local (BootRamShape.circuit m) := by
 variable {n m : Nat}
 
 /-- Only the source image and the two capacities determine the installation. -/
-def Valid (s : MemorySnapshot) (edits : BootRamBytes.Input n SP1Field) (bank : BootRamShape.Input m SP1Field) : Prop :=
+@[expose] def Valid (s : MemorySnapshot) (edits : BootRamBytes.Input n SP1Field) (bank : BootRamShape.Input m SP1Field) : Prop :=
   (∃ aux, Gates.Holds (BootRamBytes.circuit n) edits aux) ∧
   (∃ aux, Gates.Holds (BootRamShape.circuit m) bank aux) ∧
   LogUpBalanced (BootRamEdges.ledger false

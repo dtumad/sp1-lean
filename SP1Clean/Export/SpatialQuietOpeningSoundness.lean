@@ -1,4 +1,7 @@
-import SP1Clean.Export.SpatialReadProjection
+module
+
+public import SP1Clean.Export.SpatialReadProjection
+import ToClean.Air.TableEvaluation
 
 /-! # Authenticating the fixed source of arbitrary quiet-opening rows
 
@@ -7,13 +10,15 @@ on the original 120-table projection supplies the interval used by every active 
 at slot 118 of the accepted 123-table witness.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen WriteProbe
 private abbrev words (ctx : InstalledAssembly.Context) := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
 variable {ctx : InstalledAssembly.Context}
 
 /-- Decode the two opening inputs and activity bit from an arbitrary physical row. -/
-def openingInput (row : Array SP1Field) : QuietOpening.RowInput SP1Field :=
+@[expose] def openingInput (row : Array SP1Field) : QuietOpening.RowInput SP1Field :=
   valueFromOffset QuietOpening.RowInput 0 (Environment.fromArray row (.empty SP1Field))
 
 private theorem fixed_sources (ctx : InstalledAssembly.Context) (c : Component SP1Field) (listed : c ∈ (assembly ctx).tables) :

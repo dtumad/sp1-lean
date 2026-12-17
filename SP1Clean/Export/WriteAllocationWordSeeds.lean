@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteAllocationWalks
+module
+
+public import SP1Clean.Export.WriteAllocationWalks
 import SP1Clean.Proofs.Completeness.WriteAllocationTableHandoff
 
 /-! # Exactly one physical word walk is seeded by every fresh persistent node -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics WriteAllocation WriteSourceRegistry
@@ -10,7 +14,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Hos
 attribute [local irreducible] base withSources preprocessing
 
 /-- Complete physical word-walk seeds, including their source metadata, pointer and byte count. -/
-def allocationSeeds (w : EnsembleWitness (preprocessing image source target final)) : List (Contents SP1Field) :=
+@[expose] def allocationSeeds (w : EnsembleWitness (preprocessing image source target final)) : List (Contents SP1Field) :=
   enabledInputs (guardedInputs Contents ((slot image source target final 17).table w))
 
 private theorem contents_registered : (contentsChannel (p := SP1Prime)).toRaw ∈ channels := List.mem_of_getElem? (i := 17) rfl

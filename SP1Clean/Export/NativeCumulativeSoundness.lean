@@ -1,5 +1,8 @@
-import SP1Clean.Export.NativeCumulativeShard
-import SP1Clean.Export.CumulativeSoundness
+module
+
+public import SP1Clean.Export.NativeCumulativeShard
+public import SP1Clean.Export.CumulativeSoundness
+import SP1Clean.Export.NativeReadCapacity
 
 /-! # The native event and read ceilings on one complete endpoint execution
 
@@ -8,6 +11,8 @@ and WRITE observer. Its checked payload is the recorded x12 length, so the insta
 cumulative read bound applies to the semantic tape reconstructed from this witness.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat CumulativeBudget Semantics Machine FormalModel.Shard Soundness WriteEffects WriteObservationAssembly
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
@@ -15,7 +20,7 @@ attribute [local instance 2000] FiniteField.instDecidableEq
 variable {ctx : InstalledAssembly.Context}
 
 /-- Recover the WRITE observer on the original rows of an event-counted public witness. -/
-def originalObserver (w : EnsembleWitness (withEventCounter ctx)) :=
+@[expose] def originalObserver (w : EnsembleWitness (withEventCounter ctx)) :=
   projectObserver (declarationsOf (ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w))
 
 attribute [local irreducible] WriteObservationAssembly.preprocessing WriteObservationAssembly.withCursors

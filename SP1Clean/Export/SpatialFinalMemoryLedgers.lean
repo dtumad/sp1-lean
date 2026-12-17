@@ -1,10 +1,13 @@
-import SP1Clean.Export.FinalMemoryLedgerRegistry
+module
+
+public import SP1Clean.Export.FinalMemoryLedgerRegistry
 import SP1Clean.Export.OrderedSnapshotSources
-import SP1Clean.Export.SpatialRetainedLedgers
-import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Export.SpatialRetainedLedgers
+public import SP1Clean.Export.CheckedLedger
 import SP1Clean.Proofs.Completeness.MixedFinalChangeLedger
 import SP1Clean.Proofs.Completeness.MixedFinalValueReceipts
 import ToClean.Air.TableSlotEvaluation
+import SP1Clean.Proofs.Completeness.MixedSnapshotChanges
 
 /-! # Funding all three target Memory ledgers on the event-counted spatial witness
 
@@ -12,6 +15,8 @@ The evaluated full-record receipts cancel at each address and clock. Both genera
 checker tables meet the verifier's complete tagged snapshot difference at their actual
 row counts, including the unchanged, restored and padded entries.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.FinalMemoryLedgers
 

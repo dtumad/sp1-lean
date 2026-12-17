@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeExecutionPath
-import SP1Clean.Proofs.Completeness.MemoryPayload
+module
+
+public import SP1Clean.Export.NativeExecutionPath
+public import SP1Clean.Proofs.Completeness.MemoryPayload
 import SP1Clean.Semantics.Execution.ExecutionMemory
 
 /-! # Live RAM bytes at cuts of the physical Memory histories
@@ -8,6 +10,8 @@ Every linked record released at or before a cut changes the live byte count by t
 difference of its successor and predecessor word counts. Grouping these changes by
 the actual Memory location identifies their sum with the reached Sail state's support.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU Machine

@@ -1,14 +1,17 @@
-import SP1Clean.Export.WriteSourceInstallation
-import SP1Clean.Native.Operations.HintQueueSeal
-import SP1Clean.Proofs.Chips.WritePacket.Ledger
-import SP1Clean.Proofs.Operations.WriteProbeLedger
-import SP1Clean.Proofs.Operations.WriteDispatch
-import SP1Clean.Proofs.Operations.WriteAllocation
-import SP1Clean.Proofs.Operations.WriteAllocationWords
-import SP1Clean.Proofs.Operations.WriteGroup
-import SP1Clean.Native.Operations.WriteCursorBoundary
-import SP1Clean.Native.Operations.WriteStreamSource
-import SP1Clean.Proofs.Completeness.WriteStreamExecution
+module
+
+public import SP1Clean.Export.WriteSourceInstallation
+public import SP1Clean.Native.Operations.HintQueueSeal
+public import SP1Clean.Proofs.Chips.WritePacket.Ledger
+public import SP1Clean.Proofs.Operations.WriteProbeLedger
+public import SP1Clean.Proofs.Operations.WriteDispatch
+public import SP1Clean.Proofs.Operations.WriteAllocation
+public import SP1Clean.Proofs.Operations.WriteAllocationWords
+public import SP1Clean.Proofs.Operations.WriteGroup
+public import SP1Clean.Native.Operations.WriteCursorBoundary
+public import SP1Clean.Native.Operations.WriteStreamSource
+public import SP1Clean.Proofs.Completeness.WriteStreamExecution
+public import SP1Clean.Native.Operations.WriteSliceSource
 
 /-! # Physical WRITE packet and effect inputs in the native supervisor
 
@@ -20,6 +23,8 @@ checks the target hint transcript. Allocating calls share its queue state and is
 contents demand per genuinely fresh persistent node.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Soundness WriteProbe Channels
@@ -27,7 +32,7 @@ open WriteSourceRegistry
 open scoped Classical
 
 /-- The local WRITE declarations after the read-back channel on the original sources. -/
-def channels : List (RawChannel SP1Field) :=
+@[expose] def channels : List (RawChannel SP1Field) :=
   [versionChannel.toRaw, readChannel.toRaw, WritePacket.channel.toRaw, WriteBuffer.channel.toRaw,
    WriteBuffer.effectHeaderChannel.toRaw, WriteBuffer.wordChannel.toRaw, WriteEffects.requestChannel.toRaw,
    WriteEffects.octetsChannel.toRaw, WriteEffects.recordChannel.toRaw, WriteEffects.positionChannel.toRaw,
@@ -36,7 +41,7 @@ def channels : List (RawChannel SP1Field) :=
    WriteAllocation.cursorChannel.toRaw, WriteAllocation.contentsChannel.toRaw, WriteAllocation.Words.cursorChannel.toRaw]
 
 /-- Packet and preprocessing components in physical order. -/
-def tables (source target : ExecutionSnapshot) : List (Component SP1Field) :=
+@[expose] def tables (source target : ExecutionSnapshot) : List (Component SP1Field) :=
   [ReadbackSupply.component, WriteProbe.component, WritePacket.component, WriteBuffer.spanComponent,
     WriteBuffer.wordComponent, WriteEffects.requestComponent, WriteEffects.wordComponent,
     WriteEffects.streamComponent source.host target.host, WriteEffects.dispatchComponent, WriteEffects.groupComponent,
@@ -254,7 +259,7 @@ theorem table_count : (preprocessing image source target final).tables.length = 
   rfl
 
 /-- Read an observation component at its physical suffix position without consulting a name or a hint. -/
-def slot (index : Fin 19) : TableSlot (preprocessing image source target final).tables
+@[expose] def slot (index : Fin 19) : TableSlot (preprocessing image source target final).tables
     (tables source target)[index.val] :=
   (TableSlot.ofIndex (tables source target) ⟨index.val, index.isLt⟩).appendRight
     (withSources image source target final).tables
@@ -290,7 +295,7 @@ theorem allocation_word_slots :
 
 /-- The public verifier emits the initial cursor and consumes the expected final ticket.
 The singleton close table checks the intervening physical terminal cursor. -/
-def withCursors : Ensemble SP1Field SP1PublicIO :=
+@[expose] def withCursors : Ensemble SP1Field SP1PublicIO :=
   (WriteEffects.cursorEndpoint source target).withInteractions (preprocessing image source target final) (by
     intro ch used
     change ch ∈ [WriteEffects.closeChannel.toRaw,WriteEffects.cursorChannel.toRaw] at used
@@ -314,7 +319,7 @@ theorem withCursors_ledger (env : Environment SP1Field) (ch : RawChannel SP1Fiel
   exact WriteEffects.cursorBoundary_values _ _ 0 _ ch
 
 /-- Install both public stream consistency and the actual two cursor occurrences. -/
-def assembly : Ensemble SP1Field SP1PublicIO :=
+@[expose] def assembly : Ensemble SP1Field SP1PublicIO :=
   (WriteEffects.checker source.host target.host).install (withCursors image source target final)
 
 /-- The public checker enforces exact ordered endpoint deltas and representable fixed records. -/
@@ -338,7 +343,7 @@ theorem statement_iff_of_execution {events : List Machine.ExecutionEvent}
 /-- At the shard boundary the public target queue is rebased to the following shard's canonical
 incoming representation. The seal row supplies the actual last access clock and both private
 pointers. The public statement needs only the two complete snapshots and program image. -/
-def native (image : ProgramImage) (source target : ExecutionSnapshot) : Ensemble SP1Field SP1PublicIO :=
+@[expose] def native (image : ProgramImage) (source target : ExecutionSnapshot) : Ensemble SP1Field SP1PublicIO :=
   assembly image source target (SP1Clean.HostHintQueueBoundary.initial target.host.io.hints)
 
 end SP1Clean.Export.WriteObservationAssembly

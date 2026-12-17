@@ -1,5 +1,9 @@
+module
+
 import SP1Clean.Export.OrdinaryMemoryPostValues
-import SP1Clean.Proofs.Completeness.OrdinaryMemoryTable
+public import SP1Clean.Proofs.Completeness.OrdinaryMemoryTable
+import SP1Clean.Export.OrdinaryMemoryTransfers
+public import SP1Clean.Proofs.Completeness.MixedMemoryPosts
 
 /-! # Both sides of the 25 ordinary Memory tables on one released execution
 
@@ -7,17 +11,19 @@ Each physical row is identified at its actual cut of the mixed execution. Reorde
 25 exact stable buckets preserves repeated transfers, including identical register aliases.
 -/
 
+public section
+
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
 
 /-- Select the genuine CPU instruction accesses contributed by the physical ordinary chips. -/
-def ordinaryAccesses : MixedCompiledRow → List MemoryHistoryAccess
+@[expose] def ordinaryAccesses : MixedCompiledRow → List MemoryHistoryAccess
   | .ordinary r => MixedMemoryHistory.instruction (.ordinary r)
   | .syscall .. => []
 
 /-- The prior or post bus record of a genuine scheduled transfer. -/
-def message (post : Bool) (a : MemoryHistoryAccess) : MemoryMsg SP1Field :=
+@[expose] def message (post : Bool) (a : MemoryHistoryAccess) : MemoryMsg SP1Field :=
   if post then a.pushedEntry.toMemoryMsg else a.pulledEntry.toMemoryMsg
 
 private noncomputable def physical (post : Bool) (r : RoutedEvent) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :=

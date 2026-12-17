@@ -1,8 +1,10 @@
-import SP1Clean.Export.BootFrame
-import SP1Clean.Export.BootResourceGuard
-import SP1Clean.Export.BootSailGuard
-import SP1Clean.Export.BootStreamGuard
-import SP1Clean.Export.BootVerifier
+module
+
+public import SP1Clean.Export.BootFrame
+public import SP1Clean.Export.BootResourceGuard
+public import SP1Clean.Export.BootSailGuard
+public import SP1Clean.Export.BootStreamGuard
+public import SP1Clean.Export.BootVerifier
 
 /-! # Public checks for all four boot verifier guards
 
@@ -12,12 +14,14 @@ The body below only binds the verifier parameters. Its changed-memory pulls
 are a separate ledger because padding can change the length of that list.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootGuards
 open Air.Flat Circuit Gadgets Semantics Machine FormalModel BootExecution Soundness
 open BootWriteCursor
 
 /-- Public positions for the final time, saved successor and resource checks. -/
-def Checked (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim) {cap : AdviceCapacity}
+@[expose] def Checked (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim) {cap : AdviceCapacity}
     (x : Advice cap c.publicInputs.replies.length SP1Field) (h : SP1PublicIO SP1Field) : Prop :=
   BootFrame.Advanced add (parts h) ∧ h = BootFrame.expected c (parts h) ∧
   BootSailGuard.guard x = 0 ∧ BootResourceGuard.Checked add c x (parts h).address
@@ -25,7 +29,7 @@ def Checked (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim) {cap : A
 /-- Both commitment banks, the exit code and the parked PC come from the
 claim. The remaining nonconstant entries are field expressions over the
 checked advice, terminal values and header. -/
-def bind (c : BootClaim) (q : Var BootQueueSeal.Counters SP1Field)
+@[expose] def bind (c : BootClaim) (q : Var BootQueueSeal.Counters SP1Field)
     (high low : Expression SP1Field) (last : Var OrdinaryObservation.State SP1Field)
     (stop : Var WriteEffects.StreamCursor SP1Field) : BootVerifier.Terms where
   queue := q
@@ -46,7 +50,7 @@ def bind (c : BootClaim) (q : Var BootQueueSeal.Counters SP1Field)
   resourceError := .const 0
 
 /-- Evaluated arguments before the local row and header variables are bound. -/
-def values (c : BootClaim) {cap : AdviceCapacity} (x : Advice cap c.publicInputs.replies.length SP1Field)
+@[expose] def values (c : BootClaim) {cap : AdviceCapacity} (x : Advice cap c.publicInputs.replies.length SP1Field)
     (h : SP1PublicIO SP1Field) (q : BootQueueSeal.Counters SP1Field) : BootVerifier.Terms :=
   bind c (BootQueueSeal.literals q) (.const h.final_clk_high) (.const h.final_clk_low)
     (const (BootSailGuard.terminal x)) (const (cursor c x (parts h).address))
@@ -59,7 +63,7 @@ abbrev header (w : EditWitness c l) :=
 
 /-- The complete native conditions that are removed when the guards are
 installed. These refer to a decoded endpoint and are used only in the proof. -/
-def Valid : Prop :=
+@[expose] def Valid : Prop :=
   1 < endpointClock w.cells.toArray ∧ header w = bootHeader c w.cells.toArray ∧
     SailBoundary.checkStatic (c.boot w.hints) w.packed.target = true ∧
     ResourceBoundary.checkBounds c.limits (c.boot w.hints) w.packed.target = true

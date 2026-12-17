@@ -1,12 +1,16 @@
-import SP1Clean.Export.WriteHintRecordOrigins
+module
+
+public import SP1Clean.Export.WriteHintRecordOrigins
 import SP1Clean.Export.WriteMixedControlTables
-import SP1Clean.Export.WriteObserverSlotLedger
+public import SP1Clean.Export.WriteObserverSlotLedger
 
 /-! # Original immutable queue rows in the constructed observation witness
 
 The supervisor projection erases the observer suffix and the readback interactions. Its host
 tables still have exactly the physical cells generated before the shared data was computed.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

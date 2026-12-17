@@ -1,4 +1,6 @@
-import SP1Clean.Export.HintOccupancyTickets
+module
+
+public import SP1Clean.Export.HintOccupancyTickets
 import SP1Clean.Export.HintOccupancyStore
 import SP1Clean.Export.SpatialAllocationSoundness
 
@@ -9,13 +11,15 @@ WRITE observer. This joins the two new raw ledgers to the existing unique physic
 store, including all historical allocations.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Machine FormalModel.Shard HintNodeOccupancy WriteObservationAssembly
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 
 /-- Reconstruct the 123-table read observer from a peak-checked witness. -/
-def readWitness (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
+@[expose] def readWitness (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
   HostResources.readObserver ctx (HostResources.allocationObserver ctx (project ctx w))
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly

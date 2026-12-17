@@ -1,6 +1,10 @@
-import SP1Clean.Export.SpatialHostResourceCompleteness
-import SP1Clean.Export.SpatialAllocationSeal
-import SP1Clean.Proofs.Completeness.HintAllocationSeal
+module
+
+public import SP1Clean.Export.SpatialHostResourceCompleteness
+public import SP1Clean.Export.SpatialAllocationSeal
+public import SP1Clean.Proofs.Completeness.HintAllocationSeal
+import SP1Clean.Proofs.Completeness.HintQueueSnapshot
+import ToClean.Air.TableEvaluation
 
 /-! # Fund the public allocation ceiling on the canonical mixed witness
 
@@ -9,6 +13,8 @@ allocation costs. Use that state to widen the existing seal. Every funded protoc
 the concrete Byte and Program occurrence ceilings, and the canonical header carry over
 from the same witness by exact ordered ledger equality.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics FormalModel.Shard Machine Soundness TraceGen WriteObservationAssembly HostHintSnapshot
@@ -31,12 +37,12 @@ private theorem generated_frontier {events : List ExecutionEvent}
   exact (CumulativeBudget.terminal_iff _ _ width).mpr (size.trans_le (Nat.add_le_add_left (execution.1.1.2.2.1 .allocatedHints) _))
 
 /-- Widen the existing outgoing queue seal at the retained private cursor. -/
-def sealWitness (prior : EnsembleWitness (assembly ctx)) (state : HostHintQueue.State SP1Field) : EnsembleWitness (withAllocationLimit ctx) :=
+@[expose] def sealWitness (prior : EnsembleWitness (assembly ctx)) (state : HostHintQueue.State SP1Field) : EnsembleWitness (withAllocationLimit ctx) :=
   let wide := Seal.Allocations.tableFor ctx.target.host.io.hints (allocationLimit ctx) state (.empty SP1Field)
   (sealSlot ctx).installTable (after := allocationSeal ctx) rfl (seal_channels ctx) prior wide rfl
 
 /-- Compile the allocation-bound ensemble using the actual sparse pass's private queue state. -/
-def allocationWitness? {events : List ExecutionEvent}
+@[expose] def allocationWitness? {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) : Option (EnsembleWitness (withAllocationLimit ctx)) :=
   (resourceWitness? ctx execution preset).map fun prior =>

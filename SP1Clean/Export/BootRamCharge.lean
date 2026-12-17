@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootRamTotals
-import SP1Clean.Export.BootTotals
+module
+
+public import SP1Clean.Export.BootRamTotals
+public import SP1Clean.Export.BootTotals
 
 /-! # The live RAM charge from eight old and eight new byte columns
 
@@ -9,13 +11,15 @@ bounded by the edit capacity, even if the sum over all columns is larger
 than the field modulus.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootRamCharge
 open Circuit Semantics BootRamLanes BootRamSupport
 
 variable {n : Nat}
 
 /-- Use the public image's support and the checked byte decompositions. -/
-def Checked (test : Lane SP1Field → Prop) (coordinate : fields 3 SP1Field → Prop)
+@[expose] def Checked (test : Lane SP1Field → Prop) (coordinate : fields 3 SP1Field → Prop)
     (add : AddressSum.Inputs SP1Field → Prop) (s : MemorySnapshot) (limit : Nat)
     (a : BootRamBytes.Input n SP1Field) (out : fields 3 SP1Field) : Prop :=
   ∃ z, Valid test a z ∧ BootTotals.Delta coordinate add limit (support s)

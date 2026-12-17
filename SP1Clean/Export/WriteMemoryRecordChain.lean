@@ -1,5 +1,8 @@
-import SP1Clean.Export.WriteMemoryReplayTiming
-import SP1Clean.Soundness.MemoryRecordChain
+module
+
+public import SP1Clean.Export.WriteMemoryReplayTiming
+public import SP1Clean.Soundness.MemoryRecordChain
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # Reconstructing each location's original signed Memory history
 
@@ -7,6 +10,8 @@ The physical two-limb clock bounds remove the remaining proviso from timestamp c
 The per-location history contains every original CPU touch, every HINT_READ word and every
 physical refresh. No incoming word or timestamp is assumed current.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

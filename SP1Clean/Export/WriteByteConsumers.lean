@@ -1,8 +1,13 @@
-import SP1Clean.Export.WritePublicByteDemand
+module
+
+public import SP1Clean.Export.WritePublicByteDemand
 import SP1Clean.Export.OrdinaryRowCapacity
-import SP1Clean.Export.WriteMixedSourceTables
+public import SP1Clean.Export.WriteMixedSourceTables
+import SP1Clean.Soundness.HostObservedConsumer
 
 /-! # Byte reader provenance outside the supervisor's provider window -/
+
+public section
 
 namespace SP1Clean.Export.WriteByteConsumers
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels
@@ -10,7 +15,7 @@ open WriteProbe.AccessInventory WriteSourceRegistry ByteProviderDemand
 
 /-- Every live site is a genuine read of a complete, publishable native Byte message.
 Disabled physical sites retain their position without acquiring a payload obligation. -/
-def Reads (ledger : List (Interaction SP1Field)) : Prop :=
+@[expose] def Reads (ledger : List (Interaction SP1Field)) : Prop :=
   ∀ i ∈ ledger, i.direction = .pull ∧ (i.mult ≠ 0 → ByteServable (messageKey i.msg))
 
 /-- The signed reader contract of a physical table follows from its own local requirements,

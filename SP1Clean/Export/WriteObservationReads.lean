@@ -1,9 +1,13 @@
-import SP1Clean.Export.WriteObservationSources
-import SP1Clean.Soundness.WriteProbeReadAuthentication
+module
+
+public import SP1Clean.Export.WriteObservationSources
+public import SP1Clean.Soundness.WriteProbeReadAuthentication
 import SP1Clean.Soundness.WriteProbeConsumers
 import ToClean.Air.AppendedAuthentication
 
 /-! # Authentication of the physically installed x12 and RAM probes -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -12,7 +16,7 @@ open Circuit Air.Flat Semantics WriteProbe WriteProbe.AccessInventory WriteSourc
 variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
 /-- The observer receiving counted versions and furnishing host-facing probe receipts. -/
-def probeSlot : TableSlot (preprocessing image source target final).tables WriteProbe.component :=
+@[expose] def probeSlot : TableSlot (preprocessing image source target final).tables WriteProbe.component :=
   slot image source target final 1
 
 attribute [local irreducible] base withSources preprocessing
@@ -113,7 +117,7 @@ theorem read_origin (w : EnsembleWitness (preprocessing image source target fina
     readsPaid read requested
 
 /-- A unit read pull physically emitted by the installed observer at a particular key, clock and word. -/
-def ReadReceipt {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (r : Read SP1Field) : Prop :=
+@[expose] def ReadReceipt {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (r : Read SP1Field) : Prop :=
   readChannel.pulledValue r ∈ w.interactionsWith readChannel.toRaw
 
 /-- Raw LogUp acceptance of the host stream verifier authenticates each real probe push. -/

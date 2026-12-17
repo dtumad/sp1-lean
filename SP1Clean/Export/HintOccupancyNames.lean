@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialAllocationSeal
+module
+
+public import SP1Clean.Export.SpatialAllocationSeal
 
 /-! # Fresh names for the installed peak resource checks
 
@@ -6,6 +8,8 @@ The existing registry contains fixed physical names and verifier or budget names
 generated against the public context. The latter either keep their distinct
 preferred name or end in an underscore. Neither case can shadow the suffix and boundary-payload roles.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Air.Flat Circuit Semantics Soundness TraceGen HostResources
@@ -16,7 +20,7 @@ inductive NewName where
   | payloadContribution | payloadPrefix | payloadSummary | payloadCut | payloadRam | payloadHost
 
 /-- Registered table or channel name for this extension role. -/
-def NewName.text : NewName → String
+@[expose] def NewName.text : NewName → String
   | .ticket => "sp1.native.hint_suffix_node"
   | .lookup => "sp1.native.hint_suffix_occupancy"
   | .fixed => "sp1.native.hint_suffix_occupancy.source"

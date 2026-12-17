@@ -1,5 +1,8 @@
-import SP1Clean.Export.NativeShardCompilation
-import SP1Clean.Export.WriteMixedExitLedger
+module
+
+public import SP1Clean.Export.NativeShardCompilation
+public import SP1Clean.Export.WriteMixedExitLedger
+import SP1Clean.FormalModel.ShardHeader
 
 /-! # The public Exit ledger of the canonical 118-table witness
 
@@ -7,6 +10,8 @@ The statement verifier and the immutable commitment source preserve the exact
 physical Exit proof of the mixed supervisor, including both outputs of its
 optional HALT checkpoint and every padded ECALL site.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard

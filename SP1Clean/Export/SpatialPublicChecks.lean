@@ -1,10 +1,15 @@
-import SP1Clean.Export.SpatialReadProjection
+module
+
+public import SP1Clean.Export.SpatialReadProjection
+import SP1Clean.FormalModel.ShardHeader
 
 /-! # Public commitment and resource checks of the spatial witness
 
 The two verifier-only channels each retain their physical ledger through spatial
 projection. Their funding depends entirely on the supplied public header.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard WriteProbe
@@ -23,7 +28,7 @@ def StatementCheck.channel (ctx : InstalledAssembly.Context) : StatementCheck �
   | .resources => (resourceCheck ctx).channel (withCommitment ctx)
 
 /-- Semantic meaning of the assertion on the public input. -/
-def StatementCheck.Spec (ctx : InstalledAssembly.Context) (header : SP1PublicIO SP1Field) : StatementCheck → Prop
+@[expose] def StatementCheck.Spec (ctx : InstalledAssembly.Context) (header : SP1PublicIO SP1Field) : StatementCheck → Prop
   | .commitment => CommitmentBoundary.Spec ctx.commitments header
   | .resources => ResourceBoundary.Spec ctx.limits ctx.source ctx.target header
 

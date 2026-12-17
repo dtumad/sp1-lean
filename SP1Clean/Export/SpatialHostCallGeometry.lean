@@ -1,13 +1,17 @@
-import SP1Clean.Export.MixedHostCallTables
-import SP1Clean.Export.SpatialObserverFunding
+module
+
+public import SP1Clean.Export.MixedHostCallTables
+public import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.SpatialRetainedObserverRows
-import SP1Clean.Export.SpatialReadBlock
+public import SP1Clean.Export.SpatialReadBlock
 
 /-! # The full physical HostCall ledger after spatial packet replacement
 
 The ordered Memory installation preserves the genuine supervisor traffic. The only
 observer contribution is the rebuilt WRITE packet, including its disabled padding.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteObservationAssembly WriteSourceRegistry

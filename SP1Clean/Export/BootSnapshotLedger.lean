@@ -1,13 +1,18 @@
-import SP1Clean.Export.BootHintSource
+module
+
+public import SP1Clean.Export.BootHintSource
 import SP1Clean.Export.BoundaryPayloadSourceCells
 import SP1Clean.Export.SpatialHostBoundaryChecks
 import SP1Clean.Export.SnapshotMembershipRegistry
+import ToClean.Air.TableEvaluation
 
 /-! # Outgoing snapshot membership in the complete boot ensemble
 
 The register and RAM checkers each have one private bank. Projecting away the
 resource and payload tables preserves their full signed ledgers and row arrays.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics Soundness NativeShard NativeShard.SpatialReads

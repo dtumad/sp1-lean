@@ -1,5 +1,13 @@
+module
+
 import SP1Clean.Export.SpatialProgramRegistry
-import SP1Clean.Export.MixedInstructionCapacity
+public import SP1Clean.Export.MixedInstructionCapacity
+import SP1Clean.Export.NativeMixedEventCounter
+public import SP1Clean.Export.NativeShardCompilation
+public import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Export.OrderedSnapshotSources
+public import SP1Clean.Export.SpatialCumulativeResources
+import SP1Clean.Export.SpatialOriginalSlots
 
 /-! # Physical Program fetches on the spatial shard
 
@@ -7,6 +15,8 @@ The generated fixed ROM, instruction fetchers, and optional checkpoint padding a
 the entire Program ledger after event and cumulative accounting. Its occurrence bound uses
 the committed image and the actual routed event tape.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels

@@ -1,10 +1,14 @@
-import SP1Clean.Export.SpatialReadCompleteness
+module
+
+public import SP1Clean.Export.SpatialReadCompleteness
 
 /-! # Channel registrations of the cumulative spatial shard
 
 The count includes the verifier's registered channels as well as the channels shared
 by physical tables. It measures the length of the installed raw-channel list.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 

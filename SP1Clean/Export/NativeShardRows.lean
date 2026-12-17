@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeShardCommitments
-import SP1Clean.Export.WriteFundedByteProviders
+module
+
+public import SP1Clean.Export.NativeShardCommitments
+public import SP1Clean.Export.WriteFundedByteProviders
 
 /-! # Installing the physical Byte tally into the public mixed-execution shard
 
@@ -8,6 +10,8 @@ typed reads. The full observer and declaration source then share the public head
 canonical prover data store. Balancing the Byte channel additionally requires identifying
 this tally with the complete verifier, supervisor and observer demand.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 
@@ -23,7 +27,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (reads : List (Interaction SP1Field)) (typed : WriteByteConsumers.Reads reads)
 
 /-- Use the counted reader support for precisely the 23 Byte slots of the original supervisor. -/
-noncomputable def supervisorFromReads : EnsembleWitness (base image source target final) :=
+@[expose] noncomputable def supervisorFromReads : EnsembleWitness (base image source target final) :=
   let bank := WriteByteProviderInstallation.ofReaders image source target final data reads (fun i h => (typed i h).2)
   WriteGeneratedByteClients.supervisor run routed final data hint header packets bank
 

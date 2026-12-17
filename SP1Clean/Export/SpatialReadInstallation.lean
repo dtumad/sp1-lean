@@ -1,6 +1,8 @@
-import SP1Clean.Export.SpatialReadRegistry
+module
+
+public import SP1Clean.Export.SpatialReadRegistry
 import SP1Clean.Export.OrderedSnapshotSources
-import SP1Clean.Export.NativeProgramCounter
+public import SP1Clean.Export.NativeProgramCounter
 import ToClean.Air.TableWindow
 
 /-! # Installing the spatial WRITE block on the native shard
@@ -10,11 +12,13 @@ roles. The quiet-opening and aligned-word source arrays are appended to the same
 canonical witness. All other physical arrays are retained.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen WriteProbe WriteSourceRegistry
 
 /-- Registered observer roles replaced in place. -/
-def packetComponents : List (Component SP1Field) :=
+@[expose] def packetComponents : List (Component SP1Field) :=
   [ReadbackSupply.component,WriteProbe.component,WritePacket.component,WriteBuffer.spanComponent,WriteBuffer.wordComponent]
 
 variable (ctx : InstalledAssembly.Context)
@@ -82,7 +86,7 @@ private theorem publishers_length : (publishers ctx).length = 98 := by
   rfl
 
 /-- The first five observer roles form the window replaced by the spatial packet block. -/
-def packetWindow : TableWindow (OrderedGaps.assembly ctx).tables packetComponents where
+@[expose] def packetWindow : TableWindow (OrderedGaps.assembly ctx).tables packetComponents where
   start := 98
   count := packetComponents.length
   inside := by rw [OrderedGaps.table_count]; decide
@@ -145,7 +149,7 @@ theorem original_packet_window (w : EnsembleWitness (OrderedGaps.assembly ctx)) 
   (packetWindow ctx).original w
 
 /-- Use the five new original-role arrays, then append the two new canonical tables. -/
-def install (w : EnsembleWitness (OrderedGaps.assembly ctx))
+@[expose] def install (w : EnsembleWitness (OrderedGaps.assembly ctx))
     (block extraRows : List (Table SP1Field)) (registered : block.map Table.component = packetComponents)
     (suffix : extraRows.map Table.component = extra ctx) : EnsembleWitness (assembly ctx) :=
   EnsembleWitness.ofTables _ ((packetWindow ctx).fill w block ++ extraRows) w.publicInput (by
@@ -263,20 +267,20 @@ theorem retained_at {i : ℕ} (later : 3 ≤ i) (inside : i < 118) :
   rw [(appended ctx).tables, List.getElem?_append_left (by rwa [OrderedGaps.table_count]), ordered_retains ctx later]
 
 /-- The verifier-fixed program ROM remains in slot six beside the installed spatial block. -/
-def programSlot : TableSlot (assembly ctx).tables (FixedProgramProvider.Preprocessed.component ctx.image) := by
+@[expose] def programSlot : TableSlot (assembly ctx).tables (FixedProgramProvider.Preprocessed.component ctx.image) := by
   apply TableSlot.ofGetElem? (i := 6)
   rw [retained_at ctx (by decide) (by decide)]
   exact (NativeShard.programSlot ctx).lookup
 
 /-- The full spatial and event-counted public registry. -/
-def withEventCounter : Ensemble SP1Field SP1PublicIO :=
+@[expose] def withEventCounter : Ensemble SP1Field SP1PublicIO :=
   ProgramCounterInstallation.assembly (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
 
 theorem withEventCounter_count : (withEventCounter ctx).tables.length = 121 := by
   rw [withEventCounter,ProgramCounterInstallation.table_count,table_count]
 
 /-- The original ROM after publishing events on the spatial installation. -/
-def countedProgramSlot : TableSlot (withEventCounter ctx).tables
+@[expose] def countedProgramSlot : TableSlot (withEventCounter ctx).tables
     (FixedProgramProvider.EventCount.component (ProgramCounterInstallation.name (assembly ctx)) ctx.image) :=
   let slot := programSlot ctx
   let layout := ProgramCounterInstallation.appended (assembly ctx) ctx.image slot ctx.limits.events

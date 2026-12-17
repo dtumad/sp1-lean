@@ -1,5 +1,7 @@
-import SP1Clean.Export.BoundaryPayloadSuffixLedgers
-import SP1Clean.Soundness.BoundaryPayloadCutSources
+module
+
+public import SP1Clean.Export.BoundaryPayloadSuffixLedgers
+public import SP1Clean.Soundness.BoundaryPayloadCutSources
 import ToClean.Air.UnitBalance
 
 /-! # The four signed internal balances enforce every complete retirement cutoff
@@ -9,12 +11,14 @@ Boolean-gated unit ledgers determine the exact multisets of source receipts,
 continuing prefixes, terminal summaries and chronological endpoints.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload Multiset.RankedGrounding
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- Active entries in a table with a native Boolean gate. -/
-def live {R : Type*} (rows : List R) (gate : R → SP1Field) := rows.filter (fun r => decide (gate r = 1))
+@[expose] def live {R : Type*} (rows : List R) (gate : R → SP1Field) := rows.filter (fun r => decide (gate r = 1))
 
 private theorem two_producers {M : TypeMap} [ProvableType M] {A B C : Type*} (ch : Channel SP1Field M)
     (as : List A) (ga : A → SP1Field) (ma : A → M SP1Field) (bs : List B) (gb : B → SP1Field) (mb : B → M SP1Field)

@@ -1,11 +1,15 @@
-import SP1Clean.Export.InstalledOrdinaryPreset
-import SP1Clean.Proofs.Completeness.ObservationCapacity
+module
+
+public import SP1Clean.Export.InstalledOrdinaryPreset
+public import SP1Clean.Proofs.Completeness.ObservationCapacity
 
 /-! # Capacity of the four installed ordinary observation tables
 
 The chronological ordinary count demands one padded consumer. The authenticated endpoints
 select exactly one terminal row across the empty, nonempty and unrestricted modes.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard

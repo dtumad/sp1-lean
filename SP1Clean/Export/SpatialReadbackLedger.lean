@@ -1,4 +1,8 @@
-import SP1Clean.Export.SpatialReadLedgers
+module
+
+public import SP1Clean.Export.SpatialReadLedgers
+public import SP1Clean.Export.WriteSourceLedger
+import ToClean.Air.TableEvaluation
 
 /-! # The whole readback ledger of the 31 genuine spatial publishers
 
@@ -6,6 +10,8 @@ The registered source classification includes the regenerated finalizers and eve
 ordinary, host and refresh source. The three widened source-boundary slots are silent
 on readback. The counted temporal supplier at 98 is its only reader.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen WriteProbe AccessInventory WriteSourceRegistry SnapshotMemoryEnsemble

@@ -1,4 +1,6 @@
-import SP1Clean.Export.ShardMemoryAllocation
+module
+
+public import SP1Clean.Export.ShardMemoryAllocation
 import SP1Clean.Proofs.Completeness.MixedMemoryRecords
 
 /-! # Final memory values from released supervisor records
@@ -6,6 +8,8 @@ import SP1Clean.Proofs.Completeness.MixedMemoryRecords
 The finalizer uses the last posted word at a bus address. The chronological native
 transfer proof supplies the value at that address in the outgoing Sail state.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger

@@ -1,5 +1,7 @@
-import SP1Clean.Export.CumulativeProjection
-import SP1Clean.Proofs.Operations.CumulativeFunding
+module
+
+public import SP1Clean.Export.CumulativeProjection
+public import SP1Clean.Proofs.Operations.CumulativeFunding
 
 /-! # A public natural read ceiling from one original dispatcher's physical rows
 
@@ -8,6 +10,8 @@ The public limit bounds the sum of its actual active payload lengths. Both share
 use their complete LogUp occurrence bounds and the very same projected witness.
 -/
 
+public section
+
 namespace SP1Clean.Export.CumulativeInstallation
 open Circuit Air.Flat CumulativeBudget WriteEffects
 attribute [local instance 2000] FiniteField.instDecidableEq
@@ -15,7 +19,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] {P : TypeMap} [ProvableType 
   (base : Ensemble (ZMod p) P) (slot : TableSlot base.tables dispatchComponent)
 
 /-- The exact gated inputs published by the original dispatcher. -/
-def readSource (w : EnsembleWitness base) : List (Source p) :=
+@[expose] def readSource (w : EnsembleWitness base) : List (Source p) :=
   (sourceRows base slot w).map fun r => (ReadSource.receipt r.1,r.2)
 
 attribute [local irreducible] valueFromOffset ReadSource.receipt

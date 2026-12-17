@@ -1,10 +1,12 @@
 /-
 Authors: Devon Tuma
 -/
+module
+
 import SP1Clean.Export.BootSlotAllocation
 import SP1Clean.Export.BootSlotOriginal
 import SP1Clean.Export.BootSlotStreams
-import SP1Clean.Export.BootSlotPayload
+public import SP1Clean.Export.BootSlotPayload
 
 /-! # A public physical slot budget for all 130 boot tables
 
@@ -14,6 +16,8 @@ against the entire layout, including all provider positions and terminals.
 Independent maxima apply to storage. They do not give a bound on a sum of
 channel occurrences at simultaneous maximum occupancy.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics Machine FormalModel SlotCapacity

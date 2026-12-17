@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteBlockPreset
-import SP1Clean.Proofs.Completeness.WriteAllocationSix
+module
+
+public import SP1Clean.Export.WriteBlockPreset
+public import SP1Clean.Proofs.Completeness.WriteAllocationSix
 
 /-! # One matched six-table WRITE allocation at the installed resource preset
 
@@ -7,6 +9,8 @@ A single collection produces the chronological guest groups, a fixed endpoint bl
 provider, and the allocation open/node/seed/word tables. Both the allocation word cursor
 and the block channel use the same funded physical word row at every original position.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation WriteEffects

@@ -1,4 +1,7 @@
-import SP1Clean.Export.NativeShardCompilation
+module
+
+public import SP1Clean.Export.NativeShardCompilation
+import SP1Clean.FormalModel.ShardHeader
 
 /-! # Physical Memory publishers on the funded native shard
 
@@ -6,6 +9,8 @@ The supervisor decoration, public WRITE checks and the immutable declaration ban
 every original row array. This identifies all 31 actual readback publishers, including
 the disabled occurrences, on the same public witness.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard

@@ -1,12 +1,16 @@
+module
+
 import SP1Clean.Export.WriteGeneratedHostReadbacks
-import SP1Clean.Export.WriteBoundaryDemand
-import SP1Clean.Export.WriteGeneratedRamSources
+public import SP1Clean.Export.WriteBoundaryDemand
+public import SP1Clean.Export.WriteGeneratedRamSources
 
 /-! # Classifying a selected predecessor in the generated physical tables
 
 The four cases use the actual released instruction bucket, ECALL table, padded HINT_READ
 word table, and register refresh table. Each case retains the exact published readback.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootRamBytes
-import Clean.Gadgets.IsZeroField
+module
+
+public import SP1Clean.Export.BootRamBytes
+public import Clean.Gadgets.IsZeroField
 
 /-! # Live RAM bytes in the edit opening
 
@@ -9,6 +11,8 @@ the authenticated RAM tag removes both registers and vacant positions,
 including when the shared source interval has a nonzero byte.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootRamLanes
 open Circuit
 
@@ -16,7 +20,7 @@ open Circuit
 abbrev Lane := ProvablePair field (ProvablePair field field)
 
 /-- A nonzero byte contributes the RAM tag of its slot. -/
-def weight (ram byte : SP1Field) : SP1Field := if byte = 0 then 0 else ram
+@[expose] def weight (ram byte : SP1Field) : SP1Field := if byte = 0 then 0 else ram
 
 theorem weight_off (byte : SP1Field) : weight 0 byte = 0 := by simp [weight]
 
@@ -25,7 +29,7 @@ private theorem gated (ram byte zero : SP1Field) (test : zero = if byte = 0 then
   by_cases h : byte = 0 <;> simp [weight, test, h]
 
 /-- The same arithmetic applies to the old and new byte in every physical position. -/
-def lane : FormalAssertion SP1Field Lane where
+@[expose] def lane : FormalAssertion SP1Field Lane where
   main x := do
     let zero ← Gadgets.IsZeroField.circuit x.2.1
     assertZero (x.2.2 - x.1 * (1 - zero))
@@ -58,15 +62,15 @@ abbrev Flags (n : Nat) := ProvableVector (ProvablePair (fields 8) (fields 8)) n
 variable {n : Nat} {R : Type}
 
 /-- Debit the live bytes removed from the public source. -/
-def before (a : BootRamBytes.Input n R) (z : Flags n R) (i : Fin n) (j : Fin 8) : Lane R :=
+@[expose] def before (a : BootRamBytes.Input n R) (z : Flags n R) (i : Fin n) (j : Fin 8) : Lane R :=
   (a.1.1[i.val].1.2.ram, a.2[i.val].before[j.val], z[i.val].1[j.val])
 
 /-- Credit the live bytes installed by the edit. -/
-def after (a : BootRamBytes.Input n R) (z : Flags n R) (i : Fin n) (j : Fin 8) : Lane R :=
+@[expose] def after (a : BootRamBytes.Input n R) (z : Flags n R) (i : Fin n) (j : Fin 8) : Lane R :=
   (a.1.1[i.val].1.2.ram, a.2[i.val].after[j.val], z[i.val].2[j.val])
 
 /-- Apply a local lane test to both existing byte columns, even on inactive slots. -/
-def Valid (test : Lane SP1Field → Prop) (a : BootRamBytes.Input n SP1Field) (z : Flags n SP1Field) : Prop :=
+@[expose] def Valid (test : Lane SP1Field → Prop) (a : BootRamBytes.Input n SP1Field) (z : Flags n SP1Field) : Prop :=
   ∀ (i : Fin n) (j : Fin 8), test (before a z i j) ∧ test (after a z i j)
 
 /-- No additional validity condition is needed to supply the indicators. -/
@@ -80,11 +84,11 @@ theorem supply (a : BootRamBytes.Input n SP1Field) : ∃ z, Valid lane.Spec a z 
   constructor <;> simp only [z, Vector.getElem_ofFn, Vector.getElem_map]
 
 /-- Sum one old-byte column without merging lanes modulo the characteristic. -/
-def debit [Add R] [Zero R] (z : Flags n R) (j : Fin 8) : R :=
+@[expose] def debit [Add R] [Zero R] (z : Flags n R) (j : Fin 8) : R :=
   (List.ofFn fun i : Fin n => z[i.val].1[j.val]).sum
 
 /-- Sum one new-byte column over the same positions. -/
-def credit [Add R] [Zero R] (z : Flags n R) (j : Fin 8) : R :=
+@[expose] def credit [Add R] [Zero R] (z : Flags n R) (j : Fin 8) : R :=
   (List.ofFn fun i : Fin n => z[i.val].2[j.val]).sum
 
 end SP1Clean.Export.BootRamLanes

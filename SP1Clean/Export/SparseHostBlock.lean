@@ -1,6 +1,8 @@
-import SP1Clean.Export.SparseMemoryBlock
-import SP1Clean.Export.WriteMixedControlTables
-import SP1Clean.Proofs.Completeness.SparseQueueInputs
+module
+
+public import SP1Clean.Export.SparseMemoryBlock
+public import SP1Clean.Export.WriteMixedControlTables
+public import SP1Clean.Proofs.Completeness.SparseQueueInputs
 
 /-! # Commitment, observation and handler tables from the sparse retirement pass
 
@@ -8,6 +10,8 @@ The original Memory publishers, commitment banks, ordinary observations and cont
 tables use one chronological group per event. Immutable queue multiplicities may
 be computed after this pass without changing any recorded host input.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Export
@@ -30,7 +34,7 @@ theorem host_inputs {image : ProgramImage} {source target : ExecutionSnapshot} {
   exact ⟨r.host,by simp [found],checked.host⟩
 
 /-- Generate all 22 bank/observation and seven control/handler tables. -/
-def hostTables? (source target : ExecutionSnapshot) (events : List ExecutionEvent)
+@[expose] def hostTables? (source target : ExecutionSnapshot) (events : List ExecutionEvent)
     (groups : List Retirement) (data : ProverData SP1Field) := do
   let instructions := groups.map Retirement.instruction
   let bank ← WriteMixedHostTables.tables? source target events

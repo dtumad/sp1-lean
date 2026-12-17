@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteWordOwner
+module
+
+public import SP1Clean.Export.WriteWordOwner
 
 /-! # Memory record conservation for the eight-call CPU walk
 
@@ -7,6 +9,8 @@ State clocks therefore attach every physical word occurrence to exactly one CPU 
 The resulting CPU groups, refresh pairs and endpoint records account for the original Memory
 ledger, including the released register accesses of WRITE itself.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

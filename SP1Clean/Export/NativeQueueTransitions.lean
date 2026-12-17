@@ -1,6 +1,10 @@
-import SP1Clean.Export.NativeHintGrounding
+module
+
+public import SP1Clean.Export.NativeHintGrounding
 
 /-! # Grounded prefix transitions of the represented native queue on the actual CPU -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects WriteAllocation
@@ -35,7 +39,7 @@ theorem paired_predecessor {valid : image.Valid} {c : GroundingCarrier (cpuBound
   exact Option.bind_eq_some_iff.mp atNext
 
 /-- The represented queue at one dense replay cut in the final, immutable physical node store. -/
-def QueueStateAt (store : Store) (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) (n : ℕ) (state : State SP1Field) : Prop :=
+@[expose] def QueueStateAt (store : Store) (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) (n : ℕ) (state : State SP1Field) : Prop :=
   ∀ current, c.pairedTrajectory valid n = some current → Represents store (Address.toNat state.head) current.host.io.hints
 
 /-- At a guarded original HINT a represented incoming queue yields its represented successor

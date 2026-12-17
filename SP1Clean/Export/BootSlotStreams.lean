@@ -1,7 +1,9 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootSlotFixed
+module
+
+public import SP1Clean.Export.BootSlotFixed
 import SP1Clean.Export.WriteBlockPreset
 import SP1Clean.Export.WriteStreamCapacity
 import SP1Clean.Export.HintSnapshotCapacity
@@ -12,6 +14,8 @@ The fixed transcript includes destination output and consumed source replies.
 The independently padded inventories for stream blocks, aligned memory words,
 and the outgoing hint walk have separate ceilings.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution.SlotCapacity
 
@@ -73,7 +77,7 @@ theorem streamAt : (Payload.assembly ctx).tables[105]? =
   (observerAt ctx 7 (by decide) (by decide) rfl).trans rfl
 
 /-- Stream metadata for every admitted pair of endpoints. -/
-def stream : Rule where
+@[expose] def stream : Rule where
   position := 105
   height _ := 2^30
   covers := by
@@ -91,7 +95,7 @@ theorem outgoingAt : (Payload.assembly ctx).tables[108]? =
   (observerAt ctx 10 (by decide) (by decide) rfl).trans rfl
 
 /-- The outgoing queue inventory is charged against the endpoint byte ceiling. -/
-def outgoing : Rule where
+@[expose] def outgoing : Rule where
   position := 108
   height _ := 2^26
   covers := by
@@ -104,7 +108,7 @@ def outgoing : Rule where
     exact fixed.1.trans_le (InstalledAssembly.fixedProviderPreset_hint_snapshot_height ctx run preset)
 
 /-- Allocation seal for the authenticated outgoing queue root. -/
-def queueSeal : Rule where
+@[expose] def queueSeal : Rule where
   position := 109
   height _ := 1
   covers := by
@@ -119,7 +123,7 @@ theorem blocksAt : (Payload.assembly ctx).tables[110]? =
   (observerAt ctx 12 (by decide) (by decide) rfl).trans rfl
 
 /-- Eight-byte blocks of the fixed transcript, including independent padding. -/
-def blocks : Rule where
+@[expose] def blocks : Rule where
   position := 110
   height _ := 2^27
   covers := by
@@ -132,7 +136,7 @@ def blocks : Rule where
     exact fixed.1.trans_le (InstalledAssembly.fixedProviderPreset_block_height (ctx := ctx) run preset)
 
 /-- The static table of every alignment plan. -/
-def plan : Rule where
+@[expose] def plan : Rule where
   position := 111
   height _ := 512
   covers := by
@@ -149,7 +153,7 @@ theorem closeAt : (Payload.assembly ctx).tables[112]? =
   (observerAt ctx 14 (by decide) (by decide) rfl).trans rfl
 
 /-- Stream termination is one complete four-cursor row. -/
-def close : Rule where
+@[expose] def close : Rule where
   position := 112
   height _ := 1
   covers := by
@@ -161,7 +165,7 @@ def close : Rule where
     exact fixed.1.le
 
 /-- Two banks of eight commitment words. -/
-def declarations : Rule where
+@[expose] def declarations : Rule where
   position := 117
   height _ := 16
   covers := by
@@ -175,7 +179,7 @@ def declarations : Rule where
     decide
 
 /-- The public memory image determines the fixed word partition. -/
-def quiet : Rule where
+@[expose] def quiet : Rule where
   position := 119
   height c := (WriteProbe.QuietOpening.source (p := SP1Prime) c.image.memorySnapshot.memory).height
   covers := by
@@ -187,7 +191,7 @@ def quiet : Rule where
     exact fixed.1.le
 
 /-- The program event accumulator has one terminal. -/
-def eventCounter : Rule where
+@[expose] def eventCounter : Rule where
   position := 120
   height _ := 1
   covers := by
@@ -197,7 +201,7 @@ def eventCounter : Rule where
     exact fixed.1.le
 
 /-- The read and write counters each have one terminal. -/
-def totals : Rule where
+@[expose] def totals : Rule where
   position := 122
   height _ := 2
   covers := by

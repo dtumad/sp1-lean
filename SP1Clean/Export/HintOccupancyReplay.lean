@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeExecutionPath
-import SP1Clean.Semantics.Resources.HintQueuePeaks
+module
+
+public import SP1Clean.Export.NativeExecutionPath
+public import SP1Clean.Semantics.Resources.HintQueuePeaks
 
 /-! # The two live resource peaks of the actual CPU and host replay
 
@@ -7,6 +9,8 @@ An accepted queue walk has a represented head at every CPU cut, including the
 gaps between host events. Thus one persistent store bounds both resource peaks on
 the original paired event tape.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Machine FormalModel.Shard HostHintReadCPU WriteEffects

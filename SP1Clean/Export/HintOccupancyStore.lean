@@ -1,5 +1,8 @@
-import SP1Clean.Export.WriteReturnedBuffers
-import SP1Clean.Proofs.Operations.HintOccupancySoundness
+module
+
+public import SP1Clean.Export.WriteReturnedBuffers
+public import SP1Clean.Proofs.Operations.HintOccupancySoundness
+public import SP1Clean.Export.WriteAllocationFrontier
 
 /-! # Live hint bounds on the native observer's exact persistent store
 
@@ -8,11 +11,13 @@ last physical word recovers the unpadded natural length, even when there are no 
 readers. The contiguous allocation frontier supplies coverage of every fresh root.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness HintNodeOccupancy
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
-theorem occupancy_stored (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
+private theorem occupancy_stored (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
     (r : HintNodeOccupancy.Step SP1Field) (n : WriteAllocation.Step SP1Field) (member : n ∈ (allocationInputs (observed w)).2)
     (same : n.node.node = r.node) : r.Stored store := by

@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteCpuMemory
+module
+
+public import SP1Clean.Export.WriteCpuMemory
 
 /-! # One exhaustive CPU and Memory carrier for the eight-handler native verifier -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding WriteSourceRegistry HostHintReadCPU

@@ -1,5 +1,9 @@
+module
+
 import SP1Clean.Export.InstalledHintRows
-import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Export.WriteMixedControlTables
+import ToClean.Air.TableEvaluation
 
 /-! # HALT, ENTER and VERIFY on the public mixed witness
 
@@ -7,6 +11,8 @@ The decorated instruction at slot 58 keeps every ECALL cell. Its active messages
 by the full code read from those cells, fund the original receivers at slots 64 and 65.
 The receiver ledgers retain the physical padding rows of the shared no-effect table.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
@@ -17,7 +23,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : Ho
 attribute [local irreducible] base withSources preprocessing ofExecution
 
 /-- Full calls from active physical CPU rows whose released code selects the given receiver. -/
-def controlMessages (cpu : Table SP1Field) (data : ProverData SP1Field) (k : ControlHandlers.Bucket) :=
+@[expose] def controlMessages (cpu : Table SP1Field) (data : ProverData SP1Field) (k : ControlHandlers.Bucket) :=
   (HostCallLedger.calls cpu data).filter fun m => k.accepts (Word.toBitVec64 m.code)
 
 private theorem selected_compiled (compiled : List MixedCompiledRow) (k : ControlHandlers.Bucket) :
@@ -35,13 +41,13 @@ private theorem selected_compiled (compiled : List MixedCompiledRow) (k : Contro
       cases k.accepts call.rawCode <;> simp [ih]
 
 /-- The raw registered receiver position of each control handoff. -/
-def controlPosition : ControlHandlers.Bucket → Nat
+@[expose] def controlPosition : ControlHandlers.Bucket → Nat
   | .halt => 64
   | .noop => 65
 
 /-- The public witness's ECALL-to-control handoffs, selected from the actual instruction and
 receiver cells. Each selected CPU push and each physical receiver site contributes to the count. -/
-def ControlReceipts (full : EnsembleWitness (assembly image source target finish)) (events : List ExecutionEvent) : Prop :=
+@[expose] def ControlReceipts (full : EnsembleWitness (assembly image source target finish)) (events : List ExecutionEvent) : Prop :=
   ∃ cpu : Table SP1Field, full.tables[58]? = some cpu ∧
     cpu.interactionsWith HostCallChip.channel.toRaw = (cpu.table.map (Environment.fromArray · full.data)).map
       (fun e => HostCallChip.channel.pushedIfValue (HostCallLedger.input e).is_real (HostCallLedger.call e)) ∧

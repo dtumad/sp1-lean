@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteSupervisorPermissions
-import SP1Clean.Export.WriteObservationBuild
+module
+
+public import SP1Clean.Export.WriteSupervisorPermissions
+public import SP1Clean.Export.WriteObservationBuild
 
 /-! # The whole public WRITE verifier's signed byte-permission ledger -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WritePermissionProvider WriteSourceRegistry WriteMixedSourceTables

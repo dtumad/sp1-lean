@@ -1,4 +1,6 @@
-import SP1Clean.Export.HintOccupancyInstallation
+module
+
+public import SP1Clean.Export.HintOccupancyInstallation
 import SP1Clean.Export.SpatialAllocationCompleteness
 
 /-! # Projecting the suffix-checked verifier onto its original native witness
@@ -7,6 +9,8 @@ Only the allocation source gains a ticket. The two appended tables are silent on
 all original protocols. Thus removing them and restoring the allocation component
 preserves the canonical public header and each earlier signed occurrence.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics HintNodeOccupancy
@@ -70,7 +74,7 @@ private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assemb
   silent := extra_silent ctx
 
 /-- Erase the two appended tables and the mandatory ticket without rewriting the original cells. -/
-def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
+@[expose] def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
   (stage ctx).project w
 
 theorem project_header (w : EnsembleWitness (assembly ctx)) : (project ctx w).publicInput = w.publicInput :=
@@ -86,7 +90,7 @@ theorem project_valid (w : EnsembleWitness (assembly ctx)) (checked : w.Constrai
   (stage ctx).valid w (prior_free ctx) checked fit raw
 
 /-- The same 114th indexed physical role after registration and decoration. -/
-def markedAllocator : TableSlot (marked ctx).tables AllocationSource.component :=
+@[expose] def markedAllocator : TableSlot (marked ctx).tables AllocationSource.component :=
   (allocator ctx).setSelf AllocationSource.component
 
 private theorem verifier_silent (ch : RawChannel SP1Field) (fresh : ∀ c ∈ (prior ctx).channels, c ≠ ch)

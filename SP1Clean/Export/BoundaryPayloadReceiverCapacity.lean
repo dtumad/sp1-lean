@@ -1,7 +1,11 @@
-import SP1Clean.Export.BoundaryPayloadHostCapacity
-import SP1Clean.Export.BoundaryPayloadCompiler
+module
+
+public import SP1Clean.Export.BoundaryPayloadHostCapacity
+public import SP1Clean.Export.BoundaryPayloadCompiler
 
 /-! # Native receiver heights from the genuine occurrence inventory -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat WitnessGeneration Semantics Machine TraceGen FormalModel.Shard BoundaryPayload

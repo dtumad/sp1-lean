@@ -1,6 +1,10 @@
-import SP1Clean.Export.BoundaryPayloadRamCapacity
+module
+
+public import SP1Clean.Export.BoundaryPayloadRamCapacity
 
 /-! # Source-site geometry of both host publishers and the full receipt inventory -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat WitnessGeneration Semantics Soundness Machine TraceGen FormalModel.Shard BoundaryPayload

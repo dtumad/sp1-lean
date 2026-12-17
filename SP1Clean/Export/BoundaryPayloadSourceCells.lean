@@ -1,5 +1,7 @@
-import SP1Clean.Export.BoundaryPayloadSourceRecords
-import SP1Clean.Export.HintOccupancyObserver
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceRecords
+public import SP1Clean.Export.HintOccupancyObserver
 import SP1Clean.Export.SpatialHintWordCharges
 
 /-! # The same RAM arrays on the payload publisher and the CPU decoder
@@ -8,6 +10,8 @@ Both representations retain the original physical row order, including padding.
 The resource observers replace individual circuits and append tables while
 preserving all cells of the RAM publishers.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness BoundaryPayload WriteObservationAssembly
@@ -18,7 +22,7 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialR
   HostResources.assembly WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
 
 /-- The corresponding original supervisor source for every ordinary or HINT transfer. -/
-def ramId : RamSources.Family → WriteProbe.AccessInventory.Source
+@[expose] def ramId : RamSources.Family → WriteProbe.AccessInventory.Source
   | .ordinary id _ => .ordinary id
   | .hint last => .host (.word last)
 

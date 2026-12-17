@@ -1,7 +1,12 @@
-import SP1Clean.Export.InstalledAssembly
+module
+
+public import SP1Clean.Export.InstalledAssembly
 import SP1Clean.Proofs.Completeness.HintQueueTerminal
+import SP1Clean.Export.InstalledHintProjection
 
 /-! # Extending a fixed-cursor host witness with its physical terminal -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 

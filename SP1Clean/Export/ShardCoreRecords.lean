@@ -1,8 +1,10 @@
-import SP1Clean.Export.BootExecution
-import SP1Clean.Export.ElfMachineKey
-import SP1Clean.FormalModel.ElfBootClaim
-import SP1Clean.Export.ShardMemoryOrigins
-import SP1Clean.Export.ShardMemoryValues
+module
+
+public import SP1Clean.Export.BootExecution
+public import SP1Clean.Export.ElfMachineKey
+public import SP1Clean.FormalModel.ElfBootClaim
+public import SP1Clean.Export.ShardMemoryOrigins
+public import SP1Clean.Export.ShardMemoryValues
 
 /-! # Construct supervisor Core public records from a native ELF execution
 
@@ -11,13 +13,15 @@ memory cursors and Global interactions. The caller chooses the proof nonce and s
 placement. The configured Rust layout fixes the serialized width and padding.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel FormalModel.Shard FormalModel.StockMemoryLedger
 open InstalledAssembly (SP1Field Context LocalStatement)
 
 /-- An authenticated declaration or HALT can publish the final banks on its executing shard. -/
-def publicationEvent : ExecutionEvent → Bool
+@[expose] def publicationEvent : ExecutionEvent → Bool
   | .ordinary => false
   | .syscall e => e.rawCode == SyscallKind.commit.code || e.rawCode == SyscallKind.commitDeferred.code ||
       e.rawCode == SyscallKind.halt.code
@@ -64,7 +68,7 @@ structure ElfCoreWitness where
 
 /-- Run a supervisor ELF with the supplied private hints and construct the Core record arrays.
 The claim fixes its public observations. The nonce and sharding policy are prover inputs. -/
-def compileElfCore? (claim : ElfBootClaim) (layout : SP1PublicValuesLayout) (hints : List Bytes)
+@[expose] def compileElfCore? (claim : ElfBootClaim) (layout : SP1PublicValuesLayout) (hints : List Bytes)
     (cuts : List Nat) (placement : MemoryPlacement) (nonce : Vector SP1Field 4) : Option ElfCoreWitness :=
   claim.resolve?.bind fun boot =>
     (supervisorConfig? claim.file layout).bind fun config =>

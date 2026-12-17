@@ -1,7 +1,12 @@
-import SP1Clean.Export.WriteByteProviderInstallation
+module
+
+public import SP1Clean.Export.WriteByteProviderInstallation
 import SP1Clean.Soundness.HostObservedConsumer
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
 
 /-! # Authenticating the public verifier's original twelve Byte requests -/
+
+public section
 
 namespace SP1Clean.Export.WritePublicByteDemand
 open Circuit Air.Flat Semantics Soundness Channels WriteSourceRegistry ByteProviderDemand

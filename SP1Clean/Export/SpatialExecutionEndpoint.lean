@@ -1,6 +1,8 @@
-import SP1Clean.Export.SpatialWriteExecution
+module
+
+public import SP1Clean.Export.SpatialWriteExecution
 import SP1Clean.Export.SpatialReadAuthentication
-import SP1Clean.Export.NativeExecutionEndpoint
+public import SP1Clean.Export.NativeExecutionEndpoint
 
 /-! # The complete endpoints of spatial CPU and host replay
 
@@ -8,6 +10,8 @@ The ordered physical WRITE dispatchers and their shared read interpretation driv
 ordinary, host and queue induction. The finalizer and public tables determine the
 entire outgoing Sail snapshot, clock and host state on that same CPU walk.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness WriteObservationAssembly

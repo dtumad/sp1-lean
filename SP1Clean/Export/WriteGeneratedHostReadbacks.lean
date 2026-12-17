@@ -1,11 +1,16 @@
-import SP1Clean.Export.WriteGeneratedHostSources
+module
+
+public import SP1Clean.Export.WriteGeneratedHostSources
 import SP1Clean.Proofs.Completeness.MixedMemoryRecords
+import SP1Clean.Export.WriteHostSourceGrounding
 
 /-! # Clock bounds of generated HINT_READ and refresh receipts
 
 The positive receipts on the original HINT_READ and register refresh rows retain both
 timestamps from the compiler. Disabled physical padding cannot contribute a unit receipt.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

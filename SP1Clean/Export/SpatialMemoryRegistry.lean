@@ -1,6 +1,11 @@
+module
+
 import SP1Clean.Export.FinalMemoryLedgerRegistry
-import SP1Clean.Export.MixedPhysicalMemorySides
-import SP1Clean.Export.SpatialOriginalSlots
+public import SP1Clean.Export.MixedPhysicalMemorySides
+public import SP1Clean.Export.SpatialOriginalSlots
+import SP1Clean.Export.SpatialReadLedgerRegistry
+import SP1Clean.Export.WriteSupervisorInventory
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
 
 /-! # Complete physical scope of the unified Memory ledger
 
@@ -9,12 +14,14 @@ finalizer banks, the 29 transfer families, and the checkpoint's legacy zero-weig
 row enumerate all physical SP1Memory sites.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.MemoryFunding
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteSourceRegistry WriteObservationAssembly
 
 /-- The complete set of positions on the original spatial memory channel. -/
-def reads (n : ℕ) : Bool := n == 0 || n == 1 || n == 57 || (sourceAt n).isSome
+@[expose] def reads (n : ℕ) : Bool := n == 0 || n == 1 || n == 57 || (sourceAt n).isSome
 
 private def excludes (c : Component SP1Field) : Prop := memoryChannel.toRaw ∉ c.circuit.channels
 private theorem byName {c : Component SP1Field} (excluded : (memoryChannel (p := SP1Prime)).toRaw.name ∉ c.circuit.channels.map RawChannel.name) : excludes c :=
@@ -129,10 +136,10 @@ theorem verifier (ctx : InstalledAssembly.Context) (env : Environment SP1Field) 
   exact old
 
 /-- The original post-boundary and finalizer source indices in the 118-table registry. -/
-def index (id : Source) : Fin 118 := ⟨position id,(publisherIndex id).isLt.trans (by decide)⟩
+@[expose] def index (id : Source) : Fin 118 := ⟨position id,(publisherIndex id).isLt.trans (by decide)⟩
 
 /-- The physical table at an ordered-shard position. -/
-def atIndex {ctx : InstalledAssembly.Context} (w : EnsembleWitness (OrderedGaps.assembly ctx)) (i : Fin 118) : Table SP1Field :=
+@[expose] def atIndex {ctx : InstalledAssembly.Context} (w : EnsembleWitness (OrderedGaps.assembly ctx)) (i : Fin 118) : Table SP1Field :=
   w.tables[i.val]'(by rw [← w.same_length, OrderedGaps.table_count]; exact i.isLt)
 
 /-- Reordering the literal non-silent slots into the two boundary pairs, checkpoint,

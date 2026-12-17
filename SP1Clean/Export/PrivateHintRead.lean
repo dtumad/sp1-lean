@@ -1,8 +1,10 @@
-import SP1Clean.Native.Operations.PrivateHintLookup
-import SP1Clean.Native.Operations.PrivateHintNodes
-import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
+module
+
+public import SP1Clean.Native.Operations.PrivateHintLookup
+public import SP1Clean.Native.Operations.PrivateHintNodes
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
 import SP1Clean.Soundness.HintReadCoverage
-import ToClean.Air.SlotCircuit
+public import ToClean.Air.SlotCircuit
 
 /-! # Authenticate one physical HINT_READ transfer against a private source
 
@@ -11,12 +13,14 @@ private. Both the lookup and the RAM constraint read the native row's new-value
 cells. The final and continuing variants use SP1's original component operations.
 -/
 
+public section
+
 namespace SP1Clean.Export.PrivateHintRead
 open Circuit Air.Flat HostHintQueue Soundness
 private abbrev component := HintReadCoverage.component (p := SP1Prime)
 
 /-- First native row cell, after the public address and the whole private queue. -/
-def rowOffset (nodes bytes : Nat) := 3 + size (PrivateSource.Input nodes bytes)
+@[expose] def rowOffset (nodes bytes : Nat) := 3 + size (PrivateSource.Input nodes bytes)
 
 /-- Number of input fields for one public layout. -/
 def width (nodes bytes : Nat) (last : Bool) := rowOffset nodes bytes + (component last).width

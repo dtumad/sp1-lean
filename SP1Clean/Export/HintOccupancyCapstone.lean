@@ -1,4 +1,8 @@
-import SP1Clean.Export.HintOccupancyObserver
+module
+
+public import SP1Clean.Export.HintOccupancyObserver
+import SP1Clean.Export.NativeCumulativeSoundness
+import SP1Clean.Export.SpatialAllocationSoundness
 
 /-! # Exact hint-resource soundness of the 125-table native shard
 
@@ -6,6 +10,8 @@ The signed physical ledgers force the two live hint peaks on the very same paire
 CPU and host execution as the allocation, time and transfer limits. The outstanding
 resource measure concerns the peak complete snapshot size.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard

@@ -1,13 +1,18 @@
-import SP1Clean.Export.NativeShardRows
+module
+
+public import SP1Clean.Export.NativeShardRows
 import SP1Clean.Export.WriteInstalledDeclarationLanes
-import SP1Clean.Export.WriteJointObservation
-import SP1Clean.Export.WriteSparseByteCapacity
+public import SP1Clean.Export.WriteJointObservation
+public import SP1Clean.Export.WriteSparseByteCapacity
+import SP1Clean.FormalModel.ShardHeader
 
 /-! # Compiling the public native shard from a release execution
 
 The generated observer rows determine the final portion of the Byte demand. The original
 providers then pay the whole demand on the final witness at the canonical public header.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 
@@ -51,7 +56,7 @@ private theorem observerReads :
 
 /-- The original 23 provider slots are populated from the generated supervisor and
 observer reads at the canonical public header. -/
-noncomputable def originalObserverBank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target ctx.rebasedHintQueue :=
+@[expose] noncomputable def originalObserverBank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target ctx.rebasedHintQueue :=
   let run := execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
   let typed := observerReads (ctx := ctx) execution bounds routed data hint packets prepared
@@ -59,7 +64,7 @@ noncomputable def originalObserverBank : WriteMixedControlTables.Remaining ctx.i
 
 /-- Complete the original provider window using the genuine physical requests, then attach
 the read-only observer, immutable declarations and public header checks. -/
-noncomputable def fundedWitness : EnsembleWitness (assembly ctx) :=
+@[expose] noncomputable def fundedWitness : EnsembleWitness (assembly ctx) :=
   let run := execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
   let typed := observerReads (ctx := ctx) execution bounds routed data hint packets prepared

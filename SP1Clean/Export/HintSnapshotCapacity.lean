@@ -1,11 +1,17 @@
-import SP1Clean.Export.InstalledFixedPreset
-import SP1Clean.Proofs.Completeness.HintSnapshotLedger
+module
+
+public import SP1Clean.Export.InstalledFixedPreset
+public import SP1Clean.Proofs.Completeness.HintSnapshotLedger
+import SP1Clean.Proofs.Completeness.HintQueueSnapshot
+public import SP1Clean.Semantics.Resources.HintAllocations
 
 /-! # Physical capacity of the complete outgoing hint walk
 
 Each hint already pays eight bytes for its length in the public boundary measure. This
 covers its final padded word, including for empty and eight-byte-aligned hints.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard HostHintSnapshot

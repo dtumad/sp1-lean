@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteInstalledHostExit
-import SP1Clean.Export.WriteMixedExitLedger
+module
+
+public import SP1Clean.Export.WriteInstalledHostExit
+public import SP1Clean.Export.WriteMixedExitLedger
 
 /-! # Both native exit channels and the physical control-call receivers
 
@@ -7,6 +9,8 @@ The CPU exit-code channel links the header to all ECALL charges. The host termin
 channel separately closes the transition from a running host to its first exit. They
 share the same padded mixed-execution witness and the same original CPU table.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

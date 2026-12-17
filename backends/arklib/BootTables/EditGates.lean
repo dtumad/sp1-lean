@@ -1,6 +1,8 @@
-import CleanArkLib.LocalAssertions
+module
+
+public import CleanArkLib.LocalAssertions
 import ToClean.Gadgets.ReadLookups
-import SP1Clean.Export.BootChangeCheck
+public import SP1Clean.Export.BootChangeCheck
 
 /-! # Polynomial checks for the shared memory edits
 
@@ -8,6 +10,8 @@ Each original slot borrows an interval from the public source bank. A second
 copy is ordered to check uniqueness. The local equations use one auxiliary
 vector and both exact ledgers read the same edits, intervals and sorted copy.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables.EditGates
 open Air.Flat Circuit Semantics CleanArkLib.TableSystem
@@ -44,7 +48,7 @@ variable {n : Nat}
 
 /-- Only the local gate witnesses are hidden. The public occurrence guard,
 weighted source reads and unit-weight permutation are checked separately. -/
-def Valid (s : MemorySnapshot) (x : BootChangeCheck.Input n SP1Field) (counts : BootChangeCheck.Counts s SP1Field) :
+@[expose] def Valid (s : MemorySnapshot) (x : BootChangeCheck.Input n SP1Field) (counts : BootChangeCheck.Counts s SP1Field) :
     Prop :=
   n < SP1Prime ∧ (∃ aux, Gates.Holds (BootChangeCheck.circuit n) x aux) ∧
     LogUpBalanced (BootChangeSource.ledger s counts (BootChangeRows.queries x.1)) ∧

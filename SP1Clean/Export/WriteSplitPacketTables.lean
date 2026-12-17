@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteSplitProbeTables
-import SP1Clean.Export.WritePacketReadCapacity
+module
+
+public import SP1Clean.Export.WriteSplitProbeTables
+public import SP1Clean.Export.WritePacketReadCapacity
 import SP1Clean.Export.WriteSplitSourceLedgers
 
 /-! # Compiling the complete WRITE read block from a released execution
@@ -8,6 +10,8 @@ Untouched RAM words share interval openings. The other reads use temporal predec
 One probe table serves the original packet, span and word consumers. Their three complete
 channel ledgers keep the exact padded occurrence counts, including every disabled row.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedSourceTables
 

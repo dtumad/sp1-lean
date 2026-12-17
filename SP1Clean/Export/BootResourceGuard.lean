@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootPayload
-import SP1Clean.Export.BootWriteCursor
+module
+
+public import SP1Clean.Export.BootPayload
+public import SP1Clean.Export.BootWriteCursor
 
 /-! # Endpoint resource checks from the boot assignment
 
@@ -9,11 +11,13 @@ conversion. The remaining checks read the advice masks and the final clock.
 They concern the endpoints alone. Intermediate peaks require the trace.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootResourceGuard
 open Air.Flat Gadgets Semantics Machine FormalModel BootClaim BootExecution
 
 /-- Queue occupancy counts empty hints and data bytes separately. -/
-def QueueFits (limits : ResourceLimits) (xs : List Bytes) : Prop :=
+@[expose] def QueueFits (limits : ResourceLimits) (xs : List Bytes) : Prop :=
   xs.length ≤ limits.liveHints ∧ (xs.map List.length).sum ≤ limits.liveHintBytes
 
 private theorem residual (s : ExecutionSnapshot) (limits : ResourceLimits)
@@ -77,7 +81,7 @@ private theorem within {n budget : Nat} (small : budget < SP1Prime) (paid : n �
 
 /-- The incoming queue includes public hints. The outgoing queue has an empty
 public prefix. In each case the live slots minus the markers count data bytes. -/
-def Queue (add : AddressSum.Inputs SP1Field → Prop) (limits : ResourceLimits) (fixed : List Bytes)
+@[expose] def Queue (add : AddressSum.Inputs SP1Field → Prop) (limits : ResourceLimits) (fixed : List Bytes)
     {n : Nat} (x : ByteChunks.Input n SP1Field) : Prop :=
   let markers := (BootQueueCounts.counts x).2
   BootHostCheck.Within add (min limits.liveHints limits.boundaryBytes)
@@ -112,7 +116,7 @@ private theorem requests_iff {n : Nat} (mask : Vector SP1Field n) (ok : (PrefixM
 
 /-- The duration starts at boot clock one. A bounded slack and a checked
 addition enforce the inclusive tick limit even if it exceeds 48 bits. -/
-def Ticks (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (clock : fields 3 SP1Field) : Prop :=
+@[expose] def Ticks (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (clock : fields 3 SP1Field) : Prop :=
   ∃ elapsed, BootTotals.Bounded add (min limit (2^48 - 1)) elapsed ∧
     add ⟨Address.ofNat 1, elapsed, clock⟩
 
@@ -140,7 +144,7 @@ private theorem ticks_iff (limit : Nat) (h : SP1PublicIO SP1Field) (bounded : h.
       Address.ofNat_toNat (parts.address_bounded good)]
 
 /-- Five bounded counts, one reply prefix bit, and the header clock. -/
-def Checked (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim) {cap : AdviceCapacity}
+@[expose] def Checked (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim) {cap : AdviceCapacity}
     (x : Advice cap c.publicInputs.replies.length SP1Field) (clock : fields 3 SP1Field) : Prop :=
   Queue add c.limits c.publicInputs.hints x.source ∧ Queue add c.limits [] x.target ∧
     ByteBuffer.read x.repliesUsed c.limits.requests = 0 ∧

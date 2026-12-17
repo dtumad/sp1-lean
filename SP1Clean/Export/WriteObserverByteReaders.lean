@@ -1,8 +1,12 @@
+module
+
 import SP1Clean.Export.WriteObservationByte
-import SP1Clean.Export.WriteByteConsumers
-import ToClean.Air.Footprint
+public import SP1Clean.Export.WriteByteConsumers
+public import ToClean.Air.Footprint
 
 /-! # Physical Byte reads in the nineteen native observation tables -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -75,15 +79,15 @@ theorem generated_byte_readers {source target : ExecutionSnapshot} (suffix : Lis
   exact fun row present => observer_byte_requirements source target t.component installed _ (constraints row present)
 
 /-- Widths in physical observer order. Each width is charged on every padded row. -/
-def observerByteWidths : List Nat := [0,0,0,10,0,0,0,0,4,0,0,0,0,0,0,0,3,0,0]
+@[expose] def observerByteWidths : List Nat := [0,0,0,10,0,0,0,0,4,0,0,0,0,0,0,0,3,0,0]
 
 /-- Combined per-word Byte occurrences of the buffer cursor and the little-endian
 decoder in the installed observer inventory. Both use the same padded word height. -/
-def alignedWordByteWidth : ℕ := observerByteWidths[4] + observerByteWidths[6]
+@[expose] def alignedWordByteWidth : ℕ := observerByteWidths[4] + observerByteWidths[6]
 
 /-- Only three physical heights vary among the observer's Byte clients. Each slot
 uses the width certified against its installed circuit by `observer_byte_widths`. -/
-def observerByteCost (calls words nodes : ℕ) : ℕ :=
+@[expose] def observerByteCost (calls words nodes : ℕ) : ℕ :=
   (observerByteWidths[3] + observerByteWidths[8]) * calls +
     alignedWordByteWidth * words + observerByteWidths[16] * nodes
 

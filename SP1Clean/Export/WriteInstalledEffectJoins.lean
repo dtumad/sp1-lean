@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteObserverSlotLedger
-import SP1Clean.Proofs.Completeness.WriteEffectAssembly
+module
+
+public import SP1Clean.Export.WriteObserverSlotLedger
+public import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 
 /-! # Physical effect handoffs from the native WRITE collector -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -10,7 +14,7 @@ open Circuit Air.Flat Semantics WriteSourceRegistry WriteEffects.Witness
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- Channels connecting the real buffer, request, word decoder, dispatcher and group table. -/
-def effectProtocols : List (RawChannel SP1Field) :=
+@[expose] def effectProtocols : List (RawChannel SP1Field) :=
   [WriteBuffer.effectHeaderChannel.toRaw,WriteBuffer.wordChannel.toRaw,WriteEffects.requestChannel.toRaw,WriteEffects.octetsChannel.toRaw]
 
 private theorem installed_effect_join (w : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))

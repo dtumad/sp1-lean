@@ -1,5 +1,9 @@
+module
+
 import SP1Clean.Export.MixedCpuStateRows
 import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
+public import SP1Clean.Export.WriteGeneratedByteClients
+public import SP1Clean.Export.WriteHostSourceGrounding
 
 /-! # Physical State messages of mixed ECALL and normalization rows
 
@@ -7,6 +11,8 @@ Every genuine syscall starts at its incoming five limbs and pushes its uncarried
 clock and selected PC. A generated StateBump consumes precisely that same raw
 message when a carry occurs. The scheduler retains the disabled suffix.
 -/
+
+public section
 
 namespace SP1Clean.Export.MixedCpuState
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
@@ -58,7 +64,7 @@ theorem bump_inputs (registers : List MemoryBumpEvent) (pushes : List StateBumpE
   simp only [stateBumpTraceInputs,List.length_map]
 
 /-- The physical two-site contribution of one generated normalization row. -/
-def bumpPair (r : SP1Clean.StateBumpChip.Inputs SP1Field) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
+@[expose] def bumpPair (r : SP1Clean.StateBumpChip.Inputs SP1Field) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
   statePairInteractions r.is_real (StateBumpChip.pulledMessage r,StateBumpChip.pushedMessage r)
 
 /-- The active normalization inputs carry the raw and normalized record of each
@@ -100,11 +106,11 @@ theorem bump_pairs (registers : List MemoryBumpEvent) (inputs : List MixedBumpIn
   exact bump_active inputs
 
 /-- The CPU State pull/push pair at one ECALL input, including its physical selector. -/
-def ecallPair (r : SP1Clean.SyscallInstrsChip.Inputs SP1Field) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
+@[expose] def ecallPair (r : SP1Clean.SyscallInstrsChip.Inputs SP1Field) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
   statePairInteractions r.is_real (SyscallInstrsChip.statePulledMessage r,SyscallInstrsChip.statePushedMessage r)
 
 /-- Chronological ECALL State edges, before the generated demand padding. -/
-def ecallAt : MixedCompiledRow → List (TypedInteraction (Channels.stateChannel (p := SP1Prime)))
+@[expose] def ecallAt : MixedCompiledRow → List (TypedInteraction (Channels.stateChannel (p := SP1Prime)))
   | .ordinary _ => []
   | .syscall _ _ call => statePairInteractions 1
       ((StateRecord.canonical call.clock call.pc.toNat).toMessage,(syscallPushedState call).toMessage)

@@ -1,4 +1,7 @@
-import SP1Clean.Export.WriteMixedHostTables
+module
+
+public import SP1Clean.Export.WriteMixedHostTables
+public import SP1Clean.Export.WriteMixedSourceRecords
 
 /-! # Physical assembly of the remaining native host protocols
 
@@ -6,6 +9,8 @@ Install the generated commitment banks and four ordinary observation tables at t
 positions in the existing Memory-source assembly. The residual generators can only fill the
 41 remaining original positions.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedHostTables
 

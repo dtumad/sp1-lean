@@ -1,4 +1,6 @@
-import SP1Clean.Export.InstalledHintAssembly
+module
+
+public import SP1Clean.Export.InstalledHintAssembly
 import SP1Clean.Soundness.ResourceFootprint
 
 /-! # Required capacity of the installed verifier-fixed RAM membership provider
@@ -6,6 +8,8 @@ import SP1Clean.Soundness.ResourceFootprint
 Every retained interval and every padded row emits a membership occurrence on the target RAM
 channel. Its physical height is fixed by the public snapshot, even for a shard with no events.
 -/
+
+public section
 
 namespace SP1Clean.InitialMemoryLookup
 open Semantics

@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
-import SP1Clean.Export.WriteGeneratedRegisterSources
+public import SP1Clean.Export.WriteGeneratedRegisterSources
+import Mathlib.Tactic.IntervalCases
 
 /-! # Original RAM receipts from generated loads and stores
 
@@ -7,6 +10,8 @@ The released Memory access reads its address from the witnessed AddressOperation
 The bundled circuit specification identifies all three aligned limbs and the actual input
 row provides the full previous timestamp and displaced word.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

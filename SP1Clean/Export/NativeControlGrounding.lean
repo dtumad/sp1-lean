@@ -1,7 +1,12 @@
-import SP1Clean.Export.NativeCpuGrounding
+module
+
+public import SP1Clean.Export.NativeCpuGrounding
 import SP1Clean.Export.NativeWriteCallCoverage
+import SP1Clean.Export.NativeSyscallReplay
 
 /-! # Native ECALL coverage by the five control receivers and the guarded hint rows -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry WriteEffects
@@ -11,7 +16,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 
 /-- A queue operation matches the complete physical CPU call and belongs to a guarded
 HINT_READ or HINT_LEN table. The index distinguishes read and the two length selectors. -/
-def QueueMatches (w : EnsembleWitness (native image source target)) (r : SyscallInstrsChip.Inputs SP1Field)
+@[expose] def QueueMatches (w : EnsembleWitness (native image source target)) (r : SyscallInstrsChip.Inputs SP1Field)
     (q : HostQueueOrder.Row (p := SP1Prime)) : Prop :=
   q ∈ HostQueueOrder.activeRows (queueTables (nativeHost w)) ∧ HostCallChip.message r = HostQueueCPUOrder.call q
 

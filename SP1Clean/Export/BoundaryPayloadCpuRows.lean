@@ -1,7 +1,11 @@
-import SP1Clean.Export.BoundaryPayloadSourceCells
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceCells
 import SP1Clean.Export.WriteSourceGrounding
 
 /-! # CPU row occurrences decoded from the original supervisor arrays -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness NativeCore HostHintReadCPU WriteSourceRegistry

@@ -1,6 +1,14 @@
-import SP1Clean.Export.NativeWriteGrounding
+module
+
+public import SP1Clean.Export.NativeWriteGrounding
+public import SP1Clean.Export.NativeHostReadContracts
+import SP1Clean.Soundness.HostHintReadLocalPermissions
+import SP1Clean.Soundness.HostLocalCoreRom
+import SP1Clean.Soundness.HostQueueCurrent
 
 /-! # Authentic write permission for original CPU rows in the complete native ensemble -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU WriteSourceRegistry

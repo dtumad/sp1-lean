@@ -1,6 +1,8 @@
-import SP1Clean.Export.SpatialHostResourceBounds
-import SP1Clean.Proofs.Completeness.CumulativeHostTables
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Export.SpatialHostResourceBounds
+public import SP1Clean.Proofs.Completeness.CumulativeHostTables
+public import SP1Clean.Export.CheckedLedger
 
 /-! # Compiling both host charges on the 121 authentic spatial source tables
 
@@ -8,6 +10,8 @@ The original dispatcher and HINT_READ header supply the entire input data. The m
 demand table is padded once, and Clean rebinds both resource tables to the same final
 data as every original slot.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget WitnessGeneration
@@ -41,7 +45,7 @@ theorem CompilerInputs.of_rows {ctx : InstalledAssembly.Context} {w other : Ense
   exact ⟨r ▸ h.readHeight,k ▸ h.hintHeight,r ▸ h.readLimbs,k ▸ h.hintLimbs,r ▸ h.readWidth,k ▸ h.hintWidth,r ▸ h.readLimit,k ▸ h.hintLimit⟩
 
 /-- The usual combined, power-of-two demand height on active receipts from both actual source tables. -/
-def additionHeight : ℕ := demandHeight ((sourceStamps (readWork ctx w)).length + (sourceStamps (hintWork ctx w)).length)
+@[expose] def additionHeight : ℕ := demandHeight ((sourceStamps (readWork ctx w)).length + (sourceStamps (hintWork ctx w)).length)
 
 theorem additionHeight_le (h : CompilerInputs ctx w) : additionHeight ctx w ≤ 2^17 := by
   have bound (xs : List (Source SP1Prime)) : (sourceStamps xs).length ≤ xs.length := (List.length_map ..).le.trans (List.length_filter_le ..)

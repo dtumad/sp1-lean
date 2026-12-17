@@ -1,5 +1,10 @@
-import SP1Clean.Export.OrderedRamCapacity
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Export.OrderedRamCapacity
+public import SP1Clean.Export.CheckedLedger
+import SP1Clean.Export.FixedRamCapacity
+import SP1Clean.Proofs.Completeness.OrderedMemoryRamCount
+public import SP1Clean.Proofs.Completeness.SnapshotReadDirections
 
 /-! # Physical capacity of the source and target snapshot memberships
 
@@ -7,20 +12,22 @@ The register reader pulls once per padded row. Each RAM reader pulls eight inter
 at the addresses of its word. The immutable bank contributes one site per fixed row.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.SnapshotMembership
 
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary Channels
 
 /-- The immutable membership bank used by the source initializer or target checker. -/
-def bank (ctx : InstalledAssembly.Context) (closing ram : Bool) : StaticTable SP1Field (MembershipRow ram) :=
+@[expose] def bank (ctx : InstalledAssembly.Context) (closing ram : Bool) : StaticTable SP1Field (MembershipRow ram) :=
   if closing then MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot ram else members ctx.source.sail.memorySnapshot ram
 
 /-- The exact raw channel of the snapshot bank, including the semantics of its fixed rows. -/
 abbrev channel (ctx : InstalledAssembly.Context) (closing ram : Bool) := (bank ctx closing ram).channel.toRaw
 
 /-- Stable names of the four endpoint memberships. -/
-def name (closing ram : Bool) : String :=
+@[expose] def name (closing ram : Bool) : String :=
   if ram then SnapshotReadDirections.name closing else if closing then "sp1.native.target_registers" else "sp1.native.source_registers"
 
 theorem channel_name (ctx : InstalledAssembly.Context) (closing ram : Bool) :
@@ -104,7 +111,7 @@ private theorem profile (ctx : InstalledAssembly.Context) (closing ram : Bool) :
     rfl
 
 /-- Exact number of sites, including disabled rows and all eight interval pulls of a RAM word. -/
-noncomputable def sites (ctx : InstalledAssembly.Context) (closing ram : Bool) (events : List ExecutionEvent)
+@[expose] noncomputable def sites (ctx : InstalledAssembly.Context) (closing ram : Bool) (events : List ExecutionEvent)
     (mixed : List MixedCompiledRow) (packets : List WriteObservations.Packet) (data : ProverData SP1Field) (hint : ProverHint SP1Field) : ℕ :=
   let needed := !(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty
   let ts := terminals ctx.source.sail.memorySnapshot (MixedMemoryHistory.stream ctx.image ctx.source events mixed) (registerRequests needed) data hint

@@ -1,9 +1,12 @@
-import SP1Clean.Export.CheckedLedger
-import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
+module
+
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
 import SP1Clean.Export.WriteObservationHandoff
-import SP1Clean.Export.WriteMixedHostData
+public import SP1Clean.Export.WriteMixedHostData
 import SP1Clean.Soundness.HostHintReadBanks
 import SP1Clean.Soundness.HostObservedProducers
+import ToClean.Air.TableEvaluation
 
 /-! # The complete WRITE observer balances both mutable commitment-bank channels
 
@@ -11,6 +14,8 @@ The original host registry identifies the only nine physical participants in eac
 channel. Neither receipt installation nor the appended observation components alter those signed
 occurrences, and the original mixed execution supplies both endpoint banks.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedHostTables
 
@@ -87,7 +92,7 @@ theorem installed_bank_ledger (suffix : List (Table SP1Field)) (physical : suffi
 
 /-- Two public endpoints and two terminal entries surround the two occurrences per
 physical row in each of the eight commitment lanes. -/
-def bankStateSites {limits : ResourceLimits} (execution : AdmissibleExecution limits SP1Prime image source target events)
+@[expose] def bankStateSites {limits : ResourceLimits} (execution : AdmissibleExecution limits SP1Prime image source target events)
     (d : Bool) : Nat := 4 + 2 * CommitBanks.declarationSites (bankRows execution d)
 
 /-- The generated bank ledger fits and matches on the complete original observer. -/

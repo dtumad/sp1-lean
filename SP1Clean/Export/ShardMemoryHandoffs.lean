@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.ShardMemoryHistory
-import SP1Clean.Export.ShardCoreRecords
+public import SP1Clean.Export.ShardCoreRecords
 
 /-! # Aligning the supervisor's two retirement streams
 
@@ -7,6 +9,8 @@ The MemoryLocal records refresh each register at the end of every active shard
 except the last one. The Global worker performs the refresh just before the
 next active shard. Empty records insert no events on either side.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
@@ -250,7 +254,7 @@ theorem localMemoryHints_of_submitted {image : ProgramImage} {banks : Commitment
 or Global curve point. Each CPU read and register refresh must consume the
 current word and advance its clock. Each padded HINT_READ post must agree with
 the zero-clock initialization credited by the worker. -/
-def checkRetirementHistory (image : ProgramImage) (activity : Activity)
+@[expose] def checkRetirementHistory (image : ProgramImage) (activity : Activity)
     (inputs : List LocalMemoryInput) : Bool :=
   let accesses := inputs.flatMap LocalMemoryInput.touches
   (activity.keys image.loadedWordAddresses).all fun k =>

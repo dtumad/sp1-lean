@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialReadLedgerRegistry
-import SP1Clean.Export.SpatialReadBlock
+module
+
+public import SP1Clean.Export.SpatialReadLedgerRegistry
+public import SP1Clean.Export.SpatialReadBlock
+import ToClean.Air.AppendedAuthentication
 
 /-! # Complete private packet ledgers of the event-counted spatial shard
 
@@ -7,6 +10,8 @@ The public verifier, the original supervisor and the retained host suffix contri
 no occurrences on these four channels. The marked ROM and its scalar counter preserve
 each complete ledger. All seven packet roles are evaluated at their canonical positions.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
@@ -64,14 +69,14 @@ theorem readback_role (b : Block) {ctx : InstalledAssembly.Context} (roles : b.p
   simp [chosen,Block.previous,Block.added]
 
 /-- The four complete private packet ledgers use the original issued receipt ordering. -/
-noncomputable def Block.ledger (b : Block) : Protocol → List (Interaction SP1Field)
+@[expose] noncomputable def Block.ledger (b : Block) : Protocol → List (Interaction SP1Field)
   | .headers => b.packet.interactionsWith WritePacket.channel.toRaw ++ b.spans.interactionsWith WritePacket.channel.toRaw
   | .buffer => b.spans.interactionsWith WriteBuffer.channel.toRaw ++ b.words.interactionsWith WriteBuffer.channel.toRaw
   | .reads => b.probe.interactionsWith readChannel.toRaw ++ b.packet.interactionsWith readChannel.toRaw ++ b.words.interactionsWith readChannel.toRaw
   | .versions => b.point.interactionsWith versionChannel.toRaw ++ b.opening.interactionsWith versionChannel.toRaw ++ b.probe.interactionsWith versionChannel.toRaw
 
 /-- Natural occurrence count for each complete channel, including zero-weight padding. -/
-def Block.siteCount (b : Block) : Protocol → ℕ
+@[expose] def Block.siteCount (b : Block) : Protocol → ℕ
   | .headers => b.packet.length + b.spans.length
   | .buffer => 2 * (b.spans.length + b.words.length)
   | .reads => b.probe.length + b.packet.length + b.words.length

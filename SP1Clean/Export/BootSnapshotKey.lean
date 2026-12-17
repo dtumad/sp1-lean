@@ -1,6 +1,9 @@
-import SP1Clean.Export.BootSnapshotOrder
-import SP1Clean.Export.BootWordCheck
+module
+
+public import SP1Clean.Export.BootSnapshotOrder
+public import SP1Clean.Export.BootWordCheck
 import SP1Clean.Math.WordEquality
+import Mathlib.Tactic.IntervalCases
 
 /-! # Compact outgoing hint words
 
@@ -9,18 +12,20 @@ unpadded byte length and the four value limbs. The two coordinates each
 fit in one field cell when checked against the same bound as incoming words.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootSnapshotKey
 open Semantics Semantics.HintQueue BootSnapshotOrder
 
 /-- The low address limbs of the byte length. -/
-def threeLow {F : Type} (w : Word F) : fields 3 F := #v[w[0], w[1], w[2]]
+@[expose] def threeLow {F : Type} (w : Word F) : fields 3 F := #v[w[0], w[1], w[2]]
 
 /-- Reduce all four limbs with the native little-endian word expression. -/
-def lengthScalar (w : Word SP1Field) : SP1Field :=
+@[expose] def lengthScalar (w : Word SP1Field) : SP1Field :=
   w[0] + (w[1] + (w[2] + w[3] * 65536) * 65536) * 65536
 
 /-- Eight cells carry the two markers, both coordinates and every value limb. -/
-def compact (r : Payload SP1Field) : fields 8 SP1Field :=
+@[expose] def compact (r : Payload SP1Field) : fields 8 SP1Field :=
   #v[r.first, r.last, BootWordKey.scalar r.index, lengthScalar r.length,
     r.value[0], r.value[1], r.value[2], r.value[3]]
 

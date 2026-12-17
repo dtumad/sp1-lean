@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialReadCompilation
-import SP1Clean.Export.SpatialOriginalBytePartition
+module
+
+public import SP1Clean.Export.SpatialReadCompilation
+public import SP1Clean.Export.SpatialOriginalBytePartition
 
 /-! # Original instruction fetchers on the spatial resource witness
 
@@ -7,6 +9,8 @@ The cumulative witness evaluates the same ordinary and ECALL ledgers as the inst
 compiler, including disabled fetches. Their independently padded Byte costs share one
 reservation with RAM, aligned WRITE words and HINT_READ transfers.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard

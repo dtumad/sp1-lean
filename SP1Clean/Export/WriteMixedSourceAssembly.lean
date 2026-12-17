@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteMixedSourceTables
+module
+
+public import SP1Clean.Export.WriteMixedSourceTables
 
 /-! # Installing every mixed Memory producer in the native supervisor
 
@@ -6,6 +8,8 @@ The memory compiler owns the two boundary finalizers and the 29 instruction, hos
 tables. Only the remaining physical slots take their tables from other component generators.
 Canonical assembly preserves every selected cell and every unit read-back occurrence.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedSourceTables
 
@@ -107,7 +111,7 @@ theorem suffix_valid {events : List ExecutionEvent}
   · exact valid run routed data hint _ _
 
 /-- A generated supervisor with the complete set of original WRITE-read source slots. -/
-noncomputable def build (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream)
+@[expose] noncomputable def build (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream)
     (header : SP1PublicIO SP1Field) : EnsembleWitness (base image source target finish) :=
   WriteBoundaryBuild.build image source target finish stream requested canonical data hint header
     (suffix image source target finish rows words fit data hint remaining)

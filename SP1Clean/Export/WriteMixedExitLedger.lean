@@ -1,10 +1,15 @@
-import SP1Clean.Export.WriteEndpointJoins
+module
+
+public import SP1Clean.Export.WriteEndpointJoins
 import SP1Clean.Export.WriteHostSourceGrounding
-import SP1Clean.Export.WriteMixedControlTables
-import SP1Clean.Proofs.Completeness.MixedExitDemand
+public import SP1Clean.Export.WriteMixedControlTables
+public import SP1Clean.Proofs.Completeness.MixedExitDemand
 import SP1Clean.Soundness.HostHintReadExit
+import SP1Clean.Soundness.LocalCoreExit
 
 /-! # The actual public Exit pull and both original physical producers -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedExitLedger
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
@@ -116,7 +121,7 @@ theorem generated :
   rfl
 
 /-- One public pull, both gates of the optional checkpoint row, and one gate on each physical ECALL row. -/
-def occurrences (source target : ExecutionSnapshot) (rows : List MixedCompiledRow) :=
+@[expose] def occurrences (source target : ExecutionSnapshot) (rows : List MixedCompiledRow) :=
   1 + 2 * (MixedHaltPadding.inputs source target).length +
     WitnessGeneration.demandHeight (rows.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length
 

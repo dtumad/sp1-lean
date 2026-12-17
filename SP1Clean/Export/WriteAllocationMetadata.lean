@@ -1,7 +1,12 @@
-import SP1Clean.Export.WriteAllocationWalks
+module
+
+public import SP1Clean.Export.WriteAllocationWalks
 import SP1Clean.Proofs.Operations.WriteMetadataRows
+import SP1Clean.Export.WriteObservationByte
 
 /-! # Authenticated endpoint metadata for actual allocating WRITE calls and nodes -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry

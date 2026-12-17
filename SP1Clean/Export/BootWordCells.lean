@@ -1,7 +1,9 @@
-import SP1Clean.Export.BootWordCheck
-import SP1Clean.Export.BootWordScan
-import SP1Clean.Native.Operations.HintQueueWordSource
-import ToClean.Air.OrderedProvider
+module
+
+public import SP1Clean.Export.BootWordCheck
+public import SP1Clean.Export.BootWordScan
+public import SP1Clean.Native.Operations.HintQueueWordSource
+public import ToClean.Air.OrderedProvider
 
 /-! # Fixed word provider from the packed incoming queue
 
@@ -11,18 +13,20 @@ the physical assignment even though the ledger forgets the message order.
 The original native channel retains its own count at each occupied row.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootWordCells
 open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue BootWordOrder BootWordKey BootWordScan
 
 variable {width m n : Nat}
 
 /-- Independent of the HINT_READ consumer channel and its lookup multiplicities. -/
-def channel : Channel SP1Field (fields 7) where
+@[expose] def channel : Channel SP1Field (fields 7) where
   name := "sp1.boot.hint_words"
   Guarantees _ _ := True
 
 /-- Arithmetic scan, projected messages, physical order and occupied cells. -/
-def Installed (check : ∀ m, PackedRows.Bank WordRecord m SP1Field → Prop) (x : ByteChunks.Input n SP1Field)
+@[expose] def Installed (check : ∀ m, PackedRows.Bank WordRecord m SP1Field → Prop) (x : ByteChunks.Input n SP1Field)
     (m : Nat) (flags : List SP1Field) (cells : List (Array SP1Field)) : Prop :=
   PackedRows.WiredOrder channel (candidates (ByteChunks.slots x)) compact m (check m) flags cells
 

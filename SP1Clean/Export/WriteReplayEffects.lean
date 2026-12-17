@@ -1,7 +1,12 @@
-import SP1Clean.Export.WriteCpuMemory
+module
+
+public import SP1Clean.Export.WriteCpuMemory
 import SP1Clean.Export.WriteReplayWindows
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # All value changes on a physical Memory path belong to genuine CPU effects -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
@@ -9,7 +14,7 @@ private abbrev Pair := MemoryRecordChain.Pair SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- A push in an actual CPU row changes its location only in that location's effect slot. -/
-def EventEffect (data : ProverData SP1Field) (words : List (HintReadCoverage.Row (p := SP1Prime)))
+@[expose] def EventEffect (data : ProverData SP1Field) (words : List (HintReadCoverage.Row (p := SP1Prime)))
     (event : ExecutionRow SP1Prime) (msg : MemoryMsg SP1Field) : Prop :=
   msg ∈ (eventFacts data words event).memPushes ∧
     MemoryMsg.timeNat msg = StateMsg.timeNat (event.edge data).1 + writeOffset (MemoryMsg.locOf msg)

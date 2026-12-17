@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteMixedHostRegistry
+module
+
+public import SP1Clean.Export.WriteMixedHostRegistry
 import SP1Clean.Export.WriteMixedSourceRecords
-import SP1Clean.Proofs.Completeness.MixedCommitLedger
+public import SP1Clean.Proofs.Completeness.MixedCommitLedger
 import SP1Clean.Proofs.Completeness.ExecutionObservationEndpoint
 
 /-! # Installing the commitment and ordinary observation witnesses in the original supervisor
@@ -8,6 +10,8 @@ import SP1Clean.Proofs.Completeness.ExecutionObservationEndpoint
 All 22 tables come from the actual mixed execution. The residual provider family ranges only
 over positions left open by the boundary, Memory, commitment and ordinary observation compilers.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedHostTables
 
@@ -19,7 +23,7 @@ variable {limits : ResourceLimits} {image : ProgramImage} {source target : Execu
     (run : AdmissibleExecution limits SP1Prime image source target events)
 
 /-- The ordered physical inputs of a commitment bank. -/
-def bankRows (d : Bool) : List CommitBanks.Entry :=
+@[expose] def bankRows (d : Bool) : List CommitBanks.Entry :=
   (CommitBanks.rows? d 0 (source.host.bank d) (CommitBanks.calls d events)).get (by
     obtain ⟨rows, routed, _⟩ := CommitBanks.of_execution run d
     exact Option.isSome_iff_exists.mpr ⟨rows,routed⟩)
@@ -63,7 +67,7 @@ private theorem ordinaryFits :
   exact fit
 
 /-- The chronological ordinary consumer and its three endpoint selectors at the exact padded height. -/
-def observationTables (source target : SailSnapshot) (rows : List RoutedEvent) (data : ProverData SP1Field)
+@[expose] def observationTables (source target : SailSnapshot) (rows : List RoutedEvent) (data : ProverData SP1Field)
     (fit : rows.length + demandPadding rows.length ≤ UInt64.size) : List (Table SP1Field) :=
   let input := terminalInput (history (startFor (p := SP1Prime) source) rows).2
   paddedTable source rows (demandPadding rows.length) data fit ::
@@ -98,7 +102,7 @@ private def bank? (d : Bool) (source target : ExecutionSnapshot) (events : List 
     else none
 
 /-- Compile all 22 commitment and ordinary-observation slots from native finite inputs. -/
-def tables? (source target : ExecutionSnapshot) (events : List ExecutionEvent) (ordinary : List RoutedEvent)
+@[expose] def tables? (source target : ExecutionSnapshot) (events : List ExecutionEvent) (ordinary : List RoutedEvent)
     (data : ProverData SP1Field) : Option (Index → Table SP1Field) := do
   let publicBank ← bank? false source target events data
   let deferredBank ← bank? true source target events data

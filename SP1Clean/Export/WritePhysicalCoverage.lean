@@ -1,4 +1,8 @@
-import SP1Clean.Export.WritePhysicalCuts
+module
+
+public import SP1Clean.Export.WritePhysicalCuts
+import SP1Clean.Export.WriteBoundarySourceGrounding
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # Physical receipt coverage at incoming CPU cuts
 
@@ -6,6 +10,8 @@ The first later access to a location either belongs to a CPU row or is a refresh
 A CPU cut immediately preceding a write lies at or before that owner's incoming clock
 by the eight-tick instruction phase. After the last access its original finalizer publishes.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 
@@ -44,7 +50,7 @@ private theorem cpu_phase (core : EnsembleWitness (LocalCore.ensemble (p := SP1P
   omega
 
 /-- An original positive receipt over this decoded location at the specified physical cut. -/
-def FundedAt (tables : Source → Table SP1Field) (loc : MemLoc) (time : ℕ) (r : Readback SP1Field) : Prop :=
+@[expose] def FundedAt (tables : Source → Table SP1Field) (loc : MemLoc) (time : ℕ) (r : Readback SP1Field) : Prop :=
   (1, r) ∈ records tables ∧ keyLocation r.key = loc ∧
     clkNat r.previousHigh r.previousLow ≤ time ∧ time ≤ clkNat r.currentHigh r.currentLow
 

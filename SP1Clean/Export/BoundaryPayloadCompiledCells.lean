@@ -1,5 +1,7 @@
-import SP1Clean.Export.SparseHintPeakRows
-import SP1Clean.Export.BoundaryPayloadSourceRecords
+module
+
+public import SP1Clean.Export.SparseHintPeakRows
+public import SP1Clean.Export.BoundaryPayloadSourceRecords
 
 /-! # Retaining the spatial publishers during constructive resource installation
 
@@ -7,6 +9,8 @@ The data-only compiler funds the spatial Byte providers, appends its counters, w
 the outgoing queue seal and installs the fresh occupancy rows. All earlier publisher
 arrays outside that provider window survive these installations unchanged.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard HostResources WitnessGeneration

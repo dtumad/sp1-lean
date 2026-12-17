@@ -1,5 +1,7 @@
-import SP1Clean.Export.ElfBootCore
-import SP1Clean.FormalModel.Contracts.StockPublicOutput
+module
+
+public import SP1Clean.Export.ElfBootCore
+public import SP1Clean.FormalModel.Contracts.StockPublicOutput
 
 /-! # Public bytes of an ELF-backed Core execution
 
@@ -7,6 +9,8 @@ The SDK compares a caller's bytes with the digest in the final proof record. The
 execution determines the bytes written to the public-values descriptor. This checker
 compares the two on a single accepted ELF-backed shard chain.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
@@ -26,7 +30,7 @@ private theorem decode_last {α β : Type} (f : α → Option β) {raw : List α
 
 /-- Check that the public bytes are the ones emitted by the recovered guest and the
 ones accepted by the stock SDK for the terminal proof record and requested status. -/
-def checkElfPublicCore {D : Type} (file : ByteArray) (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
+@[expose] def checkElfPublicCore {D : Type} (file : ByteArray) (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
     (experimental : Bool) (input : HostInputs) (target : ExecutionSnapshot) (banks : CommitmentStatement)
     (exit : BitVec 32) (output : Bytes) (status : StockPublicOutput.ExpectedStatus)
     (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array SP1Field)) : Bool :=

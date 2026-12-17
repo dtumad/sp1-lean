@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootExecution
-import SP1Clean.FormalModel.ElfBootClaim
+module
+
+public import SP1Clean.Export.BootExecution
+public import SP1Clean.FormalModel.ElfBootClaim
 
 /-! # Native witness construction from ELF bytes
 
@@ -7,22 +9,24 @@ Loading fixes the boot image of all 130 native tables. The public statement cont
 neither an instruction ROM nor an event tape.
 -/
 
+public section
+
 namespace SP1Clean.Export.ElfBoot
 
 open FormalModel Semantics
 
 /-- The decoded public file determines the witness type. A rejected file has no witnesses. -/
-def Witness : Option BootClaim → Type 1
+@[expose] def Witness : Option BootClaim → Type 1
   | none => PEmpty
   | some b => BootExecution.Witness b
 
 /-- Check an arbitrary native assignment for the decoded boot statement. -/
-def Witness.check : (b : Option BootClaim) → Witness b → Bool
+@[expose] def Witness.check : (b : Option BootClaim) → Witness b → Bool
   | none, _ => false
   | some _, w => BootExecution.Witness.check w
 
 /-- Compile from the private hint suffix for this decoding. -/
-def Witness.compile? : (b : Option BootClaim) → List Bytes → Option (Witness b)
+@[expose] def Witness.compile? : (b : Option BootClaim) → List Bytes → Option (Witness b)
   | none, _ => none
   | some c, hs => BootExecution.compile? c hs
 

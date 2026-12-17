@@ -1,4 +1,7 @@
-import SP1Clean.Export.WriteGeneratedRamSources
+module
+
+public import SP1Clean.Export.WriteGeneratedRamSources
+import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
 
 /-! # Scheduled Memory transfers on generated ordinary instruction rows
 
@@ -6,6 +9,8 @@ The exact A/B/C reader and the optional aligned RAM word are permutations of the
 predecessors in chronological order. The proof preserves every register alias and derives
 each compressed previous timestamp from the scheduler's window refresh.
 -/
+
+public section
 
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 

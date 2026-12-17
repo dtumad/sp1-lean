@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.HostObserved
-import SP1Clean.Soundness.WriteAccessInventory
+module
+
+public import SP1Clean.Soundness.HostObserved
+public import SP1Clean.Soundness.WriteAccessInventory
 import SP1Clean.FormalModel.ShardHeader
+import Mathlib.Tactic.IntervalCases
 
 /-! # Installing the native WRITE read-back sources
 
@@ -9,13 +12,15 @@ The indices refer to the registry before the final host boundary is chosen, so t
 registration works for a cursor reached after allocating new hint nodes.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Semantics Soundness WriteProbe WriteProbe.AccessInventory
 
 /-- Canonical position in the supervisor registry. The ordinary order is owned by
 `InstructionChipId.all`. -/
-def position : Source → ℕ
+@[expose] def position : Source → ℕ
   | .ordinary id => 7 + InstructionChipId.all.idxOf id
   | .finalizer false => 3
   | .finalizer true => 4
@@ -25,7 +30,7 @@ def position : Source → ℕ
   | .host (.word true) => 85
 
 /-- The publication uses the same row cells, generation mode and original constraints. -/
-def publisher {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] : Source → Component (ZMod p)
+@[expose] def publisher {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] : Source → Component (ZMod p)
   | .ordinary id => OrdinarySources.component id
   | .host family => HostSources.component family
   | .refresh => have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
@@ -56,7 +61,7 @@ theorem distinct : (sources.map position).Nodup := by decide
 variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State (ZMod SP1Prime))
 
 /-- The supervisor carrying the original host and memory protocols at an arbitrary target cursor. -/
-def base := HostObserved.ensemble (p := SP1Prime) image source target final
+@[expose] def base := HostObserved.ensemble (p := SP1Prime) image source target final
 
 private abbrev initial := HostFinalMemory.Installed (p := SP1Prime) image source target final
 
@@ -212,7 +217,7 @@ theorem original_at (id : Source) :
   | finalizer ram => exact final_slot image source target final ram
 
 /-- Source selection is computed from the canonical typed inventory. -/
-def sourceAt (index : ℕ) : Option Source := sources.find? (fun id => position id == index)
+@[expose] def sourceAt (index : ℕ) : Option Source := sources.find? (fun id => position id == index)
 
 theorem sourceAt_position (id : Source) : sourceAt (position id) = some id := by
   cases id with
@@ -229,7 +234,7 @@ theorem position_of_sourceAt {index : ℕ} {id : Source} (found : sourceAt index
 
 /-- Publish the registered sources in place. All other physical components retain their
 original generation modes and circuits. -/
-def decorate (index : ℕ) (old : Component (ZMod SP1Prime)) : Component (ZMod SP1Prime) :=
+@[expose] def decorate (index : ℕ) (old : Component (ZMod SP1Prime)) : Component (ZMod SP1Prime) :=
   (sourceAt index).elim old publisher
 
 theorem sameName (index : ℕ) (old : Component (ZMod SP1Prime))

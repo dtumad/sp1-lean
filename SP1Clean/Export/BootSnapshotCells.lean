@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootSnapshotBank
-import SP1Clean.Export.BootSnapshotFits
-import ToClean.Air.SlotWiring
+module
+
+public import SP1Clean.Export.BootSnapshotBank
+public import SP1Clean.Export.BootSnapshotFits
+public import ToClean.Air.SlotWiring
 
 /-! # Physical outgoing queue cells
 
@@ -10,12 +12,14 @@ shape. Neither the two private links nor the received multiplicity are
 fixed here. The original component still checks their four channel sites.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootSnapshotCells
 open Air.Flat Circuit Gadgets Semantics HostHintSnapshot BootSnapshotOrder BootSnapshotBank
 variable {m n width : Nat}
 
 /-- The same gate multiplies every field of the physical shape. -/
-def entry (b : PackedRows.Bank Payload m SP1Field) (i : Fin m) : Shape SP1Field :=
+@[expose] def entry (b : PackedRows.Bank Payload m SP1Field) (i : Fin m) : Shape SP1Field :=
   let bit := b.1[i.val]
   let r := b.2[i.val]
   ⟨bit, bit * r.first, bit * r.last,
@@ -38,11 +42,11 @@ private theorem entry_eq (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime)
     simp only [Option.map_none, Option.getD_none, Shape.padding, zero_mul, off]
 
 /-- A complete shape prefix followed by the original private suffix. -/
-def cell (s : Shape SP1Field) (r : Option (Array SP1Field)) : Prop :=
+@[expose] def cell (s : Shape SP1Field) (r : Option (Array SP1Field)) : Prop :=
   ∃ (links : Links SP1Field) (count : SP1Field), r = some (toElements (M := Inputs) (s, links, count)).toArray
 
 /-- All dimensions and slot offsets are public, including the length of the byte tape. -/
-def Installed (coord : fields 3 SP1Field → Prop) (x : ByteChunks.Input n SP1Field) (m : Nat)
+@[expose] def Installed (coord : fields 3 SP1Field → Prop) (x : ByteChunks.Input n SP1Field) (m : Nat)
     (flags : List SP1Field) (cells : List (Array SP1Field)) : Prop :=
   ∃ (bits : Vector SP1Field m) (b : PackedRows.Bank Payload m SP1Field),
     bits.toList = flags ∧ Valid coord x bits b ∧ TableSlots.Wired bits cells (fun i => cell (entry b i))

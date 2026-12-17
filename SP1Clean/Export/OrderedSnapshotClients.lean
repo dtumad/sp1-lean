@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeShardBoundary
-import SP1Clean.Export.WriteMixedFixedResources
+module
+
+public import SP1Clean.Export.NativeShardBoundary
+public import SP1Clean.Export.WriteMixedFixedResources
 
 /-! # Rebuilding the installed snapshot memberships and target checkers
 
@@ -7,6 +9,8 @@ The two initial fixed providers, two target checkers, and two target fixed provi
 read the same boundary-key inventory. Their canonical positions are part of the original
 118-table registry. The four fixed providers count the actual client rows at both endpoints.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SnapshotClients
 
@@ -26,7 +30,7 @@ def Role.resource : Role → Bool → Resource
   | .target, ram => .final ram
 
 /-- Physical selection delegates to the original fixed-resource registry. -/
-def roleAt (index : ℕ) : Option (Role × Bool) := do
+@[expose] def roleAt (index : ℕ) : Option (Role × Bool) := do
   match ← WriteMixedFixedResources.indexAt index with
   | .initial ram => return (.source,ram)
   | .check ram => return (.check,ram)
@@ -85,7 +89,7 @@ variable {events : List ExecutionEvent}
     (data : ProverData SP1Field) (hint : ProverHint SP1Field) (keys : List ℕ)
 
 /-- Build every client and provider from the same requested keys on the original event stream. -/
-noncomputable def table : Role → Bool → Table SP1Field
+@[expose] noncomputable def table : Role → Bool → Table SP1Field
   | .source, ram => WriteMixedFixedResources.provider run routed data hint keys false ram
   | .check, ram => WriteMixedFixedResources.client run routed data hint keys true ram
   | .target, ram => WriteMixedFixedResources.provider run routed data hint keys true ram
@@ -141,7 +145,7 @@ def installTables (family : Role → Bool → Table SP1Field)
         exact congrArg some ((layout role ram).trans (Option.some.inj slot).symm))
 
 /-- Regenerate the six snapshot slots from the selected keys of the released execution. -/
-noncomputable def install (w : EnsembleWitness (NativeShard.assembly ctx)) : EnsembleWitness (NativeShard.assembly ctx) :=
+@[expose] noncomputable def install (w : EnsembleWitness (NativeShard.assembly ctx)) : EnsembleWitness (NativeShard.assembly ctx) :=
   installTables ctx (table ctx run routed data hint keys) (table_component ctx run routed data hint keys) w
 
 theorem install_publicInput (w : EnsembleWitness (NativeShard.assembly ctx)) :

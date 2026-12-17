@@ -1,9 +1,11 @@
+module
+
 import SP1Clean.Export.SpatialMemoryRegistry
-import SP1Clean.Export.MixedPhysicalMemoryCapacity
+public import SP1Clean.Export.MixedPhysicalMemoryCapacity
 import SP1Clean.Export.OrderedSnapshotSources
-import SP1Clean.Export.SpatialHintReadCapacity
+public import SP1Clean.Export.SpatialHintReadCapacity
 import SP1Clean.Export.SpatialRetainedLedgers
-import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Export.CheckedLedger
 import ToClean.Air.TableSlotEvaluation
 
 /-! # Funding SP1Memory on the physically installed mixed-execution witness
@@ -12,6 +14,8 @@ The widened source banks preserve the original ledger on the same built rows. Ea
 remaining owner is located by its registered physical slot. The event-counted compiler
 therefore checks the complete memory transfer history including all physical padding.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.MemoryFunding
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard

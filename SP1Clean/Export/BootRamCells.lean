@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootRamTarget
-import ToClean.Air.StaticProviderCells
-import ToClean.Air.TableSlots
+module
+
+public import SP1Clean.Export.BootRamTarget
+public import ToClean.Air.StaticProviderCells
+public import ToClean.Air.TableSlots
 
 /-! # Certifying the physical target RAM provider
 
@@ -9,6 +11,8 @@ unused capacity. Every occupied row is tied to the original eleven cells.
 The count is arbitrary, including zero, and remains visible to the original
 physical channel ledger. Eligibility is fixed by the ordered partition.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootRamCells
 open Air.Flat Circuit Semantics BootRamShape BootRamTarget FinalMemoryChange
@@ -55,7 +59,7 @@ private theorem height (t : ByteMemory) :
 variable {m n width : Nat}
 
 /-- Restore Clean's physical column order from a checked interval and its eligibility bit. -/
-def tagged {R : Type} (e : Mark R) : StaticTable.Entry MemoryIntervalRow R := ⟨e.2, e.1⟩
+@[expose] def tagged {R : Type} (e : Mark R) : StaticTable.Entry MemoryIntervalRow R := ⟨e.2, e.1⟩
 
 private theorem blank_payload :
     blank.2 = fromElements (M := MemoryIntervalRow) (Vector.replicate (size MemoryIntervalRow) 0) := by
@@ -99,7 +103,7 @@ private theorem at_index {t : ByteMemory} {bank : BootRamShape.Input m SP1Field}
     exact congrArg (fun x => StaticTable.Entry.mk x (0 : SP1Field)) blank_payload
 
 /-- Every public position with active mask must agree with the same physical row. -/
-def Wired (bank : BootRamShape.Input m SP1Field) (counts : Vector SP1Field m) (rows : List (Array SP1Field)) : Prop :=
+@[expose] def Wired (bank : BootRamShape.Input m SP1Field) (counts : Vector SP1Field m) (rows : List (Array SP1Field)) : Prop :=
   StaticTable.Wired bank.1 (fun i => tagged bank.2[i.val]) counts rows
 
 /-- Fixed-size arithmetic form of the cell wiring. The mask gates one equality
@@ -126,7 +130,7 @@ private theorem canonical_exists (t : ByteMemory) (flags : Vector SP1Field m)
   exact List.toList_toArray
 
 /-- Wiring at public capacities, before any proof relating the rows to a target. -/
-def WithChecks (s : MemorySnapshot) (words : Opening n SP1Field) (m : Nat)
+@[expose] def WithChecks (s : MemorySnapshot) (words : Opening n SP1Field) (m : Nat)
     (changes : BootChangeCheck.Input n SP1Field → BootChangeCheck.Counts s SP1Field → Prop)
     (target : BootRamBytes.Input n SP1Field → BootRamShape.Input m SP1Field → Prop)
     (flags : List SP1Field) (rows : List (Array SP1Field)) (extra : BootRamBytes.Input n SP1Field → Prop) : Prop :=
@@ -136,12 +140,12 @@ def WithChecks (s : MemorySnapshot) (words : Opening n SP1Field) (m : Nat)
     extra ((words, intervals), w)
 
 /-- Use the local contracts of the edit and target circuits for semantic proofs. -/
-def WithBytes (s : MemorySnapshot) (words : Opening n SP1Field) (m : Nat) (flags : List SP1Field)
+@[expose] def WithBytes (s : MemorySnapshot) (words : Opening n SP1Field) (m : Nat) (flags : List SP1Field)
     (rows : List (Array SP1Field)) (extra : BootRamBytes.Input n SP1Field → Prop) : Prop :=
   WithChecks s words m (BootChangeCheck.Valid s) (BootRamTarget.Valid s) flags rows extra
 
 /-- The physical RAM provider, with no further consumers of its byte decomposition. -/
-def Installed (s : MemorySnapshot) (words : Opening n SP1Field) (m : Nat) (flags : List SP1Field)
+@[expose] def Installed (s : MemorySnapshot) (words : Opening n SP1Field) (m : Nat) (flags : List SP1Field)
     (rows : List (Array SP1Field)) : Prop :=
   WithBytes s words m flags rows (fun _ => True)
 

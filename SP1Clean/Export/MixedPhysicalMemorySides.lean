@@ -1,7 +1,9 @@
-import SP1Clean.Export.OrdinaryMemoryBuckets
-import SP1Clean.Export.WriteMixedSourceRecords
+module
+
+public import SP1Clean.Export.OrdinaryMemoryBuckets
+public import SP1Clean.Export.WriteMixedSourceRecords
 import SP1Clean.Export.WriteRefreshTables
-import SP1Clean.Proofs.Completeness.MixedSyscallMemoryLedger
+public import SP1Clean.Proofs.Completeness.MixedSyscallMemoryLedger
 import SP1Clean.Proofs.Completeness.MixedHintMemoryMessages
 import SP1Clean.Proofs.Completeness.MixedMemoryHandoffLedger
 
@@ -12,12 +14,14 @@ record stream of the mixed execution. A register refresh, a HINT_READ word and e
 of the three ECALL references retain their separate chronology and multiplicities.
 -/
 
+public section
+
 namespace SP1Clean.Export.MixedPhysicalMemory
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe.AccessInventory OrdinaryMemoryTransfers MixedMemoryHistory
 
 /-- The original instruction and refresh sources, grouped in the order of the mixed stream partition. -/
-def interior : List Source :=
+@[expose] def interior : List Source :=
   [.refresh] ++ (InstructionChipId.all.map .ordinary ++ [.host .ecall]) ++ [.host (.word false), .host (.word true)]
 
 private theorem ecall_partition (rows : List MixedCompiledRow) :

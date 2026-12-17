@@ -1,6 +1,8 @@
-import SP1Clean.Export.SpatialByteFunding
-import SP1Clean.Export.SpatialObserverByteReaders
-import SP1Clean.Export.WriteJointObservation
+module
+
+public import SP1Clean.Export.SpatialByteFunding
+public import SP1Clean.Export.SpatialObserverByteReaders
+public import SP1Clean.Export.WriteJointObservation
 
 /-! # Byte capacity of the spatial WRITE observation tables
 
@@ -8,6 +10,8 @@ Only the span, dispatcher, and hint allocation nodes request Byte lookups. The s
 and dispatcher share the same padded call height. The allocation table uses the
 height of all fresh nodes, including nodes consumed during this execution.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard WitnessGeneration
@@ -64,7 +68,7 @@ theorem verifier_byte_count (w : EnsembleWitness (withCumulativeResources ctx)) 
   exact WritePublicByteDemand.supervisor_count ..
 
 /-- The actual suffix and header reservation, with its unweighted physical ledger cost. -/
-noncomputable def observerAndVerifierByteSites (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
+@[expose] noncomputable def observerAndVerifierByteSites (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
   (w.verifierInteractionsWith Channels.byteChannel.toRaw).length + ((w.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length
 
 /-- Scheduled occurrence count and numeric capacity on the witness built from a release execution.

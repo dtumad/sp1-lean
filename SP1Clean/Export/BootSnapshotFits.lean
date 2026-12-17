@@ -1,9 +1,11 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Native.Operations.HintQueueSnapshot
-import SP1Clean.Math.SP1Field
-import ToClean.Air.PhysicalAssignment
+module
+
+public import SP1Clean.Native.Operations.HintQueueSnapshot
+public import SP1Clean.Math.SP1Field
+public import ToClean.Air.PhysicalAssignment
 
 /-! # Physical cells of the outgoing hint snapshot
 
@@ -11,6 +13,8 @@ The generator fixes the shape of every row, including padding. The six private
 pointer limbs and the count occupy the rest of the submitted array. Constraints
 on these values belong to the component and its channels.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootSnapshotFits
 

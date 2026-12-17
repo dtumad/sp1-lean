@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteGuestLanes
+module
+
+public import SP1Clean.Export.WriteGuestLanes
 
 /-! # Exact occupied bytes of fixed public WRITE output and request blocks -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry

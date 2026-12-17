@@ -1,6 +1,8 @@
-import SP1Clean.Export.OrdinaryRowCapacity
-import SP1Clean.Export.InstalledVerifierCapacity
-import SP1Clean.Proofs.Completeness.OrdinaryBucketCapacity
+module
+
+public import SP1Clean.Export.OrdinaryRowCapacity
+public import SP1Clean.Export.InstalledVerifierCapacity
+public import SP1Clean.Proofs.Completeness.OrdinaryBucketCapacity
 
 /-! # Installed capacity for the 25 ordinary instruction tables
 
@@ -9,11 +11,13 @@ semantic compiler. The fixed providers, the HINT_READ handler and transfers, and
 rows share the existing installed verifier's channel counts.
 -/
 
+public section
+
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat TraceGen Semantics Machine Soundness FormalModel.Shard
 
 /-- Physical rows added at the 25 distinct installed ordinary instruction slots. -/
-def ordinaryHeights (rows : List RoutedEvent) (table : Component SP1Field) : ℕ :=
+@[expose] def ordinaryHeights (rows : List RoutedEvent) (table : Component SP1Field) : ℕ :=
   (InstructionChipId.all.map fun id => slotRows (ProtectedOrdinaryReceipt.component id)
       (EventBuckets.paddedHeight rows id) table).sum
 

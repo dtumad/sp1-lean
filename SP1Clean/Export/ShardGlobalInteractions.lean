@@ -1,5 +1,7 @@
-import SP1Clean.Export.ShardLocalMemory
-import SP1Clean.FormalModel.Contracts.StockGlobalInteraction
+module
+
+public import SP1Clean.Export.ShardLocalMemory
+public import SP1Clean.FormalModel.Contracts.StockGlobalInteraction
 
 /-! # Global interactions of a native supervisor shard
 
@@ -9,6 +11,8 @@ stock tracer, including its register refresh. HINT_READ initializes its RAM word
 at time zero outside MemoryLocal. Each admitted host code has a zero second byte,
 so none of these eight calls adds a separate Syscall interaction.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
@@ -21,7 +25,7 @@ theorem supervisor_syscall_send_byte (kind : SyscallKind) :
 
 /-- Use the independently opened global initializers and finalizers on exactly the
 same shards as their native MemoryLocal pairs. -/
-def shardInteractions? (image : ProgramImage) (shards : List (Context × List ExecutionEvent)) (chunks : List Rows) :
+@[expose] def shardInteractions? (image : ProgramImage) (shards : List (Context × List ExecutionEvent)) (chunks : List Rows) :
     Option (List Interactions) := do
   let locals ← localMemoryRows? image shards
   guard (locals.length = chunks.length)
@@ -46,13 +50,13 @@ private theorem publishRecords?_self_iff (interactions : List Interactions) (rec
 
 /-- Fill the Global count and curve digest of each template using the checked image,
 native retirement tapes and global rows. The incoming Global fields are ignored. -/
-def publishShardInteractions? (image : ProgramImage) (ss : List (Context × List ExecutionEvent)) (chunks : List Rows)
+@[expose] def publishShardInteractions? (image : ProgramImage) (ss : List (Context × List ExecutionEvent)) (chunks : List Rows)
     (records : List (SP1PublicValues SP1Field)) : Option (List (SP1PublicValues SP1Field)) := do
   let interactions ← shardInteractions? image ss chunks
   publishRecords? interactions records
 
 /-- Pair every record with one derived count and signed curve sum. -/
-def opensShardInteractions (image : ProgramImage) (ss : List (Context × List ExecutionEvent)) (chunks : List Rows)
+@[expose] def opensShardInteractions (image : ProgramImage) (ss : List (Context × List ExecutionEvent)) (chunks : List Rows)
     (records : List (SP1PublicValues SP1Field)) : Bool :=
   (shardInteractions? image ss chunks).any fun interactions =>
     decide (List.Forall₂ (fun i v => i.opens v = true) interactions records)

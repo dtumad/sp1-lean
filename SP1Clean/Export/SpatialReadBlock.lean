@@ -1,11 +1,15 @@
-import SP1Clean.Export.WriteSplitSourceLedgers
-import SP1Clean.Export.SpatialReadInstallation
+module
+
+public import SP1Clean.Export.WriteSplitSourceLedgers
+public import SP1Clean.Export.SpatialReadInstallation
 
 /-! # The physical WRITE block and its paid local protocols
 
 The five replaced roles and two appended roles expose their physical padded counts
 before the final shard-wide ledger projections.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
@@ -29,10 +33,10 @@ structure Block where
   fixed : Table SP1Field
 
 /-- The native order of the five existing observer roles. -/
-def Block.previous (b : Block) := [b.point,b.probe,b.packet,b.spans,b.words]
+@[expose] def Block.previous (b : Block) := [b.point,b.probe,b.packet,b.spans,b.words]
 
 /-- The two additional roles after the ordered native shard. -/
-def Block.added (b : Block) := [b.opening,b.fixed]
+@[expose] def Block.added (b : Block) := [b.opening,b.fixed]
 
 /-- Local proof obligations of the actual seven generated tables, including all publisher
 occurrences on the original temporal channel and the aligned-word snapshot source. -/

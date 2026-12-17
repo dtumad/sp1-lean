@@ -1,6 +1,10 @@
-import SP1Clean.Export.SpatialOriginalSlots
+module
+
+public import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.WriteByteLedger
 import ToClean.Air.TableWindow
+import SP1Clean.Export.OrderedSnapshotClients
+import SP1Clean.Soundness.CoreTableProjection
 
 /-! # Rebuilding the Byte providers from the complete spatial witness
 
@@ -8,6 +12,8 @@ The 123-table assembly retains the original six Byte providers and seventeen Ran
 providers in order. Rebuilding that window from the verifier and every remaining
 physical table balances the Byte channel under the same public input.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.ByteFunding
 
@@ -41,14 +47,14 @@ variable (w : EnsembleWitness (withCumulativeResources ctx))
 
 /-- Install a bank in the verified order. Native and proof-driven funding share this
 constructor so both retain exactly the same physical clients and public input. -/
-def installBank (bank : List (Table SP1Field))
+@[expose] def installBank (bank : List (Table SP1Field))
     (roles : bank.map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23) :
     EnsembleWitness (withCumulativeResources ctx) :=
   EnsembleWitness.ofTables _ ((providerWindow ctx).fill w bank) w.publicInput
     ((providerWindow ctx).components w bank roles)
 
 /-- Every Byte occurrence outside the provider window, including verifier traffic and padding. -/
-noncomputable def readers : List (Interaction SP1Field) :=
+@[expose] noncomputable def readers : List (Interaction SP1Field) :=
   w.verifierInteractionsWith byteChannel.toRaw ++ (w.tables.take 32 ++ w.tables.drop 55).flatMap (·.interactionsWith byteChannel.toRaw)
 
 private theorem on_byte : ∀ i ∈ readers ctx w, i.channel = byteChannel.toRaw := by
@@ -62,7 +68,7 @@ private theorem on_byte : ∀ i ∈ readers ctx w, i.channel = byteChannel.toRaw
 variable (typed : WriteByteConsumers.Reads (readers ctx w))
 
 /-- Native provider rows generated from the literal demand and its natural per-message tallies. -/
-noncomputable def providers : List (Table SP1Field) :=
+@[expose] noncomputable def providers : List (Table SP1Field) :=
   ByteProviderDemand.tables (requested (readers ctx w)) (readerCount (readers ctx w))
     (requested_servable _ (fun i m => (typed i m).2)) w.data
 
@@ -70,7 +76,7 @@ private theorem providers_components : (providers ctx w typed).map Table.compone
     (sp1ProviderTables (p := SP1Prime)).take 23 := tables_components ..
 
 /-- Replace just the registered provider window and commit the complete resulting array list. -/
-noncomputable def replace : EnsembleWitness (withCumulativeResources ctx) :=
+@[expose] noncomputable def replace : EnsembleWitness (withCumulativeResources ctx) :=
   installBank ctx w (providers ctx w typed) (providers_components ctx w typed)
 
 /-- The regenerated physical witness retains its verifier header. -/

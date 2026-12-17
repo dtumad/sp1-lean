@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteSourceProjection
+module
+
+public import SP1Clean.Export.WriteSourceProjection
 import SP1Clean.Proofs.Completeness.WriteSparseMemory
-import SP1Clean.Proofs.Completeness.WriteSparseOrder
+public import SP1Clean.Proofs.Completeness.WriteSparseOrder
 import ToClean.Air.LookupFreeBuild
 
 /-! # Installing the compiled Memory boundary in the supervisor
@@ -10,13 +12,15 @@ two receipt-publishing finalizers and their terminal. They are installed before 
 rest of the genuine supervisor at one shared canonical prover environment.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteBoundaryBuild
 
 open Circuit Air.Flat Semantics TraceGen Soundness WriteProbe WriteProbe.SparseBoundary
 open WriteSourceRegistry (base)
 
 /-- The first six committed tables, in the supervisor's physical register/RAM/terminal order. -/
-def boundaryTables (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess) (requested : List ℕ)
+@[expose] def boundaryTables (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess) (requested : List ℕ)
     (canonical : MemoryAddressesCanonical stream) (data : ProverData SP1Field) (hint : ProverHint SP1Field) : List (Table SP1Field) :=
   let rows := terminals snapshot stream requested data hint
   let initial := fun ram => initialTable snapshot ram rows data (terminal_count_fit ram snapshot stream requested canonical data hint)
@@ -54,7 +58,7 @@ theorem boundaryTables_valid (snapshot : MemorySnapshot) (stream : List MemoryHi
 
 /-- Install the six compiled providers ahead of the remaining supervisor slots using
 Clean's canonical derivation of data from the entire table list. -/
-def build (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State SP1Field)
+@[expose] def build (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State SP1Field)
     (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream) (data : ProverData SP1Field)
     (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (suffix : List (Table SP1Field))
     (registered : suffix.map (·.component) = (base image source target endQueue).tables.drop 6) :
@@ -110,7 +114,7 @@ theorem finalizer_rows (image : ProgramImage) (source target : ExecutionSnapshot
   cases ram <;> exact Option.some.inj located
 
 /-- The concrete register and RAM finalizer arrays for this compiled history and demand set. -/
-def FinalRows (raw : AccessInventory.Source → Table SP1Field) (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess)
+@[expose] def FinalRows (raw : AccessInventory.Source → Table SP1Field) (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess)
     (requested : List ℕ) (canonical : MemoryAddressesCanonical stream) (data : ProverData SP1Field) (hint : ProverHint SP1Field) : Prop :=
   ∀ ram, (raw (.finalizer ram)).table = (finalTable ram (terminals snapshot stream requested data hint) data
     (terminals_fit ram snapshot stream requested canonical data hint)).table

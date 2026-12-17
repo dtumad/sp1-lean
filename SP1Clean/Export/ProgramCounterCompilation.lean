@@ -1,13 +1,18 @@
-import SP1Clean.Export.ProgramCounterProjection
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Export.ProgramCounterProjection
+public import SP1Clean.Math.SP1Field
 import ToClean.Air.TableEvaluation
 import ToClean.Circuit.SubcircuitProjection
+public import ToClean.Air.WeightedCounterTable
 
 /-! # Extending a compiled public witness with the independent Program count
 
 The existing verifier's physical ROM supplies every scalar weight. Decorate those same
 rows and append the single bounded counter through Clean's canonical data rebinding.
 -/
+
+public section
 
 namespace SP1Clean.Export.ProgramCounterInstallation
 open Circuit Air.Flat Channels Semantics FixedProgramProvider
@@ -17,7 +22,7 @@ variable {P : TypeMap} [ProvableType P] (base : Ensemble SP1Field P) (image : Pr
   (slot : TableSlot base.tables (Preprocessed.component image)) (w : EnsembleWitness base)
 
 /-- All weighted fetch occurrences of the actual compiler-selected physical ROM, in order. -/
-def weights : List SP1Field :=
+@[expose] def weights : List SP1Field :=
   let rom := slot.table w
   rom.table.map (fun row => (valueFromOffset Preprocessed.Input 0 (rom.environment row)).2)
 

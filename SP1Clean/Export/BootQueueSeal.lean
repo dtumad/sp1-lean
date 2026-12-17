@@ -1,7 +1,9 @@
-import SP1Clean.Export.BootAdvice
-import SP1Clean.Export.BootTotals
+module
+
+public import SP1Clean.Export.BootAdvice
+public import SP1Clean.Export.BootTotals
 import SP1Clean.Export.BootSnapshotOrder
-import SP1Clean.Native.Operations.HintAllocationSeal
+public import SP1Clean.Native.Operations.HintAllocationSeal
 import SP1Clean.Semantics.Host.HintQueueSuffix
 
 /-! # Hint endpoints and allocation limits from advice
@@ -11,6 +13,8 @@ state also supplies the rebased queue for the next shard. The cumulative
 allocation limit includes the original public hints and the private suffix,
 including nodes that have since been consumed.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootQueueSeal
 open Circuit Gadgets Semantics Semantics.HintQueue Machine FormalModel BootExecution
@@ -33,7 +37,7 @@ variable {cap : AdviceCapacity} (c : BootClaim) (x : Advice cap c.publicInputs.r
 
 /-- Lift the field counts into canonical three-limb addresses before adding the
 public allocation allowance. The resulting address can exceed the field modulus. -/
-def Checked (coordinate : fields 3 SP1Field → Prop) (add : AddressSum.Inputs SP1Field → Prop)
+@[expose] def Checked (coordinate : fields 3 SP1Field → Prop) (add : AddressSum.Inputs SP1Field → Prop)
     (z : Counters SP1Field) : Prop :=
   (coordinate z.incoming ∧ BootWordKey.scalar z.incoming =
     (c.publicInputs.hints.length : SP1Field) + (counts x.source).2) ∧
@@ -42,7 +46,7 @@ def Checked (coordinate : fields 3 SP1Field → Prop) (add : AddressSum.Inputs S
   add ⟨z.incoming, Address.ofNat c.limits.allocatedHints, z.ceiling⟩
 
 /-- Values in the native installation at the two decoded queues. -/
-def encode (source target : List Bytes) : Counters SP1Field :=
+@[expose] def encode (source target : List Bytes) : Counters SP1Field :=
   ⟨Address.ofNat source.length, Address.ofNat target.length,
     Address.ofNat (wordRows target), CumulativeBudget.ceiling (source.length + c.limits.allocatedHints)⟩
 
@@ -88,7 +92,7 @@ theorem checked_iff (valid : Advice.Valid x)
     exact ⟨rfl, rfl, rfl, (ceiling_iff c _ source bound _).mpr rfl⟩
 
 /-- The same address determines the head and allocation frontier after rebasing. -/
-def rebase {R : Type} [Zero R] (a : fields 3 R) : State R := ⟨0, 0, a, a⟩
+@[expose] def rebase {R : Type} [Zero R] (a : fields 3 R) : State R := ⟨0, 0, a, a⟩
 
 theorem rebase_eq (xs : List Bytes) :
     rebase (Address.ofNat (p := SP1Prime) xs.length) = HostHintQueueBoundary.initial xs := by

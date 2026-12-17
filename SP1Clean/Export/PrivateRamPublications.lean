@@ -1,7 +1,9 @@
-import SP1Clean.Export.PrivateRamBatch
-import SP1Clean.Export.PrivateRamPort
-import ToClean.Air.TaggedLookup
-import Mathlib.Data.List.Dedup
+module
+
+public import SP1Clean.Export.PrivateRamBatch
+public import SP1Clean.Export.PrivateRamPort
+public import ToClean.Air.TaggedLookup
+public import Mathlib.Data.List.Dedup
 
 /-! # All signed target RAM publications against a shared set of genuine intervals
 
@@ -9,6 +11,8 @@ A dictionary row can service any number of physical slots. Repeated positive and
 weights retain their original order and zero-weight slots carry unconstrained messages.
 Neither the distinct-row allocation nor the physical port allocation depends on the witness.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateRamPublications
 open Circuit Air.Flat Semantics FinalMemoryChange
@@ -66,7 +70,7 @@ theorem sound (s : MemorySnapshot) {n k m : Nat} {x : Input s n k m SP1Field} (o
     exact Or.inr ⟨on,row ▸ PrivateRamBatch.sound s (x := x.1) valid i⟩
 
 /-- Distinct funded payloads in the submitted physical vector. -/
-def requests {m : Nat} (ports : ProvableVector PrivateRamPort.Port m SP1Field) : List (MemoryIntervalRow SP1Field) :=
+@[expose] def requests {m : Nat} (ports : ProvableVector PrivateRamPort.Port m SP1Field) : List (MemoryIntervalRow SP1Field) :=
   ((ports.toList.filter fun e => e.2 != 0).map (fun e => e.1.payload)).dedup
 
 theorem requests_length_le {m : Nat} (ports : ProvableVector PrivateRamPort.Port m SP1Field) : (requests ports).length ≤ m := by
@@ -112,7 +116,7 @@ def populate (s t : MemorySnapshot) {n m : Nat} (slots : Vector (Option (MemLoc 
   (PrivateRamBatch.populate s t slots (selected t (requests ports) k),ports)
 
 /-- Native eligibility at the original, unmodified field weights. -/
-def Funded (t : MemorySnapshot) {m : Nat} (ports : ProvableVector PrivateRamPort.Port m SP1Field) :=
+@[expose] def Funded (t : MemorySnapshot) {m : Nat} (ports : ProvableVector PrivateRamPort.Port m SP1Field) :=
   ∀ e ∈ ports.toList, e.2 ≠ 0 → e.1.eligible = 1 ∧ (t.memory.fixedTable (2^48)).Spec e.1.payload
 
 theorem complete (s t : MemorySnapshot) {n k m : Nat} {slots} (opened : s.openPatch? t n = some slots)

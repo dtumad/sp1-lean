@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialReadInstallation
+module
+
+public import SP1Clean.Export.SpatialReadInstallation
 import SP1Clean.Export.WriteInstalledReadBalances
 
 /-! # Complete scope of the native packet read channels
@@ -7,6 +9,8 @@ The four purely internal read channels have no original supervisor sources or pu
 verifier traffic. The 98-table prefix and every role after the packet block are silent
 on them. The appended quiet opening is an additional version publisher.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
@@ -17,7 +21,7 @@ inductive Protocol where
   | headers | buffer | reads | versions
 
 /-- The raw Clean channel at its actual field and payload type. -/
-def Protocol.channel : Protocol → RawChannel SP1Field
+@[expose] def Protocol.channel : Protocol → RawChannel SP1Field
   | .headers => WritePacket.channel.toRaw
   | .buffer => WriteBuffer.channel.toRaw
   | .reads => readChannel.toRaw

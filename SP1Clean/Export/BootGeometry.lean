@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootExecution
-import ToClean.Air.SlotEnsemble
+module
+
+public import SP1Clean.Export.BootExecution
+public import ToClean.Air.SlotEnsemble
 
 /-! # Public field layout of the installed boot tables
 
@@ -9,12 +11,14 @@ Together with the 130 public capacities it determines every physical offset and 
 total length of the assignment. The result concerns layout alone.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootExecution
 open Air.Flat Machine Soundness Semantics
 open NativeShard.SpatialReads NativeShard.SpatialReads.Payload
 
 /-- Transport the public registry's capacities to the installed table indices. -/
-def capacities (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
+@[expose] def capacities (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
     Vector Nat (Payload.assembly ctx).tables.length := caps.cast (Payload.table_count ctx).symm
 
 /-- Field layout for one installation at the public physical capacities. -/
@@ -201,7 +205,7 @@ open FormalModel FormalModel.Shard
 
 /-- A verifier can compute the vector length before receiving either private input.
 The boot snapshot serves only to read the row widths. -/
-def cellCount (c : BootClaim) (caps : Vector Nat 130) : Nat :=
+@[expose] def cellCount (c : BootClaim) (caps : Vector Nat 130) : Nat :=
   let ctx := context c [] (c.boot [])
   SlotEnsemble.width (Payload.assembly ctx) (capacities ctx caps)
 

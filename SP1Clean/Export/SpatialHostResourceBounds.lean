@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialHostChargeSources
+module
+
+public import SP1Clean.Export.SpatialHostChargeSources
 import SP1Clean.Proofs.Operations.CumulativeKeyedFunding
 
 /-! # Both host resource ceilings on arbitrary spatial witnesses
@@ -7,6 +9,8 @@ The public terminal bounds apply to the charge sums of the two physical source t
 The total running state is keyed, so padding, repeated amounts and arbitrary order of
 the shared additions are all covered by the same signed accounting argument.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget

@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialHostResourceSoundness
-import SP1Clean.Proofs.Operations.HintAllocationSeal
+module
+
+public import SP1Clean.Export.SpatialHostResourceSoundness
+public import SP1Clean.Proofs.Operations.HintAllocationSeal
 
 /-! # Public allocation capacity at the original spatial queue seal
 
@@ -8,12 +10,14 @@ the absolute frontier by the public allowance plus the incoming queue length. Th
 one row in the same spatial registry and preserves every earlier ordered channel ledger.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics HostHintSnapshot
 variable (ctx : InstalledAssembly.Context)
 
 /-- The public natural allowance translated to the historical frontier's absolute origin. -/
-def allocationLimit := ctx.source.host.io.hints.length + ctx.limits.allocatedHints
+@[expose] def allocationLimit := ctx.source.host.io.hints.length + ctx.limits.allocatedHints
 
 private theorem seal_registered : (assembly ctx).tables[109]? = some (Seal.component ctx.target.host.io.hints) := by
   rw [retains_spatial ctx (by decide) (by decide) (by decide) (by decide),
@@ -21,7 +25,7 @@ private theorem seal_registered : (assembly ctx).tables[109]? = some (Seal.compo
   exact (NativeShard.observer_component ctx 11 (by decide)).trans rfl
 
 /-- The in-place singleton holding the committed outgoing queue state. -/
-def sealSlot : TableSlot (assembly ctx).tables (Seal.component ctx.target.host.io.hints) :=
+@[expose] def sealSlot : TableSlot (assembly ctx).tables (Seal.component ctx.target.host.io.hints) :=
   TableSlot.ofGetElem? (seal_registered ctx)
 
 /-- The outgoing queue component specialized to the public allocation limit. -/
@@ -32,7 +36,7 @@ theorem seal_channels : (allocationSeal ctx).circuit.channels ⊆ (assembly ctx)
   (assembly ctx).tables_channels (Seal.component ctx.target.host.io.hints) (List.mem_of_getElem? (seal_registered ctx))
 
 /-- The same 123 physical roles and public channels, with the allocation comparison in slot 109. -/
-def withAllocationLimit : Ensemble SP1Field SP1PublicIO :=
+@[expose] def withAllocationLimit : Ensemble SP1Field SP1PublicIO :=
   (assembly ctx).replaceComponent (sealSlot ctx) (allocationSeal ctx) rfl (seal_channels ctx)
 
 /-- Widening the queue seal leaves its key and the whole name registry unchanged. -/
@@ -54,7 +58,7 @@ private abbrev erasure := Seal.Allocations.strengthening (p := SP1Prime) ctx.tar
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
 
 /-- The very same physical slot after adding the local comparator. -/
-def boundedSealSlot : TableSlot (withAllocationLimit ctx).tables (allocationSeal ctx) :=
+@[expose] def boundedSealSlot : TableSlot (withAllocationLimit ctx).tables (allocationSeal ctx) :=
   (sealSlot ctx).setSelf (allocationSeal ctx)
 
 /-- Bounding allocations only widens the outgoing queue seal. -/

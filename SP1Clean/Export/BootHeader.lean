@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootSlots
+module
+
+public import SP1Clean.Export.BootSlots
 
 /-! # Final execution controls for a packed boot claim
 
@@ -6,13 +8,15 @@ HALT fixes the current PC. The physical header already contains the final clock,
 whose range bound and agreement with the reconstructed endpoint follow from compilation.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootExecution
 open Air.Flat Semantics Machine FormalModel
 
 attribute [local irreducible] NativeShard.SpatialReads.Payload.assembly
 
 /-- Decode the native clock from the two 24-bit halves of the physical header. -/
-def endpointClock (cells : Array (ZMod SP1Prime)) : Nat :=
+@[expose] def endpointClock (cells : Array (ZMod SP1Prime)) : Nat :=
   let input := SlotEnsemble.header SP1PublicIO (Environment.fromArray cells (.empty _))
   clkNat input.final_clk_high input.final_clk_low
 

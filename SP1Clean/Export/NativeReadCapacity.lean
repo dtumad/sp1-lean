@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeReadCharges
-import SP1Clean.Proofs.Operations.CumulativeBudget
+module
+
+public import SP1Clean.Export.NativeReadCharges
+public import SP1Clean.Proofs.Operations.CumulativeBudget
 
 /-! # Native read accumulation fits a nonwrapping three-limb counter
 
@@ -7,6 +9,8 @@ Authentic dispatch lengths equal the sum of selected lanes across the complete p
 inventory. Every placement covers at most eight lanes and costs two raw position occurrences.
 This derives the representation width from the physical verifier even at arbitrary public limits.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Machine Semantics Soundness WriteSourceRegistry WriteEffects WriteAllocation

@@ -1,5 +1,9 @@
-import SP1Clean.Export.InstalledFixedPreset
-import SP1Clean.Proofs.Completeness.WriteBlockCapacity
+module
+
+public import SP1Clean.Export.InstalledFixedPreset
+public import SP1Clean.Proofs.Completeness.WriteBlockCapacity
+import SP1Clean.Proofs.Completeness.WriteFixedDataCapacity
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Full physical WRITE block matching at the fixed-provider preset
 
@@ -8,6 +12,8 @@ allocation table. The two endpoints pay for the fixed block source, including th
 request left at the target by every consumed hook reply. These charges bound all occurrences
 before applying Clean's signed-to-matching theorem.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation WriteEffects WriteEffects.Witness

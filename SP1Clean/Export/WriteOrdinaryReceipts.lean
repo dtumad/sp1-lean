@@ -1,5 +1,8 @@
-import SP1Clean.Export.WriteOrdinaryObservationLedger
+module
+
+public import SP1Clean.Export.WriteOrdinaryObservationLedger
 import SP1Clean.Proofs.Completeness.OrdinaryReceiptBuckets
+import ToClean.Air.TableEvaluation
 
 /-! # Matching instruction receipts to the mixed tape's observation consumer
 
@@ -7,6 +10,8 @@ Every padded row in the twenty-five installed instruction buckets costs one rece
 The active subset is the stable partition of the very same mixed tape that supplies
 the consumer. Repeated successors retain their multiplicity under that partition.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteOrdinaryReceipts
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry WriteMixedSourceTables
@@ -52,7 +57,7 @@ theorem instruction_block (bus : RawChannel SP1Field) :
     exact getElem_congr_idx located.symm
 
 /-- Cost of the independently rounded ordinary buckets and their chronological consumer. -/
-def sites (rows : List RoutedEvent) : Nat :=
+@[expose] def sites (rows : List RoutedEvent) : Nat :=
   (InstructionChipId.all.map (EventBuckets.paddedHeight rows)).sum + WitnessGeneration.demandHeight rows.length
 
 /-- Every instruction and consumer row on the constructed supervisor is counted and

@@ -1,10 +1,17 @@
-import SP1Clean.Export.WriteGuestOctets
-import SP1Clean.Export.WritePlacementWalks
+module
+
+public import SP1Clean.Export.WriteGuestOctets
+public import SP1Clean.Export.WritePlacementWalks
 import SP1Clean.Export.WriteWordOwner
 import SP1Clean.Proofs.Operations.WriteRequestRows
 import SP1Clean.Proofs.Chips.WritePacket.Physical
+import SP1Clean.Export.WriteGuardedHandoffs
+import SP1Clean.Export.WriteObservationByte
+import SP1Clean.Soundness.WriteBufferCoverage
 
 /-! # Full chronological dispatcher headers from genuine WRITE ECALLs -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
@@ -16,7 +23,7 @@ private abbrev original (w : EnsembleWitness (preprocessing image source target 
 attribute [local irreducible] withSources preprocessing
 
 /-- All active physical WRITE packet instructions, including zero-length writes. -/
-def physicalPackets (w : EnsembleWitness (preprocessing image source target final)) : List (WritePacket.Inputs SP1Field) :=
+@[expose] def physicalPackets (w : EnsembleWitness (preprocessing image source target final)) : List (WritePacket.Inputs SP1Field) :=
   enabledInputs (guardedInputs WritePacket.Inputs ((packetSlot image source target final).table w))
 
 /-- Genuine packet headers and actual dispatcher headers match as lists up to permutation.

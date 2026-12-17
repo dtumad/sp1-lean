@@ -1,12 +1,17 @@
-import SP1Clean.Export.MutableHintFunding
+module
+
+public import SP1Clean.Export.MutableHintFunding
 import SP1Clean.Export.WriteAllocationQueue
-import SP1Clean.Export.InstalledImmutableLedger
+public import SP1Clean.Export.InstalledImmutableLedger
+import Mathlib.Tactic.IntervalCases
 
 /-! # Mutable queue funding transported to the complete observer witness
 
 The original three handler arrays, singleton closing seal and guarded allocator are taken
 at their actual registry slots. Both verifier endpoints remain in the same signed ledger.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics HintQueue Soundness Machine TraceGen FormalModel.Shard HostHintQueue

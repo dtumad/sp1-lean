@@ -1,8 +1,10 @@
-import SP1Clean.Export.SpatialExecutionFacts
-import SP1Clean.Export.SpatialHintReadCapacity
-import SP1Clean.Export.SpatialByteFunding
+module
+
+public import SP1Clean.Export.SpatialExecutionFacts
+public import SP1Clean.Export.SpatialHintReadCapacity
+public import SP1Clean.Export.SpatialByteFunding
 import SP1Clean.Export.NativeHintWordCharges
-import SP1Clean.Proofs.Completeness.HintWordCharges
+public import SP1Clean.Proofs.Completeness.HintWordCharges
 
 /-! # Padded guest writes on the spatial shard witness
 
@@ -10,6 +12,8 @@ The public statement determines the HINT transfer cells at slots 84 and 85. Thei
 word count equals the guest-write demand of the original CPU events. A public write-byte
 limit needs a funded counter in addition to this exact charge identity.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
@@ -20,7 +24,7 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialR
   WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
 
 /-- The sum counts enabled HINT transfers from the two actual registered tables. -/
-def hintWriteBytes (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
+@[expose] def hintWriteBytes (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
   HintWordCharges.writeBytes (originalTable ctx w 84).table (originalTable ctx w 85).table
 
 private theorem original_cells_of_present {w : EnsembleWitness (withCumulativeResources ctx)} {i : Fin 98} {rows : List (Array SP1Field)}

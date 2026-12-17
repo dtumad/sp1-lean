@@ -1,10 +1,14 @@
-import SP1Clean.Export.SpatialReplayInputs
+module
+
+public import SP1Clean.Export.SpatialReplayInputs
 
 /-! # Funding the stream endpoint assertion on the spatial witness
 
 The verifier checks the ordered deltas of the committed source and target host
 streams. Its fresh one-field channel survives all later resource installations.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard

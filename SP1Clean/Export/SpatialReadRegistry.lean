@@ -1,4 +1,6 @@
-import SP1Clean.Export.OrderedMemoryGapInstallation
+module
+
+public import SP1Clean.Export.OrderedMemoryGapInstallation
 import SP1Clean.Proofs.Completeness.WriteQuietOpeningTable
 import SP1Clean.Proofs.Completeness.WordIntervalReads
 
@@ -8,6 +10,8 @@ The ordered Memory providers already own the rank-pair channel. One new fixed so
 and one opening component attach to that registry. The five temporal and packet roles
 occupy their original observer positions.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Air.Flat Circuit Semantics Soundness TraceGen WriteProbe WriteObservationAssembly

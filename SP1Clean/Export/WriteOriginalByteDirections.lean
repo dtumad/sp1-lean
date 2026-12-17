@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteByteLedger
+module
+
+public import SP1Clean.Export.WriteByteLedger
 
 /-! # Byte lookup directions of the original supervisor clients -/
+
+public section
 
 namespace SP1Clean.Export.WriteOriginalByteDirections
 open Circuit Air.Flat Semantics Soundness Machine TraceGen Channels WriteProbe.AccessInventory

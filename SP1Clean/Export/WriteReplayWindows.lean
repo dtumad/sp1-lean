@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteRealizedReplay
+module
+
+public import SP1Clean.Export.WriteRealizedReplay
 
 /-! # How a physical Memory path changes between two actual observation cuts -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Semantics Soundness Channels

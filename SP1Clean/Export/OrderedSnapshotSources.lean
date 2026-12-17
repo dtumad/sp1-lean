@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeShardSourceCells
-import SP1Clean.Export.OrderedSnapshotCompilation
+module
+
+public import SP1Clean.Export.NativeShardSourceCells
+public import SP1Clean.Export.OrderedSnapshotCompilation
 
 /-! # Actual readback publishers on the spatial Memory witness
 
@@ -7,6 +9,8 @@ The two finalizer slots use the distinct original Memory keys and the x12 length
 request. The other 29 publishers keep the arrays of their routed instructions, host
 calls and refreshes at the same physical indices.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.OrderedGaps
 

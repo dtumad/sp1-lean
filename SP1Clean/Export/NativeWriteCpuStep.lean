@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Export.NativeSyscallReplay
-import SP1Clean.Export.NativeWriteHookReplay
+public import SP1Clean.Export.NativeWriteHookReplay
 
 /-! # Complete architectural WRITE transitions on the reconstructed physical CPU -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU WriteEffects

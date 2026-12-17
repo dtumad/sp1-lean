@@ -1,7 +1,11 @@
-import SP1Clean.Export.SpatialExecutionBoundaryChecks
-import SP1Clean.Export.SpatialAllocationSeal
+module
+
+public import SP1Clean.Export.SpatialExecutionBoundaryChecks
+public import SP1Clean.Export.SpatialAllocationSeal
 
 /-! # Execution and closed boundary assertions on the host resource verifiers -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 

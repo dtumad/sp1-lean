@@ -1,9 +1,13 @@
-import SP1Clean.Export.WriteMixedHostTables
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Export.WriteMixedHostTables
+public import SP1Clean.Export.CheckedLedger
 import SP1Clean.Proofs.Completeness.MixedPublicValues
-import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
+public import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
 
 /-! # Physical PublicValues history and capacity on the mixed compiler's own tables -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedHostTables
 
@@ -16,11 +20,11 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 /-- Every historical publication of a single bank in the physical order of its eight lanes. -/
-noncomputable def publicBankLedger (d : Bool) :=
+@[expose] noncomputable def publicBankLedger (d : Bool) :=
   (List.finRange 8).flatMap fun slot => (table run.1 data (.bank d (some slot))).interactionsWith publicValuesChannel.toRaw
 
 /-- The historical PublicValues ledger of the physical ECALL table and both generated banks. -/
-noncomputable def historicalLedger :=
+@[expose] noncomputable def historicalLedger :=
   let cpu := MixedSyscallTable.table mixed data hint (WriteMixedSourceTables.heights run routed).ecall
   (cpu.interactionsWith publicValuesChannel.toRaw ++ publicBankLedger run data false) ++ publicBankLedger run data true
 
@@ -37,7 +41,7 @@ private theorem bank_length (d : Bool) : (publicBankLedger run data d).length =
   rfl
 
 /-- Number of physical ECALL and bank sites selected by the two schedulers. -/
-def historicalSites (mixed : List MixedCompiledRow) : ℕ :=
+@[expose] def historicalSites (mixed : List MixedCompiledRow) : ℕ :=
   7 * demandHeight (mixed.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length +
     5 * CommitBanks.declarationSites (bankRows run.1 false) + 2 * CommitBanks.declarationSites (bankRows run.1 true)
 

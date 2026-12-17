@@ -1,7 +1,10 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootSlotBounds
+module
+
+public import SP1Clean.Export.BootSlotBounds
+import ToClean.Air.DemandHeightInterval
 
 /-! # Memory boundaries and host tables in the boot allocation
 
@@ -9,6 +12,8 @@ The boot compiler preserves the physical rows of the ordered memory witness.
 Both initial and final rows use the same distinct-key height as the outgoing check.
 Each commitment lane has its own padded subsequence of the retired events.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution.SlotCapacity
 
@@ -53,13 +58,13 @@ private theorem boundaryHeight (ram closing : Bool) :
   · exact same.2.1.trans same.2.2.symm
 
 /-- Registers use at most 32 entries. RAM uses at most one new cell per event plus host writes. -/
-def reader (ram : Bool) : Rule where
+@[expose] def reader (ram : Bool) : Rule where
   position := WriteMixedFixedResources.position (.check ram)
   height c := targetReaderCapacity c.limits ram
   covers := fun preset built => ofSlot (targetCheckSlot _ ram) rfl (compiled_opening_reader_fits preset built ram)
 
 /-- Slots 0, 1, 3 and 4 reuse the two corresponding outgoing reader budgets. -/
-def boundary (ram closing : Bool) : Rule where
+@[expose] def boundary (ram closing : Bool) : Rule where
   position := (if closing then 3 else 0) + (if ram then 1 else 0)
   height := (reader ram).height
   covers := by
@@ -75,7 +80,7 @@ private theorem terminalHeight (closing : Bool) :
   cases closing <;> rfl
 
 /-- One terminal each for the initial and final ordered Memory scans. -/
-def terminal (closing : Bool) : Rule where
+@[expose] def terminal (closing : Bool) : Rule where
   position := if closing then 5 else 2
   height _ := 1
   covers := by
@@ -115,7 +120,7 @@ private theorem installedHost (k : Index) :
 
 open WriteMixedHostTables in
 /-- The terminal tables issue one row at most. Every other lane is padded independently. -/
-def host (k : Index) : Rule where
+@[expose] def host (k : Index) : Rule where
   position := position k
   height c := match k with
     | .bank _ (some _) | .observation 0 => demandHeight c.limits.events
@@ -169,7 +174,7 @@ private theorem bytePermissionHeight :
     exact demandHeight_mono (MixedPermissionDemand.byte_count execution.1.1 route)
 
 /-- The permission guard checks up to eight bytes per store and every guest hint byte. -/
-def bytePermissions : Rule where
+@[expose] def bytePermissions : Rule where
   position := 61
   height c := demandHeight (8 * c.limits.events + c.limits.writeBytes)
   covers := by

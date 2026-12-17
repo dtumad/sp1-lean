@@ -1,8 +1,11 @@
+module
+
 import ToClean.Gadgets.TablePadding
-import SP1Clean.Export.PrivateRamCut
-import SP1Clean.Native.Operations.WordOrder
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Export.PrivateRamCut
+public import SP1Clean.Native.Operations.WordOrder
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Semantics.Memory.MemoryTable
 
 /-! # A public shape check for a maximal byte partition
 
@@ -11,6 +14,8 @@ interval, independent of the lookup multiplicities. Two fixed sentinels handle
 empty padding and tables whose last real row exactly fills the capacity.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootRamShape
 open Circuit Semantics PrivateRamByte
 
@@ -18,16 +23,16 @@ open Circuit Semantics PrivateRamByte
 abbrev Mark := ProvablePair field MemoryIntervalRow
 
 /-- The eligible row of a native interval. -/
-def active (r : MemoryInterval) : Mark SP1Field := (1, r.encode)
+@[expose] def active (r : MemoryInterval) : Mark SP1Field := (1, r.encode)
 
 /-- All padding and unoccupied positions use the zero encoding. -/
-def blank : Mark SP1Field := (0, ⟨pointWord 0, pointWord 0, 0⟩)
+@[expose] def blank : Mark SP1Field := (0, ⟨pointWord 0, pointWord 0, 0⟩)
 
 /-- A virtual predecessor at zero whose value is distinct from all bytes. -/
-def first : Mark SP1Field := (1, ⟨pointWord 0, pointWord 0, 256⟩)
+@[expose] def first : Mark SP1Field := (1, ⟨pointWord 0, pointWord 0, 256⟩)
 
 /-- Physical row constraints. Eligibility itself is checked by a shared prefix mask. -/
-def Proper (e : Mark SP1Field) : Prop :=
+@[expose] def Proper (e : Mark SP1Field) : Prop :=
   Word.isU64 e.2.lower ∧ Word.isU64 e.2.upper ∧
   Word.toNat e.2.lower ≤ Word.toNat e.2.upper ∧ e.2.value.val < 256 ∧
   (e.1 ≠ 0 → e.2.lower ≠ e.2.upper) ∧ (e.1 ≠ 1 → e.2 = blank.2)
@@ -54,7 +59,7 @@ private theorem eval_blank (env : Environment SP1Field) :
   rw [← ProvableStruct.eval_eq_eval, ProvableType.eval_const]
 
 /-- A strict interval on real rows and a fixed payload on all other rows. -/
-def row : FormalAssertion SP1Field Mark where
+@[expose] def row : FormalAssertion SP1Field Mark where
   main e := do
     assertion WordRangeCheck.circuit e.2.lower
     assertion WordRangeCheck.circuit e.2.upper
@@ -82,7 +87,7 @@ def row : FormalAssertion SP1Field Mark where
     exact ⟨l, u, ⟨⟨l, u⟩, le⟩, b, (gates _ _ _ h_env.1 h_env.2).mpr ok⟩
 
 /-- Adjacent real rows abut and disagree. The last real row ends at the RAM bound. -/
-def Link (a b : Mark SP1Field) : Prop :=
+@[expose] def Link (a b : Mark SP1Field) : Prop :=
   (b.1 ≠ 0 → a.2.upper = b.2.lower) ∧ (b.1 ≠ 0 → a.2.value ≠ b.2.value) ∧
   (a.1 ≠ 0 → b.1 ≠ 1 → a.2.upper = pointWord (2^48))
 
@@ -96,7 +101,7 @@ private theorem links (a b : Mark SP1Field) (touch same stop : SP1Field)
   rw [adj, different, last, Link, require, forbid, require, mul_ne_zero_iff, off, and_imp]
 
 /-- This assertion also applies at the two virtual boundaries. -/
-def link : FormalAssertion SP1Field (ProvablePair Mark Mark) where
+@[expose] def link : FormalAssertion SP1Field (ProvablePair Mark Mark) where
   main x := do
     let a := x.1
     let b := x.2

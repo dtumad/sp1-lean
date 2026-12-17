@@ -1,14 +1,20 @@
-import SP1Clean.Export.SpatialReadLedgerRegistry
+module
+
+public import SP1Clean.Export.SpatialReadLedgerRegistry
 import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.NativeMixedEventCounter
 import SP1Clean.Export.WriteReplayChannels
 import SP1Clean.Export.WriteSupervisorInventory
+import SP1Clean.Export.OrderedSnapshotClients
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
 
 /-! # Physical scope of the Program channel on the spatial shard
 
 The decoded ROM, 25 ordinary families, checkpoint HALT row and ECALL are the
 only possible Program sites. The public verifier reads other channels.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard Channels
@@ -155,7 +161,7 @@ private theorem verifier_no_program (ctx : InstalledAssembly.Context) (env : Env
   exact quiet
 
 /-- A physical position among the 120 spatial tables, before the two resource installations. -/
-def spatialTable {ctx : InstalledAssembly.Context} (w : EnsembleWitness (assembly ctx)) (i : Fin 120) : Table SP1Field :=
+@[expose] def spatialTable {ctx : InstalledAssembly.Context} (w : EnsembleWitness (assembly ctx)) (i : Fin 120) : Table SP1Field :=
   w.tables[i.val]'(by rw [← w.same_length,table_count]; exact i.isLt)
 
 private def ordinaryPosition (id : InstructionChipId) : Fin 120 :=

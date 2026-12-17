@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteObservationProjection
-import SP1Clean.Export.WriteSourceLedger
-import ToClean.Air.AppendedTables
+module
+
+public import SP1Clean.Export.WriteObservationProjection
+public import SP1Clean.Export.WriteSourceLedger
+public import ToClean.Air.AppendedTables
 
 /-! # Recovering the genuine source of a physically installed WRITE version
 
@@ -8,6 +10,8 @@ The original supervisor and its complete State and Memory ledgers are retained. 
 read-back channel consists of its 31 original source tables and the installed counted supplier.
 Raw LogUp acceptance supplies both balance and the characteristic bound.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -39,7 +43,7 @@ theorem protocol_installed (ch : RawChannel SP1Field) (member : ch ∈ channels)
   exact List.mem_append_left _ member
 
 /-- The supplier is the first appended table. -/
-def supplySlot : TableSlot (preprocessing image source target final).tables ReadbackSupply.component :=
+@[expose] def supplySlot : TableSlot (preprocessing image source target final).tables ReadbackSupply.component :=
   slot image source target final 0
 
 private theorem supply_position :
@@ -57,7 +61,7 @@ theorem supervisor_lookupFree : LookupFree (withSources image source target fina
 variable {image source target final}
 
 /-- Project away the preprocessing suffix and erase just the extra source publications. -/
-def supervisor (w : EnsembleWitness (preprocessing image source target final)) : EnsembleWitness (base image source target final) :=
+@[expose] def supervisor (w : EnsembleWitness (preprocessing image source target final)) : EnsembleWitness (base image source target final) :=
   WriteSourceRegistry.project ((appended image source target final).project w)
 
 theorem supervisor_constraints (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints) :

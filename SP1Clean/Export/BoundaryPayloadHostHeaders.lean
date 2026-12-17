@@ -1,12 +1,16 @@
-import SP1Clean.Export.BoundaryPayloadSourceRecords
-import SP1Clean.Proofs.Operations.WriteClassifiedRoute
-import SP1Clean.Semantics.Resources.HostPayloadChange
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceRecords
+public import SP1Clean.Proofs.Operations.WriteClassifiedRoute
+public import SP1Clean.Semantics.Resources.HostPayloadChange
 
 /-! # Reading signed payload changes from the original host headers
 
 The HINT_READ span bounds the full x11 value before projecting its low three limbs.
 The WRITE dispatch supplies the released descriptor and the original x12 length.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics WriteEffects BoundaryPayload

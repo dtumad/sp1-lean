@@ -1,5 +1,8 @@
-import SP1Clean.Export.WriteMemoryRecordChain
-import SP1Clean.Proofs.Completeness.MemoryVersionHistory
+module
+
+public import SP1Clean.Export.WriteMemoryRecordChain
+public import SP1Clean.Proofs.Completeness.MemoryVersionHistory
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # Read-back values at cuts of the genuine physical Memory chain
 
@@ -7,6 +10,8 @@ The interval on a published predecessor ends at the owner's incoming CPU cut, re
 finalizer. At the exact time of a read-back or refresh the old and new words agree. Hence
 the inclusive read-back convention computes the same word as chronological Memory replay.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 
@@ -120,7 +125,7 @@ theorem paired_predecessor (data : ProverData SP1Field) (cpu : List (ExecutionRo
       facts.touch.loc_eq.symm, touch_end valid⟩
 
 /-- Decode an observed three-field address with the original typed Memory decoder. -/
-def keyLocation (key : fields 3 SP1Field) : MemLoc :=
+@[expose] def keyLocation (key : fields 3 SP1Field) : MemLoc :=
   MemoryMsg.locOf (p := SP1Prime) ⟨0, 0, key[0], key[1], key[2], 0⟩
 
 /-- A record with a unique location is its actual terminal frontier entry. -/
@@ -199,7 +204,7 @@ private theorem physical_provider (core : EnsembleWitness (LocalCore.ensemble (p
   · exact Or.inr ⟨prior, head_at_unique _ finalUnique member, rfl, after⟩
 
 /-- A positive original physical source covers this address, clock and word. -/
-def QueryAt (tables : Source → Table SP1Field) (loc : MemLoc) (time : ℕ) (value : Word SP1Field) : Prop :=
+@[expose] def QueryAt (tables : Source → Table SP1Field) (loc : MemLoc) (time : ℕ) (value : Word SP1Field) : Prop :=
   ∃ id record, Origin tables id record ∧ keyLocation record.key = loc ∧ clkNat record.previousHigh record.previousLow ≤ time ∧
     time ≤ clkNat record.currentHigh record.currentLow ∧ record.value = value
 

@@ -1,7 +1,10 @@
+module
+
 import SP1Clean.Proofs.Completeness.WriteStreamPeaks
-import SP1Clean.Export.NativeProgramCounter
-import SP1Clean.Export.NativeShardSoundness
+public import SP1Clean.Export.NativeProgramCounter
+public import SP1Clean.Export.NativeShardSoundness
 import SP1Clean.Soundness.LocalCoreProgramCount
+import ToClean.Air.TableEvaluation
 
 /-! # Event-bounded public soundness for the native eight-handler shard
 
@@ -9,6 +12,8 @@ The Program ROM at slot six keeps the same arrays through the observer, host and
 projections. The scalar counter bounds the fetch weight of that exact ROM. The full
 registered fetch ledger then bounds the length of the recovered semantic tape in ℕ.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Channels Semantics Machine FormalModel.Shard Soundness HostHintReadCPU NativeCore WriteObservationAssembly
@@ -29,7 +34,7 @@ attribute [local irreducible] WriteObservationAssembly.withCursors WriteObservat
   HostLocalCore.tables LocalCore.tables
 
 /-- Recover the native declaration witness under the two verifier-only boundary checks. -/
-def declarationsOf (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withDeclarations ctx) :=
+@[expose] def declarationsOf (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withDeclarations ctx) :=
   (CommitmentBoundary.checker ctx.commitments).project ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project w)
 
 /-- Every core table preceding the host-specific HALT suffix recovers its real row arrays
@@ -86,7 +91,7 @@ theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w.Constra
     (ledger ▸ bounded) (ledger ▸ full)
 
 /-- The exact WRITE dispatcher sum projected from this particular 119-table witness. -/
-def eventWitnessReadBytes (w : EnsembleWitness (withEventCounter ctx)) : ℕ :=
+@[expose] def eventWitnessReadBytes (w : EnsembleWitness (withEventCounter ctx)) : ℕ :=
   physicalReadBytes (projectObserver (declarationsOf (ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w)))
 
 /-- The supplied table assignment determines a complete endpoint execution, its bounded

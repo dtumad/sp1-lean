@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeShardBoundary
-import SP1Clean.Export.ProgramCounterCompilation
+module
+
+public import SP1Clean.Export.NativeShardBoundary
+public import SP1Clean.Export.ProgramCounterCompilation
 import SP1Clean.Export.WriteObservationBuild
 
 /-! # The public shard with its independently authenticated event ceiling
@@ -8,6 +10,8 @@ Attach the scalar fetch budget to the actual ROM of the declaration and observat
 assembly. The legacy endpoint-only verifier supplies the original 118 slots. The bounded
 fetch total occupies the additional row in slot 118.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Soundness FixedProgramProvider WriteObservationAssembly
@@ -35,12 +39,12 @@ private theorem rom_installed : (assembly ctx).tables[6]? = some (Preprocessed.c
   exact (seen.appendLeft [CommitmentDeclaration.source ctx.commitments]).lookup
 
 /-- The original verifier-fixed Program ROM, at its authenticated physical position. -/
-def programSlot : TableSlot (assembly ctx).tables (Preprocessed.component ctx.image) :=
+@[expose] def programSlot : TableSlot (assembly ctx).tables (Preprocessed.component ctx.image) :=
   TableSlot.ofGetElem? (rom_installed ctx)
 
 /-- The public installation that checks the actual field-encoded event count against the
 independently chosen natural ceiling in the shard context. -/
-def withEventCounter : Ensemble SP1Field SP1PublicIO :=
+@[expose] def withEventCounter : Ensemble SP1Field SP1PublicIO :=
   ProgramCounterInstallation.assembly (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
 
 /-- The accounting uses one physical counter table regardless of the ROM size or event limit. -/

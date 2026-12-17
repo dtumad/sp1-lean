@@ -1,13 +1,19 @@
-import SP1Clean.Export.WriteHintRecordOrigins
+module
+
+public import SP1Clean.Export.WriteHintRecordOrigins
 import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
 import SP1ToMathlib.MultisetWalk.Allocation
 import ToClean.Air.UnitBalance
+import SP1Clean.Export.WriteObservationByte
+import SP1Clean.Proofs.Operations.HintRecordPublications
 
 /-! # Allocation walks in an arbitrary accepted native ensemble
 
 The private cursor's sole physical participants are the allocation headers and fresh nodes.
 The complete signed ledger retains padded occurrences before selecting its Boolean unit rows.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -31,11 +37,11 @@ theorem allocation_cursor_ledger (w : EnsembleWitness (preprocessing image sourc
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
 
 /-- Decode all physical environments of a guarded component, including its inactive rows. -/
-def guardedInputs (I : TypeMap) [ProvableType I] (t : Table SP1Field) : List (I SP1Field × SP1Field) :=
+@[expose] def guardedInputs (I : TypeMap) [ProvableType I] (t : Table SP1Field) : List (I SP1Field × SP1Field) :=
   t.table.map fun row => valueFromOffset (ProvablePair I field) 0 (t.environment row)
 
 /-- Select unit activities without identifying repeated occurrences. -/
-def enabledInputs {I : Type*} (rows : List (I × SP1Field)) : List I :=
+@[expose] def enabledInputs {I : Type*} (rows : List (I × SP1Field)) : List I :=
   (rows.filter fun r => decide (r.2 = 1)).map Prod.fst
 
 private theorem input_ledger (I : TypeMap) [ProvableType I] (t : Table SP1Field) (ch : RawChannel SP1Field)
@@ -83,7 +89,7 @@ private theorem cursor_perm (os : List (Open SP1Field × SP1Field)) (ss : List (
     os Prod.snd (fun o => o.1.first) (fun o => o.1.last) ss Prod.snd (fun r => r.1.before) (fun r => r.1.after) ob sb paid
 
 /-- The lists of allocating calls and fresh nodes decoded from their actual installed slots. -/
-def allocationInputs (w : EnsembleWitness (preprocessing image source target final)) : List (Open SP1Field) × List (Step SP1Field) :=
+@[expose] def allocationInputs (w : EnsembleWitness (preprocessing image source target final)) : List (Open SP1Field) × List (Step SP1Field) :=
   (enabledInputs (guardedInputs Open ((slot image source target final 15).table w)),
    enabledInputs (guardedInputs Step ((slot image source target final 16).table w)))
 

@@ -1,6 +1,9 @@
-import SP1Clean.Export.BoundaryPayloadChain
-import SP1Clean.Export.NativeShardRealization
+module
+
+public import SP1Clean.Export.BoundaryPayloadChain
+public import SP1Clean.Export.NativeShardRealization
 import SP1ToMathlib.ListMapMOption
+import SP1Clean.Semantics.Execution.ClockDeterminacy
 
 /-! # Constructing accepted native shard chains from exact release tapes
 
@@ -9,17 +12,19 @@ input and physical heights. The global ordered tape joins the realized endpoints
 so each complete boundary may have a distinct finite representation.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Machine FormalModel.Shard
 open InstalledAssembly (Context LocalStatement)
 
 /-- Compile one exact event tape and retain the actual generated public input and ordered table heights. -/
-def compileLocal? (piece : Context × List ExecutionEvent) : Option LocalStatement :=
+@[expose] def compileLocal? (piece : Context × List ExecutionEvent) : Option LocalStatement :=
   (TraceGen.SparseTape.compileBoundary? piece.1 piece.2).map fun w => ⟨piece.1,w.publicInput,w.heights⟩
 
 /-- Each local statement contains exactly its compiler's context, public input and heights.
 The witness must also pass the independent check on the submitted tape. -/
-def Compiles (pieces : List (Context × List ExecutionEvent)) (shards : List LocalStatement) : Prop :=
+@[expose] def Compiles (pieces : List (Context × List ExecutionEvent)) (shards : List LocalStatement) : Prop :=
   List.Forall₂ (fun (p : Context × List ExecutionEvent) (s : LocalStatement) =>
     ∃ w : EnsembleWitness (assembly p.1), TraceGen.SparseTape.compileBoundary? p.1 p.2 = some w ∧
       s = ⟨p.1, w.publicInput, w.heights⟩ ∧ checkExecution p.1 w p.2 = true) pieces shards

@@ -1,5 +1,9 @@
+module
+
 import SP1Clean.Export.MixedSyscallLedger
-import SP1Clean.Export.SpatialObserverFunding
+public import SP1Clean.Export.SpatialObserverFunding
+import SP1Clean.Proofs.Completeness.MixedSyscallRouting
+import ToClean.Air.TableEvaluation
 
 /-! # Funding generic syscall routing on the spatial witness
 
@@ -7,11 +11,13 @@ The compiler supplies the full ordered list of physical multiplicities, includin
 disabled ECALL rows. Its length is the scheduler's rounded ECALL demand.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard WriteObservationAssembly WriteSourceRegistry
 
 /-- Number of generic syscall routing sites, including the disabled suffix. -/
-def syscallSites (rows : List MixedCompiledRow) : ℕ :=
+@[expose] def syscallSites (rows : List MixedCompiledRow) : ℕ :=
   WitnessGeneration.demandHeight (rows.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length
 
 private theorem of_disabled {xs : List (Interaction SP1Field)} {n : ℕ}

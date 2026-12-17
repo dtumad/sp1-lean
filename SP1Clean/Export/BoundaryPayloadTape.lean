@@ -1,5 +1,8 @@
-import SP1Clean.Export.BoundaryPayloadCompiler
-import SP1Clean.Export.SpatialTapeStatement
+module
+
+public import SP1Clean.Export.BoundaryPayloadCompiler
+public import SP1Clean.Export.SpatialTapeStatement
+import SP1Clean.Export.HintOccupancyProjection
 
 /-! # Exact execution labels for the complete payload verifier
 
@@ -7,12 +10,14 @@ The checker reads the ECALL array at its original position in the supplied
 130-table witness. The raw witness and the label check share the public clocks.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Machine Semantics BoundaryPayload
 variable (ctx : InstalledAssembly.Context)
 
 /-- The raw 130-table checker uses the finite empty lookup inventory. -/
-def description : EnsembleCheck (assembly ctx) := EnsembleCheck.ofLookupFree (lookupFree ctx)
+@[expose] def description : EnsembleCheck (assembly ctx) := EnsembleCheck.ofLookupFree (lookupFree ctx)
 
 private theorem ecall_cells {old marked full : Ensemble SP1Field SP1PublicIO} {keep : RawChannel SP1Field → Prop}
     {extra : List (Component SP1Field)} (same : Ensemble.SameRows keep old marked)
@@ -26,7 +31,7 @@ private theorem ecall_cells {old marked full : Ensemble SP1Field SP1PublicIO} {k
 attribute [local irreducible] assembly HintPeaks.assembly HostResources.assembly SpatialReads.assembly NativeShard.assembly
 
 /-- Test the exact submitted tape and every raw AIR obligation on one native witness. -/
-def checkExecution (w : EnsembleWitness (assembly ctx)) (candidate : List ExecutionEvent) : Bool :=
+@[expose] def checkExecution (w : EnsembleWitness (assembly ctx)) (candidate : List ExecutionEvent) : Bool :=
   let cells := (w.tables[58]'(by rw [← w.same_length,table_count]; decide)).table
   (description ctx).checkWitness w && EventTape.check ctx.source.clock ctx.target.clock (callsOfRows cells) candidate
 

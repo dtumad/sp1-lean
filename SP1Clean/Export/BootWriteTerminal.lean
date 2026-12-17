@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootWriteCursor
+module
+
+public import SP1Clean.Export.BootWriteCursor
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # The WRITE terminal with a variable outgoing cursor
@@ -8,6 +10,8 @@ It uses the ordinary address adder at its original auxiliary offset. The
 row and the verifier share a single expression for the outgoing cursor.
 Specializing it recovers the literal native assertion and interaction lists.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootWriteTerminal
 open Air.Flat Circuit Semantics FormalModel BootExecution WriteEffects
@@ -31,26 +35,26 @@ private theorem const_clock (s : StreamCursor SP1Field) :
 
 /-- The two ticket checks precede the unchanged adder. Its witnesses begin at
 `offset`, so a caller can place them directly in the original physical suffix. -/
-def constraintsAt (stop : Var StreamCursor SP1Field) (r : Var CloseInput SP1Field) (offset : Nat) :
+@[expose] def constraintsAt (stop : Var StreamCursor SP1Field) (r : Var CloseInput SP1Field) (offset : Nat) :
     List (Expression SP1Field) :=
   (r.ticket - 1) :: (r.count - r.ticket) ::
     ((AddressSum.circuit.main ⟨r.prior, r.gap, stop.clock⟩).operations offset).constraints
 
 /-- The row consumes the preceding cursor and publishes the counted ticket. -/
-def interactionsAt (stop : Var StreamCursor SP1Field) (r : Var CloseInput SP1Field) :
+@[expose] def interactionsAt (stop : Var StreamCursor SP1Field) (r : Var CloseInput SP1Field) :
     List (AbstractInteraction SP1Field) :=
   [(cursorChannel.pulled (r.source stop)).toRaw, (closeChannel.pushedIf r.count stop).toRaw]
 
 /-- Arithmetic in the native component's row coordinates. -/
-def constraints (stop : Var StreamCursor SP1Field) : List (Expression SP1Field) :=
+@[expose] def constraints (stop : Var StreamCursor SP1Field) : List (Expression SP1Field) :=
   constraintsAt stop (varFromOffset CloseInput 0) (size CloseInput)
 
 /-- Both occurrences in the native component's row coordinates. -/
-def interactions (stop : Var StreamCursor SP1Field) : List (AbstractInteraction SP1Field) :=
+@[expose] def interactions (stop : Var StreamCursor SP1Field) : List (AbstractInteraction SP1Field) :=
   interactionsAt stop (varFromOffset CloseInput 0)
 
 /-- The verifier seeds the cursor and consumes the same terminal ticket. -/
-def verifier (start : StreamCursor SP1Field) (stop : Var StreamCursor SP1Field) :
+@[expose] def verifier (start : StreamCursor SP1Field) (stop : Var StreamCursor SP1Field) :
     List (AbstractInteraction SP1Field) :=
   [(cursorChannel.pushed (const start)).toRaw, (closeChannel.pulled stop).toRaw]
 
@@ -73,12 +77,12 @@ theorem eval_verifier (env : Environment SP1Field) (start : StreamCursor SP1Fiel
   simp only [verifier, List.map_cons, List.map_nil, Channel.eval_pushed,
     Channel.eval_pulled, ProvableType.eval_const]
 
-theorem main_constraints (stop : StreamCursor SP1Field) (r : Var CloseInput SP1Field) (offset : Nat) :
+private theorem main_constraints (stop : StreamCursor SP1Field) (r : Var CloseInput SP1Field) (offset : Nat) :
     ((closeMain stop r).operations offset).constraints = constraintsAt (const stop) r offset := by
   rw [constraintsAt, const_clock]
   simp only [closeMain, circuit_norm]
 
-theorem main_interactions (stop : StreamCursor SP1Field) (r : Var CloseInput SP1Field) (offset : Nat) :
+private theorem main_interactions (stop : StreamCursor SP1Field) (r : Var CloseInput SP1Field) (offset : Nat) :
     ((closeMain stop r).operations offset).interactions = interactionsAt (const stop) r := by
   have silent (x : Var AddressSum.Inputs SP1Field) (n : Nat) :
       FlatOperation.interactions (AddressSum.circuit.toSubcircuit n x).ops.toFlat = [] := by

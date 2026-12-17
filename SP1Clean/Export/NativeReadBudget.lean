@@ -1,10 +1,14 @@
-import SP1Clean.Export.NativeProgramCounter
+module
+
+public import SP1Clean.Export.NativeProgramCounter
 
 /-! # Public read ceilings of the event-counted native shard
 
 A snapshot carries zero cumulative byte reads. The public boundary verifier and the
 installed Program counter therefore admit the identical raw ensemble at every read ceiling.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Soundness FixedProgramProvider

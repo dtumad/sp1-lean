@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootSnapshotRelease
-import ToClean.Air.TableSlots
+module
+
+public import SP1Clean.Export.BootSnapshotRelease
+public import ToClean.Air.TableSlots
 
 /-! # Local arithmetic of the outgoing register and RAM readers
 
@@ -7,6 +9,9 @@ Both readers use the private target in witness generation and membership channel
 Their local equations and physical widths depend only on the public circuit. The
 same two bounded blocks therefore verify the actual native rows for every endpoint.
 -/
+
+public section
+
 namespace SP1Clean.Export.BootReaderRows
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution Soundness
 private abbrev reader (t : MemorySnapshot) (ram : Bool) : Component SP1Field := TraceGen.MixedTargetMemory.checkComponent t ram
@@ -89,7 +94,7 @@ def circuit (ref : MemorySnapshot) (registers rows : Nat) : FormalAssertion SP1F
       Prod.snd Prod.snd (fun _ _ => by simp only [circuit_norm]))
 
 /-- Place raw rows in the verifier layout using the public component at each position. -/
-def pack (registers rows : Nat) (rs ms : List (Array SP1Field)) : Input registers rows SP1Field :=
+@[expose] def pack (registers rows : Nat) (rs ms : List (Array SP1Field)) : Input registers rows SP1Field :=
   (TableSlots.packCells registerWidth registers rs, TableSlots.packCells ramWidth rows ms)
 
 private theorem table_iff {target : MemorySnapshot} (ref : MemorySnapshot) (ram : Bool) (capacity : Nat)

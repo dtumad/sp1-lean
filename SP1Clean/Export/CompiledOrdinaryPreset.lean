@@ -1,5 +1,7 @@
-import SP1Clean.Export.InstalledOrdinaryPreset
-import SP1Clean.Proofs.Completeness.MixedInstructionTables
+module
+
+public import SP1Clean.Export.InstalledOrdinaryPreset
+public import SP1Clean.Proofs.Completeness.MixedInstructionTables
 
 /-! # LogUp capacity at the heights of the constructed ordinary tables
 
@@ -7,11 +9,13 @@ The installed verifier, ten fixed providers and three HINT_READ tables share the
 allowance with the 25 ordinary tables built from this same released execution.
 -/
 
+public section
+
 namespace SP1Clean.Export.InstalledAssembly
 open Air.Flat Semantics Machine FormalModel.Shard TraceGen
 
 /-- Rows charged to the named physical slots by the actual constructed table family. -/
-def compiledOrdinaryHeights (physical : InstructionChipId → Table SP1Field) (component : Component SP1Field) : ℕ :=
+@[expose] def compiledOrdinaryHeights (physical : InstructionChipId → Table SP1Field) (component : Component SP1Field) : ℕ :=
   (InstructionChipId.all.map fun id => slotRows (physical id).component (physical id).length component).sum
 
 /-- On the released mixed path, the 38-table preset fits the real compiler's ordinary tables at

@@ -1,7 +1,12 @@
-import SP1Clean.Export.NativeSailEndpoint
+module
+
+public import SP1Clean.Export.NativeSailEndpoint
 import SP1Clean.Soundness.HostCommitDeclarations
+import SP1Clean.Export.NativeWriteCallCoverage
 
 /-! # Authentic outgoing committed and deferred word banks on the complete mixed trace -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU

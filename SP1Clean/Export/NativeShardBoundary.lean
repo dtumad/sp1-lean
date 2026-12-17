@@ -1,8 +1,10 @@
-import SP1Clean.Export.WriteObservationAssembly
-import SP1Clean.Export.InstalledHintAssembly
-import ToClean.Air.AppendedBuild
+module
+
+public import SP1Clean.Export.WriteObservationAssembly
+public import SP1Clean.Export.InstalledHintAssembly
+public import ToClean.Air.AppendedBuild
 import SP1Clean.Proofs.Completeness.PublicHeader
-import SP1Clean.FormalModel.ShardRelease
+public import SP1Clean.FormalModel.ShardRelease
 
 /-! # Public statement of the native eight-handler shard
 
@@ -10,6 +12,8 @@ The observation supervisor rebases the private queue at the public target. The a
 table supplies the sixteen immutable commitment declarations. Its public encoding and the shard
 resource bounds are checked by the existing verifier circuits on the resulting witness.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 
@@ -36,11 +40,11 @@ theorem declarations_registered : CommitmentDeclaration.channel.toRaw ∈ (obser
   exact List.mem_append_right _ (List.mem_cons_of_mem _ HostObserved.declarationsRegistered)
 
 /-- Append the verifier-owned declaration source after the 117 original and observation tables. -/
-def withDeclarations : Ensemble SP1Field SP1PublicIO :=
+@[expose] def withDeclarations : Ensemble SP1Field SP1PublicIO :=
   CommitmentEnsemble.withSource ctx.commitments (observer ctx) (source_fresh ctx) (declarations_registered ctx)
 
 /-- The native shard verifier for a program image, two complete boundaries, commitments and limits. -/
-def assembly : Ensemble SP1Field SP1PublicIO :=
+@[expose] def assembly : Ensemble SP1Field SP1PublicIO :=
   ResourceEnsemble.install ctx.limits ctx.source ctx.target
     (CommitmentEnsemble.install ctx.commitments (observer ctx) (source_fresh ctx) (declarations_registered ctx))
 
@@ -70,7 +74,7 @@ theorem observer_component (i : ℕ) (inside : i < 19) :
   exact ((declarationLayout ctx).prefixSlot old).lookup
 
 /-- Rebind the observer and declaration rows to the same committed data store. -/
-def appendDeclaration (w : EnsembleWitness (observer ctx)) (table : Table SP1Field)
+@[expose] def appendDeclaration (w : EnsembleWitness (observer ctx)) (table : Table SP1Field)
     (component : table.component = CommitmentDeclaration.source ctx.commitments) :
     EnsembleWitness (withDeclarations ctx) :=
   (declarationLayout ctx).extend w [table] (by simp only [List.map_cons, List.map_nil, component])

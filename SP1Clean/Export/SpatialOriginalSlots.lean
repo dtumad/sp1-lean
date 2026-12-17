@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialByteCapacity
-import SP1Clean.Export.CumulativeCompilation
+module
+
+public import SP1Clean.Export.SpatialByteCapacity
+public import SP1Clean.Export.CumulativeCompilation
+import ToClean.Air.TableEvaluation
 
 /-! # Original supervisor tables on the spatial resource witness
 
@@ -7,12 +10,14 @@ After both counter installations, an original row array at a retained index stil
 the same complete ledger on every channel preserved by the WRITE readback decoration.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
 variable (ctx : InstalledAssembly.Context)
 
 /-- Read an original supervisor position on the final 123-table witness. -/
-def originalTable (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) : Table SP1Field :=
+@[expose] def originalTable (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) : Table SP1Field :=
   w.tables[i.val]'(by rw [← w.same_length,withCumulativeResources_count]; omega)
 
 /-- A retained physical row array has the height of the table that generated it. -/
@@ -33,7 +38,7 @@ private theorem publisher_position (id : WriteProbe.AccessInventory.Source) :
   | finalizer ram => cases ram <;> decide
 
 /-- Physical index of any of the 31 original Memory publishers, including ECALL and both HINT_READ transfers. -/
-def publisherIndex (id : WriteProbe.AccessInventory.Source) : Fin 98 := ⟨position id,(publisher_position id).2.2⟩
+@[expose] def publisherIndex (id : WriteProbe.AccessInventory.Source) : Fin 98 := ⟨position id,(publisher_position id).2.2⟩
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   withEventCounter withCumulativeResources WriteSourceRegistry.base WriteSourceRegistry.withSources

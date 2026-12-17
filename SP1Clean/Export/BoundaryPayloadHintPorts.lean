@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadSourceCells
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceCells
 
 /-! # Both physical HINT_READ ports on the common execution witness
 
@@ -6,6 +8,8 @@ The two source families retain their physical row order, activity and entire
 RAM message throughout projection to the native CPU. This equality is about the
 supplied arrays and applies to arbitrary witnesses.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness BoundaryPayload WriteObservationAssembly

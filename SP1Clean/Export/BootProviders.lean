@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootHintOpening
+module
+
+public import SP1Clean.Export.BootHintOpening
 
 /-! # A public arithmetic setup for the boot hint and final-memory providers
 
@@ -7,6 +9,8 @@ The boot opening's signed RAM list occupies a public number of ports, independen
 installed table height. An accepted assignment feeds the same native residual row check
 as the data-only decoder. Only the public boot image, FIFO prefix and capacities enter setup.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootProviders
 open Circuit Air.Flat Semantics FormalModel BootExecution HostHintQueue.PrivateSource
@@ -32,7 +36,7 @@ structure Input (c : BootClaim) (hc : Providers.Capacity) (r : RamCapacity) (F :
 deriving ProvableStruct
 
 /-- All five providers share one public setup. Register and RAM reads use identical word cells. -/
-def circuit (c : BootClaim) (hc : Providers.Capacity) (r : RamCapacity) :
+@[expose] def circuit (c : BootClaim) (hc : Providers.Capacity) (r : RamCapacity) :
     FormalAssertion SP1Field (Input c hc r) :=
   let hints := (Providers.bootCircuit hc c.publicInputs.hints).contramap (J := Input c hc r)
     (fun x => x.hints) (fun x => x.hints) (fun _ x => by cases x; simp only [circuit_norm])
@@ -57,7 +61,7 @@ structure Bank (c : BootClaim) (r : RamCapacity) where
   registers : ProvableVector Word 32 SP1Field
 
 /-- Attach the native opening's original signed weights to all provider values. -/
-def input (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r) : Input c (hintCapacity n b k) r SP1Field :=
+@[expose] def input (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r) : Input c (hintCapacity n b k) r SP1Field :=
   ⟨h.source,(bank.ram,BootRamLedger.pack r.ports h.ramPorts),PrivateRegisterProvider.withCounts bank.registers h.registerCounts⟩
 
 private theorem ram_iff (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (fits : h.ramPorts.length ≤ r.ports) {slots}
@@ -82,7 +86,7 @@ theorem ram_checked (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (b
 
 /-- The remaining native check consumes all five realized providers. The success proofs
 come from the arithmetic assertion and the binding of its words to the opened endpoint. -/
-def AcceptsWith (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
+@[expose] def AcceptsWith (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
     (verify : Providers.Tables → PrivateRegisterProvider.Rows SP1Field → Table SP1Field → Bool) : Prop :=
   ∃ (fits : h.ramPorts.length ≤ r.ports) (slots : Vector (Option (MemLoc × BitVec 64)) r.words)
     (opened : c.image.memorySnapshot.openPatch? (h.endpoint.snapshot c).sail.memorySnapshot r.words = some slots)
@@ -93,7 +97,7 @@ def AcceptsWith (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank 
 
 /-- Restore the same arithmetic providers and run the native verifier on their
 original signed weights. The matrix supplies the provider specification. -/
-def checkWith (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
+@[expose] def checkWith (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
     (ok : (circuit c (hintCapacity n b k) r).Spec (input c r h bank))
     (verify : Providers.Tables → PrivateRegisterProvider.Rows SP1Field → Table SP1Field → Bool) : Bool :=
   if fits : h.ramPorts.length ≤ r.ports then
@@ -133,22 +137,22 @@ theorem checkWith_iff (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) 
       exact yes
 
 /-- Restore the providers and check all physical rows and the selected channel balances. -/
-def AcceptsOn (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
+@[expose] def AcceptsOn (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r)
     (selected : String → Bool) : Prop :=
   AcceptsWith c r h bank (fun t rs ram => h.checkRestoredOn c t rs ram selected)
 
 /-- Five arithmetic providers with all native channel checks enabled. -/
-def Accepts (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r) : Prop :=
+@[expose] def Accepts (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (bank : Bank c r) : Prop :=
   AcceptsOn c r h bank (fun _ => true)
 
 /-- Exactly the three public RAM allocation tests used by the compiler. -/
-def Fits (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) : Prop :=
+@[expose] def Fits (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) : Prop :=
   h.ramPorts.length ≤ r.ports ∧
     (c.image.memorySnapshot.openPatch? (h.endpoint.snapshot c).sail.memorySnapshot r.words).isSome = true ∧
     (PrivateRamPublications.requests (BootRamLedger.pack r.ports h.ramPorts)).length ≤ r.intervals
 
 /-- Generate the shared RAM certificate for a native boot opening at the public capacities. -/
-def populate? (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) : Option (Bank c r) := do
+@[expose] def populate? (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) : Option (Bank c r) := do
   guard (h.ramPorts.length ≤ r.ports)
   let slots ← c.image.memorySnapshot.openPatch? (h.endpoint.snapshot c).sail.memorySnapshot r.words
   let ps := BootRamLedger.pack r.ports h.ramPorts
@@ -230,7 +234,7 @@ structure Submission (c : BootClaim) (n b k : Nat) (r : RamCapacity) where
   bank : Bank c r
 
 /-- Run the boot compiler and attach the five-provider assertion at the caller's public allocation. -/
-def compile? (c : BootClaim) (n b k : Nat) (r : RamCapacity) (hs : List Bytes) : Option (Submission c n b k r) := do
+@[expose] def compile? (c : BootClaim) (n b k : Nat) (r : RamCapacity) (hs : List Bytes) : Option (Submission c n b k r) := do
   let h ← compileHintOpening? c n b k hs
   let bank ← populate? c r h
   return ⟨h,bank⟩

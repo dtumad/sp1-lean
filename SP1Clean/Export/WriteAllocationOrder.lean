@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteAllocationQueue
+module
+
+public import SP1Clean.Export.WriteAllocationQueue
 import SP1Clean.Soundness.HintQueueClock
 
 /-! # Physical queue order and allocation ownership
@@ -6,6 +8,8 @@ import SP1Clean.Soundness.HintQueueClock
 The receiving timestamp strictly orders all HINT handlers and allocating calls together.
 Consequently each private walk ends at the outgoing state of its own opening.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteSourceRegistry HostHintQueue WriteAllocation

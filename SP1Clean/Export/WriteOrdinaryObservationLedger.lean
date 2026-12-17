@@ -1,6 +1,10 @@
-import SP1Clean.Export.WriteGeneratedByteClients
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Export.WriteGeneratedByteClients
+public import SP1Clean.Export.CheckedLedger
 import SP1Clean.Proofs.Completeness.ObservationCapacity
+import SP1Clean.Export.WriteMixedHostData
+import ToClean.Air.TableEvaluation
 
 /-! # The ordinary observation ledger on the mixed supervisor
 
@@ -8,6 +12,8 @@ The chronological consumer spans the ordinary subsequence of the mixed tape. Its
 two edges per padded row and the single selected terminal connect the verifier's
 actual source and target. All four physical tables retain their original cells.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedHostTables
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry

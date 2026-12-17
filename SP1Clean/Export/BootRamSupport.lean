@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.MemoryPayload
+module
+
+public import SP1Clean.Proofs.Completeness.MemoryPayload
 import SP1Clean.Semantics.Execution.ExecutionMemory
-import SP1Clean.Semantics.Memory.MemoryPatch
+public import SP1Clean.Semantics.Memory.MemoryPatch
 import SP1Clean.Semantics.Transition.SnapshotView
 
 /-! # Exact RAM occupancy after a sparse opening
@@ -11,11 +13,13 @@ computed from the original snapshot and the supplied replacement. Registers
 including x0 contribute zero even when the patch changes their values.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootRamSupport
 open Semantics TraceGen.MemoryHistoryAccess
 
 /-- The RAM summand of `ExecutionSnapshot.resources .boundaryBytes`. -/
-def support (s : MemorySnapshot) : Nat :=
+@[expose] def support (s : MemorySnapshot) : Nat :=
   (s.memory.supportBelow NativeLayout.sailMemory.upper).card
 
 /-- The transfer-history measure also counts arbitrary sparse snapshots.

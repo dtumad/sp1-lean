@@ -1,7 +1,10 @@
-import SP1Clean.Export.SparseOriginalClients
-import SP1Clean.Export.SparseByteProviders
-import SP1Clean.Export.WriteEndpointJoins
+module
+
+public import SP1Clean.Export.SparseOriginalClients
+public import SP1Clean.Export.SparseByteProviders
+public import SP1Clean.Export.WriteEndpointJoins
 import ToClean.Air.EnsembleCells
+import SP1Clean.FormalModel.ShardHeader
 
 /-! # The executable original 98-table mixed supervisor
 
@@ -10,6 +13,8 @@ and host input and every provider count. Each published array belongs to one and
 canonical original witness. Its complete row constraint system and signed Byte ledger
 hold at the public header determined by the two endpoints and commitment statement.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export
@@ -23,12 +28,12 @@ structure OriginalRows where
   tables : List (Table SP1Field)
 
 /-- Encode exactly the private state retained at the end of the sparse pass. -/
-def endQueue (out : SparseQueue.Cursor) : HostHintQueue.State SP1Field :=
+@[expose] def endQueue (out : SparseQueue.Cursor) : HostHintQueue.State SP1Field :=
   HostHintQueue.State.encode out.queueClock out.store.2 out.store.1.size
 
 /-- Fund an already generated source family after every native extension has contributed
 its Byte sites. The caller can reuse exactly this family to generate readback observers. -/
-def fundFamily? (ctx : InstalledAssembly.Context) (finish : HostHintQueue.State SP1Field) (family : Origin → Table SP1Field)
+@[expose] def fundFamily? (ctx : InstalledAssembly.Context) (finish : HostHintQueue.State SP1Field) (family : Origin → Table SP1Field)
     (extra : List (Interaction SP1Field)) (data : ProverData SP1Field) : Option OriginalRows := do
   let clients := ordered ctx.image ctx.source ctx.target finish family
   let demand := collect ctx.image ctx.source ctx.target finish data ctx.header clients ++ extra
@@ -37,13 +42,13 @@ def fundFamily? (ctx : InstalledAssembly.Context) (finish : HostHintQueue.State 
 
 /-- Compile the tables on an actual finite pass. Extension reads participate in the original
 23 buckets when additional observed components are installed. -/
-def fundOriginal? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (groups : List Retirement)
+@[expose] def fundOriginal? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (groups : List Retirement)
     (out : SparseQueue.Cursor) (extra : List (Interaction SP1Field)) (data : ProverData SP1Field) (hint : ProverHint SP1Field) : Option OriginalRows := do
   let family ← clientFamily? ctx.image ctx.source ctx.target events groups out data hint
   fundFamily? ctx (endQueue out) family extra data
 
 /-- Compile the whole original supervisor from only the public context and the event tape. -/
-def original? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) : Option OriginalRows :=
+@[expose] def original? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) : Option OriginalRows :=
   match retirements? ctx.image ctx.source events with
   | none => none
   | some (groups,out) => fundOriginal? ctx events groups out.1 [] (.empty SP1Field) (.empty SP1Field)

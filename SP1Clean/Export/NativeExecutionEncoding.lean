@@ -1,8 +1,12 @@
-import SP1Clean.Export.NativeExecutionEndpoint
+module
+
+public import SP1Clean.Export.NativeExecutionEndpoint
 import SP1Clean.Soundness.InstructionMemoryEncoding
-import SP1Clean.Soundness.InstructionReleaseLinks
+public import SP1Clean.Soundness.InstructionReleaseLinks
 
 /-! # Released instruction encoding at every cut of the native mixed path -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Machine Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal

@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Export.WriteCpuVersions
-import SP1Clean.Export.WriteCpuDispatch
+public import SP1Clean.Export.WriteCpuDispatch
 
 /-! # Physical WRITE reads on the actual source-rooted paired Sail and host replay -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteEffects
@@ -10,7 +14,7 @@ variable {w : EnsembleWitness (assembly image source target final)}
 
 /-- The grounded step and frame facts already established at positions strictly before a
 cut. This induction invariant has no obligation concerning the current step or later steps. -/
-def PrefixSteps (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) (n : Nat) : Prop :=
+@[expose] def PrefixSteps (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) (n : Nat) : Prop :=
   ∀ i : Fin c.rows.length, i.val < n →
     let traj := c.trajectory valid
     let program := image.toGuestProgram valid

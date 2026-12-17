@@ -1,7 +1,11 @@
-import SP1Clean.Export.MixedPublicValuesRegistry
-import SP1Clean.Export.SpatialObserverFunding
+module
+
+public import SP1Clean.Export.MixedPublicValuesRegistry
+public import SP1Clean.Export.SpatialObserverFunding
 
 /-! # Funding the historical PublicValues channel on the compiled spatial witness -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 

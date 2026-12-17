@@ -1,7 +1,11 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootSlotDemand
+module
+
+public import SP1Clean.Export.BootSlotDemand
+import SP1Clean.Proofs.Completeness.WriteCountedCost
+import ToClean.Air.DemandHeightInterval
 
 /-! # Public heights for physical WRITE packet tables
 
@@ -9,6 +13,8 @@ Each WRITE needs one header probe. Aligned word probes are charged to read
 bytes and at most fourteen alignment bytes per packet. The same bound pays
 for the untouched-word interval openings and the word decoders.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution.SlotCapacity
 
@@ -23,10 +29,10 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
 
 /-- Each WRITE consumes an event and at least 264 ticks. -/
-def writeCalls (limits : ResourceLimits) := min limits.events (limits.ticks / 264)
+@[expose] def writeCalls (limits : ResourceLimits) := min limits.events (limits.ticks / 264)
 
 /-- One aligned read per eight bytes of the rounded packet footprint. -/
-def guestWords (limits : ResourceLimits) := (limits.readBytes + 14 * writeCalls limits) / 8
+@[expose] def guestWords (limits : ResourceLimits) := (limits.readBytes + 14 * writeCalls limits) / 8
 
 include execution in
 theorem packetBounds {packets : List WriteObservations.Packet}
@@ -153,7 +159,7 @@ def packet (i : Fin 6) : Rule where
     exact (Option.some.inj (found.symm.trans (same.trans (placed rows.placement i)))).trans_le bound
 
 /-- Octet decoding uses exactly the same padded height as the word buffer. -/
-def octets : Rule where
+@[expose] def octets : Rule where
   position := 104
   height c := demandHeight (guestWords c.limits)
   covers := by

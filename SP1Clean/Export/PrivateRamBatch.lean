@@ -1,11 +1,15 @@
-import SP1Clean.Export.PrivateRamInterval
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Export.PrivateRamInterval
+public import SP1Clean.Math.SP1Field
 
 /-! # Batch membership in private target RAM
 
 Every physical publication uses the same word opening and change classifications. Only
 the endpoints and order comparisons depend on an individual row.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateRamBatch
 open Circuit Semantics FinalMemoryChange PrivateRamByte PrivateRamInterval
@@ -108,11 +112,11 @@ theorem sound (s : MemorySnapshot) {n k : Nat} {x : Input s n k SP1Field} (ok : 
   exact PrivateRamInterval.sound s (x := join s (x.1,x.2[i.val])) (((circuit_spec s x).mp ok).2 i)
 
 /-- Generate only the endpoint and side witnesses for one interval. -/
-def rowWitness {m : Nat} (t : MemorySnapshot) (points : Vector Nat m) (r : MemoryInterval) : Row m SP1Field :=
+@[expose] def rowWitness {m : Nat} (t : MemorySnapshot) (points : Vector Nat m) (r : MemoryInterval) : Row m SP1Field :=
   (populateEnds t r,points.map fun a => if a ≤ r.lower then 1 else 0)
 
 /-- Construct the shared inventory once, then populate the requested rows in order. -/
-def populate (s t : MemorySnapshot) {n k : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n)
+@[expose] def populate (s t : MemorySnapshot) {n k : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n)
     (rows : Vector MemoryInterval k) : Input s n k SP1Field :=
   (populateInventory s t slots,rows.map (rowWitness t (schedule s slots)))
 

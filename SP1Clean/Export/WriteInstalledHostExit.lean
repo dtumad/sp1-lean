@@ -1,4 +1,8 @@
-import SP1Clean.Export.WriteInstalledControlReceipts
+module
+
+public import SP1Clean.Export.WriteInstalledControlReceipts
+import SP1Clean.Export.InstalledHintRows
+import ToClean.Air.TableEvaluation
 
 /-! # The native host terminal receipt on the whole public witness
 
@@ -6,6 +10,9 @@ The original HALT receiver at slot 64 supplies the sole physical table publicati
 verifier checks the optional incoming-to-outgoing exit change, with one disabled occurrence
 when the endpoint was already stopped or remains running.
 -/
+
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry WriteMixedSourceTables
 

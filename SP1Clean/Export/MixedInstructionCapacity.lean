@@ -1,8 +1,10 @@
-import SP1Clean.Export.WriteMixedSourceRecords
+module
+
+public import SP1Clean.Export.WriteMixedSourceRecords
 import SP1Clean.Export.OrdinaryRowCapacity
 import SP1Clean.Export.FixedImageCapacity
-import SP1Clean.Export.InstalledFixedPreset
-import SP1Clean.Proofs.Completeness.MixedProgramFetches
+public import SP1Clean.Export.InstalledFixedPreset
+public import SP1Clean.Proofs.Completeness.MixedProgramFetches
 
 /-! # Program and Byte costs of the mixed instruction tape
 
@@ -11,12 +13,14 @@ bucket pads independently, including empty buckets. The fixed Program ROM uses t
 same authenticated image as the stream.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Channels Soundness Semantics Machine TraceGen FormalModel.Shard
 open WriteProbe.AccessInventory WriteSourceRegistry WitnessGeneration
 
 /-- Original instruction fetchers in physical order, through the guarded ECALL component. -/
-def instructionFetchers (src : Source → Table SP1Field) : List (Table SP1Field) :=
+@[expose] def instructionFetchers (src : Source → Table SP1Field) : List (Table SP1Field) :=
   InstructionChipId.all.map (fun id => src (.ordinary id)) ++ [src (.host .ecall)]
 
 private theorem partition_length (rows : List MixedCompiledRow) :

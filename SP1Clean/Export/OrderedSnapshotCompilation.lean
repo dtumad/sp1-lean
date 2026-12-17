@@ -1,5 +1,7 @@
-import SP1Clean.Export.OrderedSnapshotClients
-import SP1Clean.Export.OrderedMemoryGapFunding
+module
+
+public import SP1Clean.Export.OrderedSnapshotClients
+public import SP1Clean.Export.OrderedMemoryGapFunding
 
 /-! # The native Memory boundaries and their six fixed snapshot clients
 
@@ -8,6 +10,8 @@ original Memory history. The source initializer, published finalizer and final t
 checker are compiled with this same key list, while both endpoint membership banks
 are counted from their actual physical clients.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.OrderedGaps
 
@@ -24,7 +28,7 @@ attribute [local irreducible] NativeShard.assembly assembly
 
 /-- Populate all twelve affected slots from the packet's actual length demand and the
 original sorted Memory stream, then fund the gaps used by the compiled quiet openings. -/
-noncomputable def withSnapshots : EnsembleWitness (assembly ctx) :=
+@[expose] noncomputable def withSnapshots : EnsembleWitness (assembly ctx) :=
   let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
   let keys := registerRequests (!batch.isEmpty)
   let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed

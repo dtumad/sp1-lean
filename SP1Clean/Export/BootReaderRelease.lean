@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.BootReaderWiring
-import SP1Clean.Export.BootProviderRows
+public import SP1Clean.Export.BootProviderRows
 
 /-! # Boot verification with the outgoing reader constraints in Clean
 
@@ -7,6 +9,8 @@ The local equations and both channel assertions read directly from the two physi
 blocks in the private submission. The remaining native check enforces structural
 assembly, all occurrence bounds, and the local predicates of the other tables.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootReaderRelease
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
@@ -49,7 +53,7 @@ theorem assumptions (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.
 variable {n b k : Nat}
 
 /-- Encode the same submitted reader bytes that the physical assembler installs. -/
-def readerInput (regs rows : Nat) (h : HintOpening n b k) : BootReaderRows.Input regs rows SP1Field :=
+@[expose] def readerInput (regs rows : Nat) (h : HintOpening n b k) : BootReaderRows.Input regs rows SP1Field :=
   BootReaderRows.pack regs rows h.registerReaderCells h.ramReaderCells
 
 private def Fits (r : BootProviders.RamCapacity) (regs rows : Nat) (h : HintOpening n b k) : Prop :=
@@ -78,7 +82,7 @@ private theorem channel_input_eq (c : BootClaim) (r : BootProviders.RamCapacity)
     simp [BootSnapshotRelease.input?, BootRegisterBalance.joint?, reg, input?, Fits, rf]
 
 /-- Check the native predicates and balances remaining after both readers and all five providers. -/
-def residualRows (c : BootClaim) (h : HintOpening n b k)
+@[expose] def residualRows (c : BootClaim) (h : HintOpening n b k)
     (t : HostHintQueue.PrivateSource.Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field) (m : Table SP1Field) : Bool :=
   h.checkRestoredWith c t rs m fun w =>
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)

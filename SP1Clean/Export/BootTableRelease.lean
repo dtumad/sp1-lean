@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootTableRows
-import SP1Clean.Export.BootReaderRelease
-import SP1Clean.Export.BootSnapshotCounts
+module
+
+public import SP1Clean.Export.BootTableRows
+public import SP1Clean.Export.BootReaderRelease
+public import SP1Clean.Export.BootSnapshotCounts
 
 /-! # Physical table rows in the bounded boot verifier
 
@@ -9,6 +11,8 @@ instruction, control and lookup-provider blocks. Each block opens the original s
 at a public height. Its local equations run in Clean while all physical occurrences
 remain in the native channel ledgers.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTableRelease
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads BootTableRows
@@ -21,7 +25,7 @@ abbrev Input (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacit
     (TableRegistry.Input BootTableRows.component capacity families)
 
 /-- Check the providers, both outgoing readers and every registered instruction, control and lookup-provider table. -/
-def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
+@[expose] def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat) :
     FormalAssertion SP1Field (Input c hc r regs rows capacity) :=
   ((BootReaderRelease.circuit c hc r regs rows).contramap (J := Input c hc r regs rows capacity)
@@ -37,7 +41,7 @@ theorem assumptions (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.
 variable {n b k : Nat}
 
 /-- Retrieve each whole registered table from the native submission, including its padding. -/
-def cells (h : HintOpening n b k) (id : Family) : List (Array SP1Field) :=
+@[expose] def cells (h : HintOpening n b k) (id : Family) : List (Array SP1Field) :=
   h.remaining[(position id).val]'(by have := (position id).isLt; omega)
 
 private def pack (capacity : Family → Nat) (h : HintOpening n b k) :=
@@ -60,7 +64,7 @@ def input? (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
   else none
 
 /-- Restore the submitted cells and check the remaining local predicates and channel ledgers. -/
-def residualRows (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQueue.PrivateSource.Providers.Tables)
+@[expose] def residualRows (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQueue.PrivateSource.Providers.Tables)
     (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) : Bool :=
   h.checkRestoredWith c ts rs ram fun w =>
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
@@ -101,7 +105,7 @@ private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (s : 
 
 /-- Native opening for one decoded arithmetic assignment. All 67 remaining local
 predicates, 68 balances and 70 occurrence bounds apply to the same restored tables. -/
-def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
+@[expose] def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
     (x : Input c (hintCapacity n b k) r regs rows capacity SP1Field) : Prop :=
   ∃ s : BootProviders.Submission c n b k r,
     input? c r regs rows capacity s = some x ∧ BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening)
@@ -121,7 +125,7 @@ private theorem packed_provider {c : BootClaim} {r : BootProviders.RamCapacity} 
 
 /-- Compare every decoded arithmetic field with the packed native opening, then
 check the remaining physical predicates and complete occurrence lists. -/
-def checkOpening (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
+@[expose] def checkOpening (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
     (s : BootProviders.Submission c n b k r) (x : Input c (hintCapacity n b k) r regs rows capacity SP1Field)
     (ok : (circuit c (hintCapacity n b k) r regs rows capacity).Spec x) : Bool :=
   letI : DecidableEq (Input c (hintCapacity n b k) r regs rows capacity SP1Field) :=

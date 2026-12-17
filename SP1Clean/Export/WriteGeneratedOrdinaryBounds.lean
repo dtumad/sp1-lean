@@ -1,10 +1,14 @@
-import SP1Clean.Export.WriteGeneratedRegisterSources
+module
+
+public import SP1Clean.Export.WriteGeneratedRegisterSources
 
 /-! # Split clocks on generated ordinary instruction receipts
 
 The original exposed pull expressions select their register timestamp columns or the actual
 RAM predecessor. Their four clock limbs fit the counted supply on both active and padded rows.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

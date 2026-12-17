@@ -1,6 +1,11 @@
-import SP1Clean.Export.NativeQueuePositions
+module
+
+public import SP1Clean.Export.NativeQueuePositions
+import SP1Clean.Export.WriteDirectNode
 
 /-! # Semantic lists at native queue-allocation endpoints -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness HostHintReadCPU WriteSourceRegistry WriteEffects WriteAllocation

@@ -1,4 +1,6 @@
-import SP1Clean.Export.InstalledHintAssembly
+module
+
+public import SP1Clean.Export.InstalledHintAssembly
 
 /-! # Shared LogUp headroom in the installed assembly
 
@@ -8,19 +10,21 @@ remaining budget on each channel. These laws use the actual installed components
 complete height vector in verifier order.
 -/
 
+public section
+
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat
 
 /-- The full verifier height vector associated with the installed table inventory. -/
-def physicalHeights (context : Context) (rows : Component SP1Field → ℕ) : List ℕ :=
+@[expose] def physicalHeights (context : Context) (rows : Component SP1Field → ℕ) : List ℕ :=
   (assembly context).tables.map rows
 
 /-- The width used by Clean's verifier for a registered channel name, including all repeated emissions. -/
-def rowOccurrences (table : Component SP1Field) (channel : String) : ℕ :=
+@[expose] def rowOccurrences (table : Component SP1Field) (channel : String) : ℕ :=
   table.operations.interactions.countP (·.channel.name == channel)
 
 /-- Additional occurrences contributed by an arbitrary simultaneous change in physical heights. -/
-def additionalOccurrences (context : Context) (extra : Component SP1Field → ℕ) (channel : String) : ℕ :=
+@[expose] def additionalOccurrences (context : Context) (extra : Component SP1Field → ℕ) (channel : String) : ℕ :=
   ((assembly context).tables.map fun table => extra table * rowOccurrences table channel).sum
 
 /-- Updating all physical heights adds their occurrence counts once to the existing count map.
@@ -76,7 +80,7 @@ private theorem single_cost (tables : List (Component SP1Field)) (slot : Compone
       exact ih unique.2 later
 
 /-- Add physical rows to the uniquely named installed slot. -/
-def slotRows (slot : Component SP1Field) (height : ℕ) (table : Component SP1Field) : ℕ :=
+@[expose] def slotRows (slot : Component SP1Field) (height : ℕ) (table : Component SP1Field) : ℕ :=
   if table.circuit.name = slot.circuit.name then height else 0
 
 /-- An increment to a registered slot contributes its actual row width times its added height. -/

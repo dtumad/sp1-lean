@@ -1,7 +1,12 @@
-import SP1Clean.Export.NativeSailEndpoint
+module
+
+public import SP1Clean.Export.NativeSailEndpoint
 import SP1Clean.Proofs.Completeness.WriteStreamExecution
+import SP1ToMathlib.MultisetWalk.Synchronization
 
 /-! # The outgoing host output streams and hook journal on the physical mixed execution -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU

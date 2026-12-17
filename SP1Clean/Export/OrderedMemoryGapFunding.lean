@@ -1,5 +1,7 @@
-import SP1Clean.Export.OrderedMemoryGapInstallation
-import SP1Clean.Proofs.Completeness.OrderedMemoryGapExecution
+module
+
+public import SP1Clean.Export.OrderedMemoryGapInstallation
+public import SP1Clean.Proofs.Completeness.OrderedMemoryGapExecution
 
 /-! # Exact funding at the installed native Memory positions
 
@@ -7,6 +9,8 @@ The two physical boundary trios use the same register and RAM heights. On a nati
 execution the full shard's gap publications fund the compiled quiet openings, with
 each physical occurrence counted at the actual field characteristic.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.OrderedGaps
 

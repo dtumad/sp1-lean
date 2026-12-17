@@ -1,7 +1,9 @@
-import SP1Clean.Export.InstalledExecutionResources
-import SP1Clean.Export.InstalledFixedPreset
+module
+
+public import SP1Clean.Export.InstalledExecutionResources
+public import SP1Clean.Export.InstalledFixedPreset
 import SP1Clean.Semantics.Resources.BoundaryGrowth
-import SP1Clean.Soundness.Shard.Contract
+public import SP1Clean.Soundness.Shard.Contract
 
 /-! # Complete release executions recovered with a public boundary-payload budget
 
@@ -9,6 +11,8 @@ Raw acceptance authenticates the source payload, elapsed clock and the installed
 profile. Each ordinary retirement consumes eight ticks and can add at most eight live bytes.
 The fixed-provider preset reserves enough room for their total in the native semantic ceiling.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 open Semantics Machine FormalModel.Shard

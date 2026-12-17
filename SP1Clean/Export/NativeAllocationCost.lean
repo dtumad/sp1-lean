@@ -1,6 +1,10 @@
-import SP1Clean.Export.NativeDispatchAccounting
-import SP1Clean.Export.WriteAllocationCharges
+module
+
+public import SP1Clean.Export.NativeDispatchAccounting
+public import SP1Clean.Export.WriteAllocationCharges
 import SP1Clean.Semantics.Resources.HostReceiptResources
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Export.WriteAllocationBudget
 
 /-! # Exact allocation work of the recovered eight-call CPU tape
 
@@ -8,6 +12,8 @@ A direct WRITE adds one immutable queue node, a hook adds exactly its authentica
 returned buffers, and all other retirements charge zero. Matching dispatcher tickets
 to allocator walks identifies this semantic sum with the actual sealed frontier.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU

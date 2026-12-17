@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootWordCheck
-import SP1Clean.FormalModel.Contracts.HintQueueSnapshot
-import ToClean.Air.ChunkSequence
+module
+
+public import SP1Clean.Export.BootWordCheck
+public import SP1Clean.FormalModel.Contracts.HintQueueSnapshot
+public import ToClean.Air.ChunkSequence
 
 /-! # Queue counts from a packed byte tape
 
@@ -9,6 +11,8 @@ reverse indices. Retain that count and sum the word gates in the same
 scan result. Empty and exactly aligned buffers include a final padded word.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootQueueCounts
 open Air.Flat Gadgets Semantics Semantics.HintQueue
 
@@ -16,7 +20,7 @@ variable {n : Nat}
 
 /-- The number of word rows and the number of buffers, in that order.
 Only the public tape capacity determines the positions read. -/
-def counts {R : Type} [Zero R] [One R] [OfNat R 8] [Mul R] [Sub R] [Add R]
+@[expose] def counts {R : Type} [Zero R] [One R] [OfNat R 8] [Mul R] [Sub R] [Add R]
     (x : ByteChunks.Input n R) : R × R :=
   let q := ChunkRows.scan (fun _ => ()) (Vector.replicate 8 (0 : R), 0) (ByteChunks.slots x)
   ((q.2.2.map Prod.fst).sum, q.1)

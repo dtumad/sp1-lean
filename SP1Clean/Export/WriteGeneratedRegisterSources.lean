@@ -1,6 +1,9 @@
-import SP1Clean.Export.WriteGeneratedHostSources
-import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
+module
+
+public import SP1Clean.Export.WriteGeneratedHostSources
+public import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
 import SP1Clean.Soundness.WriteRegisterPredecessors
+import SP1Clean.Export.WriteSourceGrounding
 
 /-! # Original register receipts from compiled ordinary instructions
 
@@ -8,6 +11,8 @@ The registered circuit view recovers the exact compiler inputs for every ordinar
 A genuine scheduled register access recovers its pre-refresh timestamp from SP1's compressed
 timestamp columns, including register aliases at different offsets of the same instruction.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

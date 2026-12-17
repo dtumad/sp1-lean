@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteRealizedBuffers
+module
+
+public import SP1Clean.Export.WriteRealizedBuffers
 import SP1Clean.Export.WriteOutputTranscript
 
 /-! # Chronological host WRITE buffers evaluated on the realized-source Memory replay -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
@@ -56,7 +60,7 @@ private theorem read_output {w : EnsembleWitness (native image source target)} {
 
 /-- The literal interpreter reads at this WRITE fix the input; direct allocation and
 the external hook request both use that same value, including an empty buffer. -/
-def RealizedWriteInput (paths : MemoryPaths) (image : ProgramImage) (source target : ExecutionSnapshot)
+@[expose] def RealizedWriteInput (paths : MemoryPaths) (image : ProgramImage) (source target : ExecutionSnapshot)
     (store : Store) (d : Dispatch SP1Field) : Prop :=
   (paths.context source (Address.toNat d.request.header.clock)).register 12 = some d.request.header.length.toBitVec64 ∧
   ∃ bytes, paths.writeBytes? image source d = some bytes ∧ bytes.length = d.request.header.length.toNat ∧

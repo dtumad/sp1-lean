@@ -1,5 +1,8 @@
-import SP1Clean.Export.BootInstructionRows
+module
+
+public import SP1Clean.Export.BootInstructionRows
 import SP1Clean.Export.BootSnapshotCapacity
+import ToClean.Air.DemandHeightInterval
 
 /-! # The release compiler's ordinary instruction row budget
 
@@ -7,6 +10,8 @@ Each physical instruction bucket contains the events routed to that family and t
 native power-of-two padding. Resource and payload installations preserve these cells,
 so the release statement's event limit bounds every family before private input arrives.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootInstructionRows
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen BootExecution

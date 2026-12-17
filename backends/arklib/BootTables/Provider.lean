@@ -1,5 +1,7 @@
-import CleanArkLib.Slots
-import SP1Clean.Export.BootGeometry
+module
+
+public import CleanArkLib.Slots
+public import SP1Clean.Export.BootGeometry
 
 /-! # Boot providers at public table positions
 
@@ -7,6 +9,8 @@ The public image and budgets determine the offsets and dimensions. Each
 provider proof supplies only the native component at its position and the
 equivalence on a masked array with that capacity.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables
 open Air.Flat Circuit Gadgets Semantics Machine FormalModel Soundness BootExecution
@@ -16,7 +20,7 @@ attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- Locate the cells using a public reference context. No private endpoints
 enter the layout, and the caller supplies the check on the physical arrays. -/
-def publicProvider (c : BootClaim) (caps : Vector Nat 130) (pos : Nat) (cells : Array SP1Field)
+@[expose] def publicProvider (c : BootClaim) (caps : Vector Nat 130) (pos : Nat) (cells : Array SP1Field)
     (check : Nat → List SP1Field → List (Array SP1Field) → Prop) : Prop :=
   let ctx := context c [] (c.boot [])
   Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) pos cells check

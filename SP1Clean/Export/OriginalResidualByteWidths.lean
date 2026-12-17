@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteSparseByteCapacity
+module
+
+public import SP1Clean.Export.WriteSparseByteCapacity
 import SP1Clean.Export.InstalledObservationPreset
 
 /-! # Exact Byte widths of the remaining original supervisor clients
@@ -8,12 +10,14 @@ register and order boundaries, clock refreshes, HALT, commitment lanes and ordin
 observation. The fixed providers and unused host roles have no Byte occurrences.
 -/
 
+public section
+
 namespace SP1Clean.Export.OriginalResidualByteWidths
 open Circuit Air.Flat Machine Semantics Soundness TraceGen WriteProbe.AccessInventory
 open WriteSparseByteCapacity (onByte silent_sites word_sites add_sites compare_sites)
 
 /-- Number of literal Byte sites in a component row, including guarded occurrences. -/
-def sites (c : Component SP1Field) := c.rowOperations.interactions.countP onByte
+@[expose] def sites (c : Component SP1Field) := c.rowOperations.interactions.countP onByte
 
 private theorem unused (c : Component SP1Field) (absent : c.circuit.channels.all (fun ch => ch.name != "SP1Byte") = true) :
     sites c = 0 := silent_sites c.circuit.base absent _ _

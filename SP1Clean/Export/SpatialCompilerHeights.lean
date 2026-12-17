@@ -1,12 +1,18 @@
-import SP1Clean.Export.SpatialByteCapacity
-import SP1Clean.Export.SpatialReadBlock
-import SP1Clean.Export.NativeShardCompilation
+module
+
+public import SP1Clean.Export.SpatialByteCapacity
+public import SP1Clean.Export.SpatialReadBlock
+public import SP1Clean.Export.NativeShardCompilation
+public import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Proofs.Completeness.OrderedMemoryRamCount
 
 /-! # Physical RAM and aligned-word heights through spatial compilation
 
 The counted ROM and two cumulative-resource tables retain the five Byte-client
 heights from the original RAM history and the chronological WRITE packets.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard

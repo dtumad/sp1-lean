@@ -1,10 +1,14 @@
-import SP1Clean.Export.WriteAllocationOrder
+module
+
+public import SP1Clean.Export.WriteAllocationOrder
 
 /-! # Contiguous fresh identities in the single physical queue history
 
 Batch order is transported along the actual global queue permutation. HINT_READ and
 HINT_LEN preserve the permanent frontier; every allocated node advances it by exactly one.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation HostHintQueue

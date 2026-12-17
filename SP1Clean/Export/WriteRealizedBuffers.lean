@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteRealizedReplay
-import SP1Clean.Export.WriteObservedStreams
+module
+
+public import SP1Clean.Export.WriteRealizedReplay
+public import SP1Clean.Export.WriteObservedStreams
 
 /-! # The host interpreter's exact WRITE buffer at every actual CPU cut -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
@@ -9,13 +13,13 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- The standard host interpreter's register and byte readers, at one clock of a
 single physical replay with its realized Sail source. -/
-def MemoryPaths.context (paths : MemoryPaths) (s : ExecutionSnapshot) (clock : Nat) : HostReadContext where
+@[expose] def MemoryPaths.context (paths : MemoryPaths) (s : ExecutionSnapshot) (clock : Nat) : HostReadContext where
   register i := paths.wordAt s (.reg i) clock
   byte := paths.byteAt s clock
 
 /-- Perform both interpreter reads for an actual WRITE: x12 first, then its full
 guest byte interval at x11 under the release's native memory policy. -/
-def MemoryPaths.writeBytes? (paths : MemoryPaths) (image : ProgramImage) (s : ExecutionSnapshot) (d : Dispatch SP1Field) : Option Bytes := do
+@[expose] def MemoryPaths.writeBytes? (paths : MemoryPaths) (image : ProgramImage) (s : ExecutionSnapshot) (d : Dispatch SP1Field) : Option Bytes := do
   let ctx := paths.context s (Address.toNat d.request.header.clock)
   let length ← ctx.register 12
   ctx.readGuest? (FormalModel.Shard.policy SP1Prime image).memory d.request.header.address.toBitVec64.toNat length.toNat

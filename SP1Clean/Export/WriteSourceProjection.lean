@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteSourceInstallation
-import ToClean.Air.EnsembleRelabel
+module
+
+public import SP1Clean.Export.WriteSourceInstallation
+public import ToClean.Air.EnsembleRelabel
 
 /-! # Projecting the supervisor's native WRITE publications onto original physical rows -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

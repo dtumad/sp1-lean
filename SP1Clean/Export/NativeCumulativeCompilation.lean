@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeCumulativeSoundness
-import SP1Clean.Export.CumulativeStatement
+module
+
+public import SP1Clean.Export.NativeCumulativeSoundness
+public import SP1Clean.Export.CumulativeStatement
 import SP1Clean.Semantics.Execution.ClockDeterminacy
 
 /-! # Lifting the funded event-counted native shard to the physical read verifier
@@ -9,6 +11,8 @@ placement lane inventory establishes the natural width of all reads. Determinism
 the complete initial state and final clock identifies the physical witness's recovered
 tape with the intended execution, which supplies the arbitrary public read ceiling.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat CumulativeBudget Semantics Machine Soundness FormalModel.Shard WriteEffects WriteObservationAssembly

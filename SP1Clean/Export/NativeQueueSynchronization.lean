@@ -1,7 +1,11 @@
-import SP1Clean.Export.NativeQueueGaps
+module
+
+public import SP1Clean.Export.NativeQueueGaps
 import SP1ToMathlib.MultisetWalk.Synchronization
 
 /-! # The actual pending hint queue at every matched CPU cut and the terminal seal -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects WriteAllocation

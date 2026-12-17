@@ -1,10 +1,15 @@
-import SP1Clean.Export.HintOccupancyOrigins
+module
+
+public import SP1Clean.Export.HintOccupancyOrigins
+import SP1Clean.Proofs.Operations.HintOccupancySoundness
 
 /-! # Matching the mandatory fresh checks to their allocating rows
 
 The source ticket has unit multiplicity exactly on real slot-114 rows. Matching it
 against the appended table counts all active occurrences, including zero-reader nodes.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Semantics.HintQueue HintNodeOccupancy WriteObservationAssembly

@@ -1,5 +1,7 @@
-import SP1Clean.Export.HintSnapshotCapacity
-import SP1Clean.Proofs.Completeness.WriteAllocationStore
+module
+
+public import SP1Clean.Export.HintSnapshotCapacity
+public import SP1Clean.Proofs.Completeness.WriteAllocationStore
 
 /-! # Outgoing hint tables at the last actual queue access
 
@@ -7,6 +9,8 @@ The reader starts at the head returned by replay, even if that head was reached 
 popping allocated nodes. The singleton uses the last actual access clock and the
 entire historical store size. Both real and inactive word rows enter the field bound.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 

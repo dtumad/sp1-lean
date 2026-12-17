@@ -1,5 +1,7 @@
-import SP1Clean.Export.BoundaryPayloadCompiledRows
-import SP1Clean.Export.BoundaryPayloadInteriorBalance
+module
+
+public import SP1Clean.Export.BoundaryPayloadCompiledRows
+public import SP1Clean.Export.BoundaryPayloadInteriorBalance
 import SP1Clean.Proofs.Completeness.BoundaryPayloadTapeLedgers
 import ToClean.Air.GatedFunding
 import ToClean.Air.MessageFilter
@@ -10,6 +12,8 @@ The two source streams, each intermediate prefix and the two cut endpoints keep
 their original physical multiplicities. Only the proof of their field sum filters
 disabled sites.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload

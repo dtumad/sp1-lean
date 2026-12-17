@@ -1,8 +1,14 @@
+module
+
 import SP1Clean.Export.WriteHookCallBuffers
-import SP1Clean.Export.WriteDirectLanes
+public import SP1Clean.Export.WriteDirectLanes
 import SP1Clean.Proofs.Operations.WritePlacementEdges
+import SP1Clean.Export.WriteObservationByte
+import SP1ToMathlib.MultisetWalk.Allocation
 
 /-! # Exhaustive placement walks from the actual WRITE dispatchers -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry
@@ -11,7 +17,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Hos
 attribute [local irreducible] base withSources preprocessing
 
 /-- All enabled physical dispatchers, including ignored writes and zero-length buffers. -/
-def physicalDispatches (w : EnsembleWitness (preprocessing image source target final)) : List (Dispatch SP1Field) :=
+@[expose] def physicalDispatches (w : EnsembleWitness (preprocessing image source target final)) : List (Dispatch SP1Field) :=
   enabledInputs (guardedInputs Dispatch ((slot image source target final 8).table w))
 
 private def nonempty (r : WriteEffects.Group SP1Field × SP1Field) : SP1Field := r.2 * r.1.plan.nonempty

@@ -1,6 +1,8 @@
-import SP1Clean.Export.SpatialWriteTape
-import SP1Clean.Export.InstalledFixedPreset
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Export.SpatialWriteTape
+public import SP1Clean.Export.InstalledFixedPreset
+public import SP1Clean.Export.CheckedLedger
 import ToClean.Air.Footprint
 
 /-! # Closed host and Memory assertions on the cumulative spatial verifier
@@ -8,6 +10,8 @@ import ToClean.Air.Footprint
 The host checker installs two zero assertions. The outgoing Memory checker emits changed
 locations on its data channel and installs no assertions on its fresh check channel.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Soundness WriteObservationAssembly WriteSourceRegistry WriteProbe
@@ -32,7 +36,7 @@ def ClosedBoundaryCheck.channel (ctx : InstalledAssembly.Context) : ClosedBounda
   | .memory => (memoryCheck ctx).channel (memoryBase ctx)
 
 /-- Actual registration in the full physical registry. -/
-def ClosedBoundaryCheck.index : ClosedBoundaryCheck → Fin 62
+@[expose] def ClosedBoundaryCheck.index : ClosedBoundaryCheck → Fin 62
   | .host => 56
   | .memory => 57
 
@@ -41,13 +45,13 @@ theorem ClosedBoundaryCheck.registry (ctx : InstalledAssembly.Context) (k : Clos
     (withCumulativeResources ctx).channels[k.index.val]? = some (k.channel ctx) := by cases k <;> rfl
 
 /-- Number of physical signed occurrences, counting both sides of each zero assertion. -/
-def ClosedBoundaryCheck.sites : ClosedBoundaryCheck → Nat
+@[expose] def ClosedBoundaryCheck.sites : ClosedBoundaryCheck → Nat
   | .host => 4
   | .memory => 0
 
 /-- The combined host assertion checks the incoming frontier and the terminal status.
 All changed locations are emitted through the outgoing Memory data protocol. -/
-def ClosedBoundaryCheck.Spec (ctx : InstalledAssembly.Context) : ClosedBoundaryCheck → Prop
+@[expose] def ClosedBoundaryCheck.Spec (ctx : InstalledAssembly.Context) : ClosedBoundaryCheck → Prop
   | .host => ctx.source.host.io.hints.length < 2 ^ 48 ∧ (ctx.source.host.exitCode = none ∨ ctx.source.host.exitCode = ctx.target.host.exitCode)
   | .memory => True
 

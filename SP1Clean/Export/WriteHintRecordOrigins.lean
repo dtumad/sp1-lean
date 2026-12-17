@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteObservationHandoff
+module
+
+public import SP1Clean.Export.WriteObservationHandoff
 import SP1Clean.Export.WriteObservationByte
-import SP1Clean.Export.WriteHostSourceGrounding
+public import SP1Clean.Export.WriteHostSourceGrounding
 import SP1Clean.Proofs.Operations.HintRecordPublications
 
 /-! # Immutable hint record origins for the installed native observer
@@ -9,6 +11,8 @@ The original host consumers, fixed source inventories, outgoing snapshot reader 
 allocation publishers retain their exact signed physical occurrences. Only the two incoming
 inventories bind to the source store. Fresh publications have their own physical row origin.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -22,7 +26,7 @@ private abbrev original (w : EnsembleWitness (preprocessing image source target 
 attribute [local irreducible] withSources preprocessing
 
 /-- Components of the original host receiver and resource block in registration order. -/
-def hintHostComponents (source target : ExecutionSnapshot) : List (Component SP1Field) :=
+@[expose] def hintHostComponents (source target : ExecutionSnapshot) : List (Component SP1Field) :=
   ((HostHintReadHandoff.receiver :: HostCallReceivers.available).map (·.component)) ++
      (HostHintReadHandoff.wordResources ++ (HostHintReadLocal.sourceResources source.host.io.hints ++ FinalMemoryChecks.checkTables target.sail.memorySnapshot))
 
@@ -126,7 +130,7 @@ private theorem host_ledger (w : EnsembleWitness (preprocessing image source tar
   exact auxiliary_ledger w ch
 
 /-- Physical offset of a public or deferred COMMIT receiver within the original host block. -/
-def declarationLane (deferred : Bool) (slot : Fin 8) : Fin 35 :=
+@[expose] def declarationLane (deferred : Bool) (slot : Fin 8) : Fin 35 :=
   ⟨HostTableRegistry.bankPosition deferred (some slot), (HostTableRegistry.bankPosition_lt ..).trans (by decide)⟩
 
 /-- The complete raw observer ledger contains the declaration pulls of the sixteen physical
@@ -227,7 +231,7 @@ private theorem authenticated_message {Record : TypeMap} [ProvableType Record] (
 
 /-- An immutable record is published at positive multiplicity by an actual active dynamic
 allocation row. Its pointer, data and reader count are the values in that physical row. -/
-def PublishedBy {Input : TypeMap} [ProvableType Input] {Record : Type}
+@[expose] def PublishedBy {Input : TypeMap} [ProvableType Input] {Record : Type}
     (table : Table SP1Field) (count : Input SP1Field → SP1Field) (payload : Input SP1Field → Record) (record : Record) : Prop :=
   ∃ row ∈ table.table, let r := valueFromOffset (ProvablePair Input field) 0 (table.environment row)
     r.2 = 1 ∧ count r.1 ≠ 0 ∧ payload r.1 = record
@@ -262,17 +266,17 @@ private theorem snapshot_has_no_push (w : EnsembleWitness (preprocessing image s
   exact snapshot_pulls _ ch which _ checks _ atRow
 
 /-- A fixed physical provider emitted the identical serialized record at nonzero multiplicity. -/
-def FixedPublication {Record : TypeMap} [ProvableType Record] (table : Table SP1Field) (ch : Channel SP1Field Record)
+@[expose] def FixedPublication {Record : TypeMap} [ProvableType Record] (table : Table SP1Field) (ch : Channel SP1Field Record)
     (record : Record SP1Field) : Prop :=
   ∃ i ∈ table.interactionsWith ch.toRaw, i.Push ∧ i.msg = (toElements record).toArray
 
 /-- The fixed incoming provider or a paid publication from the original fresh-node table. -/
-def NodeOrigin (w : EnsembleWitness (preprocessing image source target final)) (r : NodeRecord SP1Field) : Prop :=
+@[expose] def NodeOrigin (w : EnsembleWitness (preprocessing image source target final)) (r : NodeRecord SP1Field) : Prop :=
     (FixedPublication (hintHostTable w 23) nodeChannel r ∧ r.Valid ∧ r.Binds (ofList source.host.io.hints).1) ∨
       PublishedBy ((slot image source target final 16).table w) Step.readers (fun step => step.node.node) r
 
 /-- The fixed incoming provider or a paid publication from the original allocation word table. -/
-def WordOrigin (w : EnsembleWitness (preprocessing image source target final)) (r : WordRecord SP1Field) : Prop :=
+@[expose] def WordOrigin (w : EnsembleWitness (preprocessing image source target final)) (r : WordRecord SP1Field) : Prop :=
     (FixedPublication (hintHostTable w 24) wordChannel r ∧ r.Valid ∧ r.Binds (ofList source.host.io.hints).1) ∨
       PublishedBy ((slot image source target final 18).table w) Words.Row.wordReads Words.Row.word r
 

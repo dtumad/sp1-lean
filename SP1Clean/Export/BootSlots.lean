@@ -1,7 +1,9 @@
-import SP1Clean.Export.BootGeometry
-import SP1Clean.Circuits.Channels.FinalMemoryOpening
-import ToClean.Air.SlotCircuit
-import ToClean.Air.SlotCheck
+module
+
+public import SP1Clean.Export.BootGeometry
+public import SP1Clean.Circuits.Channels.FinalMemoryOpening
+public import ToClean.Air.SlotCircuit
+public import ToClean.Air.SlotCheck
 
 /-! # A boot witness with verifier-chosen table capacities
 
@@ -9,6 +11,8 @@ The public slot budget assigns one capacity to each of the 130 installed tables.
 The private assignment contains its occupancy and all cells. The verifier reads declaration
 presence and native channels from the same opened rows.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution
 open Air.Flat Semantics Machine FormalModel FormalModel.Shard
@@ -27,17 +31,17 @@ structure SlotWitness (c : BootClaim) (caps : Vector Nat 130) where
   cells : Vector (ZMod SP1Prime) (cellCount c caps)
 
 /-- Reconstruct the boot endpoint used by the native slot installation. -/
-def SlotWitness.target {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) := w.endpoint.snapshot c
+@[expose] def SlotWitness.target {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) := w.endpoint.snapshot c
 
 /-- Reindex the public-length vector for the installed equations without
 copying data. The underlying array is definitionally unchanged. -/
-def SlotWitness.installed {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) :
+@[expose] def SlotWitness.installed {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) :
     SlotInput (context c w.hints w.target) caps (ZMod SP1Prime) :=
   ⟨w.cells.toArray, w.cells.size_toArray.trans (cellCount_eq c caps w.hints w.target)⟩
 
 /-- The boot observations and header refer to this physical submission.
 The supplied predicate checks the physical fields of its complete installation. -/
-def SlotWitness.AcceptedUsing {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps)
+@[expose] def SlotWitness.AcceptedUsing {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps)
     (check : SlotInput (context c w.hints w.target) caps (ZMod SP1Prime) → Prop) : Prop :=
   let ctx := context c w.hints w.target
   let hs := capacities ctx caps
@@ -48,7 +52,7 @@ def SlotWitness.AcceptedUsing {c : BootClaim} {caps : Vector Nat 130} (w : SlotW
       c.observesCalls w.target.host (NativeShard.SpatialReads.callsOfRows calls) = true
 
 /-- Check the complete native slot layout and its public boot observations. -/
-def SlotWitness.Accepted {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) : Prop :=
+@[expose] def SlotWitness.Accepted {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) : Prop :=
   let ctx := context c w.hints w.target
   w.AcceptedUsing (SlotEnsemble.Accepts (assembly ctx) (capacities ctx caps))
 
@@ -63,7 +67,7 @@ theorem SlotWitness.acceptedUsing_iff {c : BootClaim} {caps : Vector Nat 130} (w
 
 /-- Check precisely the selected rows of the submitted assignment. Evaluating
 the occupied ledger avoids materializing a zero-weight event for every vacant slot. -/
-def SlotWitness.check {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) : Bool :=
+@[expose] def SlotWitness.check {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) : Bool :=
   let ctx := context c w.hints w.target
   let env := Environment.fromArray w.installed.toArray (.empty _)
   decide (ProvableType.toElements (SlotEnsemble.header SP1PublicIO env) = ProvableType.toElements ctx.header) &&
@@ -145,7 +149,7 @@ theorem SlotWitness.sound {c : BootClaim} {caps : Vector Nat 130} {w : SlotWitne
 
 /-- Encode the original witness into fixed capacities; the validity equivalence
 below requires that the native arrays fit without truncation. -/
-def OpenedWitness.toSlots {c : BootClaim} (w : OpenedWitness c) (caps : Vector Nat 130)
+@[expose] def OpenedWitness.toSlots {c : BootClaim} (w : OpenedWitness c) (caps : Vector Nat 130)
     (_fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) caps)) : SlotWitness c caps :=
   let hs := capacities (context c w.hints (w.endpoint.snapshot c)) caps
   ⟨w.hints, w.endpoint, ⟨SlotEnsemble.assignment w.rows hs,
@@ -173,7 +177,7 @@ theorem OpenedWitness.toSlots_iff {c : BootClaim} (w : OpenedWitness c) (caps : 
 
 /-- Execute the public claim and construct its padded field assignment. A budget
 that cannot hold the generated native rows is rejected before packing. -/
-def compileSlots? (c : BootClaim) (caps : Vector Nat 130) (hints : List Bytes) : Option (SlotWitness c caps) :=
+@[expose] def compileSlots? (c : BootClaim) (caps : Vector Nat 130) (hints : List Bytes) : Option (SlotWitness c caps) :=
   match compileOpened? c hints with
   | none => none
   | some w => if fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) caps)
@@ -204,13 +208,13 @@ theorem compileSlots?_accepted {c : BootClaim} {caps : Vector Nat 130} {hints : 
 
 /-- Extract the native final-memory producers at their original weights. The verifier
 demand is constructed separately from the sparse opening over the public boot image. -/
-def Witness.finalMemoryProducers {c : BootClaim} (w : Witness c) : List (Interaction (ZMod SP1Prime)) :=
+@[expose] def Witness.finalMemoryProducers {c : BootClaim} (w : Witness c) : List (Interaction (ZMod SP1Prime)) :=
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
   w.rows.tables.flatMap fun t => t.interactions.filter (·.channel.name == ch.name)
 
 /-- The same two public capacities select the same Clean balance circuit for every
 branch. The native encoder checks the sparse opening before populating that circuit. -/
-def Witness.finalMemoryInput? {c : BootClaim} (w : Witness c) (changes producers : Nat) := do
+@[expose] def Witness.finalMemoryInput? {c : BootClaim} (w : Witness c) (changes producers : Nat) := do
   let source := c.image.memorySnapshot
   let slots ← source.openPatch? w.target.sail.memorySnapshot changes
   FinalMemoryChange.input? source slots producers w.finalMemoryProducers

@@ -1,8 +1,10 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootHostBudget
-import SP1Clean.Export.BootTotals
+module
+
+public import SP1Clean.Export.BootHostBudget
+public import SP1Clean.Export.BootTotals
 
 /-! # Nonwrapping host charges
 
@@ -13,16 +15,18 @@ before the final comparison, the outgoing total is then at most three budgets
 and seven eighths, below the field characteristic on the release preset.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootHostCheck
 
 open FormalModel BootHostBudget
 
 /-- Bind a field expression to an address and check its public ceiling. -/
-def Checked (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (a : fields 3 SP1Field) (v : SP1Field) : Prop :=
+@[expose] def Checked (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (a : fields 3 SP1Field) (v : SP1Field) : Prop :=
   BootTotals.Bounded add limit a ∧ BootWordKey.scalar a = v
 
 /-- Intermediate subtotals need no address outside the range check. -/
-def Within (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (v : SP1Field) : Prop :=
+@[expose] def Within (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (v : SP1Field) : Prop :=
   ∃ a, Checked add limit a v
 
 theorem checked_iff (limit : Nat) (a : fields 3 SP1Field) (k : Nat)
@@ -50,7 +54,7 @@ theorem within_iff (limit k : Nat) (bound : limit < SP1Prime) (small : k < SP1Pr
 
 /-- The two public guards precede three intermediate bounds and the two host totals.
 Both live counts include one slot per marker. -/
-def Charges (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim) (src dst : fields 3 SP1Field)
+@[expose] def Charges (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim) (src dst : fields 3 SP1Field)
     (ms ls mt lt stdout stderr retained : SP1Field) : Prop :=
   initial c 0 0 ≤ c.limits.boundaryBytes ∧ c.output.length ≤ c.limits.boundaryBytes ∧
   Within add (c.limits.boundaryBytes / 8) ms ∧ Within add (c.limits.boundaryBytes / 8) mt ∧

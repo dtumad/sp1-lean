@@ -1,12 +1,16 @@
-import SP1Clean.Export.BoundaryPayloadHostHeaders
+module
+
+public import SP1Clean.Export.BoundaryPayloadHostHeaders
 import SP1Clean.Export.NativeHintWordCharges
-import SP1Clean.Export.NativeHostPayloadCuts
+public import SP1Clean.Export.NativeHostPayloadCuts
 
 /-! # The unpadded HINT payload charged before each CPU cut
 
 The signed headers come from every enabled physical HINT_READ. Their clock and length
 permutation identifies the items removed by the corresponding prefix of the CPU tape.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU HostHintReadLocal BoundaryPayload

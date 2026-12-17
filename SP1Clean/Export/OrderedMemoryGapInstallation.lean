@@ -1,5 +1,7 @@
-import SP1Clean.Export.OrderedMemoryGapRegistry
-import SP1Clean.Proofs.Completeness.OrderedMemoryGapBalance
+module
+
+public import SP1Clean.Export.OrderedMemoryGapRegistry
+public import SP1Clean.Proofs.Completeness.OrderedMemoryGapBalance
 import ToClean.Air.AppendedAuthentication
 
 /-! # Installing the gap publishers in the native shard's original Memory slots
@@ -8,6 +10,8 @@ The first three components of the public shard are the source snapshot register 
 RAM table and order terminal. Their counted replacements keep those positions, the
 remaining 115 components, and the original public verifier.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.OrderedGaps
 
@@ -31,7 +35,7 @@ theorem provider_channels (s : MemorySnapshot) (id : TableId) {ch : RawChannel S
 
 /-- The existing Memory components are widened in place. Their register/RAM fixed data,
 terminal, original verifier, and every subsequent table keep the same names and order. -/
-def assembly : Ensemble SP1Field SP1PublicIO :=
+@[expose] def assembly : Ensemble SP1Field SP1PublicIO :=
   let old := NativeShard.assembly ctx
   let s := ctx.source.sail.memorySnapshot
   { old with
@@ -82,7 +86,7 @@ theorem lookupFree (original : LookupFree (NativeShard.assembly ctx).tables) : L
 
 /-- Both original finalizers and their separate terminal are built from precisely the
 key inventory of the widened source tables. Their readback publications stay installed. -/
-def finalTables (rows : List (Terminal SP1Field)) (data : ProverData SP1Field)
+@[expose] def finalTables (rows : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (fits : ∀ ram : Bool, WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size) :
     List (Table SP1Field) :=
   let finish (ram : Bool) := finalTable ram rows data (by simpa only [finalInputs,orderedInputs_length] using fits ram)
@@ -108,7 +112,7 @@ theorem finalTables_heights (rows : List (Terminal SP1Field)) (data : ProverData
 
 /-- Replace both original boundary trios together. Later rows and the public header
 are rebound to the canonical data derived from this six-table replacement. -/
-def install (w : EnsembleWitness (NativeShard.assembly ctx))
+@[expose] def install (w : EnsembleWitness (NativeShard.assembly ctx))
     (rows : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (fits : ∀ ram : Bool, WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
     (openings : List (QuietOpening.Inputs SP1Field)) : EnsembleWitness (assembly ctx) :=

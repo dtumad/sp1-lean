@@ -1,6 +1,9 @@
-import SP1Clean.Export.SnapshotMembershipCapacity
+module
+
+public import SP1Clean.Export.SnapshotMembershipCapacity
 import SP1Clean.Export.SpatialReadLedgerRegistry
 import SP1Clean.Export.WriteSupervisorInventory
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
 
 /-! # Physical participants in the four snapshot membership protocols
 
@@ -8,17 +11,19 @@ In each address space the unique dynamic reader precedes the immutable bank. The
 source reader carries its additional gap multiplicity; the target reader is the checker.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.SnapshotMembership
 
 open Circuit Air.Flat Semantics Machine Soundness TraceGen Channels
 open WriteSourceRegistry WriteObservationAssembly WriteProbe WriteProbe.AccessInventory
 
 /-- Physical reader and bank positions in the ordered and spatial registries. -/
-def clientIndex (closing ram : Bool) := if closing then WriteMixedFixedResources.position (.check ram) else if ram then 1 else 0
+@[expose] def clientIndex (closing ram : Bool) := if closing then WriteMixedFixedResources.position (.check ram) else if ram then 1 else 0
 /-- The regenerated fixed-bank role selected at each endpoint. -/
-def bankRole (closing : Bool) : SnapshotClients.Role := if closing then .target else .source
+@[expose] def bankRole (closing : Bool) : SnapshotClients.Role := if closing then .target else .source
 /-- Position of the immutable bank belonging to this reader. -/
-def bankIndex (closing ram : Bool) := WriteMixedFixedResources.position ((bankRole closing).resource ram)
+@[expose] def bankIndex (closing ram : Bool) := WriteMixedFixedResources.position ((bankRole closing).resource ram)
 
 private def quiet (k : String) (c : Component SP1Field) := !(c.circuit.channels.map RawChannel.name).contains k
 

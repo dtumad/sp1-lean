@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootChangePorts
-import SP1Clean.Semantics.Memory.WordIntervalTable
+module
+
+public import SP1Clean.Export.BootChangePorts
+public import SP1Clean.Semantics.Memory.WordIntervalTable
 import ToClean.Air.ReaderCounts
 
 /-! # Source words for the minimal boot change inventory
@@ -9,6 +11,8 @@ maximal constant run of aligned RAM words. Every private query consumes one
 tagged interval. The read counts are advice, checked by exact channel balance.
 An omitted zero-filled RAM region would make the completeness direction fail.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootChangeSource
 open Air.Flat Circuit Semantics FinalMemoryChange
@@ -112,7 +116,7 @@ theorem fund (s : MemorySnapshot) {n : Nat} {qs : ProvableVector Origin n SP1Fie
   simpa only [payload, Fin.getElem_fin, Vector.getElem_ofFn, Function.comp_def] using ReaderCounts.balanced source payload is
 
 /-- The local lookup comparison against a supplied interval. -/
-def Inside (a : Word SP1Field) (r : WordIntervalRow SP1Field) : Prop :=
+@[expose] def Inside (a : Word SP1Field) (r : WordIntervalRow SP1Field) : Prop :=
   Word.toNat r.lower ≤ Word.toNat a ∧ Word.toNat a < Word.toNat r.upper
 
 private abbrev sourceTable (s : MemorySnapshot) :=

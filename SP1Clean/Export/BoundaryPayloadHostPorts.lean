@@ -1,12 +1,18 @@
-import SP1Clean.Export.BoundaryPayloadSourceCells
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceCells
 import SP1Clean.Export.NativeHintWordCharges
 import SP1Clean.Export.WriteDirectCalls
+import SP1Clean.Export.SpatialAllocationSoundness
+import SP1Clean.Export.SpatialHintWordCharges
 
 /-! # The two host publishers on the recovered execution witness
 
 The new signed headers read the existing HINT_READ handler and WRITE dispatcher
 at their original physical positions. The equalities include disabled rows.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness BoundaryPayload WriteEffects WriteObservationAssembly

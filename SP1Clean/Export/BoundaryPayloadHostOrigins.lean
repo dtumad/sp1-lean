@@ -1,7 +1,12 @@
-import SP1Clean.Export.BoundaryPayloadHostPorts
-import SP1Clean.Export.BoundaryPayloadHostHeaders
+module
+
+public import SP1Clean.Export.BoundaryPayloadHostPorts
+public import SP1Clean.Export.BoundaryPayloadHostHeaders
 import SP1Clean.Export.SpatialHostResourceSoundness
-import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Export.NativeHintWordCharges
+import SP1Clean.Export.SpatialResourceSoundness
 
 /-! # Constructing host receivers from the original accepted publishers
 
@@ -9,6 +14,8 @@ Every enabled HINT_READ and WRITE has a retirement on the same CPU carrier. Its 
 length is paid by the corresponding original resource meter, and its incoming clock and
 descriptor supply the encoding required by the signed host receiver.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Channels Machine Semantics Soundness NativeCore WriteEffects BoundaryPayload

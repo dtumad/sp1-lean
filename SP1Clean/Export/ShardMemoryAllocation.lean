@@ -1,5 +1,8 @@
-import SP1Clean.Export.ShardGlobalMemory
-import Mathlib.Data.List.TakeWhile
+module
+
+public import SP1Clean.Export.ShardGlobalMemory
+public import Mathlib.Data.List.TakeWhile
+import SP1Clean.Proofs.Completeness.ShardCut
 
 /-! # Native witnesses and supervisor global memory allocation
 
@@ -8,6 +11,8 @@ final word history. The supervisor splitter places that inventory at the last CP
 in deferred records. Each extra record reuses an identity witness at the final snapshot.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger TraceGen
@@ -15,7 +20,7 @@ open InstalledAssembly (Context)
 
 /-- Place the globally sorted streams on the final execution shard or after it.
 Requested empty records at either end retain their positions relative to execution. -/
-def memoryAtCuts? (inv : Inventory) (pieces : List (Context × List ExecutionEvent)) (placement : MemoryPlacement) :
+@[expose] def memoryAtCuts? (inv : Inventory) (pieces : List (Context × List ExecutionEvent)) (placement : MemoryPlacement) :
     Option (List Rows) := do
   let trailing := (pieces.reverse.takeWhile (·.2.isEmpty)).length
   let activeEnd := pieces.length - trailing
@@ -53,7 +58,7 @@ private def addDeferred? (ctx : Context) (ss : List SubmittedShard) : Nat → Op
 
 /-- Construct native witnesses and the physical supervisor memory tables from one tape.
 A single native identity witness serves every extra deferred record at the final snapshot. -/
-def compileGlobalMemory? (ctx : Context) (events : List ExecutionEvent) (cuts : List Nat) (placement : MemoryPlacement) :
+@[expose] def compileGlobalMemory? (ctx : Context) (events : List ExecutionEvent) (cuts : List Nat) (placement : MemoryPlacement) :
     Option (List SubmittedShard × List Rows) :=
   (partition? ctx events cuts).bind fun pieces =>
   (piecesInventory? ctx.image pieces).bind fun inv =>

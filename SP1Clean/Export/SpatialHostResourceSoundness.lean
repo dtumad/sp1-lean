@@ -1,4 +1,10 @@
-import SP1Clean.Export.SpatialHostResourceProjection
+module
+
+public import SP1Clean.Export.SpatialHostResourceProjection
+import SP1Clean.Export.NativeCumulativeSoundness
+import SP1Clean.Export.NativeHintWordCharges
+import SP1Clean.Export.SpatialHintWordCharges
+public import SP1Clean.Export.SpatialWriteTape
 
 /-! # Semantic read and padded write ceilings on one complete spatial execution
 
@@ -6,6 +12,8 @@ The source amount constrained by the shared accumulator is the sum of the actual
 span counts. A cursor walk on the same committed arrays identifies that sum with all of
 the real eight-byte transfers, including the final word of every empty or aligned hint.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget Semantics Soundness Machine FormalModel.Shard HostHintReadCPU WriteObservationAssembly

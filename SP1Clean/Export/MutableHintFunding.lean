@@ -1,12 +1,17 @@
-import SP1Clean.Proofs.Completeness.MutableHintTables
-import SP1Clean.Export.WriteEndpointJoins
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Proofs.Completeness.MutableHintTables
+public import SP1Clean.Export.WriteEndpointJoins
+public import SP1Clean.Export.CheckedLedger
+import ToClean.Air.GuardedLedger
 
 /-! # Exact physical funding of the mutable HINT queue
 
 The chronological state chain funds all three guarded HINT families and every allocating
 WRITE. The verifier endpoints and the seal rebase are separate signed occurrences.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat WitnessGeneration Semantics HintQueue Machine Soundness TraceGen FormalModel.Shard
@@ -16,7 +21,7 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events) (data : ProverData SP1Field)
 
 /-- Four endpoint occurrences and two signed sites at every physical row of all four demand tables. -/
-noncomputable def mutableQueueSites (entries : List Entry) : Nat :=
+@[expose] noncomputable def mutableQueueSites (entries : List Entry) : Nat :=
   2 * ((HintHandlers.readTable run data).length + (HintHandlers.lengthTable run false data).length +
     (HintHandlers.lengthTable run true data).length + demandHeight (inputs entries).openings.length) + 4
 

@@ -1,6 +1,8 @@
+module
+
 import SP1Clean.Export.SpatialOriginalSlots
-import SP1Clean.Export.SpatialReadBlock
-import SP1Clean.Export.WriteSplitPacketTables
+public import SP1Clean.Export.SpatialReadBlock
+public import SP1Clean.Export.WriteSplitPacketTables
 import ToClean.Air.ComputedReadCounts
 
 /-! # Executable temporal and quiet WRITE probes
@@ -9,6 +11,8 @@ The original Memory publishers supply the temporal readback rows. The physical a
 and incoming memory also determine every untouched interval and quiet probe. The fixed source's
 reader counts come from the generated opening table's actual membership pulls.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
@@ -49,7 +53,7 @@ private def splitPhysical? (ctx : InstalledAssembly.Context) (stream : List Memo
     else none
 
 /-- Generate both temporal and quiet supplies against the original publishers' physical records. -/
-def splitBlock? (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal SP1Field))
+@[expose] def splitBlock? (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal SP1Field))
     (batch : List (WriteBuffer.PacketRows SP1Field)) (original : Source → Table SP1Field) (data : ProverData SP1Field) : Option (RegisteredBlock ctx) :=
   splitPhysical? ctx stream ends batch (Counted.live (records original)) data
 
@@ -88,13 +92,13 @@ theorem splitBlock?_of_route (ctx : InstalledAssembly.Context) (stream : List Me
     rfl
 
 /-- Read each Memory publisher at its genuine position on the ordered physical witness. -/
-def orderedSources (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness (OrderedGaps.assembly ctx))
+@[expose] def orderedSources (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness (OrderedGaps.assembly ctx))
     (id : Source) : Table SP1Field :=
   ordered.tables[WriteSourceRegistry.position id]'(by rw [← ordered.same_length,OrderedGaps.table_count]; exact (publisherIndex id).isLt.trans (by decide))
 
 /-- Replace the five packet roles on the ordered witness, append the quiet source and
 opening, and count events from the retained ROM table. -/
-def countedBlock? (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness (OrderedGaps.assembly ctx))
+@[expose] def countedBlock? (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness (OrderedGaps.assembly ctx))
     (stream : List MemoryHistoryAccess) (ends : List (Terminal SP1Field)) (batch : List (WriteBuffer.PacketRows SP1Field))
     (data : ProverData SP1Field) : Option (EnsembleWitness (withEventCounter ctx)) :=
   (splitBlock? ctx stream ends batch (orderedSources ctx ordered) data).map fun block =>

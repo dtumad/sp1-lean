@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadSuffixRows
+module
+
+public import SP1Clean.Export.BoundaryPayloadSuffixRows
 
 /-! # Six exact raw ledgers of the signed payload tables
 
@@ -7,11 +9,13 @@ zero gates. Only the two authenticated source ledgers have additional publishers
 outside these five tables.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload Classical
 
 /-- Select a single installed channel from the actual ordered interactions. -/
-noncomputable def SuffixRows.ledger (rs : SuffixRows) (initial final : ℕ) (ch : RawChannel SP1Field) :=
+@[expose] noncomputable def SuffixRows.ledger (rs : SuffixRows) (initial final : ℕ) (ch : RawChannel SP1Field) :=
   (rs.interactions initial final).filter (fun i => i.channel = ch)
 
 private inductive Port where

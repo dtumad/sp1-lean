@@ -1,10 +1,14 @@
-import SP1Clean.Export.CheckedLedger
-import SP1Clean.Export.WriteObserverSlotLedger
-import SP1Clean.Export.WriteOutgoingSnapshot
-import SP1Clean.Proofs.Completeness.HintQueueFixedReaders
+module
+
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Export.WriteObserverSlotLedger
+public import SP1Clean.Export.WriteOutgoingSnapshot
+public import SP1Clean.Proofs.Completeness.HintQueueFixedReaders
 import SP1Clean.Proofs.Completeness.WriteSlicePlans
 
 /-! # Exact physical ledgers for the WRITE slice plans and outgoing queue walk -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -14,12 +18,12 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
 
 /-- The state sealed by the actual last queue access on this tape. -/
-noncomputable def outgoingState : HostHintQueue.State SP1Field :=
+@[expose] noncomputable def outgoingState : HostHintQueue.State SP1Field :=
   let cursor := HintQueueReaders.finalCursor run
   HostHintQueue.State.encode (events.foldl WriteAllocation.advanceQueueClock 0) cursor.2 cursor.1.size
 
 /-- Ordered outgoing reader and singleton seal on the canonical final immutable cursor. -/
-noncomputable def outgoingTables (data : ProverData SP1Field) : List (Table SP1Field) :=
+@[expose] noncomputable def outgoingTables (data : ProverData SP1Field) : List (Table SP1Field) :=
   let cursor := HintQueueReaders.finalCursor run
   let hints := ctx.target.host.io.hints
   [HostHintSnapshot.tableFor cursor.1 cursor.2 hints (InstalledAssembly.admissible_hint_snapshot_fits run) data,

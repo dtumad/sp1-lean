@@ -1,5 +1,9 @@
-import SP1Clean.Export.NativeExecutionEndpoint
+module
+
+public import SP1Clean.Export.NativeExecutionEndpoint
 import SP1Clean.Soundness.SparseResourceAccounting
+public import SP1Clean.Semantics.Host.HostReplay
+import SP1ToMathlib.MultisetWalk.Charges
 
 /-! # Cumulative work supported on the genuine WRITE dispatcher inventory
 
@@ -7,6 +11,8 @@ A single sparse sum identifies any additive semantic resource on the CPU carrier
 its per-dispatch work, once the observations at a WRITE and the zero work at all other
 steps have been established.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU

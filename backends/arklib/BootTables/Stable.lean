@@ -1,9 +1,12 @@
+module
+
 import BootTables.ReaderWiring
 import SP1Clean.Export.BootRegistry
-import SP1Clean.Export.BootRetained
-import BootTables.ProviderWiring
+public import SP1Clean.Export.BootRetained
+public import BootTables.ProviderWiring
 import SP1Clean.Export.BootHintSource
 import SP1Clean.Export.BootSlotCapacity
+import SP1Clean.Export.BootSlotStreams
 
 /-! # Public arithmetic of the nonterminal boot rows
 
@@ -13,16 +16,18 @@ memory predicates. Their gate lists and ordered arithmetic occurrences
 agree. The three terminals have separate endpoint projections.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootTables.Stable
 open Circuit Air.Flat Gadgets Semantics FormalModel Soundness Machine BootExecution
 open NativeShard.SpatialReads.Payload
 open CleanArkLib.TableSystem.Wiring
 
 /-- Only these rows take terminal values from outside the block. -/
-def terminals : List Nat := [109,112,129]
+@[expose] def terminals : List Nat := [109,112,129]
 
 /-- The same-row comparison handles these roles via their individual providers. -/
-def providers : List Nat := [86,87,94,95,96,97,105,108,110,123]
+@[expose] def providers : List Nat := [86,87,94,95,96,97,105,108,110,123]
 
 attribute [local irreducible] assembly
 

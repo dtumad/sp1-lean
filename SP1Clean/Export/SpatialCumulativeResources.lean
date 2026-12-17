@@ -1,6 +1,8 @@
-import SP1Clean.Export.SpatialReadInstallation
+module
+
+public import SP1Clean.Export.SpatialReadInstallation
 import SP1Clean.Export.NativeCumulativeShard
-import SP1Clean.Export.CumulativeCompilation
+public import SP1Clean.Export.CumulativeCompilation
 
 /-! # Shared resource charges on the spatial WRITE shard
 
@@ -9,19 +11,21 @@ the same inventory as the sparse RAM openings and the ROM event counter. Project
 recovers the complete registered ledgers of the spatial shard, including their padding.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness WriteEffects
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 variable (ctx : InstalledAssembly.Context)
 
 /-- The index of the original dispatcher is preserved by both spatial reads and event accounting. -/
-def dispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent := by
+@[expose] def dispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent := by
   apply TableSlot.ofGetElem? (i := 106)
   rw [event_retains ctx (by decide) (by decide),
     retained_at ctx (by decide) (by decide),NativeShard.dispatcher_at]
 
 /-- The spatial native verifier with an authenticated event count and the shared read-byte accounting tables. -/
-def withCumulativeResources : Ensemble SP1Field SP1PublicIO :=
+@[expose] def withCumulativeResources : Ensemble SP1Field SP1PublicIO :=
   CumulativeInstallation.assembly (withEventCounter ctx) (dispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
 
 /-- The common registry has the 121 spatial event-counted tables and two resource tables. -/
@@ -29,11 +33,11 @@ theorem withCumulativeResources_count : (withCumulativeResources ctx).tables.len
   rw [withCumulativeResources,CumulativeInstallation.table_count,withEventCounter_count]
 
 /-- Attach the shared resource rows to this particular spatial event-counted witness. -/
-def accountReads {ctx : InstalledAssembly.Context} (base : EnsembleWitness (withEventCounter ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
+@[expose] def accountReads {ctx : InstalledAssembly.Context} (base : EnsembleWitness (withEventCounter ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
   CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) base ctx.limits.readBytes
 
 /-- Shared read accounting keeps every event-counted role except its own dispatcher. -/
-def resourceSlot {c : Component SP1Field} (old : TableSlot (withEventCounter ctx).tables c)
+@[expose] def resourceSlot {c : Component SP1Field} (old : TableSlot (withEventCounter ctx).tables c)
     (other : old.index.val ≠ (dispatchSlot ctx).index.val) : TableSlot (withCumulativeResources ctx).tables c :=
   let kept := CumulativeInstallation.markedOther (withEventCounter ctx) (dispatchSlot ctx) old other.symm
   let layout := CumulativeInstallation.appended (withEventCounter ctx) (dispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
@@ -46,7 +50,7 @@ theorem resource_component_at (i : ℕ) (inside : i < 120) (rom : i ≠ 6) (disp
   exact (resourceSlot ctx old dispatcher).lookup.trans (old.lookup.symm.trans (event_retains ctx inside rom))
 
 /-- The untouched-memory opening at its actual position after both resource installations. -/
-def openingSlot : TableSlot (withCumulativeResources ctx).tables (WriteProbe.QuietOpening.component ctx.source.sail.memory) := by
+@[expose] def openingSlot : TableSlot (withCumulativeResources ctx).tables (WriteProbe.QuietOpening.component ctx.source.sail.memory) := by
   apply TableSlot.ofGetElem? (i := 118)
   rw [resource_component_at ctx 118 (by decide) (by decide) (by decide),(appended ctx).tables,
     List.getElem?_append_right (by rw [OrderedGaps.table_count]),OrderedGaps.table_count]

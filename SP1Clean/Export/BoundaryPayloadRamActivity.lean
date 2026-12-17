@@ -1,7 +1,11 @@
-import SP1Clean.Export.BoundaryPayloadSourceRecords
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceRecords
 import SP1Clean.Soundness.TypedSelectors
 
 /-! # Physical selector bits at every signed RAM publisher -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness BoundaryPayload

@@ -1,12 +1,17 @@
-import SP1Clean.Export.InstalledFixedPreset
+module
+
+public import SP1Clean.Export.InstalledFixedPreset
 import SP1Clean.Proofs.Completeness.WriteQuietByteCost
-import SP1Clean.Proofs.Completeness.WriteQuietProbeBatch
+public import SP1Clean.Proofs.Completeness.WriteQuietProbeBatch
+import SP1Clean.Export.FixedRamCapacity
 
 /-! # Paid physical ledgers for the untouched words of a native WRITE
 
 The endpoint byte budget bounds the padded word source. Actual packet reads bound both
 the opening table and its word-probe clients. The counts include all physical padding.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteQuietCapacity
 

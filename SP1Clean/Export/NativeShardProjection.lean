@@ -1,14 +1,18 @@
-import SP1Clean.Export.NativeShardBoundary
-import SP1Clean.Export.WriteObservationBuild
+module
+
+public import SP1Clean.Export.NativeShardBoundary
+public import SP1Clean.Export.WriteObservationBuild
 
 /-! # Public acceptance funds the native observation prefix with its declaration bus open -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Soundness
 variable {ctx : InstalledAssembly.Context}
 
 /-- The actual 117-table observer underneath the fixed declaration source. -/
-def projectObserver (w : EnsembleWitness (withDeclarations ctx)) : EnsembleWitness (observer ctx) :=
+@[expose] def projectObserver (w : EnsembleWitness (withDeclarations ctx)) : EnsembleWitness (observer ctx) :=
   (declarationLayout ctx).project w
 
 theorem projectObserver_header (w : EnsembleWitness (withDeclarations ctx)) :

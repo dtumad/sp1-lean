@@ -1,9 +1,11 @@
 /-
 Authors: Devon Tuma
 -/
+module
+
 import SP1Clean.Export.BootBlockKeys
-import SP1Clean.Export.BootStreamRows
-import ToClean.Air.PackedRows
+public import SP1Clean.Export.BootStreamRows
+public import ToClean.Air.PackedRows
 
 /-! # Three public ranges for the WRITE block provider
 
@@ -13,6 +15,8 @@ blocks of each range form a prefix, so a single omitted tag detects overflow.
 The selected blocks keep their original order without shifting a byte array
 by a private offset.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootBlockRows
 

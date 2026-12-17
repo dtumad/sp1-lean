@@ -1,9 +1,14 @@
-import SP1Clean.Export.WriteDispatchWalk
-import SP1Clean.Export.WriteDispatchOrigin
-import SP1Clean.Export.WriteDirectBuffer
+module
+
+public import SP1Clean.Export.WriteDispatchWalk
+public import SP1Clean.Export.WriteDispatchOrigin
+public import SP1Clean.Export.WriteDirectBuffer
 import SP1Clean.Export.WriteAllocationStoreUnique
+public import SP1Clean.Export.WriteHookCallBuffers
 
 /-! # All physical allocating WRITE payloads in the unique native queue store -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects

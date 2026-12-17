@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteAllocationWalks
-import SP1Clean.Proofs.Operations.QueueAllocationEdges
-import SP1Clean.Soundness.HostHintReadLocalQueue
+module
+
+public import SP1Clean.Export.WriteAllocationWalks
+public import SP1Clean.Proofs.Operations.QueueAllocationEdges
+public import SP1Clean.Soundness.HostHintReadLocalQueue
 import ToClean.Air.MessageFilter
 
 /-! # Global queue order with allocating WRITEs and ordinary hint handlers
@@ -9,6 +11,8 @@ The published source and target boundary tokens, fixed target seal, HINT_READ, b
 HINT_LEN variants and the allocation headers share the same physical state ledger.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteSourceRegistry HostHintQueue WriteAllocation
 attribute [local instance 2000] FiniteField.instDecidableEq
@@ -16,11 +20,11 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Sta
 
 /-- HINT_READ and both HINT_LEN families, with the concrete registry identity and the
 canonical environment of each original physical row. -/
-def physicalHintHandlerRows (w : EnsembleWitness (preprocessing image source target final)) : List (HostQueueOrder.Row (p := SP1Prime)) :=
+@[expose] def physicalHintHandlerRows (w : EnsembleWitness (preprocessing image source target final)) : List (HostQueueOrder.Row (p := SP1Prime)) :=
   TransitionView.readIndexedRows HostQueueOrder.indices (HostHintReadLocal.queueTables (hostWitness (supervisor w)))
 
 /-- Queue operations contributed by enabled HINT handlers in their original physical order. -/
-def hintHandlerRows (w : EnsembleWitness (preprocessing image source target final)) : List (HostQueueOrder.Row (p := SP1Prime)) :=
+@[expose] def hintHandlerRows (w : EnsembleWitness (preprocessing image source target final)) : List (HostQueueOrder.Row (p := SP1Prime)) :=
   HostQueueOrder.activeRows (HostHintReadLocal.queueTables (hostWitness (supervisor w)))
 
 /-- Local assertions hold at every physical HINT environment, including disabled padding. -/
@@ -36,7 +40,7 @@ theorem physicalHintHandler_constraints (w : EnsembleWitness (preprocessing imag
     (HostHintReadLocal.queueTables_aligned host) (fun t m => hc t (HostHintReadLocal.queueTables_mem host t m)) r member
 
 /-- Each physical HINT row reserves both signed queue sites, including at zero activity. -/
-def hintQueueValues (r : HostQueueOrder.Row (p := SP1Prime)) : List (Interaction SP1Field) :=
+@[expose] def hintQueueValues (r : HostQueueOrder.Row (p := SP1Prime)) : List (Interaction SP1Field) :=
   let gate := r.2 (HostQueueOrder.view r.1).activity
   [stateChannel.pulledIfValue gate (HostQueueOrder.edge r).1,
    stateChannel.pushedIfValue gate (HostQueueOrder.edge r).2]
@@ -103,7 +107,7 @@ theorem allocation_queue_ledger (w : EnsembleWitness (preprocessing image source
   exact (supervisor_queue w).append_right _
 
 /-- The fixed seal exposes the last genuine global queue state of the segment. -/
-def finalQueue (w : EnsembleWitness (preprocessing image source target final)) : State SP1Field :=
+@[expose] def finalQueue (w : EnsembleWitness (preprocessing image source target final)) : State SP1Field :=
   let s := slot image source target final 11
   HostHintSnapshot.Seal.physicalState target.host.io.hints (s.table w) (s.table_component w)
 
@@ -112,11 +116,11 @@ The row tags survive ordering and allow the allocation walks to be joined at the
 abbrev QueueOperation := HostQueueOrder.Row (p := SP1Prime) ⊕ Open SP1Field
 
 /-- Source and target states published on the global hint queue, including its clock and frontier. -/
-def queueEdge : QueueOperation → State SP1Field × State SP1Field :=
+@[expose] def queueEdge : QueueOperation → State SP1Field × State SP1Field :=
   Sum.elim HostQueueOrder.edge (fun r => (r.previous,r.outgoing))
 
 /-- Unordered physical inventory used to recover chronological queue operations. -/
-def queueOperations (w : EnsembleWitness (preprocessing image source target final)) : List QueueOperation :=
+@[expose] def queueOperations (w : EnsembleWitness (preprocessing image source target final)) : List QueueOperation :=
   (hintHandlerRows w).map Sum.inl ++ (allocationInputs w).1.map Sum.inr
 
 private abbrev closing (target : ExecutionSnapshot) : State SP1Field :=

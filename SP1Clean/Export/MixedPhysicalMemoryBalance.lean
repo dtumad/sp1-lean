@@ -1,10 +1,15 @@
-import SP1Clean.Export.MixedPhysicalMemorySides
+module
+
+public import SP1Clean.Export.MixedPhysicalMemorySides
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Signed balance of the original SP1Memory interior
 
 Both directions count complete records. The generated physical multiplicities are binary,
 so the signed sum of the full padded 29-table ledger equals that of the genuine mixed tape.
 -/
+
+public section
 
 namespace SP1Clean.Export.MixedPhysicalMemory
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard

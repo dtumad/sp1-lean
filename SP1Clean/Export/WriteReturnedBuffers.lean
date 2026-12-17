@@ -1,8 +1,13 @@
-import SP1Clean.Export.WriteBlockOrigins
-import SP1Clean.Export.WriteAllocationMetadata
-import SP1Clean.Soundness.AllocationPayloadRead
+module
+
+public import SP1Clean.Export.WriteBlockOrigins
+public import SP1Clean.Export.WriteAllocationMetadata
+public import SP1Clean.Soundness.AllocationPayloadRead
+import Mathlib.Tactic.IntervalCases
 
 /-! # Whole returned hook buffers authenticated by the native WRITE allocation tables -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects

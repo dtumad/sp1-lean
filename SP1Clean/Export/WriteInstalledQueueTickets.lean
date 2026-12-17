@@ -1,9 +1,13 @@
+module
+
 import SP1Clean.Export.WriteAllocationCalls
-import SP1Clean.Export.WriteObserverSlotLedger
-import SP1Clean.Export.CheckedLedger
-import SP1Clean.Proofs.Completeness.WriteQueueTickets
+public import SP1Clean.Export.WriteObserverSlotLedger
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Proofs.Completeness.WriteQueueTickets
 
 /-! # Historical WRITE allocation tickets on the installed native observer -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

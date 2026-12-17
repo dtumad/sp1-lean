@@ -1,6 +1,11 @@
-import SP1Clean.Export.WriteReachedPrefix
+module
+
+public import SP1Clean.Export.WriteReachedPrefix
+import SP1Clean.Export.WriteCpuVersions
 
 /-! # Native WRITE observations on one chronological CPU reconstruction -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects

@@ -1,4 +1,6 @@
-import SP1Clean.Export.InstalledAssembly
+module
+
+public import SP1Clean.Export.InstalledAssembly
 
 /-! # Composing raw native shard statements
 
@@ -6,6 +8,8 @@ An ordered list supplies each local verifier input and its physical table height
 is checked with its own limits. Matching complete snapshots connect the resulting paths, and
 one immutable commitment statement authenticates declarations throughout the run.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 
@@ -22,7 +26,7 @@ structure LocalStatement where
 
 /-- Join local claims on complete realized snapshots under one image and immutable commitment statement.
 The local predicate may describe a verifier statement or the tape that builds its witness. -/
-def LinkedShards {Piece : Type*} (context : Piece → Context) (check : Piece → Prop)
+@[expose] def LinkedShards {Piece : Type*} (context : Piece → Context) (check : Piece → Prop)
     (image : ProgramImage) (commitments : CommitmentStatement) (source : ExecutionSnapshot) : List Piece → ExecutionSnapshot → Prop
   | [], target => source.equivalent target = true
   | piece :: rest, target =>
@@ -32,7 +36,7 @@ def LinkedShards {Piece : Type*} (context : Piece → Context) (check : Piece �
 
 /-- Check each raw statement and join complete boundaries. Distinct finite representations
 of the same Sail memory can meet at a boundary. -/
-def AcceptedChain :=
+@[expose] def AcceptedChain :=
   LinkedShards LocalStatement.context (fun shard => (assembly shard.context).Statement .logUp shard.header shard.heights)
 
 /-- Acceptance of any finite chain gives one execution over the same program and commitment

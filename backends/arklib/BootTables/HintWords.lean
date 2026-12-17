@@ -1,5 +1,7 @@
-import BootTables.HintNodes
-import SP1Clean.Export.BootWordCells
+module
+
+public import BootTables.HintNodes
+public import SP1Clean.Export.BootWordCells
 
 /-! # Immutable hint words at public offsets
 
@@ -8,6 +10,8 @@ and the word channel. The auxiliary additions and strict comparisons are
 local polynomial equations of the native Clean assertions.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootTables.HintWords
 open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads.Payload SlotEnsemble CleanArkLib.TableSystem
@@ -15,14 +19,14 @@ attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- The native word table follows its node table. -/
-def position := WriteMixedFixedResources.position (.hint true)
+@[expose] def position := WriteMixedFixedResources.position (.hint true)
 
 /-- Constrain the canonical integer coordinate by adding a three-limb slack. -/
-def coordinate (a : fields 3 SP1Field) : Prop :=
+@[expose] def coordinate (a : fields 3 SP1Field) : Prop :=
   ∃ slack : fields 3 SP1Field, HintNodes.add ⟨a, slack, Address.ofNat (SP1Prime - 1)⟩
 
 /-- Adjacent pairs share both their inputs with the range checks. -/
-def ordered (m : Nat) (b : PackedRows.Bank WordRecord m SP1Field) : Prop :=
+@[expose] def ordered (m : Nat) (b : PackedRows.Bank WordRecord m SP1Field) : Prop :=
   (∀ i : Fin m, coordinate (b.2[i.val].pointer.map (b.1[i.val] * ·)) ∧
     coordinate (b.2[i.val].index.map (b.1[i.val] * ·))) ∧
   ∀ i : Fin (m-1), ∃ aux, Gates.Holds (WordOrder.circuit true) (BootWordCheck.pair b i) aux
@@ -45,7 +49,7 @@ theorem ordered_iff {m : Nat} (b : PackedRows.Bank WordRecord m SP1Field)
 variable {n : Nat}
 
 /-- The context used here is public. Only the advice and the table cells are private. -/
-def Installed (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n SP1Field) (cells : Array SP1Field) : Prop :=
+@[expose] def Installed (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n SP1Field) (cells : Array SP1Field) : Prop :=
   let pre := c.publicInputs.hints
   let tape := ByteChunks.append (ByteChunks.pack (ByteChunks.cost pre) pre) source
   publicProvider c caps position cells
@@ -72,7 +76,7 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
   exact BootWordCells.installed_iff ordered ordered_iff _ fit (by rw [cap]; exact small) _ mask
 
 /-- The count test is public and includes the entire allocation, even on an empty tape. -/
-def checks (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n SP1Field) (cells : Array SP1Field) :
+@[expose] def checks (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n SP1Field) (cells : Array SP1Field) :
     List Slots.FixedCheck :=
   if ByteChunks.cost c.publicInputs.hints + n + caps[87] < SP1Prime then
     [⟨[position], Installed c caps source cells⟩]

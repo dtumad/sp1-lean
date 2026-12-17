@@ -1,6 +1,8 @@
-import BootTables.RowInstallation
-import SP1Clean.Export.BootChangePorts
-import SP1Clean.FormalModel.ElfBootClaim
+module
+
+public import BootTables.RowInstallation
+public import SP1Clean.Export.BootChangePorts
+public import SP1Clean.FormalModel.ElfBootClaim
 
 /-! # Shared polynomial inputs of the three terminal rows and verifier
 
@@ -9,6 +11,8 @@ coefficients first, then bind the local variables of each physical row.
 Consequently a row's zero extension never captures a parameter variable.
 The same coefficient supplies every occurrence in the row and verifier.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables.Parameters
 open Circuit Air.Flat Semantics FormalModel BootExecution BootWriteCursor
@@ -33,12 +37,12 @@ structure Values (R : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Values
 
-def expressions (c : BootClaim) {cap : AdviceCapacity} (x : Var (Input c cap) SP1Field) : Var Values SP1Field :=
+@[expose] def expressions (c : BootClaim) {cap : AdviceCapacity} (x : Var (Input c cap) SP1Field) : Var Values SP1Field :=
   let h := x.2.1
   ⟨x.2.2.1, h.final_clk_high, h.final_clk_low, BootSailGuard.terminal x.1,
     cursorExpr c x.1 (parts h).address, x.2.2.2.1, x.2.2.2.2⟩
 
-def values (c : BootClaim) {cap : AdviceCapacity} (x : Input c cap SP1Field) : Values SP1Field :=
+@[expose] def values (c : BootClaim) {cap : AdviceCapacity} (x : Input c cap SP1Field) : Values SP1Field :=
   let h := x.2.1
   ⟨x.2.2.1, h.final_clk_high, h.final_clk_low, BootSailGuard.terminal x.1,
     cursor c x.1 (parts h).address, x.2.2.2.1, x.2.2.2.2⟩
@@ -58,7 +62,7 @@ theorem eval_expressions (env : Environment SP1Field) (c : BootClaim) {cap : Adv
       (congrArg (cursor c (eval env a)) (eval_clock env h))
 
 /-- The coefficient vector of the public installation. -/
-def wires (c : BootClaim) (cap : AdviceCapacity) : Var Values SP1Field :=
+@[expose] def wires (c : BootClaim) (cap : AdviceCapacity) : Var Values SP1Field :=
   expressions c (varFromOffset (Input c cap) 0)
 
 /-- The public table installation. The two functions bind only the coefficient
@@ -88,18 +92,18 @@ def program (c : BootClaim) (l : Layout) : Program :=
 /-- Inspect the layout and the open equations directly at an ELF claim.
 A loader failure has no installation. Capacity and preset guards are
 checked separately by the relation. -/
-def install? (policy : BootClaim → Layout) (elf : ElfBootClaim) : Option Program :=
+@[expose] def install? (policy : BootClaim → Layout) (elf : ElfBootClaim) : Option Program :=
   elf.resolve?.map fun c => program c (policy c)
 
 /-- Close only the parameters. The row, header and demand variables stay free. -/
-def Program.bind (p : Program) (env : Environment SP1Field) : Installation SP1Field :=
+@[expose] def Program.bind (p : Program) (env : Environment SP1Field) : Installation SP1Field :=
   let v := eval env p.parameters
   let args : Var Values SP1Field :=
     ⟨BootQueueSeal.literals v.queue, .const v.high, .const v.low, const v.retirement,
       const v.stop, const (M := fields 3) v.initial, const (M := fields 3) v.final⟩
   ⟨p.layout, p.row args, p.channels, p.verifier args⟩
 
-def assignment {c : BootClaim} {l : Layout} (w : EditWitness c l)
+@[expose] def assignment {c : BootClaim} {l : Layout} (w : EditWitness c l)
     (q : BootQueueSeal.Counters SP1Field) (z : BootPayload.Measurements SP1Field) : Environment SP1Field :=
   .fromInput (Input := Input c l.advice) (w.advice, BootGuards.header w, q, z) (.empty SP1Field)
 

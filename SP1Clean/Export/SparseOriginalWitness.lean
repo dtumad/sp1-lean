@@ -1,4 +1,7 @@
-import SP1Clean.Export.SparseOriginalSupervisor
+module
+
+public import SP1Clean.Export.SparseOriginalSupervisor
+import ToClean.Air.EnsembleCells
 
 /-! # A canonical original ensemble witness computed from the released event tape
 
@@ -7,6 +10,8 @@ success, and the generated component identities permit canonicalization through 
 own constructor. The resulting witness has the exact rows returned by the executable
 compiler and satisfies the original assertions and the full signed Byte ledger.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Export WriteSourceRegistry
@@ -21,7 +26,7 @@ private theorem success : (original? ctx events).isSome := by
   exact Option.isSome_iff_exists.mpr ⟨made,compiled⟩
 
 /-- Read the emitted original rows. The proof of admissibility is erased by evaluation. -/
-def originalRows : OriginalRows := (original? ctx events).get (success execution bounds)
+@[expose] def originalRows : OriginalRows := (original? ctx events).get (success execution bounds)
 
 private theorem receipt :
     let actual := originalRows execution bounds
@@ -35,7 +40,7 @@ private theorem receipt :
   exact ⟨layout,w,header,cells,checked,funded⟩
 
 /-- Build the public header and all 98 tables at their shared canonical prover data using Clean's constructor. -/
-def originalWitness : EnsembleWitness (base ctx.image ctx.source ctx.target (originalRows execution bounds).finish) :=
+@[expose] def originalWitness : EnsembleWitness (base ctx.image ctx.source ctx.target (originalRows execution bounds).finish) :=
   EnsembleWitness.ofTables _ (originalRows execution bounds).tables ctx.header (receipt execution bounds).1
 
 /-- The constructed original witness has the emitted arrays, satisfies all row constraints and

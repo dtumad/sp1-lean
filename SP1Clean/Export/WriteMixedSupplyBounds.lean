@@ -1,8 +1,11 @@
+module
+
 import SP1Clean.Export.WriteMixedSupplyCapacity
-import SP1Clean.Export.WriteMixedSourceRecords
+public import SP1Clean.Export.WriteMixedSourceRecords
 import SP1Clean.Export.WriteGeneratedEcallBounds
 import SP1Clean.Export.WriteGeneratedOrdinaryBounds
 import SP1Clean.Export.WriteGeneratedHostReadbacks
+import SP1Clean.Proofs.Completeness.WriteFinalSourceBounds
 
 /-! # All original mixed read-back source clocks
 
@@ -10,6 +13,8 @@ A positive source occurrence selects its own registered table and physical row. 
 ordinary, ECALL, HINT_READ, refresh and finalizer timestamps all fit the four 24-bit limbs
 used by the counted read-back supplier.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedSourceTables
 

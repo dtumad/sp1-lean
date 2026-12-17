@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialOriginalBytePartition
+module
+
+public import SP1Clean.Export.SpatialOriginalBytePartition
 import SP1Clean.Export.SpatialOriginalByteReaders
 import SP1Clean.Export.SpatialBoundaryByteReaders
 import SP1Clean.Export.OriginalResidualByteWidths
@@ -9,6 +11,8 @@ The 43 residual slots reduce to independently padded register and clock boundari
 HALT, the two commitment banks and ordinary observation. Every other term vanishes
 because the registered circuit has zero Byte width at every height.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen WriteSourceRegistry WriteProbe.AccessInventory

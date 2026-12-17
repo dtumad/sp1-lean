@@ -1,11 +1,15 @@
-import SP1Clean.Export.WriteMixedSourceAssembly
-import SP1Clean.Export.WriteBoundaryDemand
+module
+
+public import SP1Clean.Export.WriteMixedSourceAssembly
+public import SP1Clean.Export.WriteBoundaryDemand
 
 /-! # Original read-back publishers before canonical installation
 
 The mixed instruction, host, refresh and boundary compilers generate the 31 physical Memory
 sources directly. Their ordered signed ledger is independent of the other supervisor generators.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedSourceTables
 
@@ -22,7 +26,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
 
 /-- Construct the 31 registered Memory sources of one released execution with both incoming
 boundaries and the exact set of addresses requested by its collected WRITE packets. -/
-noncomputable def ofExecution (packets : List WriteObservations.Packet) : EnsembleWitness (base image source target finish) :=
+@[expose] noncomputable def ofExecution (packets : List WriteObservations.Packet) : EnsembleWitness (base image source target finish) :=
   build image source target finish rows (HintReadTransfers.history image source events) (heights run routed) data hint remaining
     (MixedMemoryHistory.stream image source events rows) (WriteBoundaryBuild.demandKeys events packets) (MixedMemoryHistory.canonical run.1 routed) header
 
@@ -49,7 +53,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
 
 /-- The 31 original Memory publishers, assembled from typed chronological rows and the
 single ordered terminal inventory shared by both finalizers. -/
-def sourceTables (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field))
+@[expose] def sourceTables (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field))
     (fit : Heights rows words) (ends : List (Terminal SP1Field)) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
     (endFit : ∀ ram, WitnessGeneration.demandHeight (finalInputs ram 0 ends).length ≤ UInt64.size) : Source → Table SP1Field
   | .finalizer ram => finalTable ram ends data (endFit ram)
@@ -73,7 +77,7 @@ private instance (rows : List MixedCompiledRow) (words : List (Bool × HintReadW
 
 /-- Compile every original Memory publisher from finite rows. The only checked sizes
 are the actual rounded heights used to index the emitted tables. -/
-def sourceTables? (snapshot : MemorySnapshot) (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field))
+@[expose] def sourceTables? (snapshot : MemorySnapshot) (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field))
     (stream : List MemoryHistoryAccess) (requested : List ℕ) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     Option (Source → Table SP1Field) :=
   if fit : Heights rows words then
@@ -84,7 +88,7 @@ def sourceTables? (snapshot : MemorySnapshot) (rows : List MixedCompiledRow) (wo
   else none
 
 /-- The 31 original read-back providers generated before assembling any other supervisor component. -/
-noncomputable def sourcesForKeys (requested : List ℕ) : Source → Table SP1Field :=
+@[expose] noncomputable def sourcesForKeys (requested : List ℕ) : Source → Table SP1Field :=
   let stream := MixedMemoryHistory.stream image source events rows
   sourceTables rows (HintReadTransfers.history image source events) (heights run routed)
     (terminals source.sail.memorySnapshot stream requested data hint) data hint
@@ -103,7 +107,7 @@ theorem sourceTables?_of_release (requested : List ℕ) :
   simp only [sourceTables?, dite_eq_left (heights run routed), dite_eq_left endFit, sourcesForKeys]
 
 /-- Temporal sources of the point-per-word compiler, including all packet keys in the boundary. -/
-noncomputable def compiledSource : Source → Table SP1Field :=
+@[expose] noncomputable def compiledSource : Source → Table SP1Field :=
   sourcesForKeys run routed data hint (WriteBoundaryBuild.demandKeys events packets)
 
 /-- Exactly the two ordered finalizers precede the post-boundary Memory-source block. -/

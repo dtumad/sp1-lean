@@ -1,5 +1,8 @@
-import SP1Clean.Export.WriteAllocationStoreBinding
-import SP1Clean.Native.Operations.CumulativeBudget
+module
+
+public import SP1Clean.Export.WriteAllocationStoreBinding
+public import SP1Clean.Native.Operations.CumulativeBudget
+import SP1Clean.Export.WriteAllocationFrontier
 
 /-! # The immutable queue frontier as a native allocation meter
 
@@ -8,6 +11,8 @@ stays in the physical address range even if the last allocating call returned no
 Its difference from the incoming inventory can consequently be compared with any
 natural public allocation ceiling using the existing cumulative terminal.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation HostHintQueue

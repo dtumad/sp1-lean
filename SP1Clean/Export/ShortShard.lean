@@ -1,5 +1,7 @@
-import SP1Clean.Export.InstalledExecutionResources
-import SP1Clean.Soundness.Shard.Contract
+module
+
+public import SP1Clean.Export.InstalledExecutionResources
+public import SP1Clean.Soundness.Shard.Contract
 
 /-! # Complete release execution of an accepted short shard
 
@@ -8,6 +10,8 @@ authenticated boundary occupancies therefore bound its peak payload. With the na
 the other nine resource dimensions follow from the recovered seven-handler execution.
 A public interval shorter than sixteen ticks admits only an empty tape or one ordinary step.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 

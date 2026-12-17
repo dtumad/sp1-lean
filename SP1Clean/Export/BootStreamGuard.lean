@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootEditWitness
-import SP1Clean.Export.BootStreamRows
-import SP1Clean.Native.Operations.WriteStreamBoundary
+module
+
+public import SP1Clean.Export.BootEditWitness
+public import SP1Clean.Export.BootStreamRows
+public import SP1Clean.Native.Operations.WriteStreamBoundary
 
 /-! # The WRITE boundary check on a decoded boot submission
 
@@ -8,6 +10,8 @@ The reply mask splits one public list into the requests already made and the
 remaining replies. Boot starts with empty output streams. Only representability
 of the resulting records needs a bound, supplied by the public stream budget.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootStreamGuard
 open FormalModel BootExecution WriteEffects

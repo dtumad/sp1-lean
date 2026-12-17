@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootQueueCounts
+module
+
+public import SP1Clean.Export.BootQueueCounts
 
 /-! # Accumulating field counts beyond the field characteristic
 
@@ -7,12 +9,14 @@ not be. Lift each count separately and use the checked three-limb
 adder throughout. The list length and addition schedule are public.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootTotals
 open BootQueueCounts
 
 /-- The range check on each operand excludes field aliases.
 The empty sum reuses the initial limbs directly. -/
-def Accumulate (coordinate : fields 3 SP1Field → Prop) (add : AddressSum.Inputs SP1Field → Prop)
+@[expose] def Accumulate (coordinate : fields 3 SP1Field → Prop) (add : AddressSum.Inputs SP1Field → Prop)
     (base : fields 3 SP1Field) : List SP1Field → fields 3 SP1Field → Prop
   | [], out => out = base
   | x :: xs, out => ∃ a rest, (coordinate a ∧ BootWordKey.scalar a = x) ∧
@@ -57,7 +61,7 @@ theorem ofNat_injective {x y : Nat} (hx : x < 2^48) (hy : y < 2^48) :
   simpa only [Address.toNat_ofNat _ hx, Address.toNat_ofNat _ hy] using congrArg Address.toNat eq
 
 /-- A nonnegative slack enforces a public upper bound in the three-limb adder. -/
-def Bounded (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (a : fields 3 SP1Field) : Prop :=
+@[expose] def Bounded (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (a : fields 3 SP1Field) : Prop :=
   ∃ slack, add ⟨a, slack, Address.ofNat limit⟩
 
 theorem bounded_iff {limit : Nat} (small : limit < 2^48) (a : fields 3 SP1Field) :
@@ -74,7 +78,7 @@ theorem bounded_iff {limit : Nat} (small : limit < 2^48) (a : fields 3 SP1Field)
     exact ⟨_, ok⟩
 
 /-- Compare the two nonnegative totals, avoiding field subtraction on a signed delta. -/
-def Delta (coordinate : fields 3 SP1Field → Prop) (add : AddressSum.Inputs SP1Field → Prop)
+@[expose] def Delta (coordinate : fields 3 SP1Field → Prop) (add : AddressSum.Inputs SP1Field → Prop)
     (limit base : Nat) (debit credit : List SP1Field) (out : fields 3 SP1Field) : Prop :=
   base ≤ limit ∧ Bounded add limit out ∧ ∃ total,
     Accumulate coordinate add out debit total ∧
@@ -106,7 +110,7 @@ theorem delta_iff {limit base result : Nat} {ds cs : List Nat}
     exact congrArg Address.ofNat balanced
 
 /-- The boundary charge adds the eight-byte Sail output length word exactly once. -/
-def Charge (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat)
+@[expose] def Charge (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat)
     (ram host out : fields 3 SP1Field) : Prop :=
   Bounded add limit out ∧ ∃ partialCost,
     add ⟨ram, host, partialCost⟩ ∧ add ⟨partialCost, Address.ofNat 8, out⟩

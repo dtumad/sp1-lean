@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteObservationSources
+module
+
+public import SP1Clean.Export.WriteObservationSources
 import SP1Clean.Soundness.HostObservedConsumer
 
 /-! # Byte funding across the complete native WRITE observation installation
@@ -7,6 +9,8 @@ The old providers continue to prove Byte requirements after source decoration. E
 consumer proves its outgoing requirements from constrained rows. Only the complete physical
 Byte ledger is balanced, and the resulting guarantees reach each original memory source.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

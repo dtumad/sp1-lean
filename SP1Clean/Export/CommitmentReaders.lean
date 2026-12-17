@@ -1,7 +1,9 @@
-import SP1Clean.Export.WriteMixedHostTables
-import SP1Clean.Export.NativeShardBoundary
-import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
-import ToClean.Air.StaticReadCounts
+module
+
+public import SP1Clean.Export.WriteMixedHostTables
+public import SP1Clean.Export.NativeShardBoundary
+public import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
+public import ToClean.Air.StaticReadCounts
 
 /-! # Counting the declaration reads of both physical commitment banks
 
@@ -9,6 +11,8 @@ A generated bank row retains its CPU call and selected slot. Agreement of the se
 event with the public statement therefore pays for that row at the immutable provider.
 Repeated declarations count once per active physical input.
 -/
+
+public section
 
 namespace SP1Clean.Export.CommitmentReaders
 
@@ -55,7 +59,7 @@ theorem covered (d : Bool) (row : CommitBanks.Entry) (used : row ∈ WriteMixedH
   · exact List.mem_append_right _ (List.mem_ofFn.mpr ⟨_, rfl⟩)
 
 /-- All public and deferred reads in physical lane order, preserving their multiplicities. -/
-def requests := CommitBanks.bankRequests false (WriteMixedHostTables.bankRows run false) ++
+@[expose] def requests := CommitBanks.bankRequests false (WriteMixedHostTables.bankRows run false) ++
   CommitBanks.bankRequests true (WriteMixedHostTables.bankRows run true)
 
 include agreement in
@@ -73,7 +77,7 @@ theorem requests_covered (r : CommitmentDeclaration.Row SP1Field) (requested : r
   (List.mem_append.mp requested).elim (bank_covered run agreement false r) (bank_covered run agreement true r)
 
 /-- The original sixteen-row provider with counts from both generated banks. -/
-def provider (data : ProverData SP1Field) : Table SP1Field :=
+@[expose] def provider (data : ProverData SP1Field) : Table SP1Field :=
   (CommitmentDeclaration.table statement).countedPayload CommitmentDeclaration.channel
     (fun _ _ _ => trivial) (CommitmentDeclaration.height_bounded statement)
     (requests run) (requests_covered run agreement) data
@@ -99,7 +103,7 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (w : EnsembleWitness (observer ctx)) (data : ProverData SP1Field)
 
 /-- Append the fixed declaration source with the actual read counts of the two banks. -/
-def withFundedDeclarations : EnsembleWitness (withDeclarations ctx) :=
+@[expose] def withFundedDeclarations : EnsembleWitness (withDeclarations ctx) :=
   appendDeclaration ctx w (CommitmentReaders.provider execution.1.1 execution.2.2 data) rfl
 
 /-- The provider consumes no new public input. Its full signed ledger follows the observer's. -/

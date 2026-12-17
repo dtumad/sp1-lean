@@ -1,5 +1,7 @@
-import SP1Clean.Export.SparseObservedWitness
-import ToClean.Air.AssembleCells
+module
+
+public import SP1Clean.Export.SparseObservedWitness
+public import ToClean.Air.AssembleCells
 
 /-! # The native 118-table witness from public data and a finite event tape
 
@@ -9,13 +11,15 @@ The data-only entry returns the native witness and its shared retirement history
 the subsequent spatial replacements.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export
 open WriteSourceRegistry WriteObservationAssembly
 
 /-- Compute the public and deferred bank requests from the same finite call tape, then
 fund the sixteen-row declaration source at the verifier's authenticated values. -/
-def declarations? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (data : ProverData SP1Field) : Option (Table SP1Field) :=
+@[expose] def declarations? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (data : ProverData SP1Field) : Option (Table SP1Field) :=
   let bank (d : Bool) := CommitBanks.rows? d 0 (ctx.source.host.bank d) (CommitBanks.calls d events)
   match bank false, bank true with
   | some publicBank, some deferredBank =>
@@ -25,7 +29,7 @@ def declarations? (ctx : InstalledAssembly.Context) (events : List ExecutionEven
   | _, _ => none
 
 /-- Assemble the emitted cells at their verifier-owned positions. -/
-def ObservedRows.withDeclarations? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (raw : ObservedRows) :
+@[expose] def ObservedRows.withDeclarations? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (raw : ObservedRows) :
     Option (EnsembleWitness (NativeShard.assembly ctx)) := do
   let decl ← declarations? ctx events (.empty SP1Field)
   WitnessGeneration.assembleCells? (NativeShard.assembly ctx) ctx.header
@@ -33,7 +37,7 @@ def ObservedRows.withDeclarations? (ctx : InstalledAssembly.Context) (events : L
 
 /-- Build the typed native witness and the sparse history for its spatial installation
 from only the public context and event tape. -/
-def compileObserved? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) :
+@[expose] def compileObserved? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) :
     Option (ObservedRows × EnsembleWitness (NativeShard.assembly ctx)) := do
   let raw ← observed? ctx events
   let w ← raw.withDeclarations? ctx events

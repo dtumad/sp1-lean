@@ -1,5 +1,9 @@
-import SP1Clean.Export.SpatialAllocationSeal
-import SP1Clean.Export.SpatialExecutionFacts
+module
+
+public import SP1Clean.Export.SpatialAllocationSeal
+public import SP1Clean.Export.SpatialExecutionFacts
+import SP1Clean.Export.NativeCumulativeSoundness
+import SP1Clean.Export.WriteAllocationBudget
 
 /-! # The public allocation ceiling on the recovered execution
 
@@ -8,6 +12,8 @@ observer. Its historical frontier counts incoming entries and every new permanen
 including allocations that precede a pop. The same CPU carrier establishes all resource
 bounds and both complete release endpoints.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard WriteObservationAssembly HostHintReadCPU

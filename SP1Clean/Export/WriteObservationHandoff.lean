@@ -1,7 +1,11 @@
+module
+
 import ToClean.Air.AppendedAuthentication
-import SP1Clean.Export.WriteObservationSources
+public import SP1Clean.Export.WriteObservationSources
 
 /-! # Exact physical handoff ledgers for chronological host-call decoding -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -10,7 +14,7 @@ open Circuit Air.Flat Semantics Soundness WriteProbe WriteSourceRegistry
 variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
 /-- The eighth handler receives WRITE calls at this physical packet slot. -/
-def packetSlot : TableSlot (preprocessing image source target final).tables WritePacket.component :=
+@[expose] def packetSlot : TableSlot (preprocessing image source target final).tables WritePacket.component :=
   slot image source target final 2
 
 variable {image source target final}
@@ -65,7 +69,7 @@ private theorem silent {cs : List (Component SP1Field)} {ch : RawChannel SP1Fiel
   fun c member used => absent (List.mem_flatMap.mpr ⟨c, member, List.mem_map_of_mem used⟩)
 
 /-- Physical suffix slots declaring a channel, in installation order. -/
-def selectedSlots (source target : ExecutionSnapshot) (ch : RawChannel SP1Field) : List (Fin 19) :=
+@[expose] def selectedSlots (source target : ExecutionSnapshot) (ch : RawChannel SP1Field) : List (Fin 19) :=
   (List.finRange 19).filter fun i => ((tables source target)[i.val].circuit.channels.map RawChannel.name).contains ch.name
 
 /-- Evaluate a generated observer suffix at every declaring slot in registry order.

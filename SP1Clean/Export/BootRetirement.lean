@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootExecution
-import SP1Clean.FormalModel.BootEditFrame
-import SP1Clean.FormalModel.Contracts.SailBoundary
+module
+
+public import SP1Clean.Export.BootExecution
+public import SP1Clean.FormalModel.BootEditFrame
+public import SP1Clean.FormalModel.Contracts.SailBoundary
 
 /-! # Retirement observations at a boot endpoint
 
@@ -9,6 +11,8 @@ writable register values. Consequently the terminal mode and the high bits
 of the saved PC can be checked directly on the opening. A successful HALT
 advances the execution clock even when there are no ordinary instructions.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootRetirement
 open Semantics Machine FormalModel BootClaim LeanRV64D OrdinaryObservation

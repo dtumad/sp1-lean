@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootReaderRows
-import ToClean.Air.TableProjection
+module
+
+public import SP1Clean.Export.BootReaderRows
+public import ToClean.Air.TableProjection
 
 /-! # Both outgoing channel reads from their physical cells
 
@@ -7,6 +9,8 @@ The register read uses its row prefix. Each RAM read uses the interval cells of 
 eight byte lookups in that row. The outer occupancy bit and the inner activity bit
 together determine whether a physical read contributes to its channel.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootReaderWiring
 open Air.Flat Circuit Semantics

@@ -1,20 +1,25 @@
-import BootTables.Terminals
+module
+
+public import BootTables.Terminals
 import BootTables.Stable
-import SP1Clean.Export.BootGuards
-import BootTables.Snapshot
-import BootTables.Streams
-import BootTables.Declarations
-import BootTables.Registers
-import BootTables.Ram
+public import SP1Clean.Export.BootGuards
+public import BootTables.Snapshot
+public import BootTables.Streams
+public import BootTables.Declarations
+public import BootTables.Registers
+public import BootTables.Ram
 import CleanArkLib.Machine
-import CleanArkLib.SlotDemand
-import SP1Clean.Export.BootChangeCheck
+public import CleanArkLib.SlotDemand
+public import SP1Clean.Export.BootChangeCheck
 import SP1Clean.Export.BootChangeRegistry
-import SP1Clean.Export.BootSlotProjection
-import SP1Clean.Export.BootEditWitness
+public import SP1Clean.Export.BootSlotProjection
+public import SP1Clean.Export.BootEditWitness
 import SP1Clean.Export.NativeShardRealization
-import SP1Clean.Export.BootExecution
-import SP1Clean.FormalModel.ElfBootClaim
+public import SP1Clean.Export.BootExecution
+public import SP1Clean.FormalModel.ElfBootClaim
+import SP1Clean.Export.BootRetirement
+import SP1Clean.Export.BoundaryPayloadSoundness
+import SP1Clean.FormalModel.ShardHeader
 
 /-! # An exact table relation for bounded SP1 boot
 
@@ -23,6 +28,8 @@ are constrained by the ECALL cells, without a second event tape. The opening sup
 the private boundary used to specialize the installation. Compiling this specialization
 itself to public, fixed provider wiring is a separate obligation.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootTables
 open Air.Flat Semantics Machine FormalModel Soundness BootExecution
@@ -51,7 +58,7 @@ variable (ctx : InstalledAssembly.Context) (caps : Vector Nat 130)
 
 /-- The opening occupies the first public range of the joint input. All
 physical table variables live in the second range. -/
-def WithRam (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedCheck) (ram : Prop) : Prop :=
+@[expose] def WithRam (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedCheck) (ram : Prop) : Prop :=
   let ens := assembly ctx
   let hs := capacities ctx caps
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
@@ -64,7 +71,7 @@ def WithRam (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedC
       (toElements (M := Opening n) words) cells
 
 /-- Use the RAM opening solely to bind the final provider. -/
-def WithChanges (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedCheck) : Prop :=
+@[expose] def WithChanges (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedCheck) : Prop :=
   WithRam ctx caps cells words c header extra (Ram.Installed c caps words cells.toArray)
 
 /-- A second consumer can check the very same opening. The set of physical
@@ -166,7 +173,7 @@ def Satisfies (c : BootClaim) (w : PhysicalWitness c) : Prop :=
     ∃ cells, w.tables[ecallPosition]? = some cells ∧ Flags c cells
 
 /-- The public claim indexes the relation. There is no oracle input or side submission. -/
-def system : ConstraintSystem :=
+@[expose] def system : ConstraintSystem :=
   ConstraintSystem.ofRelation (S := fun _ => Unit) (W := PhysicalWitness) fun c _ w => Satisfies c w
 
 /-- Recover the exact original cells, including the declaration flags. -/
@@ -227,7 +234,7 @@ theorem fields_eq {c : BootClaim} {caps : Vector Nat 130} (v : SlotWitness c cap
 /-- Public row capacities with the current, still privately specialized, boot
 installation. All local equations and channel polynomials share one field vector.
 There is no second submission for a residual native checker. -/
-def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c caps) : Prop :=
+@[expose] def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c caps) : Prop :=
   let ctx := context c w.hints w.target
   let ens := assembly ctx
   let hs := capacities ctx caps
@@ -236,7 +243,7 @@ def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c cap
 
 /-- The index fixes the claim and all 130 row capacities. The endpoint and
 hint suffix in the witness still determine the native provider constants. -/
-def slotSystem : ConstraintSystem :=
+@[expose] def slotSystem : ConstraintSystem :=
   ConstraintSystem.ofRelation (Idx := BootClaim × Vector Nat 130) (S := fun _ => Unit)
     (W := fun i => SlotWitness i.1 i.2) fun i _ => SlotSatisfies i.1 i.2
 
@@ -296,28 +303,28 @@ def forgetSlots : ConstraintSystem.Hom slotSystem system where
 
 /-- At the ELF interface the public loader determines the type of the private data.
 An invalid ELF has no assignment, even with arbitrary private hints. -/
-def Assignment : Option BootClaim → Type
+@[expose] def Assignment : Option BootClaim → Type
   | none => PEmpty
   | some c => PhysicalWitness c
 
 /-- Evaluate the table relation at the public decoding. -/
-def accepts : (b : Option BootClaim) → Assignment b → Prop
+@[expose] def accepts : (b : Option BootClaim) → Assignment b → Prop
   | none, _ => False
   | some c, w => Satisfies c w
 
 /-- The ELF file, public inputs, limits, exit code, output and commitments index
 the constraint system. No parsed image has to be sent with the assignment. -/
-def elfSystem : ConstraintSystem :=
+@[expose] def elfSystem : ConstraintSystem :=
   ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
     (W := fun c => Assignment c.resolve?) fun c _ => accepts c.resolve?
 
 /-- Project the private input suffix from the assignment. -/
-def suffix : (b : Option BootClaim) → Assignment b → List Bytes
+@[expose] def suffix : (b : Option BootClaim) → Assignment b → List Bytes
   | none, w => PEmpty.elim w
   | some _, w => w.hints
 
 /-- Execute the checker at the public decoding. A malformed ELF has no assignment. -/
-def checkAssignment : (b : Option BootClaim) → Assignment b → Bool
+@[expose] def checkAssignment : (b : Option BootClaim) → Assignment b → Bool
   | none, w => PEmpty.elim w
   | some _, w => w.check
 
@@ -330,12 +337,12 @@ theorem checkAssignment_iff (c : ElfBootClaim) (w : Assignment c.resolve?) :
   | some c => exact check_iff c w
 
 /-- Produce the raw cells at the public decoding. -/
-def compileAssignment? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment b)
+@[expose] def compileAssignment? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment b)
   | none => none
   | some c => (compileOpened? c hs).map OpenedWitness.physical
 
 /-- The original bounded Sail/PolyFun execution relation as an ArkLib problem. -/
-def execution : ConstraintSystem :=
+@[expose] def execution : ConstraintSystem :=
   ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
     (W := fun _ => List Bytes) fun c _ => c.Executes
 
@@ -350,7 +357,7 @@ private theorem accepted_execution (c : ElfBootClaim) (b : Option BootClaim) (de
 
 /-- A satisfying assignment always recovers a private suffix executing this very
 file. This direction needs no capacity preset or auxiliary witness. -/
-def extract : ConstraintSystem.Hom elfSystem execution where
+@[expose] def extract : ConstraintSystem.Hom elfSystem execution where
   index c := c
   stmt _ _ := ()
   oStmt _ _ _ := ()
@@ -464,7 +471,7 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
     exact ⟨(controls_iff w).mpr good.2, rest⟩
 
 /-- Public occurrence and address bounds for the queue and WRITE providers. The checks depend only on the boot claim and the chosen layout. -/
-def InRange (c : BootClaim) (l : Layout) : Prop :=
+@[expose] def InRange (c : BootClaim) (l : Layout) : Prop :=
   Gadgets.ByteChunks.cost c.publicInputs.hints + l.advice.queue + l.tables[87] < SP1Prime ∧
     BootStreamRows.publicCost c l.advice < 2^48
 
@@ -515,7 +522,7 @@ theorem inRange_of_satisfies (c : BootClaim) (preset : c.limits.LE InstalledAsse
       ((host_cost_le incoming).trans_lt limit) ((host_cost_le outgoing).trans_lt limit)
 
 /-- Every fixed queue and stream bank at a safe layout. -/
-def sharedProviders (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array SP1Field) :
+@[expose] def sharedProviders (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array SP1Field) :
     List TableSystem.Slots.FixedCheck :=
   let caps := (layout c).tables
   [⟨[HintNodes.position, HintNodes.suffixPosition],
@@ -552,7 +559,7 @@ theorem providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fi
 /-- The public control and provider checks share all their auxiliary inputs
 with the three terminal rows. The remaining row and verifier operations are
 still those of the native installation at the opened context. -/
-def WithTerminals (c : BootClaim) (w : EditWitness c (layout c))
+@[expose] def WithTerminals (c : BootClaim) (w : EditWitness c (layout c))
     (q : BootQueueSeal.Counters SP1Field) (z : BootPayload.Measurements SP1Field) : Prop :=
   let ctx := context c w.hints w.packed.target
   let cells := w.packed.installed.toArray
@@ -648,23 +655,23 @@ theorem withTerminals_verifier (c : BootClaim) (preset : c.limits.LE InstalledAs
     (boundary_of_satisfies layout c w accepted) (Nat.lt_of_le_of_lt (Nat.le_add_right _ _) ok.1.1) ok.1.2 queues]
 
 /-- An invalid file has no assignment. -/
-def Assignment : Option BootClaim → Type
+@[expose] def Assignment : Option BootClaim → Type
   | none => PEmpty
   | some c => EditWitness c (layout c)
 
 /-- Read the raw submission directly from the checked edits and occupied rows. -/
-def project : (b : Option BootClaim) → Assignment layout b → BootTables.Assignment b
+@[expose] def project : (b : Option BootClaim) → Assignment layout b → BootTables.Assignment b
   | none, w => PEmpty.elim w
   | some _, w => w.packed.physical
 
 /-- Use the fixed-capacity equations at the decoded boot claim. -/
-def accepts : (b : Option BootClaim) → Assignment layout b → Prop
+@[expose] def accepts : (b : Option BootClaim) → Assignment layout b → Prop
   | none, _ => False
   | some c, w => Satisfies layout c w
 
 /-- Public capacities at the ELF interface. Other provider constants inside
 the table relation still use the private boundary opening. -/
-def system : ConstraintSystem :=
+@[expose] def system : ConstraintSystem :=
   ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
     (W := fun c => Assignment layout c.resolve?) fun c _ => accepts layout c.resolve?
 
@@ -678,7 +685,7 @@ private theorem preserves (b : Option BootClaim) (w : Assignment layout b) (ok :
 
 /-- Project a single opening, including the original private hints and the
 actual occupied cells. No second assignment or interpreter run is required. -/
-def forget : ConstraintSystem.Hom (system layout) elfSystem where
+@[expose] def forget : ConstraintSystem.Hom (system layout) elfSystem where
   index c := c
   stmt _ _ := ()
   oStmt _ _ _ := ()
@@ -686,11 +693,11 @@ def forget : ConstraintSystem.Hom (system layout) elfSystem where
   preserves c _ _ := preserves layout c.resolve?
 
 /-- The extractor is sound for every capacity choice and every submission. -/
-def extract : ConstraintSystem.Hom (system layout) execution :=
+@[expose] def extract : ConstraintSystem.Hom (system layout) execution :=
   BootTables.extract.comp (forget layout)
 
 /-- Reject overlarge public capacities even for empty tables. -/
-def check : (b : Option BootClaim) → Assignment layout b → Bool
+@[expose] def check : (b : Option BootClaim) → Assignment layout b → Bool
   | none, w => PEmpty.elim w
   | some c, w => decide (∀ n ∈ (layout c).tables.toList, n ≤ UInt64.size) && w.check
 
@@ -708,7 +715,7 @@ theorem check_iff (c : ElfBootClaim) (w : Assignment layout c.resolve?) :
       BootTables.check_iff, and_left_comm]
 
 /-- Pack the generated tables and edits at the same public decoding. -/
-def compile? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment layout b)
+@[expose] def compile? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment layout b)
   | none => none
   | some c => if ∀ n ∈ (layout c).tables.toList, n ≤ UInt64.size then compileEdits? c (layout c) hs else none
 

@@ -1,11 +1,15 @@
-import SP1Clean.Export.BootProviderRows
-import ToClean.Air.TableRegistry
+module
+
+public import SP1Clean.Export.BootProviderRows
+public import ToClean.Air.TableRegistry
 
 /-! # Delegate installed boot tables to a bounded Clean registry
 
 Each selected slot still names its original physical rows. The native checker
 retains responsibility for all other tables and every channel ledger.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics FormalModel Machine NativeShard.SpatialReads

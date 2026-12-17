@@ -1,7 +1,9 @@
-import SP1Clean.Math.SP1Field
-import SP1Clean.FormalModel.ShardResources
-import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
-import SP1Clean.Native.Operations.WritePermission
+module
+
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.FormalModel.ShardResources
+public import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
+public import SP1Clean.Native.Operations.WritePermission
 import ToClean.Air.Footprint
 
 /-! # Fixed Program and write-permission capacity
@@ -10,6 +12,8 @@ Every checked instruction contributes a distinct nonzero first byte to source RA
 writable gap ends at the start of a protected instruction or at the address-space limit. These
 two facts pay for the verifier-fixed Program and permission providers using source payload alone.
 -/
+
+public section
 
 namespace SP1Clean.Export
 open Air.Flat Semantics

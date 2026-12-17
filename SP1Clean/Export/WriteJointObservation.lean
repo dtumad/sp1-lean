@@ -1,15 +1,18 @@
-import SP1Clean.Export.InstalledMutableHintQueue
+module
+
+public import SP1Clean.Export.InstalledMutableHintQueue
 import SP1Clean.Export.InstalledImmutableLedger
-import SP1Clean.Export.WriteObserverByteCapacity
-import SP1Clean.Export.WriteObservationReadBuild
-import SP1Clean.Export.WriteControlLedgers
-import SP1Clean.Export.WriteInstalledEffectJoins
-import SP1Clean.Export.WriteEndpointJoins
-import SP1Clean.Export.WritePermissionCapacity
-import SP1Clean.Export.WriteInstalledMetadata
-import SP1Clean.Export.WriteInstalledQueueTickets
-import SP1Clean.Proofs.Completeness.WriteStreamTerminal
-import SP1Clean.Proofs.Completeness.HintQueueFundedAllocations
+public import SP1Clean.Export.WriteObserverByteCapacity
+public import SP1Clean.Export.WriteObservationReadBuild
+public import SP1Clean.Export.WriteControlLedgers
+public import SP1Clean.Export.WriteInstalledEffectJoins
+public import SP1Clean.Export.WriteEndpointJoins
+public import SP1Clean.Export.WritePermissionCapacity
+public import SP1Clean.Export.WriteInstalledMetadata
+public import SP1Clean.Export.WriteInstalledQueueTickets
+public import SP1Clean.Proofs.Completeness.WriteStreamTerminal
+public import SP1Clean.Proofs.Completeness.HintQueueFundedAllocations
+public import SP1Clean.Proofs.Completeness.WriteSlicePlans
 
 /-! # One native witness for guest reads, commitment banks and funded WRITE allocations
 
@@ -22,6 +25,8 @@ modes, HALT and the shared ENTER/VERIFY receiver. All nineteen observer tables h
 The observer emits its complete Byte demand before installation of the original providers.
 The remaining shared-channel and field-capacity proofs belong to the assembled witness.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
@@ -59,7 +64,7 @@ theorem joint_publicInput (w : EnsembleWitness (base image source target final))
   (withPublicChecks_publicInput (build w suffix registered)).trans (build_publicInput w suffix registered)
 
 /-- Exact padded demand for a buffer header, decoded word, classified request or placement handoff. -/
-def effectDemandHeight {entries : List Entry} (r : Fin 4) : Nat :=
+@[expose] def effectDemandHeight {entries : List Entry} (r : Fin 4) : Nat :=
   let calls := WitnessGeneration.demandHeight (inputs entries).packets.length
   let words := WitnessGeneration.demandHeight (WriteObservations.wordProbes (inputs entries).packets)
   [calls,words,calls,words][r.val]'r.isLt
@@ -84,7 +89,7 @@ structure ObserverRows (source target : ExecutionSnapshot) (limits : ResourceLim
 /-- The original supervisor accepts a generated provider bank and installs the full
 observer on its rows. The resulting receipts include independent physical counts
 for the immutable HINT, permission, stream and request handoffs. -/
-noncomputable def ObservationInstallation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+@[expose] noncomputable def ObservationInstallation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
@@ -130,7 +135,7 @@ noncomputable def ObservationInstallation {ctx : InstalledAssembly.Context} {eve
 /-- One release-encodable run supplies all nineteen native observer tables, the Memory and
 commitment families, the private outgoing queue state and its immutable reader counts.
 The complete slice and queue-walk ledgers keep their exact physical occurrence counts. -/
-noncomputable def ObservationAllocation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+@[expose] noncomputable def ObservationAllocation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
     (final : HostHintQueue.State SP1Field) (header : SP1PublicIO SP1Field) : Prop :=

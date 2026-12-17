@@ -1,11 +1,16 @@
-import SP1Clean.Export.WriteOriginalByteDirections
+module
+
+public import SP1Clean.Export.WriteOriginalByteDirections
 import SP1Clean.Export.WriteMixedHostData
+import ToClean.Air.TableEvaluation
 
 /-! # Collecting genuine supervisor readers before allocating Byte tables
 
 At each original nonprovider position the mixed compiler already determines a table.
 The corresponding cells are independent of the as-yet unallocated Byte window.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteGeneratedByteClients
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels WriteSourceRegistry
@@ -102,7 +107,7 @@ inductive Origin where
   | control (id : WriteMixedControlTables.Index)
 
 /-- Original registry position of one generated source. -/
-def Origin.index : Origin → Nat
+@[expose] def Origin.index : Origin → Nat
   | .boundary i => i.val
   | .memory id => WriteSourceRegistry.position id
   | .host id => WriteMixedHostTables.position id
@@ -110,7 +115,7 @@ def Origin.index : Origin → Nat
   | .control id => WriteMixedControlTables.position id
 
 /-- Select the registered constructor once for both executable and semantic assembly. -/
-def origin (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
+@[expose] def origin (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
     (k : Fin 98) (outside : k.val < 32 ∨ 55 ≤ k.val) : { o : Origin // o.index = k.val } := by
   by_cases head : k.val < 6
   · exact ⟨.boundary ⟨k.val,head⟩,rfl⟩
@@ -141,7 +146,7 @@ def origin (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : 
           omega
 
 /-- Collect a single original slot from the five generating families. -/
-def fromFamilies (head : Fin 6 → Table SP1Field) (memory : Source → Table SP1Field)
+@[expose] def fromFamilies (head : Fin 6 → Table SP1Field) (memory : Source → Table SP1Field)
     (host : WriteMixedHostTables.Index → Table SP1Field) (fixed : WriteMixedFixedResources.Index → Table SP1Field)
     (control : WriteMixedControlTables.Index → Table SP1Field) : Origin → Table SP1Field
   | .boundary i => head i
@@ -151,7 +156,7 @@ def fromFamilies (head : Fin 6 → Table SP1Field) (memory : Source → Table SP
   | .control id => control id
 
 /-- Reference tables including the original ordered register and RAM boundary rows. -/
-noncomputable def reference : Origin → Table SP1Field :=
+@[expose] noncomputable def reference : Origin → Table SP1Field :=
   fromFamilies (fun i => (WriteBoundaryBuild.boundaryTables initial.sail.memorySnapshot
     (MixedMemoryHistory.stream image initial events rows) (WriteBoundaryBuild.demandKeys events packets)
     (MixedMemoryHistory.canonical run.1 routed) data hint)[i.val]'i.isLt)
@@ -186,7 +191,7 @@ theorem atIndex_table (k : Fin 98) (b : k.val < 32 ∨ 55 ≤ k.val) :
   cases (origin image initial final finish k b).val <;> rfl
 
 /-- Consecutive ordinal of a reader in the registry with the 23 provider positions removed. -/
-def position (i : Fin 75) : Fin 98 :=
+@[expose] def position (i : Fin 75) : Fin 98 :=
   ⟨if i.val < 32 then i.val else i.val + 23,by split <;> omega⟩
 
 /-- Reader ordinals skip all physical provider positions. -/
@@ -195,11 +200,11 @@ theorem outside (i : Fin 75) : (position i).val < 32 ∨ 55 ≤ (position i).val
   split <;> omega
 
 /-- All 75 generated nonprovider tables, in their true original order. -/
-noncomputable def tables : List (Table SP1Field) :=
+@[expose] noncomputable def tables : List (Table SP1Field) :=
   List.ofFn fun i : Fin 75 => (atIndex run routed finish data hint header packets (position i) (outside i)).table
 
 /-- Order the 75 generated tables as the original verifier reads them. -/
-def ordered (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
+@[expose] def ordered (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
     (family : Origin → Table SP1Field) : List (Table SP1Field) :=
   List.ofFn fun i : Fin 75 => family (origin image initial final finish (position i) (outside i)).val
 
@@ -277,12 +282,12 @@ private theorem same_ledger (rest : Rest image initial final finish) :
   rw [Option.some.inj (comp.trans generated.component)]
 
 /-- The native verifier environment of an explicitly supplied public header. -/
-def headerData (data : ProverData SP1Field) (header : SP1PublicIO SP1Field) : ProverData SP1Field :=
+@[expose] def headerData (data : ProverData SP1Field) (header : SP1PublicIO SP1Field) : ProverData SP1Field :=
   { data with publicInput := (toElements header).toArray }
 
 /-- The native tally's full input, obtained before constructing any Byte provider.
 The supplied suffix consists of the genuine observer rows from the same execution. -/
-noncomputable def demand (suffix : List (Table SP1Field)) : List (Interaction SP1Field) :=
+@[expose] noncomputable def demand (suffix : List (Table SP1Field)) : List (Interaction SP1Field) :=
   (base image initial final finish).verifierOperations.interactionValuesWith byteChannel.toRaw (headerData data header).publicEnvironment ++
     (tables run routed finish data hint header packets ++ suffix).flatMap (·.interactionsWith byteChannel.toRaw)
 

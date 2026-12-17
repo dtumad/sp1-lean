@@ -1,7 +1,9 @@
-import SP1Clean.Export.HintOccupancyInstallation
+module
+
+public import SP1Clean.Export.HintOccupancyInstallation
 import SP1Clean.Export.SpatialOriginalSlots
-import SP1Clean.Soundness.BoundaryPayloadRamSources
-import SP1Clean.Soundness.BoundaryPayloadHostSources
+public import SP1Clean.Soundness.BoundaryPayloadRamSources
+public import SP1Clean.Soundness.BoundaryPayloadHostSources
 
 /-! # The thirteen original payload-change publishers
 
@@ -9,6 +11,8 @@ The nine ordinary RAM ports, both HINT_READ word variants, and the actual
 HINT_READ and WRITE headers are located in the previously assembled verifier.
 Each replacement preserves the same physical data and the entire old ledger.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Soundness Semantics BoundaryPayload
@@ -30,7 +34,7 @@ def position : Publisher → ℕ
   | .inr .write => 106
 
 /-- Source families come from the ordinary RAM inventory and the four fixed host positions. -/
-def publishers : List Publisher :=
+@[expose] def publishers : List Publisher :=
   (RamSources.instructions.attach.map (fun i => .inl (.ordinary i.val i.property))) ++
     [.inl (.hint false),.inl (.hint true),.inr .hintRead,.inr .write]
 
@@ -39,12 +43,12 @@ theorem distinct_positions : (publishers.map position).Nodup := by decide
 variable (ctx : InstalledAssembly.Context)
 
 /-- The read-back or cumulative component whose original physical arrays are retained. -/
-def original : Publisher → Component SP1Field
+@[expose] def original : Publisher → Component SP1Field
   | .inl f => RamSources.original f
   | .inr f => HostSources.original (HostResources.names ctx) f
 
 /-- The original component with its one additional mandatory publication. -/
-def publisher : Publisher → Component SP1Field
+@[expose] def publisher : Publisher → Component SP1Field
   | .inl f => RamSources.component f
   | .inr f => HostSources.component (HostResources.names ctx) f
 

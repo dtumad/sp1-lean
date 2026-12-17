@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteReplayChannels
-import SP1Clean.Export.WriteGuestLanes
+module
+
+public import SP1Clean.Export.WriteReplayChannels
+public import SP1Clean.Export.WriteGuestLanes
 
 /-! # Read the original CPU Memory chains from the realized Sail source -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore WriteSourceRegistry WriteEffects
@@ -13,15 +17,15 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Hos
 abbrev MemoryPaths := MemLoc → List (MemoryRecordChain.Pair SP1Prime)
 
 /-- Replay a physical location from its realized initial Sail register or RAM word. -/
-def MemoryPaths.wordAt (paths : MemoryPaths) (s : ExecutionSnapshot) (loc : MemLoc) (clock : Nat) : Option (BitVec 64) :=
+@[expose] def MemoryPaths.wordAt (paths : MemoryPaths) (s : ExecutionSnapshot) (loc : MemLoc) (clock : Nat) : Option (BitVec 64) :=
   (locContent s.sail.realize loc).map (fun seed => heldAt seed clock ((paths loc).map ofRecords))
 
 /-- A receipt attests the actual word held by this one history at its own key and clock. -/
-def MemoryPaths.Reads (paths : MemoryPaths) (s : ExecutionSnapshot) (r : WriteProbe.Read SP1Field) : Prop :=
+@[expose] def MemoryPaths.Reads (paths : MemoryPaths) (s : ExecutionSnapshot) (r : WriteProbe.Read SP1Field) : Prop :=
   paths.wordAt s (keyLocation r.key) (Address.toNat r.clock) = some r.value.toBitVec64
 
 /-- Read the exact little-endian guest byte from the aligned RAM word at the given clock. -/
-def MemoryPaths.byteAt (paths : MemoryPaths) (s : ExecutionSnapshot) (clock address : Nat) : Option (BitVec 8) :=
+@[expose] def MemoryPaths.byteAt (paths : MemoryPaths) (s : ExecutionSnapshot) (clock address : Nat) : Option (BitVec 8) :=
   (paths.wordAt s (.ram (BitVec.ofNat 61 (address / 8))) clock).map (fun word => word.extractLsb' (8 * (address % 8)) 8)
 
 /-- A complete per-location trace is either physically absent or is a strictly ordered walk
@@ -32,7 +36,7 @@ def FrontierPath (path : List Pair) (initial final : Option (MemoryMsg SP1Field)
 
 /-- All selected paths exhaust the same original CPU, HINT_READ and refresh occurrences,
 and serve every physical read from their shared, source-authenticated contents. -/
-def RealizedMemoryReplay (w : EnsembleWitness (assembly image source target final)) (paths : MemoryPaths) : Prop :=
+@[expose] def RealizedMemoryReplay (w : EnsembleWitness (assembly image source target final)) (paths : MemoryPaths) : Prop :=
   let old := supervisor (observed w)
   let core := HostFinalMemory.coreWitness (HostObserved.baseWitness old)
   let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness old)
@@ -74,7 +78,7 @@ theorem RealizedMemoryReplay.read {w : EnsembleWitness (assembly image source ta
   exact (all _).2.2 _ _ (read_query found)
 
 /-- Every physically issued observer read returns the word held at its own key and clock. -/
-def ReceiptsAuthentic (w : EnsembleWitness (assembly image source target final)) (paths : MemoryPaths) : Prop :=
+@[expose] def ReceiptsAuthentic (w : EnsembleWitness (assembly image source target final)) (paths : MemoryPaths) : Prop :=
   ∀ r, ReadReceipt w r → paths.Reads source r
 
 /-- The original observer funds all its reads from point versions. -/

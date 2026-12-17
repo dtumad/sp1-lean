@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootGeometry
+module
+
+public import SP1Clean.Export.BootGeometry
 
 /-! # Public tables retained by the boot installation
 
@@ -8,11 +10,13 @@ step. Only the specialized providers, their two readers and three terminals
 are omitted. The result identifies complete components at every other index.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootExecution.Retained
 open Circuit Air.Flat Semantics FormalModel Machine Soundness NativeShard
 
 /-- Positions handled separately by the provider and terminal installations. -/
-def replaced : List Nat := [86, 87, 94, 95, 96, 97, 105, 108, 109, 110, 112, 123, 129]
+@[expose] def replaced : List Nat := [86, 87, 94, 95, 96, 97, 105, 108, 109, 110, 112, 123, 129]
 
 -- Local indices are translated to their positions in the complete assembly.
 private def Agree (start : Nat) (xs ys : List (Component SP1Field)) : Prop :=

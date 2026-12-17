@@ -1,12 +1,17 @@
-import SP1Clean.Export.SpatialResidualByteCost
-import SP1Clean.Export.SpatialBumpObservationCapacity
+module
+
+public import SP1Clean.Export.SpatialResidualByteCost
+public import SP1Clean.Export.SpatialBumpObservationCapacity
 import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
+import SP1Clean.Export.OrderedSnapshotSources
 
 /-! # Byte capacity of the residual original tables on the constructed spatial witness
 
 The two commitment banks share one ECALL clock budget. Each selected event occupies
 one lane, whose complete padded height contributes to the physical ledger.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WitnessGeneration

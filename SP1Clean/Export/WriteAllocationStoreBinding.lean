@@ -1,7 +1,12 @@
-import SP1Clean.Export.WriteAllocationStorage
+module
+
+public import SP1Clean.Export.WriteAllocationStorage
 import SP1Clean.Export.HintSnapshotWalk
+import SP1Clean.Soundness.HintAllocationStore
 
 /-! # Binding dynamic immutable publications to their shared persistent store -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation
@@ -9,7 +14,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Hos
 
 /-- The runtime word environments of the installed persistent-word table. Zero reader counts
 are retained at the semantic level whenever their row activity is one. -/
-def allocationWords (w : EnsembleWitness (preprocessing image source target final)) : List (Words.Row SP1Field) :=
+@[expose] def allocationWords (w : EnsembleWitness (preprocessing image source target final)) : List (Words.Row SP1Field) :=
   enabledInputs (guardedInputs Words.Row ((slot image source target final 18).table w))
 
 /-- The complete persistent queue conclusion includes the full incoming store, every fresh

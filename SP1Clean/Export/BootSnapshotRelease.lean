@@ -1,5 +1,8 @@
-import SP1Clean.Export.BootRamBalance
-import SP1Clean.Export.BootRegisterRelease
+module
+
+public import SP1Clean.Export.BootRamBalance
+public import SP1Clean.Export.BootRegisterRelease
+import SP1Clean.Export.BootSnapshotLedger
 
 /-! # Arithmetic register and RAM balances for the bounded boot language
 
@@ -7,6 +10,8 @@ The joint Clean assertion connects both outgoing snapshot readers to the same
 five private providers. Register and RAM counts can be arbitrary field elements.
 The native verifier still enforces the field occurrence bound on every channel.
 -/
+
+public section
 
 namespace SP1Clean.Export.BootSnapshotRelease
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
@@ -18,7 +23,7 @@ abbrev Input (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacit
   ProvablePair (BootRegisterBalance.Joint c hc r registers) (ProvableVector PrivateRamPort.Port (8*ram))
 
 /-- Both channel assertions read their publisher columns from the same provider assignment. -/
-def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
+@[expose] def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (registers ram : Nat) : FormalAssertion SP1Field (Input c hc r registers ram) :=
   ((BootRegisterBalance.withProviders c hc r registers).contramap (J := Input c hc r registers ram)
     Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
@@ -32,12 +37,12 @@ theorem assumptions (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.
   ⟨⟨BootProviders.assumptions c hc r x.1.1,trivial⟩,trivial⟩
 
 /-- Keep all native balances except the two outgoing snapshot membership channels. -/
-def remaining (name : String) : Bool :=
+@[expose] def remaining (name : String) : Bool :=
   BootRegisterBalance.remaining name && name != SnapshotMembership.name true true
 
 /-- Read both sets of physical cells at the public allocation, retaining the opening's
 original signed ports in the shared RAM provider. -/
-def input? {n b k : Nat} (c : BootClaim) (r : BootProviders.RamCapacity) (registers ram : Nat)
+@[expose] def input? {n b k : Nat} (c : BootClaim) (r : BootProviders.RamCapacity) (registers ram : Nat)
     (h : HintOpening n b k) (bank : BootProviders.Bank c r) : Option (Input c (hintCapacity n b k) r registers ram SP1Field) := do
   let regs ← BootRegisterBalance.joint? c r registers h bank
   let pair ← BootRamBalance.pack? r.ports ram h.ramPorts h.ramReaderCells
@@ -75,7 +80,7 @@ private theorem restored_iff {n b k publishers rows : Nat} (c : BootClaim) (h : 
 
 /-- Acceptance binds both arithmetic sets of pulls to the submitted native arrays and
 checks the residual tables and channels on that same assignment. -/
-def Accepts {n b k : Nat} (c : BootClaim) (r : BootProviders.RamCapacity) (registers rows : Nat)
+@[expose] def Accepts {n b k : Nat} (c : BootClaim) (r : BootProviders.RamCapacity) (registers rows : Nat)
     (h : HintOpening n b k) (bank : BootProviders.Bank c r) : Prop :=
   ∃ x, input? c r registers rows h bank = some x ∧
     (circuit c (hintCapacity n b k) r registers rows).Spec x ∧ BootProviders.AcceptsOn c r h bank remaining

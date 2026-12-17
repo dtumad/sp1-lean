@@ -1,6 +1,12 @@
-import SP1Clean.Export.NativeWriteCpuStep
+module
+
+public import SP1Clean.Export.NativeWriteCpuStep
+import SP1Clean.Export.NativeCpuStepInputs
+import SP1Clean.Export.NativeHostReadContracts
 
 /-! # Closing the WRITE case of native CPU and Sail grounding -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteEffects WriteSourceRegistry

@@ -1,8 +1,12 @@
-import SP1Clean.Export.NativeWritePositions
-import SP1Clean.Semantics.Host.HookReplyReplay
+module
+
+public import SP1Clean.Export.NativeWritePositions
+public import SP1Clean.Semantics.Host.HookReplyReplay
 import SP1ToMathlib.ListCountPositions
 
 /-! # Every genuine WRITE succeeds on the actual host reached at its CPU cut -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects

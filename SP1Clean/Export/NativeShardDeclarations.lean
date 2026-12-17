@@ -1,7 +1,12 @@
-import SP1Clean.Export.NativeShardExecution
+module
+
+public import SP1Clean.Export.NativeShardExecution
 import SP1Clean.Soundness.HostObservedProducers
+import SP1Clean.Export.NativeBankEndpoint
 
 /-! # The public 118-table witness authenticates actual commitment calls -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Soundness HostHintReadCPU HostHintReadLocal NativeCore WriteObservationAssembly WriteSourceRegistry

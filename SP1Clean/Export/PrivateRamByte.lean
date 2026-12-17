@@ -1,7 +1,10 @@
-import SP1Clean.Circuits.Channels.FinalMemoryRead
-import SP1Clean.Proofs.Operations.AddressDiv8
+module
+
+public import SP1Clean.Circuits.Channels.FinalMemoryRead
+public import SP1Clean.Proofs.Operations.AddressDiv8
 import SP1Clean.Math.WordEquality
-import ToClean.Air.FiniteMembership
+public import ToClean.Air.FiniteMembership
+import Mathlib.Tactic.IntervalCases
 
 /-! # Byte reads of a private final-memory opening
 
@@ -9,6 +12,8 @@ The request uses the same four address limbs as the native interval provider. Th
 divider authenticates the aligned RAM key and byte lane. A private eight-byte decomposition
 is checked against the first matching word in the opening over the public source.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateRamByte
 open Circuit Semantics FinalMemoryChange
@@ -170,7 +175,7 @@ theorem sound (s : MemorySnapshot) {n : Nat} {x : Input n (ZMod p)} (checked : (
 
 /-- Canonical private auxiliary bytes for an honest query. The original address limbs
 remain the circuit input. -/
-def populate (t : MemorySnapshot) (address : Word (ZMod p)) : Probe (ZMod p) :=
+@[expose] def populate (t : MemorySnapshot) (address : Word (ZMod p)) : Probe (ZMod p) :=
   let a := Word.toNat address
   ⟨address, ((t.memory.read a).toNat : ZMod p),
     (t.memory.wordBytes (a / 8 * 8)).map (fun b => (b.toNat : ZMod p))⟩

@@ -1,6 +1,8 @@
-import SP1Clean.Export.PrivateRamInterval
-import SP1Clean.Export.PrivateFinalMemory
-import ToClean.Air.FiniteMembership
+module
+
+public import SP1Clean.Export.PrivateRamInterval
+public import SP1Clean.Export.PrivateFinalMemory
+public import ToClean.Air.FiniteMembership
 
 /-! # Signed publications to the target RAM provider
 
@@ -8,6 +10,8 @@ A private certificate authenticates one genuine interval in the common opening. 
 physical message must match its full payload and eligibility tag at any nonzero
 multiplicity. At zero weight a genuine auxiliary interval can accompany any message.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateRamPort
 open Circuit Air.Flat Semantics FinalMemoryChange
@@ -60,7 +64,7 @@ theorem sound (s : MemorySnapshot) {n : Nat} {x : Input s n SP1Field} (ok : (cir
 
 /-- Compile a native physical publication into its auxiliary interval certificate. For a
 zero-weight message the first native interval suffices. -/
-def certificate? (s t : MemorySnapshot) {n : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n) (port : Port SP1Field) :
+@[expose] def certificate? (s t : MemorySnapshot) {n : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n) (port : Port SP1Field) :
     Option (PrivateRamInterval.Input s n SP1Field) :=
   let rows := t.memory.intervals (2^48)
   (rows.find? fun r => port.2 == 0 || (port.1.eligible == 1 && r.encode == port.1.payload)).map

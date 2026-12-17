@@ -1,10 +1,18 @@
-import SP1Clean.Export.BoundaryPayloadRamSoundness
+module
+
+public import SP1Clean.Export.BoundaryPayloadRamSoundness
+import SP1Clean.Export.SpatialExecutionEndpoint
+import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
+import SP1Clean.Soundness.FetchDiscriminant
+import SP1Clean.Soundness.LocalCoreWordRanges
 
 /-! # Retirement and word provenance of original RAM publishers
 
 The actual CPU State clock owns every emitted ordinary and HINT_READ RAM word, and
 the two complete words are the bounded old and new records of the physical Memory bus.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU WriteObservationAssembly

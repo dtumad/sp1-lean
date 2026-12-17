@@ -1,5 +1,7 @@
-import SP1Clean.Export.OrderedSnapshotCompilation
-import SP1Clean.Export.SparseObservedWitness
+module
+
+public import SP1Clean.Export.OrderedSnapshotCompilation
+public import SP1Clean.Export.SparseObservedWitness
 
 /-! # The twelve ordered spatial Memory slots from the shared sparse history
 
@@ -8,6 +10,8 @@ counted from their actual initializer and checker interactions, while quiet open
 supply the counts of the three leading gap-aware rows. Both halves are installed
 against the public observed shard without repeating the retirement traversal.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 
@@ -125,7 +129,7 @@ variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitme
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
 
 /-- The physical inputs for the two coupled snapshot replacements, on the already generated tape. -/
-def ObservedRows.ordered? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (actual : ObservedRows) : Option OrderedInputs :=
+@[expose] def ObservedRows.ordered? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (actual : ObservedRows) : Option OrderedInputs :=
   orderedInputs? ctx events (actual.retirements.flatMap Retirement.memory) (observedPackets actual.retirements) (.empty SP1Field) (.empty SP1Field)
 
 private theorem computed {mixed : List MixedCompiledRow}
@@ -143,7 +147,7 @@ private theorem success : ((observedRows execution preset).ordered? ctx events).
   exact Option.isSome_iff_exists.mpr ⟨_,computed execution preset route read⟩
 
 /-- The actual ordered gap, finalizer and endpoint payloads. -/
-def orderedInputs : OrderedInputs := ((observedRows execution preset).ordered? ctx events).get (success execution preset)
+@[expose] def orderedInputs : OrderedInputs := ((observedRows execution preset).ordered? ctx events).get (success execution preset)
 
 private theorem orderedInputs_eq {mixed : List MixedCompiledRow}
     (route : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
@@ -171,13 +175,13 @@ private theorem registered (role : SnapshotClients.Role) (ram : Bool) :
 attribute [local irreducible] orderedInputs nativeWitness SnapshotClients.installTables OrderedGaps.install
 
 /-- Install both endpoint roles and the leading six rows from precomputed components. -/
-def OrderedInputs.install (ctx : InstalledAssembly.Context) (input : OrderedInputs)
+@[expose] def OrderedInputs.install (ctx : InstalledAssembly.Context) (input : OrderedInputs)
     (layout : ∀ role ram, (input.clients role ram).component = WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram))
     (base : EnsembleWitness (NativeShard.assembly ctx)) : EnsembleWitness (OrderedGaps.assembly ctx) :=
   OrderedGaps.install ctx (SnapshotClients.installTables ctx input.clients layout base) input.ends (.empty SP1Field) input.fits input.openings
 
 /-- Rebuild the twelve ordered boundary slots of the same public, observed native witness. -/
-def orderedWitness : EnsembleWitness (OrderedGaps.assembly ctx) :=
+@[expose] def orderedWitness : EnsembleWitness (OrderedGaps.assembly ctx) :=
   OrderedInputs.install ctx (orderedInputs (ctx := ctx) execution preset)
     (by exact registered (ctx := ctx) execution preset) (nativeWitness (ctx := ctx) execution preset)
 

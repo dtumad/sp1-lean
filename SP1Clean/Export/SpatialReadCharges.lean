@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Export.CumulativeStatement
-import SP1Clean.Export.NativeShardSourceCells
-import SP1Clean.Export.SpatialCumulativeResources
-import SP1Clean.Export.SpatialReadBlock
+public import SP1Clean.Export.NativeShardSourceCells
+public import SP1Clean.Export.SpatialCumulativeResources
+public import SP1Clean.Export.SpatialReadBlock
+public import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Export.OrderedSnapshotSources
 
 /-! # Cumulative read charges from the compiled spatial dispatcher
 
@@ -9,6 +13,8 @@ The chronological WRITE entries determine the guarded input cells of the retaine
 Their active payload lengths count precisely the bytes charged by the mixed execution. The two
 installed cumulative ledgers include the physical padding and the initial and final state.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard

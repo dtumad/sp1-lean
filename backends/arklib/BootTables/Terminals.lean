@@ -1,10 +1,12 @@
-import BootTables.HintWords
-import BootTables.Ram
-import BootTables.EditGates
-import BootTables.RamGates
-import SP1Clean.Export.BootQueueTerminal
-import SP1Clean.Export.BootPayloadTerminal
-import SP1Clean.Export.BootWriteTerminal
+module
+
+public import BootTables.HintWords
+public import BootTables.Ram
+public import BootTables.EditGates
+public import BootTables.RamGates
+public import SP1Clean.Export.BootQueueTerminal
+public import SP1Clean.Export.BootPayloadTerminal
+public import SP1Clean.Export.BootWriteTerminal
 
 /-! # Opening the three boot terminal rows
 
@@ -14,15 +16,17 @@ Clean's zero test, address adder and clock range check. Each valid
 opening determines a unique tuple of terminal values.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootTables.Terminals
 open Air.Flat Circuit Gadgets Semantics Machine FormalModel BootExecution
 open CleanArkLib.TableSystem
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- One checked contribution to the live RAM support. -/
-def lane (x : BootRamLanes.Lane SP1Field) : Prop := ∃ aux, Gates.Holds BootRamLanes.lane x aux
+@[expose] def lane (x : BootRamLanes.Lane SP1Field) : Prop := ∃ aux, Gates.Holds BootRamLanes.lane x aux
 
-theorem lane_eq : lane = BootRamLanes.lane.Spec := by
+private theorem lane_eq : lane = BootRamLanes.lane.Spec := by
   have closed : Gates.Local BootRamLanes.lane :=
     ⟨BootRamLanes.lookups .., BootRamLanes.interactions ..⟩
   funext x
@@ -32,7 +36,7 @@ variable {c : BootClaim} {l : Layout}
 
 /-- The physical RAM provider supplies the original and replacement bytes.
 The additional zero tests and additions see exactly those fields. -/
-def Charged (c : BootClaim) (l : Layout) (w : EditWitness c l) (cells : Array SP1Field)
+@[expose] def Charged (c : BootClaim) (l : Layout) (w : EditWitness c l) (cells : Array SP1Field)
     (z : BootPayload.Measurements SP1Field) : Prop :=
   publicProvider c l.tables Ram.position cells fun m flags rows =>
     BootRamCells.WithChecks c.image.memorySnapshot w.edits m
@@ -61,7 +65,7 @@ theorem charged_iff (w : EditWitness c l) (cells : Array SP1Field)
     (x := ((w.edits, intervals), sorted)) rfl edit checked z
 
 /-- The two checked hint counts, the word count and the full allocation ceiling. -/
-def Queues (c : BootClaim) (w : EditWitness c l) (q : BootQueueSeal.Counters SP1Field) : Prop :=
+@[expose] def Queues (c : BootClaim) (w : EditWitness c l) (q : BootQueueSeal.Counters SP1Field) : Prop :=
   BootQueueSeal.Checked c w.advice HintWords.coordinate HintNodes.add q
 
 theorem queues_iff (w : EditWitness c l) (controls : w.Controls)
@@ -73,7 +77,7 @@ theorem queues_iff (w : EditWitness c l) (controls : w.Controls)
   exact BootQueueSeal.checked_iff c w.advice controls.2 small alloc q
 
 /-- The private cursor reads the actual outgoing clock limbs of the header. -/
-def Clock (cells : Array SP1Field) : Prop :=
+@[expose] def Clock (cells : Array SP1Field) : Prop :=
   ∃ aux, Gates.Holds ClockParts.circuit
     (BootWriteCursor.parts (SlotEnsemble.header SP1PublicIO (Environment.fromArray cells (.empty SP1Field)))) aux
 
@@ -96,7 +100,7 @@ theorem clock_of_header (w : EditWitness c l)
   exact ⟨lo, ml, mh, hi⟩
 
 /-- This is the same terminal clock and cursor at both ends of the WRITE channel. -/
-def cursor (c : BootClaim) (w : EditWitness c l) : WriteEffects.StreamCursor SP1Field :=
+@[expose] def cursor (c : BootClaim) (w : EditWitness c l) : WriteEffects.StreamCursor SP1Field :=
   BootWriteCursor.cursor c w.advice (BootWriteCursor.parts
     (SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field)))).address
 

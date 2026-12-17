@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootEditWitness
+module
+
+public import SP1Clean.Export.BootEditWitness
 import SP1Clean.Export.BootRetirement
-import SP1Clean.Export.PrivateRamEdge
+public import SP1Clean.Export.PrivateRamEdge
 import SP1Clean.Soundness.RefreshWiring
 import SP1Clean.Soundness.TypedTimeContracts
 
@@ -13,17 +15,19 @@ The advice assertion bounds each limb, so a single sum checks the selected limbs
 without cancellation. The very same flag chooses the terminal observation clock.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootSailGuard
 open Air.Flat Circuit Semantics Machine FormalModel BootExecution OrdinaryObservation
 
 variable {cap : AdviceCapacity} {n : Nat}
 
 /-- The scalar checked on the Sail assertion channel. -/
-def guard {R : Type} [One R] [Add R] [Sub R] [Mul R] (x : Advice cap n R) : R :=
+@[expose] def guard {R : Type} [One R] [Add R] [Sub R] [Mul R] (x : Advice cap n R) : R :=
   x.nextPC[3] + ((1 : R) - x.increment) * (x.nextPC[0] + x.nextPC[1] + x.nextPC[2])
 
 /-- The adjacent empty and nonempty sentinels differ by exactly the increment bit. -/
-def terminal {R : Type} [Zero R] [One R] [Add R] [OfNat R 16777216]
+@[expose] def terminal {R : Type} [Zero R] [One R] [Add R] [OfNat R 16777216]
     (x : Advice cap n R) : OrdinaryObservation.State R :=
   ⟨16777216 + x.increment, 0, x.retired, PrivateRamByte.addressDigits x.nextPC, 1⟩
 

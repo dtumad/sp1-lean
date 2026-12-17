@@ -1,7 +1,11 @@
-import SP1Clean.Export.PrivateRamCut
+module
+
+public import SP1Clean.Export.PrivateRamCut
 import SP1Clean.Native.Operations.MemoryRank
-import SP1Clean.Native.Operations.AddressOrder
+public import SP1Clean.Native.Operations.AddressOrder
 import SP1Clean.Native.Operations.WordRangeCheck
+import SP1Clean.Math.WordEquality
+public import SP1Clean.Semantics.Memory.MemoryTable
 
 /-! # Authenticate a native RAM interval's physical endpoints
 
@@ -9,6 +13,8 @@ The nine provider fields contain two four-limb addresses and a byte value. The
 inclusive last byte has an ordinary 48-bit address even when the exclusive endpoint
 is one past RAM. Its successor and the order check enforce a nonempty interval.
 -/
+
+public section
 
 namespace SP1Clean.Export.PrivateRamByte
 open Circuit Semantics FinalMemoryChange
@@ -181,7 +187,7 @@ theorem native_iff_noInterior (s : MemorySnapshot) {n : Nat} {x : EndsInput n (Z
     exact (MemoryIntervalRow.mk.injEq ..).mpr ⟨encode_point lc,encode_point uc,value.symm⟩
 
 /-- Honest endpoint auxiliaries for the complete native interval row. -/
-def populateEnds (t : MemorySnapshot) (r : MemoryInterval) : Endpoints (ZMod p) :=
+@[expose] def populateEnds (t : MemorySnapshot) (r : MemoryInterval) : Endpoints (ZMod p) :=
   ⟨r.encode,(populate t r.encode.lower).octets,(populateCut t r.lower).edge,(populateCut t r.upper).edge,
     Address.ofNat (r.upper-1)⟩
 

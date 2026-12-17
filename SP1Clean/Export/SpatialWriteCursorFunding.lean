@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialObserverFunding
+module
+
+public import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.WriteObserverSlotLedger
 import SP1Clean.Proofs.Completeness.WriteCursorLedger
 
@@ -8,6 +10,8 @@ The original verifier starts the cursor. Slot eight of the observer advances it 
 every WRITE, and slot fourteen closes it against the four outgoing stream lengths.
 The spatial replacement and the resource counters preserve the complete ledger.
 -/
+
+public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteEffects WriteEffects.Witness

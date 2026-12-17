@@ -1,6 +1,11 @@
-import SP1Clean.Export.WriteDispatchWalk
+module
+
+public import SP1Clean.Export.WriteDispatchWalk
+public import SP1Clean.Export.WriteAllocationCalls
 
 /-! # Unique WRITE dispatchers and their own complete placement walks -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry

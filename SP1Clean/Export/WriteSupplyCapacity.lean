@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteObservationBuild
-import SP1Clean.Proofs.Completeness.WriteCountedCost
+module
+
+public import SP1Clean.Export.WriteObservationBuild
+public import SP1Clean.Proofs.Completeness.WriteCountedCost
 import ToClean.Air.AppendedAuthentication
 import ToClean.Air.SelectedFootprint
 
@@ -9,6 +11,8 @@ Every registered publisher decorates a distinct original table. The whole predec
 inventory, with its padding and repeated pulls, therefore fits inside the original Memory
 occurrence count. Only active records incur supply rows, independently of probe fan-out.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteSourceRegistry
 

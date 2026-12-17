@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteHintRecordOrigins
-import SP1Clean.Soundness.HintSnapshotDecode
+module
+
+public import SP1Clean.Export.WriteHintRecordOrigins
+public import SP1Clean.Soundness.HintSnapshotDecode
 import ToClean.Air.AppendedAuthentication
 
 /-! # The ordered outgoing queue walk in the installed native verifier
@@ -8,6 +10,8 @@ The word reader and the singleton seal own the complete word-walk ledger. Raw Lo
 acceptance therefore connects each public word, in physical order, to the actual
 outgoing head recorded by the seal and ultimately to the null pointer.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

@@ -1,7 +1,11 @@
-import SP1Clean.Export.WriteRealizedReplay
+module
+
+public import SP1Clean.Export.WriteRealizedReplay
 import SP1Clean.Soundness.HostHintReadGrounding
 
 /-! # The eight-handler CPU's exact HINT_READ word accesses and address multiplicities -/
+
+public section
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding WriteSourceRegistry HostHintReadCPU
@@ -16,7 +20,7 @@ abbrev cpuCore (w : EnsembleWitness (assembly image source target final)) :=
   HostFinalMemory.coreWitness (HostObserved.baseWitness (supervisor (observed w)))
 
 /-- Complete original HINT_READ word occurrences in the two physical transfer tables. -/
-noncomputable def cpuWords (w : EnsembleWitness (assembly image source target final)) :=
+@[expose] noncomputable def cpuWords (w : EnsembleWitness (assembly image source target final)) :=
   TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness (supervisor (observed w))))
 
 /-- Each grouped host word on a genuine CPU row comes from the original RAM circuit.

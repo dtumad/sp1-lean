@@ -1,5 +1,7 @@
-import SP1Clean.Export.WritePointRouting
-import SP1Clean.Proofs.Completeness.WriteQuietReceiptBalance
+module
+
+public import SP1Clean.Export.WritePointRouting
+public import SP1Clean.Proofs.Completeness.WriteQuietReceiptBalance
 import SP1Clean.Proofs.Completeness.WriteProbeBatchLedger
 
 /-! # One WRITE probe table funded by temporal and interval sources
@@ -8,6 +10,8 @@ The two publishers share the original register/RAM key inventory. The combined p
 pads the actual number of x12 and buffer reads once. Every version has its opposite occurrence
 and every projected read retains its key, clock, value and multiplicity at the packet boundary.
 -/
+
+public section
 
 namespace SP1Clean.Export.WriteMixedSourceTables
 
