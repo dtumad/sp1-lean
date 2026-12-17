@@ -51,7 +51,22 @@ def check : Except String Bool := do
 
 example : check = .ok true := by native_decide
 
-example : (Counted.route? records [read 12 21 7]).isNone = true := by decide +kernel
-example : (Counted.route? records [read 65536 51 3]).isNone = true := by decide +kernel
+-- Rule out every candidate using the original key, value and upper clock.
+private theorem rejects (r : Read SP1Field) (miss : ∀ s ∈ records,
+    s.key ≠ r.key ∨ s.value ≠ r.value ∨
+    Address.toNat (ReadbackSupply.populate s 0).version.upper < Address.toNat r.clock) :
+    (Counted.route? records [r]).isNone = true := by
+  have absent : records.findFinIdx? (fun s => Counted.Covers s r) = none := by
+    apply List.findFinIdx?_eq_none_iff.mpr
+    intro s member found
+    obtain ⟨⟨_, _, _, _, _, _, _, upper, _⟩, same⟩ := of_decide_eq_true found
+    rcases miss s member with key | value | late
+    · exact key (congrArg Read.key same)
+    · exact value (congrArg Read.value same)
+    · exact (Nat.not_le_of_lt late) upper
+  simp [Counted.route?, List.mapM_cons, absent]
+
+example : (Counted.route? records [read 12 21 7]).isNone = true := rejects _ (by decide +kernel)
+example : (Counted.route? records [read 65536 51 3]).isNone = true := rejects _ (by decide +kernel)
 
 end SP1CleanTest.Core.WriteCounted
