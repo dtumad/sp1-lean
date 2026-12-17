@@ -1,5 +1,6 @@
 module
 
+import ToClean.Air.MessageFilter
 public import SP1Clean.Proofs.Completeness.ByteReaderTally
 import Mathlib.Tactic.IntervalCases
 import SP1Clean.Machine.Ledger.BalanceBridge

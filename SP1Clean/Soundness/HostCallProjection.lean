@@ -84,6 +84,12 @@ attribute [local circuit_norm]
   SyscallInstrsChip.FieldBoundArm.circuit SyscallInstrsChip.FieldBoundArm.main
   U16CompareOperation.circuit U16CompareOperation.main
 
+-- The equality assertions use zipped vectors. Keep the evaluator on the public array API.
+@[local cbv_eval] private theorem zip_arrays {α β : Type} (xs : Array α) (ys : Array β) :
+    xs.zip ys = ⟨xs.toList.zip ys.toList⟩ := by
+  apply Array.toList_inj.mp
+  rw [Array.toList_zip]
+
 /-- Clean's scope checker bounds every original assertion, multiplicity and message by the
 instruction's own width, independent of the wider host wrapper. -/
 theorem original_scope :

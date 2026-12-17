@@ -20,25 +20,21 @@ open WitnessGeneration
 
 /-- The released 65-column inactive instruction, with every selector and timestamp disabled. -/
 @[expose] def padding : SyscallInstrsChip.Inputs SP1Field :=
-  { state := 0, op_a := 0, op_a_memory := ⟨#v[0, 0, 0, 0], 0⟩, op_a_0 := 0,
-    op_b := 0, op_b_memory := 0, op_c := 0, op_c_memory := 0, next_pc := 0,
-    is_halt := 0, op_a_value := 0, syscall_id_bytes := ⟨#v[0, 0, 0, 0]⟩,
-    is_enter_unconstrained := ⟨0, 0⟩, is_hint_len := ⟨0, 0⟩, is_halt_zero := ⟨0, 0⟩,
-    is_commit := ⟨0, 0⟩, is_commit_deferred := ⟨0, 0⟩, digest_index_bits := #v[0, 0, 0, 0, 0, 0, 0, 0],
-    digest_word := 0, op_b_cmp := ⟨0⟩, op_c_cmp := ⟨0⟩, is_real := 0 }
+  0
 
 /-- The original instruction-to-host component uses the all-zero ECALL input as its
 demand padding, at every shard height. -/
 theorem generation_padding : ∃ mode, HostCallLedger.producer.generation = .demand mode ∧ mode.padding = padding := by
-  refine ⟨_, rfl, ?_⟩
-  apply ProvableType.toElements_inj_iff.mp
+  exact ⟨_, rfl, rfl⟩
+
+private theorem padding_off : padding.is_real = 0 := by
   decide +kernel
 
 private theorem padding_valid (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     HostCallLedger.producer.circuit.ProverAssumptions padding data hint := by
   let r := padding
   change SyscallInstrsChip.RowContract r ∧ SyscallCodeGuard.Spec ⟨r.op_a_memory.prev_value, r.is_real⟩
-  have off : r.is_real = 0 := rfl
+  have off : r.is_real = 0 := padding_off
   have halt : r.is_halt = 0 := rfl
   have commit : r.is_commit.result = 0 := rfl
   have deferred : r.is_commit_deferred.result = 0 := rfl
@@ -105,7 +101,7 @@ theorem active (compiled : List MixedCompiledRow) (data evaluation : ProverData 
   rw [List.filter_map, List.map_map]
   simp only [Function.comp_def, get, inputs, List.filter_append, List.filter_replicate]
   rw [List.filter_eq_self.mpr (fun r member => decide_eq_true (live r member))]
-  simp [show padding.is_real = 0 from rfl]
+  simp [padding_off]
 
 /-- Every constructed row satisfies the installed circuit on a genuine mixed execution. -/
 theorem checked {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}

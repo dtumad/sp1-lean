@@ -21,7 +21,8 @@ open WitnessGeneration
 private def pair (d : Bool) (r : Entry) : List (Interaction SP1Field) :=
   [(stateChannel d).pulledValue r.2.previous, (stateChannel d).pushedValue (r.2.next r.1)]
 
-private def guardedPair (d : Bool) (slot : Fin 8) (r : RowInput SP1Field) : List (Interaction SP1Field) :=
+/-- Both physical occurrences of the commit state channel, including inactive rows. -/
+@[expose] def guardedPair (d : Bool) (slot : Fin 8) (r : RowInput SP1Field) : List (Interaction SP1Field) :=
   [(stateChannel d).pulledIfValue r.2 r.1.previous, (stateChannel d).pushedIfValue r.2 (r.1.next slot)]
 
 /-- The actual physical bank lane emits both state occurrences on every padded row. -/

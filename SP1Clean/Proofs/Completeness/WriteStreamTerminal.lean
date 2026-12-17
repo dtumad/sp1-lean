@@ -37,9 +37,9 @@ private theorem close_fixed (source target : ExecutionSnapshot) (events : List E
   obtain rfl : i = 0 := by omega
   change (closeGeneration (p := SP1Prime)).FixedAt 0 (closeInput source target events)
   simp only [WitnessGeneration.PreallocatedMode.FixedAt,closeGeneration,Witgen.M.pure_def,close_cells,
-    Vector.toList_ofFn,List.ofFn_succ,List.cons_append]
+    Vector.toList_ofFn,List.ofFn_succ,List.ofFn_zero,List.cons_append]
   repeat' apply List.Forall₂.cons
-  all_goals first | rfl | trivial
+  all_goals first | rfl | exact List.Forall₂.nil | trivial
 
 /-- The original preallocated close table with its fixed ticket and the chronological clock gap. -/
 @[expose] def closeTable (source target : ExecutionSnapshot) (events : List ExecutionEvent) (data : ProverData SP1Field) : Table SP1Field :=
@@ -47,7 +47,7 @@ private theorem close_fixed (source target : ExecutionSnapshot) (events : List E
   let rows : List (c.Input SP1Field) := [closeInput source target events]
   let own := c.inputData rows data
   Table.build c rows own (.empty _) (by change 1 ≤ UInt64.size; decide)
-    (close_fixed source target events own _) (c.inputData_consistent rows data)
+    (by exact close_fixed source target events own _) (c.inputData_consistent rows data)
 
 /-- The replayed mixed tape supplies every local clock and multiplicity obligation of the terminal. -/
 theorem closeTable_valid {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}

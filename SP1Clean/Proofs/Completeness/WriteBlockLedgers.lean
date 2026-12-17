@@ -89,7 +89,7 @@ private theorem word_block_values (r : Var Row SP1Field) (n : Nat) (env : Enviro
   rw [Operations.interactionValuesWith,raw]
   simp only [List.map_cons,List.map_nil,Channel.eval_pulledIf,Channel.eval_emitted]
   have z : Eval.eval env (0 : fields 3 (Expression SP1Field)) = (0 : fields 3 SP1Field) := by
-    change eval env (#v[0,0,0] : fields 3 (Expression SP1Field)) = #v[0,0,0]
+    rw [← Address.zero_limbs, ← Address.zero_limbs]
     simp only [circuit_norm]
   rcases r with ⟨⟨⟨_,_,_,_,_⟩,_,_⟩,_,_,_,⟨_,_⟩,_,_⟩
   simp only [z,Row.hookGate,Row.returned,Row.direct,Payload.used,circuit_norm]

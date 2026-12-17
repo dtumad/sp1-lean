@@ -139,7 +139,7 @@ theorem native_store_at {image : ProgramImage} {source target : ExecutionSnapsho
       exact List.mem_append_left _ (buffers ▸ member)
     exact (List.le_sum_of_mem (List.mem_map_of_mem (f := List.length) mem)).trans_lt
       (live.trans_lt (by decide))
-  refine ⟨valid,ticket.symm,same ▸ outgoing,first,last,same,capacity,sizes,?_⟩
+  refine ⟨valid,(batch.openRow_ticket _ _ _ _).trans ticket.symm,same ▸ outgoing,first,last,same,capacity,sizes,?_⟩
   rw [same]
   exact batch.publishes_prepend left.clock cursor.1 cursor.2 left.host.io.hints rep capacity sizes
 

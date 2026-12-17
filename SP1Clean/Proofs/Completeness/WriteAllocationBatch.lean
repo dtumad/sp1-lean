@@ -1,6 +1,5 @@
 module
 
-import SP1Clean.Math.AddressLimbs
 public import SP1Clean.Proofs.Operations.WriteAllocation
 public import SP1Clean.Proofs.Completeness.WriteAllocations
 import SP1Clean.Proofs.Operations.ClockOrderPopulate
@@ -65,6 +64,10 @@ private theorem parts_spec (clk : Nat) (fit : clk < 2^48) :
 def Batch.openRow (batch : Batch) (prior clk : Nat) (store : Store) (head : Nat) : Open SP1Field :=
   let next := prepend store head batch.buffers
   ⟨batch.ticket clk store.size,parts clk,HostHintQueue.State.encode prior head store.size,Address.ofNat next.2,Address.ofNat next.1.size⟩
+
+/-- The open row carries the allocation ticket of this batch at the incoming frontier. -/
+theorem Batch.openRow_ticket (batch : Batch) (prior clk : Nat) (store : Store) (head : Nat) :
+    (batch.openRow prior clk store head).ticket = batch.ticket clk store.size := rfl
 
 /-- One physical node input from the existing checked prepend constructor. -/
 @[expose] def Batch.step (batch : Batch) (count i : Nat) (node : HintNodeAllocate.Inputs SP1Field) (readers : NodeRecord SP1Field → SP1Field) : Step SP1Field :=

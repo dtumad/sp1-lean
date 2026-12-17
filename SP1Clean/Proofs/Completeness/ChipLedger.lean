@@ -1,11 +1,12 @@
 module
 
+import SP1Clean.Soundness.TypedSelectors
 import SP1Clean.Machine.Ledger.BalanceBridge
 import SP1Clean.Soundness.EnsembleChannels
 public import SP1Clean.Soundness.TypedState
 public import SP1Clean.Proofs.Completeness.ClosureRealization
-import SP1Clean.Proofs.Completeness.PhysicalFootprint
-import SP1Clean.Proofs.Completeness.StateInventory
+public import SP1Clean.Proofs.Completeness.PhysicalFootprint
+public import SP1Clean.Proofs.Completeness.StateInventory
 
 /-! # State and Memory handoffs for ordinary generated traces
 

@@ -46,12 +46,13 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
   | .ecall, r => ((HostCallChip.message r).clk_high, (HostCallChip.message r).clk_low)
   | .word _, r => (r.1.ram.clk_high, r.1.ram.clockLow)
 
-private def project (family : Family) (site : Receipt.Projection (ZMod p) (original (p := p) family).Input MemoryMsg) :
+/-- Attach the host clock to the physical access and its original gate. -/
+def project (family : Family) (site : Receipt.Projection (ZMod p) (original (p := p) family).Input MemoryMsg) :
     Receipt.Projection (ZMod p) (original (p := p) family).Input Readback :=
   ⟨site.gate, fun input offset => atClock (clock family input) (site.message input offset)⟩
 
 /-- Original component and generation mode with only the additional private publications. -/
-def component (family : Family) : Component (ZMod p) where
+@[expose] def component (family : Family) : Component (ZMod p) where
   circuit := Receipt.many (original family).circuit readbackChannel (fun _ _ => trivial) ((sites family).map (project family))
   generation := (original family).generation
   Assumptions := (original family).Assumptions

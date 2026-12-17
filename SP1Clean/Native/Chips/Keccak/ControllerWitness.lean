@@ -15,11 +15,12 @@ variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 24 < p)]
 
 local instance : Fact (2 ^ 16 < p) := ⟨by have := large.out; omega⟩
 
-private def laneWord (state : Lanes) (i : Fin 25) : ℕ :=
+/-- The linear lane index uses x as the fast coordinate of the Keccak state. -/
+def laneWord (state : Lanes) (i : Fin 25) : ℕ :=
   (state ⟨i.val % 5, by omega⟩ ⟨i.val / 5, by omega⟩).toNat
 
 /-- Read all input lanes before filling any output lane. Every write uses its own read as predecessor. -/
-def populateWords (initial finalState : Lanes) (ptr clk : ℕ) (previous : Fin 25 → ℕ) : Inputs (ZMod p) :=
+@[expose] def populateWords (initial finalState : Lanes) (ptr clk : ℕ) (previous : Fin 25 → ℕ) : Inputs (ZMod p) :=
   { clkHigh := (clk >>> 24 : ℕ)
     clkLow := (clk % 2 ^ 24 : ℕ)
     stateAddr := AddressGuard.populate (Address.ofNat ptr)

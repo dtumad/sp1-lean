@@ -56,12 +56,12 @@ private theorem input_height (id : Id) : ((entries requests count id).map (input
 
 /-- Generate a demand bucket at its actual checked input height, retaining every zero padding row. -/
 @[expose] def tableAtHeight (id : Id) (bounded : ((entries requests count id).map (input (p := p) id)).length ≤ UInt64.size) : Table (ZMod p) :=
-  Table.ofInputs (component id) ((entries requests count id).map (input id)) data bounded (fixed id)
+  Table.ofInputs (component id) ((entries requests count id).map (input id)) data bounded (by exact fixed id)
 
 /-- Each demand bucket builds through the original physical component, with one counted row
 per selected key and the actual zero-input padding of its demand generator. -/
 @[expose] def table (id : Id) : Table (ZMod p) :=
-  tableAtHeight requests count data id (input_height requests count valid id)
+  tableAtHeight requests count data id (by exact input_height requests count valid id)
 
 /-- All 23 physical tables are assembled in the verifier's registered order. -/
 @[expose] def tables : List (Table (ZMod p)) := all.map (table requests count valid data)

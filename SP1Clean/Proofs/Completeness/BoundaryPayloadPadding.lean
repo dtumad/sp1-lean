@@ -1,6 +1,5 @@
 module
 
-import SP1Clean.Math.AddressLimbs
 public import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
 public import SP1Clean.Proofs.Completeness.BoundaryPayloadTape
 public import ToClean.Air.DemandPadding

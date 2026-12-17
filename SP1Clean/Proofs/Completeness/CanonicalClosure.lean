@@ -558,7 +558,7 @@ theorem canonicalClosure_logUpBalanced
     · simp only [preprocessedKey, Interaction.toAccess, hch]
       rcases hkind with hkind | hkind <;> rw [hkind]
     · rw [canonicalClosure_closingKeyList, canonicalClosure_skeletonLedger]
-      exact fun member => hnonpos _ member (by simp only [keyOf, Interaction.toAccess, hch])
+      exact fun member => hnonpos _ member (by simp only [Interaction.toAccess, hch])
   · unfold balanceOf
     apply List.sum_eq_zero
     intro value present

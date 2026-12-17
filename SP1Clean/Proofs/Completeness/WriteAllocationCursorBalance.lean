@@ -1,5 +1,6 @@
 module
 
+import ToClean.Air.MessageFilter
 public import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
 public import SP1Clean.Proofs.Completeness.WriteAllocationStoredWords
 public import SP1ToMathlib.RankedGrounding
@@ -15,7 +16,7 @@ Both equalities survive batching and Clean's independent demand padding.
 public section
 
 namespace SP1Clean.WriteAllocation
-open Air.Flat Semantics HintQueue Soundness
+open Air.Flat Semantics HintQueue
 
 /-- The actual fresh-node constructor emits one occupied input per allocated buffer. -/
 theorem Batch.steps_length (batch : Batch) (clock : Nat) (store : Store) (head : Nat)

@@ -30,7 +30,7 @@ private theorem fixed (s : MemorySnapshot) (id : TableId) :
 
 /-- Erase exactly the last physical cell on every row of the widened incoming Memory table. -/
 @[expose] def eraseCount (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p)) (selected : t.component = component s id) : Table (ZMod p) :=
-  t.projectPrefix (viewFor s id).component (selected ▸ old_width s id) (selected ▸ fixed s id)
+  t.projectPrefix (viewFor s id).component (by exact selected ▸ old_width s id) (by exact selected ▸ fixed s id)
 
 /-- The erasure maps the same physical list, retaining duplicates, padding and table height. -/
 theorem eraseCount_rows (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p)) (selected) :

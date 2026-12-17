@@ -54,7 +54,7 @@ theorem dispatch_allocation_ticket (fd address len : BitVec 64) (clk previous : 
   all_goals simp only [Dispatch.ticket,length]
   all_goals simp [Dispatch.owner,row,dispatchRow,dispatchColumns,route,routeFlags,DispatchFlags.hook,
     Batch.ticket,Batch.buffers,WriteRoute.allocations,threeLimbs,three,size,returns,finalCursor]
-  all_goals first | exact ⟨rfl, rfl⟩ | rfl
+  all_goals first | exact ⟨rfl, congrArg Vector.toArray Address.zero_limbs⟩ | rfl
 
 /-- Recover the allocation authority from the actual WRITE row at any cut of a mixed execution.
 Its direct bytes come from the guest memory read and its hook ordinal comes from the host prefix. -/

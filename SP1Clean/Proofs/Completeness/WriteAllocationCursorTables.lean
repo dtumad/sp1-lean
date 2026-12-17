@@ -146,7 +146,7 @@ private theorem eval_start (env : Environment SP1Field) (r : Var Contents SP1Fie
     Eval.eval env (start r) = start (ProvableStruct.eval env r) := by
   rcases r with ⟨_, _, _, _, _⟩
   simp only [start, circuit_norm]
-  change eval env (#v[0,0,0] : fields 3 (Expression SP1Field)) = #v[0,0,0]
+  rw [← Address.zero_limbs, ← Address.zero_limbs]
   simp only [circuit_norm]
 
 /-- Cursor occurrences of a guarded allocation seed input, in their physical order. -/

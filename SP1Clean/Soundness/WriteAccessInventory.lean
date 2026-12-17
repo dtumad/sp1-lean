@@ -32,15 +32,22 @@ deriving DecidableEq
 theorem sources_complete (id : Source) : id ∈ sources := by
   cases id with
   | ordinary instruction => exact List.mem_append_left _ (List.mem_map_of_mem (f := Source.ordinary) (InstructionChipId.mem_all instruction))
-  | host family => cases family with
-    | ecall => decide
-    | word last => cases last <;> decide
-  | refresh => decide
-  | finalizer ram => cases ram <;> decide
+  | host family =>
+    cases family with
+    | ecall => simp [sources]
+    | word last => cases last <;> simp [sources]
+  | refresh => simp [sources]
+  | finalizer ram => cases ram <;> simp [sources]
 
-theorem sources_nodup : sources.Nodup := by decide
+theorem sources_nodup : sources.Nodup := by
+  rw [sources, List.nodup_append]
+  refine ⟨InstructionChipId.all_nodup.map (fun _ _ h => Source.ordinary.inj h), ?_, ?_⟩
+  · simp
+  · intro s member other
+    obtain ⟨id, _, rfl⟩ := List.mem_map.mp member
+    simp at other
 
-theorem sources_length : sources.length = 31 := by decide
+theorem sources_length : sources.length = 31 := by simp [sources]
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

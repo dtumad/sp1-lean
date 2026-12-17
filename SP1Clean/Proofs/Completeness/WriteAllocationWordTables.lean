@@ -1,6 +1,5 @@
 module
 
-import SP1Clean.Math.AddressLimbs
 public import SP1Clean.Proofs.Operations.WriteAllocationWords
 public import SP1Clean.Proofs.Completeness.WriteAllocationWordRows
 public import SP1Clean.Proofs.Completeness.WriteGroupRows

@@ -134,10 +134,14 @@ private theorem unchanged (id : InstructionChipId) (env : Environment SP1Field)
     (installedInstruction id).operations.interactionValuesWith channel.toRaw env = values (view id env) := by
   rw [Operations.interactionValuesWith,ProtectedOrdinaryReceipt.interactions _ _ other_channel,
     Component.interactionsWith_eq,empty]
+  have silent (provider : GeneralFormalCircuit SP1Field (supportedChipFor (p := SP1Prime) id).kind.Inputs
+      (supportedChipFor (p := SP1Prime) id).kind.Cols) (eq : provider = (supportedChipFor id).circuit) :
+      ((provider.main (varFromOffset _ 0)).operations (size (supportedChipFor (p := SP1Prime) id).kind.Inputs)).interactionsWith
+        channel.toRaw = [] := by
+    rw [eq]
+    exact InteractionRecovery.interactionsWith_main_eq_nil (supportedChipFor id).circuit.base _ _ _ (original_silent id)
   simp only [Component.rowOperations]
-  rw [same]
-  change (((supportedChipFor id).circuit.main (varFromOffset _ 0)).operations (size (supportedChipFor id).kind.Inputs) |>.interactionsWith channel.toRaw).map _ = []
-  rw [InteractionRecovery.interactionsWith_main_eq_nil (supportedChipFor id).circuit.base _ _ _ (original_silent id)]
+  rw [silent _ same]
   rfl
 
 /-- The complete physical permission ledger of any original instruction row, including inactive

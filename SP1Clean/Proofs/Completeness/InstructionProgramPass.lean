@@ -60,6 +60,7 @@ private theorem sub_state (env : Environment SP1Field) :
         (size SubChip.Inputs)) =
       ((SubChip.component (p := SP1Prime)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
+  refine (SubChip.eval_inputState env (varFromOffset SubChip.Inputs 0)).trans ?_
   simp only [SubChip.circuit, circuit_norm]
 
 private noncomputable def physicalView (id : InstructionChipId) (env : Environment SP1Field) :=
