@@ -51,23 +51,35 @@ omit [Fact p.Prime] in
 lemma two_pow_eight_lt : (2 : ℕ) ^ 8 < p := by
   have := Fact.out (p := 2 ^ 17 < p); omega
 
+/-- The two-input providers share these three physical columns. Each operation's
+circuit computes its own result independently of the multiplicity. -/
+structure PairInputs (F : Type) where
+  /-- The first operand of the requested Byte row. -/
+  b : F
+  /-- The second operand of the requested Byte row. -/
+  c : F
+  /-- The number of occurrences represented by this row. Zero denotes padding. -/
+  multiplicity : F
+deriving ProvableStruct
+provable_struct_eval_lemmas PairInputs
+
+/-- Route requests by opcode, retaining both operands and the counted multiplicity. -/
+def PairInputs.generation (opcode : ZMod p) :
+    Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
+  .demand {
+    channel := byteChannel
+    trigger := .pull
+    guard message := .feq (.expr message.opcode) (.const opcode)
+    input message := pure ⟨message.b, message.c, .multiplicity⟩
+  }
+
 /-! ## op 3 — `U8Range`: push `⟨3, 0, b, c⟩` for two range-checked bytes -/
 
 namespace U8Range
 
-/-- The two checked bytes — the `b`/`c` slots of SP1's `U8Range` send `⟨3, 0, b, c⟩`. -/
-structure Inputs (F : Type) where
-  b : F
-  c : F
-  /-- The LogUp count for this preprocessed byte-table key. Zero is padding; counts greater than
-  one aggregate repeated consumer occurrences. -/
-  multiplicity : F
-deriving ProvableStruct
-provable_struct_eval_lemmas Inputs
-
 /-- Range-checks `b` and `c` as bytes (Clean `rangeCheck 8`, in-circuit bit decomposition) and
 pushes the `U8Range` row `⟨3, 0, b, c⟩` at the explicit input multiplicity. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+def main (input : Var PairInputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion (Gadgets.ToBits.rangeCheck 8 two_pow_eight_lt) input.b
   assertion (Gadgets.ToBits.rangeCheck 8 two_pow_eight_lt) input.c
   byteChannel.pushIf input.multiplicity
@@ -76,7 +88,7 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
 /-- The `U8Range` provider: pushes `⟨3, 0, b, c⟩` for two in-circuit range-checked bytes. `Spec` is the
 two byte bounds; soundness derives them from the `rangeCheck` subcircuits and discharges the push's
 `ByteRowSpec` requirement via `byteRowSpec_u8range_pair`. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+def circuit : GeneralFormalCircuit (ZMod p) PairInputs unit where
   name := "sp1.native.byte.u8_range"
   main
   Spec input _ _ := input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8
@@ -90,18 +102,13 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
     exact h_assumptions
 
 /-- The provider's static lookup keys, independent of the interaction multiplicity. -/
-@[circuit_norm] theorem main_lookupNames (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[circuit_norm] theorem main_lookupNames (input : Var PairInputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).lookups.map (·.table.name) = [] := by
   simp [main, Gadgets.ToBits.rangeCheck, Gadgets.ToBits.toBits, circuit_norm]
 
 /-- Count repeated requests for a complete Byte message using Clean's demand mode. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  .demand {
-    channel := byteChannel
-    trigger := .pull
-    guard message := .feq (.expr message.opcode) (.const 3)
-    input message := pure ⟨message.b, message.c, .multiplicity⟩
-  }
+def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
+  PairInputs.generation 3
 
 end U8Range
 
@@ -235,18 +242,9 @@ provider here. -/
 
 namespace AndByte
 
-/-- The two operand bytes — `⟨0, r, b, c⟩`'s `b`/`c` slots (`r = b AND c` is derived). -/
-structure Inputs (F : Type) where
-  b : F
-  c : F
-  /-- The LogUp count for this byte-table key. -/
-  multiplicity : F
-deriving ProvableStruct
-provable_struct_eval_lemmas Inputs
-
 /-- Range-checks `b`, `c` as bytes, derives `r = b AND c` via the bit-decomposition gadget, and pushes the
 `AND` row `⟨0, r, b, c⟩`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
+def main (input : Var PairInputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
   let b := input.b
   let c := input.c
   let r ← Gadgets.BitwiseByte.circuit .and two_pow_eight_lt (b, c)
@@ -256,7 +254,7 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) 
 
 /-- The `AND` provider returns and pushes `r = b AND c`; exposing `r` in `Spec` preserves the
 semantic result for zero-multiplicity rows as well. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs field where
+def circuit : GeneralFormalCircuit (ZMod p) PairInputs field where
   name := "sp1.native.byte.and"
   main
   Spec input output _ :=
@@ -276,35 +274,21 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs field where
     exact h_assumptions
 
 /-- The provider's static lookup keys, independent of the interaction multiplicity. -/
-@[circuit_norm] theorem main_lookupNames (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[circuit_norm] theorem main_lookupNames (input : Var PairInputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).lookups.map (·.table.name) = [] := by
   simp [main, Gadgets.BitwiseByte.circuit, circuit_norm]
 
 /-- Count repeated requests for a complete Byte message using Clean's demand mode. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  .demand {
-    channel := byteChannel
-    trigger := .pull
-    guard message := .feq (.expr message.opcode) (.const 0)
-    input message := pure ⟨message.b, message.c, .multiplicity⟩
-  }
+def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
+  PairInputs.generation 0
 
 end AndByte
 
 namespace OrByte
 
-/-- The two operand bytes — `⟨1, r, b, c⟩`'s `b`/`c` slots (`r = b OR c` is derived). -/
-structure Inputs (F : Type) where
-  b : F
-  c : F
-  /-- The LogUp count for this byte-table key. -/
-  multiplicity : F
-deriving ProvableStruct
-provable_struct_eval_lemmas Inputs
-
 /-- Range-checks `b`, `c` as bytes, derives `r = b OR c` via the bit-decomposition gadget, and pushes the
 `OR` row `⟨1, r, b, c⟩`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
+def main (input : Var PairInputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
   let b := input.b
   let c := input.c
   let r ← Gadgets.BitwiseByte.circuit .or two_pow_eight_lt (b, c)
@@ -314,7 +298,7 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) 
 
 /-- The `OR` provider returns and pushes `r = b OR c`; the result remains specified independently
 of the interaction multiplicity. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs field where
+def circuit : GeneralFormalCircuit (ZMod p) PairInputs field where
   name := "sp1.native.byte.or"
   main
   Spec input output _ :=
@@ -334,35 +318,21 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs field where
     exact h_assumptions
 
 /-- The provider's static lookup keys, independent of the interaction multiplicity. -/
-@[circuit_norm] theorem main_lookupNames (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[circuit_norm] theorem main_lookupNames (input : Var PairInputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).lookups.map (·.table.name) = [] := by
   simp [main, Gadgets.BitwiseByte.circuit, circuit_norm]
 
 /-- Count repeated requests for a complete Byte message using Clean's demand mode. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  .demand {
-    channel := byteChannel
-    trigger := .pull
-    guard message := .feq (.expr message.opcode) (.const 1)
-    input message := pure ⟨message.b, message.c, .multiplicity⟩
-  }
+def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
+  PairInputs.generation 1
 
 end OrByte
 
 namespace XorByte
 
-/-- The two operand bytes — `⟨2, r, b, c⟩`'s `b`/`c` slots (`r = b XOR c` is derived). -/
-structure Inputs (F : Type) where
-  b : F
-  c : F
-  /-- The LogUp count for this byte-table key. -/
-  multiplicity : F
-deriving ProvableStruct
-provable_struct_eval_lemmas Inputs
-
 /-- Range-checks `b`, `c` as bytes, derives `r = b XOR c` via the bit-decomposition gadget, and
 pushes the `XOR` row `⟨2, r, b, c⟩`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
+def main (input : Var PairInputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
   let b := input.b
   let c := input.c
   let r ← Gadgets.BitwiseByte.circuit .xor two_pow_eight_lt (b, c)
@@ -372,7 +342,7 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) 
 
 /-- The `XOR` provider returns and pushes `r = b XOR c`; the result is part of the semantic `Spec`
 even when no lookup demand is assigned to the row. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs field where
+def circuit : GeneralFormalCircuit (ZMod p) PairInputs field where
   name := "sp1.native.byte.xor"
   main
   Spec input output _ :=
@@ -392,18 +362,13 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs field where
     exact h_assumptions
 
 /-- The provider's static lookup keys, independent of the interaction multiplicity. -/
-@[circuit_norm] theorem main_lookupNames (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[circuit_norm] theorem main_lookupNames (input : Var PairInputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).lookups.map (·.table.name) = [] := by
   simp [main, Gadgets.BitwiseByte.circuit, circuit_norm]
 
 /-- Count repeated requests for a complete Byte message using Clean's demand mode. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  .demand {
-    channel := byteChannel
-    trigger := .pull
-    guard message := .feq (.expr message.opcode) (.const 2)
-    input message := pure ⟨message.b, message.c, .multiplicity⟩
-  }
+def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
+  PairInputs.generation 2
 
 end XorByte
 
@@ -414,15 +379,6 @@ Mirrors the `MSB` derivation trick at byte width: `ltu` boolean and `b - c + ltu
 consumer is the AluX0 chip's `opcode < 29` check (its pull `⟨4, 1, opcode, 29⟩`). -/
 
 namespace Ltu
-
-/-- The two operand bytes — `⟨4, ltu, b, c⟩`'s `b`/`c` slots (the `ltu` bit is derived). -/
-structure Inputs (F : Type) where
-  b : F
-  c : F
-  /-- The LogUp count for this byte-table key. -/
-  multiplicity : F
-deriving ProvableStruct
-provable_struct_eval_lemmas Inputs
 
 /-- The 8-bit unsigned-comparison core (byte analog of `MSB.byte_msb_iff`): `ltu` boolean and
 `b - c + ltu * 256` a genuine byte force `ltu = 1 ↔ b.val < c.val`. -/
@@ -475,7 +431,7 @@ lemma byte_ltu_range {b c : ZMod p} (hb : b.val < 2 ^ 8) (hc : c.val < 2 ^ 8) :
 /-- Range-checks `b` and `c` as bytes, witnesses the comparison bit `ltu`, asserts `ltu` boolean and
 `b - c + ltu * 256` a byte (forcing `ltu` to be the unsigned comparison `b <u c`), and pushes the
 `LTU` row `⟨4, ltu, b, c⟩`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
+def main (input : Var PairInputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
   let b := input.b
   let c := input.c
   assertion (Gadgets.ToBits.rangeCheck 8 two_pow_eight_lt) b
@@ -489,7 +445,7 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) 
 
 /-- The `LTU` provider returns and pushes the in-circuit-derived comparison bit.  The output
 equation is part of `Spec`, so downstream faithful transports do not inspect witness internals. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs field where
+def circuit : GeneralFormalCircuit (ZMod p) PairInputs field where
   name := "sp1.native.byte.ltu"
   main
   Spec input output _ :=
@@ -520,18 +476,13 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs field where
     · rw [h_env]; exact byte_ltu_range h_assumptions.1 h_assumptions.2
 
 /-- The provider's static lookup keys, independent of the interaction multiplicity. -/
-@[circuit_norm] theorem main_lookupNames (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[circuit_norm] theorem main_lookupNames (input : Var PairInputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).lookups.map (·.table.name) = [] := by
   simp [main, Gadgets.ToBits.rangeCheck, Gadgets.ToBits.toBits, circuit_norm]
 
 /-- Count repeated requests for a complete Byte message using Clean's demand mode. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  .demand {
-    channel := byteChannel
-    trigger := .pull
-    guard message := .feq (.expr message.opcode) (.const 4)
-    input message := pure ⟨message.b, message.c, .multiplicity⟩
-  }
+def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
+  PairInputs.generation 4
 
 end Ltu
 

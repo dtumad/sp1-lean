@@ -33,7 +33,7 @@ def selectedPull (input : Inputs (ZMod p)) : Interaction (ZMod p) :=
 
 /-- One existing U8Range provider input for the selected occurrence. Inactive rows use valid
 zero bytes, preserving arbitrary inactive consumer values without making provider rows invalid. -/
-def selectedProviderInput (input : Inputs (ZMod p)) : ByteChip.U8Range.Inputs (ZMod p) :=
+def selectedProviderInput (input : Inputs (ZMod p)) : ByteChip.PairInputs (ZMod p) :=
   ⟨isReal input * input.selected_limb_low_byte, isReal input * highByte input, isReal input⟩
 
 /-- The provider's push retains a distinct occurrence even when another provider has the same key. -/
@@ -134,7 +134,7 @@ theorem providerTable_interactions (inputs : List (Inputs (ZMod p))) (bounded : 
     (selectedProviderTable inputs bounded data hint).interactions = inputs.map selectedPush := by
   calc
     _ = (inputs.map selectedProviderInput).flatMap
-        (fun input : ByteChip.U8Range.Inputs (ZMod p) =>
+        (fun input : ByteChip.PairInputs (ZMod p) =>
           ByteChip.U8Range.component.operations.interactionValues (Environment.fromArray
             (ByteChip.U8Range.component.buildRow input data hint) data)) :=
       Air.Flat.Table.buildAt_interactionValues ByteChip.U8Range.component _ data _ data hint

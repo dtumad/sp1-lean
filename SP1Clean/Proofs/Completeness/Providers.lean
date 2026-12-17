@@ -186,7 +186,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 namespace U8Range
 
 /-- The `U8Range` provider's row for one byte-table occurrence. -/
-def ofEntry (e : TraceGen.ByteEntry) : Inputs (ZMod p) :=
+def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
   ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
 
 /-- The `U8Range` provider as a flat-AIR component. A plain `def`, deliberately not an `abbrev`
@@ -194,7 +194,7 @@ def ofEntry (e : TraceGen.ByteEntry) : Inputs (ZMod p) :=
 def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
 /-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (Inputs (ZMod p)) :=
+def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
   entries.map ofEntry
 
 /-- A well-formed occurrence builds a row the honest prover can complete. -/
@@ -303,14 +303,14 @@ end MSB
 namespace AndByte
 
 /-- The `AND` provider's row for one byte-table occurrence. -/
-def ofEntry (e : TraceGen.ByteEntry) : Inputs (ZMod p) :=
+def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
   ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
 
 /-- The `AND` provider as a flat-AIR component. -/
 def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
 /-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (Inputs (ZMod p)) :=
+def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
   entries.map ofEntry
 
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
@@ -360,14 +360,14 @@ end AndByte
 namespace OrByte
 
 /-- The `OR` provider's row for one byte-table occurrence. -/
-def ofEntry (e : TraceGen.ByteEntry) : Inputs (ZMod p) :=
+def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
   ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
 
 /-- The `OR` provider as a flat-AIR component. -/
 def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
 /-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (Inputs (ZMod p)) :=
+def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
   entries.map ofEntry
 
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
@@ -417,14 +417,14 @@ end OrByte
 namespace XorByte
 
 /-- The `XOR` provider's row for one byte-table occurrence. -/
-def ofEntry (e : TraceGen.ByteEntry) : Inputs (ZMod p) :=
+def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
   ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
 
 /-- The `XOR` provider as a flat-AIR component. -/
 def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
 /-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (Inputs (ZMod p)) :=
+def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
   entries.map ofEntry
 
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
@@ -474,14 +474,14 @@ end XorByte
 namespace Ltu
 
 /-- The `LTU` provider's row for one byte-table occurrence. -/
-def ofEntry (e : TraceGen.ByteEntry) : Inputs (ZMod p) :=
+def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
   ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
 
 /-- The `LTU` provider as a flat-AIR component. -/
 def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
 /-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (Inputs (ZMod p)) :=
+def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
   entries.map ofEntry
 
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)

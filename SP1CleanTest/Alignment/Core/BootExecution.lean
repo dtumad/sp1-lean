@@ -324,7 +324,7 @@ private def checkProviderRows (w : Export.BootExecution.Witness claim) (h : Expo
   let i := (BootTableRows.position (.byteProvider 0)).val
   let cells := h.remaining[i]'(by change 32 < 125; decide)
   let first :: tail := cells | return false
-  let .var count := (varFromOffset ByteChip.U8Range.Inputs (F := ZMod SP1Prime) 0).multiplicity | return false
+  let .var count := (varFromOffset ByteChip.PairInputs (F := ZMod SP1Prime) 0).multiplicity | return false
   let some old := first[count.index]? | return false
   let changed := first.setIfInBounds count.index (old + 1) :: tail
   return verify h && !verify {h with remaining := h.remaining.set 58 []} &&

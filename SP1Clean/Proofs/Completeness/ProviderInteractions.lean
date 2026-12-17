@@ -113,23 +113,23 @@ theorem u8Range_interactionsWith_byte :
 /-- The evaluated push, before projecting it to a ledger key. Decoding the typed input works
 even when the assembled table is evaluated against different committed data. -/
 theorem u8Range_buildRow_interactions
-    (input : ByteChip.U8Range.Inputs (ZMod p)) (data evaluationData : ProverData (ZMod p))
+    (input : ByteChip.PairInputs (ZMod p)) (data evaluationData : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) :
     ByteChip.U8Range.component.operations.interactionValues
       (Environment.fromArray (ByteChip.U8Range.component.buildRow input data hint) evaluationData) =
       [byteChannel.pushedIfValue input.multiplicity ⟨3, 0, input.b, input.c⟩] := by
   let env := Environment.fromArray (ByteChip.U8Range.component.buildRow input data hint) evaluationData
-  have read : Eval.eval env (varFromOffset (F := ZMod p) ByteChip.U8Range.Inputs 0) = input := by
+  have read : Eval.eval env (varFromOffset (F := ZMod p) ByteChip.PairInputs 0) = input := by
     rw [eval_varFromOffset_valueFromOffset]
     exact Component.rowInput_buildRow ByteChip.U8Range.component input data evaluationData hint
-  have push (x : Var ByteChip.U8Range.Inputs (ZMod p)) :
+  have push (x : Var ByteChip.PairInputs (ZMod p)) :
       (byteChannel.pushedIf x.multiplicity
         (⟨3, 0, x.b, x.c⟩ : ByteRow (Expression (ZMod p)))).toRaw.eval env =
         byteChannel.pushedIfValue (Eval.eval env x).multiplicity
           ⟨3, 0, (Eval.eval env x).b, (Eval.eval env x).c⟩ := by
     rw [Channel.eval_pushedIf]
     simp only [circuit_norm]
-  have evaluated := push (varFromOffset (F := ZMod p) ByteChip.U8Range.Inputs 0)
+  have evaluated := push (varFromOffset (F := ZMod p) ByteChip.PairInputs 0)
   rw [read, ProvableStruct.varFromOffset_eq_varFromOffset] at evaluated
   rw [Operations.interactionValues,
     interactions_eq_interactionsWith_of_onlyChannel _ byteChannel.toRaw Ledger.onlyChannel_U8Range,
@@ -143,7 +143,7 @@ so a whole provider table's ledger follows from this by one application. The key
 `(3, 0, b, c)` and the multiplicity is the row's explicit input column — which is what makes
 zero-multiplicity padding and aggregated counts reachable through the builder at all. -/
 theorem u8Range_buildRow_cleanAccesses
-    (input : ByteChip.U8Range.Inputs (ZMod p)) (data : ProverData (ZMod p))
+    (input : ByteChip.PairInputs (ZMod p)) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) :
     (ByteChip.U8Range.component (p := p)).operations.interactions.map
         (AbstractInteraction.toAccess
@@ -293,7 +293,7 @@ theorem msb_buildRow_cleanAccesses
 /-! ## AndByte -/
 
 theorem and_interactionsWith_byte
-    (input : Var ByteChip.AndByte.Inputs (ZMod p)) (offset : ℕ) :
+    (input : Var ByteChip.PairInputs (ZMod p)) (offset : ℕ) :
     Operations.interactionsWith byteChannel.toRaw
       ((ByteChip.AndByte.main input).operations offset) =
       [(pushedIf (channel := byteChannel) input.multiplicity
@@ -310,14 +310,14 @@ theorem and_interactionsWith_byte
 
 /-- The semantic result of a built `AndByte` row, including zero multiplicity. -/
 theorem and_buildRow_result_val
-    (input : ByteChip.AndByte.Inputs (ZMod p))
+    (input : ByteChip.PairInputs (ZMod p))
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (Expression.eval
       (Environment.fromArray
         (({ circuit := ByteChip.AndByte.circuit, Assumptions := (ByteChip.AndByte.circuit).Assumptions, generation := ByteChip.AndByte.generation } : Component (ZMod p)).buildRow input data hint) data)
-      (ByteChip.AndByte.circuit.output (varFromOffset ByteChip.AndByte.Inputs 0)
-        (size ByteChip.AndByte.Inputs))).val = input.b.val &&& input.c.val := by
+      (ByteChip.AndByte.circuit.output (varFromOffset ByteChip.PairInputs 0)
+        (size ByteChip.PairInputs))).val = input.b.val &&& input.c.val := by
   let component := ({ circuit := ByteChip.AndByte.circuit, Assumptions := (ByteChip.AndByte.circuit).Assumptions, generation := ByteChip.AndByte.generation } : Component (ZMod p))
   have hspec := (component.buildRow_spec_requirements input data hint bounds (by trivial)).1
   simp only [Air.Flat.Component.Spec, component.rowInput_buildRow] at hspec
@@ -325,19 +325,19 @@ theorem and_buildRow_result_val
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem andVar_b :
-    (varFromOffset ByteChip.AndByte.Inputs 0 : Var ByteChip.AndByte.Inputs (ZMod p)).b
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).b
       = var ⟨0⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem andVar_c :
-    (varFromOffset ByteChip.AndByte.Inputs 0 : Var ByteChip.AndByte.Inputs (ZMod p)).c
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).c
       = var ⟨1⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem andVar_multiplicity :
-    (varFromOffset ByteChip.AndByte.Inputs 0 : Var ByteChip.AndByte.Inputs (ZMod p)).multiplicity
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).multiplicity
       = var ⟨2⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
@@ -345,8 +345,8 @@ theorem and_component_interactionsWith_byte :
     (ByteChip.AndByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((ByteChip.AndByte.main
-          (varFromOffset ByteChip.AndByte.Inputs 0)).operations
-            (size ByteChip.AndByte.Inputs)) := by
+          (varFromOffset ByteChip.PairInputs 0)).operations
+            (size ByteChip.PairInputs)) := by
   rw [Component.interactionsWith_eq]
   show Operations.interactionsWith byteChannel.toRaw
       (Air.Flat.Component.rowOperations
@@ -356,7 +356,7 @@ theorem and_component_interactionsWith_byte :
 
 /-- **A built `AndByte` row emits exactly one access.** -/
 theorem and_buildRow_cleanAccesses
-    (input : ByteChip.AndByte.Inputs (ZMod p)) (data : ProverData (ZMod p))
+    (input : ByteChip.PairInputs (ZMod p)) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (ByteChip.AndByte.component (p := p)).operations.interactions.map
         (AbstractInteraction.toAccess
@@ -383,7 +383,7 @@ theorem and_buildRow_cleanAccesses
 /-! ## OrByte -/
 
 theorem or_interactionsWith_byte
-    (input : Var ByteChip.OrByte.Inputs (ZMod p)) (offset : ℕ) :
+    (input : Var ByteChip.PairInputs (ZMod p)) (offset : ℕ) :
     Operations.interactionsWith byteChannel.toRaw
       ((ByteChip.OrByte.main input).operations offset) =
       [(pushedIf (channel := byteChannel) input.multiplicity
@@ -400,14 +400,14 @@ theorem or_interactionsWith_byte
 
 /-- The semantic result of a built `OrByte` row, including zero multiplicity. -/
 theorem or_buildRow_result_val
-    (input : ByteChip.OrByte.Inputs (ZMod p))
+    (input : ByteChip.PairInputs (ZMod p))
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (Expression.eval
       (Environment.fromArray
         (({ circuit := ByteChip.OrByte.circuit, Assumptions := (ByteChip.OrByte.circuit).Assumptions, generation := ByteChip.OrByte.generation } : Component (ZMod p)).buildRow input data hint) data)
-      (ByteChip.OrByte.circuit.output (varFromOffset ByteChip.OrByte.Inputs 0)
-        (size ByteChip.OrByte.Inputs))).val = input.b.val ||| input.c.val := by
+      (ByteChip.OrByte.circuit.output (varFromOffset ByteChip.PairInputs 0)
+        (size ByteChip.PairInputs))).val = input.b.val ||| input.c.val := by
   let component := ({ circuit := ByteChip.OrByte.circuit, Assumptions := (ByteChip.OrByte.circuit).Assumptions, generation := ByteChip.OrByte.generation } : Component (ZMod p))
   have hspec := (component.buildRow_spec_requirements input data hint bounds (by trivial)).1
   simp only [Air.Flat.Component.Spec, component.rowInput_buildRow] at hspec
@@ -415,19 +415,19 @@ theorem or_buildRow_result_val
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem orVar_b :
-    (varFromOffset ByteChip.OrByte.Inputs 0 : Var ByteChip.OrByte.Inputs (ZMod p)).b
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).b
       = var ⟨0⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem orVar_c :
-    (varFromOffset ByteChip.OrByte.Inputs 0 : Var ByteChip.OrByte.Inputs (ZMod p)).c
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).c
       = var ⟨1⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem orVar_multiplicity :
-    (varFromOffset ByteChip.OrByte.Inputs 0 : Var ByteChip.OrByte.Inputs (ZMod p)).multiplicity
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).multiplicity
       = var ⟨2⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
@@ -435,8 +435,8 @@ theorem or_component_interactionsWith_byte :
     (ByteChip.OrByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((ByteChip.OrByte.main
-          (varFromOffset ByteChip.OrByte.Inputs 0)).operations
-            (size ByteChip.OrByte.Inputs)) := by
+          (varFromOffset ByteChip.PairInputs 0)).operations
+            (size ByteChip.PairInputs)) := by
   rw [Component.interactionsWith_eq]
   show Operations.interactionsWith byteChannel.toRaw
       (Air.Flat.Component.rowOperations
@@ -446,7 +446,7 @@ theorem or_component_interactionsWith_byte :
 
 /-- **A built `OrByte` row emits exactly one access.** -/
 theorem or_buildRow_cleanAccesses
-    (input : ByteChip.OrByte.Inputs (ZMod p)) (data : ProverData (ZMod p))
+    (input : ByteChip.PairInputs (ZMod p)) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (ByteChip.OrByte.component (p := p)).operations.interactions.map
         (AbstractInteraction.toAccess
@@ -473,7 +473,7 @@ theorem or_buildRow_cleanAccesses
 /-! ## XorByte -/
 
 theorem xor_interactionsWith_byte
-    (input : Var ByteChip.XorByte.Inputs (ZMod p)) (offset : ℕ) :
+    (input : Var ByteChip.PairInputs (ZMod p)) (offset : ℕ) :
     Operations.interactionsWith byteChannel.toRaw
       ((ByteChip.XorByte.main input).operations offset) =
       [(pushedIf (channel := byteChannel) input.multiplicity
@@ -490,14 +490,14 @@ theorem xor_interactionsWith_byte
 
 /-- The semantic result of a built `XorByte` row, including zero multiplicity. -/
 theorem xor_buildRow_result
-    (input : ByteChip.XorByte.Inputs (ZMod p))
+    (input : ByteChip.PairInputs (ZMod p))
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (Expression.eval
       (Environment.fromArray
         (({ circuit := ByteChip.XorByte.circuit, Assumptions := (ByteChip.XorByte.circuit).Assumptions, generation := ByteChip.XorByte.generation } : Component (ZMod p)).buildRow input data hint) data)
-      (ByteChip.XorByte.circuit.output (varFromOffset ByteChip.XorByte.Inputs 0)
-        (size ByteChip.XorByte.Inputs))).val = input.b.val ^^^ input.c.val := by
+      (ByteChip.XorByte.circuit.output (varFromOffset ByteChip.PairInputs 0)
+        (size ByteChip.PairInputs))).val = input.b.val ^^^ input.c.val := by
   let component := ({ circuit := ByteChip.XorByte.circuit, Assumptions := (ByteChip.XorByte.circuit).Assumptions, generation := ByteChip.XorByte.generation } : Component (ZMod p))
   have hspec := (component.buildRow_spec_requirements input data hint bounds (by trivial)).1
   simp only [Air.Flat.Component.Spec, component.rowInput_buildRow] at hspec
@@ -505,19 +505,19 @@ theorem xor_buildRow_result
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem xorVar_b :
-    (varFromOffset ByteChip.XorByte.Inputs 0 : Var ByteChip.XorByte.Inputs (ZMod p)).b
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).b
       = var ⟨0⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem xorVar_c :
-    (varFromOffset ByteChip.XorByte.Inputs 0 : Var ByteChip.XorByte.Inputs (ZMod p)).c
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).c
       = var ⟨1⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem xorVar_multiplicity :
-    (varFromOffset ByteChip.XorByte.Inputs 0 : Var ByteChip.XorByte.Inputs (ZMod p)).multiplicity
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).multiplicity
       = var ⟨2⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
@@ -525,8 +525,8 @@ theorem xor_component_interactionsWith_byte :
     (ByteChip.XorByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((ByteChip.XorByte.main
-          (varFromOffset ByteChip.XorByte.Inputs 0)).operations
-            (size ByteChip.XorByte.Inputs)) := by
+          (varFromOffset ByteChip.PairInputs 0)).operations
+            (size ByteChip.PairInputs)) := by
   rw [Component.interactionsWith_eq]
   show Operations.interactionsWith byteChannel.toRaw
       (Air.Flat.Component.rowOperations
@@ -536,7 +536,7 @@ theorem xor_component_interactionsWith_byte :
 
 /-- **A built `XorByte` row emits exactly one access.** -/
 theorem xor_buildRow_cleanAccesses
-    (input : ByteChip.XorByte.Inputs (ZMod p)) (data : ProverData (ZMod p))
+    (input : ByteChip.PairInputs (ZMod p)) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (ByteChip.XorByte.component (p := p)).operations.interactions.map
         (AbstractInteraction.toAccess
@@ -563,7 +563,7 @@ theorem xor_buildRow_cleanAccesses
 /-! ## Ltu — MSB's witnessed-cell shape, with two operands -/
 
 theorem ltu_interactionsWith_byte
-    (input : Var ByteChip.Ltu.Inputs (ZMod p)) (offset : ℕ) :
+    (input : Var ByteChip.PairInputs (ZMod p)) (offset : ℕ) :
     Operations.interactionsWith byteChannel.toRaw
       ((ByteChip.Ltu.main input).operations offset) =
       [(pushedIf (channel := byteChannel) input.multiplicity
@@ -581,25 +581,25 @@ theorem ltu_interactionsWith_byte
     circuit_norm, Nat.add_zero]
 
 theorem ltu_main_output_eq
-    (input : Var ByteChip.Ltu.Inputs (ZMod p)) (offset : ℕ) :
+    (input : Var ByteChip.PairInputs (ZMod p)) (offset : ℕ) :
     (ByteChip.Ltu.main input).output offset =
       var ⟨offset +
         (Gadgets.ToBits.rangeCheck 8 ByteChip.two_pow_eight_lt).localLength input.b +
         (Gadgets.ToBits.rangeCheck 8 ByteChip.two_pow_eight_lt).localLength input.c⟩ := rfl
 
 theorem ltu_buildRow_result
-    (input : ByteChip.Ltu.Inputs (ZMod p))
+    (input : ByteChip.PairInputs (ZMod p))
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (Expression.eval
       (Environment.fromArray
         (({ circuit := ByteChip.Ltu.circuit, Assumptions := (ByteChip.Ltu.circuit).Assumptions, generation := ByteChip.Ltu.generation } : Component (ZMod p)).buildRow input data hint) data)
-      (var ⟨size ByteChip.Ltu.Inputs +
+      (var ⟨size ByteChip.PairInputs +
         (Gadgets.ToBits.rangeCheck 8 ByteChip.two_pow_eight_lt).localLength
-          (varFromOffset ByteChip.Ltu.Inputs 0 : Var ByteChip.Ltu.Inputs (ZMod p)).b +
+          (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).b +
         (Gadgets.ToBits.rangeCheck 8 ByteChip.two_pow_eight_lt).localLength
-          (varFromOffset ByteChip.Ltu.Inputs 0 :
-            Var ByteChip.Ltu.Inputs (ZMod p)).c⟩)) =
+          (varFromOffset ByteChip.PairInputs 0 :
+            Var ByteChip.PairInputs (ZMod p)).c⟩)) =
       if input.b.val < input.c.val then 1 else 0 := by
   let component := ({ circuit := ByteChip.Ltu.circuit, Assumptions := (ByteChip.Ltu.circuit).Assumptions, generation := ByteChip.Ltu.generation } : Component (ZMod p))
   let env := Environment.fromArray (component.buildRow input data hint) data
@@ -610,7 +610,7 @@ theorem ltu_buildRow_result
   rw [hinput] at hspec
   have hresult : (Expression.eval env
       ((ByteChip.Ltu.circuit (p := p)).output
-        (varFromOffset ByteChip.Ltu.Inputs 0) (size ByteChip.Ltu.Inputs))) =
+        (varFromOffset ByteChip.PairInputs 0) (size ByteChip.PairInputs))) =
       if input.b.val < input.c.val then 1 else 0 := by
     simpa only [component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
   rw [← ltu_main_output_eq]
@@ -620,19 +620,19 @@ theorem ltu_buildRow_result
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem ltuVar_b :
-    (varFromOffset ByteChip.Ltu.Inputs 0 : Var ByteChip.Ltu.Inputs (ZMod p)).b
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).b
       = var ⟨0⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem ltuVar_c :
-    (varFromOffset ByteChip.Ltu.Inputs 0 : Var ByteChip.Ltu.Inputs (ZMod p)).c
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).c
       = var ⟨1⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem ltuVar_multiplicity :
-    (varFromOffset ByteChip.Ltu.Inputs 0 : Var ByteChip.Ltu.Inputs (ZMod p)).multiplicity
+    (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).multiplicity
       = var ⟨2⟩ := by
   rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
 
@@ -640,8 +640,8 @@ theorem ltu_component_interactionsWith_byte :
     (ByteChip.Ltu.component (p := p)).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((ByteChip.Ltu.main
-          (varFromOffset ByteChip.Ltu.Inputs 0)).operations
-            (size ByteChip.Ltu.Inputs)) := by
+          (varFromOffset ByteChip.PairInputs 0)).operations
+            (size ByteChip.PairInputs)) := by
   rw [Component.interactionsWith_eq]
   show Operations.interactionsWith byteChannel.toRaw
       (Air.Flat.Component.rowOperations
@@ -651,7 +651,7 @@ theorem ltu_component_interactionsWith_byte :
 
 /-- **A built `Ltu` row emits exactly one access.** -/
 theorem ltu_buildRow_cleanAccesses
-    (input : ByteChip.Ltu.Inputs (ZMod p)) (data : ProverData (ZMod p))
+    (input : ByteChip.PairInputs (ZMod p)) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (ByteChip.Ltu.component (p := p)).operations.interactions.map
         (AbstractInteraction.toAccess

@@ -427,7 +427,7 @@ private def byteSamples (hint : BitVec 8) : Option (List (String × Bool × Gues
   let rows := fun j => ((Export.BootByteRows.slot ctx j).table w.rows).table
   guard ((List.finRange 23).all fun j => (rows j).length ≤ byteCapacity j)
   let pack := Air.Flat.TableRegistry.pack Export.BootByteRows.component byteCapacity (List.finRange 23)
-  let vars := varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0
+  let vars := varFromOffset ByteChip.PairInputs (F := Fp) 0
   let rangeVars := varFromOffset RangeChip.Inputs (F := Fp) 0
   let edit (j : Fin 23) (column : Expression Fp) (f : Fp → Fp) := do
     let changed ← editFirstColumn (rows j) column f
@@ -462,7 +462,7 @@ private def replaceFamily (s : GuestSubmission) (f : Export.BootTableRows.Family
 
 private def changeByteCount (s : GuestSubmission) : Option GuestSubmission := do
   let byte := Export.BootTableRows.Family.byteProvider 0
-  let count := (varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0).multiplicity
+  let count := (varFromOffset ByteChip.PairInputs (F := Fp) 0).multiplicity
   return replaceFamily s byte (← editFirstColumn (Export.BootTableRelease.cells s.opening byte) count (· + 1))
 
 private abbrev GuestControls :=
@@ -526,7 +526,7 @@ private def tableSamples (hint : BitVec 8) : Option (List (String × Bool × Ful
   guard ((encode (replace branch (cells branch ++ cells branch))).isNone)
   let byte := Export.BootTableRows.Family.byteProvider 0
   let range := Export.BootTableRows.Family.byteProvider 19
-  let vars := varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0
+  let vars := varFromOffset ByteChip.PairInputs (F := Fp) 0
   let badByte ← editFirstColumn (cells byte) vars.b (fun _ => 256)
   let byteOverflow ← encode (replace byte badByte)
   let badRange ← editFirstColumn (cells range) (varFromOffset RangeChip.Inputs 0).a (fun _ => 8192)
