@@ -28,9 +28,7 @@ theorem ordinary_origin (witness : EnsembleWitness (base image source target fin
   obtain ⟨j, chipBound, _, chip, physical⟩ := position_of_mem_decodeInstructionTables member
   have bound : j < 25 := by simpa only [supportedChips_length] using chipBound
   let id := InstructionChipId.all[j]'bound
-  have index : InstructionChipId.all.idxOf id = j := by
-    apply InstructionChipId.all_nodup.getElem_inj_iff.mp
-    exact List.getElem_idxOf (List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id))
+  have index : InstructionChipId.all.idxOf id = j := InstructionChipId.all_nodup.idxOf_getElem ⟨j, bound⟩
   refine ⟨id, chip.trans ?_, ?_⟩
   · simp only [supportedChips, List.getElem_map]
     rfl

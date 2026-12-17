@@ -74,10 +74,7 @@ theorem registered_at (id : Index) :
       rw [retained_at _ _ _ _ _ (by decide) (by decide) (by decide), HostFinalMemory.beforeChecks, HostLocalCore.tables,
         List.getElem?_append_left (by rw [List.length_set, ProtectedLocalCore.tables_length]; decide), List.getElem?_set_ne (by decide)] <;> rfl
   | hint word =>
-    cases word <;>
-      rw [retained_at _ _ _ _ _ (by decide) (by decide) (by decide), HostFinalMemory.beforeChecks, HostLocalCore.tables,
-        List.getElem?_append_right (by rw [List.length_set, ProtectedLocalCore.tables_length]; decide),
-        List.length_set, ProtectedLocalCore.tables_length] <;> rfl
+    cases word <;> rw [host_at _ _ _ _ _ (by decide) (by decide)] <;> rfl
   | check ram =>
     cases ram
     · exact target_check_at image source target finish 0

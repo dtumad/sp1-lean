@@ -25,15 +25,6 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
     {channelNames : ((registry image source channels).map (·.name)).Nodup}
     {tableChannels : ∀ component ∈ auxiliary, component.circuit.channels ⊆ registry image source channels}
 
-private theorem boundary_components (index : Fin 6) :
-    (tables (p := p) image source auxiliary)[index.val]'(by rw [tables_length]; omega) =
-      (LocalCore.tables image source)[index.val]'(by rw [LocalCore.tables_length]; omega) := by
-  have bound := index.isLt
-  rw [core_component image source auxiliary ⟨index.val, by omega⟩,
-    ite_eq_right (show ¬58 = index.val by omega),
-    ProtectedLocalCore.tables_getElem image source index.val (by omega)]
-  split_ifs <;> first | omega | rfl
-
 /-- Both boundary inventories retain their components and complete physical row arrays. -/
 theorem boundary_tables (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
     ((localWitness witness).tables.take 6).map (fun table => (table.component, table.table)) =
@@ -42,7 +33,8 @@ theorem boundary_tables (witness : EnsembleWitness (ensemble image source auxili
   apply witness.projectPrefix_take (target := LocalCore.ensemble image source) _ _ _ 6
     (by change 6 ≤ (LocalCore.tables image source).length; rw [LocalCore.tables_length]; decide)
   intro index
-  exact (boundary_components index).symm
+  have bound := index.isLt
+  exact (retained_component image source auxiliary ⟨index.val, by omega⟩ (by omega) (by omega)).symm
 
 /-- Every physical interior interaction, including zero multiplicities, is retained. -/
 @[expose] noncomputable def memoryInterior (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :

@@ -64,15 +64,9 @@ private theorem base_boundary_component (index : Fin 6) :
       (HostHintReadHandoff.wordResources ++ (resources ++ FinalMemoryChecks.checkTables target)))).set
         57 HaltPaddingChip.component)[index.val]'(by
           rw [List.length_set, HostLocalCore.tables_length]; have := index.isLt; omega) = _
-  rw [List.getElem_set_ne (by have := index.isLt; omega : 57 ≠ index.val),
-    HostLocalCore.core_component image source _ ⟨index.val, by have := index.isLt; omega⟩,
-    ite_eq_right (by have := index.isLt; omega : 58 ≠ index.val)]
-  simp only [ProtectedLocalCore.tables]
-  rw [List.getElem_append_left (by simp only [List.length_set, LocalCore.tables_length]; have := index.isLt; omega)]
-  rw [List.getElem_set_ne (by have := index.isLt; omega : 28 ≠ index.val),
-    List.getElem_set_ne (by have := index.isLt; omega : 27 ≠ index.val),
-    List.getElem_set_ne (by have := index.isLt; omega : 26 ≠ index.val),
-    List.getElem_set_ne (by have := index.isLt; omega : 25 ≠ index.val)]
+  have bound := index.isLt
+  rw [List.getElem_set_ne (by omega : 57 ≠ index.val)]
+  exact HostLocalCore.retained_component image source _ ⟨index.val, by omega⟩ (by omega) (by omega)
 
 private theorem base_register_component :
     (base image source target final bankFinal others resources channels names registration).tables[3]'(by rw [base_tables_length]; omega) =

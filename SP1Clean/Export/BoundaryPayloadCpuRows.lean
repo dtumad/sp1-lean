@@ -44,8 +44,7 @@ theorem instruction_rows_from_sources (w : EnsembleWitness (assembly image sourc
             change 7 + i < core.tables.length; omega)
         (by change 7 + i < old.tables.length; omega)
       have idx : InstructionChipId.all.idxOf InstructionChipId.all[i] = i :=
-        InstructionChipId.all_nodup.getElem_inj_iff.mp
-          (List.getElem_idxOf (List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all _)))
+        InstructionChipId.all_nodup.idxOf_getElem ⟨i, bound⟩
       simp only [List.getElem_map, LocalCore.instructionTables, List.getElem_take,List.getElem_drop]
       change _ = (old.tables[7 + InstructionChipId.all.idxOf InstructionChipId.all[i]]'_).table
       simpa only [idx] using selected

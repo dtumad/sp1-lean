@@ -73,14 +73,8 @@ theorem registered_at (id : Index) :
   | bank d idx =>
     have lim := HostTableRegistry.bankPosition_lt d idx
     simp only [position]
-    rw [retained_at _ _ _ _ _ (by omega) (by omega) (by omega), HostFinalMemory.beforeChecks, HostLocalCore.tables,
-      List.getElem?_append_right (by rw [List.length_set, ProtectedLocalCore.tables_length]; omega),
-      List.length_set, ProtectedLocalCore.tables_length, Nat.add_sub_cancel_left]
-    let slot := HostTableRegistry.bankSlot (p := SP1Prime) source.host.io.hints [] d idx
-    have found : (HostTableRegistry.auxiliary (p := SP1Prime) source.host.io.hints [])[slot.index.val]? = some (component (.bank d idx)) :=
-      slot.lookup
-    change (HostTableRegistry.auxiliary (p := SP1Prime) source.host.io.hints [])[HostTableRegistry.bankPosition d idx]? = _ at found
-    simpa only [HostTableRegistry.auxiliary, List.append_nil] using found
+    rw [host_at _ _ _ _ _ (by omega) (by omega), Nat.add_sub_cancel_left]
+    exact (HostTableRegistry.bankSlot (p := SP1Prime) source.host.io.hints [] d idx).lookup
 
 /-- The other original providers occupy exactly 41 of the 98 physical slots after the ordered
 boundaries, Memory publishers, commitment banks and ordinary observations have been built. -/

@@ -54,8 +54,7 @@ theorem ordinary_cells :
   intro n h g
   have bound : n < 25 := by simpa only [List.length_map,InstructionChipId.all_length] using g
   let id := InstructionChipId.all[n]'bound
-  have index : InstructionChipId.all.idxOf id = n := InstructionChipId.all_nodup.getElem_inj_iff.mp
-    (List.getElem_idxOf (List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id)))
+  have index : InstructionChipId.all.idxOf id = n := InstructionChipId.all_nodup.idxOf_getElem ⟨n, bound⟩
   simp only [List.getElem_map,LocalCore.instructionTables,List.getElem_take,List.getElem_drop]
   rw [unchanged w ⟨7+n,by omega⟩ _ (by change 7+n < w.tables.length; omega)]
   have cells := compiledSource_rows run routed data hint packets finish header

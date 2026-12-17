@@ -93,22 +93,31 @@ private theorem outside (i : ℕ) (off : ¬(7 ≤ i ∧ i < 32)) :
   rw [show HostOrdinaryReceipts.replace (p := SP1Prime) i = id by funext c; exact dite_eq_right off]
   exact congrFun Option.map_id _
 
+/-- Outside the receipt and HALT replacements, the original prefix and the appended
+target checks can be inspected directly. -/
+private theorem unchanged (i : ℕ) (off : ¬(7 ≤ i ∧ i < 32))
+    (reg : i ≠ 3) (ram : i ≠ 4) (halt : i ≠ 57) :
+    (base image source target final).tables[i]? =
+      (HostFinalMemory.beforeChecks (p := SP1Prime) image source HostCallReceivers.available
+        (HostHintReadLocal.sourceResources source.host.io.hints) ++
+        FinalMemoryChecks.checkTables target.sail.memorySnapshot)[i]? := by
+  rw [outside _ _ _ _ _ off, initial, HostFinalMemory.Installed, HostFinalMemory.tables_eq,
+    List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega)]
+
 /-- Receipt installation retains the original host/core tables between the lookup providers
 and the target-memory checks, except for the HALT replacement. -/
 theorem retained_at (i : ℕ) (lo : 32 ≤ i) (hi : i < 94) (other : i ≠ 57) :
     (base image source target final).tables[i]? =
       (HostFinalMemory.beforeChecks image source HostCallReceivers.available
         (HostHintReadLocal.sourceResources source.host.io.hints))[i]? := by
-  rw [outside _ _ _ _ _ (by omega), initial, HostFinalMemory.Installed, HostFinalMemory.tables_eq,
-    List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega),
+  rw [unchanged _ _ _ _ i (by omega) (by omega) (by omega) other,
     List.getElem?_append_left (by rw [HostFinalMemory.prefix_length]; exact hi)]
 
 /-- The original target consumers and both snapshot providers occupy the four final positions. -/
 theorem target_check_at (i : Fin 4) :
     (base image source target final).tables[94 + i.val]? =
       (FinalMemoryChecks.checkTables (p := SP1Prime) target.sail.memorySnapshot)[i.val]? := by
-  rw [outside _ _ _ _ _ (by omega), initial, HostFinalMemory.Installed, HostFinalMemory.tables_eq,
-    List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega)]
+  rw [unchanged _ _ _ _ _ (by omega) (by omega) (by omega) (by omega)]
   have size : (HostFinalMemory.beforeChecks (p := SP1Prime) image source HostCallReceivers.available
       (HostHintReadLocal.sourceResources source.host.io.hints)).length = 94 := by
     rw [HostFinalMemory.prefix_length]
@@ -120,12 +129,19 @@ private theorem core (i : ℕ) (lo : 32 ≤ i) (hi : i < 63) (other : i ≠ 57) 
   rw [retained_at _ _ _ _ _ lo (by omega) other, HostFinalMemory.beforeChecks, HostLocalCore.tables,
     List.getElem?_append_left (by rw [List.length_set, ProtectedLocalCore.tables_length]; exact hi)]
 
+/-- The host segment between the protected core and the target checks is exactly
+the existing source-backed receiver and resource inventory. -/
+theorem host_at (i : ℕ) (lo : 63 ≤ i) (hi : i < 94) :
+    (base image source target final).tables[i]? =
+      (HostTableRegistry.auxiliary (p := SP1Prime) source.host.io.hints [])[i - 63]? := by
+  rw [retained_at _ _ _ _ _ (by omega) hi (by omega), HostFinalMemory.beforeChecks, HostLocalCore.tables,
+    List.getElem?_append_right (by rw [List.length_set, ProtectedLocalCore.tables_length]; omega),
+    List.length_set, ProtectedLocalCore.tables_length]
+  simp only [HostTableRegistry.auxiliary, List.append_nil]
+
 private theorem word (last : Bool) :
     (base image source target final).tables[position (.host (.word last))]? = some (original (.host (.word last))) := by
-  cases last <;>
-    rw [retained_at _ _ _ _ _ (by decide) (by decide) (by decide), HostFinalMemory.beforeChecks, HostLocalCore.tables,
-      List.getElem?_append_right (by rw [List.length_set, ProtectedLocalCore.tables_length]; decide),
-      List.length_set, ProtectedLocalCore.tables_length] <;> rfl
+  cases last <;> rw [host_at _ _ _ _ _ (by decide) (by decide)] <;> rfl
 
 private theorem final_slot (ram : Bool) :
     (base image source target final).tables[position (.finalizer ram)]? = some (original (.finalizer ram)) := by
@@ -137,26 +153,20 @@ private theorem final_slot (ram : Bool) :
     rw [List.getElem?_set_self (by simp only [List.length_set, List.length_append, HostFinalMemory.prefix_length]; omega)]
     rfl
 
-private theorem prefix_core_slot (i : ℕ) (inside : i < 7) (reg : i ≠ 3) (ram : i ≠ 4) :
-    (base image source target final).tables[i]? = (LocalCore.tables (p := SP1Prime) image source)[i]? := by
-  rw [outside _ _ _ _ _ (by omega), initial, HostFinalMemory.Installed, HostFinalMemory.tables_eq,
-    List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega),
-    List.getElem?_append_left (by rw [HostFinalMemory.prefix_length]; omega), HostFinalMemory.beforeChecks,
-    HostLocalCore.tables, List.getElem?_append_left (by rw [List.length_set, ProtectedLocalCore.tables_length]; omega), List.getElem?_set_ne (by omega)]
-  simp only [ProtectedLocalCore.tables]
-  rw [List.getElem?_append_left (by simp only [List.length_set, LocalCore.tables_length]; omega),
-    List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega), List.getElem?_set_ne (by omega)]
-
 /-- The original lookup and boundary tables survive all ordinary, HALT and ECALL wrappers
-outside the three replaced core positions and the instruction band. -/
+outside the two finalizers, HALT, ECALL and the instruction band. -/
 theorem retained_core_at (i : ℕ) (hi : i < 61) (outsideInstructions : i < 7 ∨ 32 ≤ i)
     (reg : i ≠ 3) (ram : i ≠ 4) (halt : i ≠ 57) (syscall : i ≠ 58) :
     (base image source target final).tables[i]? = (LocalCore.tables (p := SP1Prime) image source)[i]? := by
-  rcases outsideInstructions with lo | lo
-  · exact prefix_core_slot _ _ _ _ i lo reg ram
-  · rw [core _ _ _ _ i lo (by omega) halt,List.getElem?_set_ne (by omega),ProtectedLocalCore.tables,
-      List.getElem?_append_left (by simp only [List.length_set,LocalCore.tables_length]; omega),
-      List.getElem?_set_ne (by omega),List.getElem?_set_ne (by omega),List.getElem?_set_ne (by omega),List.getElem?_set_ne (by omega)]
+  rw [unchanged _ _ _ _ i (by omega) reg ram halt,
+    List.getElem?_append_left (by rw [HostFinalMemory.prefix_length]; omega),
+    HostFinalMemory.beforeChecks, List.getElem?_eq_getElem (by rw [HostLocalCore.tables_length]; omega),
+    List.getElem?_eq_getElem (by rw [LocalCore.tables_length]; exact hi)]
+  exact congrArg some (HostLocalCore.retained_component image source _ ⟨i, hi⟩ (by omega) syscall)
+
+private theorem prefix_core_slot (i : ℕ) (inside : i < 7) (reg : i ≠ 3) (ram : i ≠ 4) :
+    (base image source target final).tables[i]? = (LocalCore.tables (p := SP1Prime) image source)[i]? :=
+  retained_core_at image source target final i (by omega) (.inl inside) reg ram (by omega) (by omega)
 
 /-- The padding component replaced by the HALT wrapper has the original position 57. -/
 theorem halt_at : (base image source target final).tables[57]? = some HaltPaddingChip.component := by
@@ -167,9 +177,8 @@ theorem halt_at : (base image source target final).tables[57]? = some HaltPaddin
 
 /-- The original state-normalization table sits directly after the register refresh. -/
 theorem stateBump_at : (base image source target final).tables[56]? = some (providerTableFor .stateBump) := by
-  rw [core _ _ _ _ 56 (by decide) (by decide) (by decide),List.getElem?_set_ne (by decide),ProtectedLocalCore.tables,
-    List.getElem?_append_left (by simp only [List.length_set,LocalCore.tables_length]; decide),
-    List.getElem?_set_ne (by decide),List.getElem?_set_ne (by decide),List.getElem?_set_ne (by decide),List.getElem?_set_ne (by decide)]
+  rw [retained_core_at image source target final 56 (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide)]
   rfl
 
 /-- The fixed Program provider keeps its exact position after host and receipt installation. -/
@@ -247,5 +256,53 @@ theorem sameName (index : ℕ) (old : Component (ZMod SP1Prime))
     have same := original_at image source target final id
     rw [position_of_sourceAt found, installed] at same
     exact (publisher_name id).trans (congrArg (fun c => c.circuit.name) (Option.some.inj same).symm)
+
+/-- Classify a supervisor slot in the original local core. Each replacement retains
+its precise index and full component. Unmodified positions are read from the local core. -/
+theorem local_slot_cases {i : ℕ} {c : Component (ZMod SP1Prime)} (bound : i < 61)
+    (slot : (base image source target final).tables[i]? = some c) :
+    (∃ id, position (.ordinary id) = i ∧ c = original (.ordinary id)) ∨
+    (i = 3 ∧ c = original (.finalizer false)) ∨ (i = 4 ∧ c = original (.finalizer true)) ∨
+    (i = 57 ∧ c = HaltPaddingChip.component) ∨ (i = 58 ∧ c = original (.host .ecall)) ∨
+    (LocalCore.tables image source)[i]? = some c := by
+  by_cases instructions : 7 ≤ i ∧ i < 32
+  · let j : Fin InstructionChipId.all.length := ⟨i - 7, by change i - 7 < 25; omega⟩
+    let id := InstructionChipId.all[j.val]
+    have pos : position (.ordinary id) = i := by
+      change 7 + InstructionChipId.all.idxOf InstructionChipId.all[j.val] = i
+      rw [InstructionChipId.all_nodup.idxOf_getElem j]
+      dsimp only [j]
+      omega
+    have found := original_at image source target final (.ordinary id)
+    rw [pos, slot] at found
+    exact .inl ⟨id, pos, Option.some.inj found⟩
+  right
+  by_cases reg : i = 3
+  · subst i
+    exact .inl ⟨rfl, Option.some.inj (slot.symm.trans (original_at image source target final (.finalizer false)))⟩
+  right
+  by_cases ram : i = 4
+  · subst i
+    exact .inl ⟨rfl, Option.some.inj (slot.symm.trans (original_at image source target final (.finalizer true)))⟩
+  right
+  by_cases halt : i = 57
+  · subst i
+    exact .inl ⟨rfl, Option.some.inj (slot.symm.trans (halt_at image source target final))⟩
+  right
+  by_cases syscall : i = 58
+  · subst i
+    exact .inl ⟨rfl, Option.some.inj (slot.symm.trans (original_at image source target final (.host .ecall)))⟩
+  rw [retained_core_at _ _ _ _ i bound (by omega) reg ram halt syscall] at slot
+  exact .inr slot
+
+/-- Every installed component after the host block is a target check. -/
+theorem target_check_member {i : ℕ} {c : Component (ZMod SP1Prime)}
+    (slot : (base image source target final).tables[i]? = some c) (after : 94 ≤ i) :
+    c ∈ FinalMemoryChecks.checkTables target.sail.memorySnapshot := by
+  have bound := (List.getElem?_eq_some_iff.mp slot).1
+  rw [base_length] at bound
+  let j : Fin 4 := ⟨i - 94, by omega⟩
+  rw [show i = 94 + j.val by dsimp only [j]; omega, target_check_at] at slot
+  exact List.mem_of_getElem? slot
 
 end SP1Clean.Export.WriteSourceRegistry

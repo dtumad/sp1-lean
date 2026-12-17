@@ -64,27 +64,15 @@ open WriteSourceRegistry WriteProbe.AccessInventory in
 private theorem supervisor_tail (k : MemoryOrder) (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
     (i : ℕ) (after : 6 ≤ i) (c : Component SP1Field) (atSlot : (base image source target finish).tables[i]? = some c) :
     k.channel ∉ c.circuit.channels := by
-  have inside := (List.getElem?_eq_some_iff.mp atSlot).1
-  rw [base_length] at inside
-  by_cases ordinary : 7 ≤ i ∧ i < 32
-  · let j : Fin InstructionChipId.all.length := ⟨i-7,by change i-7 < 25; omega⟩
-    let id := InstructionChipId.all[j.val]
-    have pos : position (.ordinary id) = i := by
-      change 7 + InstructionChipId.all.idxOf InstructionChipId.all[j.val] = i
-      rw [InstructionChipId.all_nodup.idxOf_getElem j]; dsimp only [j]; omega
-    have found := original_at image source target finish (.ordinary id)
-    rw [pos,atSlot] at found
-    rw [Option.some.inj found]
-    cases k <;> cases id <;> exact silent rfl
   by_cases early : i < 61
-  · by_cases special : i = 57 ∨ i = 58
-    · rcases special with rfl | rfl
-      · rw [halt_at] at atSlot
-        cases Option.some.inj atSlot; cases k <;> exact silent rfl
-      · rw [show (base image source target finish).tables[58]? = _ from original_at image source target finish (.host .ecall)] at atSlot
-        cases Option.some.inj atSlot; cases k <;> exact silent rfl
-    rw [retained_core_at _ _ _ _ _ early (by omega) (by omega) (by omega) (by omega) (by omega)] at atSlot
-    exact core_tail k image source i after c atSlot
+  · rcases local_slot_cases image source target finish early atSlot with
+      ⟨id, _, rfl⟩ | ⟨reg, _⟩ | ⟨ram, _⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | old
+    · cases k <;> cases id <;> exact silent rfl
+    · omega
+    · omega
+    · cases k <;> exact silent rfl
+    · cases k <;> exact silent rfl
+    · exact core_tail k image source i after c old
   by_cases host : i < 94
   · by_cases guards : i < 63
     · have alternatives : i = 61 ∨ i = 62 := by omega
@@ -99,17 +87,13 @@ private theorem supervisor_tail (k : MemoryOrder) (image : ProgramImage) (source
         apply silent
         change (!((image.writePermissionTable (p := SP1Prime)).name :: _).contains k.name) = true
         rw [ProgramImage.writePermissionTable]; cases k <;> rfl
-    rw [WriteSourceRegistry.retained_at _ _ _ _ i (by omega) host (by omega),HostFinalMemory.beforeChecks,HostLocalCore.tables,
-      List.getElem?_append_right (by rw [List.length_set,ProtectedLocalCore.tables_length]; omega),List.length_set,ProtectedLocalCore.tables_length] at atSlot
-    let hosts : List (Component SP1Field) := (HostHintReadHandoff.receiver :: HostCallReceivers.available).map (·.component) ++
-      (HostHintReadHandoff.wordResources ++ HostHintReadLocal.sourceResources source.host.io.hints)
-    change hosts[i-63]? = some c at atSlot
-    have all : hosts.all (quiet k) = true := by cases k <;> rfl
+    rw [host_at _ _ _ _ i (by omega) host] at atSlot
+    have all : (HostTableRegistry.auxiliary (p := SP1Prime) source.host.io.hints []).all
+        (quiet k) = true := by cases k <;> rfl
     exact silent (List.all_eq_true.mp all c (List.mem_of_getElem? atSlot))
-  let j : Fin 4 := ⟨i-94,by omega⟩
-  rw [show i = 94+j.val by dsimp only [j]; omega,target_check_at] at atSlot
+  have mem := target_check_member image source target finish atSlot (by omega)
   have all : (FinalMemoryChecks.checkTables (p := SP1Prime) target.sail.memorySnapshot).all (quiet k) = true := by cases k <;> rfl
-  exact silent (List.all_eq_true.mp all c (List.mem_of_getElem? atSlot))
+  exact silent (List.all_eq_true.mp all c mem)
 
 open WriteSourceRegistry in
 private theorem tail_silent (ctx : InstalledAssembly.Context) (k : MemoryOrder) :

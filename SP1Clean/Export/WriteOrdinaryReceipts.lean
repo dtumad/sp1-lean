@@ -47,8 +47,7 @@ theorem instruction_block (bus : RawChannel SP1Field) :
   · intro n hl hr
     have bound : n < 25 := by simpa only [List.length_map,InstructionChipId.all_length] using hr
     let id := InstructionChipId.all[n]'bound
-    have idx : InstructionChipId.all.idxOf id = n := InstructionChipId.all_nodup.getElem_inj_iff.mp
-      (List.getElem_idxOf (List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id)))
+    have idx : InstructionChipId.all.idxOf id = n := InstructionChipId.all_nodup.idxOf_getElem ⟨n, bound⟩
     have located : (originalSlot image source target finish (.ordinary id)).index.val = 7+n :=
       (originalSlot_index ..).trans (congrArg (7 + ·) idx)
     simp only [List.getElem_map,List.getElem_take,List.getElem_drop]

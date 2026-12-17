@@ -120,51 +120,28 @@ private theorem verifier (w : EnsembleWitness (base image source target finish))
   · apply HostHintQueueBoundary.boundary_silent
     all_goals exact away _ (by decide)
 
-private abbrev hostTables (source : ExecutionSnapshot) :=
-  (HostHintReadHandoff.receiver (p := SP1Prime) :: HostCallReceivers.available).map (·.component) ++
-    (HostHintReadHandoff.wordResources ++ HostHintReadLocal.sourceResources source.host.io.hints)
-
 attribute [local irreducible] base HostLocalCore.tables LocalCore.tables
 
 private theorem table_silent {c : Component SP1Field} {i : ℕ} (location : (base image source target finish).tables[i]? = some c)
     (ng : i ≠ 61) (nf : i ≠ 62) : bus image ∉ c.circuit.channels := by
-  have max := (List.getElem?_eq_some_iff.mp location).1
-  rw [base_length] at max
   have quiet (k : Component SP1Field) (ok : uses k = false) : bus image ∉ k.circuit.channels := absent image ok
-  by_cases instructions : 7 ≤ i ∧ i < 32
-  · let j : Fin InstructionChipId.all.length := ⟨i-7,by change i-7 < 25; omega⟩
-    let id := InstructionChipId.all[j.val]
-    have pos : position (.ordinary id) = i := by
-      change 7 + InstructionChipId.all.idxOf InstructionChipId.all[j.val] = i
-      rw [InstructionChipId.all_nodup.idxOf_getElem j]
-      dsimp only [j]; omega
-    have reg := original_at image source target finish (.ordinary id)
-    rw [pos,location] at reg
-    rw [Option.some.inj reg]
-    cases id <;> exact quiet _ rfl
-  by_cases ordinary : i < 61
-  · by_cases special : i = 3 ∨ i = 4 ∨ i = 57 ∨ i = 58
-    · rcases special with rfl | rfl | rfl | rfl
-      · rw [show (base image source target finish).tables[3]? = _ from original_at image source target finish (.finalizer false)] at location
-        cases Option.some.inj location; exact quiet _ rfl
-      · rw [show (base image source target finish).tables[4]? = _ from original_at image source target finish (.finalizer true)] at location
-        cases Option.some.inj location; exact quiet _ rfl
-      · rw [halt_at] at location
-        cases Option.some.inj location; exact quiet _ rfl
-      · rw [show (base image source target finish).tables[58]? = _ from original_at image source target finish (.host .ecall)] at location
-        cases Option.some.inj location; exact quiet _ rfl
-    rw [retained_core_at _ _ _ _ i ordinary (by omega) (by omega) (by omega) (by omega) (by omega)] at location
-    exact fun used => outsideCore image source
-      ((LocalCore.baseEnsemble (p := SP1Prime) image source).tables_channels c (List.mem_of_getElem? location) used)
+  by_cases early : i < 61
+  · rcases local_slot_cases image source target finish early location with
+      ⟨id, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | old
+    · cases id <;> exact quiet _ rfl
+    · exact quiet _ rfl
+    · exact quiet _ rfl
+    · exact quiet _ rfl
+    · exact quiet _ rfl
+    · exact fun used => outsideCore image source
+        ((LocalCore.baseEnsemble (p := SP1Prime) image source).tables_channels c
+          (List.mem_of_getElem? old) used)
   by_cases host : i < 94
-  · rw [retained_at _ _ _ _ i (by omega) host (by omega),HostFinalMemory.beforeChecks,HostLocalCore.tables,
-      List.getElem?_append_right (by rw [List.length_set,ProtectedLocalCore.tables_length]; omega),List.length_set,ProtectedLocalCore.tables_length] at location
-    change (hostTables source)[i-63]? = some c at location
-    have silent : (hostTables source).all (fun c => !uses c) = true := by rfl
+  · rw [host_at _ _ _ _ i (by omega) host] at location
+    have silent : (HostTableRegistry.auxiliary (p := SP1Prime) source.host.io.hints []).all
+        (fun c => !uses c) = true := by rfl
     exact quiet _ (by simpa using List.all_eq_true.mp silent c (List.mem_of_getElem? location))
-  let j : Fin 4 := ⟨i-94,by omega⟩
-  rw [show i = 94+j.val by dsimp only [j]; omega,target_check_at] at location
-  have mem := List.mem_of_getElem? location
+  have mem := target_check_member image source target finish location (by omega)
   have silent : (FinalMemoryChecks.checkTables (p := SP1Prime) target.sail.memorySnapshot).all (fun c => !uses c) = true := by
     rfl
   exact quiet _ (by simpa using List.all_eq_true.mp silent c mem)

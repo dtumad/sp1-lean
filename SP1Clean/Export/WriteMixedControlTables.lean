@@ -52,9 +52,7 @@ theorem registered_at (k : Index) : (base image source target finish).tables[pos
   · exact stateBump_at image source target finish
   · exact halt_at image source target finish
   all_goals
-    rw [retained_at _ _ _ _ _ (by decide) (by decide) (by decide), HostFinalMemory.beforeChecks, HostLocalCore.tables,
-      List.getElem?_append_right (by rw [List.length_set, ProtectedLocalCore.tables_length]; decide),
-      List.length_set, ProtectedLocalCore.tables_length]
+    rw [host_at _ _ _ _ _ (by decide) (by decide)]
     rfl
 
 private abbrev components := (base image source target finish).tables.drop 6

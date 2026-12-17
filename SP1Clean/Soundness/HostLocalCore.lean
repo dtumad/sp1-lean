@@ -113,8 +113,18 @@ theorem core_component (image : ProgramImage) (source : ExecutionSnapshot)
   rw [List.getElem_append_left (by simp only [List.length_set, ProtectedLocalCore.tables_length]; omega),
     List.getElem_set]
 
+/-- Store protection and host installation preserve every other local component in place. -/
+theorem retained_component (image : ProgramImage) (source : ExecutionSnapshot)
+    (auxiliary : List (Component (ZMod p))) (index : Fin 61)
+    (outside : index.val < 25 ∨ 28 < index.val) (syscall : index.val ≠ 58) :
+    (tables image source auxiliary)[index.val]'(by rw [tables_length]; omega) =
+      (LocalCore.tables image source)[index.val]'(by rw [LocalCore.tables_length]; exact index.isLt) := by
+  rw [core_component image source auxiliary index, ite_eq_right (Ne.symm syscall),
+    ProtectedLocalCore.tables_getElem image source index.val index.isLt]
+  split_ifs <;> first | omega | rfl
+
 /-- The syscall position before installing the full-code host producer. -/
-private def syscallSlot (image : ProgramImage) (source : ExecutionSnapshot) :
+@[expose] def syscallSlot (image : ProgramImage) (source : ExecutionSnapshot) :
     TableSlot (ProtectedLocalCore.tables (p := p) image source) SyscallInstrsChip.component :=
   ⟨⟨58, by rw [ProtectedLocalCore.tables_length]; decide⟩, rfl⟩
 
