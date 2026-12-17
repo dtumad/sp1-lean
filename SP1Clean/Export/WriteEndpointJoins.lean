@@ -31,7 +31,7 @@ Their actual fixed and padded rows fund the complete private walk. -/
 theorem outgoingTables_checked {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (data : ProverData F) :
-    let native := run.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let native := run.mono (InstalledAssembly.nativeBounds preset)
     let tables := outgoingTables (ctx := ctx) native data
     (∀ t ∈ tables, t.Constraints ∧ t.Guarantees) ∧
       CheckedLedger (tables.flatMap (·.interactionsWith HostHintSnapshot.channel.toRaw))

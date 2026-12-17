@@ -213,6 +213,6 @@ theorem compileGlobalMemory?_admitted {ctx : Context} {events : List ExecutionEv
     · exact actual s original
     · cases (List.mem_replicate.mp extra).2
       obtain ⟨_,_,rfl⟩ := Option.map_eq_some_iff.mp built
-      exact (SparseTape.identity_after run).1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+      exact (SparseTape.identity_after run).1.1.mono (InstalledAssembly.nativeBounds preset)
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

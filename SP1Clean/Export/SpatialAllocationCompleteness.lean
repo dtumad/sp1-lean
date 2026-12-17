@@ -20,7 +20,7 @@ attribute [local irreducible] HostResources.assembly SpatialReads.assembly Nativ
 private theorem generated_frontier {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
-    let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     CumulativeBudget.Spec (allocationLimit ctx) (outgoingState (ctx := ctx) run).allocated := by
   intro run
   let c := HintQueueReaders.finalCursor run
@@ -47,8 +47,8 @@ private theorem privateState {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     SparseTape.endQueue (SparseTape.observedRows execution preset).outgoing.1 =
-      outgoingState (ctx := ctx) (execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)) := by
-  let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+      outgoingState (ctx := ctx) (execution.1.1.mono (InstalledAssembly.nativeBounds preset)) := by
+  let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
   obtain ⟨rows,route,_⟩ := admissibleExecution_routeMixedRows run
   obtain ⟨groups,out,pass,ending,_⟩ := SparseTape.retirements?_of_admissible run route
   have same := congrArg Prod.snd (Option.some.inj ((SparseTape.observedRows_retirements execution preset).symm.trans pass))
@@ -61,7 +61,7 @@ private theorem privateState {events : List ExecutionEvent}
 theorem allocation_compiled_witness {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
-    let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     ∃ w : EnsembleWitness (withAllocationLimit ctx), CompilerFunding ctx w ∧ allocationWitness? ctx execution preset = some w ∧
       AllocatorOrigin run (.empty F) ((w.tables.map Table.table)[114]?) := by
   intro run

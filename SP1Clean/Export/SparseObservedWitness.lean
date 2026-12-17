@@ -54,9 +54,6 @@ theorem observedRows_history {rows : List MixedCompiledRow}
   cases Option.some.inj (seen.symm.trans received)
   exact ⟨memory,batch⟩
 
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),execution.1.2⟩
-
 /-- Every set of genuine native allocation outputs, including one chosen inside another
 existential construction, gives exactly the public compiler's physical suffix. -/
 theorem observedRows_suffix {rows : List MixedCompiledRow}
@@ -64,15 +61,15 @@ theorem observedRows_suffix {rows : List MixedCompiledRow}
     {packets : List WriteObservations.Packet}
     (received : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
     {front : List (Table F)} (builtFront : WriteProbe.Counted.readFront?
-      (WriteMixedSourceTables.compiledSource (release execution preset) routed (.empty F) (.empty F) packets)
+      (WriteMixedSourceTables.compiledSource (execution.1.mono (InstalledAssembly.nativeBounds preset)) routed (.empty F) (.empty F) packets)
       (WriteBuffer.packetRows events packets) (.empty F) = some front)
     {entries : List WriteEffects.Witness.Entry} (written : WriteEffects.Witness.native? ctx.image ctx.source events
-      (HintQueueReaders.freshDemand (release execution preset).1).readers = some entries)
+      (HintQueueReaders.freshDemand (execution.1.1.mono (InstalledAssembly.nativeBounds preset))).readers = some entries)
     {six : WriteEffects.Witness.SixTables entries ctx.source.host ctx.target.host}
     (builtSix : WriteEffects.Witness.sixTables? entries ctx.source.host ctx.target.host = some six)
     (cap : WriteEffects.Witness.EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host))
     {plan : Table F} (builtPlan : WriteEffects.Witness.sliceTable? ctx.source.host ctx.target.host entries (.empty F) = some plan) :
-    let run := release execution preset
+    let run := execution.1.mono (InstalledAssembly.nativeBounds preset)
     let data := ProverData.empty F
     let metadata := WriteEffects.Witness.Metadata.table run.1 (HintQueueReaders.freshDemand run.1).readers written data
     (observedRows execution preset).suffix = front ++ fundedSuffix six data (effectMiddle cap data metadata) (outgoingTables (ctx := ctx) run.1 data)
@@ -125,15 +122,15 @@ theorem nativeWitness_eq_funded {rows : List MixedCompiledRow}
     (received : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
     {entries : List WriteEffects.Witness.Entry}
     (written : WriteEffects.Witness.native? ctx.image ctx.source events
-      (HintQueueReaders.freshDemand (execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native))).readers = some entries)
+      (HintQueueReaders.freshDemand (execution.1.1.mono (InstalledAssembly.nativeBounds preset))).readers = some entries)
     {suffix : List (Table F)} (emitted : (observedRows execution preset).suffix = suffix)
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix) :
     nativeWitness execution preset = NativeShard.fundedWitness (ctx := ctx) execution
-      (preset.trans InstalledAssembly.fixedProviderPreset_le_native) routed (.empty F) (.empty F) packets prepared := by
+      (InstalledAssembly.nativeBounds preset) routed (.empty F) (.empty F) packets prepared := by
   let actual := observedRows execution preset
-  let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+  let bounds := InstalledAssembly.nativeBounds preset
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-    ⟨execution.1.1.mono bounds,execution.1.2⟩
+    execution.1.mono bounds
   let data := ProverData.empty F
   let hint := ProverHint.empty F
   obtain ⟨_,layout,rs,route,ps,read,_,_,es,wrote,_,cells,_⟩ := observedRows_correct execution preset
@@ -171,7 +168,7 @@ theorem nativeWitness_checked :
       CheckedLedger (w.interactionsWith decl) (CommitmentReaders.sites execution.1.1) := by
   intro w
   obtain ⟨_,_,_,routed,packets,received,_,_,_,written,prepared,_⟩ := observedRows_correct execution preset
-  let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+  let bounds := InstalledAssembly.nativeBounds preset
   have installed := nativeWitness_eq_funded execution preset routed received written rfl prepared
   let data := ProverData.empty F
   let hint := ProverHint.empty F

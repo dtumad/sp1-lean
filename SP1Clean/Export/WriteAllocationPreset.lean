@@ -33,7 +33,7 @@ theorem fixedProviderPreset_write_allocation {ctx : Context} {events : List Exec
     ∃ entries, Witness.native? ctx.image ctx.source events readers = some entries ∧
       ∃ tables : Witness.SixTables entries ctx.source.host ctx.target.host, MatchedWriteAllocation tables data := by
   intro readers
-  obtain ⟨entries,collected,tables,checked⟩ := Witness.native_six_tables (run.mono (preset.trans fixedProviderPreset_le_native)) data nodeReads wordReads
+  obtain ⟨entries,collected,tables,checked⟩ := Witness.native_six_tables (run.mono (nativeBounds preset)) data nodeReads wordReads
   obtain ⟨bound,fit,matchAll⟩ := fixedProviderPreset_write_blocks_fit run preset readers collected checked.blocks
   exact ⟨entries,collected,tables,checked,bound,fit,matchAll⟩
 

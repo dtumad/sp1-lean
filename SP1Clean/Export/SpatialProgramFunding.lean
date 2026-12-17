@@ -26,9 +26,9 @@ theorem compiled_program
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
     (block added : List (Table F)) (roles extra) :
-    let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+    let bounds := InstalledAssembly.nativeBounds preset
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨execution.1.1.mono bounds,execution.1.2⟩
+      execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extra

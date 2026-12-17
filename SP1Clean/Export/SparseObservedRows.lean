@@ -100,8 +100,8 @@ theorem observationTables?_of_cuts {ctx : InstalledAssembly.Context} {events : L
 def ObservedRows.Correct {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (made : ObservedRows) : Prop :=
-    let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
-    let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events := ⟨execution.1.1.mono bounds,execution.1.2⟩
+    let bounds := InstalledAssembly.nativeBounds preset
+    let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events := execution.1.mono bounds
     let finish := targetToken ctx.target
     let data := ProverData.empty F
     let hint := ProverHint.empty F
@@ -129,8 +129,8 @@ theorem observed?_of_statement {ctx : InstalledAssembly.Context} {events : List 
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ made, observed? ctx events = some made ∧ made.Correct execution preset := by
-  let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
-  let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events := ⟨execution.1.1.mono bounds,execution.1.2⟩
+  let bounds := InstalledAssembly.nativeBounds preset
+  let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events := execution.1.mono bounds
   let finish := targetToken ctx.target
   let data := ProverData.empty F
   let hint := ProverHint.empty F

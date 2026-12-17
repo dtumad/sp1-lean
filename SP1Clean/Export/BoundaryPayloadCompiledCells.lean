@@ -44,7 +44,7 @@ theorem compiled_host_cells
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
     {counted : EnsembleWitness (withEventCounter ctx)} (was : countedWitness? execution preset = some counted)
     {w : EnsembleWitness (prior ctx)} (made : SparseTape.compileHintPeaks? ctx events = some w) :
-    let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     ∃ (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads counted)))
       (inputs : CompilerInputs ctx (fundedBase ctx counted typed)),
       (∀ i : Nat, i < 123 → i ≠ 109 → (w.tables.map Table.table)[i]? =

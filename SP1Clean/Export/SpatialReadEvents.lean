@@ -29,17 +29,14 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),execution.1.2⟩
-
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
 /-- The same spatial witness counts every original event in the ROM and pays the entire counter channel. -/
 theorem event_ledger (block extraRows : List (Table F)) (roles added) :
-    let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+    let native := InstalledAssembly.nativeBounds preset
     let original := fundedWitness (ctx := ctx) execution native routed data hint packets prepared
-    let ordered := OrderedGaps.withSnapshots ctx (run execution preset).1 routed data hint packets original
+    let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono native) routed data hint packets original
     let spatial := install ctx ordered block extraRows roles added
     let full : EnsembleWitness (withEventCounter ctx) := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     EventLedger ctx events full ∧ (spatial.Constraints → full.Constraints) := by
@@ -50,7 +47,7 @@ theorem event_ledger (block extraRows : List (Table F)) (roles added) :
   change (original.tables.map Table.table)[6]? = some (first.table original).table at originalAt
   have spatialAt := final.rows_lookup spatial
   change (spatial.tables.map Table.table)[6]? = some (final.table spatial).table at spatialAt
-  have retained := OrderedGaps.retained_arrays ctx (run execution preset).1 routed data hint packets original 6 (by decide) (by decide)
+  have retained := OrderedGaps.retained_arrays ctx (execution.1.1.mono native) routed data hint packets original 6 (by decide) (by decide)
   have copied := install_original ctx ordered block extraRows roles added 6 (by decide)
   have cells := Option.some.inj (spatialAt.symm.trans (copied.trans (retained.trans originalAt)))
   have same := Table.interactionsWith_eq_of_rows (final.table spatial) (first.table original) programChannel.toRaw cells

@@ -18,6 +18,6 @@ theorem fixedProviderPreset_stream_height (ctx : Context) {events : List Executi
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE fixedProviderPreset) :
     (streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height ≤ 2 ^ 30 :=
-  (admissible_fixed_heights (run.mono (preset.trans fixedProviderPreset_le_native))).2.1
+  (admissible_fixed_heights (run.mono (nativeBounds preset))).2.1
 
 end SP1Clean.Export.InstalledAssembly

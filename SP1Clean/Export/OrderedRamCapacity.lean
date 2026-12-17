@@ -41,7 +41,7 @@ theorem touched_height {ctx : InstalledAssembly.Context} {events : List Executio
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed) :
     WitnessGeneration.demandHeight
       (QuietWordIntervals.touchedCells (MixedMemoryHistory.stream ctx.image ctx.source events mixed)).card ≤ 2^22 := by
-  have work := MixedMemoryHistory.touched_cells_le (run.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)) routed
+  have work := MixedMemoryHistory.touched_cells_le (run.mono (InstalledAssembly.nativeBounds preset)) routed
   have cpu : events.length ≤ 2^21 := run.work.1.trans preset.1
   have writes : executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .writeBytes ≤ 2^24 :=
     (run.2.2.1 .writeBytes).trans preset.2.2.2.1
@@ -55,7 +55,7 @@ theorem ram_byte_reservation {ctx : InstalledAssembly.Context} {events : List Ex
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet) (old : EnsembleWitness (NativeShard.assembly ctx)) :
-    let native := run.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let native := run.mono (InstalledAssembly.nativeBounds preset)
     let trace := MixedMemoryHistory.stream ctx.image ctx.source events mixed
     let ht := WitnessGeneration.demandHeight (QuietWordIntervals.touchedCells trace).card
     let w := withSnapshots ctx native routed data hint packets old

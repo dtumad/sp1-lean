@@ -31,7 +31,7 @@ theorem compiled_target_rows {ctx : InstalledAssembly.Context} {events : List Ex
   have bounds : 94 ≤ i ∧ i ≤ 95 := by cases ram <;> decide
   obtain ⟨mixed,route,packets,ps,base,_,computed,_⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty Fp) (.empty Fp)
   let counted := computed rfl rfl
-  let native := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+  let native := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
   let needed := !(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty
   let ts := terminals ctx.source.sail.memorySnapshot (MixedMemoryHistory.stream ctx.image ctx.source events mixed)
     (registerRequests needed) (.empty Fp) (.empty Fp)

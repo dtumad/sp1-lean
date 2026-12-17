@@ -30,7 +30,7 @@ theorem compiled_rows_fit {ctx : InstalledAssembly.Context} {events : List Execu
   rw [List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some] at exactCells
   have height := congrArg List.length (Option.some.inj exactCells)
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-    ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native), execution.1.2⟩
+    execution.1.mono (InstalledAssembly.nativeBounds preset)
   change ((slot ctx id).table w).length = (InstalledInstructionTables.table id (WriteMixedSourceTables.bucket mixed id)
     (.empty Fp) (.empty Fp) ((WriteMixedSourceTables.heights run route).ordinary id)).length at height
   rw [height,InstalledInstructionTables.table_length]

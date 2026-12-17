@@ -67,7 +67,7 @@ theorem compiled_witness {events : List ExecutionEvent}
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ w : EnsembleWitness (assembly ctx), SparseTape.compileHintPeaks? ctx events = some w ∧ CompilerFunding ctx w ∧
       ∀ ch ∈ [nodeTicket.toRaw,channel.toRaw], (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
-  let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+  let native := InstalledAssembly.nativeBounds preset
   let run := execution.1.1.mono native
   let data := ProverData.empty F
   let readers := (HintQueueReaders.freshDemand run).readers

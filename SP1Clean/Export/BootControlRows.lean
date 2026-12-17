@@ -91,14 +91,14 @@ private theorem native_control_cells {ctx : InstalledAssembly.Context} {events :
     (route : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
     (k : WriteMixedControlTables.Index) :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),execution.1.2⟩
+      execution.1.mono (InstalledAssembly.nativeBounds preset)
     ((SparseTape.nativeWitness execution preset).tables.map Table.table)[WriteMixedControlTables.position k]? =
       some (WriteMixedControlTables.table run route (.empty Fp) k).table := by
   intro run
   obtain ⟨_,_,rs,routed,ps,received,_,_,_,written,prepared,_⟩ := SparseTape.observedRows_correct execution preset
   cases Option.some.inj (routed.symm.trans route)
   rw [SparseTape.nativeWitness_eq_funded execution preset routed received written rfl prepared]
-  exact funded_control_cells (ctx := ctx) execution (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+  exact funded_control_cells (ctx := ctx) execution (InstalledAssembly.nativeBounds preset)
     routed (.empty Fp) (.empty Fp) ps prepared k
 
 /-- The compiler installs the original chronological row buffers of the refresh and host handlers. -/
@@ -108,7 +108,7 @@ theorem compiled_rows_fit {ctx : InstalledAssembly.Context} {events : List Execu
     (built : SparseTape.compileBoundary? ctx events = some w) (k : Kind) :
     ((slot ctx k).table w).length ≤ releaseHeight ctx.limits k := by
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-    ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),execution.1.2⟩
+    execution.1.mono (InstalledAssembly.nativeBounds preset)
   obtain ⟨mixed,route,ps,received,base,_,computed,cert⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty Fp) (.empty Fp)
   let keys := WriteProbe.SparseBoundary.registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events ps).isEmpty)
   let original := (origin k).elim (WriteMixedSourceTables.sourcesForKeys run route (.empty Fp) (.empty Fp) keys)

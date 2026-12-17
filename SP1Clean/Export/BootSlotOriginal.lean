@@ -44,7 +44,7 @@ private theorem boundaryHeight (ram closing : Bool) :
   rw [originalHeight execution preset made _ (by cases closing <;> cases ram <;> decide) (Or.inl (by cases closing <;> cases ram <;> decide)),
     originalHeight execution preset made _ (by cases ram <;> decide) (Or.inr (by cases ram <;> decide)),
     SparseTape.orderedWitness_eq execution preset route read]
-  let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+  let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
   have same := OrderedGaps.boundary_heights ctx run route (.empty Fp) (.empty Fp) packets (SparseTape.nativeWitness execution preset) ram
   dsimp only at same
   cases closing <;> cases ram
@@ -88,18 +88,18 @@ def terminal (closing : Bool) : Rule where
 
 open WriteMixedHostTables in
 private theorem hostCells (k : Index) :
-    let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     ((SparseTape.nativeWitness execution preset).tables.map Table.table)[position k]? = some (table run (.empty Fp) k).table := by
   intro run
   obtain ⟨_,_,_,routed,_,received,_,_,_,written,prepared,_⟩ := SparseTape.observedRows_correct execution preset
   rw [SparseTape.nativeWitness_eq_funded execution preset routed received written rfl prepared]
-  exact funded_host_cells (ctx := ctx) execution (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+  exact funded_host_cells (ctx := ctx) execution (InstalledAssembly.nativeBounds preset)
     routed (.empty Fp) (.empty Fp) _ prepared k
 
 open WriteMixedHostTables in
 include made in
 private theorem installedHost (k : Index) :
-    let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     (output.tables.map Table.table)[position k]? = some (table run (.empty Fp) k).table := by
   intro run
   have role : 55 ≤ position k ∧ position k < 98 ∧ SnapshotClients.roleAt (position k) = none := by
@@ -125,7 +125,7 @@ def host (k : Index) : Rule where
     intro c hs w preset built
     have execution := (w.native.execution_of_check (compileOpened?_accepted built).2).1
     have within := execution.1.1.work.1
-    let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     apply ofCells (installedHost execution preset (compileOpened?_rows built) k)
     cases k with
     | bank d lane =>
@@ -149,7 +149,7 @@ include execution preset made in
 private theorem bytePermissionHeight :
     ∃ n, output.heights[61]? = some n ∧ n ≤ demandHeight (8 * ctx.limits.events + ctx.limits.writeBytes) := by
   obtain ⟨_,_,mixed,route,packets,read,_,_,_,written,prepared,_⟩ := SparseTape.observedRows_correct execution preset
-  let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+  let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
   let guard := MixedPermissionDemand.guardTable run route (.empty Fp)
   have guardCells : ((SparseTape.nativeWitness execution preset).tables.map Table.table)[61]? = some guard.table := by
     rw [SparseTape.nativeWitness_eq_funded execution preset route read written rfl prepared]

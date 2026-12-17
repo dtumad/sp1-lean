@@ -97,7 +97,7 @@ theorem extensions {counted : EnsembleWitness (SpatialReads.withEventCounter ctx
     exact hostHeight paid enough n found
   · intro n found
     rw [keep 124 (by decide),fresh] at found
-    have bound := (storedBounds execution (preset.trans InstalledAssembly.fixedProviderPreset_le_native) _ collected).1
+    have bound := (storedBounds execution (InstalledAssembly.nativeBounds preset) _ collected).1
     exact (Option.some.inj found.symm).trans_le (demandHeight_mono bound)
 
 /-- The two call headers each carry at most 65,536 charges, rounded together. -/

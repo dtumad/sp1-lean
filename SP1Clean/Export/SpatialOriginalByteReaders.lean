@@ -38,11 +38,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
-
 private theorem funded_client_cells (i : Fin 98) (outside : i.val < 32 ∨ 55 ≤ i.val) :
-    let run := release (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let client := WriteGeneratedByteClients.atIndex run routed (finish ctx) data hint ctx.header packets i outside
     ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).tables.map Table.table)[i.val]? = some client.table.table := by
   intro run client
@@ -56,7 +53,7 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialR
 /-- The two regenerated finalizers and every original nonprovider after the six boundary
 rows issue only typed Byte pulls, counted on their actual cumulative witness tables. -/
 theorem compiled_original_byte_readers (block added : List (Table F)) (roles extra) :
-    let run := release (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extra

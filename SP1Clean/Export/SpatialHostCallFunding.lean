@@ -146,7 +146,7 @@ theorem compiled_host_call
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
     (b : Block) {original : WriteProbe.AccessInventory.Source → Table F} {reg}
     (cert : b.Certified ctx original reg) (auth : b.FromPackets events packets data) :
-    let native : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events := ⟨execution.1.1.mono bounds,execution.1.2⟩
+    let native : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds route data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx native.1 route data hint packets initial
     let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles

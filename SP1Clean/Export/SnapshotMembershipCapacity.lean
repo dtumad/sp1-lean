@@ -158,7 +158,7 @@ theorem generated {ctx : InstalledAssembly.Context} {events : List ExecutionEven
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet) (closing ram : Bool) :
-    let native := run.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let native := run.mono (InstalledAssembly.nativeBounds preset)
     let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
     let c := WriteMixedFixedResources.client native routed data hint keys closing ram
     let p := WriteMixedFixedResources.provider native routed data hint keys closing ram

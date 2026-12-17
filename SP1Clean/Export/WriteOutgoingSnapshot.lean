@@ -18,7 +18,7 @@ of physical walk interactions. The preset pays for all padded reader rows and th
 theorem compiled_outgoing_snapshot {ctx : Context} {events : List ExecutionEvent}
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE fixedProviderPreset) (data : ProverData F) :
-    let native := run.mono (preset.trans fixedProviderPreset_le_native)
+    let native := run.mono (nativeBounds preset)
     ∃ cursor, storeAfter? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events (ofList ctx.source.host.io.hints) = some cursor ∧
       let hints := ctx.target.host.io.hints
       let reader := HostHintSnapshot.tableFor cursor.1 cursor.2 hints (admissible_hint_snapshot_fits native) data

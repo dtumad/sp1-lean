@@ -37,12 +37,12 @@ theorem fundedWitness_exit {ctx : InstalledAssembly.Context} {events : List Exec
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix) :
-    let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+    let bounds := InstalledAssembly.nativeBounds preset
     CheckedLedger ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith bus)
       (WriteMixedExitLedger.occurrences ctx.source ctx.target rows) := by
   intro bounds
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-    ⟨execution.1.1.mono bounds,execution.1.2⟩
+    execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
   have limbs := ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1
   let typed := WriteGeneratedByteClients.reads run routed (last ctx) data hint ctx.header packets limbs suffix prepared.byteReads

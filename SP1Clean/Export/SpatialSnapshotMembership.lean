@@ -84,7 +84,7 @@ theorem compiled {ctx : InstalledAssembly.Context} {events : List ExecutionEvent
     (old : EnsembleWitness (NativeShard.assembly ctx)) (block added : List (Table F))
     (roles : block.map Table.component = packetComponents) (extraRows : added.map Table.component = extra ctx)
     (closing ram : Bool) :
-    let native := run.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let native := run.mono (InstalledAssembly.nativeBounds preset)
     let ordered := OrderedGaps.withSnapshots ctx native routed data hint packets old
     let spatial := install ctx ordered block added roles extraRows
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events

@@ -66,16 +66,13 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
     {entries : List Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev nativeRun : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
-
 /-- The complete chronological cursor ledger on the compiler witness uses two sites per
 padded dispatch row and two boundary sites. Every message cancels. -/
 theorem compiled_writeCursor {readers : WriteAllocation.Readers} (collected : native? ctx.image ctx.source events readers = some entries)
     (fit) (dispatch : suffix[8]? = some (dispatchTable (inputs entries).dispatches data fit))
     (close : suffix[14]? = some (closeTable ctx.source ctx.target events data))
     (block added : List (Table F)) (roles extraRows) :
-    let run := nativeRun execution bounds
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extraRows

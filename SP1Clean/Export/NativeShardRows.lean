@@ -52,7 +52,7 @@ theorem compiled_row_constraints
     (suffix : List (Table F)) (registered : suffix.map Table.component = tables ctx.source ctx.target)
     (checked : ∀ t ∈ suffix, t.Constraints) :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨execution.1.1.mono preset, execution.1.2⟩
+      execution.1.mono preset
     let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
     let original := supervisorFromReads run routed last data hint ctx.header packets reads typed
     let observer := withPublicChecks (build original suffix registered)

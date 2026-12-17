@@ -37,20 +37,16 @@ variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitme
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-private abbrev bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono (bounds preset),execution.1.2⟩
-
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
 /-- Physical Program occurrences on the same final witness, including the optional
 zero-multiplicity legacy pull and all independently padded ROM and instruction rows. -/
 theorem compiled_program_geometry (block added : List (Table F)) (roles extra) :
-    let run := release (ctx := ctx) execution preset
+    let run := execution.1.mono (InstalledAssembly.nativeBounds preset)
     let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
     let src := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
-    let initial := fundedWitness (ctx := ctx) execution (bounds preset) routed data hint packets prepared
+    let initial := fundedWitness (ctx := ctx) execution (InstalledAssembly.nativeBounds preset) routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extra
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
@@ -73,7 +69,7 @@ theorem compiled_program_geometry (block added : List (Table F)) (roles extra) :
   have retained (i : Fin 98) (later : 6 ≤ i.val) (other : SnapshotClients.roleAt i.val = none) :
       (spatial.tables.map Table.table)[i.val]? = (initial.tables.map Table.table)[i.val]? :=
     (installed i).trans (OrderedGaps.retained_arrays ctx run.1 routed data hint packets initial i.val later other)
-  obtain ⟨romCells,haltCells⟩ := fundedWitness_program_arrays (ctx := ctx) execution (bounds preset) routed data hint packets prepared
+  obtain ⟨romCells,haltCells⟩ := fundedWitness_program_arrays (ctx := ctx) execution (InstalledAssembly.nativeBounds preset) routed data hint packets prepared
   let finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   have romRows : (spatialTable spatial 6).interactionsWith program = rom.interactionsWith program :=
     prefix_ledger spatial 6 (by decide) rom (program_at ctx.image ctx.source ctx.target finish)
@@ -87,7 +83,7 @@ theorem compiled_program_geometry (block added : List (Table F)) (roles extra) :
     · exact (original_at ctx.image ctx.source ctx.target finish id).trans
         (congrArg some (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys id).symm)
     · exact (installed (publisherIndex id)).trans
-        (OrderedGaps.source_arrays (ctx := ctx) execution (bounds preset) routed data hint packets prepared id)
+        (OrderedGaps.source_arrays (ctx := ctx) execution (InstalledAssembly.nativeBounds preset) routed data hint packets prepared id)
   have ordinary := List.flatMap_congr (l := InstructionChipId.all) (fun id _ =>
     fetchRow (.ordinary id) (by change 3 ≤ 7 + _; omega))
   have ecall : (spatialTable spatial 58).interactionsWith program = (src (.host .ecall)).interactionsWith program :=

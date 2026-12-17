@@ -62,7 +62,7 @@ private theorem packetCosts {mixed : List MixedCompiledRow}
     (collected : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
     (data : ProverData Fp) (hint : ProverHint Fp) (b : Block) :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),execution.1.2⟩
+      execution.1.mono (InstalledAssembly.nativeBounds preset)
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     let keys := registerRequests (!batch.isEmpty)
     let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed

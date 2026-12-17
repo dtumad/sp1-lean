@@ -62,12 +62,9 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (collected : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
     (data : ProverData F) (hint : ProverHint F)
 
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),execution.1.2⟩
-
 include collected in
 private theorem generated :
-    let run := release (ctx := ctx) execution preset
+    let run := execution.1.mono (InstalledAssembly.nativeBounds preset)
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     let keys := registerRequests (!batch.isEmpty)
     let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
@@ -229,7 +226,7 @@ theorem CumulativeByteReservation.with_hint_reads {base : EnsembleWitness (withE
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {data : ProverData F}
     (rows : HintReadRows (ctx := ctx) (events := events) (base.tables.map Table.table)
-      (run.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)) data) :
+      (run.mono (InstalledAssembly.nativeBounds preset)) data) :
     let w := accountReads base
     let ch := (Channels.byteChannel (p := SP1Prime)).toRaw
     ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith ch).length)).sum +
@@ -369,7 +366,7 @@ def countedWitness? : Option (EnsembleWitness (withEventCounter ctx)) :=
 read-budget extension at the canonical header. The physical dispatcher charges the execution's
 exact read bytes. Both resource ledgers and the packet ledgers are funded on that construction. -/
 theorem compiled :
-    let run := release (ctx := ctx) execution preset
+    let run := execution.1.mono (InstalledAssembly.nativeBounds preset)
     ∃ (mixed : List MixedCompiledRow)
       (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed),
       ∃ packets, WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets ∧
@@ -385,7 +382,7 @@ theorem compiled :
   refine ⟨rows,route,packets,collect,?_⟩
   intro keys original
   obtain ⟨b,scheduled,cert,openingOrigin,bufferOrigin,packetOrigin,spanHeight,wordHeight⟩ := generated (ctx := ctx) execution preset route collect data hint
-  let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+  let native := InstalledAssembly.nativeBounds preset
   let initial := fundedWitness (ctx := ctx) execution native route data hint packets prepared
   let ordered := OrderedGaps.withSnapshots ctx run.1 route data hint packets initial
   let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles

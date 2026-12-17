@@ -109,7 +109,7 @@ theorem instruction_reservation {limits : ResourceLimits}
     (execution : ReleaseAdmissibleExecution limits SP1Prime image source target events)
     (preset : limits.LE InstalledAssembly.fixedProviderPreset) :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events :=
-      ⟨execution.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),execution.2⟩
+      ⟨execution.1.mono (InstalledAssembly.nativeBounds preset),execution.2⟩
     let ts := instructionFetchers (sourcesForKeys run routed data hint keys)
     let rom := MixedProgramFetches.table run.1 routed data
     (rom.interactionsWith programChannel.toRaw ++ ts.flatMap (·.interactionsWith programChannel.toRaw)).length ≤ 2^29 + 2^22 ∧

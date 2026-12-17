@@ -136,7 +136,7 @@ noncomputable def ObservationAllocation {ctx : InstalledAssembly.Context} {event
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (data : ProverData F) (hint : ProverHint F)
     (final : HostHintQueue.State F) (header : SP1PublicIO F) : Prop :=
     let release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨run.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),run.2⟩
+      ⟨run.1.mono (InstalledAssembly.nativeBounds preset),run.2⟩
     let uses := HintQueueReaders.freshDemand release.1
     let hints := outgoingTables (ctx := ctx) release.1 data
     let close := WriteEffects.closeTable ctx.source ctx.target events data
@@ -218,7 +218,7 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
     · exact fundedSuffix_valid s data paid.toChecked effects hints plans
         (effectMiddle_valid cap data metadata realized ⟨md.constraints,md.guarantees⟩) hintGood plansGood t rest
   have byteCount := compiled_observer_byte_count ctx.image final cap s metadata data realized front hints plans frontHeights rfl rfl reg
-  have byteBound := observerByteSites_le_budget run.1 (preset.trans InstalledAssembly.fixedProviderPreset_le_native) readers collected
+  have byteBound := observerByteSites_le_budget run.1 (InstalledAssembly.nativeBounds preset) readers collected
   refine ⟨⟨reg, suffixGood, generated_byte_readers suffix reg suffixGood, byteCount, byteBound⟩, ?_⟩
   intro remaining
   unfold ObservationInstallation

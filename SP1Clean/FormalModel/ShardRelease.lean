@@ -27,6 +27,13 @@ noncomputable def ReleaseStatementExecution (limits : ResourceLimits) (character
 variable {limits : ResourceLimits} {characteristic : ℕ} {image : ProgramImage}
   {source left right target : ExecutionSnapshot} {events first second : List ExecutionEvent}
 
+/-- Relaxing resource ceilings leaves the execution and its jump-link checks unchanged. -/
+theorem ReleaseAdmissibleExecution.mono {larger : ResourceLimits}
+    (execution : ReleaseAdmissibleExecution limits characteristic image source target events)
+    (more : limits.LE larger) :
+    ReleaseAdmissibleExecution larger characteristic image source target events :=
+  ⟨execution.1.mono more, execution.2⟩
+
 /-- The release adds only the active link-write limit to the broader commitment statement. -/
 theorem releaseStatementExecution_iff (commitments : CommitmentStatement) :
     ReleaseStatementExecution limits characteristic commitments image source target events ↔

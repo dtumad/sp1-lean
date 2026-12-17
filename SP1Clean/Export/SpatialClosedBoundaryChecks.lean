@@ -174,7 +174,7 @@ theorem ClosedBoundaryCheck.funded (ctx : InstalledAssembly.Context) (k : Closed
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (w : EnsembleWitness (withCumulativeResources ctx)) :
     CheckedLedger (w.interactionsWith (k.channel ctx)) k.sites := by
   have result := k.ledger_iff ctx w
-  have native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+  have native := InstalledAssembly.nativeBounds preset
   have room : ctx.limits.liveHints ≤ SP1Prime - 1 := native.2.2.2.2.2.1
   have meaning := k.canonical_spec ctx execution (room.trans_lt (by decide))
   obtain ⟨fit,paid⟩ := result.2.mpr meaning

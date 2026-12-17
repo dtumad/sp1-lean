@@ -103,9 +103,6 @@ variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitme
     (bounds : ctx.limits.LE (.native SP1Prime))
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
-
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
@@ -115,7 +112,7 @@ theorem RetainedLedger.compiler_ledger {ch : RawChannel F} (scope : RetainedLedg
     (seen : ch ∈ (observer ctx).channels) (notDeclaration : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw)
     (notByte : ch ≠ (Channels.byteChannel (p := SP1Prime)).toRaw)
     (block added : List (Table F)) (roles extraRows) :
-    let native := release (ctx := ctx) execution bounds
+    let native := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
     let supervisor := WriteGeneratedByteClients.supervisor native routed (last ctx) data hint ctx.header packets bank
     let previous := withPublicChecks (build supervisor suffix prepared.registered)
@@ -142,7 +139,7 @@ tables and the regenerated spatial Byte bank. The observer is instantiated at th
 actual original provider bank constructed from its own suffix and the release header. -/
 theorem RetainedProtocol.compiled_ledger (k : RetainedProtocol)
     (block added : List (Table F)) (roles extraRows) :
-    let native := release (ctx := ctx) execution bounds
+    let native := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
     let supervisor := WriteGeneratedByteClients.supervisor native routed (last ctx) data hint ctx.header packets bank
     let previous := withPublicChecks (build supervisor suffix prepared.registered)
@@ -160,10 +157,10 @@ theorem RetainedProtocol.compiled_ledger (k : RetainedProtocol)
 spatial shard. The original installation works for arbitrary Byte banks; here it is
 applied to the actual bank underlying this same cumulative witness. -/
 theorem compiled_observer_funding
-    (previous : ∀ bank, ObservationInstallation (ctx := ctx) (release execution bounds) routed data hint (last ctx) ctx.header
+    (previous : ∀ bank, ObservationInstallation (ctx := ctx) (execution.1.mono bounds) routed data hint (last ctx) ctx.header
       packets entries suffix prepared.registered bank)
     (block added : List (Table F)) (roles extraRows) :
-    let native := release (ctx := ctx) execution bounds
+    let native := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx native.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extraRows

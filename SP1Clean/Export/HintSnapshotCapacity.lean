@@ -79,7 +79,7 @@ theorem fixedProviderPreset_hint_snapshot_height (ctx : Context) {events : List 
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE fixedProviderPreset) :
     (HostHintSnapshot.inventory (p := SP1Prime) ctx.target.host.io.hints).height ≤ 2 ^ 26 := by
-  apply snapshot_height_of_words _ (admissible_hint_snapshot_fits (run.mono (preset.trans fixedProviderPreset_le_native)))
+  apply snapshot_height_of_words _ (admissible_hint_snapshot_fits (run.mono (nativeBounds preset)))
   have uses := (boundary_words ctx.target.realize).trans ((run.mono preset).2.2.2.2.1 .boundaryBytes)
   change 8 * wordRows ctx.target.host.io.hints + 125 ≤ 2 ^ 29 + 124 at uses
   omega

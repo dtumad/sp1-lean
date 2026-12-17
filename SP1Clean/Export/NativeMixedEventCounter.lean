@@ -46,7 +46,7 @@ theorem fundedWitness_program_arrays :
       (w.tables.map Table.table)[57]? = some (MixedHaltPadding.table ctx.source ctx.target data).table := by
   intro w rom
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-    ⟨execution.1.1.mono bounds,execution.1.2⟩
+    execution.1.mono bounds
   let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   let input := WriteGeneratedByteClients.demand run routed last data hint ctx.header packets suffix
   have limbs := ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1
@@ -121,7 +121,7 @@ theorem compiled_event_rows
   obtain ⟨rows, routed, packets, _, front, _, _, entries, _, _, _, _, alloc, _, _, cap, _, plan, _, _, _, _, _, _, _, _,
     prepared, _⟩ :=
     native_observation_allocation (ctx := ctx) execution preset data hint
-  let allowed := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+  let allowed := InstalledAssembly.nativeBounds preset
   let old := fundedWitness (ctx := ctx) execution allowed routed data hint packets prepared
   let compile := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) old ctx.limits.events
   obtain ⟨header,checked⟩ := fundedWitness_rows (ctx := ctx) execution allowed routed data hint packets prepared

@@ -56,7 +56,7 @@ theorem compiled_private_fit {ctx : InstalledAssembly.Context} {events : List Ex
         fixed.Constraints ∧ fixed.Guarantees ∧ sourceTraffic.length < SP1Prime ∧ LogUpBalanced sourceTraffic ∧
           versionTraffic.length < SP1Prime ∧ LogUpBalanced versionTraffic := by
   intro stream batch terminals openings rows queries src
-  have native := run.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+  have native := run.mono (InstalledAssembly.nativeBounds preset)
   obtain ⟨hs,small,_⟩ := compiled_table native routed collected data hint
   obtain ⟨_,hq,short,_,_,versionCount,versionPaid⟩ := compiled_probes native routed collected data hint
   obtain ⟨ids,selected,checked,guarantees,sourceCount,sourcePaid⟩ := inputs_source_funded ctx.source.sail.memory

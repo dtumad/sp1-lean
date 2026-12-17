@@ -125,9 +125,6 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly
 variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
 
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),execution.1.2⟩
-
 /-- The physical inputs for the two coupled snapshot replacements, on the already generated tape. -/
 def ObservedRows.ordered? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (actual : ObservedRows) : Option OrderedInputs :=
   orderedInputs? ctx events (actual.retirements.flatMap Retirement.memory) (observedPackets actual.retirements) (.empty F) (.empty F)
@@ -137,10 +134,10 @@ private theorem computed {mixed : List MixedCompiledRow}
     {ps : List WriteObservations.Packet}
     (read : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some ps) :
     (observedRows execution preset).ordered? ctx events =
-      some (referenceInputs (ctx := ctx) (release execution preset) route (.empty F) (.empty F) ps) := by
+      some (referenceInputs (ctx := ctx) (execution.1.mono (InstalledAssembly.nativeBounds preset)) route (.empty F) (.empty F) ps) := by
   obtain ⟨stream,packets⟩ := observedRows_history execution preset route read
   rw [ObservedRows.ordered?,stream,packets]
-  exact orderedInputs?_of_execution (release execution preset) route _ _ ps
+  exact orderedInputs?_of_execution (execution.1.mono (InstalledAssembly.nativeBounds preset)) route _ _ ps
 
 private theorem success : ((observedRows execution preset).ordered? ctx events).isSome := by
   obtain ⟨_,_,_,route,_,read,_⟩ := observedRows_correct execution preset
@@ -153,7 +150,7 @@ private theorem orderedInputs_eq {mixed : List MixedCompiledRow}
     (route : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
     {ps : List WriteObservations.Packet}
     (read : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some ps) :
-    orderedInputs execution preset = referenceInputs (ctx := ctx) (release execution preset) route (.empty F) (.empty F) ps :=
+    orderedInputs execution preset = referenceInputs (ctx := ctx) (execution.1.mono (InstalledAssembly.nativeBounds preset)) route (.empty F) (.empty F) ps :=
   Option.some.inj ((Option.some_get _).trans (computed execution preset route read))
 
 /-- The split read block reuses exactly the ordered terminals installed on the native boundaries. -/
@@ -191,13 +188,13 @@ theorem orderedWitness_eq {mixed : List MixedCompiledRow}
     (route : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
     {ps : List WriteObservations.Packet}
     (read : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some ps) :
-    orderedWitness execution preset = OrderedGaps.withSnapshots ctx (release execution preset).1 route (.empty F) (.empty F) ps
+    orderedWitness execution preset = OrderedGaps.withSnapshots ctx (execution.1.1.mono (InstalledAssembly.nativeBounds preset)) route (.empty F) (.empty F) ps
       (nativeWitness execution preset) := by
   have replaced : ∀ (input : OrderedInputs) (layout : ∀ role ram, (input.clients role ram).component =
         WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram)),
-      input = referenceInputs (ctx := ctx) (release execution preset) route (.empty F) (.empty F) ps →
+      input = referenceInputs (ctx := ctx) (execution.1.mono (InstalledAssembly.nativeBounds preset)) route (.empty F) (.empty F) ps →
       OrderedInputs.install ctx input layout (nativeWitness (ctx := ctx) execution preset) =
-        OrderedGaps.withSnapshots ctx (release execution preset).1 route (.empty F) (.empty F) ps (nativeWitness (ctx := ctx) execution preset) := by
+        OrderedGaps.withSnapshots ctx (execution.1.1.mono (InstalledAssembly.nativeBounds preset)) route (.empty F) (.empty F) ps (nativeWitness (ctx := ctx) execution preset) := by
     rintro _ _ rfl
     rfl
   exact replaced _ _ (orderedInputs_eq execution preset route read)

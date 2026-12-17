@@ -62,7 +62,7 @@ theorem compiled_ram_sites {ctx : InstalledAssembly.Context} {events : List Exec
   let data := ProverData.empty F
   let hint := ProverHint.empty F
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-    ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native), execution.1.2⟩
+    execution.1.mono (InstalledAssembly.nativeBounds preset)
   obtain ⟨mixed,route,packets,_,base,b,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset data hint
   let keys := WriteProbe.SparseBoundary.registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
   let original := WriteMixedSourceTables.sourcesForKeys run route data hint keys

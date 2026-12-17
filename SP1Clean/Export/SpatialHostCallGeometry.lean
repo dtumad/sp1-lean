@@ -93,16 +93,13 @@ variable {events : List ExecutionEvent}
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev native : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
-
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly OrderedGaps.withSnapshots
   ProgramCounterInstallation.compile CumulativeInstallation.compile fundedWitness install
 
 /-- All 123 tables and the verifier contribute precisely the original mixed producer,
 twenty-one physical original receivers, and the newly installed WRITE receiver. -/
 theorem compiled_host_call_geometry (b : Block) {original : Source → Table F} {reg} (cert : b.Certified ctx original reg) :
-    let run := native (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles

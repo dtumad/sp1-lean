@@ -66,13 +66,10 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
-
 /-- All 31 point-source tables agree with the physically installed arrays, including
 both regenerated ordered finalizers and all padding. -/
 theorem source_arrays (id : Source) :
-    let run := release (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let w := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
     ((withSnapshots ctx run.1 routed data hint packets w).tables.map Table.table)[position id]? =

@@ -22,9 +22,6 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime))
 
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds, execution.1.2⟩
-
 private abbrev last (ctx : InstalledAssembly.Context) := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 private theorem byte_registered : byte ∈ (preprocessing ctx.image ctx.source ctx.target (last ctx)).channels := by
@@ -54,14 +51,14 @@ private theorem header_limbs : ctx.header.LimbBounds :=
 
 include prepared in
 private theorem observerReads :
-    let run := release (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     WriteByteConsumers.Reads (WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix) :=
   WriteGeneratedByteClients.reads _ routed (last ctx) data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
 
 /-- The original 23 provider slots are populated from the generated supervisor and
 observer reads at the canonical public header. -/
 noncomputable def originalObserverBank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target (last ctx) :=
-  let run := release (ctx := ctx) execution bounds
+  let run := execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
   let typed := observerReads (ctx := ctx) execution bounds routed data hint packets prepared
   WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target (last ctx) data input (fun i used => (typed i used).2)
@@ -69,7 +66,7 @@ noncomputable def originalObserverBank : WriteMixedControlTables.Remaining ctx.i
 /-- Complete the original provider window using the genuine physical requests, then attach
 the read-only observer, immutable declarations and public header checks. -/
 noncomputable def fundedWitness : EnsembleWitness (assembly ctx) :=
-  let run := release (ctx := ctx) execution bounds
+  let run := execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
   let typed := observerReads (ctx := ctx) execution bounds routed data hint packets prepared
   let original := supervisorFromReads run routed (last ctx) data hint ctx.header packets input typed
@@ -79,7 +76,7 @@ noncomputable def fundedWitness : EnsembleWitness (assembly ctx) :=
 Adding the statement verifier and commitment provider preserves each other registered ledger. -/
 theorem fundedWitness_observer_ledger (ch : RawChannel F) (member : ch ∈ (observer ctx).channels)
     (different : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw) :
-    let run := release (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
     let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
     let observed := withPublicChecks (build original suffix prepared.registered)
@@ -99,11 +96,11 @@ theorem fundedWitness_rows :
 Its size includes every physical read and each padded provider row. -/
 theorem fundedWitness_byte :
     let w := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
-    let input := WriteGeneratedByteClients.demand (release (ctx := ctx) execution bounds) routed (last ctx) data hint ctx.header packets suffix
+    let input := WriteGeneratedByteClients.demand (execution.1.mono bounds) routed (last ctx) data hint ctx.header packets suffix
     LogUpBalanced (w.interactionsWith byte) ∧ (w.interactionsWith byte).length = input.length +
       (ByteProviderDemand.all.map fun id => WitnessGeneration.demandHeight (ByteProviderDemand.keys (ByteProviderDemand.requested input) id).length).sum := by
   intro w input
-  let run := release (ctx := ctx) execution bounds
+  let run := execution.1.mono bounds
   have limbs := header_limbs (ctx := ctx) execution
   let typed := WriteGeneratedByteClients.reads run routed (last ctx) data hint ctx.header packets limbs suffix prepared.byteReads
   let original := supervisorFromReads run routed (last ctx) data hint ctx.header packets input typed
@@ -118,7 +115,7 @@ theorem fundedWitness_byte_overflow
     (large : 2^24 < WriteSparseByteCapacity.ramCount ctx.source (MixedMemoryHistory.stream ctx.image ctx.source events rows)
       (WriteBoundaryBuild.demandKeys events packets) data hint) :
     SP1Prime ≤ ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith byte).length := by
-  let run := release (ctx := ctx) execution bounds
+  let run := execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
   let typed := WriteGeneratedByteClients.reads run routed (last ctx) data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
   let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target (last ctx) data input (fun i m => (typed i m).2)
@@ -144,7 +141,7 @@ theorem no_statement_at_funded_heights
 theorem fundedWitness_declarations :
     CheckedLedger ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith decl)
       (CommitmentReaders.sites execution.1.1) := by
-  let run := release (ctx := ctx) execution bounds
+  let run := execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
   let typed := WriteGeneratedByteClients.reads run routed (last ctx) data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
   let original := supervisorFromReads run routed (last ctx) data hint ctx.header packets input typed
@@ -166,7 +163,7 @@ theorem compiled_rows
   let hint := ProverHint.empty F
   obtain ⟨rows, routed, packets, _, front, _, _, entries, _, _, _, _, alloc, _, _, cap, _, plan, _, _, _, _, _, _, _, _,
     prepared, _⟩ := native_observation_allocation (ctx := ctx) execution preset data hint
-  have nativeBounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+  have nativeBounds := InstalledAssembly.nativeBounds preset
   have built := fundedWitness_rows (ctx := ctx) execution nativeBounds routed data hint packets prepared
   exact ⟨_, built.1, built.2, (fundedWitness_byte (ctx := ctx) execution nativeBounds routed data hint packets prepared).1,
     fundedWitness_declarations (ctx := ctx) execution nativeBounds routed data hint packets prepared⟩

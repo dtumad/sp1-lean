@@ -87,7 +87,7 @@ theorem compiled_observer_byte_reservation {events : List ExecutionEvent}
     (words : b.words.length = demandHeight (WriteObservations.wordProbes packets))
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries
       (front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans)) :
-    let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+    let bounds := InstalledAssembly.nativeBounds preset
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono bounds) routed data hint packets initial
     let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles

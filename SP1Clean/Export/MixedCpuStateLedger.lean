@@ -226,7 +226,7 @@ theorem compiled_cpu_state {ctx : InstalledAssembly.Context} {events : List Exec
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (block added : List (Table F)) (roles extraRows) :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨execution.1.1.mono bounds,execution.1.2⟩
+      execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
     let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
     let core := HostLocalCore.localWitness (hostWitness original)

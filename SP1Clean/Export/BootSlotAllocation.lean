@@ -60,7 +60,7 @@ private theorem effectFits (readers : WriteAllocation.Readers) {entries : List E
     (cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host)) (data : ProverData Fp)
     (realized : cap.Realized data) (i : Fin 6) :
     (effectRow s cap data i).length ≤ effectBudget ctx.limits i := by
-  let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+  let bounds := InstalledAssembly.nativeBounds preset
   let run := execution.1.1.mono bounds
   obtain ⟨actual,built,_,observed,_⟩ := native_inputs run readers
   cases Option.some.inj (collected.symm.trans built)
@@ -115,7 +115,7 @@ private theorem emitted {t : Table Fp} (i : Fin 6)
     (found : ((SparseTape.observedRows execution preset).suffix.map Table.table)[offset i]? = some t.table) :
     ((SparseTape.orderedWitness execution preset).tables.map Table.table)[98 + offset i]? = some t.table := by
   obtain ⟨_,_,_,route,ps,read,_⟩ := SparseTape.observedRows_correct execution preset
-  let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+  let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
   have kept := OrderedGaps.retained_arrays ctx run route (.empty Fp) (.empty Fp) ps
     (SparseTape.nativeWitness execution preset) (98 + offset i) (by omega) (by fin_cases i <;> decide)
   rw [SparseTape.orderedWitness_eq execution preset route read]

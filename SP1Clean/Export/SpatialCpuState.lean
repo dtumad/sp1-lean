@@ -89,9 +89,6 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev native : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
-
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly OrderedGaps.withSnapshots
   ProgramCounterInstallation.compile CumulativeInstallation.compile fundedWitness install
 
@@ -118,7 +115,7 @@ theorem cpuStateRows_count {image : ProgramImage} {s : ExecutionSnapshot}
 /-- The actual verifier and 123 physical tables retain the projected generated CPU edges
 in order, including their gate values, message fields, and all padding. -/
 theorem compiled_cpu_state_geometry (block added : List (Table F)) (roles extraRows) :
-    let run := native (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
     let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
     let core := HostLocalCore.localWitness (hostWitness original)
@@ -151,7 +148,7 @@ theorem compiled_cpu_state_geometry (block added : List (Table F)) (roles extraR
 instruction and normalization buckets and the optional physical checkpoint row. -/
 theorem compiled_cpu_state_capacity (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
     (block added : List (Table F)) (roles extraRows) :
-    let run := native (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extraRows

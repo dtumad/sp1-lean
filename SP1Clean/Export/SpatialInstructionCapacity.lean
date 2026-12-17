@@ -36,7 +36,7 @@ theorem Block.Placed.byte_reservation
     (data : ProverData F) (hint : ProverHint F) (keys : List ℕ)
     {base : EnsembleWitness (withEventCounter ctx)} {b : Block} :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),execution.1.2⟩
+      execution.1.mono (InstalledAssembly.nativeBounds preset)
     b.Placed base (WriteMixedSourceTables.sourcesForKeys run routed data hint keys) →
     CumulativeByteReservation base →
     HintReadRows (ctx := ctx) (events := events) (base.tables.map Table.table) run.1 data →

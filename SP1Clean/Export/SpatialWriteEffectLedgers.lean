@@ -100,7 +100,7 @@ theorem compiled_buffer_effects
     (hints plans : List (Table F))
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries
       (front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans)) :
-    let limits := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+    let limits := InstalledAssembly.nativeBounds preset
     let initial := fundedWitness (ctx := ctx) execution limits routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono limits) routed data hint packets initial
     let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles

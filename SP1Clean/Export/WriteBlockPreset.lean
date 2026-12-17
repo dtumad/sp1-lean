@@ -55,7 +55,7 @@ theorem fixedProviderPreset_block_height {ctx : Context} {events : List Executio
   let s := WriteStreams.fromEndpoints ctx.source.host ctx.target.host
   have bounded := run.mono preset
   have raw := fixed_paid (execution_streams run.1.2) (bounded.2.2.2.1 .boundaryBytes) (bounded.2.2.2.2.1 .boundaryBytes)
-  have shape := admissible_inventoryOK (run.mono (preset.trans fixedProviderPreset_le_native))
+  have shape := admissible_inventoryOK (run.mono (nativeBounds preset))
   have length : (blockTable (p := SP1Prime) s).length ≤ 2^27 := by
     change (if inventoryOK s then dataBlocks (p := SP1Prime) s else []).length ≤ _
     rw [ite_eq_left shape]
@@ -74,7 +74,7 @@ theorem fixedProviderPreset_write_blocks_fit {ctx : Context} {events : List Exec
       (Witness.inputs entries).words.length placements words fixed) :
     let ledger := placements.interactionsWith blockChannel.toRaw ++ words.interactionsWith blockChannel.toRaw ++ fixed.interactionsWith blockChannel.toRaw
     ledger.length ≤ 7*2^27 ∧ (Balance.logUp (F := Fp)).fits ledger.length = true ∧ BalancedInteractions ledger := by
-  let native := run.mono (preset.trans fixedProviderPreset_le_native)
+  let native := run.mono (nativeBounds preset)
   obtain ⟨actual,built,_,observed,_⟩ := native_inputs native readers
   cases Option.some.inj (collected.symm.trans built)
   have ticks := native.2.2.1 .ticks

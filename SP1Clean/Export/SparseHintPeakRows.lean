@@ -43,7 +43,7 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
 
-private abbrev run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+private abbrev run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
 
 private theorem entries_store {entries : List Entry}
     (made : native? ctx.image ctx.source events (HintQueueReaders.freshDemand (run execution preset)).readers = some entries) :
@@ -70,7 +70,7 @@ funded occupancy tables, including their padding and all source multiplicities. 
 theorem compileHintPeaks?_of_allocation {base : EnsembleWitness (HintPeaks.prior ctx)}
     (compiled : compileAllocation? ctx events = some base) {entries : List Entry}
     (made : native? ctx.image ctx.source events (HintQueueReaders.freshDemand (run execution preset)).readers = some entries) :
-    let n := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+    let n := InstalledAssembly.nativeBounds preset
     let admitted := run execution preset
     let data := ProverData.empty F
     let readers := (HintQueueReaders.freshDemand admitted).readers

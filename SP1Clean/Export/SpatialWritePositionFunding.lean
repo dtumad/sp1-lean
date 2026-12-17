@@ -49,9 +49,6 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
     {entries : List Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
-
 /-- Each group pays exactly the dispatch interval of its own WRITE, on the witness held
 by the final verifier with its public counters and complete spatial memory. -/
 theorem compiled_writePositions {readers : WriteAllocation.Readers} (collected : native? ctx.image ctx.source events readers = some entries)
@@ -59,7 +56,7 @@ theorem compiled_writePositions {readers : WriteAllocation.Readers} (collected :
     (dh gh) (dispatch : suffix[8]? = some (dispatchTable (inputs entries).dispatches data dh))
     (group : suffix[9]? = some (groupTable (entries.flatMap (Entry.placementGroups (.fromEndpoints ctx.source.host ctx.target.host))) data gh))
     (block added : List (Table F)) (roles extraRows) :
-    let run := release execution bounds
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extraRows

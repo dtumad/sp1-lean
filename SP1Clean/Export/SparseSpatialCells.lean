@@ -65,7 +65,7 @@ attribute [local irreducible] HostResources.sealWitness HostResources.fundHost? 
 /-- The data-only run yields precisely the certified allocation-bound witness and all its
 physical funding. The allocator cells are the ones emitted from genuine queue history. -/
 theorem compileAllocation?_of_statement :
-    let run := execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     ∃ w, compileAllocation? ctx events = some w ∧ CompilerFunding ctx w ∧
       AllocatorOrigin run (.empty F) ((w.tables.map Table.table)[114]?) := by
   intro run

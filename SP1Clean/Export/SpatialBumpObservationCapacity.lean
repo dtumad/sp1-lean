@@ -47,9 +47,9 @@ variable {events : List ExecutionEvent}
 
 /-- The actual compiled heights in slots 55, 56 and 90, and their combined release-preset bound. -/
 theorem compiled_refresh_observation (block added : List (Table F)) (roles extra) :
-    let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+    let bounds := InstalledAssembly.nativeBounds preset
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨execution.1.1.mono bounds,execution.1.2⟩
+      execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extra

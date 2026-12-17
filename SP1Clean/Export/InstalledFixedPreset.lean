@@ -20,6 +20,11 @@ theorem fixedProviderPreset_le_native : fixedProviderPreset.LE (.native SP1Prime
   unfold ResourceLimits.LE fixedProviderPreset ResourceLimits.native
   decide
 
+/-- An installation using the fixed provider preset fits the native execution limits. -/
+theorem nativeBounds {limits : ResourceLimits} (fit : limits.LE fixedProviderPreset) :
+    limits.LE (.native SP1Prime) :=
+  fit.trans fixedProviderPreset_le_native
+
 /-- The simultaneous channel reservations for the ten fixed providers in physical order.
 The hint clock terminal has one row and emits twice. -/
 def fixedReservations (ctx : Context) : List (String × ℕ) :=

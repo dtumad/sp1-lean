@@ -44,7 +44,7 @@ theorem generated {limits : ResourceLimits} {image : ProgramImage} {source targe
     (preset : limits.LE InstalledAssembly.fixedProviderPreset) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
     (data : ProverData F) :
-    let run := execution.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    let run := execution.mono (InstalledAssembly.nativeBounds preset)
     let guard := MixedPermissionDemand.guardTable run routed data
     let provider := MixedPermissionDemand.membershipTable run routed data
     CheckedLedger (guard.interactionsWith (bus image) ++ provider.interactionsWith (bus image)) (sites image events rows) := by
@@ -245,9 +245,9 @@ theorem compiled_permission_membership {ctx : InstalledAssembly.Context} {events
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
     (block added : List (Table F)) (roles extraRows) :
-    let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+    let bounds := InstalledAssembly.nativeBounds preset
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨execution.1.1.mono bounds,execution.1.2⟩
+      execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extraRows

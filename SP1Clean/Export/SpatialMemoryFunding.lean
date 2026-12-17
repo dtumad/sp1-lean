@@ -40,11 +40,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
-
 private theorem source_before (ram : Bool) :
-    let r := run (ctx := ctx) execution bounds
+    let r := execution.1.mono bounds
     let old := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let w := OrderedGaps.withSnapshots ctx r.1 routed data hint packets old
     let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
@@ -78,7 +75,7 @@ private theorem source_before (ram : Bool) :
 
 /-- Every physically installed Memory interaction occurs in the independently generated, signed ledger. -/
 theorem evaluated :
-    let r := run (ctx := ctx) execution bounds
+    let r := execution.1.mono bounds
     let old := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let w := OrderedGaps.withSnapshots ctx r.1 routed data hint packets old
     let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
@@ -115,7 +112,7 @@ theorem evaluated :
 /-- The actual event-counted mixed witness checks the complete Memory channel in the release prime field. -/
 theorem compiled (block added : List (Table F)) (roles : block.map Table.component = packetComponents)
     (extraRows : added.map Table.component = extra ctx) :
-    let r := run (ctx := ctx) execution bounds
+    let r := execution.1.mono bounds
     let needed := !(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty
     let old := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let w := OrderedGaps.withSnapshots ctx r.1 routed data hint packets old

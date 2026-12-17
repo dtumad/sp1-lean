@@ -69,7 +69,7 @@ theorem scheduled_valid {events : List ExecutionEvent}
     (words : (ramRecords ctx w).length ≤ 2^23) (calls : (hostRecords ctx w).length ≤ 2^17) :
     SourceFacts ctx w ∧ (scheduledInputs ctx w).Valid ctx := by
   obtain ⟨c,endClock,cuts,terminal⟩ := admitted_cuts ctx execution w ok fit paid
-  let limits := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+  let limits := InstalledAssembly.nativeBounds preset
   have known := source_facts ctx w ok fit paid limits c
   let input := scheduledInputs ctx w
   have rows := known.receivers ctx input.groups

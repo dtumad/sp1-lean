@@ -67,14 +67,11 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
-
 /-- All 31 original publishers in the public witness contain the actual generated arrays. -/
 theorem funded_source_arrays (id : Source) :
     ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).tables.map Table.table)[position id]? =
-      some (WriteMixedSourceTables.compiledSource (release (ctx := ctx) execution bounds) routed data hint packets id).table := by
-  let run := release (ctx := ctx) execution bounds
+      some (WriteMixedSourceTables.compiledSource (execution.1.mono bounds) routed data hint packets id).table := by
+  let run := execution.1.mono bounds
   let finish := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
   let inputs := WriteGeneratedByteClients.demand run routed finish data hint ctx.header packets suffix
   have limbs := ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1

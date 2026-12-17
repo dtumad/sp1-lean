@@ -28,12 +28,9 @@ variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitme
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
-
 /-- Original generated control rows survive funding, source publication, public checks and declarations. -/
 theorem funded_control_cells (k : WriteMixedControlTables.Index) :
-    let run := release (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     (initial.tables.map Table.table)[WriteMixedControlTables.position k]? = some (WriteMixedControlTables.table run routed data k).table := by
   intro run initial
@@ -44,7 +41,7 @@ theorem funded_control_cells (k : WriteMixedControlTables.Index) :
 
 /-- Commitment lanes and ordinary observation retain their generated arrays through the original funding pass. -/
 theorem funded_host_cells (k : WriteMixedHostTables.Index) :
-    let run := release (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     (initial.tables.map Table.table)[WriteMixedHostTables.position k]? = some (WriteMixedHostTables.table run.1 data k).table := by
   intro run initial
@@ -59,7 +56,7 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialR
 /-- The same event-counted base used by the packet compiler contains the actual handler and
 the two original transfer arrays generated from its native execution. -/
 theorem compiled_hint_read_rows (block added : List (Table F)) (roles extra) :
-    let run := release (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extra
@@ -131,10 +128,10 @@ theorem HintReadRows.byte_reservation {w : EnsembleWitness (withCumulativeResour
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {data}
     (h : HintReadRows (ctx := ctx) (events := events) (w.tables.map Table.table)
-      (execution.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)) data) :
+      (execution.mono (InstalledAssembly.nativeBounds preset)) data) :
     let n := ((hintReadTables w).flatMap (·.interactionsWith byte)).length
     n ≤ 3 * ctx.limits.writeBytes + 24 * (events.filterMap HintReadDemand.length?).length ∧ n ≤ 51904512 := by
-  let run := execution.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+  let run := execution.mono (InstalledAssembly.nativeBounds preset)
   obtain ⟨header,small,_,words⟩ := HintHandlers.tables_heights run data
   rw [HintHandlers.readRows_length run] at header
   have cont := (words false).1.trans (congrArg WitnessGeneration.demandHeight (HintReadTransfers.selected_length run false))
