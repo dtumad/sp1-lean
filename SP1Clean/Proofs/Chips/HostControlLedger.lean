@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.Proofs.Chips.HostHaltChip.Formal
 public import SP1Clean.Proofs.Chips.HostNoopChip.Choice
+public import Clean.Circuit.Extensions
 import ToClean.Circuit.InteractionRecovery
 import ToClean.Air.ChannelClosure
 

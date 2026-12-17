@@ -16,8 +16,6 @@ namespace SP1Clean.FormalModel.StockCommitmentChain
 open Semantics
 variable {p : Nat}
 
-private abbrev F (p : Nat) := ZMod p
-
 /-- The two running digest banks and their corresponding field-valued flags. Keeping raw
 field values here preserves exactly what the Core verifier compares on submitted records. -/
 structure State (p : Nat) where
@@ -39,25 +37,25 @@ deriving DecidableEq
   ⟨(CommitmentBoundary.committed banks).toChunks 4, CommitmentBoundary.deferred banks, 1, 1⟩
 
 /-- Read the incoming commitment fields without normalizing their submitted values. -/
-@[expose] def previous (v : SP1PublicValues (F p)) : State p :=
+@[expose] def previous (v : SP1PublicValues (ZMod p)) : State p :=
   ⟨v.prev_committed_value_digest, v.prev_deferred_proofs_digest, v.prev_commit_syscall, v.prev_commit_deferred_syscall⟩
 
 /-- Read the outgoing commitment fields in the same representation. -/
-@[expose] def current (v : SP1PublicValues (F p)) : State p :=
+@[expose] def current (v : SP1PublicValues (ZMod p)) : State p :=
   ⟨v.committed_value_digest, v.deferred_proofs_digest, v.commit_syscall, v.commit_deferred_syscall⟩
 
 /-- Check every incoming record against the preceding outgoing record. -/
-@[expose] def scan (start : State p) : List (SP1PublicValues (F p)) → Option (State p)
+@[expose] def scan (start : State p) : List (SP1PublicValues (ZMod p)) → Option (State p)
   | [] => some start
   | v :: rest => if previous v = start then scan (current v) rest else none
 
 /-- The commitment portion of the released Core verifier on arbitrary named public records. -/
-@[expose] def accepts (records : List (SP1PublicValues (F p))) : Bool :=
+@[expose] def accepts (records : List (SP1PublicValues (ZMod p))) : Bool :=
   (scan initial records).any fun final => final.publicFlag == 1 && final.deferredFlag == 1
 
 /-- Relate the running loop to the initial boundary, all four links at each cut, and
 the final outgoing state. This specification applies to arbitrary submitted field elements. -/
-theorem scan_eq_some_iff (start final : State p) (records : List (SP1PublicValues (F p))) :
+theorem scan_eq_some_iff (start final : State p) (records : List (SP1PublicValues (ZMod p))) :
     scan start records = some final ↔
       start :: records.map current = records.map previous ++ [final] := by
   induction records generalizing start with
@@ -69,7 +67,7 @@ theorem scan_eq_some_iff (start final : State p) (records : List (SP1PublicValue
     next h => simp [Ne.symm h]
 
 /-- A complete stream has matching boundaries and two terminal flags equal to one. -/
-theorem accepts_iff (records : List (SP1PublicValues (F p))) :
+theorem accepts_iff (records : List (SP1PublicValues (ZMod p))) :
     accepts records = true ↔ ∃ final : State p,
       (initial :: records.map current = records.map previous ++ [final]) ∧
       final.publicFlag = 1 ∧ final.deferredFlag = 1 := by
@@ -78,7 +76,7 @@ theorem accepts_iff (records : List (SP1PublicValues (F p))) :
 
 /-- When the AIR freezes an outgoing bank, every suffix with matching links carries that
 same digest to its final record. The two banks can become final on different shards. -/
-theorem frozen_banks {start final : State p} {records : List (SP1PublicValues (F p))}
+theorem frozen_banks {start final : State p} {records : List (SP1PublicValues (ZMod p))}
     (linked : scan start records = some final)
     (localSteps : ∀ v ∈ records, v.CommitTransitionValid) :
     (start.publicFlag = 1 → start.publicDigest = final.publicDigest) ∧
@@ -98,7 +96,7 @@ theorem frozen_banks {start final : State p} {records : List (SP1PublicValues (F
 
 /-- A stream of non-execution shards cannot finalize a Core commitment, even if arbitrary
 raw public fields are submitted. Each local AIR transition must carry both flags and digests. -/
-theorem rejects_inactive [Fact p.Prime] (records : List (SP1PublicValues (F p)))
+theorem rejects_inactive [Fact p.Prime] (records : List (SP1PublicValues (ZMod p)))
     (inactive : ∀ v ∈ records, v.is_execution_shard = 0 ∧ v.CommitTransitionValid) :
     accepts records = false := by
   have carried (start final : State p) (linked : scan start records = some final) : start = final := by
@@ -124,17 +122,17 @@ theorem rejects_inactive [Fact p.Prime] (records : List (SP1PublicValues (F p)))
 
 /-- Bind the final values read by the Core digest loop to an external commitment statement.
 Each intermediate record is read as supplied, including flags that rise at different times. -/
-@[expose] def opens [Fact p.Prime] (banks : CommitmentStatement) (records : List (SP1PublicValues (F p))) : Bool :=
+@[expose] def opens [Fact p.Prime] (banks : CommitmentStatement) (records : List (SP1PublicValues (ZMod p))) : Bool :=
   decide (scan initial records = some (published banks))
 
 /-- A successful opening includes both of the Core loop's final flag checks. -/
-theorem accepts_of_opens [Fact p.Prime] {banks : CommitmentStatement} {records : List (SP1PublicValues (F p))}
+theorem accepts_of_opens [Fact p.Prime] {banks : CommitmentStatement} {records : List (SP1PublicValues (ZMod p))}
     (opened : opens banks records = true) : accepts records = true := by
   have linked := of_decide_eq_true opened
   rw [accepts, linked]
   simp [published]
 
-private theorem scan_append (start : State p) (left right : List (SP1PublicValues (F p))) :
+private theorem scan_append (start : State p) (left right : List (SP1PublicValues (ZMod p))) :
     scan start (left ++ right) = (scan start left).bind (fun mid => scan mid right) := by
   induction left generalizing start with
   | nil => rfl
@@ -145,7 +143,7 @@ private theorem scan_append (start : State p) (left right : List (SP1PublicValue
 /-- On an arbitrary submitted stream, each set flag authenticates that bank against the
 external statement at that shard, independently of the other flag's publication schedule. -/
 theorem opened_banks_at [Fact p.Prime] {banks : CommitmentStatement}
-    {pre post : List (SP1PublicValues (F p))} {v : SP1PublicValues (F p)}
+    {pre post : List (SP1PublicValues (ZMod p))} {v : SP1PublicValues (ZMod p)}
     (opened : opens banks (pre ++ v :: post) = true)
     (steps : ∀ w ∈ post, w.CommitTransitionValid) :
     (v.commit_syscall = 1 → v.committed_value_digest.flatten = CommitmentBoundary.committed banks) ∧
@@ -162,64 +160,64 @@ theorem opened_banks_at [Fact p.Prime] {banks : CommitmentStatement}
   next => contradiction
 
 /-- Fill exactly the eight commitment fields in a named record. -/
-@[expose] def write (v : SP1PublicValues (F p)) (before after : State p) : SP1PublicValues (F p) :=
+@[expose] def write (v : SP1PublicValues (ZMod p)) (before after : State p) : SP1PublicValues (ZMod p) :=
   { v with prev_committed_value_digest := before.publicDigest, prev_deferred_proofs_digest := before.deferredDigest,
            prev_commit_syscall := before.publicFlag, prev_commit_deferred_syscall := before.deferredFlag,
            committed_value_digest := after.publicDigest, deferred_proofs_digest := after.deferredDigest,
            commit_syscall := after.publicFlag, commit_deferred_syscall := after.deferredFlag }
 
-private instance {n : Nat} (xs : Vector (ZMod p) n) : Decidable (SP1VectorZero xs) := by
+scoped instance {n : Nat} (xs : Vector (ZMod p) n) : Decidable (SP1VectorZero xs) := by
   unfold SP1VectorZero
   infer_instance
 
-private instance (words : Vector (SP1Word32 (ZMod p)) 8) : Decidable (SP1WordDigestZero words) := by
+scoped instance (words : Vector (SP1Word32 (ZMod p)) 8) : Decidable (SP1WordDigestZero words) := by
   unfold SP1WordDigestZero
   infer_instance
 
-private instance (v : SP1PublicValues (F p)) : Decidable v.PublicCommitTransitionValid :=
+scoped instance (v : SP1PublicValues (ZMod p)) : Decidable v.PublicCommitTransitionValid :=
   decidable_of_iff _ (Iff.symm (Iff.intro
     (fun t : v.PublicCommitTransitionValid =>
       And.intro t.monotone (And.intro t.nonExecutionStable (And.intro t.nonzeroDigestStable t.committedStable)))
     (fun ⟨a,b,c,d⟩ => ⟨a,b,c,d⟩)))
 
-private instance (v : SP1PublicValues (F p)) : Decidable v.DeferredCommitTransitionValid :=
+scoped instance (v : SP1PublicValues (ZMod p)) : Decidable v.DeferredCommitTransitionValid :=
   decidable_of_iff _ (Iff.symm (Iff.intro
     (fun t : v.DeferredCommitTransitionValid =>
       And.intro t.monotone (And.intro t.nonExecutionStable (And.intro t.nonzeroDigestStable t.committedStable)))
     (fun ⟨a,b,c,d⟩ => ⟨a,b,c,d⟩)))
 
-private instance (v : SP1PublicValues (F p)) : Decidable v.CommitTransitionValid :=
+scoped instance (v : SP1PublicValues (ZMod p)) : Decidable v.CommitTransitionValid :=
   decidable_of_iff (v.PublicCommitTransitionValid ∧ v.DeferredCommitTransitionValid)
     ⟨fun ⟨a,b⟩ => ⟨a,b⟩, fun t => ⟨t.publicCommit,t.deferredCommit⟩⟩
 
 /-- A real declaration requires its local flag. An ordinary event and unrelated calls add
 no requirement. A set flag by itself supplies no event. -/
-@[expose] def declarationFlags (v : SP1PublicValues (F p)) : Machine.ExecutionEvent → Bool
+@[expose] def declarationFlags (v : SP1PublicValues (ZMod p)) : Machine.ExecutionEvent → Bool
   | .ordinary => true
   | .syscall e => (e.rawCode != SyscallKind.commit.code || v.commit_syscall == 1) &&
       (e.rawCode != SyscallKind.commitDeferred.code || v.commit_deferred_syscall == 1)
 
 /-- Match this record to its exact native tape and check the commitment transitions and
 Boolean flags of the public-values AIR. -/
-@[expose] def checksLocal (events : List Machine.ExecutionEvent) (v : SP1PublicValues (F p)) : Bool :=
+@[expose] def checksLocal (events : List Machine.ExecutionEvent) (v : SP1PublicValues (ZMod p)) : Bool :=
   v.is_execution_shard == (if events.isEmpty then 0 else 1) &&
     [v.prev_commit_syscall, v.commit_syscall, v.prev_commit_deferred_syscall, v.commit_deferred_syscall].all
       (fun f => f == 0 || f == 1) &&
     decide v.CommitTransitionValid && events.all (declarationFlags v)
 
 /-- Match the exact number and order of supplied tapes and records. -/
-@[expose] def checksLocals : List (List Machine.ExecutionEvent) → List (SP1PublicValues (F p)) → Bool
+@[expose] def checksLocals : List (List Machine.ExecutionEvent) → List (SP1PublicValues (ZMod p)) → Bool
   | [], [] => true
   | es :: tapes, v :: records => checksLocal es v && checksLocals tapes records
   | _, _ => false
 
 /-- Check a submitted stream against the immutable native banks and exact per-shard event tapes. -/
 @[expose] def check [Fact p.Prime] (banks : CommitmentStatement) (tapes : List (List Machine.ExecutionEvent))
-    (records : List (SP1PublicValues (F p))) : Bool :=
+    (records : List (SP1PublicValues (ZMod p))) : Bool :=
   opens banks records && checksLocals tapes records && decide (banks.WellFormed p ∧ banks.Matches tapes.flatten)
 
 /-- Each actual declaration in a checked record uses a locally published bank. -/
-theorem checksLocal_flags {es : List Machine.ExecutionEvent} {v : SP1PublicValues (F p)} (ok : checksLocal es v = true) :
+theorem checksLocal_flags {es : List Machine.ExecutionEvent} {v : SP1PublicValues (ZMod p)} (ok : checksLocal es v = true) :
     v.CommitTransitionValid ∧ ∀ e ∈ es, declarationFlags v e = true := by
   simp only [checksLocal, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at ok
   exact ⟨ok.1.2, ok.2⟩
@@ -227,7 +225,7 @@ theorem checksLocal_flags {es : List Machine.ExecutionEvent} {v : SP1PublicValue
 /-- A successful check gives an exact one-to-one matching and the released verifier's
 digest-loop acceptance on the actual supplied records. -/
 theorem check_iff [Fact p.Prime] (banks : CommitmentStatement) (tapes : List (List Machine.ExecutionEvent))
-    (records : List (SP1PublicValues (F p))) :
+    (records : List (SP1PublicValues (ZMod p))) :
     check banks tapes records = true ↔ (scan initial records = some (published banks) ∧
       List.Forall₂ (fun es v => checksLocal es v = true) tapes records) ∧
       banks.WellFormed p ∧ banks.Matches tapes.flatten := by
@@ -240,13 +238,13 @@ theorem check_iff [Fact p.Prime] (banks : CommitmentStatement) (tapes : List (Li
 /-- Read the bank authenticated at any shard of an externally submitted, checked stream.
 The checker establishes the local AIR transitions needed by the suffix argument. -/
 theorem checked_banks_at [Fact p.Prime] {banks : CommitmentStatement} {tapes : List (List Machine.ExecutionEvent)}
-    {pre post : List (SP1PublicValues (F p))} {v : SP1PublicValues (F p)}
+    {pre post : List (SP1PublicValues (ZMod p))} {v : SP1PublicValues (ZMod p)}
     (checked : check banks tapes (pre ++ v :: post) = true) :
     (v.commit_syscall = 1 → v.committed_value_digest.flatten = CommitmentBoundary.committed banks) ∧
     (v.commit_deferred_syscall = 1 → v.deferred_proofs_digest = CommitmentBoundary.deferred banks) := by
   obtain ⟨⟨bound, pairs⟩, _⟩ := (check_iff ..).mp checked
   apply opened_banks_at (decide_eq_true bound)
-  have valid {xs : List (List Machine.ExecutionEvent)} {rs : List (SP1PublicValues (F p))}
+  have valid {xs : List (List Machine.ExecutionEvent)} {rs : List (SP1PublicValues (ZMod p))}
       (paired : List.Forall₂ (fun es r => checksLocal es r = true) xs rs) : ∀ r ∈ rs, r.CommitTransitionValid := by
     induction paired with
     | nil => simp
@@ -283,14 +281,14 @@ variable [Fact p.Prime] (banks : CommitmentStatement)
 /-- A witness for the commitment fields of an ordered stream. The first execution shard
 publishes both complete banks. Inactive records on either side carry their incoming values.
 The release permits other publication schedules, which `scan` can also consume. -/
-@[expose] def attach (seen : Bool) : List (SP1PublicValues (F p)) → List (SP1PublicValues (F p))
+@[expose] def attach (seen : Bool) : List (SP1PublicValues (ZMod p)) → List (SP1PublicValues (ZMod p))
   | [] => []
   | v :: rest =>
     let next := seen || v.is_execution_shard == 1
     write v (state banks seen) (state banks next) :: attach next rest
 
 /-- The scanner recovers the published banks precisely when an execution shard has appeared. -/
-theorem scan_attach (seen : Bool) (records : List (SP1PublicValues (F p))) :
+theorem scan_attach (seen : Bool) (records : List (SP1PublicValues (ZMod p))) :
     scan (state banks seen) (attach banks seen records) =
       some (state banks (seen || records.any fun v => v.is_execution_shard == 1)) := by
   induction records generalizing seen with
@@ -299,7 +297,7 @@ theorem scan_attach (seen : Bool) (records : List (SP1PublicValues (F p))) :
     simp only [attach, scan, previous, current, write, ↓reduceIte, ih, List.any_cons, Bool.or_assoc]
 
 /-- The constructed stream satisfies the intra-shard commitment transitions of the public-values AIR. -/
-theorem attach_transitions (seen : Bool) (records : List (SP1PublicValues (F p))) :
+theorem attach_transitions (seen : Bool) (records : List (SP1PublicValues (ZMod p))) :
     ∀ v ∈ attach banks seen records, v.CommitTransitionValid := by
   induction records generalizing seen with
   | nil => simp [attach]
@@ -312,7 +310,7 @@ theorem attach_transitions (seen : Bool) (records : List (SP1PublicValues (F p))
     · exact ih _ _ later
 
 /-- Finalization of this witness succeeds precisely when the stream has an execution shard. -/
-theorem accepts_attach (records : List (SP1PublicValues (F p))) :
+theorem accepts_attach (records : List (SP1PublicValues (ZMod p))) :
     accepts (attach banks false records) = records.any fun v => v.is_execution_shard == 1 := by
   unfold accepts
   rw [show (initial : State p) = state banks false from rfl, scan_attach]
@@ -320,7 +318,7 @@ theorem accepts_attach (records : List (SP1PublicValues (F p))) :
 
 /-- Constructed records open the externally claimed banks on exactly the same nonempty
 execution streams that pass the released finalization checks. -/
-theorem opens_attach (records : List (SP1PublicValues (F p))) :
+theorem opens_attach (records : List (SP1PublicValues (ZMod p))) :
     opens banks (attach banks false records) = records.any fun v => v.is_execution_shard == 1 := by
   unfold opens
   rw [show (initial : State p) = state banks false from rfl, scan_attach]
@@ -331,7 +329,7 @@ theorem opens_attach (records : List (SP1PublicValues (F p))) :
     exact zero_ne_one (α := ZMod p) flags
   · exact decide_eq_true rfl
 
-private theorem all_declarations {v : SP1PublicValues (F p)} (es : List Machine.ExecutionEvent)
+private theorem all_declarations {v : SP1PublicValues (ZMod p)} (es : List Machine.ExecutionEvent)
     (pub : v.commit_syscall = 1) (defr : v.commit_deferred_syscall = 1) :
     es.all (declarationFlags v) = true := by
   apply List.all_eq_true.mpr
@@ -340,8 +338,8 @@ private theorem all_declarations {v : SP1PublicValues (F p)} (es : List Machine.
 
 /-- Supply the exact tapes of the native shards to the local commitment checker. Every
 actual declaration sees its flag and the corresponding published bank. -/
-theorem checksLocals_attach {tapes : List (List Machine.ExecutionEvent)} {records : List (SP1PublicValues (F p))}
-    (aligned : List.Forall₂ (fun (es : List Machine.ExecutionEvent) (v : SP1PublicValues (F p)) =>
+theorem checksLocals_attach {tapes : List (List Machine.ExecutionEvent)} {records : List (SP1PublicValues (ZMod p))}
+    (aligned : List.Forall₂ (fun (es : List Machine.ExecutionEvent) (v : SP1PublicValues (ZMod p)) =>
       v.is_execution_shard = if es.isEmpty then 0 else 1) tapes records)
     (seen : Bool) : checksLocals tapes (attach banks seen records) = true := by
   induction aligned generalizing seen with

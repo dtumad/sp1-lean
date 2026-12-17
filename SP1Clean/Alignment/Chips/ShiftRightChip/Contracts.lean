@@ -205,11 +205,8 @@ theorem ShiftRightChip.physicalView_isReal (env : Environment (ZMod p)) :
     (ShiftRightChip.physicalView env).is_real =
       (Eval.eval env
         (varFromOffset (F := ZMod p) ShiftRightChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset ShiftRightChip.Inputs 0) =
-      (ShiftRightChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset ShiftRightChip.Inputs 0 env
-  simpa only [ShiftRightChip.physicalView, ShiftRightChip.rowView] using
-    congrArg (fun input : ShiftRightChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : ShiftRightChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset ShiftRightChip.Inputs 0 env).symm
 
 /-- Component-level form of ShiftRight's physical non-`x0` route. -/
 theorem ShiftRightChip.rowViewOpA0_eq_zero_of_constraints

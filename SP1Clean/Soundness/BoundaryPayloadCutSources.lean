@@ -51,7 +51,8 @@ theorem grouped_before (cut : ℕ) (parts : List (Part SP1Field)) (rows : List (
       (rows.map Retirement.summary ++ parts.map Part.before)) :
     (rows.map (Retirement.beforeCut cut)).sum = (parts.map (fun r => r.receipt.beforeCut cut)).sum := by
   have closed := (grouped.map (Prefix.beforeCut cut)).sum_eq
-  have empty (r : Retirement SP1Field) : r.start.beforeCut cut = 0 := by simp [Retirement.start,Prefix.beforeCut]
+  have empty (r : Retirement SP1Field) : r.start.beforeCut cut = 0 := by
+    simp only [Retirement.start, Prefix.beforeCut, sub_self, ite_self]
   have opening (rs : List (Retirement SP1Field)) : (rs.map (fun r => r.start.beforeCut cut)).sum = 0 := by
     induction rs with
     | nil => rfl

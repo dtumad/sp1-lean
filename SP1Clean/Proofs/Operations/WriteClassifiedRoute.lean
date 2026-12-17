@@ -27,9 +27,9 @@ theorem semantic_flags (fd : BitVec 64) :
     flagsFor ((WriteRoute.ofDescriptor fd).tag : SP1Field) = routeFlags (WriteRoute.ofDescriptor fd) := by
   unfold WriteRoute.ofDescriptor
   split_ifs with _ _ _ _ hooks
-  all_goals try decide
+  all_goals try rfl
   simp only [hookDescriptors, List.mem_cons, List.not_mem_nil, or_false] at hooks
-  rcases hooks with h|h|h|h|h|h|h <;> rw [h] <;> decide
+  rcases hooks with h|h|h|h|h|h|h <;> rw [h] <;> rfl
 
 private theorem tag_lt (fd : BitVec 64) : (WriteRoute.ofDescriptor fd).tag < SP1Prime := by
   unfold WriteRoute.ofDescriptor

@@ -92,7 +92,7 @@ theorem AddChip.eval_opCPrevValue (env : Environment (ZMod p))
 theorem AddChip.inputOutputState (env : Environment (ZMod p)) :
     ((AddChip.component (p := p)).rowInput env).state =
       ((AddChip.component (p := p)).rowOutput env).state := by
-  have inputEq : Eval.eval env (varFromOffset AddChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset AddChip.Inputs 0) : AddChip.Inputs (ZMod p)) =
       ((AddChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset AddChip.Inputs 0 env
   have outputEq : Eval.eval env
@@ -106,7 +106,7 @@ theorem AddChip.inputOutputState (env : Environment (ZMod p)) :
 theorem AddChip.inputOutputAdapter (env : Environment (ZMod p)) :
     ((AddChip.component (p := p)).rowInput env).adapter =
       ((AddChip.component (p := p)).rowOutput env).adapter := by
-  have inputEq : Eval.eval env (varFromOffset AddChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset AddChip.Inputs 0) : AddChip.Inputs (ZMod p)) =
       ((AddChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset AddChip.Inputs 0 env
   have outputEq : Eval.eval env

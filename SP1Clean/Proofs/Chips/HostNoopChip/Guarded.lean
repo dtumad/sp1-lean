@@ -3,6 +3,7 @@ module
 public import SP1Clean.Proofs.Chips.HostControlLedger
 public import ToClean.Circuit.Guarded
 public import ToClean.Air.HintIndex
+public import Clean.Air.FlatComponent
 import ToClean.Air.GuardedDemandTable
 import ToClean.Air.ChannelClosure
 

@@ -84,7 +84,7 @@ private theorem containsFE_congr (ctx ctx' : Ctx (ZMod p))
   simp only [containsFE, lessThanFE, BExpr.eval, low 0, low 1, high 0, high 1]
 
 /-- Select one fixed-row field, defaulting to zero outside every interval. -/
-@[expose] def selectFE (address : Word (FExpr (ZMod p)))
+def selectFE (address : Word (FExpr (ZMod p)))
     (field : MemoryInterval → ZMod p) : List MemoryInterval → FExpr (ZMod p)
   | [] => 0
   | interval :: rest => .ite (containsFE address interval) (.const (field interval))

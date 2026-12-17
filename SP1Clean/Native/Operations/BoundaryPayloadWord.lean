@@ -24,7 +24,8 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 theorem count_le (w : BitVec 64) : count w ≤ 8 := by
   exact (Finset.card_filter_le _ _).trans_eq (by decide)
 
-private def sum8 {A : Type} [Add A] (a : Fin 8 → A) :=
+/-- Sum the eight lane indicators for a single payload word. -/
+@[expose] def sum8 {A : Type} [Add A] (a : Fin 8 → A) :=
   a 0 + (a 1 + (a 2 + (a 3 + (a 4 + (a 5 + (a 6 + a 7))))))
 
 omit [Fact (2^17 < p)] in
@@ -51,7 +52,7 @@ private theorem count_eq (w : Word (ZMod p)) (ok : w.isU64) :
   · rw [ite_eq_right z,ite_eq_left (mt eq.mp z),sub_zero]
 
 /-- Eight independent zero tests follow the native word decoder. -/
-def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
+@[expose] def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
   let bytes ← WriteEffects.WordOctets.circuit w
   let flags ← Circuit.mapFinRange 8 fun i => Gadgets.IsZeroField.circuit bytes[i]
   return sum8 fun i => 1 - flags[i]

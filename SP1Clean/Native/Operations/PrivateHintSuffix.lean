@@ -102,7 +102,8 @@ private theorem lengthAt_eq {q : Input n b SP1Field} (valid : Valid q) (i : Fin 
       Option.getD_none,List.length_nil,lengthEncoding_zero,Address.ofNat_zero]
     simp
 
-private def step {R : Type} [Zero R] [Mul R] (select : (Nat → SP1Field) → Vector R b → R)
+/-- One addition of a decoded hint length to the preceding running total. -/
+def step {R : Type} [Zero R] [Mul R] (select : (Nat → SP1Field) → Vector R b → R)
     (i : Fin n) (s : State n b R) : AddressSum.Inputs R :=
   ⟨atRoot s.2 i.castSucc,lengthAt select s.1 i,s.2[i.val]⟩
 
@@ -117,7 +118,8 @@ def scan (nodes bytes : Nat) : FormalAssertion SP1Field (State nodes bytes) :=
   ((circuit nodes bytes).contramap (J := State nodes bytes) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
     (FormalAssertion.all (List.ofFn (stepCircuit (n := nodes) bytes)))
 
-private theorem scan_spec (s : State n b SP1Field) : (scan n b).Spec s ↔
+/-- Checking a scan verifies the prefix masks and one accumulator equation per node. -/
+theorem scan_spec (s : State n b SP1Field) : (scan n b).Spec s ↔
     Valid s.1 ∧ ∀ i : Fin n, AddressSum.Spec (step PrefixMask.select i s) := by
   simp only [scan,FormalAssertion.conjunction,FormalAssertion.contramap,FormalAssertion.all_spec,
     List.forall_mem_ofFn_iff,stepCircuit,AddressSum.circuit,circuit]

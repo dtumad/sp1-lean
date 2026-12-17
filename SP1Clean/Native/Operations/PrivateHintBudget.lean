@@ -18,7 +18,7 @@ open Circuit Gadgets Semantics
 variable {n b : Nat}
 
 /-- Remaining bytes when each occupied node consumes one unit of the same budget. -/
-private def allowance {R : Type} (select : (Nat → SP1Field) → Vector R n → R)
+def allowance {R : Type} (select : (Nat → SP1Field) → Vector R n → R)
     (limit : Fin (2^48)) (s : Suffix.State n b R) : Vector R 3 :=
   Vector.ofFn fun j => select (fun k => (Address.ofNat (p := SP1Prime) (limit.val-k))[j]) s.1.1
 
@@ -56,21 +56,25 @@ theorem circuit_assumptions (s : Suffix.State n b SP1Field) (limit : Fin (2^48))
     (circuit n b limit).Assumptions s := by
   refine ⟨trivial,(Suffix.scan_total s ok).1,?_⟩
   change Address.Bounded (allowance PrefixMask.select limit s)
-  rw [allowance_eq ok.1]
+  rw [allowance_eq ((Suffix.scan_spec s).mp ok).1]
   exact Address.bounded_ofNat _
+
+/-- The finite decision checks the count mask and compares two three-limb byte counts. -/
+theorem circuit_checks (s : Suffix.State n b SP1Field) (limit : Fin (2^48)) :
+    (circuit n b limit).Spec s ↔ PrefixMask.flagAt s.1.1 limit.val = 0 ∧
+      Address.toNat (Suffix.atRoot s.2 (Fin.last n)) ≤ Address.toNat (allowance PrefixMask.select limit s) := by
+  rfl
 
 /-- The test charges exactly one unit per FIFO node and one per byte, at any allocation. -/
 theorem circuit_spec (s : Suffix.State n b SP1Field) (limit : Fin (2^48)) (ok : (Suffix.scan n b).Spec s) :
     (circuit n b limit).Spec s ↔ (hints s.1).length + ((hints s.1).map List.length).sum ≤ limit.val := by
-  change PrefixMask.flagAt s.1.1 limit.val = 0 ∧
-    Address.toNat (Suffix.atRoot s.2 (Fin.last n)) ≤ Address.toNat (allowance PrefixMask.select limit s) ↔ _
-  rw [PrefixMask.flagAt_eq _ (flags ok.1).1 (flags ok.1).2,allowance_eq ok.1,
-    Address.toNat_ofNat _ ((Nat.sub_le ..).trans_lt limit.isLt),(Suffix.scan_total s ok).2]
-  split_ifs <;> simp_all <;> omega
+  have valid := ((Suffix.scan_spec s).mp ok).1
+  rw [circuit_checks, PrefixMask.flagAt_eq _ (flags valid).1 (flags valid).2, allowance_eq valid,
+    Address.toNat_ofNat _ ((Nat.sub_le ..).trans_lt limit.isLt), (Suffix.scan_total s ok).2]
+  split <;> simp <;> omega
 
 /-- Evaluate the selected mask bit and the same limb comparison used by the verifier. -/
 instance circuitDecidable (s : Suffix.State n b SP1Field) (limit : Fin (2^48)) : Decidable ((circuit n b limit).Spec s) :=
-  inferInstanceAs (Decidable (PrefixMask.flagAt s.1.1 limit.val = 0 ∧
-    Address.toNat (Suffix.atRoot s.2 (Fin.last n)) ≤ Address.toNat (allowance PrefixMask.select limit s)))
+  decidable_of_iff _ (circuit_checks s limit).symm
 
 end SP1Clean.HostHintQueue.PrivateSource.Budget

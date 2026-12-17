@@ -47,8 +47,9 @@ theorem retirement_values (limit : ℕ) (env : Environment SP1Field) :
         ((eval env r).previousRank,(eval env r).change.amounts.before) ∧
       eval env (r.nextRank,r.change.amounts.after) = ((eval env r).nextRank,(eval env r).change.amounts.after) := by
     simp only [Retirement.summary,Retirement.start,circuit_norm,and_self]
-    change eval env (#v[0,0,0] : fields 3 (Expression SP1Field)) = (#v[0,0,0] : fields 3 SP1Field)
-    simp only [circuit_norm]
+    rw [CircuitType.eval_fields_dispatch]
+    ext i hi
+    simp [circuit_norm]
   obtain ⟨active,summary,start,prior,next⟩ := decode x
   rw [Operations.interactionValues,Component.interactions_eq]
   change List.map _ (((retirementMain limit x).operations (size Retirement)).interactions) = _

@@ -1,6 +1,7 @@
 module
 
 public import SP1Clean.Proofs.Operations.CumulativeBudget
+public import Clean.Air.Balance
 import ToClean.Air.GuardedLedger
 
 /-! # Shared signed ledgers for cumulative resource accounting

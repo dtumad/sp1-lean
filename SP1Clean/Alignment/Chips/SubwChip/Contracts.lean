@@ -37,7 +37,7 @@ private theorem subwInputOpA0_eq_zero_of_mainConstraints
 theorem SubwChip.inputOutputAdapter (env : Environment (ZMod p)) :
     ((SubwChip.component (p := p)).rowInput env).adapter =
       ((SubwChip.component (p := p)).rowOutput env).adapter := by
-  have inputEq : Eval.eval env (varFromOffset SubwChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset SubwChip.Inputs 0) : SubwChip.Inputs (ZMod p)) =
       ((SubwChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset SubwChip.Inputs 0 env
   have outputEq : Eval.eval env

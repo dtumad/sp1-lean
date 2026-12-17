@@ -557,11 +557,8 @@ omit [Fact (2 ^ 25 < p)] in
 private theorem jalViewOf_isReal (env : Environment (ZMod p)) :
     (jalViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) JalChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset JalChip.Inputs 0) =
-      (JalChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset JalChip.Inputs 0 env
-  simpa only [jalViewOf, JalChip.rowView] using
-    congrArg (fun input : JalChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : JalChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset JalChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem jalViewOf_rdWrite (env : Environment (ZMod p)) :
@@ -778,11 +775,8 @@ omit [Fact (2 ^ 25 < p)] in
 private theorem uTypeViewOf_isReal (env : Environment (ZMod p)) :
     (uTypeViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) UTypeChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset UTypeChip.Inputs 0) =
-      (UTypeChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset UTypeChip.Inputs 0 env
-  simpa only [uTypeViewOf, UTypeChip.rowView] using
-    congrArg (fun input : UTypeChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : UTypeChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset UTypeChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem uTypeViewOf_rdWrite (env : Environment (ZMod p)) :

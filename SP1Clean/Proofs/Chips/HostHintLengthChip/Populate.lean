@@ -45,8 +45,7 @@ theorem populate_spec_of_run (store : HintQueue.Store) (head previousClock clock
   by_cases empty : head = 0
   · have result : executed.result = BitVec.allOnes 64 := by
       simpa only [empty, HintQueue.hintLength?, ↓reduceIte, Option.some.injEq] using length.symm
-    simp [HeadSpec, empty, populate, HostControl.message, result, emptyWord, HostHintQueue.State.encode, Address.ofNat]
-    rfl
+    simp [HeadSpec, empty, populate, HostControl.message, result, emptyWord, HostHintQueue.State.encode, Address.ofNat_zero]
   · obtain ⟨node, read, descending⟩ : ∃ node, HintQueue.node? store head = some node ∧ node.tail < head := by
       generalize host.io.hints = hints at current
       cases current with

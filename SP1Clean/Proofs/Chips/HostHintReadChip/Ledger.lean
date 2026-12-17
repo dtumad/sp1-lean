@@ -16,7 +16,7 @@ public section
 
 namespace SP1Clean.HostHintReadChip
 
-open Circuit Air.Flat
+open Circuit
 open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]

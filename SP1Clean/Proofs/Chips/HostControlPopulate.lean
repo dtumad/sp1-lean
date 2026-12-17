@@ -82,7 +82,6 @@ theorem noop_spec_of_run (kind : HostNoopChip.Kind) (clock : ℕ) (execution : H
   have result := facts.2.2.2.2.1
   cases kind <;> simp [message, selected, result, HostNoopChip.Kind.syscall, SyscallKind.code,
     HostState.result, HostNoopChip.Spec, HostNoopChip.codeWord, HostNoopChip.resultWord, bitVecToWord]
-  rfl
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Successful replay of either no-effect call constructs one row of the shared physical receiver. -/

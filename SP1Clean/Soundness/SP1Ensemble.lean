@@ -332,6 +332,11 @@ theorem sp1ProviderTables_stateChannel_not_mem :
       ByteChip.Ltu.circuit, RangeChip.circuitFor,
       ProgramProviderChip.circuit, MemoryProviderChip.circuit, MemoryFinalizeChip.circuit,
       MemoryBumpChip.circuit, circuit_norm]
+  · change Channels.stateChannel.toRaw ∉ [(Channels.memoryChannel (p := p)).toRaw]
+    simp [circuit_norm]
+  · change Channels.stateChannel.toRaw ∉
+      [(Channels.byteChannel (p := p)).toRaw, Channels.memoryChannel.toRaw]
+    simp [circuit_norm]
 
 /-- Complete registry of channel identities used by the supported machine. -/
 @[expose] def sp1Channels : List (RawChannel (ZMod p)) :=

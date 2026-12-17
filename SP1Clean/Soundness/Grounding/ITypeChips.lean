@@ -681,11 +681,8 @@ omit [Fact (2 ^ 25 < p)] in
 private theorem addiViewOf_isReal (env : Environment (ZMod p)) :
     (addiViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) AddiChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-      (AddiChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
-  simpa only [addiViewOf, AddiChip.rowView] using
-    congrArg (fun input : AddiChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : AddiChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem addiViewOf_rdWrite (env : Environment (ZMod p)) :

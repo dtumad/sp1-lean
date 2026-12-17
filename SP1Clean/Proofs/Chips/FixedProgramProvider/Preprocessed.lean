@@ -143,7 +143,7 @@ theorem fixedRow_evalRow (image : ProgramImage) (index : Fin (height (p := p) im
 
 /-- Emit the fixed instruction at its chosen count. Only an empty inventory needs an arithmetic
 constraint: its inert row cannot satisfy a Program demand. -/
-private def implementation (image : ProgramImage) : GeneralFormalCircuit (ZMod p) Input unit :=
+def rowCircuit (image : ProgramImage) : GeneralFormalCircuit (ZMod p) Input unit :=
   if rows (p := p) image = [] then {
     main input := do
       assertZero input.2
@@ -172,8 +172,8 @@ private def implementation (image : ProgramImage) : GeneralFormalCircuit (ZMod p
   }
 
 /-- One named ROM interface, with its row program selected by the fixed inventory. -/
-def circuit (image : ProgramImage) : GeneralFormalCircuit (ZMod p) Input unit :=
-  { implementation image with name := "sp1.native.program.fixed" }
+@[expose] def circuit (image : ProgramImage) : GeneralFormalCircuit (ZMod p) Input unit :=
+  { rowCircuit image with name := "sp1.native.program.fixed" }
 
 /-- Fixed preprocessing establishes the circuit's assumptions, with no residual validity
 condition on the enclosing ensemble or on the prover's count. -/
@@ -188,7 +188,7 @@ condition on the enclosing ensemble or on the prover's count. -/
     have rowEq := fixedRow_evalRow image ⟨index.toNat, bound⟩
     simp only [UInt64.ofNat_toNat] at rowEq
     rw [rowEq] at decoded
-    dsimp only [circuit, implementation]
+    dsimp only [circuit, rowCircuit]
     split
     · trivial
     rename_i nonempty
@@ -204,29 +204,29 @@ condition on the enclosing ensemble or on the prover's count. -/
 /-- Program preprocessing requires no incoming channel guarantees. -/
 @[simp, circuit_norm] theorem circuit_guarantees (image : ProgramImage) :
     (circuit (p := p) image).channelsWithGuarantees = [] := by
-  change (implementation (p := p) image).channelsWithGuarantees = []
-  unfold implementation
+  change (rowCircuit (p := p) image).channelsWithGuarantees = []
+  unfold rowCircuit
   split <;> rfl
 
 /-- Program is the provider's only outgoing requirement channel. -/
 @[simp, circuit_norm] theorem circuit_requirements (image : ProgramImage) :
     (circuit (p := p) image).channelsWithRequirements = [programChannel.toRaw] := by
-  change (implementation (p := p) image).channelsWithRequirements = [programChannel.toRaw]
-  unfold implementation
+  change (rowCircuit (p := p) image).channelsWithRequirements = [programChannel.toRaw]
+  unfold rowCircuit
   split <;> rfl
 
 /-- The declared channel inventory is independent of empty-table padding. -/
 @[simp, circuit_norm] theorem circuit_channels (image : ProgramImage) :
     (circuit (p := p) image).channels = [programChannel.toRaw] := by
-  change (implementation (p := p) image).channels = [programChannel.toRaw]
-  unfold implementation
+  change (rowCircuit (p := p) image).channels = [programChannel.toRaw]
+  unfold rowCircuit
   split <;> rfl
 
 /-- The ROM predicate is enforced by the fixed prefix, without legacy static lookups. -/
 @[simp] theorem component_lookups [Fact (2 ^ 17 < p)] (image : ProgramImage) :
     (component (p := p) image).operations.lookups = [] := by
   by_cases empty : rows (p := p) image = []
-  all_goals simp [component, circuit, implementation, empty, Component.lookups_eq,
+  all_goals simp [component, circuit, rowCircuit, empty, Component.lookups_eq,
     Component.rowOperations, circuit_norm]
 
 /-- Both layouts retain the complete payload and count as one literal Program occurrence. -/
@@ -235,7 +235,7 @@ theorem main_interactions (image : ProgramImage)
     (((circuit image).main input).operations offset).interactions =
       [(programChannel.pushedIf input.2 input.1).toRaw] := by
   by_cases empty : rows (p := p) image = []
-  all_goals simp [circuit, implementation, empty, circuit_norm]
+  all_goals simp [circuit, rowCircuit, empty, circuit_norm]
   all_goals rfl
 
 /-- Filtering for Program retains the provider's sole occurrence. -/
@@ -244,15 +244,15 @@ theorem main_program_interactions (image : ProgramImage)
     (((circuit image).main input).operations offset).interactionsWith programChannel.toRaw =
       [(programChannel.pushedIf input.2 input.1).toRaw] := by
   by_cases empty : rows (p := p) image = []
-  all_goals simp [circuit, implementation, empty, circuit_norm]
+  all_goals simp [circuit, rowCircuit, empty, circuit_norm]
   all_goals rfl
 
 /-- Only counted messages claim instruction membership; inert empty padding has no authority. -/
 @[simp] theorem circuit_spec (image : ProgramImage) (input : Input (ZMod p))
     (output : Unit) (data : ProverData (ZMod p)) :
     (circuit image).Spec input output data ↔ (input.2 ≠ 0 → input.1 ∈ image.programRows) := by
-  change (implementation image).Spec input output data ↔ _
-  unfold implementation
+  change (rowCircuit image).Spec input output data ↔ _
+  unfold rowCircuit
   split <;> rfl
 
 /-- Empty ROMs require an inert multiplicity. Every count is admitted on the nonempty
@@ -261,8 +261,8 @@ theorem prover_assumptions_of_empty_count (image : ProgramImage) (input : Input 
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (empty : rows (p := p) image = [] → input.2 = 0) : (circuit image).ProverAssumptions input data hint := by
   by_cases inert : rows (p := p) image = []
-  · simpa only [circuit, implementation, inert, ↓reduceIte] using empty inert
-  · simp only [circuit, implementation, inert, ↓reduceIte]
+  · simpa only [circuit, rowCircuit, inert, ↓reduceIte] using empty inert
+  · simp only [circuit, rowCircuit, inert, ↓reduceIte]
 
 /-- Physical table invariants discharge the circuit assumptions; callers supply no ROM validity
 condition on prover-owned rows. Canonical data consistency comes from the ensemble witness. -/

@@ -68,7 +68,8 @@ theorem Spec.conservation {limit : ℕ} {s : Step (ZMod p)} (valid : Spec limit 
   have same := valid.step.trans valid.delta.symm
   omega
 
-private def pick {K : Type} [Add K] [Sub K] [Mul K] (gate : K) (a b : fields 3 K) : fields 3 K :=
+/-- Select a three-limb amount according to the orientation of a payload change. -/
+@[expose] def pick {K : Type} [Add K] [Sub K] [Mul K] (gate : K) (a b : fields 3 K) : fields 3 K :=
   #v[gate*(a[0]-b[0])+b[0],gate*(a[1]-b[1])+b[1],gate*(a[2]-b[2])+b[2]]
 
 omit [Fact (2^17 < p)] in
@@ -81,7 +82,7 @@ private theorem eval_pick (env : Environment (ZMod p)) (g : Expression (ZMod p))
     eval env (pick g a b) = pick (env g) (eval env a) (eval env b) := by simp only [pick,circuit_norm]
 
 /-- Check the signed byte change and the public size ceiling after retirement. -/
-def main (limit : ℕ) (s : Var Step (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (limit : ℕ) (s : Var Step (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool s.grows
   let a := s.amounts
   assertion AddressSum.circuit ⟨pick s.grows a.before a.after,s.magnitude,pick s.grows a.after a.before⟩

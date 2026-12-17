@@ -136,7 +136,8 @@ def opensRecord (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP
     lanes.all fun lane => (v.is_first_execution_shard != 1 || start lane == 0) &&
       opensLane layout v lane (start lane) (rows lane)
 
-private def advance (start : Lane → Nat) (rows : Rows) (lane : Lane) := after (start lane) (rows lane)
+/-- Update each lane with the last address in its own batch. -/
+def advance (start : Lane → Nat) (rows : Rows) (lane : Lane) := after (start lane) (rows lane)
 
 /-- Check a sequence of physical event batches with independently chosen shard cuts. -/
 @[expose] def scan (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4)

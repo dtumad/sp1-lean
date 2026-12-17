@@ -857,11 +857,8 @@ omit [Fact (2 ^ 25 < p)] in
 private theorem addwViewOf_isReal (env : Environment (ZMod p)) :
     (addwViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) AddwChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset AddwChip.Inputs 0) =
-      (AddwChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset AddwChip.Inputs 0 env
-  simpa only [addwViewOf, AddwChip.rowView] using
-    congrArg (fun input : AddwChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : AddwChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset AddwChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem addwViewOf_rdWrite (env : Environment (ZMod p)) :
@@ -1685,9 +1682,7 @@ omit [Fact (2 ^ 25 < p)] in
 omit [Fact (2 ^ 25 < p)] in
 @[expose] noncomputable def aluX0ViewOf (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
-  AluX0Chip.rowView
-    ((AluX0Chip.component (p := p)).rowInput env)
-    ((AluX0Chip.component (p := p)).rowOutput env)
+  AluX0Chip.physicalView env
 
 theorem aluX0ViewOf_decodeRow (data : ProverData (ZMod p))
     (physical : Array (ZMod p)) :
@@ -1704,16 +1699,16 @@ theorem aluX0ViewOf_state (env : Environment (ZMod p)) :
     (aluX0ViewOf env).state =
       (Eval.eval env
         (varFromOffset (F := ZMod p) AluX0Chip.Inputs 0)).state := by
-  simp only [aluX0ViewOf, AluX0Chip.circuit, AluX0Chip.rowView,
-    Component.rowInputVar, circuit_norm]
+  rw [aluX0ViewOf, AluX0Chip.physicalView, AluX0Chip.physicalCols_eq]
+  rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem aluX0ViewOf_adapter (env : Environment (ZMod p)) :
     (aluX0ViewOf env).adapter =
       (Eval.eval env
         (varFromOffset (F := ZMod p) AluX0Chip.Inputs 0)).adapter.toAdapterView := by
-  simp only [aluX0ViewOf, AluX0Chip.circuit, AluX0Chip.rowView,
-    Component.rowInputVar, circuit_norm]
+  rw [aluX0ViewOf, AluX0Chip.physicalView, AluX0Chip.physicalCols_eq]
+  rfl
 
 omit [Fact (2 ^ 25 < p)] in
 /-- AluX0's view opcode is the threaded input opcode.  Naming this cheap projection keeps
@@ -1723,19 +1718,16 @@ theorem aluX0ViewOf_opcode (env : Environment (ZMod p)) :
     (aluX0ViewOf env).opcode =
       (Eval.eval env
         (varFromOffset (F := ZMod p) AluX0Chip.Inputs 0)).opcode := by
-  simp only [aluX0ViewOf, AluX0Chip.circuit, AluX0Chip.rowView,
-    Component.rowInputVar, circuit_norm]
+  rw [aluX0ViewOf, AluX0Chip.physicalView, AluX0Chip.physicalCols_eq]
+  rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem aluX0ViewOf_isReal (env : Environment (ZMod p)) :
     (aluX0ViewOf env).is_real =
       (Eval.eval env
         (varFromOffset (F := ZMod p) AluX0Chip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset AluX0Chip.Inputs 0) =
-      (AluX0Chip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset AluX0Chip.Inputs 0 env
-  simpa only [aluX0ViewOf, AluX0Chip.rowView] using
-    congrArg (fun input : AluX0Chip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : AluX0Chip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset AluX0Chip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
 private theorem immutableAlu_constraintsHold_append

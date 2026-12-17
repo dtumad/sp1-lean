@@ -1,7 +1,8 @@
 module
 
 import SP1Clean.Semantics.Host.WriteStreamBlocks
-import SP1Clean.FormalModel.Contracts.WriteChronology
+public import Clean.Circuit.Channel
+import ToClean.Circuit.StructEvalLemmas
 
 /-! # Aligned word window for native WRITE
 

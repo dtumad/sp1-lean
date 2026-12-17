@@ -142,11 +142,8 @@ theorem LtChip.inputOutputAdapter (env : Environment (ZMod p)) :
 theorem LtChip.physicalView_isReal (env : Environment (ZMod p)) :
     (LtChip.physicalView env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) LtChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset LtChip.Inputs 0) =
-      (LtChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset LtChip.Inputs 0 env
-  simpa only [LtChip.physicalView, LtChip.rowView] using
-    congrArg (fun input : LtChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : LtChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset LtChip.Inputs 0 env).symm
 
 /-- Component-level form of Lt's physical non-`x0` route. -/
 theorem LtChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))

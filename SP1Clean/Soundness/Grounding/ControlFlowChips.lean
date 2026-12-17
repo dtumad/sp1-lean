@@ -269,11 +269,8 @@ omit [Fact (2 ^ 25 < p)] in
 private theorem jalrViewOf_isReal (env : Environment (ZMod p)) :
     (jalrViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) JalrChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset JalrChip.Inputs 0) =
-      (JalrChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset JalrChip.Inputs 0 env
-  simpa only [jalrViewOf, JalrChip.rowView] using
-    congrArg (fun input : JalrChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : JalrChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset JalrChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem jalrViewOf_rdWrite (env : Environment (ZMod p)) :
@@ -835,11 +832,8 @@ omit [Fact (2 ^ 25 < p)] in
 private theorem branchViewOf_isReal (env : Environment (ZMod p)) :
     (branchViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) BranchChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset BranchChip.Inputs 0) =
-      (BranchChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset BranchChip.Inputs 0 env
-  simpa only [branchViewOf, BranchChip.rowView] using
-    congrArg (fun input : BranchChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : BranchChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset BranchChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Branch's exposed Memory list evaluates to the immutable I-type four-pack. -/

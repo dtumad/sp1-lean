@@ -422,10 +422,9 @@ omit [Fact (2 ^ 17 < p)] in
 theorem divRemViewOf_isReal_eval (env : Environment (ZMod p)) :
     (divRemViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) DivRemChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset DivRemChip.Inputs 0) =
-      (DivRemChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset DivRemChip.Inputs 0 env
-  rw [divRemViewOf_isReal, inputEq]
+  rw [divRemViewOf_isReal]
+  exact congrArg (fun input : DivRemChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset DivRemChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Scalar destination-word projection of the completed DivRem view. -/

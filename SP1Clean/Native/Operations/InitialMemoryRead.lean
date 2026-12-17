@@ -25,7 +25,8 @@ open Circuit SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-private def offset (index : Fin 7) : Word (ZMod p) :=
+/-- Byte offset from the word address for each of the seven continuation lookups. -/
+@[expose] def offset (index : Fin 7) : Word (ZMod p) :=
   bitVecToWord (BitVec.ofNat 64 (index.val + 1))
 
 /-- The semantic domain of a complete word read. -/
@@ -101,7 +102,7 @@ omit [Fact (2 ^ 17 < p)] in
   interval_cases index <;> simp only [Word.ofBytes, circuit_norm]
 
 /-- Authenticate the eight bytes at the supplied base address and pack their little-endian word. -/
-def main (memory : ByteMemory) (address : Var Word (ZMod p))
+@[expose] def main (memory : ByteMemory) (address : Var Word (ZMod p))
     (tableName : String := "sp1.native.initial_memory") : Circuit (ZMod p) (Var Word (ZMod p)) := do
   let first ← InitialMemoryLookup.circuitNamed memory (2 ^ 48) (by norm_num) tableName address
   let rest ← Circuit.mapFinRange 7 fun index => do
