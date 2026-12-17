@@ -84,16 +84,14 @@ theorem registered_at (id : Index) :
     · exact target_check_at image source target finish 2
     · exact target_check_at image source target finish 3
 
-private abbrev components := (base image source target finish).tables.drop 6
-
 /-- Original positions still awaiting another physical provider. -/
-def Remaining := (i : Fin (components image source target finish).length) →
+@[expose] def Remaining := (i : Fin (supervisorTail image source target finish).length) →
   sourceAt (6 + i.val) = none → WriteMixedHostTables.indexAt (6 + i.val) = none →
-  indexAt (6 + i.val) = none → { t : Table SP1Field // t.component = (components image source target finish)[i] }
+  indexAt (6 + i.val) = none → { t : Table SP1Field // t.component = (supervisorTail image source target finish)[i] }
 
 /-- The counted fixed resources and their endpoint/permission consumers leave 30 original positions. -/
 theorem remaining_count :
-    ((List.range' 6 (components image source target finish).length).filter
+    ((List.range' 6 (supervisorTail image source target finish).length).filter
       (fun i => (sourceAt i).isNone && (WriteMixedHostTables.indexAt i).isNone && (indexAt i).isNone)).length = 30 := by
   rw [List.length_drop, base_length]
   decide
@@ -106,7 +104,7 @@ variable {image source target finish} {events : List ExecutionEvent}
     (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
 
 /-- The fixed register or eight-byte RAM membership inventory for one endpoint. -/
-private def fixed (source target : ExecutionSnapshot) (closing ram : Bool) : StaticTable SP1Field (MembershipRow ram) :=
+@[expose] def fixed (source target : ExecutionSnapshot) (closing ram : Bool) : StaticTable SP1Field (MembershipRow ram) :=
   if closing then MixedTargetMemory.targetMembers target.sail.memorySnapshot ram else members source.sail.memorySnapshot ram
 
 private theorem fixed_fits (source target : ExecutionSnapshot) (closing ram : Bool) :
@@ -143,11 +141,11 @@ private theorem funded_readers (closing ram : Bool) :
   exact Option.isSome_iff_exists.mpr ⟨ids, found⟩
 
 /-- Allocate every physical membership count using the original source or target reader. -/
-noncomputable def provider (closing ram : Bool) : Table SP1Field :=
+@[expose] noncomputable def provider (closing ram : Bool) : Table SP1Field :=
   let t := fixed source target closing ram
   let ledger := (client native routed data hint keys closing ram).interactionsWith t.channel.toRaw
-  let ids := (t.readers? ledger).get (funded_readers native routed data hint keys closing ram)
-  t.buildMembership (fixed_fits _ _ closing ram) (fun i => ((ReaderCounts.counts ids)[i] : SP1Field)) data
+  let ids := (t.readers? ledger).get (by exact funded_readers native routed data hint keys closing ram)
+  t.buildMembership (by exact fixed_fits _ _ closing ram) (fun i => ((ReaderCounts.counts ids)[i] : SP1Field)) data
 
 /-- Every original snapshot provider is locally valid and funds its entire client ledger. -/
 theorem funded (closing ram : Bool) :
@@ -200,7 +198,7 @@ theorem table_valid (id : Index) :
   | final ram => exact ⟨(funded run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) true ram).1,(funded run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) true ram).2.1⟩
 
 /-- Install each generated fixed table at its authenticated position in the supervisor. -/
-noncomputable def install (remaining : Remaining image source target finish) :
+@[expose] noncomputable def install (remaining : Remaining image source target finish) :
     WriteMixedHostTables.Remaining image source target finish :=
   fun i absent old => match found : indexAt (6 + i.val) with
     | none => remaining i absent old found

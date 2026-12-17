@@ -55,21 +55,19 @@ theorem registered_at (k : Index) : (base image source target finish).tables[pos
     rw [host_at _ _ _ _ _ (by decide) (by decide)]
     rfl
 
-private abbrev components := (base image source target finish).tables.drop 6
-
 /-- The still-unconstructed original components after the clock, exit and HINT tables are installed. -/
-def Remaining := (i : Fin (components image source target finish).length) →
+@[expose] def Remaining := (i : Fin (supervisorTail image source target finish).length) →
   sourceAt (6 + i.val) = none → WriteMixedHostTables.indexAt (6 + i.val) = none → WriteMixedFixedResources.indexAt (6 + i.val) = none →
-  indexAt (6 + i.val) = none → { t : Table SP1Field // t.component = (components image source target finish)[i] }
+  indexAt (6 + i.val) = none → { t : Table SP1Field // t.component = (supervisorTail image source target finish)[i] }
 
 /-- The remaining table indices are exactly the Byte and range providers at positions 32–54. -/
-theorem remaining_positions : ((List.range' 6 (components image source target finish).length).filter (fun i =>
+theorem remaining_positions : ((List.range' 6 (supervisorTail image source target finish).length).filter (fun i =>
     (sourceAt i).isNone && (WriteMixedHostTables.indexAt i).isNone && (WriteMixedFixedResources.indexAt i).isNone && (indexAt i).isNone)) =
     List.range' 32 23 := by
   rw [List.length_drop,base_length]; decide
 
 /-- Only the twenty-three Byte and range providers remain. -/
-theorem remaining_count : ((List.range' 6 (components image source target finish).length).filter (fun i =>
+theorem remaining_count : ((List.range' 6 (supervisorTail image source target finish).length).filter (fun i =>
     (sourceAt i).isNone && (WriteMixedHostTables.indexAt i).isNone && (WriteMixedFixedResources.indexAt i).isNone && (indexAt i).isNone)).length = 23 := by
   rw [remaining_positions, List.length_range']
 
@@ -160,7 +158,7 @@ theorem heights : (table run routed data .stateBump).length = WitnessGeneration.
   ⟨InstalledAssembly.bumpTables_stateLength _ _ data _ _,(MixedHaltPadding.checked source target data).2.2⟩
 
 /-- Install the seven generated control tables and delegate only the remaining physical positions. -/
-noncomputable def install (remaining : Remaining image source target finish) : WriteMixedFixedResources.Remaining image source target finish :=
+@[expose] noncomputable def install (remaining : Remaining image source target finish) : WriteMixedFixedResources.Remaining image source target finish :=
   fun i absent host fixed => match found : indexAt (6 + i.val) with
     | none => remaining i absent host fixed found
     | some k => ⟨table run routed data k,by

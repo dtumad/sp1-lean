@@ -59,7 +59,7 @@ theorem outside_memory (id : Index) : sourceAt (position id) = none := by
 
 variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
 
-attribute [local irreducible] HostObserved.observationSlot HostObserved.ensemble in
+attribute [local irreducible] HostObserved.ensemble in
 /-- Typed component identity in the literal 98-table supervisor. -/
 theorem registered_at (id : Index) :
     (base image source target finish).tables[position id]? = some (component id) := by

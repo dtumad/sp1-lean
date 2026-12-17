@@ -64,7 +64,7 @@ single ordered terminal inventory shared by both finalizers. -/
   | .ordinary id => table rows words fit data hint (.ordinary id) (by change 6 ≤ 7 + _; omega)
 
 /-- Compute the rounded-height predicate for the finite registry of native input families. -/
-private instance (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field)) :
+local instance (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field)) :
     Decidable (Heights rows words) :=
   decidable_of_iff
     ((∀ id ∈ InstructionChipId.all, WitnessGeneration.demandHeight (bucket rows id).length ≤ UInt64.size) ∧
