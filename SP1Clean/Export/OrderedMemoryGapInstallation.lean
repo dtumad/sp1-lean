@@ -119,7 +119,7 @@ are rebound to the canonical data derived from this six-table replacement. -/
   let funded := gapTables ctx.source.sail.memorySnapshot rows data fits openings
   EnsembleWitness.ofTables (assembly ctx) (funded ++ (finalTables rows data fits ++ w.tables.drop 6)) w.publicInput (by
     rw [boundary_layout,List.map_append,List.map_append,List.map_drop,w.tables_map_component,finalTables_components]
-    rfl)
+    exact congrArg (· ++ _) (gapTables_components ctx.source.sail.memorySnapshot rows data fits openings))
 
 theorem install_publicInput (w : EnsembleWitness (NativeShard.assembly ctx))
     (rows : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits) (openings : List (QuietOpening.Inputs SP1Field)) :

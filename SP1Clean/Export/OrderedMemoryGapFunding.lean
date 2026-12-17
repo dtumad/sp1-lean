@@ -29,13 +29,7 @@ theorem install_heights (w : EnsembleWitness (NativeShard.assembly ctx))
     (install ctx w rows data fits openings).heights = [reg,ram,1,reg,ram,1] ++ w.heights.drop 6 := by
   intro reg ram
   let s := ctx.source.sail.memorySnapshot
-  have one (kind : Bool) : (fundedInitial s kind rows data (fits kind) (openingEdges openings)).length =
-      WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == kind)).length := by
-    change (List.map _ (initialTable s kind rows data (fits kind)).table).length = _
-    rw [List.length_map,initialTable_length]
-  have heads : (gapTables s rows data fits openings).map Table.length = [reg,ram,1] := by
-    simp only [gapTables,List.map_cons,List.map_nil,one]
-    rfl
+  have heads := gapTables_heights s rows data fits openings
   have counts := congrArg (List.map List.length) (install_arrays ctx w rows data fits openings)
   change (install ctx w rows data fits openings).tables.map Table.length = _
   simp only [List.map_map] at counts

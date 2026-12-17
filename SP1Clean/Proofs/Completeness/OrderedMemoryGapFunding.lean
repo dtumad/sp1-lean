@@ -75,6 +75,17 @@ def fundedTable (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p))
     rw [preserved, ← same]
     exact t.data_consistent
 
+/-- Widening changes the record width while preserving the registered provider identity. -/
+theorem fundedTable_component (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p))
+    (same : t.component = (viewFor (p := p) s id).component) (reads : List (Edge (ZMod p))) :
+    (fundedTable s id t same reads).component = component s id := by rfl
+
+/-- The added count column changes the width and preserves the full physical height. -/
+theorem fundedTable_length (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p))
+    (same : t.component = (viewFor (p := p) s id).component) (reads : List (Edge (ZMod p))) :
+    (fundedTable s id t same reads).length = t.length := by
+  exact List.length_map _
+
 omit [Fact (2^17 < p)] in
 private theorem input_push (c : Component (ZMod p)) (row : Array (ZMod p)) (amount : ZMod p)
     (data : ProverData (ZMod p)) (bound : c.width = row.size) :

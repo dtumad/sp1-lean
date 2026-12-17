@@ -19,18 +19,6 @@ open Circuit Air.Flat Semantics Soundness OrderedMemoryGapProviders
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
 
-/-- A single gap request per physical active opening. Repeated endpoint pairs are retained. -/
-@[expose] def openingEdges (openings : List (QuietOpening.Inputs (ZMod p))) :
-    List (Word (ZMod p) × Word (ZMod p)) := openings.map (fun r => (r.1.previous,r.1.current))
-
-/-- The first three registered source tables, in physical order. -/
-@[expose] def gapTables (s : MemorySnapshot) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p))
-    (fits : ∀ ram : Bool, WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
-    (openings : List (QuietOpening.Inputs (ZMod p))) : List (Table (ZMod p)) :=
-  let reads := openingEdges openings
-  [fundedInitial s false rows data (fits false) reads, fundedInitial s true rows data (fits true) reads,
-    fundedTerminal s rows data reads]
-
 /-- Every installed counted source row satisfies its complete local circuit contract. -/
 theorem gapTables_valid (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
     (ordered : rows.Pairwise (fun a b => a.key < b.key)) (valid : ∀ r ∈ rows,r.Valid)
