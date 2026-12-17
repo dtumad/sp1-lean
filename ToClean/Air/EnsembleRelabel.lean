@@ -33,6 +33,13 @@ theorem Component.SameRows.symm {keep : RawChannel F → Prop} {a b : Component 
   ⟨same.name.symm, same.width.symm, same.fixed.symm, same.constraints.symm, same.lookups.symm,
    fun ch h => (same.interactions ch h).symm⟩
 
+/-- Preserve any subset of the channels covered by a row equivalence. -/
+theorem Component.SameRows.restrict {keep selected : RawChannel F → Prop} {a b : Component F}
+    (same : Component.SameRows keep a b) (subset : ∀ ch, selected ch → keep ch) :
+    Component.SameRows selected a b :=
+  ⟨same.name, same.width, same.fixed, same.constraints, same.lookups,
+    fun ch h => same.interactions ch (subset ch h)⟩
+
 /-- The same physical slots and public verifier, with channel preservation checked per slot. -/
 structure Ensemble.SameRows (keep : RawChannel F → Prop) (a b : Ensemble F Public) : Prop where
   length : a.tables.length = b.tables.length
@@ -48,23 +55,32 @@ theorem ofDecoration (keep : RawChannel F → Prop) (a b : Ensemble F Public)
     (entries : ∀ i : Fin a.tables.length, Component.SameRows keep a.tables[i.val]
       (b.tables[i.val]'(by rw [length]; exact i.isLt))) : Ensemble.SameRows keep a b :=
   ⟨length.symm, verifier.symm, entries⟩
-/-- A row-preserving decoration of one registered slot transports the whole ensemble
-on the same channels. All other physical positions retain their original components. -/
-theorem ofReplacement {keep : RawChannel F → Prop} (ens : Ensemble F Public)
-    {before after : Component F} (slot : TableSlot ens.tables before)
-    (same : Component.SameRows keep before after) (registered : after.circuit.channels ⊆ ens.channels) :
-    Ensemble.SameRows keep ens (ens.replaceComponent slot after same.name.symm registered) := by
-  apply ofDecoration keep ens (ens.replaceComponent slot after same.name.symm registered) (List.length_set ..) rfl
+
+/-- One registered component changes in place. The new ensemble may register additional
+channels. Its verifier is unchanged and the selected ledger entries agree at the edited slot. -/
+theorem ofSet {keep : RawChannel F → Prop} (a b : Ensemble F Public)
+    {before after : Component F} (slot : TableSlot a.tables before)
+    (same : Component.SameRows keep before after)
+    (tables : b.tables = a.tables.set slot.index.val after) (verifier : b.verifier = a.verifier) :
+    Ensemble.SameRows keep a b := by
+  apply ofDecoration keep a b (by rw [tables, List.length_set]) verifier
   intro i
-  have inside : i.val < (ens.tables.set slot.index.val after).length := by simpa only [List.length_set] using i.isLt
-  change Component.SameRows _ _ ((ens.tables.set slot.index.val after)[i.val]'inside)
-  rw [List.getElem_set inside]
+  have inside : i.val < b.tables.length := by rw [tables, List.length_set]; exact i.isLt
+  rw [getElem_congr_coll (i := i.val) (w := inside) tables, List.getElem_set]
   split
   next here =>
     have position : i = slot.index := Fin.ext here.symm
     subst i
     rwa [slot.component_eq]
-  next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩
+  next => exact ⟨rfl, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
+
+/-- A row-preserving decoration of one registered slot transports the whole ensemble
+on the same channels. All other physical positions retain their original components. -/
+theorem ofReplacement {keep : RawChannel F → Prop} (ens : Ensemble F Public)
+    {before after : Component F} (slot : TableSlot ens.tables before)
+    (same : Component.SameRows keep before after) (registered : after.circuit.channels ⊆ ens.channels) :
+    Ensemble.SameRows keep ens (ens.replaceComponent slot after same.name.symm registered) :=
+  ofSet ens _ slot same rfl rfl
 
 variable {keep : RawChannel F → Prop} {a b : Ensemble F Public} (same : Ensemble.SameRows keep a b)
 

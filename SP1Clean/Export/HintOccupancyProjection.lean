@@ -25,21 +25,8 @@ theorem old_distinct (ch : RawChannel SP1Field) (mem : ch ∈ (prior ctx).channe
   · exact (channel_names_fresh ctx).2 listed
 
 /-- Compare the row layouts before and after marking the allocator. -/
-theorem preserved : Ensemble.SameRows (fun ch => ch ≠ nodeTicket.toRaw) (prior ctx) (marked ctx) := by
-  apply Ensemble.SameRows.ofDecoration _ (prior ctx) (marked ctx) (List.length_set ..) rfl
-  intro i
-  let slot := allocator ctx
-  let new := AllocationSource.component (p := SP1Prime)
-  have inSet : i.val < ((prior ctx).tables.set slot.index.val new).length := by simpa only [List.length_set] using i.isLt
-  change Component.SameRows _ (prior ctx).tables[i.val] (((prior ctx).tables.set slot.index.val new)[i.val]'inSet)
-  rw [List.getElem_set inSet]
-  split
-  next here =>
-    have same : i = slot.index := Fin.ext here.symm
-    subst i
-    rw [slot.component_eq]
-    exact AllocationSource.sameRows.symm
-  next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩
+theorem preserved : Ensemble.SameRows (fun ch => ch ≠ nodeTicket.toRaw) (prior ctx) (marked ctx) :=
+  Ensemble.SameRows.ofSet (prior ctx) (marked ctx) (allocator ctx) AllocationSource.sameRows.symm rfl rfl
 
 theorem prior_free : LookupFree (prior ctx).tables := by
   unfold prior HostResources.withAllocationLimit

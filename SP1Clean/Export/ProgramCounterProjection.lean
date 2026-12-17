@@ -38,22 +38,8 @@ private theorem distinct (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channel
 omit [Fact (2 < p)] in
 /-- The in-place change is reversible on complete physical rows and every base channel. -/
 theorem decoration : Ensemble.SameRows (fun ch => ch ∈ base.channels) base (recorded base image slot) :=
-  Ensemble.SameRows.ofDecoration _ _ _ (List.length_set ..) rfl (by
-    intro i
-    let replacement := EventCount.component (p := p) (name base) image
-    have inside : i.val < (base.tables.set slot.index.val replacement).length := by
-      simpa only [List.length_set] using i.isLt
-    change Component.SameRows (fun ch => ch ∈ base.channels) base.tables[i.val]
-      ((base.tables.set slot.index.val replacement)[i.val]'inside)
-    rw [List.getElem_set inside]
-    split
-    next here =>
-      have pos : i = slot.index := Fin.ext here.symm
-      subst i
-      rw [slot.component_eq]
-      have same := (EventCount.sameRows (p := p) (name base) image).symm
-      exact ⟨same.name,same.width,same.fixed,same.constraints,same.lookups,fun ch member => same.interactions ch (distinct base ch member)⟩
-    next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩)
+  Ensemble.SameRows.ofSet base (recorded base image slot) slot
+    ((EventCount.sameRows (p := p) (name base) image).symm.restrict (distinct base)) rfl rfl
 
 /-- The final slot is precisely the bounded preallocated counter. -/
 theorem appended (limit : ℕ) : Ensemble.AppendedTables (recorded base image slot) (assembly base image slot limit)

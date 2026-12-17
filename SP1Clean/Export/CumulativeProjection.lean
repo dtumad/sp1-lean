@@ -35,21 +35,9 @@ theorem old_distinct (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
 
 /-- Marking the actual dispatcher is reversible on complete rows and old channels. -/
 theorem retained : Ensemble.SameRows (fun ch => ch ∈ base.channels) base (marked base slot) :=
-  Ensemble.SameRows.ofDecoration _ _ _ (List.length_set ..) rfl (by
-    intro i
-    let replacement := ReadSource.component (p := p) (names base)
-    have inside : i.val < (base.tables.set slot.index.val replacement).length := by simpa only [List.length_set] using i.isLt
-    change Component.SameRows (fun ch => ch ∈ base.channels) base.tables[i.val]
-      ((base.tables.set slot.index.val replacement)[i.val]'inside)
-    rw [List.getElem_set inside]
-    split
-    next here =>
-      have pos : i = slot.index := Fin.ext here.symm
-      subst i
-      rw [slot.component_eq]
-      have same := (ReadSource.sameRows (p := p) (names base)).symm
-      exact ⟨same.name,same.width,same.fixed,same.constraints,same.lookups,fun ch member => same.interactions ch (old_distinct base ch member).1⟩
-    next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩)
+  Ensemble.SameRows.ofSet base (marked base slot) slot
+    ((ReadSource.sameRows (p := p) (names base)).symm.restrict fun ch member =>
+      (old_distinct base ch member).1) rfl rfl
 
 /-- Recover the earlier public verifier witness from the same rows. -/
 @[expose] def project {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size} (w : EnsembleWitness (assembly base slot limits fits)) : EnsembleWitness base :=

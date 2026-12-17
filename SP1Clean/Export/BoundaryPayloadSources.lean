@@ -93,11 +93,7 @@ theorem original_at (f : Publisher) : (prior ctx).tables[position f]? = some (or
 theorem sameRows (f : Publisher) :
     Component.SameRows (fun ch => ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) (publisher ctx f) (original ctx f) := by
   cases f with
-  | inl ram =>
-    have same := RamSources.sameRows ram
-    exact ⟨same.name,same.width,same.fixed,same.constraints,same.lookups,fun ch keep => same.interactions ch keep.1⟩
-  | inr host =>
-    have same := HostSources.sameRows (HostResources.names ctx) host
-    exact ⟨same.name,same.width,same.fixed,same.constraints,same.lookups,fun ch keep => same.interactions ch keep.2⟩
+  | inl ram => exact (RamSources.sameRows ram).restrict fun _ keep => keep.1
+  | inr host => exact (HostSources.sameRows (HostResources.names ctx) host).restrict fun _ keep => keep.2
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload
