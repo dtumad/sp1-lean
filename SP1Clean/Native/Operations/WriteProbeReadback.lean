@@ -148,6 +148,11 @@ def generation : WitnessGeneration.Generation (ZMod p) Inputs :=
 @[expose] def component : Component (ZMod p) :=
   { circuit, generation, Assumptions := circuit.Assumptions }
 
+/-- The demand scheduler appends zero inputs to this table. -/
+theorem generation_zero_padding :
+    ∃ mode, (component (p := p)).generation = .demand mode ∧ mode.padding = 0 :=
+  ⟨_, rfl, rfl⟩
+
 /-- The readback schedule is demand-driven and imposes no fixed row prefix. -/
 theorem fixedRowsMatch (rows : List (Array (ZMod p))) : component.FixedRowsMatch rows := by
   trivial
