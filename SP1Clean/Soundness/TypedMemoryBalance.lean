@@ -133,10 +133,10 @@ theorem memoryInitProvider_memoryInteractions
 explicit multiplicity input. -/
 theorem memoryInitProvider_typedShape (env : Environment (ZMod p))
     (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedInteractionValuesWith ({ circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } : Component (ZMod p)).operations
+    (hi : i ∈ typedInteractionValuesWith (MemoryProviderChip.component (p := p)).operations
       memoryChannel env) :
     i.mult = env.get (size MemoryMsg) ∧ i.raw.direction = .push := by
-  have hint : ({ circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } : Component (ZMod p)).operations.interactionsWith
+  have hint : (MemoryProviderChip.component (p := p)).operations.interactionsWith
       memoryChannel.toRaw =
       [(pushedIf (channel := memoryChannel)
         (varFromOffset MemoryProviderChip.Inputs 0).multiplicity
@@ -145,7 +145,7 @@ theorem memoryInitProvider_typedShape (env : Environment (ZMod p))
     exact memoryInitProvider_memoryInteractions (varFromOffset MemoryProviderChip.Inputs 0)
       (size MemoryProviderChip.Inputs)
   have hraw : i.raw ∈ (typedInteractionValuesWith
-      ({ circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } : Component (ZMod p)).operations memoryChannel env).map
+      (MemoryProviderChip.component (p := p)).operations memoryChannel env).map
       TypedInteraction.raw := List.mem_map_of_mem hi
   rw [typedInteractionValuesWith_raw, Operations.interactionValuesWith_eq_map, hint] at hraw
   simp only [List.map_cons, List.map_nil, List.mem_singleton] at hraw
@@ -158,9 +158,9 @@ theorem memoryInitProvider_typedShape (env : Environment (ZMod p))
 
 /-- Every init-provider Memory interaction has a boolean count. -/
 theorem memoryInitProvider_isBool (env : Environment (ZMod p))
-    (constraints : ({ circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+    (constraints : (MemoryProviderChip.component (p := p)).operations.ConstraintsHold env)
     (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedInteractionValuesWith ({ circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } : Component (ZMod p)).operations
+    (hi : i ∈ typedInteractionValuesWith (MemoryProviderChip.component (p := p)).operations
       memoryChannel env) :
     IsBool i.mult := by
   have hmult := memoryInitProvider_typedShape env i hi
@@ -199,10 +199,10 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Every typed Memory interaction the finalize-provider component emits has its explicit nonnegative selector count and pull direction. -/
 theorem memoryFinalizeProvider_typedShape (env : Environment (ZMod p))
     (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedInteractionValuesWith ({ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation } : Component (ZMod p)).operations
+    (hi : i ∈ typedInteractionValuesWith (MemoryFinalizeChip.component (p := p)).operations
       memoryChannel env) :
     i.mult = env.get (size MemoryMsg) ∧ i.raw.direction = .pull := by
-  have hint : ({ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation } : Component (ZMod p)).operations.interactionsWith
+  have hint : (MemoryFinalizeChip.component (p := p)).operations.interactionsWith
       memoryChannel.toRaw =
       [(pulledIf (channel := memoryChannel)
         (varFromOffset MemoryFinalizeChip.Inputs 0).multiplicity
@@ -211,7 +211,7 @@ theorem memoryFinalizeProvider_typedShape (env : Environment (ZMod p))
     exact memoryFinalizeProvider_memoryInteractions (varFromOffset MemoryFinalizeChip.Inputs 0)
       (size MemoryFinalizeChip.Inputs)
   have hraw : i.raw ∈ (typedInteractionValuesWith
-      ({ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation } : Component (ZMod p)).operations memoryChannel env).map
+      (MemoryFinalizeChip.component (p := p)).operations memoryChannel env).map
       TypedInteraction.raw := List.mem_map_of_mem hi
   rw [typedInteractionValuesWith_raw, Operations.interactionValuesWith_eq_map, hint] at hraw
   simp only [List.map_cons, List.map_nil, List.mem_singleton] at hraw
@@ -225,9 +225,9 @@ theorem memoryFinalizeProvider_typedShape (env : Environment (ZMod p))
 omit [Fact (2 ^ 24 < p)] in
 /-- Every finalize-provider Memory interaction has a boolean count. -/
 theorem memoryFinalizeProvider_isBool (env : Environment (ZMod p))
-    (constraints : ({ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+    (constraints : (MemoryFinalizeChip.component (p := p)).operations.ConstraintsHold env)
     (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedInteractionValuesWith ({ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation } : Component (ZMod p)).operations
+    (hi : i ∈ typedInteractionValuesWith (MemoryFinalizeChip.component (p := p)).operations
       memoryChannel env) :
     IsBool i.mult := by
   have hmult := memoryFinalizeProvider_typedShape env i hi

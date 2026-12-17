@@ -53,9 +53,7 @@ def FromFinal (ram : Bool) (table : Table (ZMod p)) (record : Readback (ZMod p))
 
 /-- Exact provenance for every MemoryBump source contributing to the counted source ledger. -/
 theorem refresh_authenticates (table : Table (ZMod p))
-    (family : table.component = { circuit := MemoryBumpChip.circuit
-                                  Assumptions := MemoryBumpChip.circuit.Assumptions
-                                  generation := MemoryBumpChip.generation }) :
+    (family : table.component = MemoryBumpChip.component) :
     (publishRefresh table family).Authenticates readbackChannel (FromRefresh table) :=
   actual_rows _ table.table (fun row => (valueFromOffset MemoryBumpChip.Inputs 0 (table.environment row)).is_real)
     (fun row => refreshReadback (valueFromOffset MemoryBumpChip.Inputs 0 (table.environment row)))
@@ -74,9 +72,7 @@ counted version in this four-table component group. The possible producers are e
 genuine refresh, register-final and RAM-final rows; no source-validity premise is needed. -/
 theorem authenticates_physical_versions [Fact (2 ^ 24 < p)]
     (refresh registers ram supply : Table (ZMod p))
-    (registered : refresh.component = { circuit := MemoryBumpChip.circuit
-                                        Assumptions := MemoryBumpChip.circuit.Assumptions
-                                        generation := MemoryBumpChip.generation })
+    (registered : refresh.component = MemoryBumpChip.component)
     (rf : registers.component = originalFinal false) (mf : ram.component = originalFinal true)
     (sf : supply.component = ReadbackSupply.component) (checked : supply.Constraints)
     (balanced : BalancedInteractions ([supply, publishRefresh refresh registered, publishFinal false registers rf,

@@ -489,4 +489,10 @@ theorem lookups_empty :
   Native.Witgen.stateDemand (circuit (p := p)).name
     (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state) (·.is_real)
 
+/-- The `SyscallInstrs` table as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
+
 end SP1Clean.SyscallInstrsChip

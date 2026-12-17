@@ -169,4 +169,10 @@ theorem lookups_empty :
       Air.Flat.WitnessGeneration.Cell.witness))
   }
 
+/-- The MemoryBump table as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
+
 end SP1Clean.MemoryBumpChip

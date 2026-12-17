@@ -1,6 +1,6 @@
 module
 
-public import Clean.Air.WitnessGeneration.Generation
+public import Clean.Air.FlatComponent
 import ToClean.Gadgets.LookupProjection
 public import ToClean.Gadgets.BitwiseByte
 public import SP1Clean.Circuits.Channels.Channels
@@ -113,6 +113,13 @@ two byte bounds; soundness derives them from the `rangeCheck` subcircuits and di
 /-- Count repeated requests for a complete Byte message using Clean's demand mode. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
   PairInputs.generation 3
+
+/-- The `U8Range` provider as a flat-AIR component. A plain `def`, deliberately not an `abbrev`
+(see the note on `AddChip.component`). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end U8Range
 
@@ -234,6 +241,12 @@ push's `ByteRowSpec` requirement via `byteRowSpec_msb`. -/
     input message := pure ⟨message.b, .multiplicity⟩
   }
 
+/-- The `MSB` provider as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
+
 end MSB
 
 /-! ## ops 0/1/2 — byte AND/OR/XOR: push `⟨op, r, b, c⟩`, `r` = the per-byte bitwise result
@@ -286,6 +299,12 @@ semantic result for zero-multiplicity rows as well. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
   PairInputs.generation 0
 
+/-- The `AND` provider as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
+
 end AndByte
 
 namespace OrByte
@@ -330,6 +349,12 @@ of the interaction multiplicity. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
   PairInputs.generation 1
 
+/-- The `OR` provider as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
+
 end OrByte
 
 namespace XorByte
@@ -373,6 +398,12 @@ even when no lookup demand is assigned to the row. -/
 /-- Count repeated requests for a complete Byte message using Clean's demand mode. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
   PairInputs.generation 2
+
+/-- The `XOR` provider as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end XorByte
 
@@ -487,6 +518,12 @@ equation is part of `Spec`, so downstream faithful transports do not inspect wit
 /-- Count repeated requests for a complete Byte message using Clean's demand mode. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) PairInputs :=
   PairInputs.generation 4
+
+/-- The `LTU` provider as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end Ltu
 

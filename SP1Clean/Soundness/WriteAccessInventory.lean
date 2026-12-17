@@ -43,7 +43,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 def original : Source → Component (ZMod p)
   | .ordinary id => ProtectedOrdinaryReceipt.component id
   | .host family => HostSources.original family
-  | .refresh => { circuit := MemoryBumpChip.circuit, generation := MemoryBumpChip.generation, Assumptions := MemoryBumpChip.circuit.Assumptions }
+  | .refresh => MemoryBumpChip.component
   | .finalizer ram => originalFinal ram
 
 /-- Attach the corresponding observation to the real rows of each installed family. -/

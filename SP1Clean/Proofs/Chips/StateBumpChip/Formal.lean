@@ -192,4 +192,10 @@ input cells are computed in Clean's existing witness IR; no private execution en
       }
   }
 
+/-- The StateBump table as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
+
 end SP1Clean.StateBumpChip

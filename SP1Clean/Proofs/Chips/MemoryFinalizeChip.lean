@@ -1,5 +1,6 @@
 module
 
+public import Clean.Air.FlatComponent
 public import ToClean.Air.HintIndex
 public import SP1Clean.Circuits.Channels.Channels
 public import Clean.Circuit.Basic
@@ -123,5 +124,11 @@ checked before routing. The authenticated assembly additionally enforces its fin
     input message := pure (fromElements ((toElements (read message)).map
       Air.Flat.WitnessGeneration.Cell.witness))
   }
+
+/-- The memory-finalize table as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.MemoryFinalizeChip

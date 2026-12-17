@@ -6,10 +6,10 @@ public import Clean.Circuit.Subcircuit
 import ToClean.Gadgets.BitwiseByte
 public import ToClean.Air.TableBuild
 
-/-! # Halt table: component, padding row, and honest witness generation
+/-! # Halt table padding row and honest witness generation
 
 The build-side substrate shared by the deterministic completeness compiler
-(`Proofs/Completeness/Providers.lean`): the flat-AIR component, the all-zero padding row with its `Spec`
+(`Proofs/Completeness/Providers.lean`) supplies the all-zero padding row with its `Spec`
 proof, and the vacuous `ComputableWitnesses` (the halt table declares no cells — its composed
 readers are zero-witness input-takers).
 
@@ -26,10 +26,6 @@ open Circuit
 open Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- The Halt table as a flat-AIR component. -/
-@[expose] def component : Component (ZMod p) :=
-  { circuit := circuit, Assumptions := circuit.Assumptions, generation }
 
 /-- The all-zero Halt row: the selector off, so every gated conjunct is vacuous. -/
 @[expose] def paddingInputs : Inputs (ZMod p) where

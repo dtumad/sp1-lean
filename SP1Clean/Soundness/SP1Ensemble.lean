@@ -260,7 +260,7 @@ def ensembleTableCount : ℕ := NativeTableId.all.length
 /-- The complete fixed-width realization of SP1's preprocessed Range table, ordered by width
 `0, …, 16`. -/
 @[expose] def sp1RangeProviderTables : List (Component (ZMod p)) :=
-  RangeChip.allWidths.map fun width => { circuit := RangeChip.circuitFor width, Assumptions := (RangeChip.circuitFor width).Assumptions, generation := RangeChip.generation width }
+  RangeChip.allWidths.map RangeChip.componentFor
 
 theorem sp1RangeProviderTables_length : (sp1RangeProviderTables (p := p)).length = 17 := by
   simp [sp1RangeProviderTables, RangeChip.allWidths]
@@ -269,20 +269,20 @@ theorem sp1RangeProviderTables_length : (sp1RangeProviderTables (p := p)).length
 Unlike the identity, this map deliberately imports circuits; it remains total and contains no
 instruction-routing cases. -/
 @[expose] def providerTableFor : ProviderTableId → Component (ZMod p)
-  | .byte .u8Range => { circuit := ByteChip.U8Range.circuit, Assumptions := (ByteChip.U8Range.circuit).Assumptions, generation := ByteChip.U8Range.generation }
-  | .byte .msb => { circuit := ByteChip.MSB.circuit, Assumptions := (ByteChip.MSB.circuit).Assumptions, generation := ByteChip.MSB.generation }
-  | .byte .andByte => { circuit := ByteChip.AndByte.circuit, Assumptions := (ByteChip.AndByte.circuit).Assumptions, generation := ByteChip.AndByte.generation }
-  | .byte .orByte => { circuit := ByteChip.OrByte.circuit, Assumptions := (ByteChip.OrByte.circuit).Assumptions, generation := ByteChip.OrByte.generation }
-  | .byte .xorByte => { circuit := ByteChip.XorByte.circuit, Assumptions := (ByteChip.XorByte.circuit).Assumptions, generation := ByteChip.XorByte.generation }
-  | .byte .ltu => { circuit := ByteChip.Ltu.circuit, Assumptions := (ByteChip.Ltu.circuit).Assumptions, generation := ByteChip.Ltu.generation }
-  | .range width => { circuit := RangeChip.circuitFor width, Assumptions := (RangeChip.circuitFor width).Assumptions, generation := RangeChip.generation width }
-  | .program => { circuit := ProgramProviderChip.circuit, Assumptions := (ProgramProviderChip.circuit).Assumptions, generation := ProgramProviderChip.generation }
-  | .memoryInit => { circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation }
-  | .memoryFinalize => { circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation }
-  | .memoryBump => { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation }
-  | .stateBump => { circuit := StateBumpChip.circuit, Assumptions := (StateBumpChip.circuit).Assumptions, generation := StateBumpChip.generation }
-  | .halt => { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation }
-  | .syscallInstrs => { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation }
+  | .byte .u8Range => ByteChip.U8Range.component
+  | .byte .msb => ByteChip.MSB.component
+  | .byte .andByte => ByteChip.AndByte.component
+  | .byte .orByte => ByteChip.OrByte.component
+  | .byte .xorByte => ByteChip.XorByte.component
+  | .byte .ltu => ByteChip.Ltu.component
+  | .range width => RangeChip.componentFor width
+  | .program => ProgramProviderChip.component
+  | .memoryInit => MemoryProviderChip.component
+  | .memoryFinalize => MemoryFinalizeChip.component
+  | .memoryBump => MemoryBumpChip.component
+  | .stateBump => StateBumpChip.component
+  | .halt => HaltChip.component
+  | .syscallInstrs => SyscallInstrsChip.component
 
 /-- The 30 boundary/provider tables: six Byte, 17 fixed-width Range, Program ROM, Memory
 init/finalize, MemoryBump, StateBump, Halt and SyscallInstrs. Pushers prove their guarantees
@@ -294,12 +294,12 @@ in-circuit; balance supplies the consumers' Byte, Program and Memory requirement
 keeps existing position-sensitive consumers auditable without maintaining a second registry. -/
 theorem sp1ProviderTables_explicit :
     sp1ProviderTables (p := p) =
-      [{ circuit := ByteChip.U8Range.circuit, Assumptions := (ByteChip.U8Range.circuit).Assumptions, generation := ByteChip.U8Range.generation }, { circuit := ByteChip.MSB.circuit, Assumptions := (ByteChip.MSB.circuit).Assumptions, generation := ByteChip.MSB.generation }, { circuit := ByteChip.AndByte.circuit, Assumptions := (ByteChip.AndByte.circuit).Assumptions, generation := ByteChip.AndByte.generation },
-       { circuit := ByteChip.OrByte.circuit, Assumptions := (ByteChip.OrByte.circuit).Assumptions, generation := ByteChip.OrByte.generation }, { circuit := ByteChip.XorByte.circuit, Assumptions := (ByteChip.XorByte.circuit).Assumptions, generation := ByteChip.XorByte.generation }, { circuit := ByteChip.Ltu.circuit, Assumptions := (ByteChip.Ltu.circuit).Assumptions, generation := ByteChip.Ltu.generation }] ++
+      [ByteChip.U8Range.component, ByteChip.MSB.component, ByteChip.AndByte.component,
+       ByteChip.OrByte.component, ByteChip.XorByte.component, ByteChip.Ltu.component] ++
         sp1RangeProviderTables ++
-      [{ circuit := ProgramProviderChip.circuit, Assumptions := (ProgramProviderChip.circuit).Assumptions, generation := ProgramProviderChip.generation }, { circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation },
-       { circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation }, { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation },
-       { circuit := StateBumpChip.circuit, Assumptions := (StateBumpChip.circuit).Assumptions, generation := StateBumpChip.generation }, { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation }, { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation }] := by
+      [ProgramProviderChip.component, MemoryProviderChip.component,
+       MemoryFinalizeChip.component, MemoryBumpChip.component,
+       StateBumpChip.component, HaltChip.component, SyscallInstrsChip.component] := by
   rfl
 
 /-- Pointwise positional coverage, including out-of-bounds provider positions. -/
@@ -322,7 +322,12 @@ theorem sp1ProviderTables_stateChannel_not_mem :
   intro component componentMem
   rw [sp1ProviderTables_explicit] at componentMem
   fin_cases componentMem <;>
-    simp [GeneralFormalCircuit.channels, ByteChip.U8Range.circuit, ByteChip.MSB.circuit,
+    simp [GeneralFormalCircuit.channels,
+      ByteChip.U8Range.component, ByteChip.MSB.component, ByteChip.AndByte.component,
+      ByteChip.OrByte.component, ByteChip.XorByte.component, ByteChip.Ltu.component,
+      RangeChip.componentFor, ProgramProviderChip.component, MemoryProviderChip.component,
+      MemoryFinalizeChip.component, MemoryBumpChip.component,
+      ByteChip.U8Range.circuit, ByteChip.MSB.circuit,
       ByteChip.AndByte.circuit, ByteChip.OrByte.circuit, ByteChip.XorByte.circuit,
       ByteChip.Ltu.circuit, RangeChip.circuitFor,
       ProgramProviderChip.circuit, MemoryProviderChip.circuit, MemoryFinalizeChip.circuit,

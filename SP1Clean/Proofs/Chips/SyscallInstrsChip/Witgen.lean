@@ -3,7 +3,7 @@ module
 public import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
 public import ToClean.Air.TableBuild
 
-/-! # `SyscallInstrs` table: component and (for now empty) witness generation
+/-! # Empty `SyscallInstrs` table for ordinary execution
 
 The build-side substrate the deterministic completeness compiler needs to place SP1's syscall chip
 at ensemble position 54.
@@ -29,9 +29,6 @@ open Circuit
 open Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- The `SyscallInstrs` table as a flat-AIR component. -/
-@[expose] def component : Component (ZMod p) := { circuit := circuit, Assumptions := (circuit).Assumptions, generation }
 
 /-- The table's row list from its (for now uninhabited) occurrence list: no rows. Stated as the
 literal empty list rather than `events.map Empty.elim`, so every fact below is a `rfl` away. -/

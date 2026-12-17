@@ -70,7 +70,7 @@ private theorem memoryBinary_of_gated {Input Output : TypeMap}
     rw [selector]
     exact bound
 
-private theorem halt_memoryBinary : MemoryBinary ({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)) := by
+private theorem halt_memoryBinary : MemoryBinary (HaltChip.component (p := p)) := by
   apply memoryBinary_of_gated HaltChip.circuit HaltChip.generation (fun input => input.is_real) ?_
     HaltChip.selectorBinary_of_shallow
   intro input offset env
@@ -82,7 +82,7 @@ private theorem halt_memoryBinary : MemoryBinary ({ circuit := HaltChip.circuit,
     ChannelInteraction.toRaw, pulledIf_mult, pushedIf_mult]
 
 /-- The released ECALL uses its binary activity for every physical register access. -/
-theorem syscall_memoryBinary : MemoryBinary ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)) := by
+theorem syscall_memoryBinary : MemoryBinary (SyscallInstrsChip.component (p := p)) := by
   apply memoryBinary_of_gated SyscallInstrsChip.circuit SyscallInstrsChip.generation (fun input => input.is_real) ?_
     SyscallInstrsChip.selectorBinary_of_shallow
   intro input offset env
@@ -92,7 +92,7 @@ theorem syscall_memoryBinary : MemoryBinary ({ circuit := SyscallInstrsChip.circ
   rw [SyscallInstrsChip.Ledger.syscallInstrsInteractionsWith_memory]
   simp [ChannelInteraction.toRaw]
 
-private theorem memoryBump_memoryBinary : MemoryBinary ({ circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation } : Component (ZMod p)) := by
+private theorem memoryBump_memoryBinary : MemoryBinary (MemoryBumpChip.component (p := p)) := by
   apply memoryBinary_of_gated MemoryBumpChip.circuit MemoryBumpChip.generation (fun input => input.is_real) ?_
     MemoryBumpChip.selectorBinary_of_shallow
   intro input offset env

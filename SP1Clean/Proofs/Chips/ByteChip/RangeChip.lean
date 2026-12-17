@@ -1,6 +1,6 @@
 module
 
-public import Clean.Air.WitnessGeneration.Generation
+public import Clean.Air.FlatComponent
 import ToClean.Gadgets.LookupProjection
 public import SP1Clean.Circuits.Channels.Channels
 public import SP1Clean.Circuits.Channels.ByteTable
@@ -99,5 +99,11 @@ omit [Fact (2 ^ 17 < p)] in
       (.feq (.expr message.b) (.const (width : ZMod p)))
     input message := pure ⟨message.a, .multiplicity⟩
   }
+
+/-- The flat-AIR component at one width in SP1's complete `0, …, 16` profile. -/
+@[expose] def componentFor (width : Width) : Air.Flat.Component (ZMod p) where
+  circuit := circuitFor width
+  Assumptions := (circuitFor width).Assumptions
+  generation := generation width
 
 end SP1Clean.RangeChip

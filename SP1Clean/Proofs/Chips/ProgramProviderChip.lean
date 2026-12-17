@@ -1,6 +1,6 @@
 module
 
-public import Clean.Air.WitnessGeneration.Generation
+public import Clean.Air.FlatComponent
 public import SP1Clean.Circuits.Channels.Channels
 public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
@@ -150,5 +150,11 @@ inventory with `FixedProgramProvider` and its verifier-known image. -/
       multiplicity := .multiplicity
     }
   }
+
+/-- The Program-ROM provider as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.ProgramProviderChip

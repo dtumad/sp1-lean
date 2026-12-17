@@ -48,7 +48,7 @@ theorem boundary_channels_subset (source : ExecutionSnapshot) (final : State (ZM
 
 private def haltSlot (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) :
-    TableSlot (HostLocalCore.tables image source auxiliary) HaltPaddingChip.original where
+    TableSlot (HostLocalCore.tables image source auxiliary) HaltChip.component where
   index := ⟨57, by rw [HostLocalCore.tables_length]; omega⟩
   component_eq := by
     rw [HostLocalCore.core_component image source auxiliary ⟨57, by decide⟩, ite_eq_right (by decide)]

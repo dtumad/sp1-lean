@@ -66,11 +66,11 @@ private theorem programPulls_of_gated {Input Output : TypeMap}
   simp only [Channel.eval_pulledIf, Channel.pulledIfValue, Interaction.Pull, true_and]
   simpa only [CircuitType.eval_expr] using bound
 
-private theorem halt_programPulls : ProgramPulls ({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)) :=
+private theorem halt_programPulls : ProgramPulls (HaltChip.component (p := p)) :=
   programPulls_of_gated HaltChip.circuit HaltChip.generation (fun input => input.is_real) HaltChip.programMsg
     HaltChip.interactionsWith_program_eq HaltChip.selectorBinary_of_shallow
 
-private theorem syscall_programPulls : ProgramPulls ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)) :=
+private theorem syscall_programPulls : ProgramPulls (SyscallInstrsChip.component (p := p)) :=
   programPulls_of_gated SyscallInstrsChip.circuit SyscallInstrsChip.generation (fun input => input.is_real) SyscallInstrsChip.programMsg
     SyscallInstrsChip.Ledger.syscallInstrsInteractionsWith_program SyscallInstrsChip.selectorBinary_of_shallow
 

@@ -302,4 +302,10 @@ zero-code padding response before a real host HALT runs. -/
         (circuit (p := p)).name message.value.val)).map Air.Flat.WitnessGeneration.Cell.witness))
   }
 
+/-- The Halt table as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
+
 end SP1Clean.HaltChip

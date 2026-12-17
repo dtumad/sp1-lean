@@ -1,6 +1,6 @@
 module
 
-public import Clean.Air.WitnessGeneration.Generation
+public import Clean.Air.FlatComponent
 public import SP1Clean.Circuits.Channels.Channels
 public import SP1Clean.Native.Operations.WordRangeCheck
 public import Clean.Circuit.Basic
@@ -141,5 +141,11 @@ The authenticated assembly separately binds the supplied value to its initial sn
       multiplicity := 1
     }
   }
+
+/-- The memory-init provider as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.MemoryProviderChip

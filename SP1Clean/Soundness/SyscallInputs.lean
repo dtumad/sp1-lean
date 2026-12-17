@@ -21,7 +21,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Rebuild the row's Memory guarantee from its three incoming records. -/
 theorem syscallInstrsRow_memoryGuarantees_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (_constraints : table.Constraints)
     {row : Array (ZMod p)} (_rowMem : row ∈ table.table)
     (currency : ∀ mp ∈
@@ -70,7 +70,7 @@ theorem syscallInstrsRow_memoryGuarantees_of_component
 
 /-- Read the committed ECALL's local Program guarantee at one active physical row. -/
 theorem syscallInstrsRow_programRowSpec_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (program : table.ChannelGuarantees programChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -89,7 +89,7 @@ theorem syscallInstrsRow_programRowSpec_of_component
 
 /-- The complete syscall contract and well-formed operand words, derived within incoming currency. -/
 theorem syscallInstrsRow_contract_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (constraints : table.Constraints)
     (byte : table.ChannelGuarantees byteChannel.toRaw)
