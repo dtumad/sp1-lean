@@ -36,38 +36,18 @@ private theorem ending (n : NewName) : n.text.toList.getLast? ≠ some '_' := by
 
 private theorem generated (n : NewName) (preferred : String) (registry : List String) (distinct : n.text ≠ preferred) :
     n.text ≠ VerifierChannel.freshName preferred registry := by
-  unfold VerifierChannel.freshName
-  split
-  · intro eq
-    apply ending n
-    rw [eq]
-    simp [List.replicate_succ']
-  · exact distinct
-
-private theorem verifier (n : NewName) (stem : String) (ens : Ensemble SP1Field SP1PublicIO) :
-    n.text ≠ (VerifierChannel.channel stem ens).name := by
-  intro eq
-  apply ending n
-  rw [eq]
-  change (VerifierChannel.channelName stem ens).toList.getLast? = _
-  simp [VerifierChannel.channelName,List.replicate_succ']
+  exact VerifierChannel.ne_freshName (ending n) distinct registry
 
 variable (ctx : InstalledAssembly.Context)
 
 private theorem base_channels (n : NewName) : n.text ∉ (NativeShard.assembly ctx).channels.map RawChannel.name := by
-  let final := ctx.rebasedHintQueue
-  have prior := WriteSourceRegistry.fresh_of_registry ctx.image ctx.source ctx.target final n.text (ending n) (by
-    simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
-      HostFinalMemory.sourceChannels,HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels,
-      List.map_cons,List.map_nil,List.cons_append,List.nil_append,StaticTable.channel,StaticTable.ofRows,
-      MemorySnapshot.registerTable,ProgramImage.writePermissionTable,InitialMemoryLookup.membership,
-      FinalRegisterValue.membership,Channel.toRaw_name]
-    cases n <;> exact of_decide_eq_true rfl)
-  simp only [NativeShard.assembly,ResourceEnsemble.install,CommitmentEnsemble.install,CommitmentEnsemble.withSource,
-    NativeShard.observer,WriteObservationAssembly.native,WriteObservationAssembly.assembly,WriteObservationAssembly.withCursors,
-    WriteObservationAssembly.preprocessing,PublicVerifier.install,ClosedVerifier.withInteractions,WriteSourceRegistry.channels_eq,
-    List.map_append,List.map_cons,List.map_nil,List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
-  exact ⟨⟨⟨⟨by cases n <;> decide,by cases n <;> decide,prior⟩,verifier n _ _⟩,verifier n _ _⟩,verifier n _ _⟩
+  apply NativeShard.channel_fresh ctx n.text (ending n) (by cases n <;> decide) (by cases n <;> decide)
+  simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
+    HostFinalMemory.sourceChannels,HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels,
+    List.map_cons,List.map_nil,List.cons_append,List.nil_append,StaticTable.channel,StaticTable.ofRows,
+    MemorySnapshot.registerTable,ProgramImage.writePermissionTable,InitialMemoryLookup.membership,
+    FinalRegisterValue.membership,Channel.toRaw_name]
+  cases n <;> exact of_decide_eq_true rfl
 
 private theorem program_name (n : NewName) : n.text ≠ ProgramCounterInstallation.name (SpatialReads.assembly ctx) :=
   generated n _ _ (by cases n <;> decide)
