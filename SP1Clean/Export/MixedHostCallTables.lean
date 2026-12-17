@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Export.WriteGeneratedByteClients
 import SP1Clean.Export.SpatialHintReadCapacity
 public import SP1Clean.Export.WriteHostSourceGrounding
 public import SP1Clean.Export.WriteInstalledControlReceipts
@@ -61,10 +62,8 @@ private theorem table_component (h : Handler) : (table run routed data h).compon
 variable (finish : HostHintQueue.State SP1Field) (header : SP1PublicIO SP1Field) (packets : List WriteObservations.Packet)
     (bank : WriteMixedControlTables.Remaining image source target finish)
 
-private noncomputable abbrev supervisor := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
-
 private theorem handler_cells (h : Handler) :
-    ((supervisor run routed data hint finish header packets bank).tables.map Table.table)[h.position]? =
+    ((WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank).tables.map Table.table)[h.position]? =
       some (table run routed data h).table := by
   cases h with
   | control k => exact WriteMixedControlTables.original_arrays run routed data hint packets header bank k
@@ -100,7 +99,7 @@ private theorem receiver_values (bus : RawChannel SP1Field) (ts sourceTables : L
 /-- On any channel the twenty-one physical host receivers contribute the ordered
 ledgers of the generated control and commitment tables, with their full padding. -/
 theorem receiver_ledgers (bus : RawChannel SP1Field) :
-    let w := supervisor run routed data hint finish header packets bank
+    let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
     (HostLocalHandoff.receiverTables (hostWitness w)).flatMap (·.interactionsWith bus) =
       handlers.flatMap (fun h => (table run routed data h).interactionsWith bus) := by
   intro w
@@ -118,10 +117,10 @@ theorem receiver_ledgers (bus : RawChannel SP1Field) :
 /-- The supervisor's canonical ledger is the true ECALL table followed by the twenty-one
 generated receivers in physical order, with no verifier or resource occurrences. -/
 theorem ledger :
-    (supervisor run routed data hint finish header packets bank).interactionsWith HostCallChip.channel.toRaw =
+    (WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank).interactionsWith HostCallChip.channel.toRaw =
       (MixedSyscallTable.table rows data hint (WriteMixedSourceTables.heights run routed).ecall).interactionsWith HostCallChip.channel.toRaw ++
         (handlers.flatMap fun h => (table run routed data h).interactionsWith HostCallChip.channel.toRaw) := by
-  let w := supervisor run routed data hint finish header packets bank
+  let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
   let host := hostWitness w
   have core := host_protocol_ledger w HostCallChip.channel.toRaw (List.mem_cons_self ..)
   have interface := GroundingResources.sourceInterface (p := SP1Prime) source.host.io.hints (FinalMemoryChecks.checkTables target.sail.memorySnapshot)

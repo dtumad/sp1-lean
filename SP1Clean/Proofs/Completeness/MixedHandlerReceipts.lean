@@ -74,7 +74,7 @@ private theorem lane_calls (d : Bool) (slot : Fin 8) (rows : List Entry) (data :
   exact active ▸ law
 
 /-- The eight physically padded HostCall receiver lanes in one commitment bank. -/
-noncomputable def callLedger (d : Bool) (rows : List Entry) (data : ProverData SP1Field)
+@[expose] noncomputable def callLedger (d : Bool) (rows : List Entry) (data : ProverData SP1Field)
     (fits : ∀ slot, demandHeight (lane slot rows).length ≤ UInt64.size) : List (Interaction SP1Field) :=
   (List.finRange 8).flatMap fun slot => (laneTable d slot rows data (fits slot)).interactionsWith HostCallChip.channel.toRaw
 
