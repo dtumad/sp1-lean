@@ -46,6 +46,17 @@ void casts in VCVio's ML-KEM and ML-DSA wrappers. The full build adds the machin
 and alignment proofs and both boot backends. The test tree is the only
 home of native_decide. Warnings and stray info diagnostics fail the build.
 
+### Retiring lint exceptions
+
+After a full build, run
+`python3 scripts/run_bounded.py run scripts/update_nolints.sh --check`
+when changing lint exemptions. This runs the environment linter on all three
+configured roots and reports stale entries without changing the checkout.
+Omit `--check` to remove those entries, then review the deletions in
+[`scripts/nolints.json`](../scripts/nolints.json). New findings, missing build
+outputs and incomplete runs stop the refresh. The regular lint gate already
+checks new findings, so this extra pass is only useful for maintaining the list.
+
 ## Choose a validation run
 
 On a shared machine, use the [bounded runner](../scripts/run_bounded.py) for one job at a time.
