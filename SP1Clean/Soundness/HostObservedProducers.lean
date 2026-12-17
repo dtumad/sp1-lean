@@ -34,20 +34,11 @@ theorem core_rows_before_halt (witness : EnsembleWitness (ensemble image source 
   let older := HostFinalMemory.baseWitness base
   let projected := HostHintQueueBoundary.projected older
   have first := HostLocalCore.localWitness_table projected ⟨i.val, by omega⟩ (by change 58 ≠ i.val; omega)
-  have same := (HostFinalMemory.baseWitness_rows base).trans (baseWitness_rows witness)
-  have ho : i.val < older.tables.length := by
-    have lengths := congrArg List.length same
-    simp only [List.length_map] at lengths
-    exact lengths.symm ▸ h'
-  have hp : i.val < projected.tables.length := by
-    have lengths : projected.tables.length = older.tables.length := List.length_set ..
-    exact lengths.symm ▸ ho
-  have before : (projected.tables[i.val]'hp).table = (older.tables[i.val]'ho).table := by
-    change ((older.tables.set 57 _)[i.val]'hp).table = _
-    exact congrArg Table.table (List.getElem_set_ne (l := older.tables) (by omega : 57 ≠ i.val) _)
-  have arrays := List.getElem_of_eq same (i := i.val) (by simpa only [List.length_map] using ho)
+  have same := (HostHintQueueBoundary.projected_rows older).trans
+    ((HostFinalMemory.baseWitness_rows base).trans (baseWitness_rows witness))
+  have arrays := List.getElem_of_eq same.symm (i := i.val) (by simpa only [List.length_map] using h')
   simp only [List.getElem_map] at arrays
-  simpa only [HostFinalMemory.coreWitness] using first.trans (before.trans arrays)
+  simpa only [HostFinalMemory.coreWitness] using first.trans arrays.symm
 
 private theorem decode_zip (chips : List (SupportedChip p)) (tables : List (Table (ZMod p))) :
     decodeInstructionTables chips tables =
