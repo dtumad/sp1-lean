@@ -215,7 +215,7 @@ dependencies = [
 [[package]]
 name = "clean_backend"
 version = "0.1.0"
-source = "git+https://github.com/Verified-zkEVM/clean?rev=5b02ac505f63ce0a3e94dc0fcfbbd15b739d7bb3#5b02ac505f63ce0a3e94dc0fcfbbd15b739d7bb3"
+source = "git+https://github.com/Verified-zkEVM/clean?rev=5555f218821b9c0555d63a8710a03141282a87de#5555f218821b9c0555d63a8710a03141282a87de"
 dependencies = [
  "p3-air 0.8.0",
  "p3-batch-stark",

@@ -4,14 +4,14 @@ defaultTargets = ["CleanArkLib"]
 testDriver = "CleanArkLibTest"
 
 [[require]]
-name = "Clean"
-git = "https://github.com/Verified-zkEVM/clean"
-rev = "5b02ac505f63ce0a3e94dc0fcfbbd15b739d7bb3"
-
-[[require]]
 name = "Arklib"
 git = "https://github.com/Verified-zkEVM/ArkLib"
 rev = "51a35e417c2ebbace76e4fff746d3f521bf1f812"
+
+[[require]]
+name = "Clean"
+git = "https://github.com/Verified-zkEVM/clean"
+rev = "5555f218821b9c0555d63a8710a03141282a87de"
 
 [[lean_lib]]
 name = "CleanArkLib"
@@ -81,4 +81,5 @@ roots = [
   "ToClean.Examples.Memory",
   "ToClean.Examples.StateBalance",
   "ToClean.Gadgets.PrefixMask",
+  "ToClean.PolyFun.Trace",
 ]

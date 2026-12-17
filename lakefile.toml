@@ -85,12 +85,12 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.35.0"
 
-# Frozen upstream main: bundled witness computability (#426), following confluent
-# evaluation (#451), canonical generation, reusable keys and shared printing (#500–503).
+# Clean supplies the channel ledger, executable witnesses and O0 arithmetic proofs.
+# CleanArkLib connects the compiler’s checked plan to finite ArkLib assignments.
 [[require]]
 name = "Clean"
 git = "https://github.com/Verified-zkEVM/clean"
-rev = "5b02ac505f63ce0a3e94dc0fcfbbd15b739d7bb3"
+rev = "5555f218821b9c0555d63a8710a03141282a87de"
 
 # Module-mode Sail runtime: upstream tag `v6` (`c816ea7a`, which adds the sequential ArchSem
 # interpreter after `v5`) plus the module-system migration of rems-project/lean-sail#13. That
