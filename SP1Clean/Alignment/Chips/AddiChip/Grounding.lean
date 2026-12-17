@@ -31,9 +31,9 @@ theorem addiChip_itypeGroundingData :
     chip_subst addiChipDescriptor (p := p)
     let env := Environment.fromArray physical proverData
     change Word.isU64
-      (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env).adapter.op_c_imm
+      ((AddiChip.component (p := p)).rowInput env).adapter.op_c_imm
     have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-        ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
+        (AddiChip.component (p := p)).rowInput env :=
       eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
     rw [← inputEq]
     change Word.isU64

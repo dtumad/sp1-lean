@@ -628,8 +628,8 @@ omit [Fact (2 ^ 25 < p)] in
 omit [Fact (2 ^ 25 < p)] in
 @[expose] noncomputable def addiViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   AddiChip.rowView
-    (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowOutput env)
+    ((AddiChip.component (p := p)).rowInput env)
+    ((AddiChip.component (p := p)).rowOutput env)
 
 theorem addiViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((addiChipDescriptor (p := p)).decodeRow data physical).view =
@@ -638,14 +638,14 @@ theorem addiViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMo
 omit [Fact (2 ^ 25 < p)] in
 private theorem addiChipDescriptor_table :
     (addiChipDescriptor (p := p)).table =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)) := rfl
+      (AddiChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem addiViewOf_state (env : Environment (ZMod p)) :
     (addiViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) AddiChip.Inputs 0)).state := by
   have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
+      (AddiChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
   simp only [addiViewOf, AddiChip.rowView]
   exact (AddiChip.inputOutputState env).symm.trans
@@ -657,7 +657,7 @@ theorem addiViewOf_adapter (env : Environment (ZMod p)) :
       (Eval.eval env
         (varFromOffset (F := ZMod p) AddiChip.Inputs 0)).adapter.toAdapterView := by
   have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
+      (AddiChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
   simp only [addiViewOf, AddiChip.rowView]
   exact congrArg Circuits.Types.ITypeReader.toAdapterView
@@ -682,7 +682,7 @@ private theorem addiViewOf_isReal (env : Environment (ZMod p)) :
     (addiViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) AddiChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
+      (AddiChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
   simpa only [addiViewOf, AddiChip.rowView] using
     congrArg (fun input : AddiChip.Inputs (ZMod p) => input.is_real) inputEq.symm
@@ -695,8 +695,7 @@ private theorem addiViewOf_rdWrite (env : Environment (ZMod p)) :
   let input : Var AddiChip.Inputs (ZMod p) := varFromOffset AddiChip.Inputs 0
   let offset := size AddiChip.Inputs
   have outputEq : Eval.eval env ((AddiChip.circuit (p := p)).output input offset) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowOutput env := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      (AddiChip.component (p := p)).rowOutput env := rfl
   simp only [addiViewOf, AddiChip.rowView]
   rw [← outputEq]
   change (Eval.eval env
@@ -707,7 +706,7 @@ private theorem addiViewOf_rdWrite (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- Addi's completed exposed Memory list evaluates to the canonical I-type four-pack. -/
 theorem addiChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (AddiChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (itypeMemoryInteractions (addiViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]

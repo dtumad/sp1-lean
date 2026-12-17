@@ -48,16 +48,15 @@ def inputParts : (id : InstructionChipId) → (installed id).Input F → Vector 
   | .aluX0, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
 
 private theorem sub_state (env : Environment F) :
-    (({ circuit := SubChip.circuit (p := SP1Prime), Assumptions := (SubChip.circuit (p := SP1Prime)).Assumptions, generation := SubChip.generation } : Component F).rowInput env).state =
-      (({ circuit := SubChip.circuit (p := SP1Prime), Assumptions := (SubChip.circuit (p := SP1Prime)).Assumptions, generation := SubChip.generation } : Component F).rowOutput env).state := by
+    ((SubChip.component (p := SP1Prime)).rowInput env).state =
+      ((SubChip.component (p := SP1Prime)).rowOutput env).state := by
   have inputEq : Eval.eval env (varFromOffset SubChip.Inputs 0) =
-      (({ circuit := SubChip.circuit (p := SP1Prime), Assumptions := (SubChip.circuit (p := SP1Prime)).Assumptions, generation := SubChip.generation } : Component F).rowInput env) :=
+      ((SubChip.component (p := SP1Prime)).rowInput env) :=
     eval_varFromOffset_valueFromOffset SubChip.Inputs 0 env
   have outputEq : Eval.eval env
       ((SubChip.circuit (p := SP1Prime)).output (varFromOffset SubChip.Inputs 0)
         (size SubChip.Inputs)) =
-      (({ circuit := SubChip.circuit (p := SP1Prime), Assumptions := (SubChip.circuit (p := SP1Prime)).Assumptions, generation := SubChip.generation } : Component F).rowOutput env) := by
-    simp only [Component.rowOutput, circuit_norm]
+      ((SubChip.component (p := SP1Prime)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   simp only [SubChip.circuit, circuit_norm]
 

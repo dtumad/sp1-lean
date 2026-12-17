@@ -114,14 +114,6 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
 
 /-! ## The built table -/
 
-/-- The AluX0 chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-@[expose] def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
 /-- The rows a trace builds: one input row per event, then `padding` zero rows. -/
 @[expose] def traceInputs (events : List ALUTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
   events.map ALUTypeEvent.toAluX0Inputs ++ List.replicate padding aluX0PaddingInputs

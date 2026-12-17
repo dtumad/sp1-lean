@@ -31,15 +31,14 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- The scalar row-view projections of a J-type chip: cross the completed component's `rowOutput`
 by the symbolic `circuit.output` spelling, then read the projection off the chip's own `rowView`.
 The caller's environment binder is referenced by name (`env`). -/
-local macro "jtypeViewProjection " inputs:term ", " circuit:term ", " generation:term ", " viewOf:term ", "
+local macro "jtypeViewProjection " inputs:term ", " circuit:term ", " component:term ", " viewOf:term ", "
     rowView:term : tactic => do
   let env := Lean.mkIdent `env
   `(tactic| (
     let input : Var $inputs (ZMod p) := varFromOffset $inputs 0
     let offset := size $inputs
     have outputEq : Eval.eval $env (($circuit (p := p)).output input offset) =
-        ({ circuit := $circuit (p := p), Assumptions := ($circuit (p := p)).Assumptions, generation := $generation } : Component (ZMod p)).rowOutput $env := by
-      simp only [Component.rowOutput, input, offset, circuit_norm]
+        ($component (p := p)).rowOutput $env := rfl
     simp only [$viewOf:term, $rowView:term]
     rw [← outputEq]
     simp only [input, offset, $circuit:term, circuit_norm]))
@@ -484,8 +483,8 @@ omit [Fact (2 ^ 25 < p)] in
 omit [Fact (2 ^ 25 < p)] in
 @[expose] noncomputable def jalViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   JalChip.rowView
-    (({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)).rowOutput env)
+    ((JalChip.component (p := p)).rowInput env)
+    ((JalChip.component (p := p)).rowOutput env)
 
 theorem jalViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((jalChipDescriptor (p := p)).decodeRow data physical).view =
@@ -494,7 +493,7 @@ theorem jalViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod
 omit [Fact (2 ^ 25 < p)] in
 private theorem jalChipDescriptor_table :
     (jalChipDescriptor (p := p)).table =
-      ({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)) := rfl
+      (JalChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Folded descriptor projection for JAL's circuit assumptions.  Consumers rewrite through this
@@ -504,7 +503,7 @@ theorem jalChipDescriptor_assumptions_iff (data : ProverData (ZMod p))
     (jalChipDescriptor (p := p)).table.CircuitAssumptions
         (Environment.fromArray physical data) ↔
       JalChip.Assumptions
-        (({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)).rowInput
+        ((JalChip.component (p := p)).rowInput
           (Environment.fromArray physical data)) data := by
   rw [jalChipDescriptor_table]
   rfl
@@ -514,8 +513,8 @@ omit [Fact (2 ^ 25 < p)] in
 result to the three-limb architectural next-PC view. -/
 theorem JalChip.addValueHigh_eq_zero_of_constraints (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)).operations.ConstraintsHold env) :
-    (({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)).rowOutput
+      (JalChip.component (p := p)).operations.ConstraintsHold env) :
+    ((JalChip.component (p := p)).rowOutput
       env).add_operation.value[3] = 0 := by
   let input : Var JalChip.Inputs (ZMod p) := varFromOffset JalChip.Inputs 0
   let offset := size JalChip.Inputs
@@ -537,8 +536,7 @@ theorem JalChip.addValueHigh_eq_zero_of_constraints (env : Environment (ZMod p))
     simpa only [Expression.eval, sub_zero] using highConstraint
   have outputEq : Eval.eval env
       ((JalChip.circuit (p := p)).output input offset) =
-      ({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)).rowOutput env := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      (JalChip.component (p := p)).rowOutput env := rfl
   rw [← outputEq]
   simpa only [input, offset, addValue, JalChip.circuit, circuit_norm] using highEq
 
@@ -546,21 +544,21 @@ omit [Fact (2 ^ 25 < p)] in
 theorem jalViewOf_state (env : Environment (ZMod p)) :
     (jalViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) JalChip.Inputs 0)).state := by
-  jtypeViewProjection JalChip.Inputs, JalChip.circuit, JalChip.generation, jalViewOf, JalChip.rowView
+  jtypeViewProjection JalChip.Inputs, JalChip.circuit, JalChip.component, jalViewOf, JalChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 theorem jalViewOf_adapter (env : Environment (ZMod p)) :
     (jalViewOf env).adapter =
       (Eval.eval env
         (varFromOffset (F := ZMod p) JalChip.Inputs 0)).adapter.toAdapterView := by
-  jtypeViewProjection JalChip.Inputs, JalChip.circuit, JalChip.generation, jalViewOf, JalChip.rowView
+  jtypeViewProjection JalChip.Inputs, JalChip.circuit, JalChip.component, jalViewOf, JalChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem jalViewOf_isReal (env : Environment (ZMod p)) :
     (jalViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) JalChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset JalChip.Inputs 0) =
-      ({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)).rowInput env :=
+      (JalChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset JalChip.Inputs 0 env
   simpa only [jalViewOf, JalChip.rowView] using
     congrArg (fun input : JalChip.Inputs (ZMod p) => input.is_real) inputEq.symm
@@ -570,12 +568,12 @@ private theorem jalViewOf_rdWrite (env : Environment (ZMod p)) :
     (jalViewOf env).rdWrite =
       Eval.eval env ((Vector.mapRange 4 fun i =>
         var { index := size JalChip.Inputs + 4 + i }) : Word (Expression (ZMod p))) := by
-  jtypeViewProjection JalChip.Inputs, JalChip.circuit, JalChip.generation, jalViewOf, JalChip.rowView
+  jtypeViewProjection JalChip.Inputs, JalChip.circuit, JalChip.component, jalViewOf, JalChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 /-- JAL's completed exposed Memory list evaluates to the canonical J-type pair. -/
 theorem jalChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (JalChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (jtypeMemoryInteractions (jalViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]
@@ -673,8 +671,8 @@ omit [Fact (2 ^ 25 < p)] in
 omit [Fact (2 ^ 25 < p)] in
 @[expose] noncomputable def uTypeViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   UTypeChip.rowView
-    (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput env)
+    ((UTypeChip.component (p := p)).rowInput env)
+    ((UTypeChip.component (p := p)).rowOutput env)
 
 theorem uTypeViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((uTypeChipDescriptor (p := p)).decodeRow data physical).view =
@@ -683,7 +681,7 @@ theorem uTypeViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZM
 omit [Fact (2 ^ 25 < p)] in
 private theorem uTypeChipDescriptor_table :
     (uTypeChipDescriptor (p := p)).table =
-      ({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)) := rfl
+      (UTypeChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Folded descriptor projection for U-type's circuit assumptions. -/
@@ -692,7 +690,7 @@ theorem uTypeChipDescriptor_assumptions_iff (data : ProverData (ZMod p))
     (uTypeChipDescriptor (p := p)).table.CircuitAssumptions
         (Environment.fromArray physical data) ↔
       UTypeChip.Assumptions
-        (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput
+        ((UTypeChip.component (p := p)).rowInput
           (Environment.fromArray physical data)) data := by
   rw [uTypeChipDescriptor_table]
   rfl
@@ -731,9 +729,9 @@ omit [Fact (2 ^ 25 < p)] in
 /-- The physical U-type selector gate makes the LUI/AUIPC discriminator binary. -/
 theorem UTypeChip.isAuipc_binary_of_constraints (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).operations.ConstraintsHold env) :
-    (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env).is_auipc = 0 ∨
-      (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env).is_auipc = 1 := by
+      (UTypeChip.component (p := p)).operations.ConstraintsHold env) :
+    ((UTypeChip.component (p := p)).rowInput env).is_auipc = 0 ∨
+      ((UTypeChip.component (p := p)).rowInput env).is_auipc = 1 := by
   let input : Var UTypeChip.Inputs (ZMod p) := varFromOffset UTypeChip.Inputs 0
   let offset := size UTypeChip.Inputs
   let gate := input.is_auipc * (input.is_auipc - 1)
@@ -758,7 +756,7 @@ theorem UTypeChip.isAuipc_binary_of_constraints (env : Environment (ZMod p))
     apply bool_of_mul_pred
     simpa only [gate, eval_sub, Expression.eval, sub_zero] using gateConstraint
   have inputEq : Eval.eval env input =
-      ({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env :=
+      (UTypeChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset UTypeChip.Inputs 0 env
   rw [← inputEq]
   simpa only [input, circuit_norm] using binary
@@ -767,21 +765,21 @@ omit [Fact (2 ^ 25 < p)] in
 theorem uTypeViewOf_state (env : Environment (ZMod p)) :
     (uTypeViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) UTypeChip.Inputs 0)).state := by
-  jtypeViewProjection UTypeChip.Inputs, UTypeChip.circuit, UTypeChip.generation, uTypeViewOf, UTypeChip.rowView
+  jtypeViewProjection UTypeChip.Inputs, UTypeChip.circuit, UTypeChip.component, uTypeViewOf, UTypeChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 theorem uTypeViewOf_adapter (env : Environment (ZMod p)) :
     (uTypeViewOf env).adapter =
       (Eval.eval env
         (varFromOffset (F := ZMod p) UTypeChip.Inputs 0)).adapter.toAdapterView := by
-  jtypeViewProjection UTypeChip.Inputs, UTypeChip.circuit, UTypeChip.generation, uTypeViewOf, UTypeChip.rowView
+  jtypeViewProjection UTypeChip.Inputs, UTypeChip.circuit, UTypeChip.component, uTypeViewOf, UTypeChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem uTypeViewOf_isReal (env : Environment (ZMod p)) :
     (uTypeViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) UTypeChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset UTypeChip.Inputs 0) =
-      ({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env :=
+      (UTypeChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset UTypeChip.Inputs 0 env
   simpa only [uTypeViewOf, UTypeChip.rowView] using
     congrArg (fun input : UTypeChip.Inputs (ZMod p) => input.is_real) inputEq.symm
@@ -791,12 +789,12 @@ private theorem uTypeViewOf_rdWrite (env : Environment (ZMod p)) :
     (uTypeViewOf env).rdWrite =
       Eval.eval env ((Vector.mapRange 4 fun i =>
         var { index := size UTypeChip.Inputs + 3 + i }) : Word (Expression (ZMod p))) := by
-  jtypeViewProjection UTypeChip.Inputs, UTypeChip.circuit, UTypeChip.generation, uTypeViewOf, UTypeChip.rowView
+  jtypeViewProjection UTypeChip.Inputs, UTypeChip.circuit, UTypeChip.component, uTypeViewOf, UTypeChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 /-- U-type's completed exposed Memory list evaluates to the canonical J-type pair. -/
 theorem uTypeChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (UTypeChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (jtypeMemoryInteractions (uTypeViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]

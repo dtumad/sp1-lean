@@ -37,35 +37,35 @@ theorem uTypeChip_specFacts (decoded : DecodedInstructionRow p) (data : ProverDa
   chip_subst uTypeChipDescriptor (p := p)
   let env := Environment.fromArray physical data
   change UTypeChip.Spec
-    (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput env) data at spec
+    ((UTypeChip.component (p := p)).rowInput env)
+    ((UTypeChip.component (p := p)).rowOutput env) data at spec
   have realInput :
-      (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env).is_real = 1 := by
+      ((UTypeChip.component (p := p)).rowInput env).is_real = 1 := by
     change ((uTypeChipDescriptor (p := p)).decodeRow data physical).view.is_real = 1 at real
     rw [uTypeViewOf_decodeRow] at real
     simpa only [uTypeViewOf, UTypeChip.rowView] using real
   let readerInput : Readers.JTypeReader.Inputs (ZMod p) :=
-    { cols := (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput env).adapter
-      is_real := (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env).is_real
-      is_trusted := (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env).is_real
-      clk_high := (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput
+    { cols := ((UTypeChip.component (p := p)).rowOutput env).adapter
+      is_real := ((UTypeChip.component (p := p)).rowInput env).is_real
+      is_trusted := ((UTypeChip.component (p := p)).rowInput env).is_real
+      clk_high := ((UTypeChip.component (p := p)).rowOutput
         env).state.clk_high
-      clk_low := (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput
+      clk_low := ((UTypeChip.component (p := p)).rowOutput
           env).state.clk_0_16 +
-        (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput
+        ((UTypeChip.component (p := p)).rowOutput
           env).state.clk_16_24 * 65536
-      pc := (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput env).state.pc
+      pc := ((UTypeChip.component (p := p)).rowOutput env).state.pc
       opcode :=
-        (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env).is_auipc * 48 +
-          (1 - (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput
+        ((UTypeChip.component (p := p)).rowInput env).is_auipc * 48 +
+          (1 - ((UTypeChip.component (p := p)).rowInput
             env).is_auipc) * 49
-      wv0 := (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput
+      wv0 := ((UTypeChip.component (p := p)).rowOutput
         env).add_operation.value[0]
-      wv1 := (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput
+      wv1 := ((UTypeChip.component (p := p)).rowOutput
         env).add_operation.value[1]
-      wv2 := (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput
+      wv2 := ((UTypeChip.component (p := p)).rowOutput
         env).add_operation.value[2]
-      wv3 := (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput
+      wv3 := ((UTypeChip.component (p := p)).rowOutput
         env).add_operation.value[3] }
   have reader : Readers.JTypeReader.Spec readerInput := by
     simpa only [readerInput] using spec.1
@@ -108,7 +108,7 @@ theorem uTypeChip_assumptionsLocal :
   chip_subst uTypeChipDescriptor (p := p)
   let env := Environment.fromArray physical proverData
   have inputEq : Eval.eval env (varFromOffset UTypeChip.Inputs 0) =
-      (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((UTypeChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset UTypeChip.Inputs 0 env
   change Word.isU64 (uTypeViewOf env).adapter.op_b at immediate
   rw [uTypeViewOf_adapter, inputEq] at immediate
@@ -122,10 +122,10 @@ theorem uTypeChip_assumptionsLocal :
     simpa only [DecodedInstructionRow.toChipRow, uTypeViewOf_decodeRow, env] using decode
   have decodeRelation :
       Word.toBitVec64
-          (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput
+          ((UTypeChip.component (p := p)).rowInput
             env).adapter.op_b_imm =
         RV64.lui (UTypeChip.immOf
-          (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env).adapter) := by
+          ((UTypeChip.component (p := p)).rowInput env).adapter) := by
     rcases selector with selectorZero | selectorOne
     · have opcodeEq :
           (programAccess (uTypeViewOf env)).toRow.opcode =
@@ -136,7 +136,7 @@ theorem uTypeChip_assumptionsLocal :
       obtain ⟨word, imm, rd, fetch, decodedAll, opA, opB⟩ :=
         decodesUType uop.LUI decode' opcodeEq immC
       have opBInput :
-          (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput
+          ((UTypeChip.component (p := p)).rowInput
               env).adapter.op_b_imm =
             bitVecToWord ((imm.signExtend 64) <<< 12) := by
         change (uTypeViewOf env).adapter.op_b =
@@ -144,7 +144,7 @@ theorem uTypeChip_assumptionsLocal :
         rw [uTypeViewOf_adapter, inputEq] at opB
         exact opB
       have immEq := SP1Clean.UTypeChip.immOf_bind imm
-        (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env).adapter opBInput
+        ((UTypeChip.component (p := p)).rowInput env).adapter opBInput
       rw [opBInput, immEq, toBitVec64_bitVecToWord]
       exact uTypeSignExtend_shiftLeft imm
     · have opcodeEq :
@@ -156,7 +156,7 @@ theorem uTypeChip_assumptionsLocal :
       obtain ⟨word, imm, rd, fetch, decodedAll, opA, opB⟩ :=
         decodesUType uop.AUIPC decode' opcodeEq immC
       have opBInput :
-          (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput
+          ((UTypeChip.component (p := p)).rowInput
               env).adapter.op_b_imm =
             bitVecToWord ((imm.signExtend 64) <<< 12) := by
         change (uTypeViewOf env).adapter.op_b =
@@ -164,11 +164,11 @@ theorem uTypeChip_assumptionsLocal :
         rw [uTypeViewOf_adapter, inputEq] at opB
         exact opB
       have immEq := SP1Clean.UTypeChip.immOf_bind imm
-        (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env).adapter opBInput
+        ((UTypeChip.component (p := p)).rowInput env).adapter opBInput
       rw [opBInput, immEq, toBitVec64_bitVecToWord]
       exact uTypeSignExtend_shiftLeft imm
   have concrete : UTypeChip.Assumptions
-      (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env) proverData :=
+      ((UTypeChip.component (p := p)).rowInput env) proverData :=
       ⟨immediate, pcWord, decodeRelation⟩
   exact (uTypeChipDescriptor_assumptions_iff proverData physical).mpr concrete
 

@@ -41,10 +41,10 @@ theorem byte_write_authorized_of_row {image : ProgramImage}
       Expression.eval env gate = 1 →
       WritePermissionProvider.Permitted image (eval env address))
     (component : rowComponent = ({ circuit := ProtectedStore.byte, Assumptions := (ProtectedStore.byte).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)))
-    (active : (({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).rowInput env).is_real = 1) :
+    (active : ((StoreByteChip.component (p := p)).rowInput env).is_real = 1) :
     Soundness.RowWriteAuthorized image (StoreByteChip.rowView
-      (({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).rowInput env)
-      (({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).rowOutput env)) := by
+      ((StoreByteChip.component (p := p)).rowInput env)
+      ((StoreByteChip.component (p := p)).rowOutput env)) := by
   intro write same
   change some _ = some write at same
   obtain rfl := Option.some.inj same
@@ -63,7 +63,7 @@ theorem byte_write_authorized_of_row {image : ProgramImage}
     (by
       rw [byte_eval_real]
       have binding : eval env input =
-          ({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).rowInput env :=
+          (StoreByteChip.component (p := p)).rowInput env :=
         eval_varFromOffset_valueFromOffset StoreByteChip.Inputs 0 _
       rw [binding]
       exact active)
@@ -91,10 +91,10 @@ theorem half_write_authorized_of_row {image : ProgramImage}
       Expression.eval env gate = 1 →
       WritePermissionProvider.Permitted image (eval env address))
     (component : rowComponent = ({ circuit := ProtectedStore.half, Assumptions := (ProtectedStore.half).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)))
-    (active : (({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).rowInput env).is_real = 1) :
+    (active : ((StoreHalfChip.component (p := p)).rowInput env).is_real = 1) :
     Soundness.RowWriteAuthorized image (StoreHalfChip.rowView
-      (({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).rowInput env)
-      (({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).rowOutput env)) := by
+      ((StoreHalfChip.component (p := p)).rowInput env)
+      ((StoreHalfChip.component (p := p)).rowOutput env)) := by
   intro write same
   change some _ = some write at same
   obtain rfl := Option.some.inj same
@@ -111,7 +111,7 @@ theorem half_write_authorized_of_row {image : ProgramImage}
     (by
       rw [half_eval_real]
       have binding : eval env input =
-          ({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).rowInput env :=
+          (StoreHalfChip.component (p := p)).rowInput env :=
         eval_varFromOffset_valueFromOffset StoreHalfChip.Inputs 0 _
       rw [binding]
       exact active)
@@ -140,10 +140,10 @@ theorem word_write_authorized_of_row {image : ProgramImage}
       Expression.eval env gate = 1 →
       WritePermissionProvider.Permitted image (eval env address))
     (component : rowComponent = ({ circuit := ProtectedStore.word, Assumptions := (ProtectedStore.word).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)))
-    (active : (({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).rowInput env).is_real = 1) :
+    (active : ((StoreWordChip.component (p := p)).rowInput env).is_real = 1) :
     Soundness.RowWriteAuthorized image (StoreWordChip.rowView
-      (({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).rowInput env)
-      (({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).rowOutput env)) := by
+      ((StoreWordChip.component (p := p)).rowInput env)
+      ((StoreWordChip.component (p := p)).rowOutput env)) := by
   intro write same
   change some _ = some write at same
   obtain rfl := Option.some.inj same
@@ -160,7 +160,7 @@ theorem word_write_authorized_of_row {image : ProgramImage}
     (by
       rw [word_eval_real]
       have binding : eval env input =
-          ({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).rowInput env :=
+          (StoreWordChip.component (p := p)).rowInput env :=
         eval_varFromOffset_valueFromOffset StoreWordChip.Inputs 0 _
       rw [binding]
       exact active)
@@ -189,10 +189,10 @@ theorem double_write_authorized_of_row {image : ProgramImage}
       Expression.eval env gate = 1 →
       WritePermissionProvider.Permitted image (eval env address))
     (component : rowComponent = ({ circuit := ProtectedStore.double, Assumptions := (ProtectedStore.double).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)))
-    (active : (({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).rowInput env).is_real = 1) :
+    (active : ((StoreDoubleChip.component (p := p)).rowInput env).is_real = 1) :
     Soundness.RowWriteAuthorized image (StoreDoubleChip.rowView
-      (({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).rowInput env)
-      (({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).rowOutput env)) := by
+      ((StoreDoubleChip.component (p := p)).rowInput env)
+      ((StoreDoubleChip.component (p := p)).rowOutput env)) := by
   intro write same
   change some _ = some write at same
   obtain rfl := Option.some.inj same
@@ -209,7 +209,7 @@ theorem double_write_authorized_of_row {image : ProgramImage}
     (by
       rw [double_eval_real]
       have binding : eval env input =
-          ({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).rowInput env :=
+          (StoreDoubleChip.component (p := p)).rowInput env :=
         eval_varFromOffset_valueFromOffset StoreDoubleChip.Inputs 0 _
       rw [binding]
       exact active)

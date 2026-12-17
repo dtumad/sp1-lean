@@ -42,12 +42,11 @@ theorem mulChip_rtypeGroundingData :
       (MulChip.circuit (p := p)) env rowConstraints
     have inputFlag := MulChip.eval_opA0_eq_zero_of_shallowConstraints input offset env shallow
     have outputEq : Eval.eval env ((MulChip.circuit (p := p)).output input offset) =
-        ({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowOutput env := by
-      simp only [input, offset, Component.rowOutput, circuit_norm]
+        (MulChip.component (p := p)).rowOutput env := rfl
     have flagZero : (MulChip.rowView
-        (({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowInput env)
-        (({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowOutput env)).adapter.op_a_0 = 0 := by
-      change (({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_a_0 = 0
+        ((MulChip.component (p := p)).rowInput env)
+        ((MulChip.component (p := p)).rowOutput env)).adapter.op_a_0 = 0 := by
+      change ((MulChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0
       rw [← outputEq, ← MulChip.eval_output_adapter input offset env]
       rw [MulChip.eval_inputs, Readers.RTypeReader.eval_opA0]
       exact inputFlag
@@ -64,11 +63,10 @@ theorem mulChip_rtypeGroundingData :
     have shallow := shallowConstraints_of_componentConstraints
       (MulChip.circuit (p := p)) env rowConstraints
     have inputEq : Eval.eval env input =
-        ({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowInput env :=
+        (MulChip.component (p := p)).rowInput env :=
       eval_varFromOffset_valueFromOffset MulChip.Inputs 0 env
     have outputEq : Eval.eval env ((MulChip.circuit (p := p)).output input offset) =
-        ({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowOutput env := by
-      simp only [input, offset, Component.rowOutput, circuit_norm]
+        (MulChip.component (p := p)).rowOutput env := rfl
     have adapter := MulChip.eval_output_adapter input offset env
     rw [inputEq, outputEq] at adapter
     have realInput : Expression.eval env input.is_real = 1 := by

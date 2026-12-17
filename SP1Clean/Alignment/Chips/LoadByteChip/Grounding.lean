@@ -29,7 +29,7 @@ omit [Fact (2 ^ 25 < p)] in
 dependent component merely to identify its circuit, row view, or RAM access. -/
 theorem loadByteChipDescriptor_table :
     (loadByteChipDescriptor (p := p)).table =
-      ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)) := rfl
+      (LoadByteChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem loadByteChipDescriptor_rdGuard :
@@ -374,8 +374,8 @@ omit [Fact (2 ^ 25 < p)] in
 theorem loadByteViewOf_eq (env : Environment (ZMod p)) :
     loadByteViewOf env =
       LoadByteChip.rowView
-        (({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).rowInput env)
-        (({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).rowOutput env) := by
+        ((LoadByteChip.component (p := p)).rowInput env)
+        ((LoadByteChip.component (p := p)).rowOutput env) := by
   unfold loadByteViewOf
   rw [circuitRowInputOf_eq_component, circuitRowOutputOf_eq_component]
 
@@ -404,8 +404,8 @@ omit [Fact (2 ^ 25 < p)] in
 theorem loadByteRamAccessOf_eq (env : Environment (ZMod p)) :
     loadByteRamAccessOf env =
       LoadByteChip.ramAccessView
-        (({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).rowInput env)
-        (({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).rowOutput env) := by
+        ((LoadByteChip.component (p := p)).rowInput env)
+        ((LoadByteChip.component (p := p)).rowOutput env) := by
   unfold loadByteRamAccessOf
   rw [circuitRowInputOf_eq_component, circuitRowOutputOf_eq_component]
 
@@ -431,8 +431,7 @@ theorem loadByteViewOf_decoded
 
 theorem loadByteViewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (guarantees : ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (LoadByteChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (loadByteViewOf (Environment.fromArray physical data)).is_real = 1) :
     ViewClockBounds (loadByteViewOf (Environment.fromArray physical data)) := by
@@ -442,11 +441,9 @@ theorem loadByteViewClockBounds_env
 
 theorem loadByteTimestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (LoadByteChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
-    (guarantees : ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (LoadByteChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (loadByteViewOf (Environment.fromArray physical data)).is_real = 1) :
     LoadMemoryTimestampBounds
@@ -461,8 +458,7 @@ theorem loadByteTimestampBounds_env
 omit [Fact (2 ^ 25 < p)] in
 theorem loadByteIsRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (LoadByteChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
     (real : (loadByteViewOf
       (Environment.fromArray physical data)).is_real = 1) :
@@ -524,7 +520,7 @@ theorem loadByteChip_isRam
 omit [Fact (2 ^ 25 < p)] in
 /-- LoadByte's public exposed Memory list evaluates to the normal-load six-message layout. -/
 theorem loadByteChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (LoadByteChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (loadMemoryInteractions
         (LoadByteChip.rowView
@@ -604,7 +600,7 @@ private theorem loadByteChip_loadMemoryGroundingData_of_eq
     have assumptions :=
       loadByteAssumptions_env env proverData base immediate' ram
     change LoadByteChip.Assumptions
-      (({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).rowInput env)
+      ((LoadByteChip.component (p := p)).rowInput env)
       proverData
     rw [← circuitRowInputOf_eq_component]
     exact assumptions

@@ -256,4 +256,15 @@ theorem lookups_empty :
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 
+/-- The Add chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev`: a reducible spelling makes the elaborator compare
+`component.provableInput` against the derived `ProvableType Inputs` instance structurally (a
+`whnf` blow-up on `ProvableStruct.combinedSize`), where the opaque one lets it iota-reduce the
+projection instead. Same shape as the perf doctrine's "make dangerous values opaque". -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
+
 end SP1Clean.AddChip

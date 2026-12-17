@@ -39,15 +39,14 @@ private theorem controlRegisterIndexCast (x : ZMod p) (bound : x.val < 32) :
 /-- Discharge a `viewOf` projection by evaluating the chip's row output at the canonical input
 offset.  Only the chip's `Inputs`/`circuit`/`viewOf`/`rowView` names vary; the caller's `env` binder
 is referenced by name, so a signature mismatch is a loud `unknown identifier`. -/
-local macro "ctrlViewProjection " inputs:term ", " circuit:term ", " generation:term ", " viewOf:term ", "
+local macro "ctrlViewProjection " inputs:term ", " circuit:term ", " component:term ", " viewOf:term ", "
     rowView:term : tactic => do
   let env := Lean.mkIdent `env
   `(tactic| (
     let input : Var $inputs (ZMod p) := varFromOffset $inputs 0
     let offset := size $inputs
     have outputEq : Eval.eval $env (($circuit (p := p)).output input offset) =
-        ({ circuit := $circuit (p := p), Assumptions := ($circuit (p := p)).Assumptions, generation := $generation } : Component (ZMod p)).rowOutput $env := by
-      simp only [Component.rowOutput, input, offset, circuit_norm]
+        ($component (p := p)).rowOutput $env := rfl
     simp only [$viewOf:term, $rowView:term]
     rw [← outputEq]
     simp only [input, offset, $circuit:term, circuit_norm]))
@@ -230,8 +229,8 @@ omit [Fact (2 ^ 25 < p)] in
 omit [Fact (2 ^ 25 < p)] in
 @[expose] noncomputable def jalrViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   JalrChip.rowView
-    (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput env)
+    ((JalrChip.component (p := p)).rowInput env)
+    ((JalrChip.component (p := p)).rowOutput env)
 
 theorem jalrViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((jalrChipDescriptor (p := p)).decodeRow data physical).view =
@@ -240,7 +239,7 @@ theorem jalrViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMo
 omit [Fact (2 ^ 25 < p)] in
 private theorem jalrChipDescriptor_table :
     (jalrChipDescriptor (p := p)).table =
-      ({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)) := rfl
+      (JalrChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Folded descriptor projection for JALR's circuit assumptions. -/
@@ -249,7 +248,7 @@ theorem jalrChipDescriptor_assumptions_iff (data : ProverData (ZMod p))
     (jalrChipDescriptor (p := p)).table.CircuitAssumptions
         (Environment.fromArray physical data) ↔
       JalrChip.Assumptions
-        (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput
+        ((JalrChip.component (p := p)).rowInput
           (Environment.fromArray physical data)) data := by
   rw [jalrChipDescriptor_table]; rfl
 
@@ -257,21 +256,21 @@ omit [Fact (2 ^ 25 < p)] in
 theorem jalrViewOf_state (env : Environment (ZMod p)) :
     (jalrViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) JalrChip.Inputs 0)).state := by
-  ctrlViewProjection JalrChip.Inputs, JalrChip.circuit, JalrChip.generation, jalrViewOf, JalrChip.rowView
+  ctrlViewProjection JalrChip.Inputs, JalrChip.circuit, JalrChip.component, jalrViewOf, JalrChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 theorem jalrViewOf_adapter (env : Environment (ZMod p)) :
     (jalrViewOf env).adapter =
       (Eval.eval env
         (varFromOffset (F := ZMod p) JalrChip.Inputs 0)).adapter.toAdapterView := by
-  ctrlViewProjection JalrChip.Inputs, JalrChip.circuit, JalrChip.generation, jalrViewOf, JalrChip.rowView
+  ctrlViewProjection JalrChip.Inputs, JalrChip.circuit, JalrChip.component, jalrViewOf, JalrChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem jalrViewOf_isReal (env : Environment (ZMod p)) :
     (jalrViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) JalrChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset JalrChip.Inputs 0) =
-      ({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env :=
+      (JalrChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset JalrChip.Inputs 0 env
   simpa only [jalrViewOf, JalrChip.rowView] using
     congrArg (fun input : JalrChip.Inputs (ZMod p) => input.is_real) inputEq.symm
@@ -281,12 +280,12 @@ private theorem jalrViewOf_rdWrite (env : Environment (ZMod p)) :
     (jalrViewOf env).rdWrite =
       Eval.eval env ((Vector.mapRange 4 fun i =>
         var { index := size JalrChip.Inputs + 4 + i }) : Word (Expression (ZMod p))) := by
-  ctrlViewProjection JalrChip.Inputs, JalrChip.circuit, JalrChip.generation, jalrViewOf, JalrChip.rowView
+  ctrlViewProjection JalrChip.Inputs, JalrChip.circuit, JalrChip.component, jalrViewOf, JalrChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 /-- JALR's exposed Memory list evaluates to the canonical I-type four-pack. -/
 theorem jalrChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (JalrChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (itypeMemoryInteractions (jalrViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]
@@ -796,8 +795,8 @@ omit [Fact (2 ^ 25 < p)] in
 omit [Fact (2 ^ 25 < p)] in
 @[expose] noncomputable def branchViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   BranchChip.rowView
-    (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowOutput env)
+    ((BranchChip.component (p := p)).rowInput env)
+    ((BranchChip.component (p := p)).rowOutput env)
 
 theorem branchViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((branchChipDescriptor (p := p)).decodeRow data physical).view =
@@ -806,7 +805,7 @@ theorem branchViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (Z
 omit [Fact (2 ^ 25 < p)] in
 private theorem branchChipDescriptor_table :
     (branchChipDescriptor (p := p)).table =
-      ({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)) := rfl
+      (BranchChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Folded descriptor projection for Branch's circuit assumptions. -/
@@ -815,7 +814,7 @@ theorem branchChipDescriptor_assumptions_iff (data : ProverData (ZMod p))
     (branchChipDescriptor (p := p)).table.CircuitAssumptions
         (Environment.fromArray physical data) ↔
       BranchChip.Assumptions
-        (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+        ((BranchChip.component (p := p)).rowInput
           (Environment.fromArray physical data)) data := by
   rw [branchChipDescriptor_table]; rfl
 
@@ -823,21 +822,21 @@ omit [Fact (2 ^ 25 < p)] in
 theorem branchViewOf_state (env : Environment (ZMod p)) :
     (branchViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) BranchChip.Inputs 0)).state := by
-  ctrlViewProjection BranchChip.Inputs, BranchChip.circuit, BranchChip.generation, branchViewOf, BranchChip.rowView
+  ctrlViewProjection BranchChip.Inputs, BranchChip.circuit, BranchChip.component, branchViewOf, BranchChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 theorem branchViewOf_adapter (env : Environment (ZMod p)) :
     (branchViewOf env).adapter =
       (Eval.eval env
         (varFromOffset (F := ZMod p) BranchChip.Inputs 0)).adapter.toAdapterView := by
-  ctrlViewProjection BranchChip.Inputs, BranchChip.circuit, BranchChip.generation, branchViewOf, BranchChip.rowView
+  ctrlViewProjection BranchChip.Inputs, BranchChip.circuit, BranchChip.component, branchViewOf, BranchChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem branchViewOf_isReal (env : Environment (ZMod p)) :
     (branchViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) BranchChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset BranchChip.Inputs 0) =
-      ({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput env :=
+      (BranchChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset BranchChip.Inputs 0 env
   simpa only [branchViewOf, BranchChip.rowView] using
     congrArg (fun input : BranchChip.Inputs (ZMod p) => input.is_real) inputEq.symm
@@ -845,7 +844,7 @@ private theorem branchViewOf_isReal (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- Branch's exposed Memory list evaluates to the immutable I-type four-pack. -/
 theorem branchChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (BranchChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (immutableItypeMemoryInteractions (branchViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]

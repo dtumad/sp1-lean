@@ -306,14 +306,6 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
 
 /-! ## The built table -/
 
-/-- The StoreByte chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-@[expose] def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
 /-- The event rows, before ensemble-level zero padding (see `StoreWordChip/Complete.lean`). -/
 @[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
   events.map MemoryEvent.toStoreByteInputs

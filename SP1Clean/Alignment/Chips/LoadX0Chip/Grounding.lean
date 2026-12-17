@@ -27,7 +27,7 @@ def loadX0ChipDescriptor : SupportedChip p :=
 omit [Fact (2 ^ 25 < p)] in
 theorem loadX0ChipDescriptor_table :
     (loadX0ChipDescriptor (p := p)).table =
-      ({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } : Component (ZMod p)) := rfl
+      (LoadX0Chip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem loadX0ChipDescriptor_rdGuard :
@@ -671,8 +671,7 @@ theorem loadX0Chip_ramAccessOf_decoded
 
 theorem loadX0Chip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (guarantees : ({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (LoadX0Chip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf LoadX0Chip.circuit LoadX0Chip.generation LoadX0Chip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -682,11 +681,9 @@ theorem loadX0Chip_viewClockBounds_env
 
 theorem loadX0Chip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (LoadX0Chip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
-    (guarantees : ({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (LoadX0Chip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf LoadX0Chip.circuit LoadX0Chip.generation LoadX0Chip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -704,8 +701,7 @@ theorem loadX0Chip_timestampBounds_env
 omit [Fact (2 ^ 25 < p)] in
 theorem loadX0Chip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (LoadX0Chip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf LoadX0Chip.circuit LoadX0Chip.generation LoadX0Chip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -747,7 +743,7 @@ theorem loadX0Chip_isRam
 omit [Fact (2 ^ 25 < p)] in
 /-- LoadX0's public exposed Memory list evaluates to the immutable RAM/I-type six-message layout. -/
 theorem loadX0Chip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (LoadX0Chip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (immutableRamMemoryInteractions
         (LoadX0Chip.rowView
@@ -817,7 +813,7 @@ private theorem loadX0Chip_immutableLoadMemoryGroundingData_of_eq
         loadX0Chip_ramAccessOf_decoded, env] using pulled.1
     have assumptions := loadX0Assumptions_env env proverData base immediate' ram
     change LoadX0Chip.Assumptions
-      (({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } : Component (ZMod p)).rowInput env)
+      ((LoadX0Chip.component (p := p)).rowInput env)
       proverData
     rw [← circuitRowInputOf_eq_component]
     exact assumptions

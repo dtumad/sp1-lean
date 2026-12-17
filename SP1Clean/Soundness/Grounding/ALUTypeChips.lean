@@ -45,24 +45,24 @@ local macro "descriptorSubst " desc:term : tactic => do
 
 /-- Discharge a `viewOf` state projection from the chip's own input/output state binding.  Only the
 chip names and the `viewOf`/`rowView` unfold set vary. -/
-local macro "aluViewState " inputs:term ", " circuit:term ", " generation:term ", " inputOutput:term ", "
+local macro "aluViewState " inputs:term ", " component:term ", " inputOutput:term ", "
     unfolds:Lean.Parser.Tactic.simpLemma,* : tactic => do
   let env := Lean.mkIdent `env
   `(tactic| (
     have inputEq : Eval.eval $env (varFromOffset $inputs 0) =
-        ({ circuit := $circuit (p := p), Assumptions := ($circuit (p := p)).Assumptions, generation := $generation } : Component (ZMod p)).rowInput $env :=
+        ($component (p := p)).rowInput $env :=
       eval_varFromOffset_valueFromOffset $inputs 0 $env
     simp only [$unfolds,*]
     exact ($inputOutput $env).symm.trans
       (congrArg (fun input : $inputs (ZMod p) => input.state) inputEq.symm)))
 
 /-- As `aluViewState`, for the adapter projection through the shared `ALUTypeReader` view map. -/
-local macro "aluViewAdapter " inputs:term ", " circuit:term ", " generation:term ", " inputOutput:term ", "
+local macro "aluViewAdapter " inputs:term ", " component:term ", " inputOutput:term ", "
     unfolds:Lean.Parser.Tactic.simpLemma,* : tactic => do
   let env := Lean.mkIdent `env
   `(tactic| (
     have inputEq : Eval.eval $env (varFromOffset $inputs 0) =
-        ({ circuit := $circuit (p := p), Assumptions := ($circuit (p := p)).Assumptions, generation := $generation } : Component (ZMod p)).rowInput $env :=
+        ($component (p := p)).rowInput $env :=
       eval_varFromOffset_valueFromOffset $inputs 0 $env
     simp only [$unfolds,*]
     exact congrArg Circuits.Types.ALUTypeReader.toAdapterView
@@ -815,8 +815,8 @@ omit [Fact (2 ^ 25 < p)] in
 omit [Fact (2 ^ 25 < p)] in
 @[expose] noncomputable def addwViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   AddwChip.rowView
-    (({ circuit := AddwChip.circuit (p := p), Assumptions := (AddwChip.circuit (p := p)).Assumptions, generation := AddwChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := AddwChip.circuit (p := p), Assumptions := (AddwChip.circuit (p := p)).Assumptions, generation := AddwChip.generation } : Component (ZMod p)).rowOutput env)
+    ((AddwChip.component (p := p)).rowInput env)
+    ((AddwChip.component (p := p)).rowOutput env)
 
 theorem addwViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((addwChipDescriptor (p := p)).decodeRow data physical).view =
@@ -825,13 +825,13 @@ theorem addwViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMo
 omit [Fact (2 ^ 25 < p)] in
 private theorem addwChipDescriptor_table :
     (addwChipDescriptor (p := p)).table =
-      ({ circuit := AddwChip.circuit (p := p), Assumptions := (AddwChip.circuit (p := p)).Assumptions, generation := AddwChip.generation } : Component (ZMod p)) := rfl
+      (AddwChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem addwViewOf_state (env : Environment (ZMod p)) :
     (addwViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) AddwChip.Inputs 0)).state := by
-  aluViewState AddwChip.Inputs, AddwChip.circuit, AddwChip.generation, AddwChip.inputOutputState,
+  aluViewState AddwChip.Inputs, AddwChip.component, AddwChip.inputOutputState,
     addwViewOf, AddwChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
@@ -839,7 +839,7 @@ theorem addwViewOf_adapter (env : Environment (ZMod p)) :
     (addwViewOf env).adapter =
       (Eval.eval env
         (varFromOffset (F := ZMod p) AddwChip.Inputs 0)).adapter.toAdapterView := by
-  aluViewAdapter AddwChip.Inputs, AddwChip.circuit, AddwChip.generation, AddwChip.inputOutputAdapter,
+  aluViewAdapter AddwChip.Inputs, AddwChip.component, AddwChip.inputOutputAdapter,
     addwViewOf, AddwChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
@@ -858,7 +858,7 @@ private theorem addwViewOf_isReal (env : Environment (ZMod p)) :
     (addwViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) AddwChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset AddwChip.Inputs 0) =
-      ({ circuit := AddwChip.circuit (p := p), Assumptions := (AddwChip.circuit (p := p)).Assumptions, generation := AddwChip.generation } : Component (ZMod p)).rowInput env :=
+      (AddwChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AddwChip.Inputs 0 env
   simpa only [addwViewOf, AddwChip.rowView] using
     congrArg (fun input : AddwChip.Inputs (ZMod p) => input.is_real) inputEq.symm
@@ -875,8 +875,7 @@ private theorem addwViewOf_rdWrite (env : Environment (ZMod p)) :
   let input : Var AddwChip.Inputs (ZMod p) := varFromOffset AddwChip.Inputs 0
   let offset := size AddwChip.Inputs
   have outputEq : Eval.eval env ((AddwChip.circuit (p := p)).output input offset) =
-      ({ circuit := AddwChip.circuit (p := p), Assumptions := (AddwChip.circuit (p := p)).Assumptions, generation := AddwChip.generation } : Component (ZMod p)).rowOutput env := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      (AddwChip.component (p := p)).rowOutput env := rfl
   simp only [addwViewOf, AddwChip.rowView, AddwChip.resultWord]
   rw [← outputEq]
   change AddwChip.resultWord
@@ -889,7 +888,7 @@ private theorem addwViewOf_rdWrite (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- Addw's completed exposed Memory list evaluates to the canonical conditional six-pack. -/
 theorem addwChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := AddwChip.circuit (p := p), Assumptions := (AddwChip.circuit (p := p)).Assumptions, generation := AddwChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (AddwChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (aluViewMemoryInteractions (addwViewOf env)).map TypedInteraction.raw := by
   memoryValuesPreamble AddwChip.Inputs, AddwChip.main, AddwChip.interactionsWith_memory_eq
@@ -1002,13 +1001,13 @@ private theorem bitwiseViewOf_decodeRow (data : ProverData (ZMod p)) (physical :
 omit [Fact (2 ^ 25 < p)] in
 private theorem bitwiseChipDescriptor_table :
     (bitwiseChipDescriptor (p := p)).table =
-      ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)) := rfl
+      (BitwiseChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem bitwiseViewOf_state (env : Environment (ZMod p)) :
     (bitwiseViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) BitwiseChip.Inputs 0)).state := by
-  aluViewState BitwiseChip.Inputs, BitwiseChip.circuit, BitwiseChip.generation, BitwiseChip.inputOutputState,
+  aluViewState BitwiseChip.Inputs, BitwiseChip.component, BitwiseChip.inputOutputState,
     bitwiseViewOf, BitwiseChip.physicalView, BitwiseChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
@@ -1016,7 +1015,7 @@ theorem bitwiseViewOf_adapter (env : Environment (ZMod p)) :
     (bitwiseViewOf env).adapter =
       (Eval.eval env
         (varFromOffset (F := ZMod p) BitwiseChip.Inputs 0)).adapter.toAdapterView := by
-  aluViewAdapter BitwiseChip.Inputs, BitwiseChip.circuit, BitwiseChip.generation, BitwiseChip.inputOutputAdapter,
+  aluViewAdapter BitwiseChip.Inputs, BitwiseChip.component, BitwiseChip.inputOutputAdapter,
     bitwiseViewOf, BitwiseChip.physicalView, BitwiseChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
@@ -1041,8 +1040,7 @@ private theorem bitwiseViewOf_rdWrite (env : Environment (ZMod p)) :
   let input : Var BitwiseChip.Inputs (ZMod p) := varFromOffset BitwiseChip.Inputs 0
   let offset := size BitwiseChip.Inputs
   have outputEq : Eval.eval env ((BitwiseChip.circuit (p := p)).output input offset) =
-      BitwiseChip.physicalCols env := by
-    simp only [input, offset, BitwiseChip.physicalCols, Component.rowOutput, circuit_norm]
+      BitwiseChip.physicalCols env := rfl
   simp only [bitwiseViewOf, BitwiseChip.physicalView, BitwiseChip.rowView]
   rw [← outputEq]
   change BitwiseU16Operation.resultWord
@@ -1055,7 +1053,7 @@ private theorem bitwiseViewOf_rdWrite (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- Bitwise's completed exposed Memory list evaluates to the canonical conditional six-pack. -/
 theorem bitwiseChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (BitwiseChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (aluViewMemoryInteractions (bitwiseViewOf env)).map TypedInteraction.raw := by
   memoryValuesPreamble BitwiseChip.Inputs, BitwiseChip.main, BitwiseChip.interactionsWith_memory_eq
@@ -1159,20 +1157,20 @@ theorem ltViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod 
 omit [Fact (2 ^ 25 < p)] in
 private theorem ltChipDescriptor_table :
     (ltChipDescriptor (p := p)).table =
-      ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)) := rfl
+      (LtChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem ltViewOf_state (env : Environment (ZMod p)) :
     (ltViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) LtChip.Inputs 0)).state := by
-  aluViewState LtChip.Inputs, LtChip.circuit, LtChip.generation, LtChip.inputOutputState,
+  aluViewState LtChip.Inputs, LtChip.component, LtChip.inputOutputState,
     ltViewOf, LtChip.physicalView, LtChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
 theorem ltViewOf_adapter (env : Environment (ZMod p)) :
     (ltViewOf env).adapter =
       (Eval.eval env (varFromOffset (F := ZMod p) LtChip.Inputs 0)).adapter.toAdapterView := by
-  aluViewAdapter LtChip.Inputs, LtChip.circuit, LtChip.generation, LtChip.inputOutputAdapter,
+  aluViewAdapter LtChip.Inputs, LtChip.component, LtChip.inputOutputAdapter,
     ltViewOf, LtChip.physicalView, LtChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
@@ -1190,8 +1188,7 @@ private theorem ltViewOf_rdWrite (env : Environment (ZMod p)) :
   let input : Var LtChip.Inputs (ZMod p) := varFromOffset LtChip.Inputs 0
   let offset := size LtChip.Inputs
   have outputEq : Eval.eval env ((LtChip.circuit (p := p)).output input offset) =
-      LtChip.physicalCols env := by
-    simp only [input, offset, LtChip.physicalCols, Component.rowOutput, circuit_norm]
+      LtChip.physicalCols env := rfl
   simp only [ltViewOf, LtChip.physicalView, LtChip.rowView, LtChip.resultWord]
   rw [← outputEq]
   change LtChip.resultWord
@@ -1203,7 +1200,7 @@ private theorem ltViewOf_rdWrite (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- Lt's completed exposed Memory list evaluates to the canonical conditional six-pack. -/
 theorem ltChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (LtChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (aluViewMemoryInteractions (ltViewOf env)).map TypedInteraction.raw := by
   memoryValuesPreamble LtChip.Inputs, LtChip.main, LtChip.interactionsWith_memory_eq
@@ -1316,14 +1313,14 @@ theorem shiftLeftViewOf_decodeRow (data : ProverData (ZMod p))
 omit [Fact (2 ^ 25 < p)] in
 private theorem shiftLeftChipDescriptor_table :
     (shiftLeftChipDescriptor (p := p)).table =
-      ({ circuit := ShiftLeftChip.circuit (p := p), Assumptions := (ShiftLeftChip.circuit (p := p)).Assumptions, generation := ShiftLeftChip.generation } : Component (ZMod p)) := rfl
+      (ShiftLeftChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem shiftLeftViewOf_state (env : Environment (ZMod p)) :
     (shiftLeftViewOf env).state =
       (Eval.eval env
         (varFromOffset (F := ZMod p) ShiftLeftChip.Inputs 0)).state := by
-  aluViewState ShiftLeftChip.Inputs, ShiftLeftChip.circuit, ShiftLeftChip.generation, ShiftLeftChip.inputOutputState,
+  aluViewState ShiftLeftChip.Inputs, ShiftLeftChip.component, ShiftLeftChip.inputOutputState,
     shiftLeftViewOf, ShiftLeftChip.physicalView, ShiftLeftChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
@@ -1331,7 +1328,7 @@ theorem shiftLeftViewOf_adapter (env : Environment (ZMod p)) :
     (shiftLeftViewOf env).adapter =
       (Eval.eval env
         (varFromOffset (F := ZMod p) ShiftLeftChip.Inputs 0)).adapter.toAdapterView := by
-  aluViewAdapter ShiftLeftChip.Inputs, ShiftLeftChip.circuit, ShiftLeftChip.generation, ShiftLeftChip.inputOutputAdapter,
+  aluViewAdapter ShiftLeftChip.Inputs, ShiftLeftChip.component, ShiftLeftChip.inputOutputAdapter,
     shiftLeftViewOf, ShiftLeftChip.physicalView, ShiftLeftChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
@@ -1354,9 +1351,7 @@ private theorem shiftLeftViewOf_rdWrite (env : Environment (ZMod p)) :
     varFromOffset ShiftLeftChip.Inputs 0
   let offset := size ShiftLeftChip.Inputs
   have outputEq : Eval.eval env ((ShiftLeftChip.circuit (p := p)).output input offset) =
-      ShiftLeftChip.physicalCols env := by
-    simp only [input, offset, ShiftLeftChip.physicalCols,
-      Component.rowOutput, circuit_norm]
+      ShiftLeftChip.physicalCols env := rfl
   simp only [shiftLeftViewOf, ShiftLeftChip.physicalView, ShiftLeftChip.rowView]
   rw [← outputEq]
   change
@@ -1376,7 +1371,7 @@ theorem shiftLeftGate_eval_eq_isReal (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- ShiftLeft's completed Memory list has the canonical ALU shape. -/
 theorem shiftLeftChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := ShiftLeftChip.circuit (p := p), Assumptions := (ShiftLeftChip.circuit (p := p)).Assumptions, generation := ShiftLeftChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (ShiftLeftChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (aluViewMemoryInteractions (shiftLeftViewOf env)).map TypedInteraction.raw := by
   memoryValuesPreamble ShiftLeftChip.Inputs, ShiftLeftChip.main,
@@ -1422,12 +1417,11 @@ theorem ShiftLeftChip.aluTypeTimestampContract :
     (ShiftLeftChip.aluReader_mem_subcircuits input offset) ?_
   intro _generation env _
   have inputEq : Eval.eval env input =
-      ({ circuit := ShiftLeftChip.circuit (p := p), Assumptions := (ShiftLeftChip.circuit (p := p)).Assumptions, generation := ShiftLeftChip.generation } : Component (ZMod p)).rowInput env :=
+      (ShiftLeftChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset ShiftLeftChip.Inputs 0 env
   have outputEq : Eval.eval env
       ((ShiftLeftChip.circuit (p := p)).output input offset) =
-      ({ circuit := ShiftLeftChip.circuit (p := p), Assumptions := (ShiftLeftChip.circuit (p := p)).Assumptions, generation := ShiftLeftChip.generation } : Component (ZMod p)).rowOutput env := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      (ShiftLeftChip.component (p := p)).rowOutput env := rfl
   have viewEq :
       ShiftLeftChip.rowView (Eval.eval env input)
           (Eval.eval env ((ShiftLeftChip.circuit (p := p)).output input offset)) =
@@ -1518,14 +1512,14 @@ theorem shiftRightViewOf_decodeRow (data : ProverData (ZMod p))
 omit [Fact (2 ^ 25 < p)] in
 private theorem shiftRightChipDescriptor_table :
     (shiftRightChipDescriptor (p := p)).table =
-      ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)) := rfl
+      (ShiftRightChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem shiftRightViewOf_state (env : Environment (ZMod p)) :
     (shiftRightViewOf env).state =
       (Eval.eval env
         (varFromOffset (F := ZMod p) ShiftRightChip.Inputs 0)).state := by
-  aluViewState ShiftRightChip.Inputs, ShiftRightChip.circuit, ShiftRightChip.generation, ShiftRightChip.inputOutputState,
+  aluViewState ShiftRightChip.Inputs, ShiftRightChip.component, ShiftRightChip.inputOutputState,
     shiftRightViewOf, ShiftRightChip.physicalView, ShiftRightChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
@@ -1533,7 +1527,7 @@ theorem shiftRightViewOf_adapter (env : Environment (ZMod p)) :
     (shiftRightViewOf env).adapter =
       (Eval.eval env
         (varFromOffset (F := ZMod p) ShiftRightChip.Inputs 0)).adapter.toAdapterView := by
-  aluViewAdapter ShiftRightChip.Inputs, ShiftRightChip.circuit, ShiftRightChip.generation, ShiftRightChip.inputOutputAdapter,
+  aluViewAdapter ShiftRightChip.Inputs, ShiftRightChip.component, ShiftRightChip.inputOutputAdapter,
     shiftRightViewOf, ShiftRightChip.physicalView, ShiftRightChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
@@ -1556,9 +1550,7 @@ private theorem shiftRightViewOf_rdWrite (env : Environment (ZMod p)) :
     varFromOffset ShiftRightChip.Inputs 0
   let offset := size ShiftRightChip.Inputs
   have outputEq : Eval.eval env ((ShiftRightChip.circuit (p := p)).output input offset) =
-      ShiftRightChip.physicalCols env := by
-    simp only [input, offset, ShiftRightChip.physicalCols,
-      Component.rowOutput, circuit_norm]
+      ShiftRightChip.physicalCols env := rfl
   simp only [shiftRightViewOf, ShiftRightChip.physicalView, ShiftRightChip.rowView]
   rw [← outputEq]
   change
@@ -1576,7 +1568,7 @@ theorem shiftRightGate_eval_eq_isReal (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- ShiftRight's completed Memory list has the canonical ALU shape. -/
 theorem shiftRightChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (ShiftRightChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (aluViewMemoryInteractions (shiftRightViewOf env)).map TypedInteraction.raw := by
   memoryValuesPreamble ShiftRightChip.Inputs, ShiftRightChip.main,
@@ -1694,8 +1686,8 @@ omit [Fact (2 ^ 25 < p)] in
 @[expose] noncomputable def aluX0ViewOf (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   AluX0Chip.rowView
-    (({ circuit := AluX0Chip.circuit (p := p), Assumptions := (AluX0Chip.circuit (p := p)).Assumptions, generation := AluX0Chip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := AluX0Chip.circuit (p := p), Assumptions := (AluX0Chip.circuit (p := p)).Assumptions, generation := AluX0Chip.generation } : Component (ZMod p)).rowOutput env)
+    ((AluX0Chip.component (p := p)).rowInput env)
+    ((AluX0Chip.component (p := p)).rowOutput env)
 
 theorem aluX0ViewOf_decodeRow (data : ProverData (ZMod p))
     (physical : Array (ZMod p)) :
@@ -1705,7 +1697,7 @@ theorem aluX0ViewOf_decodeRow (data : ProverData (ZMod p))
 omit [Fact (2 ^ 25 < p)] in
 theorem aluX0ChipDescriptor_table :
     (aluX0ChipDescriptor (p := p)).table =
-      ({ circuit := AluX0Chip.circuit (p := p), Assumptions := (AluX0Chip.circuit (p := p)).Assumptions, generation := AluX0Chip.generation } : Component (ZMod p)) := rfl
+      (AluX0Chip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem aluX0ViewOf_state (env : Environment (ZMod p)) :
@@ -1740,7 +1732,7 @@ theorem aluX0ViewOf_isReal (env : Environment (ZMod p)) :
       (Eval.eval env
         (varFromOffset (F := ZMod p) AluX0Chip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset AluX0Chip.Inputs 0) =
-      ({ circuit := AluX0Chip.circuit (p := p), Assumptions := (AluX0Chip.circuit (p := p)).Assumptions, generation := AluX0Chip.generation } : Component (ZMod p)).rowInput env :=
+      (AluX0Chip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AluX0Chip.Inputs 0 env
   simpa only [aluX0ViewOf, AluX0Chip.rowView] using
     congrArg (fun input : AluX0Chip.Inputs (ZMod p) => input.is_real) inputEq.symm
@@ -1809,7 +1801,7 @@ theorem AluX0Chip.opA0_eq_one_of_constraints
 omit [Fact (2 ^ 25 < p)] in
 /-- AluX0's completed exposed Memory list evaluates to the immutable conditional six-pack. -/
 theorem aluX0Chip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := AluX0Chip.circuit (p := p), Assumptions := (AluX0Chip.circuit (p := p)).Assumptions, generation := AluX0Chip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (AluX0Chip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (immutableAluViewMemoryInteractions (aluX0ViewOf env)).map
         TypedInteraction.raw := by

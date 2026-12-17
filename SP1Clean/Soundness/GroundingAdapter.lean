@@ -1157,15 +1157,15 @@ omit [Fact (2 ^ 25 < p)] in
 omit [Fact (2 ^ 25 < p)] in
 /-- The Add row view denoted by one physical environment. -/
 @[expose] noncomputable def addViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
-  AddChip.rowView (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowOutput env)
+  AddChip.rowView ((AddChip.component (p := p)).rowInput env)
+    ((AddChip.component (p := p)).rowOutput env)
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The Add row view's selector is the component input selector.  This tiny evaluator boundary keeps
 clients from asking unification to normalize the complete concrete Add circuit just to project it. -/
 theorem addViewOf_isReal (env : Environment (ZMod p)) :
     (addViewOf env).is_real =
-      (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env).is_real := by
+      ((AddChip.component (p := p)).rowInput env).is_real := by
   simp only [addViewOf, AddChip.rowView]
 
 /-- The typed decoder's Add view is `addViewOf` at the row's physical environment — the descriptor's
@@ -1177,7 +1177,7 @@ theorem addViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod
 omit [Fact (2 ^ 25 < p)] in
 /-- The descriptor's flat table is the bare Add component — again structure-literal projection. -/
 theorem addChipDescriptor_table :
-    (addChipDescriptor (p := p)).table = ({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)) := rfl
+    (addChipDescriptor (p := p)).table = (AddChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The Add descriptor's heterogeneous view is the native Add row view.  Keeping this projection
@@ -1203,7 +1203,7 @@ theorem addChip_circuit_output_eq (input : Var AddChip.Inputs (ZMod p)) (offset 
 omit [Fact (2 ^ 25 < p)] in
 /-- Add's completed output row is the evaluated symbolic output (definitional). -/
 private theorem addChip_rowOutput_eq (env : Environment (ZMod p)) :
-    ({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowOutput env =
+    (AddChip.component (p := p)).rowOutput env =
       Eval.eval env ((AddChip.circuit (p := p)).output (varFromOffset AddChip.Inputs 0)
         (size AddChip.Inputs)) := rfl
 
@@ -1248,7 +1248,7 @@ omit [Fact (2 ^ 25 < p)] in
 row view: the three read-prior pulls and the two read-backs + `op_a` write pushes, all gated by the
 view's selector.  Evaluated once from the circuit's public exposed list. -/
 theorem addChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (AddChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       [memoryChannel.pulledIfValue (addViewOf env).is_real
          (rtypePriorMessage (addViewOf env) (addViewOf env).adapter.op_a
@@ -1679,8 +1679,8 @@ omit [Fact (2 ^ 25 < p)] in
 
 omit [Fact (2 ^ 25 < p)] in
 @[expose] noncomputable def subViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
-  SubChip.rowView (({ circuit := SubChip.circuit (p := p), Assumptions := (SubChip.circuit (p := p)).Assumptions, generation := SubChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := SubChip.circuit (p := p), Assumptions := (SubChip.circuit (p := p)).Assumptions, generation := SubChip.generation } : Component (ZMod p)).rowOutput env)
+  SubChip.rowView ((SubChip.component (p := p)).rowInput env)
+    ((SubChip.component (p := p)).rowOutput env)
 
 private theorem subViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((subChipDescriptor (p := p)).decodeRow data physical).view =
@@ -1689,7 +1689,7 @@ private theorem subViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Arr
 omit [Fact (2 ^ 25 < p)] in
 private theorem subChipDescriptor_table :
     (subChipDescriptor (p := p)).table =
-      ({ circuit := SubChip.circuit (p := p), Assumptions := (SubChip.circuit (p := p)).Assumptions, generation := SubChip.generation } : Component (ZMod p)) := rfl
+      (SubChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem subChip_circuit_output_eq (input : Var SubChip.Inputs (ZMod p)) (offset : ℕ) :
@@ -1701,7 +1701,7 @@ private theorem subChip_circuit_output_eq (input : Var SubChip.Inputs (ZMod p)) 
 omit [Fact (2 ^ 25 < p)] in
 /-- Sub's completed output row is the evaluated symbolic output (definitional). -/
 private theorem subChip_rowOutput_eq (env : Environment (ZMod p)) :
-    ({ circuit := SubChip.circuit (p := p), Assumptions := (SubChip.circuit (p := p)).Assumptions, generation := SubChip.generation } : Component (ZMod p)).rowOutput env =
+    (SubChip.component (p := p)).rowOutput env =
       Eval.eval env ((SubChip.circuit (p := p)).output (varFromOffset SubChip.Inputs 0)
         (size SubChip.Inputs)) := rfl
 
@@ -1744,7 +1744,7 @@ theorem subViewOf_rdWrite (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- Sub's public exposed Memory list evaluates to the common R-type six-pack. -/
 theorem subChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := SubChip.circuit (p := p), Assumptions := (SubChip.circuit (p := p)).Assumptions, generation := SubChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (SubChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (rtypeMemoryInteractions (subViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]

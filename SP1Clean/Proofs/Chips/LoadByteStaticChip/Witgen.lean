@@ -34,7 +34,7 @@ theorem witgen_eq_original (input : Var Inputs (ZMod p)) (data : ProverData (ZMo
 theorem buildRow_eq_original (input : Inputs (ZMod p)) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) :
     component.buildRow input data hint =
-      Air.Flat.Component.buildRow { circuit := LoadByteChip.circuit, Assumptions := (LoadByteChip.circuit).Assumptions, generation := LoadByteChip.generation } input data hint :=
+      Air.Flat.Component.buildRow (LoadByteChip.component (p := p)) input data hint :=
   witgen_eq_original _ _ _ _
 
 end SP1Clean.LoadByteStaticChip

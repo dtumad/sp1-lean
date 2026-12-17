@@ -42,7 +42,7 @@ theorem addwChip_aluTypeGroundingData :
     chip_subst addwChipDescriptor (p := p)
     let env := Environment.fromArray physical proverData
     change Word.isU64
-      (({ circuit := AddwChip.circuit (p := p), Assumptions := (AddwChip.circuit (p := p)).Assumptions, generation := AddwChip.generation } : Component (ZMod p)).rowInput env).adapter.op_c_memory.prev_value
+      ((AddwChip.component (p := p)).rowInput env).adapter.op_c_memory.prev_value
     rw [AddwChip.inputOutputAdapter env]
     simpa only [DecodedInstructionRow.toChipRow, addwViewOf_decodeRow, addwViewOf,
       AddwChip.rowView, Circuits.Types.ALUTypeReader.toAdapterView, env] using opCU64
