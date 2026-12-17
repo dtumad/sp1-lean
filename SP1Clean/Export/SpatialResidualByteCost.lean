@@ -45,13 +45,13 @@ private theorem host_cost (i : Fin 98) (id : WriteMixedHostTables.Index) (atSlot
   rw [atSlot,WriteMixedHostTables.registered_at]
 
 private theorem fixed_silent (i : Fin 98) (id : WriteMixedFixedResources.Index) (late : 6 < i.val)
-    (atSlot : i.val = WriteMixedFixedResources.position id) (other : id ≠ .check true) : cost ctx w i = 0 := by
+    (atSlot : i.val = WriteMixedFixedResources.position id) (other : i.val ≠ WriteMixedFixedResources.position (.check true)) : cost ctx w i = 0 := by
   rw [original_cost ctx w i (by omega) (by omega) _ (atSlot ▸ WriteMixedFixedResources.registered_at _ _ _ _ id),
-    OriginalResidualByteWidths.fixed _ _ _ _ other,Nat.mul_zero]
+    OriginalResidualByteWidths.fixed _ _ _ _ (fun same => other (atSlot.trans (congrArg _ same))),Nat.mul_zero]
 
-private theorem unused : ∀ i ∈ ([6,59,60,61,62,65,82,83,86,87,88,89,91,92,93,94,96,97] : List (Fin 98)), cost ctx w i = 0 := by
+private theorem unused : ∀ i ∈ originalZeroByteSlots, cost ctx w i = 0 := by
   intro i mem
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
+  simp only [originalZeroByteSlots,List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact congrArg List.length (rom_silent ctx w)
   · exact fixed_silent ctx w _ (.initial false) (by decide) rfl (by decide)
@@ -99,7 +99,7 @@ theorem originalResidualByteSites_eq :
     apply List.map_congr_left
     intro slot _
     exact (host_cost ctx w _ (.bank d (some slot)) rfl).trans (congrArg (height ctx w _ * ·) (OriginalResidualByteWidths.bank d (some slot)))
-  have quiet : (([6,59,60,61,62,65,82,83,86,87,88,89,91,92,93,94,96,97] : List (Fin 98)).map (cost ctx w)).sum = 0 :=
+  have quiet : (originalZeroByteSlots.map (cost ctx w)).sum = 0 :=
     List.sum_eq_zero (fun _ inside => by obtain ⟨i,member,rfl⟩ := List.mem_map.mp inside; exact unused ctx w i member)
   change (originalResidualSlots.map (cost ctx w)).sum = _
   unfold originalResidualSlots

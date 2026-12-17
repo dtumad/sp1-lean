@@ -50,8 +50,8 @@ private theorem funded_client_cells (i : Fin 98) (outside : i.val < 32 âˆ¨ 55 â‰
   apply assembled_original_cells
   apply client.cells
 
-attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly install
+  OrderedGaps.withSnapshots fundedWitness
 
 /-- The two regenerated finalizers and every original nonprovider after the six boundary
 rows issue only typed Byte pulls, counted on their actual cumulative witness tables. -/

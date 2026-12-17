@@ -34,10 +34,14 @@ variable {ctx : InstalledAssembly.Context}
     change 63 + ((if d then 11 else 3) + slot.val) < 98
     cases d <;> simp <;> omega⟩
 
+/-- Residual slots with no Byte interactions, in physical order. -/
+@[expose] def originalZeroByteSlots : List (Fin 98) :=
+  [6,59,60,61,62,65,82,83,86,87,88,89,91,92,93,94,96,97]
+
 /-- The original roles other than the provider bank and the already reserved 32 original clients. -/
 @[expose] def originalResidualSlots : List (Fin 98) :=
   [0,2,3,5,55,56,57,64,90] ++ [false,true].flatMap (fun d => (List.finRange 8).map (bankIndex d)) ++
-    [6,59,60,61,62,65,82,83,86,87,88,89,91,92,93,94,96,97]
+    originalZeroByteSlots
 
 /-- All physical occurrences on the residual original slots. -/
 @[expose] noncomputable def originalResidualByteSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=

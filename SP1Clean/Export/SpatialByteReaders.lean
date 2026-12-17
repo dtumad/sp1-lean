@@ -35,7 +35,7 @@ theorem byte_readers_of_parts (ctx : InstalledAssembly.Context) (w : EnsembleWit
       exact front ⟨i, by omega⟩ (.inl lo) a (by simpa only [originalTable, List.getElem_take] using used)
     · obtain ⟨j, h, rfl⟩ := List.mem_iff_getElem.mp later
       have hi : 55 + j < 98 := by rw [List.length_take] at h; omega
-      exact front ⟨55 + j, hi⟩ (.inr (by omega)) a
+      exact front ⟨55 + j, hi⟩ (.inr (Nat.le_add_right 55 j)) a
         (by simpa only [originalTable, List.getElem_take, List.getElem_drop] using used)
   · exact rest a (List.mem_append_right _ suffix)
 
