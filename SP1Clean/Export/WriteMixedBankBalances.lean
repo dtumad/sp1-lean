@@ -108,7 +108,7 @@ theorem installed_bank_checked (suffix : List (Table SP1Field)) (physical : suff
   have each (i : HostCommitBank.Index) : (ts i).length = match i with
       | none => 2
       | some slot => 2 * WitnessGeneration.demandHeight (CommitBanks.lane slot rs).length :=
-    CommitBanks.bank_state_count d rs _ data (bankLaneFits run.1 d) i
+    WriteMixedHostTables.bank_state_count run.1 data d i
   have total : (HostCommitBank.indices.flatMap ts).length = 2 * CommitBanks.declarationSites rs + 2 := by
     simp only [HostCommitBank.indices,List.flatMap_append,List.length_append,List.flatMap_map,List.length_flatMap,
       each,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero,

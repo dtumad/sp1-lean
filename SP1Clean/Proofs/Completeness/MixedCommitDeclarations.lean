@@ -87,7 +87,7 @@ theorem calls_ticks (events : List ExecutionEvent) :
         omega
 
 /-- The signed ledger of the original lane tables at their generated heights. -/
-noncomputable def declarationLedger (d : Bool) (rows : List Entry) (data : ProverData SP1Field)
+@[expose] noncomputable def declarationLedger (d : Bool) (rows : List Entry) (data : ProverData SP1Field)
     (fits : ∀ slot, demandHeight (lane slot rows).length ≤ UInt64.size) : List (Interaction SP1Field) :=
   (List.finRange 8).flatMap fun slot => (laneTable d slot rows data (fits slot)).interactionsWith CommitmentDeclaration.channel.toRaw
 

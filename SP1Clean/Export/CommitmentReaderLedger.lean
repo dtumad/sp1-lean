@@ -25,18 +25,25 @@ variable {limits : ResourceLimits} {image : ProgramImage} {source target : Execu
   (List.finRange 8).flatMap fun slot =>
     (WriteMixedHostTables.table run data (.bank d (some slot))).interactionsWith CommitmentDeclaration.channel.toRaw
 
+private theorem reads_eq (d : Bool) :
+    reads run data d = CommitBanks.declarationLedger d (WriteMixedHostTables.bankRows run d) data
+      (WriteMixedHostTables.bankLaneFits run d) := by
+  simp only [reads, WriteMixedHostTables.bank_lane, CommitBanks.declarationLedger]
+
 /-- The provider has sixteen sites, followed in the count by the actual heights of both banks. -/
 @[expose] def sites : ℕ := 16 + CommitBanks.declarationSites (WriteMixedHostTables.bankRows run false) +
   CommitBanks.declarationSites (WriteMixedHostTables.bankRows run true)
 
 private theorem reads_length (d : Bool) :
-    (reads run data d).length = CommitBanks.declarationSites (WriteMixedHostTables.bankRows run d) :=
-  CommitBanks.declarationLedger_length d _ data (WriteMixedHostTables.bankLaneFits run d)
+    (reads run data d).length = CommitBanks.declarationSites (WriteMixedHostTables.bankRows run d) := by
+  rw [reads_eq]
+  exact CommitBanks.declarationLedger_length d _ data (WriteMixedHostTables.bankLaneFits run d)
 
 private theorem reads_sum (d : Bool) (msg : Array SP1Field) :
     balanceOf (reads run data d) msg =
-      balanceOf ((CommitBanks.bankRequests d (WriteMixedHostTables.bankRows run d)).map CommitmentDeclaration.channel.pulledValue) msg :=
-  CommitBanks.declarationLedger_sum d _ data (WriteMixedHostTables.bankLaneFits run d) msg
+      balanceOf ((CommitBanks.bankRequests d (WriteMixedHostTables.bankRows run d)).map CommitmentDeclaration.channel.pulledValue) msg := by
+  rw [reads_eq]
+  exact CommitBanks.declarationLedger_sum d _ data (WriteMixedHostTables.bankLaneFits run d) msg
 
 private theorem sites_bound (preset : limits.LE (.native SP1Prime)) : sites run < SP1Prime := by
   have each (d : Bool) : CommitBanks.declarationSites (WriteMixedHostTables.bankRows run d) ≤ 8 * 2^21 := by

@@ -102,7 +102,7 @@ private def bank? (d : Bool) (source target : ExecutionSnapshot) (events : List 
     else none
 
 /-- Compile all 22 commitment and ordinary-observation slots from native finite inputs. -/
-@[expose] def tables? (source target : ExecutionSnapshot) (events : List ExecutionEvent) (ordinary : List RoutedEvent)
+def tables? (source target : ExecutionSnapshot) (events : List ExecutionEvent) (ordinary : List RoutedEvent)
     (data : ProverData SP1Field) : Option (Index → Table SP1Field) := do
   let publicBank ← bank? false source target events data
   let deferredBank ← bank? true source target events data
@@ -136,6 +136,20 @@ theorem observation_height : (table run data (.observation 0)).length = demandHe
   exact (show (table run data (.observation 0)).length =
       (SP1Clean.OrdinaryObservation.paddedInputs (p := SP1Prime) source.sail (ordinaryRows run) _).length from List.length_map ..).trans
     ((SP1Clean.OrdinaryObservation.paddedInputs_length ..).trans ((add_demandPadding _).trans (congrArg demandHeight count)))
+
+/-- A historical commitment slot is the canonical lane table for this execution. -/
+theorem bank_lane (d : Bool) (slot : Fin 8) :
+    table run data (.bank d (some slot)) =
+      CommitBanks.laneTable d slot (bankRows run d) data (bankLaneFits run d slot) := by rfl
+
+/-- Each scheduled commitment row carries one state input and one output. The
+terminal has its own pair, even for a bank with no calls. -/
+theorem bank_state_count (d : Bool) (i : HostCommitBank.Index) :
+    ((table run data (.bank d i)).interactionsWith (HostCommitChip.stateChannel d).toRaw).length =
+      match i with
+      | none => 2
+      | some slot => 2 * demandHeight (CommitBanks.lane slot (bankRows run d)).length :=
+  CommitBanks.bank_state_count d (bankRows run d) (lastState d events target) data (bankLaneFits run d) i
 
 /-- Width accounting for each commit lane uses its own padded chronological inputs. -/
 theorem lane_height (d : Bool) (slot : Fin 8) :

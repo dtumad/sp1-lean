@@ -29,14 +29,13 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
   (cpu.interactionsWith publicValuesChannel.toRaw ++ publicBankLedger run data false) ++ publicBankLedger run data true
 
 /-- The signed PublicValues sums vanish on the compiler's ECALL and bank tables. -/
-theorem historicalLedger_balanced : LogUpBalanced (historicalLedger run routed data hint) :=
-  publicValues_balanced run.1 routed data hint _ (bankRows run.1) (bankRows_eq run.1) (bankLaneFits run.1)
+theorem historicalLedger_balanced : LogUpBalanced (historicalLedger run routed data hint) := by
+  simp only [historicalLedger, publicBankLedger, bank_lane]
+  exact publicValues_balanced run.1 routed data hint _ (bankRows run.1) (bankRows_eq run.1) (bankLaneFits run.1)
 
 private theorem bank_length (d : Bool) : (publicBankLedger run data d).length =
     (if d then 2 else 5) * CommitBanks.declarationSites (bankRows run.1 d) := by
-  let rows := bankRows run.1 d
-  change ((List.finRange 8).flatMap fun slot =>
-    (CommitBanks.laneTable d slot rows data (bankLaneFits run.1 d slot)).interactionsWith publicValuesChannel.toRaw).length = _
+  simp only [publicBankLedger, bank_lane]
   simp only [List.length_flatMap,CommitBanks.lane_public_occurrences,guardedRows_length,List.sum_map_mul_left]
   rfl
 
