@@ -123,8 +123,7 @@ def routeCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Inte
 theorem route_assumptions (s : MemorySnapshot) {n : Nat} {x : InteriorInput n (ZMod p)}
     (ends : (endsCircuit s n).Spec x.1) (cut : (cutCircuit s n).Spec (x.1.1,x.2.cut)) :
     (routeCircuit s n).Assumptions x :=
-  let h := (endsCircuit_spec s x.1).mp ends
-  ⟨⟨h.1.1,h.1.2.1,h.2.2.2.1⟩,cut⟩
+  ⟨(ends_bounds s ends).1, cut⟩
 
 /-- Classify one candidate and check its position relative to this row. -/
 def interiorCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (InteriorInput n) where
@@ -152,8 +151,7 @@ def interiorCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (I
     FormalAssertion (ZMod p) (ProvablePair (EndsInput n) (ProvableVector Exclusion m)) :=
   ((endsCircuit s n).contramap (J := ProvablePair (EndsInput n) (ProvableVector Exclusion m)) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).andThen
     ((interiorCircuit s n).forEachWith m) (fun x ok => (FormalAssertion.forEachWith_assumptions ..).mpr fun _ =>
-      let h := (endsCircuit_spec s x.1).mp ok
-      ⟨h.1.1,h.1.2.1,h.2.2.2.1⟩)
+      by exact (ends_bounds s (x := x.1) ok).1)
 
 theorem batch_assumptions (s : MemorySnapshot) {n m : Nat}
     (x : ProvablePair (EndsInput n) (ProvableVector Exclusion m) (ZMod p)) : (batchCircuit s n m).Assumptions x :=
@@ -168,7 +166,7 @@ theorem batch_excludes (s : MemorySnapshot) {n m : Nat}
     let ram := (s.applyPatch (x.1.1.toList.filterMap decodeSlot)).memory
     a ∈ ram.changePoints (2^48) → ¬ (Word.toNat x.1.2.row.lower < a ∧ a < Word.toNat x.1.2.row.upper) := by
   intro a ram cut inside
-  have last := ((endsCircuit_spec s x.1).mp ok.1).2.2.2.2.2
+  have last := (ends_bounds s ok.1).2
   obtain ⟨checked,_,routed⟩ := (FormalAssertion.forEachWith_spec ..).mp ok.2 i
   have bit := (cut_sound s checked).2.2
   change x.2[i].cut.bit = if a ∈ ram.changePoints (2^48) then 1 else 0 at bit
@@ -186,11 +184,13 @@ private theorem exclusion_complete (s t : MemorySnapshot) {n : Nat} {slots} (ope
   have last := Address.toNat_ofNat (p := p) (r.upper-1) (by omega)
   refine ⟨cut_complete s t opened inside,by change IsBool (if a ≤ r.lower then (1 : ZMod p) else 0); split <;> simp [IsBool],?_⟩
   intro active
-  change (if a ∈ t.memory.changePoints (2^48) then (1 : ZMod p) else 0) ≠ 0 at active
+  change (populateCut (p := p) t a).bit ≠ 0 at active
+  rw [populateCut_bit] at active
   have changed : a ∈ t.memory.changePoints (2^48) := by by_contra h; simp only [ite_eq_right h,ne_eq,not_true_eq_false] at active
   have outside := interior a changed
-  change (if (if a ≤ r.lower then (1 : ZMod p) else 0) = 1 then Word.toNat (pointWord (p := p) a) ≤ Word.toNat r.encode.lower
-    else Address.toNat (Address.ofNat (p := p) (r.upper-1)) < Word.toNat (pointWord (p := p) a))
+  change (if (if a ≤ r.lower then (1 : ZMod p) else 0) = 1 then Word.toNat (populateCut (p := p) t a).point ≤ Word.toNat r.encode.lower
+    else Address.toNat (Address.ofNat (p := p) (r.upper-1)) < Word.toNat (populateCut (p := p) t a).point)
+  rw [populateCut_point]
   rw [lo,last]
   change Word.toNat (pointWord (p := p) a) = a at atPoint
   rw [atPoint]

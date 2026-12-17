@@ -1,9 +1,9 @@
 module
 
 public import SP1Clean.Export.PrivateRamCut
-import SP1Clean.Native.Operations.MemoryRank
+public import SP1Clean.Native.Operations.MemoryRank
 public import SP1Clean.Native.Operations.AddressOrder
-import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Native.Operations.WordRangeCheck
 import SP1Clean.Math.WordEquality
 public import SP1Clean.Semantics.Memory.MemoryTable
 
@@ -137,6 +137,14 @@ theorem endsCircuit_spec (s : MemorySnapshot) {n : Nat} (x : EndsInput n (ZMod p
   · rintro ⟨v,l,r,last,order,stop⟩
     exact ⟨⟨v,l,r⟩,last,order,stop⟩
 
+/-- Bound the lower endpoint and recover the inclusive last byte for interior comparisons. -/
+theorem ends_bounds (s : MemorySnapshot) {n : Nat} {x : EndsInput n (ZMod p)}
+    (ok : (endsCircuit s n).Spec x) :
+    (Word.isU64 x.2.row.lower ∧ Word.toNat x.2.row.lower < 2^48 ∧ Address.Bounded x.2.last) ∧
+    Word.toNat x.2.row.upper = Address.toNat x.2.last + 1 := by
+  obtain ⟨lower, _, _, last, _, stop⟩ := (endsCircuit_spec s x).mp ok
+  exact ⟨⟨lower.1, lower.2.1, last⟩, stop⟩
+
 /-- The parent derives the order and successor preconditions from the authenticated queries. -/
 theorem endsCircuit_assumptions (s : MemorySnapshot) {n : Nat} (x : EndsInput n (ZMod p)) :
     (endsCircuit s n).Assumptions x := ⟨trivial,trivial,trivial⟩
@@ -204,13 +212,13 @@ private theorem boundary_complete (s t : MemorySnapshot) {n : Nat} {slots} (open
     · rintro rfl
       rfl
   have label : expected (pointWord (p := p) a) (pointWord b) = (populateCut (p := p) t a).bit := by
-    change (if pointWord (p := p) a = pointWord b then 0 else 1) = (if a ∈ t.memory.changePoints (2^48) then 1 else 0)
-    simp only [eq]
+    rw [populateCut_bit]
+    simp only [expected,eq]
     rcases maximal with rfl | cut
     · simp only [ite_true,ite_eq_right absent]
     · have ne : a ≠ b := fun same => absent (same ▸ cut)
       simp only [ite_eq_right ne,ite_eq_left cut]
-  rw [label]
+  rw [label, ← populateCut_point (p := p) t a]
   exact cut_complete s t opened inside
 
 /-- Every eligible native RAM provider row supplies passing endpoint auxiliaries under the same

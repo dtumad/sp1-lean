@@ -198,7 +198,7 @@ theorem inventory_complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.
     (inventoryCircuit (p := p) s n).Spec (populateInventory s t slots) := by
   refine ⟨(schedule_spec ..).mpr ⟨?_,?_⟩,(FormalAssertion.forEachWith_spec ..).mpr ?_⟩
   · intro i
-    simp only [populateInventory,Vector.getElem_map,populateCut,schedule_source]
+    simp only [populateInventory,Vector.getElem_map,populateCut_point,schedule_source]
   · intro k
     let a := base slots[k.val]
     have same : atWindow (R := ZMod p) s k (populateInventory s t slots) = (pointWord a,populateWindow a) := by
@@ -206,7 +206,7 @@ theorem inventory_complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.
       · simp only [atWindow,populateInventory,Vector.getElem_map,encoded_base,a]
       · apply Vector.ext
         intro j hj
-        simp only [atWindow,populateInventory,Vector.getElem_ofFn,Vector.getElem_map,populateCut,
+        simp only [atWindow,populateInventory,Vector.getElem_ofFn,Vector.getElem_map,populateCut_point,
           schedule_word,populateWindow,a]
     rw [same]
     exact window_complete a (base_room opened k)
