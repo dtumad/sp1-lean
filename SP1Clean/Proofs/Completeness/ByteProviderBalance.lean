@@ -201,7 +201,7 @@ private theorem requested_shape {reads : List (Interaction (ZMod p))} (onByte : 
     ∀ k ∈ requested reads, IsByteKey k := by
   intro k used
   obtain ⟨d,active,rfl⟩ := List.mem_map.mp used
-  obtain ⟨i,inside,same,_⟩ := read_origin active
+  obtain ⟨i,inside,same,_⟩ := WitnessGeneration.Tally.demand_origin (rows := reads) active
   have msg : i.msg = d.message := congrArg Prod.snd same
   have size : i.msg.size = 4 := i.same_size.trans (congrArg RawChannel.arity (onByte i inside))
   simp [IsByteKey,messageKey,← msg,size]
