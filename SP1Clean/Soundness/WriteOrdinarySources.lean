@@ -139,7 +139,7 @@ theorem incoming_agrees (id : InstructionChipId) :
   | mul => incomingRow MulChip.circuit, MulChip.rowView, .mul
   | divRem =>
     incomingRow DivRemChip.circuit, DivRemChip.rowView, .divRem
-    simp only [DivRemChip.Columns.eval_state, circuit_norm]
+    simp only [DivRemChip.Columns.eval_state, DivRemChip.populatedRowAt_state_eq, circuit_norm]
   | aluX0 => incomingRow AluX0Chip.circuit, AluX0Chip.rowView, .aluX0
 
 /-- Attach one gated publication per actual physical pull to the permission- and State-protected circuit. -/
