@@ -13,3 +13,19 @@ def build_complete(output: str, no_build: bool = False) -> bool:
     jobs = r" \((?:1 job|(?:[2-9]|[1-9][0-9]+) jobs)\)\."
     return (re.fullmatch(re.escape(status) + jobs, last_line) is not None
             and not DIAGNOSTIC.search(output.encode()))
+
+
+if __name__ == "__main__":
+    import sys
+
+    # Shell callers use pipefail and send merged Lake output on stdin.
+    last = ""
+    crashed = False
+    for line in sys.stdin:
+        print(line, end="", flush=True)
+        if DIAGNOSTIC.search(line.encode()):
+            crashed = True
+        if line.strip():
+            last = line
+    if crashed or not build_complete(last, "--no-build" in sys.argv):
+        sys.exit("FAIL: incomplete Lake build")

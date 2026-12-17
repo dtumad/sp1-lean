@@ -64,7 +64,8 @@ for package in manifest['packages']:
     if dirty:
         raise SystemExit(f"{package['name']}: dependency has tracked local edits")
 PY
-LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-2} elan run "$toolchain" lake --no-cache "$@" build --wfail --iofail backendGadgets
+LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-2} elan run "$toolchain" lake --no-cache "$@" \
+  build --wfail --iofail backendGadgets 2>&1 | python3 scripts/lake_build.py "$@"
 scratch=$(mktemp -d .lake/backend-gadgets.XXXXXX)
 trap 'rm -rf "$scratch"' EXIT
 .lake/build/bin/backendGadgets "$scratch/generated"
