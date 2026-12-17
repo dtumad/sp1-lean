@@ -16,7 +16,6 @@ namespace SP1Clean.Export.NativeShard.SnapshotClients
 
 open Circuit Air.Flat TraceGen Semantics Soundness Machine FormalModel.Shard
 open WriteProbe.SparseBoundary WriteSourceRegistry
-private abbrev Resource := WriteMixedFixedResources.Index
 
 /-- The physical source bank, target checker and target bank for each of registers and RAM. -/
 inductive Role where
@@ -24,7 +23,7 @@ inductive Role where
   deriving DecidableEq
 
 /-- The corresponding component in the original fixed-resource registry. -/
-def Role.resource : Role → Bool → Resource
+@[expose] def Role.resource : Role → Bool → WriteMixedFixedResources.Index
   | .source, ram => .initial ram
   | .check, ram => .check ram
   | .target, ram => .final ram

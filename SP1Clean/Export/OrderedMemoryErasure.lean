@@ -90,16 +90,19 @@ theorem erase_constraints (w : EnsembleWitness (assembly ctx)) (checked : w.Cons
     exact eraseCount_constraints _ _ _ _ ((countedSlot ctx i).table_constraints w checked)
   · exact checked t (List.mem_of_mem_drop tail)
 
+/-- Removing count cells leaves the public verifier input unchanged on every channel. -/
+theorem erase_verifier (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field) :
+    (erase ctx w).verifierInteractionsWith ch = w.verifierInteractionsWith ch := by
+  change (NativeShard.assembly ctx).verifierOperations.interactionValuesWith ch (erase ctx w).data.publicEnvironment =
+    (NativeShard.assembly ctx).verifierOperations.interactionValuesWith ch w.data.publicEnvironment
+  apply Operations.interactionValuesWith_congr
+  rfl
+
 /-- Every original raw channel keeps all of its ordered occurrences after the count cells are removed. -/
 theorem erase_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field) (other : ch ≠ OrderedMemoryGap.channel.toRaw) :
     (erase ctx w).interactionsWith ch = w.interactionsWith ch := by
-  have verified : (erase ctx w).verifierInteractionsWith ch = w.verifierInteractionsWith ch := by
-    change (NativeShard.assembly ctx).verifierOperations.interactionValuesWith ch (erase ctx w).data.publicEnvironment =
-      (NativeShard.assembly ctx).verifierOperations.interactionValuesWith ch w.data.publicEnvironment
-    apply Operations.interactionValuesWith_congr
-    rfl
   change (erase ctx w).verifierInteractionsWith ch ++ (erase ctx w).tables.flatMap _ = w.verifierInteractionsWith ch ++ w.tables.flatMap _
-  rw [verified]
+  rw [erase_verifier]
   apply congrArg (List.append _)
   simp only [erase,EnsembleWitness.ofTables_tables,withDerivedData_interactionsWith,List.flatMap_append]
   have head : (List.ofFn (originalTable ctx w)).flatMap (·.interactionsWith ch) = (w.tables.take 3).flatMap (·.interactionsWith ch) := by

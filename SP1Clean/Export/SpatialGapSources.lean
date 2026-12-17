@@ -28,11 +28,8 @@ private theorem ordered_gap_ledger (w : EnsembleWitness (OrderedGaps.assembly ct
   let narrow := OrderedGaps.erase ctx w
   have empty := narrow.interactionsWith_nil_of_not_registered OrderedMemoryGap.channel.toRaw (gap_absent ctx)
   have verifier := (List.append_eq_nil_iff.mp empty).1
-  have same : w.verifierInteractionsWith OrderedMemoryGap.channel.toRaw = narrow.verifierInteractionsWith OrderedMemoryGap.channel.toRaw := by
-    change (NativeShard.assembly ctx).verifierOperations.interactionValuesWith OrderedMemoryGap.channel.toRaw w.data.publicEnvironment =
-      (NativeShard.assembly ctx).verifierOperations.interactionValuesWith OrderedMemoryGap.channel.toRaw narrow.data.publicEnvironment
-    apply Operations.interactionValuesWith_congr
-    rfl
+  have same : w.verifierInteractionsWith OrderedMemoryGap.channel.toRaw = narrow.verifierInteractionsWith OrderedMemoryGap.channel.toRaw :=
+    (OrderedGaps.erase_verifier ctx w _).symm
   have rest : (w.tables.drop 3).flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
     intro t used
