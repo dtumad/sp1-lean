@@ -64,23 +64,14 @@ private theorem allocation_cells (w : EnsembleWitness (withAllocationLimit ctx))
       (w.tables[58]'(by rw [← w.same_length, allocation_table_count]; decide)).table := by
   let prior := allocationObserver ctx w
   let read := readObserver ctx prior
-  have first := readObserver_rows ctx prior ⟨58,by rw [withEventCounter_count]; decide⟩
+  have cells : (read.tables.map Table.table)[58]? = (w.tables.map Table.table)[58]? :=
+    (readObserver_rows ctx prior ⟨58,by rw [withEventCounter_count]; decide⟩).trans
+      (allocationObserver_rows ctx w ⟨58,by rw [table_count]; decide⟩ (by change 109 ≠ 58; decide))
   have a : 58 < read.tables.length := by rw [← read.same_length,withCumulativeResources_count]; decide
-  have b : 58 < prior.tables.length := by rw [← prior.same_length,table_count]; decide
-  change (read.tables.map Table.table)[58]? = (prior.tables.map Table.table)[58]? at first
-  simp only [List.getElem?_map, List.getElem?_eq_getElem a, List.getElem?_eq_getElem b, Option.map_some,
-    Option.some.injEq] at first
-  apply first.trans
-  let pos : Fin (assembly ctx).tables.length := ⟨58,by rw [table_count]; decide⟩
-  have width : (assembly ctx).tables[pos.val].width =
-      ((withAllocationLimit ctx).tables[pos.val]'(by rw [allocation_table_count]; change 58 < 123; decide)).width := by
-    change _ = (((assembly ctx).tables.set (sealSlot ctx).index.val (allocationSeal ctx))[pos.val]'(by
-      rw [List.length_set]; exact pos.isLt)).width
-    rw [List.getElem_set_ne (show (sealSlot ctx).index.val ≠ pos.val from by change 109 ≠ 58; decide)]
-  have strong := HostHintSnapshot.Seal.Allocations.strengthening (p := SP1Prime) ctx.target.host.io.hints (allocationLimit ctx)
-  have all := (sealSlot ctx).strengthens (after := allocationSeal ctx) rfl (seal_channels ctx) (host_lookupFree ctx) strong
-  exact w.projectPrefix_getElem_rows_of_width_eq (by rw [table_count, allocation_table_count])
-    (fun i => (all i).width) (fun i => (all i).fixed) pos width
+  have b : 58 < w.tables.length := by rw [← w.same_length,allocation_table_count]; decide
+  rw [List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem a,List.getElem?_eq_getElem b,
+    Option.map_some,Option.map_some] at cells
+  exact Option.some.inj cells
 
 /-- For a raw accepting witness the Boolean check recognizes exactly execution of the supplied tape
 between the two complete endpoints. The checker uses no candidate ordinary successor or host reply. -/

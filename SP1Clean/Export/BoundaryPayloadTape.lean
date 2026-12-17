@@ -22,14 +22,7 @@ private theorem ecall_cells {old marked full : Ensemble F SP1PublicIO} {keep : R
     (prior.tables[58]'(by rw [← prior.same_length]; exact inside)).table =
       (w.tables[58]'(by rw [← w.same_length,suffix.tables,List.length_append,← same.length]; omega)).table := by
   intro prior
-  let short := suffix.project w
-  have arrays := congrArg (fun rows => rows[58]?) (same.arrays short)
-  have oldBound : 58 < prior.tables.length := prior.same_length ▸ inside
-  have shortBound : 58 < short.tables.length := short.same_length ▸ same.length ▸ inside
-  change (prior.tables.map Table.table)[58]? = (short.tables.map Table.table)[58]? at arrays
-  rw [List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem oldBound,List.getElem?_eq_getElem shortBound,
-    Option.map_some,Option.map_some] at arrays
-  exact (Option.some.inj arrays).trans (suffix.rows w ⟨58,same.length ▸ inside⟩)
+  exact (same.rows (suffix.project w) ⟨58,inside⟩).trans (suffix.rows w ⟨58,same.length ▸ inside⟩)
 
 attribute [local irreducible] assembly HintPeaks.assembly HostResources.assembly SpatialReads.assembly NativeShard.assembly
 
