@@ -123,19 +123,17 @@ theorem tables_length (context : Context) : (assembly context).tables.length = 1
 def terminalSlot (context : Context) : TableSlot (assembly context).tables (HostHintQueueTerminal.component (publicCursor context)) :=
   (TableSlot.ofIndex [HostHintQueueTerminal.component (publicCursor context)] ⟨0, by simp⟩).appendRight (base context 0).tables
 
+/-- Neither the fixed-cursor prefix nor the private clock terminal uses lookup operations. -/
+theorem lookupFree (context : Context) : LookupFree (assembly context).tables := by
+  change LookupFree ((base context 0).tables ++ [HostHintQueueTerminal.component (publicCursor context)])
+  refine LookupFree.append (FixedHintAssembly.component_lookups (context.withClock 0)) (LookupFree.cons ?_ LookupFree.nil)
+  simp [HostHintQueueTerminal.component, Component.lookups_eq, Component.rowOperations, HostHintQueueTerminal.circuit,
+    HostHintQueueTerminal.main, Gadgets.ToBits.rangeCheck, Gadgets.ToBits.toBits, Gadgets.ToBits.main,
+    Gadgets.Equality.main, circuit_norm]
+
 /-- Executable verification against the installed component order, channels and public verifier. -/
-def description (context : Context) : EnsembleCheck (assembly context) where
-  lookups := []
-  lookups_unique := .nil
-  lookups_complete table member _ used := by
-    change table ∈ (base context 0).tables ++ [_] at member
-    rcases List.mem_append.mp member with original | terminal
-    · rw [FixedHintAssembly.component_lookups (context.withClock 0) table original] at used
-      exact False.elim (List.not_mem_nil used)
-    · obtain rfl := List.mem_singleton.mp terminal
-      simp [HostHintQueueTerminal.component, Component.lookups_eq, Component.rowOperations, HostHintQueueTerminal.circuit,
-        HostHintQueueTerminal.main, Gadgets.ToBits.rangeCheck, Gadgets.ToBits.toBits, Gadgets.ToBits.main,
-        Gadgets.Equality.main, circuit_norm] at used
+def description (context : Context) : EnsembleCheck (assembly context) :=
+  EnsembleCheck.ofLookupFree (lookupFree context)
 
 /-- The private input type and its views determine how Clean generates witnesses. -/
 def proverAssembly (context : Context) (ProverInput : TypeMap) [ProvableType ProverInput]

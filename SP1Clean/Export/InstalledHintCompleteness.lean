@@ -35,28 +35,13 @@ private theorem extend_heights (w : EnsembleWitness (base context clock)) :
 attribute [local irreducible] assembly FixedHintAssembly.assembly
 
 private theorem extend_checked (w : EnsembleWitness (base context clock)) (valid : w.Constraints) : (extend w).Constraints := by
-  intro table member row used
-  have known := EnsembleWitness.component_mem_tables_of_mem member
-  have lookup : table.component.operations.lookups = [] := by
-    refine List.eq_nil_iff_forall_not_mem.mpr fun lookup occurs => ?_
-    obtain ⟨record, covered, _⟩ := (description context).lookups_complete table.component known lookup occurs
-    exact List.not_mem_nil covered
-  rw [extend, EnsembleWitness.ofTables_tables] at member
-  have mapped := List.mem_map_of_mem (f := fun t : Table Fp => (t.component, t.table)) member
-  rw [withDerivedData_map] at mapped
-  obtain ⟨old, retained, same⟩ := List.mem_map.mp mapped
-  have component := congrArg Prod.fst same
-  have rows := congrArg Prod.snd same
-  change old.component = table.component at component
-  change old.table = table.table at rows
-  have checked : old.Constraints := by
-    rcases List.mem_append.mp retained with original | terminal
-    · exact valid old original
-    · obtain rfl := List.mem_singleton.mp terminal
-      exact (tableFor_valid ..).1
-  have ok := checked row (rows ▸ used)
-  rw [component] at ok
-  exact table.component.constraintsHold_setData lookup ok
+  unfold extend
+  apply EnsembleWitness.ofTables_constraints (lookupFree context)
+  intro table member
+  rcases List.mem_append.mp member with original | terminal
+  · exact valid table original
+  · obtain rfl := List.mem_singleton.mp terminal
+    exact (tableFor_valid ..).1
 
 private theorem terminal_ledger (w : EnsembleWitness (base context clock)) (channel : RawChannel Fp) :
     (terminalTable w).interactionsWith channel =

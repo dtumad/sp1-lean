@@ -36,20 +36,9 @@ theorem drop_eq_terminal (witness : EnsembleWitness (assembly context)) :
 
 theorem project_constraints (witness : EnsembleWitness (assembly context)) (clock : BitVec 48)
     (checked : witness.Constraints) : (project witness clock).Constraints := by
-  intro table member row used
-  have lookup := FixedHintAssembly.component_lookups (context.withClock clock) table.component
-    (EnsembleWitness.component_mem_tables_of_mem member)
-  rw [project, EnsembleWitness.ofTables_tables] at member
-  have mapped := List.mem_map_of_mem (f := fun t : Table Fp => (t.component, t.table)) member
-  rw [withDerivedData_map] at mapped
-  obtain ⟨old, retained, same⟩ := List.mem_map.mp mapped
-  have component := congrArg Prod.fst same
-  have rows := congrArg Prod.snd same
-  change old.component = table.component at component
-  change old.table = table.table at rows
-  have valid := checked old (List.mem_of_mem_take retained) row (rows ▸ used)
-  rw [component] at valid
-  exact table.component.constraintsHold_setData lookup valid
+  unfold project
+  refine EnsembleWitness.ofTables_constraints (FixedHintAssembly.component_lookups (context.withClock clock)) ?_
+  exact fun table member => checked table (List.mem_of_mem_take member)
 
 /-- All retained physical ledger entries are evaluated at their original row values. -/
 theorem project_tables_ledger (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) (channel : RawChannel Fp) :
