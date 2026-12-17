@@ -57,10 +57,8 @@ theorem published_ledger (w : EnsembleWitness (marked ctx)) (ch : RawChannel F) 
   have length := w.same_length.symm.trans (marked_length ctx)
   let table (i : Fin 125) := w.tables[i.val]'(by rw [length]; exact i.isLt)
   have tables : (List.finRange 125).map table = w.tables := by
-    apply List.ext_getElem
-    · rw [List.length_map,List.length_finRange,length]
-    · intro i left right
-      simp only [List.getElem_map,List.getElem_finRange,table,Fin.val_cast]
+    rw [← List.ofFn_eq_map, List.ofFn_congr length.symm]
+    exact List.ofFn_getElem (xs := w.tables)
   change w.verifierInteractionsWith ch ++ w.tables.flatMap _ = _
   rw [← equal,quiet,List.nil_append,← tables,List.flatMap_map,physicalPublishers,List.filterMap_eq_flatMap_toList,List.flatMap_assoc]
   apply List.flatMap_congr

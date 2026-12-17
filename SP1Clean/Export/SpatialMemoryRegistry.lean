@@ -146,10 +146,8 @@ theorem participants {ctx : InstalledAssembly.Context} (w : EnsembleWitness (Ord
   intro entries
   have size := w.same_length.symm.trans (OrderedGaps.table_count ctx)
   have rows : (List.finRange 118).map (atIndex w) = w.tables := by
-    apply List.ext_getElem
-    · simp only [List.length_map, List.length_finRange, size]
-    intro i _ _
-    simp only [List.getElem_map,List.getElem_finRange,atIndex,Fin.val_cast]
+    rw [← List.ofFn_eq_map, List.ofFn_congr size.symm]
+    exact List.ofFn_getElem (xs := w.tables)
   have silent (i : Fin 118) (_ : i ∈ List.finRange 118) (off : reads i.val = false) :
       (atIndex w i).interactionsWith bus = [] := by
     apply Table.interactionsWith_nil_of_channel_not_mem

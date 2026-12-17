@@ -79,10 +79,8 @@ theorem selected_suffix_ledger {source target : ExecutionSnapshot} (xs : List (T
   have size : xs.length = 19 := (List.length_map ..).symm.trans (congrArg List.length registry)
   let row (i : Fin 19) := xs[i.val]'(size.symm ▸ i.isLt)
   have rows : (List.finRange 19).map row = xs := by
-    apply List.ext_getElem
-    · rw [List.length_map,List.length_finRange,size]
-    · intro i left right
-      simp only [List.getElem_map,List.getElem_finRange,row,Fin.val_cast]
+    rw [← List.ofFn_eq_map, List.ofFn_congr size.symm]
+    exact List.ofFn_getElem (xs := xs)
   have slots (i : Fin 19) : xs[i.val]? = some (row i) := List.getElem?_eq_getElem (size.symm ▸ i.isLt)
   have component (i : Fin 19) : (row i).component = (tables source target)[i.val] := by
     have eq := congrArg (fun cs : List (Component F) => cs[i.val]?) registry
@@ -107,24 +105,13 @@ theorem selected_ledger (w : EnsembleWitness (preprocessing image source target 
     w.interactionsWith ch = (supervisor w).interactionsWith ch ++
       (selectedSlots source target ch).flatMap (fun i => ((slot image source target final i).table w).interactionsWith ch) := by
   let install := appended image source target final
-  let physical := fun i => (slot image source target final i).table w
-  have size := congrArg List.length (install.suffix_components w)
-  rw [List.length_map] at size
-  have rows : w.tables.drop (withSources image source target final).tables.length = (List.finRange 19).map physical := by
-    apply List.ext_getElem
-    · rw [size, List.length_map, List.length_finRange]; rfl
-    · intro i hi hj
-      simp only [List.getElem_drop, List.getElem_map, List.getElem_finRange]
-      rfl
-  rw [install.ledger, rows, List.flatMap_map]
+  rw [install.ledger, selected_suffix_ledger _ (install.suffix_components w) ch]
   apply congrArg₂ List.append (project_ledger _ ch distinct).symm
-  symm
-  apply List.flatMap_filter_of_eq_nil
-  intro i _ missing
-  apply Table.interactionsWith_nil_of_channel_not_mem
-  rw [(slot image source target final i).table_component w]
-  intro present
-  exact Bool.noConfusion ((List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) present)).symm.trans missing)
+  apply List.flatMap_congr
+  intro i _
+  have found : w.tables[(withSources image source target final).tables.length + i.val]? =
+      some ((slot image source target final i).table w) := (slot image source target final i).table_lookup w
+  rw [List.getElem?_drop, found, Option.toList_some, List.flatMap_singleton]
 
 /-- A fresh protocol is funded entirely inside its own declared physical suffix slots.
 The equality includes disabled interactions, repeated messages and both directions. -/

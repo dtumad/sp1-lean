@@ -173,10 +173,8 @@ theorem spatial_program_ledger {ctx : InstalledAssembly.Context} (w : EnsembleWi
         [spatialTable w 57,spatialTable w 58]).flatMap (·.interactionsWith program) := by
   have size := w.same_length.symm.trans (table_count ctx)
   have rows : (List.finRange 120).map (spatialTable w) = w.tables := by
-    apply List.ext_getElem
-    · simp only [List.length_map,List.length_finRange,size]
-    intro n within _
-    simp only [List.getElem_map,List.getElem_finRange,spatialTable,Fin.val_cast]
+    rw [← List.ofFn_eq_map, List.ofFn_congr size.symm]
+    exact List.ofFn_getElem (xs := w.tables)
   have scope (i : Fin 120) (_ : i ∈ List.finRange 120) (off : readsProgram i.val = false) :
       (spatialTable w i).interactionsWith program = [] := by
     apply Table.interactionsWith_nil_of_channel_not_mem

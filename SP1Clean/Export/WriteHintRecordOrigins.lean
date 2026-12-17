@@ -79,28 +79,18 @@ private def hostSupport (source target : ExecutionSnapshot) (ch : RawChannel F) 
 private theorem auxiliary_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F) :
     (hostRows w).flatMap (·.interactionsWith ch) =
       (hostSupport source target ch).flatMap (fun i => (hintHostTable w i).interactionsWith ch) := by
-  have rows : hostRows w = (List.finRange 35).map (hintHostTable w) := by
-    apply List.ext_getElem
-    · simp [host_size]
-    · intro i hi hj; simp only [List.getElem_map,List.getElem_finRange,hintHostTable,Fin.val_cast]
-  change (hostRows w).flatMap _ = _
-  rw [rows,List.flatMap_map]
-  let used := hostUsed source target ch
-  have select (xs : List (Fin 35)) : xs.flatMap (fun i => (hintHostTable w i).interactionsWith ch) =
-      (xs.filter used).flatMap (fun i => (hintHostTable w i).interactionsWith ch) := by
-    induction xs with
-    | nil => rfl
-    | cons i xs ih =>
-      cases yes : used i with
-      | true => simp [yes,ih]
-      | false =>
-        have empty : (hintHostTable w i).interactionsWith ch = [] := by
-          apply Table.interactionsWith_nil_of_channel_not_mem
-          intro present
-          rw [hintHostTable_component] at present
-          exact Bool.noConfusion ((List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) present)).symm.trans yes)
-        simp [yes,ih,empty]
-  exact select _
+  have rows : (List.finRange 35).map (hintHostTable w) = hostRows w := by
+    rw [← List.ofFn_eq_map, List.ofFn_congr (host_size w).symm]
+    exact List.ofFn_getElem (xs := hostRows w)
+  rw [← rows, List.flatMap_map]
+  symm
+  apply List.flatMap_filter_of_eq_nil
+  intro i _ missing
+  apply Table.interactionsWith_nil_of_channel_not_mem
+  rw [hintHostTable_component]
+  intro present
+  exact Bool.noConfusion ((List.contains_iff_mem.mpr
+    (List.mem_map_of_mem (f := RawChannel.name) present)).symm.trans missing)
 
 /-- Only the original HALT table can publish the optional host-terminal word. -/
 theorem halt_auxiliary (w : EnsembleWitness (preprocessing image source target final)) :
