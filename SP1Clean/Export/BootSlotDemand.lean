@@ -73,29 +73,6 @@ private theorem hostHeight (w : EnsembleWitness (HostResources.base ctx)) (h : C
       (fun _ => trivial)).trans (CumulativeBudget.hostAdditionRows_length reads writes)
   exact (Option.some.inj (found.symm.trans length)).trans_le (additionHeight_le ctx w h)
 
-private theorem sealCells (w : EnsembleWitness (HostResources.assembly ctx)) (state : HostHintQueue.State Fp)
-    (i : Nat) (other : i ≠ 109) :
-    ((sealWitness ctx w state).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
-  unfold sealWitness TableSlot.installTable
-  rw [EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.map_set,List.getElem?_set_ne]
-  exact Ne.symm other
-
-private theorem peakCells (base : EnsembleWitness (HintPeaks.prior ctx)) (fixed fresh : Table Fp) (reg)
-    (i : Nat) (inside : i < 123) :
-    (((HintPeaks.appended ctx).extend ((HintPeaks.preserved ctx).symm.transport base) [fixed,fresh] reg).tables.map Table.table)[i]? =
-      (base.tables.map Table.table)[i]? := by
-  rw [Ensemble.AppendedTables.extend_arrays,Ensemble.SameRows.arrays,List.getElem?_append_left]
-  rw [List.length_map,← base.same_length,allocation_table_count]
-  exact inside
-
-private theorem peakHeight (base : EnsembleWitness (HintPeaks.prior ctx)) (fixed fresh : Table Fp) (reg) :
-    ((HintPeaks.appended ctx).extend ((HintPeaks.preserved ctx).symm.transport base) [fixed,fresh] reg).heights[124]? =
-      some fresh.length := by
-  have size : base.heights.length = 123 := by
-    rw [EnsembleWitness.heights,List.length_map,← base.same_length,allocation_table_count]
-  rw [Ensemble.AppendedTables.extend_heights,Ensemble.SameRows.heights,List.getElem?_append_right (by omega),size]
-  rfl
-
 include execution preset made in
 /-- The funded spatial layout preserves every suffix array except its widened queue seal. -/
 theorem extensions {counted : EnsembleWitness (SpatialReads.withEventCounter ctx)}
@@ -103,56 +80,25 @@ theorem extensions {counted : EnsembleWitness (SpatialReads.withEventCounter ctx
     (∀ i : Nat, 98 ≤ i → i < 121 → i ≠ 109 → output.heights[i]? = counted.heights[i]?) ∧
     Height output 121 (2^17) ∧ Height output 124 (demandHeight (nodeCount ctx.limits)) := by
   obtain ⟨prior,generated,retained⟩ := compiled_prior_cells made
-  obtain ⟨_,_,_,_,base,_,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty Fp) (.empty Fp)
-  have same := Option.some.inj (was.symm.trans (computed rfl rfl))
-  subst counted
-  let typed := rows.byteReaders
-  let paid := fundedBase ctx base typed
-  have enough : CompilerInputs ctx paid := (compiled_inputs (ctx := ctx) execution preset rows).of_rows
-    (funded_slot_cells ctx base typed (dispatchSlot ctx) (Or.inr (by change 55 ≤ 106; decide)))
-    (funded_slot_cells ctx base typed (hintSlot ctx) (Or.inr (by change 55 ≤ 63; decide)))
-  let host := HostResources.compile ctx paid enough
-  have computedHost : fundHost? ctx base = some host := by
-    simp only [fundHost?,ByteFunding.replace?_of_readers ctx (accountReads base) typed,Bind.bind,Option.bind_some]
-    exact compile?_of_inputs ctx paid enough
-  let state := SparseTape.endQueue (SparseTape.observedRows execution preset).outgoing.1
-  let sealed := sealWitness ctx host state
-  have comp : SparseTape.compileAllocation? ctx events = some sealed := by
-    rw [SparseTape.compileAllocation?,SparseTape.compileOrdered?_of_statement execution preset,Option.bind_some]
-    change (((countedWitness? execution preset).bind (fundHost? ctx)).map _) = some sealed
-    rw [computed rfl rfl,Option.bind_some,computedHost,Option.map_some]
-  obtain ⟨_,_,_,entries,collected,_⟩ := SparseTape.compileAllocation?_of_statement execution preset
-  have peak := SparseTape.compileHintPeaks?_of_allocation execution preset comp collected
+  obtain ⟨typed,enough,before,entries,collected,fresh⟩ := Payload.compiled_host_cells execution preset was generated
+  let paid := fundedBase ctx counted typed
   have keep (i : Nat) (inside : i < 125) : output.heights[i]? = prior.heights[i]? :=
     sameHeight (retained i (by rw [← prior.same_length,HintPeaks.table_count]; exact inside))
-  have before (i : Nat) (inside : i < 123) (other : i ≠ 109) :
-      (output.tables.map Table.table)[i]? = (host.tables.map Table.table)[i]? := by
-    rw [retained i (by rw [← prior.same_length,HintPeaks.table_count]; omega),Option.some.inj (generated.symm.trans peak)]
-    exact (peakCells (ctx := ctx) sealed _ _ _ i inside).trans (sealCells host state i other)
   refine ⟨?_,?_,?_⟩
   · intro i after inside other
     have index : i < (HostResources.base ctx).tables.length := by rw [withEventCounter_count]; exact inside
+    rw [keep i (by omega)]
     apply sameHeight
-    rw [before i (by omega) other,show host.tables.map Table.table = _ from compile_arrays ctx paid enough,
+    rw [before i (by omega) other,compile_arrays,
       List.getElem?_append_left (by rw [List.length_map,← paid.same_length]; exact index)]
-    exact fundedBase_cells ctx base typed ⟨i,index⟩ (Or.inr (by change 55 ≤ i; omega))
+    exact fundedBase_cells ctx counted typed ⟨i,index⟩ (Or.inr (by change 55 ≤ i; omega))
   · intro n found
-    rw [sameHeight (before 121 (by decide) (by decide))] at found
+    rw [keep 121 (by decide),sameHeight (before 121 (by decide) (by decide))] at found
     exact hostHeight paid enough n found
   · intro n found
-    rw [keep 124 (by decide),Option.some.inj (generated.symm.trans peak)] at found
-    let store := (HintQueueReaders.finalCursor (execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native))).1
-    let steps := HintNodeOccupancy.populateSteps store (inputs entries).nodes
-    have fit := HintOccupancy.fresh_fits (store := store) execution.1.1 (preset.trans InstalledAssembly.fixedProviderPreset_le_native) _ collected
-    have height := (Table.ofInputs_length (HintNodeOccupancy.stepComponent (p := SP1Prime) ctx.limits)
-      (guardedRows steps) (.empty Fp) ((guardedRows_length _).trans_le fit) (fun _ => trivial)).trans
-      ((guardedRows_length _).trans (HintOccupancy.fresh_height store (inputs entries).nodes))
+    rw [keep 124 (by decide),fresh] at found
     have bound := (storedBounds execution (preset.trans InstalledAssembly.fixedProviderPreset_le_native) _ collected).1
-    have last : n = (HintOccupancy.freshFor execution.1.1 (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
-        _ collected (.empty Fp) store).length := by
-      apply Option.some.inj
-      exact found.symm.trans (peakHeight (ctx := ctx) sealed _ _ _)
-    exact last.trans_le (height.trans_le (demandHeight_mono bound))
+    exact (Option.some.inj found.symm).trans_le (demandHeight_mono bound)
 
 /-- The two call headers each carry at most 65,536 charges, rounded together. -/
 def charges : Rule where

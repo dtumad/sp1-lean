@@ -88,9 +88,16 @@ def fundHost? (w : EnsembleWitness (base ctx)) : Option (EnsembleWitness (assemb
   let paid ← ByteFunding.replace? ctx (accountReads w)
   compile? ctx (CumulativeInstallation.project (base ctx) (dispatchSlot ctx) paid)
 
-private theorem fundHost?_eq (w : EnsembleWitness (base ctx)) (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w)))
-    (inputs : CompilerInputs ctx (fundedBase ctx w typed)) :
-    fundHost? ctx w = some (compile ctx (fundedBase ctx w typed) inputs) := by
+/-- Byte funding leaves both host readers unchanged. The same input bounds therefore
+certify the two resource tables produced by the data-only compiler. -/
+theorem fundHost?_of_inputs (w : EnsembleWitness (base ctx))
+    (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w))) (original : CompilerInputs ctx w) :
+    ∃ inputs : CompilerInputs ctx (fundedBase ctx w typed),
+      fundHost? ctx w = some (compile ctx (fundedBase ctx w typed) inputs) := by
+  have inputs : CompilerInputs ctx (fundedBase ctx w typed) := original.of_rows
+    (funded_slot_cells ctx w typed (dispatchSlot ctx) (Or.inr (by change 55 ≤ 106; decide)))
+    (funded_slot_cells ctx w typed (hintSlot ctx) (Or.inr (by change 55 ≤ 63; decide)))
+  refine ⟨inputs,?_⟩
   simp only [fundHost?,ByteFunding.replace?_of_readers ctx (accountReads w) typed,Bind.bind,Option.bind_some]
   exact compile?_of_inputs ctx (fundedBase ctx w typed) inputs
 
@@ -119,10 +126,7 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
   let typed := rows.byteReaders
   let old := ByteFunding.replace ctx (accountReads original) typed
   let prior := fundedBase ctx original typed
-  have originalInputs := compiled_inputs (ctx := ctx) execution preset rows
-  have inputs : CompilerInputs ctx prior := originalInputs.of_rows
-    (funded_slot_cells ctx original typed (dispatchSlot ctx) (Or.inr (by change 55 ≤ 106; decide)))
-    (funded_slot_cells ctx original typed (hintSlot ctx) (Or.inr (by change 55 ≤ 63; decide)))
+  obtain ⟨inputs,computedHost⟩ := fundHost?_of_inputs ctx original typed (compiled_inputs (ctx := ctx) execution preset rows)
   let whole := compile ctx prior inputs
   have paid : CompilerFunding ctx old := rows.funding execution preset route
   have free : LookupFree (base ctx).tables :=
@@ -141,7 +145,7 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
     exact rows.allocatorOrigin
   have compiled : resourceWitness? ctx execution preset = some whole := by
     rw [resourceWitness?,computed rfl rfl,Option.bind_some]
-    exact fundHost?_eq ctx original typed inputs
+    exact computedHost
   refine ⟨whole,compiled,assemble_funding ctx old whole paid
     ((compile_header ctx prior inputs).trans (CumulativeInstallation.project_header (base ctx) (dispatchSlot ctx) old))
     checked (fun ch m => (compile_prior ctx prior inputs ch m).trans
