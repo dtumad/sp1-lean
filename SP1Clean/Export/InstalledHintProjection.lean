@@ -22,7 +22,7 @@ private theorem prefix_components (witness : EnsembleWitness (assembly context))
 
 /-- Retain the actual arrays in all old slots, reconstructing Clean's canonical prover data. -/
 @[expose] def project (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) : EnsembleWitness (base context clock) :=
-  EnsembleWitness.ofTables _ (witness.tables.take 99) witness.publicInput (prefix_components witness clock)
+  EnsembleWitness.ofTables _ (witness.tables.take 99) witness.publicInput (by exact prefix_components witness clock)
 
 theorem project_header (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) :
     (project witness clock).publicInput = witness.publicInput := rfl

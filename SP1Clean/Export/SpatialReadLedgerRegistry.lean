@@ -32,17 +32,16 @@ private theorem internal (k : Protocol) : k.channel ∈ WriteObservationAssembly
 
 variable (ctx : InstalledAssembly.Context)
 private abbrev old := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue
-private abbrev obs := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 
-private theorem registered_pre (k : Protocol) : k.channel ∈ (obs ctx).channels :=
+private theorem registered_pre (k : Protocol) :
+    k.channel ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels :=
   protocol_installed _ _ _ _ _ (internal k)
 
 /-- Every original observer protocol remains registered after installing both spatial roles. -/
 theorem observer_protocol_registered (ch : RawChannel SP1Field) (member : ch ∈ WriteObservationAssembly.channels) :
     ch ∈ (assembly ctx).channels := by
-  have original : ch ∈ (NativeShard.assembly ctx).channels := List.mem_append_left _
-    (List.mem_append_left _ (List.mem_append_left _ (protocol_installed ctx.image ctx.source ctx.target ctx.rebasedHintQueue ch member)))
-  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ original)
+  exact channel_of_native ctx (channel_of_preprocessing ctx
+    (protocol_installed ctx.image ctx.source ctx.target ctx.rebasedHintQueue ch member))
 
 theorem registered (k : Protocol) : k.channel ∈ (assembly ctx).channels :=
   observer_protocol_registered ctx k.channel (internal k)
@@ -51,7 +50,8 @@ private theorem absent (k : Protocol) : k.channel ∉ (old ctx).channels :=
   protocol_fresh _ _ _ _ _ (internal k)
 
 private theorem decorated_verifier (ch : RawChannel SP1Field) (off : ch ∉ (old ctx).channels) (env : Environment SP1Field) :
-    (obs ctx).verifierOperations.interactionValuesWith ch env = [] := by
+    (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith ch env =
+      [] := by
   change (old ctx).verifierOperations.interactionValuesWith ch env = []
   have empty : (old ctx).verifierOperations.interactionsWith ch = [] := by
     apply List.filter_eq_nil_iff.mpr
@@ -64,9 +64,11 @@ private theorem decorated_verifier (ch : RawChannel SP1Field) (off : ch ∉ (old
   exact congrArg (List.map (AbstractInteraction.eval env)) empty
 
 /-- The public checkers and declaration bank retain every prior verifier occurrence on channels other than the two cursor endpoints. -/
-theorem public_verifier_values (ch : RawChannel SP1Field) (env : Environment SP1Field) (inPre : ch ∈ (obs ctx).channels)
+theorem public_verifier_values (ch : RawChannel SP1Field) (env : Environment SP1Field)
+    (inPre : ch ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels)
     (cursor : (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ≠ ch) (close : (WriteEffects.closeChannel (p := SP1Prime)).toRaw ≠ ch) :
-    (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith ch env = (obs ctx).verifierOperations.interactionValuesWith ch env := by
+    (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith ch env =
+    (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith ch env := by
   let declarations := NativeShard.withDeclarations ctx
   let commit := CommitmentBoundary.checker (p := SP1Prime) ctx.commitments
   let budget := ResourceBoundary.checker (p := SP1Prime) ctx.limits ctx.source ctx.target
@@ -94,10 +96,7 @@ theorem readback_verifier_silent (env : Environment SP1Field) :
   all_goals apply ne_of_apply_ne RawChannel.name; decide
 
 theorem readback_registered : readbackChannel.toRaw ∈ (assembly ctx).channels := by
-  have earlier : readbackChannel.toRaw ∈ (obs ctx).channels := WriteObservationAssembly.readback_registered
-  have upper : readbackChannel.toRaw ∈ (NativeShard.assembly ctx).channels :=
-    List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ earlier))
-  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ upper)
+  exact channel_of_native ctx (channel_of_preprocessing ctx WriteObservationAssembly.readback_registered)
 
 private theorem old_starts : (old ctx).tables.take 3 = OrderedGaps.originalComponents ctx.source.sail.memorySnapshot := by
   have eq := OrderedGaps.original_prefix ctx
@@ -142,8 +141,8 @@ theorem private_observer_prefix (w : EnsembleWitness (OrderedGaps.assembly ctx))
 no traffic after the packet block, for any choice of witness arrays. -/
 theorem after_packet_silent (ch : RawChannel SP1Field) (w : EnsembleWitness (OrderedGaps.assembly ctx))
     (notUsed : ch.name ∉ ((WriteObservationAssembly.tables ctx.source ctx.target ++
-      [CommitmentDeclaration.source ctx.commitments]).drop (packetWindow ctx).count).flatMap
-        (fun c => c.circuit.channels.map RawChannel.name)) :
+      [CommitmentDeclaration.source (p := SP1Prime) ctx.commitments]).drop (packetWindow ctx).count).flatMap
+        (fun c : Component SP1Field => c.circuit.channels.map RawChannel.name)) :
     (w.tables.drop ((packetWindow ctx).start + (packetWindow ctx).count)).flatMap (·.interactionsWith ch) = [] := by
   apply List.flatMap_eq_nil_iff.mpr
   intro t used

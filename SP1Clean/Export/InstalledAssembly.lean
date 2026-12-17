@@ -18,17 +18,15 @@ open Circuit Air.Flat Soundness Semantics
 open HostHintQueue (stateChannel)
 open scoped Classical
 
-private abbrev Ledger := List (Interaction SP1Field)
-
 /-- Adding the terminal and the verifier pull preserves each signed cursor balance. -/
-theorem cancel_terminal (first last : Ledger) (publicCursor privateCursor : HostHintQueue.State SP1Field) :
+theorem cancel_terminal (first last : List (Interaction SP1Field)) (publicCursor privateCursor : HostHintQueue.State SP1Field) :
     LogUpBalanced (first ++ [stateChannel.pulledValue publicCursor] ++ last ++
       [stateChannel.pulledValue privateCursor, stateChannel.pushedValue publicCursor]) ↔
     LogUpBalanced (first ++ [stateChannel.pulledValue privateCursor] ++ last) := by
   apply forall_congr'
   intro message
   simp only [balanceOf_append, balanceOf_cons, Channel.pulledValue, Channel.pushedValue, Interaction.signedMult]
-  have empty : balanceOf ([] : Ledger) message = 0 := rfl
+  have empty : balanceOf ([] : List (Interaction SP1Field)) message = 0 := rfl
   rw [empty]
   split_ifs <;> ring_nf
 
@@ -45,7 +43,7 @@ private theorem split_ledgers {context : Context} (witness : EnsembleWitness (as
     (channel : RawChannel SP1Field)
     (physical : ((terminalSlot context).table witness).interactionsWith stateChannel.toRaw =
       [stateChannel.pulledValue (context.withClock clock).finalHints, stateChannel.pushedValue (publicCursor context)]) :
-    ∃ first last : Ledger,
+    ∃ first last : List (Interaction SP1Field),
       (project witness clock).interactionsWith channel =
         first ++ (if channel = stateChannel.toRaw then [stateChannel.pulledValue (context.withClock clock).finalHints] else []) ++ last ∧
       witness.interactionsWith channel =

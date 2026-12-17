@@ -19,10 +19,10 @@ local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 variable (ctx : InstalledAssembly.Context)
 
 /-- The index of the original dispatcher is preserved by both spatial reads and event accounting. -/
-@[expose] def dispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent := by
-  apply TableSlot.ofGetElem? (i := 106)
-  rw [event_retains ctx (by decide) (by decide),
-    retained_at ctx (by decide) (by decide),NativeShard.dispatcher_at]
+@[expose] def dispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent :=
+  TableSlot.ofGetElem? (i := 106) (by
+    rw [event_retains ctx (by decide) (by decide),
+      retained_at ctx (by decide) (by decide), NativeShard.dispatcher_at])
 
 /-- The spatial native verifier with an authenticated event count and the shared read-byte accounting tables. -/
 @[expose] def withCumulativeResources : Ensemble SP1Field SP1PublicIO :=

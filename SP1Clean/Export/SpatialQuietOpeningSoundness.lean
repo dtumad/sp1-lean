@@ -61,7 +61,7 @@ theorem opening_source_spec (w : EnsembleWitness (withCumulativeResources ctx)) 
     (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array SP1Field)
     (found : row ∈ ((openingSlot ctx).table w).table) (active : (openingInput row).2 = 1) :
     let r := (openingInput row).1.1
-    (words ctx).Spec r.source ∧ QuietRange.Spec r := by
+    (QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).Spec r.source ∧ QuietRange.Spec r := by
   let projected := projectSpatial ctx w
   let t := (spatialOpening ctx).table projected
   let c := QuietOpening.component (p := SP1Prime) ctx.source.sail.memory

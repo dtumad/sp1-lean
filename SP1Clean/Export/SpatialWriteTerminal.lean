@@ -28,7 +28,7 @@ private theorem observer_ticket {image : ProgramImage} {source target : Executio
   simp only [uses,List.flatMap_cons,List.flatMap_nil,List.append_nil] at parts
   have order : (w.interactionsWith closeChannel.toRaw).Perm (closeChannel.pulledValue stop :: seen.interactionsWith closeChannel.toRaw) := by
     have pub := public_endpoint_perm w closeChannel.toRaw (protocol_installed image source target final _ registered)
-    simpa [Channel.pushedValue,Channel.pulledValue,closeChannel,cursorChannel,closeChannel.toRaw,Channel.toRaw,stop] using pub
+    simpa [Channel.pushedValue,Channel.pulledValue,closeChannel,cursorChannel,Channel.toRaw,stop] using pub
   have fixed := t.fixed_rows_match
   have same : t.component = closeComponent source target := c.table_component seen
   rw [same] at fixed

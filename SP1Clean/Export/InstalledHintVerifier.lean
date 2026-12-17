@@ -11,22 +11,20 @@ namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Soundness Semantics
 open scoped Classical
 
-private abbrev Ledger := List (Interaction SP1Field)
-
-private noncomputable def pull (context : Context) (channel : RawChannel SP1Field) (clock : BitVec 48) : Ledger :=
+private noncomputable def pull (context : Context) (channel : RawChannel SP1Field) (clock : BitVec 48) : List (Interaction SP1Field) :=
   if channel = HostHintQueue.stateChannel.toRaw then
     [HostHintQueue.stateChannel.pulledValue (context.withClock clock).finalHints] else []
 
-private def Varies (context : Context) (channel : RawChannel SP1Field) (ledger : BitVec 48 → Ledger) : Prop :=
+private def Varies (context : Context) (channel : RawChannel SP1Field) (ledger : BitVec 48 → List (Interaction SP1Field)) : Prop :=
   ∃ first last, ∀ clock, ledger clock = first ++ pull context channel clock ++ last
 
-private theorem appendFixed {context : Context} {channel : RawChannel SP1Field} {left right : BitVec 48 → Ledger}
+private theorem appendFixed {context : Context} {channel : RawChannel SP1Field} {left right : BitVec 48 → List (Interaction SP1Field)}
     (varies : Varies context channel left) (fixed : ∀ clock, right clock = right 0) :
     Varies context channel (fun clock => left clock ++ right clock) := by
   obtain ⟨first, last, formula⟩ := varies
   exact ⟨first, last ++ right 0, fun clock => by dsimp only; rw [formula, fixed clock, List.append_assoc]⟩
 
-private theorem prependFixed {context : Context} {channel : RawChannel SP1Field} {left right : BitVec 48 → Ledger}
+private theorem prependFixed {context : Context} {channel : RawChannel SP1Field} {left right : BitVec 48 → List (Interaction SP1Field)}
     (fixed : ∀ clock, left clock = left 0) (varies : Varies context channel right) :
     Varies context channel (fun clock => left clock ++ right clock) := by
   obtain ⟨first, last, formula⟩ := varies

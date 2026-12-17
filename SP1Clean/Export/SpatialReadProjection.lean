@@ -79,7 +79,7 @@ multiplicities, repeated messages, and inactive padding occurrences. -/
 theorem projectOrdered_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (ch : RawChannel SP1Field)
     (old : ch ∈ (NativeShard.assembly ctx).channels) (outside : ch ≠ versionChannel.toRaw) :
     (projectOrdered ctx w).interactionsWith ch = w.interactionsWith ch := by
-  have registered : ch ∈ (assembly ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old)
+  have registered : ch ∈ (assembly ctx).channels := channel_of_native ctx old
   exact ((appended ctx).ledger_of_silent (projectSpatial ctx w) ch (extra_silent ctx ch old outside)).symm.trans
     (projectSpatial_ledger ctx w ch registered)
 

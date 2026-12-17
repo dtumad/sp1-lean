@@ -15,7 +15,6 @@ namespace SP1Clean.Export.NativeShard
 
 open Circuit Air.Flat Machine Semantics FormalModel.Shard
 
-private abbrev declarationChannel := (CommitmentDeclaration.channel (p := SP1Prime)).toRaw
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
@@ -85,25 +84,25 @@ private theorem statementWitness_ledger (ch : RawChannel SP1Field) (member : ch 
 
 /-- All prior channels except the declaration bus retain exactly their original traffic. -/
 theorem statementWitness_other (ch : RawChannel SP1Field) (member : ch ∈ (observer ctx).channels)
-    (different : ch ≠ declarationChannel) :
+    (different : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw) :
     (statementWitness (ctx := ctx) execution w data).interactionsWith ch = w.interactionsWith ch := by
   rw [statementWitness_ledger execution w data ch member]
   have silent : (CommitmentReaders.provider execution.1.1 execution.2.2 data).interactionsWith ch = [] := by
     apply Table.interactionsWith_nil_of_channel_not_mem
-    change ch ∉ [declarationChannel]
+    change ch ∉ [(CommitmentDeclaration.channel (p := SP1Prime)).toRaw]
     simpa only [List.mem_singleton] using different
   rw [silent, List.append_nil]
 
 /-- A physical enumeration of the observer's declaration reads transports the funded bank result
 to the complete witness, including both public checks and the sixteen-row declaration source. -/
 theorem checked_of_bank_ledger (preset : ctx.limits.LE (.native SP1Prime))
-    (origin : (w.interactionsWith declarationChannel).Perm
+    (origin : (w.interactionsWith (CommitmentDeclaration.channel (p := SP1Prime)).toRaw).Perm
       (CommitmentReaders.reads execution.1.1 data false ++ CommitmentReaders.reads execution.1.1 data true)) :
-    CheckedLedger ((statementWitness (ctx := ctx) execution w data).interactionsWith declarationChannel)
+    CheckedLedger ((statementWitness (ctx := ctx) execution w data).interactionsWith (CommitmentDeclaration.channel (p := SP1Prime)).toRaw)
       (CommitmentReaders.sites execution.1.1) := by
-  have same := origin.append_right ((CommitmentReaders.provider execution.1.1 execution.2.2 data).interactionsWith declarationChannel)
+  have same := origin.append_right ((CommitmentReaders.provider execution.1.1 execution.2.2 data).interactionsWith (CommitmentDeclaration.channel (p := SP1Prime)).toRaw)
   have paid := CommitmentReaders.physical_checked execution.1.1 execution.2.2 data preset
-  rw [statementWitness_ledger (ctx := ctx) execution w data declarationChannel (declarations_registered ctx)]
+  rw [statementWitness_ledger (ctx := ctx) execution w data (CommitmentDeclaration.channel (p := SP1Prime)).toRaw (declarations_registered ctx)]
   exact paid.of_perm same
 
 end SP1Clean.Export.NativeShard
