@@ -16,6 +16,8 @@ import subprocess
 import sys
 import tempfile
 
+from ci.validation import imports
+
 
 ROOT = Path(__file__).resolve().parent.parent
 SNAPSHOT = ROOT / "docs/snapshots/capstone-contract.json"
@@ -878,15 +880,24 @@ def main() -> int:
     parser.add_argument("--no-build", action="store_true")
     parser.add_argument("--update", action="store_true")
     args = parser.parse_args()
-    if args.no_build:
-        lean = ["lake", "env", "lean"]
-    else:
-        lean = ["lake", "--no-cache", "--wfail", "--iofail", "--quiet", "lean"]
+    probe = "scripts/capstoneContract.lean"
+    if not args.no_build:
+        # The probe needs private imports. Build only its dependencies under the
+        # package module rules, then read their full environments as in CI.
+        targets = [name for name in imports((ROOT / probe).read_text()) if name != "Lean"]
+        if not targets:
+            raise ValueError("empty capstone import list")
+        build = subprocess.run(["lake", "--no-cache", "build", "--wfail", "--iofail", *targets],
+                               cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if build.returncode or "Build completed successfully" not in build.stdout:
+            print(build.stdout, end="")
+            print("FAIL: capstone dependency build did not complete cleanly")
+            return 1
     with tempfile.TemporaryDirectory(prefix="sp1-capstone-contract-") as temporary:
         output = Path(temporary) / "contract.json"
         environment = {**os.environ, "CAPSTONE_SURFACE_OUT": str(output)}
         result = subprocess.run(
-            [*lean, "scripts/capstoneContract.lean"],
+            ["lake", "env", "lean", probe],
             cwd=ROOT, env=environment, capture_output=True, text=True,
         )
         diagnostics = result.stdout + result.stderr

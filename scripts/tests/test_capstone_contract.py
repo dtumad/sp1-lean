@@ -31,6 +31,27 @@ class ManifestTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_manifest({"version": 1, "roots": roots, "declarations": declarations})
 
+    def test_default_strictly_builds_imports_then_uses_the_same_private_probe(self):
+        probe = "scripts/capstoneContract.lean"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "scripts").mkdir()
+            (root / probe).write_text("import Lean\nimport ToClean.X\nimport SP1Clean.Y\n")
+            complete = "Build completed successfully (2 jobs).\n"
+            for code, log, proceed in [(0, complete, True), (0, "", False), (1, complete, False)]:
+                responses = [subprocess.CompletedProcess([], code, log, "")]
+                if proceed:
+                    # Stop after the invocation. No output file means the audit must still fail.
+                    responses.append(subprocess.CompletedProcess([], 0, "", ""))
+                with patch.object(sys, "argv", ["check"]), patch.object(contract, "ROOT", root), \
+                        patch.object(contract.subprocess, "run", side_effect=responses) as run, \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(contract.main(), 1)
+                expected = [["lake", "--no-cache", "build", "--wfail", "--iofail", "ToClean.X", "SP1Clean.Y"]]
+                if proceed:
+                    expected.append(["lake", "env", "lean", probe])
+                self.assertEqual([c.args[0] for c in run.call_args_list], expected)
+
     def test_zero_exit_does_not_accept_missing_output_or_stack_overflow(self):
         for diagnostics in ("", "error: stack overflow\n"):
             with patch.object(sys, "argv", ["check", "--no-build"]), \
