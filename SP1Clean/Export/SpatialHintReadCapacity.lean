@@ -55,8 +55,8 @@ theorem funded_host_cells (k : WriteMixedHostTables.Index) :
   unfold supervisorFromReads WriteGeneratedByteClients.supervisor
   apply WriteMixedHostTables.original_arrays
 
-attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly install
+  OrderedGaps.withSnapshots fundedWitness
 
 /-- The same event-counted base used by the packet compiler contains the actual handler and
 the two original transfer arrays generated from its native execution. -/

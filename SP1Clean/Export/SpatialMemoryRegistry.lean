@@ -1,5 +1,6 @@
 module
 
+import SP1ToMathlib.ListFilterMap
 import SP1Clean.Export.FinalMemoryLedgerRegistry
 public import SP1Clean.Export.MixedPhysicalMemorySides
 public import SP1Clean.Export.SpatialOriginalSlots
@@ -81,7 +82,8 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly WriteSou
 
 /-- All positions outside the enumerated Memory families exclude the channel syntactically. -/
 theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (off : reads n = false) {c : Component SP1Field}
-    (located : (OrderedGaps.assembly ctx).tables[n]? = some c) : excludes c := by
+    (located : (OrderedGaps.assembly ctx).tables[n]? = some c) :
+    memoryChannel.toRaw ∉ c.circuit.channels := by
   by_cases early : n < 6
   · exact early_slot ctx ⟨n,early⟩ off located
   rcases ordered_component_cases ctx (by omega) located with found | ⟨id, pos, rfl⟩ | obs | rfl

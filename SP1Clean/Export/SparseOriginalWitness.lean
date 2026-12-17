@@ -26,7 +26,7 @@ private theorem success : (original? ctx events).isSome := by
   exact Option.isSome_iff_exists.mpr ⟨made,compiled⟩
 
 /-- Read the emitted original rows. The proof of admissibility is erased by evaluation. -/
-@[expose] def originalRows : OriginalRows := (original? ctx events).get (success execution bounds)
+@[expose] def originalRows : OriginalRows := (original? ctx events).get (by exact success execution bounds)
 
 private theorem receipt :
     let actual := originalRows execution bounds
@@ -41,7 +41,7 @@ private theorem receipt :
 
 /-- Build the public header and all 98 tables at their shared canonical prover data using Clean's constructor. -/
 @[expose] def originalWitness : EnsembleWitness (base ctx.image ctx.source ctx.target (originalRows execution bounds).finish) :=
-  EnsembleWitness.ofTables _ (originalRows execution bounds).tables ctx.header (receipt execution bounds).1
+  EnsembleWitness.ofTables _ (originalRows execution bounds).tables ctx.header (by exact (receipt execution bounds).1)
 
 /-- The constructed original witness has the emitted arrays, satisfies all row constraints and
 balances every Byte message for all released statement executions within the native limits. -/

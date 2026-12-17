@@ -29,7 +29,7 @@ private theorem success : (observed? ctx events).isSome := by
   exact Option.isSome_iff_exists.mpr ⟨made,built⟩
 
 /-- Read both sets of generated arrays. The semantic proof and resource bounds erase. -/
-@[expose] def observedRows : ObservedRows := (observed? ctx events).get (success execution preset)
+@[expose] def observedRows : ObservedRows := (observed? ctx events).get (by exact success execution preset)
 
 /-- All physical observations and their installed protocols belong to the computed rows. -/
 theorem observedRows_correct : (observedRows execution preset).Correct execution preset := by
@@ -107,7 +107,7 @@ private theorem suffix_registered :
   let actual := observedRows execution preset
   let original := EnsembleWitness.ofTables (base ctx.image ctx.source ctx.target (targetToken ctx.target))
     actual.original.tables ctx.header (observedRows_correct execution preset).2.1
-  withPublicChecks (WriteObservationAssembly.build original actual.suffix (suffix_registered execution preset))
+  withPublicChecks (WriteObservationAssembly.build original actual.suffix (by exact suffix_registered execution preset))
 
 /-- Install the remaining declaration table, commitment assertions and resource checks. -/
 @[expose] def nativeWitness : EnsembleWitness (NativeShard.assembly ctx) :=

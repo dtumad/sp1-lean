@@ -40,7 +40,7 @@ private theorem rom_installed : (assembly ctx).tables[6]? = some (Preprocessed.c
 
 /-- The original verifier-fixed Program ROM, at its authenticated physical position. -/
 @[expose] def programSlot : TableSlot (assembly ctx).tables (Preprocessed.component ctx.image) :=
-  TableSlot.ofGetElem? (rom_installed ctx)
+  TableSlot.ofGetElem? (i := 6) (by exact rom_installed ctx)
 
 /-- The public installation that checks the actual field-encoded event count against the
 independently chosen natural ceiling in the shard context. -/
