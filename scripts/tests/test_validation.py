@@ -91,6 +91,11 @@ class Changes(unittest.TestCase):
                      "new.file", ".github/workflows/lean_action_ci.yml"):
             self.assertEqual(validation.classify({path}, []), validation.exhaustive())
 
+    def test_inventory_maintenance_keeps_the_full_lean_audit(self):
+        for path in ("scripts/update_nolints.sh", "scripts/check_nolints.py",
+                     "scripts/tests/test_check_nolints.py", "scripts/tests/test_capstone_contract.py"):
+            self.assertEqual(validation.classify({path}, []), validation.scope("lean", "full"))
+
     def test_proof_with_index_and_contract_edits(self):
         proof = "SP1Clean/Export/ElfBootCore.lean"
         paths = {proof, "SP1Clean.lean", "docs/snapshots/capstone-contract.json",
