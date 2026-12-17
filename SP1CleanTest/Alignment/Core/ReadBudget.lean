@@ -1,5 +1,15 @@
 module
 
+meta import SP1Clean.Semantics.Resources.ResourceUsage
+meta import SP1Clean.Semantics.Resources.ExecutionResources
+meta import SP1Clean.Semantics.ISA.SyscallCode
+meta import SP1Clean.Semantics.Execution.SourceExecution
+meta import SP1Clean.Semantics.Execution.ProgramImage
+meta import SP1Clean.Semantics.Execution.EventExecution
+meta import SP1Clean.FormalModel.Shard
+meta import LeanRV64D.Defs
+meta import SP1Clean.Export.NativeCumulativeSoundness
+meta import SP1Clean.Export.NativeReadBudget
 public import SP1Clean.FormalModel.ShardRelease
 public import SP1Clean.Math.SP1Field
 import SP1Clean.Export.NativeReadBudget
@@ -15,8 +25,8 @@ namespace SP1CleanTest.Alignment.ReadBudget
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 open FormalModel.Shard SP1Clean.Export SP1Clean.Soundness
 
-private def image : ProgramImage := ⟨[(65536, 0x73)], 65536, []⟩
-private def source : ExecutionSnapshot where
+def image : ProgramImage := ⟨[(65536, 0x73)], 65536, []⟩
+def source : ExecutionSnapshot where
   sail := {
     registers := ((((configuredState 65536).regs.insert .x5 2).insert .x10 1).insert .x11 65536).insert .x12 1
     memory := ⟨[(65536, 0x73)]⟩ }
@@ -28,10 +38,10 @@ private theorem valid : ExecutionSourceValid image source :=
 
 private def execution : HostExecution :=
   ⟨.write, 1, 65536, 2, ⟨{ source.host with stdout := [0x73] }, none⟩⟩
-private def target : ExecutionSnapshot :=
+def target : ExecutionSnapshot :=
   ⟨execution.applySnapshot source.sail 65536, execution.effect.state, source.clock + 264⟩
 private def event : CoreSyscallEvent := execution.toEvent source.clock 65536
-private def limits : ResourceLimits := ⟨1, 264, 1, 0, 0, 0, 0, 0, 1, 200, 4096, 65536⟩
+def limits : ResourceLimits := ⟨1, 264, 1, 0, 0, 0, 0, 0, 1, 200, 4096, 65536⟩
 
 private theorem step : ExecutionStep (policy SP1Prime image) image.program
     source.realize (.syscall event) target.realize :=
@@ -68,7 +78,7 @@ private theorem admissible : AdmissibleExecution limits SP1Prime image source ta
     intro kind
     cases kind <;> native_decide
 
-private def commitments : CommitmentStatement :=
+def commitments : CommitmentStatement :=
   ⟨Vector.replicate 8 0, Vector.replicate 8 0, false, false⟩
 
 private theorem release :
