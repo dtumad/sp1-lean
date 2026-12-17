@@ -16,6 +16,8 @@ ledger and does not prove equivalence to released Rust.
 
 @[expose] public section
 
+open Clean hiding Table
+
 set_option autoImplicit false
 
 namespace SP1Clean

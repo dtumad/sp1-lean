@@ -13,6 +13,8 @@ Allocation providers and complete consumer coverage remain separate obligations.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.HostHintQueue
 
 open Circuit Air.Flat Semantics Semantics.HintQueue

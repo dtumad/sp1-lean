@@ -34,6 +34,8 @@ derived from the typed State interactions by the ranked grounding layer. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.CPUState
 
 open Circuit
@@ -49,7 +51,7 @@ theorem eval_cols {F : Type} [FiniteField F]
          clk_16_24 := Eval.eval env cols.clk_16_24,
          clk_0_16 := Eval.eval env cols.clk_0_16,
          pc := Eval.eval env cols.pc } : Circuits.Types.CPUState F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 theorem eval_clk0 {F : Type} [FiniteField F]

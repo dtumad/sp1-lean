@@ -16,6 +16,8 @@ and require their own word witness even when their length is zero.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteAllocation
 open Circuit WriteEffects
 

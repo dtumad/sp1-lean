@@ -12,6 +12,8 @@ Byte witnesses and circuit implementation proofs remain outside this semantic bo
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.BitwiseChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

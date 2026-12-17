@@ -10,6 +10,8 @@ public import Clean.Gadgets.Boolean
 
 public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak.AddressGuard
 open Circuit
 variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 17 < p)]

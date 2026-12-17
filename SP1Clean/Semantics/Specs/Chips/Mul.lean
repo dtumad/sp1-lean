@@ -13,6 +13,8 @@ forms used by the circuit proof. No witness generator or circuit implementation 
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.MulChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]

@@ -13,6 +13,8 @@ inventory can be projected without assuming that the appended target checks bala
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalMemoryReceipt
 
 open Circuit Air.Flat Channels

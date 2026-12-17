@@ -18,6 +18,8 @@ zero therefore precedes x0, and the increment cannot wrap for canonical 48-bit l
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrderedMemoryProvider
 
 open Circuit SP1Clean.Semantics SP1Clean.Channels

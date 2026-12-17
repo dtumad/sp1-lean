@@ -13,6 +13,8 @@ emits all eight bounded bytes in address order, independent of descriptor and le
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit Semantics
 

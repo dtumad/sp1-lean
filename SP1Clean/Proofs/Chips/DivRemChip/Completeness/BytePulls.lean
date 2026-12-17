@@ -13,6 +13,8 @@ single proof (and moves it off the heavy `completeness` budget). -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip.BytePulls
 
 open Circuit

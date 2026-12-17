@@ -13,6 +13,8 @@ their last-access meaning and both inventories' uniqueness are global balance ar
 
 public section
 
+open Clean
+
 namespace SP1Clean.MemoryBoundary
 
 open SP1Clean.Semantics SP1Clean.Channels

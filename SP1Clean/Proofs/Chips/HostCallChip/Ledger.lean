@@ -11,6 +11,8 @@ Each receipt uses the incoming instruction clock, including repeated calls and d
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCallChip
 
 open Circuit Channels

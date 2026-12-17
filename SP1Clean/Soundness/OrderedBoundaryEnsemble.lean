@@ -19,6 +19,8 @@ endpoint-permutation premise is accepted here.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.OrderedBoundaryEnsemble
 
 open Circuit Air.Flat Multiset.RankedGrounding

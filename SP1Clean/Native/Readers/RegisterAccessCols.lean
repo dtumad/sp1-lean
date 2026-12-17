@@ -43,6 +43,8 @@ sub-circuits emit no lookup for them. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers
 
 open Circuit

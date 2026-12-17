@@ -12,6 +12,8 @@ of each complete channel before recovering the selected key's natural ledger.
 
 public section
 
+open Clean
+
 namespace SP1Clean.CumulativeBudget
 open Air.Flat Circuit
 variable {p : ℕ} [Fact p.Prime]

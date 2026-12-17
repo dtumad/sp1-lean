@@ -10,6 +10,8 @@ Its internal witness is the same limb scan used by the released instruction gadg
 
 public section
 
+open Clean
+
 namespace SP1Clean.LtOperationUnsigned
 
 open Circuit Witgen
@@ -33,7 +35,7 @@ theorem comparisonFE_eval (ctx : Ctx (ZMod p)) (left right : Word (FExpr (ZMod p
   have scan := LtOperationUnsigned.scanF_eval ctx left right a b ha hb
   rw [Witgen.StructEval.eval_eq_eval]
   simp only [comparisonFE, circuit_norm, ProvableStruct.toComponents,
-    ProvableStruct.fromComponents, Witgen.eval_fields', Vector.map_ofFn]
+    ProvableStruct.fromComponents, Clean.eval_fields', Vector.map_ofFn]
   unfold LtOperationUnsigned.populate
   congr 1
   · exact congrArg Circuits.Types.U16CompareOperation.mk scan.2.2.2
@@ -51,7 +53,7 @@ omit [Fact (2 ^ 17 < p)] in
     (hr : ∀ (i : ℕ) (_ : i < 4), right[i].eval {env} = right[i].eval {env := env'}) :
     Witgen.eval {env} (comparisonFE left right) =
       Witgen.eval {env := env'} (comparisonFE left right) := by
-  trans LtOperationUnsigned.populate (left.map (FExpr.eval {env})) (right.map (FExpr.eval {env}))
+  trans LtOperationUnsigned.populate (left.map (FExprOver.eval {env})) (right.map (FExprOver.eval {env}))
   · exact comparisonFE_eval _ _ _ _ _ (by intros; simp only [Vector.getElem_map])
       (by intros; simp only [Vector.getElem_map])
   · symm
@@ -84,8 +86,8 @@ instance compareElaborated : ElaboratedCircuit (ZMod p) (ProvablePair Word Word)
     subst input
     have built := comparisonFE_eval {env := env} (input_var.1.map FExpr.expr) (input_var.2.map FExpr.expr)
       (Eval.eval env.toEnvironment input_var.1) (Eval.eval env.toEnvironment input_var.2)
-      (by intros; simp only [Vector.getElem_map, FExpr.eval, ProvableType.getElem_eval_fields])
-      (by intros; simp only [Vector.getElem_map, FExpr.eval, ProvableType.getElem_eval_fields])
+      (by intros; simp only [Vector.getElem_map, FExprOver.eval, ProvableType.Clean.getElem_eval_fields])
+      (by intros; simp only [Vector.getElem_map, FExprOver.eval, ProvableType.Clean.getElem_eval_fields])
     rw [h_env.trans built]
     exact ⟨⟨fun _ => h_assumptions, Or.inr rfl⟩,spec_populate h_assumptions.1 h_assumptions.2⟩
 

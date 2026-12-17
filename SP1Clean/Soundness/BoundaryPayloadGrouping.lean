@@ -11,6 +11,8 @@ their exact multiplicities, leaving the totals issued by the terminal parts.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 

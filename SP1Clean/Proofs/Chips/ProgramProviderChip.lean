@@ -33,6 +33,8 @@ The byte-bus sibling is `Proofs/Chips/ByteChip/ByteChip.lean` (`U8Range.circuit`
 
 public section
 
+open Clean
+
 namespace SP1Clean.ProgramProviderChip
 
 open Circuit
@@ -83,7 +85,7 @@ provable_struct_eval_lemmas Inputs
 omit [Fact (2 ^ 17 < p)] in
 theorem Inputs.eval_toMessage (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
     eval env input.toMessage = (eval env input).toMessage := by
-  simp only [ProvableStruct.eval_eq_eval]
+  simp only [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- Range-checks the write-register index `op_a` (5-bit) and the three pc limbs (16-bit), asserts `op_a_0`

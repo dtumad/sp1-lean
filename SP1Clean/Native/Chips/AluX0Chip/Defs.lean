@@ -20,6 +20,8 @@ Composes `CPUState` and `ALUTypeReaderImmutable` (op_a reads writing 0 to `x0`, 
 
 public section
 
+open Clean
+
 namespace SP1Clean.AluX0Chip
 
 open Circuit
@@ -94,7 +96,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
       ({ state := Eval.eval env input.state, adapter := Eval.eval env input.adapter,
          opcode := Eval.eval env input.opcode, is_real := Eval.eval env input.is_real } :
         Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_columns {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F)) :
@@ -102,7 +104,7 @@ theorem eval_columns {F : Type} [FiniteField F]
       ({ state := Eval.eval env cols.state, adapter := Eval.eval env cols.adapter,
          opcode := Eval.eval env cols.opcode, is_real := Eval.eval env cols.is_real } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Semantic contract, composed from the sub-circuit `Spec`s. The `ALUTypeReaderImmutable` adapter facts
 (op_a/op_b/op_c reads + the `op_a_0` read-zeroing — the discarded write), the `is_real`-binary fact, and the

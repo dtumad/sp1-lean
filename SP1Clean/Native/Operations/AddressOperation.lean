@@ -37,6 +37,8 @@ headroom. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddressOperation
 
 open Circuit

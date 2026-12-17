@@ -16,6 +16,8 @@ The coverage proof consumes these equations for actual circuit operations.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadWordChip
 
 open Circuit Channels

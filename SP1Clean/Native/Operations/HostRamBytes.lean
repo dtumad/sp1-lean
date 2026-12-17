@@ -13,6 +13,8 @@ There are no extra physical Memory accesses or witness-program cells.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamBytes
 
 open Circuit

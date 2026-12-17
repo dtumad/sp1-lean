@@ -15,6 +15,8 @@ No semantic truth is asserted by the bank channel.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCommitBoundary
 
 open Circuit HostCommitChip
@@ -48,7 +50,7 @@ A valid bank has one terminal row, so its physical height needs no extra padding
     channel := stateChannel deferred
     trigger := .push
     guard message :=
-      let candidate : State (Witgen.FExpr (ZMod p)) :=
+      let candidate : State (Clean.FExpr (ZMod p)) :=
         fromElements (Vector.ofFn fun column =>
           .hintGet (terminal (p := p) deferred).name (size State) 0 column)
       Witgen.HintIndex.messageEq candidate message
@@ -125,7 +127,7 @@ theorem verifier_values (deferred : Bool) (initialValues : Vector (Word (ZMod p)
       [(stateChannel deferred).pushedValue (start initialValues),
        (stateChannel deferred).pulledValue (final (Eval.eval env values))] := by
   simp only [Operations.interactionValuesWith, verifier_interactions, List.map_cons, List.map_nil,
-    Channel.eval_pulled, Channel.eval_pushed, ProvableType.eval_const, eval_final]
+    Channel.eval_pulled, Channel.eval_pushed, ProvableType.Clean.eval_const, eval_final]
 
 theorem terminal_strict (input : State (ZMod p)) (valid : TerminalSpec input) :
     Semantics.clkNat input.clk_high input.clk_low <

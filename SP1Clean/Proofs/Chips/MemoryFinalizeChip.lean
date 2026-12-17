@@ -30,6 +30,8 @@ really is the last access of its address chain) is a bus-balance fact establishe
 
 public section
 
+open Clean
+
 namespace SP1Clean.MemoryFinalizeChip
 
 open Circuit
@@ -113,7 +115,7 @@ a multiplicity other than `-1`/`0` would act as a send) are vacuous under the bo
 /-- Final records are selected by their full 48-bit address, with the complete record
 checked before routing. The authenticated assembly additionally enforces its final inventory. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  let read (message : Var MemoryMsg (ZMod p)) : Inputs (Witgen.FExpr (ZMod p)) :=
+  let read (message : Var MemoryMsg (ZMod p)) : Inputs (Clean.FExpr (ZMod p)) :=
     Witgen.HintIndex.input (circuit (p := p)).name
       (message.addr0.val + message.addr1.val * 65536 + message.addr2.val * 4294967296)
   .demand {

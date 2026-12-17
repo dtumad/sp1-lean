@@ -13,6 +13,8 @@ inventory. It may supply repeated probes anywhere in their checked intersection.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteProbe.QuietOpening
 
 open Circuit Semantics

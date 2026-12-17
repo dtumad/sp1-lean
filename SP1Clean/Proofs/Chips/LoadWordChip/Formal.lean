@@ -14,6 +14,8 @@ in `Defs`; Sail bridge in `Bridge`.) -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.LoadWordChip
 
 open Circuit
@@ -346,9 +348,9 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
             intro _
             simp only [circuit_norm, Inputs.op_b_val, Inputs.op_c_imm, h]
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         simp only [main, circuit_norm, h]
-        rw [← ProvableStruct.eval_eq_eval, ← ProvableStruct.eval_eq_eval]
+        rw [← ProvableStruct.Clean.eval_eq_eval, ← ProvableStruct.Clean.eval_eq_eval]
         apply FormalCircuitBase.eval_output_congr
         · simpa only [main, circuit_norm, Nat.add_zero] using h_agrees
         · simp only [circuit_norm, Inputs.op_b_val, Inputs.op_c_imm, h],
@@ -445,7 +447,7 @@ theorem lookups_empty :
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_lw + input.is_lwu)
 
 /-- The LoadWord chip as a flat-AIR component: one circuit, checked independently on each row.

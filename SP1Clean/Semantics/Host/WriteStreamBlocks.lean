@@ -12,6 +12,8 @@ streams keep their length metadata and generate no data blocks.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Semantics
 

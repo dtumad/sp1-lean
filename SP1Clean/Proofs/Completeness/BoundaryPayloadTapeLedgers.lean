@@ -11,6 +11,8 @@ is paid by that group's last occurrence.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 

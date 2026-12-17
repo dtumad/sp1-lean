@@ -15,6 +15,8 @@ its alignment condition. The row commits the corresponding selectors.
 
 public section
 
+open Clean
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}

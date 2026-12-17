@@ -18,6 +18,8 @@ A read-back preserves the word at both ends of the closed interval.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteProbe.ReadbackSupply
 
 open Circuit Air.Flat Semantics
@@ -126,7 +128,7 @@ theorem populate_valid (record : Readback (ZMod p)) (count : ZMod p)
     cases record
     simp only [populate, Inputs.receipt, high, low, high', low']⟩
 
-private def splitFE (hi lo : Expression (ZMod p)) : ClockParts (Witgen.FExpr (ZMod p)) :=
+private def splitFE (hi lo : Expression (ZMod p)) : ClockParts (Clean.FExpr (ZMod p)) :=
   ⟨(lo.val % 65536).toField, (lo.val / 65536).toField, (hi.val % 256).toField, (hi.val / 256).toField⟩
 
 /-- Every genuine receipt is consumed exactly once by the normal scheduler. The private
@@ -138,9 +140,9 @@ def generation : WitnessGeneration.Generation (ZMod p) Inputs :=
     input msg := do
       let keys := (toElements (M := Readback) msg).toList.map (·.val)
       let count := Witgen.HintIndex.inputKeys (Input := field) "sp1.native.write_readback_counts" keys
-      let input : Inputs (Witgen.FExpr (ZMod p)) :=
-        ⟨msg.key.map Witgen.FExpr.expr, splitFE msg.previousHigh msg.previousLow, splitFE msg.currentHigh msg.currentLow,
-          msg.value.map Witgen.FExpr.expr, 1, count⟩
+      let input : Inputs (Clean.FExpr (ZMod p)) :=
+        ⟨msg.key.map Clean.FExpr.expr, splitFE msg.previousHigh msg.previousLow, splitFE msg.currentHigh msg.currentLow,
+          msg.value.map Clean.FExpr.expr, 1, count⟩
       pure (fromElements ((toElements input).map WitnessGeneration.Cell.witness))
   }
 

@@ -13,6 +13,8 @@ the unique zero-rank path, including when the segment has no contributions.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat WitnessGeneration
 

@@ -24,6 +24,8 @@ authenticated through its fixed prefix and the complete Program channel balance.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.FixedProgramProvider.Preprocessed
 
 open Circuit Air.Flat Air.Flat.WitnessGeneration SP1Clean.Semantics SP1Clean.Channels
@@ -120,8 +122,8 @@ theorem message_mem (image : ProgramImage) (index : ℕ) (nonempty : rows (p := 
       exact List.mem_of_getElem? found
 
 /-- Fixed instructions use Clean's typed index-addressed witness IR. -/
-@[expose] def fixedRow (image : ProgramImage) (index : Witgen.U64Expr (ZMod p)) :
-    Witgen.M (ZMod p) (ProgramMsg (Witgen.FExpr (ZMod p))) :=
+@[expose] def fixedRow (image : ProgramImage) (index : Clean.U64Expr (ZMod p)) :
+    Witgen.M (ZMod p) (ProgramMsg (Clean.FExpr (ZMod p))) :=
   Witgen.literalRow (Vector.ofFn fun row : Fin (height (p := p) image) => message image row.val) index
 
 /-- Lean and exported fixed-cell evaluation recover the same typed instruction. -/

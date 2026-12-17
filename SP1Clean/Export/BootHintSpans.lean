@@ -13,6 +13,8 @@ nonwrapping address circuit.
 
 public section
 
+open Clean
+
 namespace SP1Clean.Export.BootHintSpans
 
 open Circuit

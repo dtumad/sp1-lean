@@ -12,6 +12,8 @@ the two four-limb words to a pair of three-limb addresses, preserving strict and
 
 public section
 
+open Clean
+
 namespace SP1Clean.WordOrder
 open Circuit
 

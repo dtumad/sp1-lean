@@ -14,6 +14,8 @@ there are no calls. No equation identifies an incomplete mutable bank with a ful
 
 public section
 
+open Clean
+
 namespace SP1Clean.CommitmentBoundary
 
 open Circuit Air.Flat Semantics
@@ -78,7 +80,7 @@ theorem spec_of_checks (statement : CommitmentStatement) {input : SP1PublicIO (Z
   have sound := ((checker statement).circuit.spec_of_constraintsHold (size SP1PublicIO)
     (Environment.fromInput input data) (varFromOffset SP1PublicIO 0) ((checker statement).assumptions _ _)
     checked silent).1
-  rwa [ProvableType.eval_fromInput_varFromOffset_zero] at sound
+  rwa [ProvableType.Clean.eval_fromInput_varFromOffset_zero] at sound
 
 theorem count_bound [Fact (2 ^ 25 < p)] (statement : CommitmentStatement) :
     (checker (p := p) statement).CountBound := by

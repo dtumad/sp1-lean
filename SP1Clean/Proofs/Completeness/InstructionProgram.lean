@@ -14,6 +14,8 @@ and immediate fields use the same four formats as the grounded instruction views
 
 public section
 
+open Clean
+
 namespace SP1Clean.TraceGen.InstructionProgram
 
 open SP1Clean.Semantics

@@ -13,6 +13,8 @@ Its local contract follows from raw constraints and the enclosing ensemble's Byt
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintNodeAllocate
 
 open Circuit Air.Flat Channels

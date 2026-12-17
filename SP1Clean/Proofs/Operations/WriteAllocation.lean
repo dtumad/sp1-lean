@@ -12,6 +12,8 @@ terminal pull consumes the last cursor, including for a hook with no returned bu
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteAllocation
 open Circuit Air.Flat WriteEffects
 open scoped Classical

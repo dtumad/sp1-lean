@@ -31,6 +31,8 @@ The `.program`/`.memory` interactions' meaning is the trace-level multiset balan
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.ITypeReader
 
 open Circuit
@@ -48,7 +50,7 @@ theorem eval_cols {F : Type} [FiniteField F]
          op_b := Eval.eval env cols.op_b,
          op_b_memory := Eval.eval env cols.op_b_memory,
          op_c_imm := Eval.eval env cols.op_c_imm } : Circuits.Types.ITypeReader F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- Evaluation of the destination-zero routing flag through the folded I-type reader row. -/

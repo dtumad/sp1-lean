@@ -13,6 +13,8 @@ cells from the same allocation. Padding contributes a zero-multiplicity occurren
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintNodeOccupancy
 
 open Circuit Air.Flat Semantics.HintQueue

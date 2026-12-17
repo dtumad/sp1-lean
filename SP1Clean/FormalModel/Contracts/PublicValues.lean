@@ -25,6 +25,8 @@ most of them unreferenced in-tree, which is this design choice, not dead code. -
 
 public section
 
+open Clean
+
 namespace SP1Clean
 
 /-- Public endpoints of the native Clean ensemble. Clocks use `(16, 8, 8, 16)` limbs

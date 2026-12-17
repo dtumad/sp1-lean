@@ -13,6 +13,8 @@ Multiplicity and uniqueness of this terminal row are consequences of global cont
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrderedBoundaryEnd
 
 open Circuit OrderedBoundary
@@ -45,7 +47,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
     channel := channel name
     trigger := .push
     guard message :=
-      let candidate : TerminalInputs (Witgen.FExpr (ZMod p)) :=
+      let candidate : TerminalInputs (Clean.FExpr (ZMod p)) :=
         fromElements (Vector.ofFn fun column => .hintGet s!"sp1.native.{name}.terminal"
           (size TerminalInputs) 0 column)
       Witgen.HintIndex.messageEq candidate.previous message
@@ -80,7 +82,7 @@ theorem interactionValues (name : String) (distinct : name ≠ "SP1Byte") (final
     ((main name final input).operations offset).interactionValuesWith (channel name).toRaw env =
       [(channel name).pulledValue (Eval.eval env input.previous), (channel name).pushedValue final] := by
   simp only [Operations.interactionValuesWith, main_interactions name distinct, List.map_cons,
-    List.map_nil, Channel.eval_pulled, Channel.eval_pushed, ProvableType.eval_const]
+    List.map_nil, Channel.eval_pulled, Channel.eval_pushed, ProvableType.Clean.eval_const]
 
 /-- Closing an ordered inventory adds no lookup operations. -/
 @[circuit_norm] theorem main_lookups (name : String) (final : Word (ZMod p))

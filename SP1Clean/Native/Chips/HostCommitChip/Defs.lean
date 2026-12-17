@@ -17,6 +17,8 @@ instruction checks while the separate state channel carries the mutable bank his
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCommitChip
 
 open Circuit Channels

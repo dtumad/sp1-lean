@@ -11,6 +11,8 @@ is its candidate end position. Neither side needs to skip any padding.
 
 public section
 
+open Clean
+
 namespace SP1Clean.Export.BootHintCuts
 open Circuit BootHintBalance BootHintSpans
 
@@ -49,7 +51,7 @@ theorem eval_ports {n : Nat} (env : Environment SP1Field)
     | cons tag tags ih => cases ss <;> simp [ih]
   simp only [ports, ledger, marked, paired, List.map_cons, List.cons_append, List.map_append,
     ← List.map_reverse, List.map_map, Function.comp_def, List.map_ofFn, Channel.eval_emitted,
-    point, fixed, ProvableType.eval_const]
+    point, fixed, ProvableType.Clean.eval_const]
   simp only [circuit_norm]
 
 end SP1Clean.Export.BootHintCuts

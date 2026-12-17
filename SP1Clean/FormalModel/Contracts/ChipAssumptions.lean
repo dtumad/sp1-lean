@@ -26,6 +26,8 @@ two structural reasons (also recorded in `docs/architecture.md` § deliberate la
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddChip
 
 open Circuit

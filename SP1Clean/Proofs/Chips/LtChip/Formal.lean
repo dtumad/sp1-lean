@@ -13,6 +13,8 @@ import ToClean.Circuit.InteractionRecovery
 
 public section
 
+open Clean
+
 namespace SP1Clean.LtChip
 
 open Circuit
@@ -416,16 +418,16 @@ the two chip-owned variant flags. -/
 omit [Fact (2 ^ 17 < p)] in
 private theorem payload_congr (input : Var Inputs (ZMod p))
     (env env' : ProverEnvironment (ZMod p))
-    (h_input : ProvableStruct.eval env.toEnvironment input =
-      ProvableStruct.eval env'.toEnvironment input) :
-    (Witgen.WitgenIR.ofCompositeFExpr (LtOperationSigned.populateFE input.op_b_val input.op_c_val input.isSlt input.is_real)).eval env =
-      (Witgen.WitgenIR.ofCompositeFExpr (LtOperationSigned.populateFE input.op_b_val input.op_c_val input.isSlt input.is_real)).eval env' := by
+    (h_input : ProvableStruct.Clean.eval env.toEnvironment input =
+      ProvableStruct.Clean.eval env'.toEnvironment input) :
+    (Clean.WitgenIR.ofCompositeFExpr (LtOperationSigned.populateFE input.op_b_val input.op_c_val input.isSlt input.is_real)).eval env =
+      (Clean.WitgenIR.ofCompositeFExpr (LtOperationSigned.populateFE input.op_b_val input.op_c_val input.isSlt input.is_real)).eval env' := by
   refine LtOperationSigned.populateIR_congr env env' _ _ _ _
     (fun i hi => ?_) (fun i hi => ?_) ?_ ?_
   · have hv := congrArg (fun r : Inputs (ZMod p) => r.op_b_val) h_input
-    simpa only [eval_opBVal, eval_opCVal, ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
+    simpa only [eval_opBVal, eval_opCVal, ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
   · have hv := congrArg (fun r : Inputs (ZMod p) => r.op_c_val) h_input
-    simpa only [eval_opBVal, eval_opCVal, ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
+    simpa only [eval_opBVal, eval_opCVal, ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
   · exact Inputs.eval_congr_isSlt h_input
   · have hs := Inputs.eval_congr_isSlt h_input
     have hu := Inputs.eval_congr_isSltu h_input
@@ -450,7 +452,7 @@ native `Columns` row. Soundness/completeness are proven and axiom-clean. -/
             first
               | exact payload_congr input env env' h_input
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = 10 :=
           (elaborated.localLength_eq input n).trans (by rfl)
         rw [length_eq] at h_agrees
@@ -608,7 +610,7 @@ theorem lookups_empty :
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 
 /-- The Lt chip as a flat-AIR component: one circuit, checked independently on each row.

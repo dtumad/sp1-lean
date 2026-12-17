@@ -13,6 +13,8 @@ before that clock. The result is bounded even when no receipt occurs at the cuto
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Multiset.RankedGrounding
 

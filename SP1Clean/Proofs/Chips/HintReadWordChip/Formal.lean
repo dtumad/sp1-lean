@@ -12,6 +12,8 @@ word. Permission and content authenticity remain balance-derived facts, never ch
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadWordChip
 
 open Circuit
@@ -23,7 +25,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_step (env : Environment (ZMod p)) (last : Bool) (input : Var Inputs (ZMod p)) :
-    ProvableStruct.eval env (input.step last) = (ProvableStruct.eval env input).step last := by
+    ProvableStruct.Clean.eval env (input.step last) = (ProvableStruct.Clean.eval env input).step last := by
   rcases input with ⟨ram, pointer, index, nextIndex, nextAddress⟩
   rcases ram with ⟨access, high, low0, low1, addr0, addr1, addr2, value⟩
   cases last <;> simp only [Inputs.step, Inputs.address, circuit_norm]

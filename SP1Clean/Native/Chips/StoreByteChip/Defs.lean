@@ -25,6 +25,8 @@ for the high byte), and `store_value` adds it to the `offset_bit[1..2]`-selected
 
 public section
 
+open Clean
+
 namespace SP1Clean.StoreByteChip
 
 open Circuit
@@ -80,7 +82,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
          register_low_byte := Eval.eval env input.register_low_byte
          increment := Eval.eval env input.increment
          store_value := Eval.eval env input.store_value } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 
 @[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
@@ -187,7 +189,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          store_value := Eval.eval env cols.store_value
          is_real := Eval.eval env cols.is_real } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Semantic contract. The spine sub-`Spec`s, the (real-row-gated) byte bounds, the mem-limb selection,
 the increment identity, the read-modify-write equations, and the `is_real` binary. -/

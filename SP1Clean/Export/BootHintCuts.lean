@@ -15,6 +15,8 @@ for the final boundary.
 
 public section
 
+open Clean
+
 namespace SP1Clean.Export.BootHintCuts
 
 open Circuit Gadgets.ByteChunks BootHintBalance BootHintSpans

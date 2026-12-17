@@ -12,15 +12,17 @@ unread suffix. A buffer comparison includes both its byte values and its byte ma
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintQueue.PrivateSource.PublicPrefix
 open Circuit Gadgets Air.Flat Semantics
 variable {n b : Nat}
 
 private def atDistance (n b d : Nat) (xs : Bytes) : FormalAssertion SP1Field (Input n b) :=
   (PrefixMask.fromEnd SP1Field (ByteBuffer.Input b) n d).lookup.contramap
-    (fun q => (q,ProvableType.const (M := ByteBuffer.Input b) (ByteBuffer.pack b xs)))
+    (fun q => (q,Clean.const (M := ByteBuffer.Input b) (ByteBuffer.pack b xs)))
     (fun q => (q,ByteBuffer.pack b xs)) (fun env q => by
-      rw [← ProvableType.eval_const (env := env) (x := ByteBuffer.pack (p := SP1Prime) b xs)]
+      rw [← ProvableType.Clean.eval_const (env := env) (x := ByteBuffer.pack (p := SP1Prime) b xs)]
       simp only [circuit_norm])
 
 private theorem readAt {q : Input n b SP1Field} (i : Fin n) {d : Nat} (index : i.val + d + 1 = (hints q).length) :

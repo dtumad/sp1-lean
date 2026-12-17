@@ -12,6 +12,8 @@ and its four binary carries to addition modulo $2^{64}$. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddOperation
 
 open Circuit

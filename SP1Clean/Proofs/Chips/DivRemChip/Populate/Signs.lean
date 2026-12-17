@@ -26,6 +26,8 @@ The flag hypotheses are taken in the class-trichotomy form `FlagClasses` (signed
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit

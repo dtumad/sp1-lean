@@ -23,6 +23,8 @@ two equal requests produce two physical rows.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Native.Witgen
 
 open Air.Flat.WitnessGeneration
@@ -32,23 +34,23 @@ variable {Input : TypeMap} [ProvableType Input]
 
 /-- Relative eight-clock slot in the instruction hint inventory. UInt64 subtraction is expressed
 using its wrapping addition and multiplication, the operations supported by Clean's witness IR. -/
-def stateSlot (message : Var Channels.StateMsg (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  let originHigh : Witgen.FExpr (ZMod p) := .hintGet "sp1.state.origin" 2 0 0
-  let originLow : Witgen.FExpr (ZMod p) := .hintGet "sp1.state.origin" 2 0 1
+def stateSlot (message : Var Channels.StateMsg (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  let originHigh : Clean.FExpr (ZMod p) := .hintGet "sp1.state.origin" 2 0 0
+  let originLow : Clean.FExpr (ZMod p) := .hintGet "sp1.state.origin" 2 0 1
   let origin := originHigh.val * (2 ^ 24 : ℕ) + originLow.val
   let clock := message.clk_high.val * (2 ^ 24 : ℕ) + message.clk_low.val
   (clock + origin * (.const (UInt64.ofNat (UInt64.size - 1)))) / 8
 
 /-- Read the complete typed input prefix from the private hint inventory. -/
 def stateInput (name : String) (message : Var Channels.StateMsg (ZMod p)) :
-    Input (Witgen.FExpr (ZMod p)) :=
+    Input (Clean.FExpr (ZMod p)) :=
   fromElements (Vector.ofFn fun column : Fin (size Input) =>
     .hintGet name (size Input) (stateSlot message) column)
 
 /-- Unit-demand generation shared by instruction circuits that carry a native CPU state. -/
 def stateDemand (name : String)
-    (state : Input (Witgen.FExpr (ZMod p)) → Circuits.Types.CPUState (Witgen.FExpr (ZMod p)))
-    (activity : Input (Witgen.FExpr (ZMod p)) → Witgen.FExpr (ZMod p))
+    (state : Input (Clean.FExpr (ZMod p)) → Circuits.Types.CPUState (Clean.FExpr (ZMod p)))
+    (activity : Input (Clean.FExpr (ZMod p)) → Clean.FExpr (ZMod p))
     (padding : Input (ZMod p) := 0) : Generation (ZMod p) Input :=
   .demand {
     channel := Channels.stateChannel

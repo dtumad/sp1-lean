@@ -15,6 +15,8 @@ contains these endpoints, so its interpretation cannot be chosen by a witness pr
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Semantics
 
 namespace ProgramImage

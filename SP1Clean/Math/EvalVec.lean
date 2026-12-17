@@ -12,6 +12,8 @@ word operations, instruction chips and their witness proofs. -/
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean
 
 variable {p : ℕ} [Fact p.Prime]
@@ -20,6 +22,6 @@ lemma vec4_eval (e : Environment (ZMod p)) (v : Vector (Expression (ZMod p)) 4) 
     (#v[Expression.eval e v[0], Expression.eval e v[1], Expression.eval e v[2],
         Expression.eval e v[3]] : Vector (ZMod p) 4) = Eval.eval e v := by
   ext k hk
-  interval_cases k <;> simp [← ProvableType.getElem_eval_fields]
+  interval_cases k <;> simp [← ProvableType.Clean.getElem_eval_fields]
 
 end SP1Clean

@@ -15,6 +15,8 @@ through a separate check channel. It allocates no physical rows or private witne
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostBoundary
 
 open Circuit Air.Flat Semantics

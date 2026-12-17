@@ -24,6 +24,8 @@ Witness generation and its IR remain colocated with soundness and completeness.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.LtOperationSigned
 
 open Circuit
@@ -203,19 +205,19 @@ Deliberately **not** `@[circuit_norm]`; only the lemmas below cross the boundary
 
 /-- The sign-adjusted limb expressions (`b[3] + is_signed·2^15 − 2^16·msb`), as witness IR. -/
 def adjLimbsF (w : Word (Expression (ZMod p))) (is_signed : Expression (ZMod p)) :
-    Vector (Witgen.FExpr (ZMod p)) 4 :=
+    Vector (Clean.FExpr (ZMod p)) 4 :=
   #v[.expr w[0], .expr w[1], .expr w[2],
-     .expr w[3] + .expr is_signed * (32768 : Witgen.FExpr (ZMod p))
-       - (65536 : Witgen.FExpr (ZMod p))
+     .expr w[3] + .expr is_signed * (32768 : Clean.FExpr (ZMod p))
+       - (65536 : Clean.FExpr (ZMod p))
            * (.expr is_signed * U16MSBOperation.populate_msbF (.expr w[3]))]
 
 /-- The witness-IR twin of `populate`, over the chip's input expressions (`is_signed` is the chip's
 witnessed flag cell; `is_real` the input selector). -/
 def populateFE (b cc : Word (Expression (ZMod p))) (is_signed is_real : Expression (ZMod p)) :
-    Circuits.Types.LtOperationSigned (Witgen.FExpr (ZMod p)) :=
+    Circuits.Types.LtOperationSigned (Clean.FExpr (ZMod p)) :=
   let bAdj := adjLimbsF b is_signed
   let cAdj := adjLimbsF cc is_signed
-  let gate : Witgen.FExpr (ZMod p) → Witgen.FExpr (ZMod p) :=
+  let gate : Clean.FExpr (ZMod p) → Clean.FExpr (ZMod p) :=
     fun e => .ite (is_real =? (1 : ZMod p)) e 0
   ⟨⟨⟨gate (LtOperationUnsigned.compareBitF bAdj cAdj)⟩,
     #v[gate (LtOperationUnsigned.flagsF bAdj cAdj 0), gate (LtOperationUnsigned.flagsF bAdj cAdj 1),
@@ -329,7 +331,7 @@ omit [Fact (2 ^ 17 < p)] in
 private lemma msbF_eval (env : ProverEnvironment (ZMod p))
     (w : Word (Expression (ZMod p))) (is_signed : Expression (ZMod p)) (v : Word (ZMod p))
     (hW3 : Expression.eval env.toEnvironment w[3] = v[3]) (hv3 : v[3].val < 2 ^ 16) :
-    (Witgen.FExpr.expr is_signed * U16MSBOperation.populate_msbF (.expr w[3])).eval { env := env }
+    (Clean.FExpr.expr is_signed * U16MSBOperation.populate_msbF (.expr w[3])).eval { env := env }
       = Expression.eval env.toEnvironment is_signed * U16MSBOperation.populate_msb v[3] := by
   have hmsb := U16MSBOperation.populate_msbF_eval { env := env } (.expr w[3])
     (by simpa [circuit_norm, hW3] using hv3)
@@ -382,7 +384,7 @@ theorem populateFE_eval (env : ProverEnvironment (ZMod p))
   rw [show (Witgen.eval { env := env } (populateFE b cc is_signed is_real) :
           Circuits.Types.LtOperationSigned (ZMod p))
         = fromElements ((toElements (populateFE b cc is_signed is_real)).map
-            (Witgen.FExpr.eval { env := env })) from rfl,
+            (Witgen.FExprOver.eval { env := env })) from rfl,
     ProvableType.toElements_fromElements, Vector.getElem_map]
   by_cases hreal : Expression.eval env.toEnvironment is_real = 1 <;>
   · interval_cases i
@@ -427,7 +429,7 @@ theorem populateFE_eval_cell (env : ProverEnvironment (ZMod p))
                Expression.eval env.toEnvironment cc[2],
                Expression.eval env.toEnvironment cc[3]] = vcc)
     (hb : vb.isU64) (hcc : vcc.isU64) (j : ℕ) (hj : j < 10) :
-    Witgen.FExpr.eval { env := env }
+    Witgen.FExprOver.eval { env := env }
         ((toElements (populateFE b cc is_signed is_real))[j]'(by
           have h10 : size Circuits.Types.LtOperationSigned = 10 := rfl
           omega))
@@ -443,7 +445,7 @@ theorem populateFE_eval_cell (env : ProverEnvironment (ZMod p))
   rw [show (Witgen.eval { env := env } (populateFE b cc is_signed is_real) :
           Circuits.Types.LtOperationSigned (ZMod p))
         = fromElements ((toElements (populateFE b cc is_signed is_real)).map
-            (Witgen.FExpr.eval { env := env })) from rfl,
+            (Witgen.FExprOver.eval { env := env })) from rfl,
     ProvableType.toElements_fromElements] at h
   simpa [Vector.getElem_map] using h
 
@@ -460,8 +462,8 @@ omit [Fact (2 ^ 17 < p)] in
       = Expression.eval env'.toEnvironment is_signed)
     (hR : Expression.eval env.toEnvironment is_real
       = Expression.eval env'.toEnvironment is_real) :
-    (Witgen.WitgenIR.ofCompositeFExpr (populateFE b cc is_signed is_real)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (populateFE b cc is_signed is_real)).eval env' := by
+    (Clean.WitgenIR.ofCompositeFExpr (populateFE b cc is_signed is_real)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (populateFE b cc is_signed is_real)).eval env' := by
   have hmsbB := U16MSBOperation.populate_msbF_congr { env := env } { env := env' } (.expr b[3])
     (by simpa [circuit_norm] using hB 3 (by omega))
   have hmsbC := U16MSBOperation.populate_msbF_congr { env := env } { env := env' } (.expr cc[3])
@@ -482,7 +484,7 @@ omit [Fact (2 ^ 17 < p)] in
         hC 0 (by omega), hC 1 (by omega), hC 2 (by omega), hC 3 (by omega)]
   obtain ⟨hCL, hFL, hNI, hBit⟩ := LtOperationUnsigned.scanF_congr { env := env } { env := env' }
     (adjLimbsF b is_signed) (adjLimbsF cc is_signed) hAdjB hAdjC
-  rw [Witgen.WitgenIR.eval_ofCompositeFExpr, Witgen.WitgenIR.eval_ofCompositeFExpr]
+  rw [Clean.WitgenIR.eval_ofCompositeFExpr, Clean.WitgenIR.eval_ofCompositeFExpr]
   refine congrArg toElements ?_
   refine (ProvableType.ext_iff _ _).mpr fun i hi => ?_
   have hi10 : i < 10 := by
@@ -491,11 +493,11 @@ omit [Fact (2 ^ 17 < p)] in
   rw [show (Witgen.eval { env := env } (populateFE b cc is_signed is_real) :
           Circuits.Types.LtOperationSigned (ZMod p))
         = fromElements ((toElements (populateFE b cc is_signed is_real)).map
-            (Witgen.FExpr.eval { env := env })) from rfl,
+            (Witgen.FExprOver.eval { env := env })) from rfl,
     show (Witgen.eval { env := env' } (populateFE b cc is_signed is_real) :
           Circuits.Types.LtOperationSigned (ZMod p))
         = fromElements ((toElements (populateFE b cc is_signed is_real)).map
-            (Witgen.FExpr.eval { env := env' })) from rfl,
+            (Witgen.FExprOver.eval { env := env' })) from rfl,
     ProvableType.toElements_fromElements, ProvableType.toElements_fromElements,
     Vector.getElem_map, Vector.getElem_map]
   interval_cases i

@@ -17,6 +17,8 @@ share one contract; operand bounds are obtained from active lookups.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.BitwiseOperation
 
 open Circuit

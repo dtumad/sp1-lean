@@ -25,6 +25,8 @@ immediate-capable `ALUTypeReader` (unlike SUBW's `RTypeReader`); Program-bus opc
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddwChip
 
 open Circuit
@@ -86,7 +88,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
     Eval.eval env input =
       ({ is_real := Eval.eval env input.is_real, state := Eval.eval env input.state,
          adapter := Eval.eval env input.adapter } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_columns {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F)) :
@@ -94,7 +96,7 @@ theorem eval_columns {F : Type} [FiniteField F]
       ({ is_real := Eval.eval env cols.is_real, state := Eval.eval env cols.state,
          adapter := Eval.eval env cols.adapter,
          addw_operation := Eval.eval env cols.addw_operation } : Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_inputAdapter {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -109,17 +111,17 @@ both operands are register reads. -/
 
 @[circuit_norm ←] theorem eval_opBVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_b_val
+    (ProvableStruct.Clean.eval env input).op_b_val
       = Eval.eval env input.op_b_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_b_val, eval_inputs, Readers.ALUTypeReader.eval_cols,
     Readers.ALUTypeReader.eval_accessCols]
 
 @[circuit_norm ←] theorem eval_opCVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_c_val
+    (ProvableStruct.Clean.eval env input).op_c_val
       = Eval.eval env input.op_c_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_c_val, eval_inputs, Readers.ALUTypeReader.eval_cols,
     Readers.ALUTypeReader.eval_accessCols]
 

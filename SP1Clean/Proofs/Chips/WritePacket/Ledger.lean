@@ -9,6 +9,8 @@ public import Clean.Air.FlatComponent
 
 public section
 
+open Clean
+
 namespace SP1Clean.WritePacket
 
 open Circuit Air.Flat

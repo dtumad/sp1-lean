@@ -14,6 +14,8 @@ predicate is literal membership in these encoded rows; its semantic consequences
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Semantics
 
 open SP1Clean.Semantics

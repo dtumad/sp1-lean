@@ -7,6 +7,8 @@ public import SP1Clean.Proofs.Operations.WriteMetadataRows
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat
 open scoped Classical
@@ -17,7 +19,7 @@ classified descriptor allocates a direct buffer or calls a hook. -/
 
 private theorem ticket_values (r : Var Dispatch SP1Field) (n : Nat) (env : Environment SP1Field) :
     ((dispatchMain r).operations n).interactionValuesWith queueEffectChannel.toRaw env =
-      let d := ProvableStruct.eval env r
+      let d := ProvableStruct.Clean.eval env r
       [queueEffectChannel.pushedIfValue (d.flags.direct+d.flags.hook) (d.ticket d.flags)] := by
   have raw : ((dispatchMain r).operations n).interactionsWith queueEffectChannel.toRaw =
       [(queueEffectChannel.pushedIf (r.flags.direct+r.flags.hook) (r.ticket r.flags)).toRaw] := by
@@ -40,7 +42,7 @@ theorem dispatch_ticket_at (env : Environment SP1Field) :
   rw [Guarded.main_interactionValuesWith]
   change (((dispatchMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   rw [ticket_values]
-  have proj (i : Var I SP1Field) : ProvableStruct.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
+  have proj (i : Var I SP1Field) : ProvableStruct.Clean.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
   simp only [List.map_cons,List.map_nil,Channel.pushedIfValue,Guarded.eval_activity,proj,input,I,eval_varFromOffset_valueFromOffset,ticketGate]
 
 end SP1Clean.WriteEffects

@@ -14,6 +14,8 @@ Contract transport consumes pure specifications, independently of circuit and wi
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip.SubSpecs
 
 open Circuit
@@ -224,9 +226,9 @@ theorem eval_eqWordFieldsBlock_eq (env : Environment (ZMod p)) (off : ℕ)
     (hpop : ∀ i : Fin 11, env.get (off + ↑i) = (eqWordWitnessElements wit).get i) :
     Eval.eval env
       (ProvableType.fromElements
-        (ProvableType.varFromOffset (F := ZMod p) (fields 11) off) :
+        (Clean.varFromOffset (F := ZMod p) (fields 11) off) :
         Circuits.Types.IsEqualWordOperation (Expression (ZMod p))) = wit := by
-  rw [ProvableType.eval_fromElements]
+  rw [ProvableType.Clean.eval_fromElements]
   refine eqWord_cols_eq_of_pins env off _ wit ?_ hpop
   intro i hi
   simp only [ProvableType.toElements_fromElements,
@@ -239,9 +241,9 @@ theorem eval_isZeroFieldsBlock_eq (env : Environment (ZMod p)) (off : ℕ)
     (hpop : ∀ i : Fin 11, env.get (off + ↑i) = (isZeroWitnessElements wit).get i) :
     Eval.eval env
       (ProvableType.fromElements
-        (ProvableType.varFromOffset (F := ZMod p) (fields 11) off) :
+        (Clean.varFromOffset (F := ZMod p) (fields 11) off) :
         Circuits.Types.IsZeroWordOperation (Expression (ZMod p))) = wit := by
-  rw [ProvableType.eval_fromElements]
+  rw [ProvableType.Clean.eval_fromElements]
   refine isZero_cols_eq_of_pins env off _ wit ?_ hpop
   intro i hi
   simp only [ProvableType.toElements_fromElements,

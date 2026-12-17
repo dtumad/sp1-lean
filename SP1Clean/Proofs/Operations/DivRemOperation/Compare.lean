@@ -26,6 +26,8 @@ heartbeat, then a distinct-rung pass): `completeness` cleared 39999 as found; `s
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemCompare
 
 open Circuit

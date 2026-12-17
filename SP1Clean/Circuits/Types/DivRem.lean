@@ -20,6 +20,8 @@ instance avoids the elaboration cost of deriving the 45-field layout.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open SP1Clean.Circuits.Types
@@ -48,7 +50,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
          state := Eval.eval env input.state,
          adapter := Eval.eval env input.adapter,
          selectors := Eval.eval env input.selectors } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Raw dividend register read. W-variant semantics truncate it to the low 32 bits. -/
 @[reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value

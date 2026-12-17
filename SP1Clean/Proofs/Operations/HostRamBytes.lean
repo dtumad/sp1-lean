@@ -13,6 +13,8 @@ No caller supplies byte equations to soundness.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamBytes
 
 open Circuit

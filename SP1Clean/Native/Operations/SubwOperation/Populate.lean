@@ -17,6 +17,8 @@ The composing `SubwChip` witnesses the columns with this; `spec_populate` lives 
 
 public section
 
+open Clean
+
 namespace SP1Clean.SubwOperation
 
 open Circuit Witgen

@@ -12,6 +12,8 @@ It has no witness cells and composes into an ensemble's verifier.
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrderedBoundaryVerifier
 
 open Circuit OrderedBoundary
@@ -47,7 +49,7 @@ theorem interactionValues (name : String) (initial final : Word (ZMod p))
     ((main name initial final input).operations offset).interactionValuesWith (channel name).toRaw env =
       [(channel name).pushedValue initial, (channel name).pulledValue final] := by
   simp only [Operations.interactionValuesWith, main_interactions, List.map_cons, List.map_nil,
-    Channel.eval_pushed, Channel.eval_pulled, ProvableType.eval_const]
+    Channel.eval_pushed, Channel.eval_pulled, ProvableType.Clean.eval_const]
 
 /-- The fixed endpoints are public verifier traffic, with no committed table. -/
 @[expose] def verifierProgram {PublicIO : TypeMap} [ProvableType PublicIO] (name : String) (initial final : Word (ZMod p)) :

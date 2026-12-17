@@ -11,6 +11,8 @@ CPU cut. This remains true across the larger retirement intervals of host calls.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 

@@ -15,6 +15,8 @@ of its two local word-population checks.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat
 

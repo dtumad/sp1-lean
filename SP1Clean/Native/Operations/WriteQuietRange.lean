@@ -15,6 +15,8 @@ use the three-limb address layout.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteProbe.QuietRange
 
 open Circuit

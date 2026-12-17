@@ -11,6 +11,8 @@ sums compose across the two groups. The actual table pads their joint demand onl
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteProbe
 
 open Circuit Air.Flat

@@ -24,6 +24,8 @@ Multiplication has its own row types in `Circuits/Types/Mul` and contract in
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.AddChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

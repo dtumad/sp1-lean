@@ -18,6 +18,8 @@ replays everything from `ProverAssumptions := Spec` (an all-zero padding row sat
 
 public section
 
+open Clean
+
 namespace SP1Clean.MemoryBumpChip
 
 open Circuit
@@ -153,7 +155,7 @@ theorem lookups_empty :
 /-- One refresh per requested register record. The private index uses the complete
 48-bit refreshed clock and five-bit register address, and routing checks all message cells. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  let read (message : Var MemoryMsg (ZMod p)) : Inputs (Witgen.FExpr (ZMod p)) :=
+  let read (message : Var MemoryMsg (ZMod p)) : Inputs (Clean.FExpr (ZMod p)) :=
     Witgen.HintIndex.input (circuit (p := p)).name
       ((message.clk_high.val * 16777216 + message.clk_low.val) * 32 + message.addr0.val)
   .demand {
@@ -164,7 +166,7 @@ theorem lookups_empty :
       .and (input.is_real =? 1) (Witgen.HintIndex.messageEq
         (⟨input.clk_24_32 + input.clk_32_48 * 256,
           input.clk_0_16 + input.clk_16_24 * 65536, input.addr, 0, 0, input.access.prev_value⟩
-          : MemoryMsg (Witgen.FExpr (ZMod p))) message)
+          : MemoryMsg (Clean.FExpr (ZMod p))) message)
     input message := pure (fromElements ((toElements (read message)).map
       Air.Flat.WitnessGeneration.Cell.witness))
   }

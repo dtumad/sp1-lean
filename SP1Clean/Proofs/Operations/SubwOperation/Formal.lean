@@ -14,6 +14,8 @@ result limb, pulls two limb ranges from the byte bus, asserts the two gated borr
 
 public section
 
+open Clean
+
 namespace SP1Clean.SubwOperation
 
 open Circuit

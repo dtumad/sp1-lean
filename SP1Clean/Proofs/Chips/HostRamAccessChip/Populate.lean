@@ -12,6 +12,8 @@ address, a canonical event clock, and strict time order; no timestamp-column equ
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamAccessChip
 
 open Circuit Channels

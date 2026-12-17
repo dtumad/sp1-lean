@@ -26,6 +26,8 @@ in `FormalModel/Contracts/SystemChips.lean`, the soundness/completeness proofs i
 
 public section
 
+open Clean
+
 namespace SP1Clean.StateBumpChip
 
 open Circuit

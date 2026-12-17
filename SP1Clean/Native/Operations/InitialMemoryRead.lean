@@ -19,6 +19,8 @@ complete eight-byte footprint is the semantic completeness condition.
 
 public section
 
+open Clean
+
 namespace SP1Clean.InitialMemoryRead
 
 open Circuit SP1Clean.Semantics

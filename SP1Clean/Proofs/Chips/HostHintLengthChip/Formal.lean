@@ -12,6 +12,8 @@ completeness; no prover-supplied zero selector or clock comparison is trusted.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintLengthChip
 
 open Circuit HostHintQueue

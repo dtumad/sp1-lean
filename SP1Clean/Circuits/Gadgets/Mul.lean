@@ -18,6 +18,8 @@ completeness and DivRem composition.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.MulOperation
 
 open Circuit

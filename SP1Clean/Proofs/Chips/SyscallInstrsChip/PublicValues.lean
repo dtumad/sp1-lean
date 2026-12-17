@@ -6,6 +6,8 @@ public import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
 
 public section
 
+open Clean
+
 namespace SP1Clean.SyscallInstrsChip.Ledger
 open Circuit Channels
 

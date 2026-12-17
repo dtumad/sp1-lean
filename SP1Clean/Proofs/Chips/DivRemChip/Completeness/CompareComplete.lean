@@ -17,6 +17,8 @@ has to show that the witness cells evaluate to this view.
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip.CompareComplete
 
 open Circuit
@@ -25,7 +27,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 -- Keep the three nested eleven-cell blocks flat while evaluating the compact view, matching the
 -- parent completeness driver's selective witness-block normalization.
-attribute [local circuit_norm ↓ 100000] ProvableType.eval_fromElements
+attribute [local circuit_norm ↓ 100000] ProvableType.Clean.eval_fromElements
 
 /-- The comparison/sign child input assembled from the honest DivRem populate values. -/
 @[expose] def honestInputs (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :

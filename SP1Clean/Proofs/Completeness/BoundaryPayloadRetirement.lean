@@ -11,6 +11,8 @@ event's successor rank. Only the completed event carries a public peak test.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 

@@ -16,6 +16,8 @@ ordinary generation modes, including a single generator-owned count per terminal
 
 public section
 
+open Clean
+
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat WitnessGeneration
 

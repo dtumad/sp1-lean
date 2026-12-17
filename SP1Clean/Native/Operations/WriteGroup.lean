@@ -15,6 +15,8 @@ Ignored output and empty intervals still consume their actual guest word.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit
 

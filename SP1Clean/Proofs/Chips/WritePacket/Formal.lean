@@ -6,6 +6,8 @@ public import SP1Clean.Native.Chips.WritePacket.Defs
 
 public section
 
+open Clean
+
 namespace SP1Clean.WritePacket
 
 open Circuit

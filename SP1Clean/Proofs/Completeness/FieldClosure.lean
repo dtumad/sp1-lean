@@ -26,6 +26,8 @@ channel interactions.  Field balance does not require its concrete encoding to b
 
 public section
 
+open Clean
+
 namespace SP1Clean.FieldClosure
 
 variable {p : ℕ}

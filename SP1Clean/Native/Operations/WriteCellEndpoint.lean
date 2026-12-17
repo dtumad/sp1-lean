@@ -13,6 +13,8 @@ address; at that endpoint every low limb is zero. Only the word index is added.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteBuffer.Endpoint
 open Circuit
 

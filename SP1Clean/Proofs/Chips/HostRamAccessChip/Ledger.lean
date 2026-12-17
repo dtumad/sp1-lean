@@ -12,6 +12,8 @@ substitute an unrelated footprint or discard the host's accesses.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamAccessChip
 
 open Circuit Channels

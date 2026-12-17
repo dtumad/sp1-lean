@@ -16,6 +16,8 @@ connects that contract to the circuit's assertions through `RawSpec`.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.LtOperationUnsigned
 
 open Circuit
@@ -350,8 +352,8 @@ needing no bounds. Deliberately **not** `@[circuit_norm]` (the opacity doctrine)
 /-- The `FExpr` twin of `comparisonLimbsWitness`: cell `k` scans most-significant-first for the
 first differing limb pair (`if a = b then <continue> else <this pair>` — the value scan's `≠` with
 the branches swapped). -/
-def comparisonLimbsF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) (k : Fin 2) :
-    Witgen.FExpr (ZMod p) :=
+def comparisonLimbsF (b cc : Vector (Clean.FExpr (ZMod p)) 4) (k : Fin 2) :
+    Clean.FExpr (ZMod p) :=
   .ite (b[3] =? cc[3])
     (.ite (b[2] =? cc[2])
       (.ite (b[1] =? cc[1])
@@ -361,7 +363,7 @@ def comparisonLimbsF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) (k : Fin 2) :
     (if k = 0 then b[3] else cc[3])
 
 /-- The `FExpr` twin of `flagsWitness`: the one-hot flag at the most-significant differing limb. -/
-def flagsF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) (k : Fin 4) : Witgen.FExpr (ZMod p) :=
+def flagsF (b cc : Vector (Clean.FExpr (ZMod p)) 4) (k : Fin 4) : Clean.FExpr (ZMod p) :=
   .ite (b[3] =? cc[3])
     (.ite (b[2] =? cc[2])
       (.ite (b[1] =? cc[1])
@@ -371,7 +373,7 @@ def flagsF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) (k : Fin 4) : Witgen.FExpr 
     (if k = 3 then 1 else 0)
 
 /-- The `FExpr` twin of `notEqInvWitness`: the field inverse of the first differing limb pair. -/
-def notEqInvF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) : Witgen.FExpr (ZMod p) :=
+def notEqInvF (b cc : Vector (Clean.FExpr (ZMod p)) 4) : Clean.FExpr (ZMod p) :=
   .ite (b[3] =? cc[3])
     (.ite (b[2] =? cc[2])
       (.ite (b[1] =? cc[1])
@@ -381,14 +383,14 @@ def notEqInvF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) : Witgen.FExpr (ZMod p) 
     (b[3] - cc[3])⁻¹
 
 /-- The `FExpr` twin of the composed `U16CompareOperation.populate_bit` at the scanned limb pair. -/
-def compareBitF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) : Witgen.FExpr (ZMod p) :=
+def compareBitF (b cc : Vector (Clean.FExpr (ZMod p)) 4) : Clean.FExpr (ZMod p) :=
   (comparisonLimbsF b cc 0 <? comparisonLimbsF b cc 1).toField
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Evaluating the scan twins is exactly the value-level scans on the evaluated limbs (a pure
 `if`-congruence — the four conditions match under `heval`, and every leaf is a mirrored field
 expression). Stated for all four cell families at once, over abstract limb evaluations. -/
-theorem scanF_eval (ctx : Witgen.Ctx (ZMod p)) (b cc : Vector (Witgen.FExpr (ZMod p)) 4)
+theorem scanF_eval (ctx : Clean.Ctx (ZMod p)) (b cc : Vector (Clean.FExpr (ZMod p)) 4)
     (vb vcc : Word (ZMod p))
     (hb : ∀ (i : ℕ) (_ : i < 4), (b[i]).eval ctx = vb[i])
     (hcc : ∀ (i : ℕ) (_ : i < 4), (cc[i]).eval ctx = vcc[i]) :
@@ -423,8 +425,8 @@ theorem scanF_eval (ctx : Witgen.Ctx (ZMod p)) (b cc : Vector (Witgen.FExpr (ZMo
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Comparison witnesses depend only on their operand values, including across local IR contexts. -/
-theorem scanF_congr (ctx ctx' : Witgen.Ctx (ZMod p)) (b cc : Vector (Witgen.FExpr (ZMod p)) 4)
-    {b' cc' : Vector (Witgen.FExpr (ZMod p)) 4}
+theorem scanF_congr (ctx ctx' : Clean.Ctx (ZMod p)) (b cc : Vector (Clean.FExpr (ZMod p)) 4)
+    {b' cc' : Vector (Clean.FExpr (ZMod p)) 4}
     (hb : ∀ (i : ℕ) (_ : i < 4), (b[i]).eval ctx = (b'[i]).eval ctx')
     (hcc : ∀ (i : ℕ) (_ : i < 4), (cc[i]).eval ctx = (cc'[i]).eval ctx') :
     (∀ k : Fin 2,

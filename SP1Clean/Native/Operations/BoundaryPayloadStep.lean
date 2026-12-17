@@ -14,6 +14,8 @@ common sum. Only the completed retirement is compared with the public ceiling.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 

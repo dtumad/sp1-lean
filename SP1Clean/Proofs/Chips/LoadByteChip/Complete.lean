@@ -15,6 +15,8 @@ byte's sign bit. LBU sets `msb` to zero even when that byte has its high bit set
 
 public section
 
+open Clean
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}

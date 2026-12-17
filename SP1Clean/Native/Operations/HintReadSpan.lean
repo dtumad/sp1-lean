@@ -14,6 +14,8 @@ may equal `2^48`; it is never narrowed into an address field.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadSpan
 
 open Circuit

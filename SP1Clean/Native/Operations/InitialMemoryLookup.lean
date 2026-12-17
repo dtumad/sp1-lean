@@ -15,6 +15,8 @@ only the semantic address bound; callers supply no interval or comparison column
 
 public section
 
+open Clean
+
 namespace SP1Clean.InitialMemoryLookup
 
 open Circuit SP1Clean.Semantics
@@ -96,15 +98,15 @@ instance elaborated (memory : ByteMemory) (limit : ℕ) (tableName : String) :
     circuit_proof_start [WordRangeCheck.circuit, WordRangeCheck.Assumptions, WordRangeCheck.Spec,
       ProverAssumptions, membership, StaticTable.channel]
     have inputEval (i : ℕ) (hi : i < 4) :
-        (input_var.map Witgen.FExpr.expr)[i].eval { env := env } = input[i] := by
-      simpa only [Vector.getElem_map, Witgen.FExpr.eval, ProvableType.getElem_eval_fields,
+        (input_var.map Clean.FExpr.expr)[i].eval { env := env } = input[i] := by
+      simpa only [Vector.getElem_map, Witgen.FExprOver.eval, ProvableType.Clean.getElem_eval_fields,
         circuit_norm] using
         congrArg (fun word : Word (ZMod p) => word[i]) h_input
     obtain ⟨interval, found⟩ := Option.isSome_iff_exists.mp
       ((memory.intervalAt?_isSome_iff limit (Word.toNat input)).mpr h_assumptions.2)
     have selection := memory.intervalAt?_sound limit (Word.toNat input) interval found
     have generated := intervalIR_eval env memory limit limitBound input_var input
-      (by intro i hi; simpa only [Vector.getElem_map, Witgen.FExpr.eval, ProvableType.getElem_eval_fields,
+      (by intro i hi; simpa only [Vector.getElem_map, Witgen.FExprOver.eval, ProvableType.Clean.getElem_eval_fields,
         circuit_norm] using inputEval i hi)
       h_assumptions.1 interval found
     have cells : (Vector.mapRange 9 fun i => env.get (i₀ + i)) =
@@ -114,7 +116,7 @@ instance elaborated (memory : ByteMemory) (limit : ℕ) (tableName : String) :
         (h_env.1 ⟨i, hi⟩).trans (congrArg (fun cells => cells[i]) generated)
     have decoded := congrArg (fromElements (M := MemoryIntervalRow)) cells
     simp only [ProvableType.fromElements_toElements] at decoded
-    have selected := (ProvableType.eval_varFromOffset (α := MemoryIntervalRow)
+    have selected := (ProvableType.Clean.eval_varFromOffset (α := MemoryIntervalRow)
       env.toEnvironment i₀).trans decoded
     simp only [circuit_norm] at selected
     have lowerEq := congrArg MemoryIntervalRow.lower selected

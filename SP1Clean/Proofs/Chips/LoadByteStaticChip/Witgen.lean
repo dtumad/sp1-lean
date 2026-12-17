@@ -11,6 +11,8 @@ public import ToClean.Air.TableBuild
 
 public section
 
+open Clean
+
 namespace SP1Clean.LoadByteStaticChip
 
 open Circuit

@@ -12,6 +12,8 @@ reachability nor uniqueness is a channel guarantee.
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrderedBoundary
 
 structure Inputs (F : Type) where

@@ -13,6 +13,8 @@ Together these directions authenticate the target on and off the finalized footp
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.FinalMemoryChange
 open Circuit Semantics Air.Flat
 variable {p : Nat} [Fact p.Prime] {n m : Nat}

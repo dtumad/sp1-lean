@@ -10,6 +10,8 @@ amounts, the timestamp encoding and the gate come from the same row environment.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat
 
@@ -41,7 +43,7 @@ theorem host_values (env : Environment SP1Field) :
     simp only [Host.receipt,ClockParts.address,circuit_norm,and_self]
   obtain ⟨active,receipt⟩ := decoded x
   have header : eval env x.header = (eval env x).header :=
-    (ProvableStruct.eval_eq_eval env x.header).trans (Host.eval_header env x)
+    (ProvableStruct.Clean.eval_eq_eval env x.header).trans (Host.eval_header env x)
   rw [Operations.interactionValues,Component.interactions_eq]
   change List.map _ (((hostMain x).operations (size Host)).interactions) = _
   rw [host_ledger]

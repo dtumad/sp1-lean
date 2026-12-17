@@ -12,6 +12,8 @@ already written within the selected stream or hint.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 
 /-- A sink uses 1/2/13 for the fixed output streams, 3 for a fixed hook request, 14 for a fresh

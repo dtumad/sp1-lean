@@ -14,6 +14,8 @@ therefore compare endpoints without adding demands to the instruction ensemble's
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddressOrder
 
 open Circuit

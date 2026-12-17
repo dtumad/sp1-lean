@@ -17,6 +17,8 @@ Contracts live in `FormalModel/Contracts/SyscallInstrsChip.lean`; proofs live in
 
 public section
 
+open Clean
+
 namespace SP1Clean.SyscallInstrsChip
 
 open Circuit

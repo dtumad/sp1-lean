@@ -20,6 +20,8 @@ makes the committed exit code decode back to `a0`. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.SyscallInstrsChip
 
 open Circuit
@@ -351,8 +353,8 @@ private theorem requirementsLawful (input_var : Var Inputs (ZMod p)) (i₀ : ℕ
     have hb2 := h_constraints.1 _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     simp only [Expression.eval, eval_sub] at hb2
     have h_dbool := bool_of_mul_pred hb2
-    have h_dbool_eval : (ProvableStruct.eval env input_var.is_commit_deferred).result = 0 ∨
-        (ProvableStruct.eval env input_var.is_commit_deferred).result = 1 := by
+    have h_dbool_eval : (ProvableStruct.Clean.eval env input_var.is_commit_deferred).result = 0 ∨
+        (ProvableStruct.Clean.eval env input_var.is_commit_deferred).result = 1 := by
       simpa only [circuit_norm] using h_dbool
     have h_bool := bool_of_mul_pred hb0
     have h_cbool := bool_of_mul_pred hb1
@@ -487,7 +489,7 @@ theorem lookups_empty :
 /-- State demand uses the same relative-clock hint layout as ordinary instructions. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name
-    (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state) (·.is_real)
+    (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state) (·.is_real)
 
 /-- The `SyscallInstrs` table as a flat-AIR component. -/
 @[expose] def component : Air.Flat.Component (ZMod p) where

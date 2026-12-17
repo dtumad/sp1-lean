@@ -7,6 +7,8 @@ public import SP1Clean.Proofs.Chips.LoadByteChip.Complete
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.LoadByteStaticChip
 
 open SP1Clean.TraceGen

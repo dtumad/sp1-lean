@@ -11,6 +11,8 @@ clock plus one. The two full boundary payloads agree when the list is empty.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 

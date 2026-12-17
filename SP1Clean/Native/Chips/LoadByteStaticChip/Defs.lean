@@ -13,6 +13,8 @@ lookup inputs by `isReal` preserves the original inactive-row byte freedom.
 
 public section
 
+open Clean
+
 namespace SP1Clean.LoadByteStaticChip
 
 open Circuit

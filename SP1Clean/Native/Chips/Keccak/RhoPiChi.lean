@@ -10,6 +10,8 @@ Rotated and permuted bit indices feed χ. The packed output fixes every lane to 
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak.RhoPiChi
 open Specs.Keccak256 Gadgets Utils.Bits
 

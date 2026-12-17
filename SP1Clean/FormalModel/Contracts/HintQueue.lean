@@ -14,6 +14,8 @@ advancing its private queue clock. Its two component variants hide empty/nonempt
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintQueue
 
 open Circuit SP1Clean.Semantics.HintQueue

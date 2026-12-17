@@ -14,6 +14,8 @@ and byte permissions belong exclusively to the physical word consumers.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintReadChip
 
 open Circuit Air.Flat

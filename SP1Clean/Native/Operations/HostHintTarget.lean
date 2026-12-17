@@ -12,6 +12,8 @@ their finite comparison in the public verifier.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintTarget
 
 open Air.Flat Circuit Semantics

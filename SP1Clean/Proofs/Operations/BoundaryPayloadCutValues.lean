@@ -10,6 +10,8 @@ verifier arrays. Filtering these lists by channel preserves every disabled site.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat
 

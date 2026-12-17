@@ -17,6 +17,8 @@ checks even on padding.
 
 public section
 
+open Clean
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}

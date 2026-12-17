@@ -13,6 +13,8 @@ private block occurrences, including zero-weight occurrences for padding and unu
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteAllocation.Words
 open Circuit Air.Flat WriteEffects
 open scoped Classical

@@ -15,6 +15,8 @@ limb-uniqueness of `isU64` words (`Word.eq_of_toBitVec64_eq`). -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit

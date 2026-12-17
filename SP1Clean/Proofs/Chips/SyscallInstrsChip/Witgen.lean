@@ -23,6 +23,8 @@ being `Empty`, this map becomes a real row builder, and these theorems acquire a
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.SyscallInstrsChip
 
 open Circuit

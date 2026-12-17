@@ -12,6 +12,8 @@ only multiplicities; every active source row admits an independently derived end
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics
 

@@ -16,6 +16,8 @@ the list's membership proofs.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit

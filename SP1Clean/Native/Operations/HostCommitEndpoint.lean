@@ -13,6 +13,8 @@ those two interactions. The bank terminal remains a physical table with a privat
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCommitEndpoint
 
 open Circuit Air.Flat HostCommitChip
@@ -54,7 +56,7 @@ theorem values (deferred : Bool) (source target : Vector (Word (ZMod p)) 8)
   by_cases same : channel = (stateChannel deferred).toRaw
   · subst channel
     rw [unfolded, HostCommitBoundary.verifier_values]
-    simp only [ProvableType.eval_const, ↓reduceIte]
+    simp only [ProvableType.Clean.eval_const, ↓reduceIte]
   · rw [unfolded]
     simp only [HostCommitBoundary.verifierMain,
       Operations.interactionValuesWith, Operations.interactionsWith, circuit_norm,

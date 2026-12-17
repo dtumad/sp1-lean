@@ -14,6 +14,8 @@ the ALU operation.
 
 public section
 
+open Clean
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}

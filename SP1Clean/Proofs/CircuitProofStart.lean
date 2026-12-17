@@ -11,6 +11,8 @@ It is intentionally a narrow proof-elaboration optimization, not a second circui
 
 public meta section
 
+open Clean
+
 open Lean Elab Tactic
 
 private def tryTactic (tactic : TSyntax `tactic) : TacticM Unit := do

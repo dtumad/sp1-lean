@@ -15,6 +15,8 @@ that every historical value equals the final bank. Exact upstream public-value b
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCommitChip
 
 open Circuit

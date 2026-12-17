@@ -12,6 +12,8 @@ witness cells. Its verifier adapter adds fourteen interactions on a fresh channe
 
 public section
 
+open Clean
+
 namespace SP1Clean.SailBoundary
 
 open Circuit Air.Flat Semantics
@@ -72,7 +74,7 @@ theorem checks_iff (source target : ExecutionSnapshot) (input : SP1PublicIO (ZMo
     by_cases valid : checkStatic source target = true <;>
       simp [main, circuit_norm, seval, valid, Spec, TargetFor, ResourceBoundary.ClockFor, sub_eq_zero, and_assoc]
   exact (raw (varFromOffset SP1PublicIO 0) (size SP1PublicIO) (Environment.fromInput input data)).trans
-    (by rw [ProvableType.eval_fromInput_varFromOffset_zero])
+    (by rw [ProvableType.Clean.eval_fromInput_varFromOffset_zero])
 
 /-- The boundary adds seven constant/public assertions and no auxiliary rows or cells. -/
 theorem assertion_count (source target : ExecutionSnapshot) (input : Var SP1PublicIO (ZMod p)) (offset : ℕ) :

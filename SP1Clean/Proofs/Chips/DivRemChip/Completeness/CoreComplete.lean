@@ -21,6 +21,8 @@ type.
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip.CoreComplete
 
 open Circuit

@@ -12,6 +12,8 @@ is needed. The constructor supplies the partial quotients and Clean computes eve
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddressDiv8
 
 open Circuit

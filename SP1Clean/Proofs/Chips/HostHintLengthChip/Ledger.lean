@@ -15,6 +15,8 @@ responsibilities of the enclosing assembly.
 
 public section
 
+open Clean
+
 namespace SP1Clean
 
 open Circuit Air.Flat HostHintQueue

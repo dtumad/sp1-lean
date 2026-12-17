@@ -15,6 +15,8 @@ register provider. The separate provider retains all 32 rows, including unused r
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalRegisterValue
 
 open Circuit Semantics Channels

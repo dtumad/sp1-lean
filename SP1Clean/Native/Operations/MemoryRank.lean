@@ -11,6 +11,8 @@ encodes every address plus one as a canonical word, including rank `2^48`.
 
 public section
 
+open Clean
+
 namespace SP1Clean.MemoryRank
 open Circuit
 
@@ -64,7 +66,7 @@ private theorem eval_extend (env : Environment (ZMod p)) (next : Var (fields 3) 
   soundness := by
     circuit_proof_start [AddressSuccessor.circuit,Gadgets.IsZeroField.circuit,eval_extend]
     apply canonical h_assumptions (h_holds.1 h_assumptions)
-    simpa only [ProvableType.getElem_eval_fields] using h_holds.2
+    simpa only [ProvableType.Clean.getElem_eval_fields] using h_holds.2
   completeness := by
     circuit_proof_start [AddressSuccessor.circuit,Gadgets.IsZeroField.circuit]
     exact h_assumptions

@@ -37,6 +37,8 @@ write value. The cross-row offline-memory meaning is derived by `Soundness/Typed
 
 public section
 
+open Clean
+
 namespace SP1Clean.LoadWordChip
 
 open Circuit
@@ -95,7 +97,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
          offset_bit := Eval.eval env input.offset_bit
          selected_word := Eval.eval env input.selected_word
          msb := Eval.eval env input.msb } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
 @[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
@@ -184,7 +186,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          is_lw := Eval.eval env cols.is_lw
          is_lwu := Eval.eval env cols.is_lwu } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Semantic contract, composed from the sub-circuits' `Spec`s. The `AddressOperation` address identity +
 offset booleans, the `MemoryAccess` timestamp monotonicity, the `U16MSBOperation` high-bit fact, the

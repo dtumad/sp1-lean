@@ -13,6 +13,8 @@ active nodes, including empty buffers, are recoverable from the checked fields.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintQueue.PrivateSource
 open Circuit Gadgets Semantics Semantics.HintQueue
 

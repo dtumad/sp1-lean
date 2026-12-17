@@ -14,6 +14,8 @@ physical site on both channels, even for a zero live-count ceiling.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintNodeOccupancy
 open Circuit Air.Flat Semantics Semantics.HintQueue
 

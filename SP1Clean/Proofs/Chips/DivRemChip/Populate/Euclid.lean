@@ -29,6 +29,8 @@ carry-chain constraints.
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit

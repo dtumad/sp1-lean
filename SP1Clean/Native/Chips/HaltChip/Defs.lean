@@ -28,6 +28,8 @@ the native table's public Exit accounting. Whole-row identity with the dispatche
 
 public section
 
+open Clean
+
 namespace SP1Clean.HaltChip
 
 open Circuit

@@ -11,6 +11,8 @@ authenticity and complete row coverage are derived from the enclosing ledgers.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadStep
 
 structure Inputs (F : Type) where

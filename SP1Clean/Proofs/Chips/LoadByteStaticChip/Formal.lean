@@ -12,6 +12,8 @@ The proof consumes its two fixed lookups and preserves the original circuit's co
 
 public section
 
+open Clean
+
 namespace SP1Clean.LoadByteStaticChip
 
 open Circuit
@@ -59,7 +61,7 @@ private theorem shallowLookups_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_byte (env : Environment (ZMod p)) (x : Expression (ZMod p)) :
     (Eval.eval env x : ZMod p).val < 256 ↔ (env x).val < 256 :=
-  iff_of_eq (congrArg (fun v : ZMod p => v.val < 256) (ProvableType.eval_field env x))
+  iff_of_eq (congrArg (fun v : ZMod p => v.val < 256) (ProvableType.Clean.eval_field env x))
 
 private theorem byte_soundness (env : Environment (ZMod p)) (x : Expression (ZMod p)) :
     (Lookup.mk Gadgets.ByteTable.toRaw #v[x]).Soundness env ↔ (env x).val < 256 :=

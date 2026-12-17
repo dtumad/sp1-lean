@@ -13,6 +13,8 @@ The block and persistent queue word share their eight actual byte columns.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteAllocation.Words
 open Semantics.HintQueue WriteEffects
 

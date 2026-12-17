@@ -15,6 +15,8 @@ with the low 32 bits of `rs2`. The row commits the merged value.
 
 public section
 
+open Clean
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime]

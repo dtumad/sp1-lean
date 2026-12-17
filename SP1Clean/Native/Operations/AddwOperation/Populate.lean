@@ -18,6 +18,8 @@ composing `AddwChip` witnesses the columns with this. `spec_populate` lives in `
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddwOperation
 
 open Circuit Witgen

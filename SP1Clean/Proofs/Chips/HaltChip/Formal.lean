@@ -21,6 +21,8 @@ satisfies it: selector `0`, every gated conjunct vacuous). -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.HaltChip
 
 open Circuit

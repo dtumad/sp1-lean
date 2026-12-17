@@ -17,6 +17,8 @@ without Memory guarantees; the finalizer additionally pulls the complete record.
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalRegisterProvider
 
 open Circuit SP1Clean.Semantics SP1Clean.Channels

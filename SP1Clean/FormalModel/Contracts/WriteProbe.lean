@@ -13,6 +13,8 @@ The two structural channels acquire their meaning from physical ledger balance.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteProbe
 
 /-- A constant word on a closed range of keys and incoming clocks. -/

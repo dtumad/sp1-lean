@@ -31,6 +31,8 @@ The bus's cross-row meaning (offline-memory, last-write-wins) is derived by
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.MemoryAccess
 
 open Circuit

@@ -41,6 +41,8 @@ this file emits only the faithful `is_halt`-gated push. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.SyscallInstrsChip
 
 open Circuit

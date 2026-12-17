@@ -14,6 +14,8 @@ The constructor computes comparison columns from the semantic input word.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundedWord
 
 open Circuit SP1Clean.Semantics

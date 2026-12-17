@@ -7,6 +7,8 @@ public import SP1Clean.FormalModel.Contracts.FinalRegisterValue
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalRegisterCheck
 
 open Circuit Semantics Channels

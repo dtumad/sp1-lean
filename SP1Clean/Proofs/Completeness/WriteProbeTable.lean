@@ -11,6 +11,8 @@ The table retains exactly one version pull and one read receipt per row at that 
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe
 open Circuit Air.Flat
 

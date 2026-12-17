@@ -28,6 +28,8 @@ is threaded via `ProverHint`. Implements pinned SP1 v6.10.0's `Branch` `air.rs::
 
 public section
 
+open Clean
+
 namespace SP1Clean.BranchChip
 
 open Circuit
@@ -39,15 +41,15 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 `AddOperation`-style carry chains (branch target `pc + imm`, fall-through `pc + 4`), limbs 0–2.
 Deliberately **not** `@[circuit_norm]`; `nextPcIR_eval` is the boundary. -/
 @[expose] def nextPcIR (pc : Vector (Expression (ZMod p)) 3) (imm : Word (Expression (ZMod p)))
-    (is_branching is_real : Expression (ZMod p)) : Witgen.WitgenIR (ZMod p) 3 :=
-  let bs0 : Witgen.U64Expr (ZMod p) := pc[0].val + imm[0].val
-  let bs1 : Witgen.U64Expr (ZMod p) := pc[1].val + imm[1].val + bs0 / 65536
-  let bs2 : Witgen.U64Expr (ZMod p) := pc[2].val + imm[2].val + bs1 / 65536
-  let fs0 : Witgen.U64Expr (ZMod p) := pc[0].val + (4 : Witgen.U64Expr (ZMod p))
-  let fs1 : Witgen.U64Expr (ZMod p) := pc[1].val + fs0 / 65536
-  let fs2 : Witgen.U64Expr (ZMod p) := pc[2].val + fs1 / 65536
-  let br : Witgen.FExpr (ZMod p) := .expr is_branching
-  let rl : Witgen.FExpr (ZMod p) := .expr is_real
+    (is_branching is_real : Expression (ZMod p)) : Clean.WitgenIR (ZMod p) 3 :=
+  let bs0 : Clean.U64Expr (ZMod p) := pc[0].val + imm[0].val
+  let bs1 : Clean.U64Expr (ZMod p) := pc[1].val + imm[1].val + bs0 / 65536
+  let bs2 : Clean.U64Expr (ZMod p) := pc[2].val + imm[2].val + bs1 / 65536
+  let fs0 : Clean.U64Expr (ZMod p) := pc[0].val + (4 : Clean.U64Expr (ZMod p))
+  let fs1 : Clean.U64Expr (ZMod p) := pc[1].val + fs0 / 65536
+  let fs2 : Clean.U64Expr (ZMod p) := pc[2].val + fs1 / 65536
+  let br : Clean.FExpr (ZMod p) := .expr is_branching
+  let rl : Clean.FExpr (ZMod p) := .expr is_real
   .ofCompositeFExpr (value := fields _) #v[br * (bs0 % 65536).toField + (rl - br) * (fs0 % 65536).toField,
                br * (bs1 % 65536).toField + (rl - br) * (fs1 % 65536).toField,
                br * (bs2 % 65536).toField + (rl - br) * (fs2 % 65536).toField]
@@ -235,26 +237,26 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
 level (the lift simprocs move projections inside `eval` before an input-level lemma could match;
 the `ComputableWitnesses` proof projects the struct-level agreement onto these). Not
 `@[circuit_norm]`: on Clean `main` the indexing lift (`Expression.eval env cols.pc[i] ~~>
-(ProvableStruct.eval env cols).pc[i]`) undoes `Vector.getElem_map` on their right-hand sides, and
+(ProvableStruct.Clean.eval env cols).pc[i]`) undoes `Vector.getElem_map` on their right-hand sides, and
 the pair loops. -/
 
 theorem eval_statePc {F : Type} [FiniteField F]
     (env : Environment F) (cols : Circuits.Types.CPUState (Expression F)) :
-    (ProvableStruct.eval env cols).pc = Eval.eval env cols.pc := by
-  rw [← ProvableStruct.eval_eq_eval]
+    (ProvableStruct.Clean.eval env cols).pc = Eval.eval env cols.pc := by
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Readers.CPUState.eval_cols]
 
 theorem eval_opCImm {F : Type} [FiniteField F]
     (env : Environment F) (cols : Circuits.Types.ITypeReader (Expression F)) :
-    (ProvableStruct.eval env cols).op_c_imm = Eval.eval env cols.op_c_imm := by
-  rw [← ProvableStruct.eval_eq_eval]
+    (ProvableStruct.Clean.eval env cols).op_c_imm = Eval.eval env cols.op_c_imm := by
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Readers.ITypeReader.eval_cols]
 
 theorem eval_prevValue {F : Type} [FiniteField F]
     (env : Environment F) (cols : Circuits.Types.RegisterAccessCols (Expression F)) :
-    (ProvableStruct.eval env cols).prev_value
+    (ProvableStruct.Clean.eval env cols).prev_value
       = Eval.eval env cols.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Readers.RTypeReader.eval_registerAccessCols]
 
 /-! Input-level operand projections (plain lemmas, applied by `rw` in the `ComputableWitnesses`
@@ -262,31 +264,31 @@ proof — deliberately NOT `@[circuit_norm]`, so no simp set ever renormalizes t
 
 theorem eval_statePcIn {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).state.pc
+    (ProvableStruct.Clean.eval env input).state.pc
       = Eval.eval env input.state.pc := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.CPUState.eval_cols]
 
 theorem eval_opCImmIn {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_c_imm
+    (ProvableStruct.Clean.eval env input).adapter.op_c_imm
       = Eval.eval env input.adapter.op_c_imm := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ITypeReader.eval_cols]
 
 theorem eval_rs1In {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_a_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_a_memory.prev_value
       = Eval.eval env input.adapter.op_a_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ITypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
 theorem eval_rs2In {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_b_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_b_memory.prev_value
       = Eval.eval env input.adapter.op_b_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ITypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 

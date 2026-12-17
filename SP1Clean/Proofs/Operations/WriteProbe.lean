@@ -10,6 +10,8 @@ Address and clock comparisons cannot alias through the coefficient field.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteProbe
 
 open Circuit
@@ -71,7 +73,7 @@ private theorem check_key {key : fields 3 (ZMod p)} {rem reg : ZMod p}
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_division (env : Environment (ZMod p)) (x : Var Inputs (ZMod p)) :
-    ProvableStruct.eval env x.division = (ProvableStruct.eval env x).division := by
+    ProvableStruct.Clean.eval env x.division = (ProvableStruct.Clean.eval env x).division := by
   rcases x with ⟨⟨_, _, _, _, _⟩, _, _, _⟩
   simp only [Inputs.division, Address.asWord, circuit_norm]
 

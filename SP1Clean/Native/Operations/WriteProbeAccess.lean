@@ -13,6 +13,8 @@ have an empty interval. The probe requires a representable clock in both bounds.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe.AccessSupply
 
 open Circuit Air.Flat Channels

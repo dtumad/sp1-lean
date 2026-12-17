@@ -36,6 +36,8 @@ field per the chip's cols assembly. The semantic contract is `DivRemCore.CoreSpe
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemCore
 
 open Circuit

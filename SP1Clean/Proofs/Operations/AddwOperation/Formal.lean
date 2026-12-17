@@ -15,6 +15,8 @@ Soundness routes through `addwSemantics_of_carries`; completeness through `carri
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddwOperation
 
 open Circuit

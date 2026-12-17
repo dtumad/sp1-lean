@@ -15,6 +15,8 @@ proof-oriented gadget over the whole committed row, not a claimed upstream Rust 
 
 public section
 
+open Clean
+
 namespace SP1Clean.ShiftLeftChip
 
 variable {p : ℕ} [Fact p.Prime]

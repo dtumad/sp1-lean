@@ -12,6 +12,8 @@ retained. The two controller messages fix a single call's endpoints on the local
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.Native.Keccak.Permute
 open Air.Flat Circuit Specs.Keccak256
 variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 24 < p)]

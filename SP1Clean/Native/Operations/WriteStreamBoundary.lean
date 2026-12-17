@@ -13,6 +13,8 @@ packet clocks is handled by the physical effect tables.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics
 

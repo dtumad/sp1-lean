@@ -14,6 +14,8 @@ including when an occupied node has no bytes.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintQueue.PrivateSource
 open Circuit Gadgets Semantics Semantics.HintQueue
 variable {nodes bytes : Nat}
@@ -31,7 +33,7 @@ private theorem eval_nodeRecord (env : Environment SP1Field) (i : Nat) (mask : V
       nodeRecord id PrefixMask.select i (eval env mask) := by
   have addr (k : Nat) : eval env ((Address.ofNat (p := SP1Prime) k).map Expression.const) =
         Address.ofNat (p := SP1Prime) k := by
-    rw [← ProvableType.const_fields, ProvableType.eval_const]
+    rw [← ProvableType.Clean.const_fields, ProvableType.Clean.eval_const]
   simp only [nodeRecord, circuit_norm, addr, Vector.map_id_fun, id_eq, NodeRecord.mk.injEq,
     true_and]
   ext j hj
@@ -93,7 +95,7 @@ theorem containsNode_iff {q : Input nodes bytes SP1Field} (valid : Valid q) (sho
     simp only [circuit_norm] at buf
     simp only [circuit_norm]
     apply Prod.ext
-    · rw [← ProvableStruct.eval_eq_eval, eval_nodeRecord, buf]
+    · rw [← ProvableStruct.Clean.eval_eq_eval, eval_nodeRecord, buf]
     · simp only [circuit_norm]
 
 theorem nodeRows_contains (q : Input nodes bytes SP1Field) (r : NodeRecord SP1Field) :

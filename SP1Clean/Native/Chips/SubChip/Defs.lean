@@ -23,6 +23,8 @@ match the Sail bridge's `execute_RTYPE rs2 rs1 rd .SUB`. Program-bus opcode `2`.
 
 public section
 
+open Clean
+
 namespace SP1Clean.SubChip
 
 open Circuit
@@ -81,7 +83,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
     Eval.eval env input =
       ({ is_real := Eval.eval env input.is_real, state := Eval.eval env input.state,
          adapter := Eval.eval env input.adapter } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_inputState {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -104,17 +106,17 @@ one loops. See `AddChip/Defs.lean` for the full rationale. -/
 
 @[circuit_norm ←] theorem eval_opBVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_b_val
+    (ProvableStruct.Clean.eval env input).op_b_val
       = Eval.eval env input.op_b_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_b_val, eval_inputs, Readers.RTypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
 @[circuit_norm ←] theorem eval_opCVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_c_val
+    (ProvableStruct.Clean.eval env input).op_c_val
       = Eval.eval env input.op_c_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_c_val, eval_inputs, Readers.RTypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 

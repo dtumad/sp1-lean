@@ -13,6 +13,8 @@ signed zero occurrences in the raw inventories.
 
 public section
 
+open Clean
+
 namespace SP1Clean.CumulativeBudget
 open Air.Flat Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)

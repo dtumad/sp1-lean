@@ -11,6 +11,8 @@ contract supplies local completeness, and no constructor needs auxiliary compari
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostNoopChip
 
 open Circuit

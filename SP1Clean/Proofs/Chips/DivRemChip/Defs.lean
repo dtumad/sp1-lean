@@ -39,6 +39,8 @@ completeness are **proved** — the heavy proofs are deliberately isolated in
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit
@@ -284,13 +286,13 @@ omit [Fact p.Prime] [Fact (2 ^ 24 < p)]
 /-- Folded projection of the lower Mul witness block from the explicit row layout. -/
 private theorem populatedRowAt_mulLower_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).c_times_quotient_lower =
-      ProvableType.varFromOffset (F := ZMod p) Circuits.Types.MulOperation
+      Clean.varFromOffset (F := ZMod p) Circuits.Types.MulOperation
         (offset + 1 + 4 + 4 + 4 + 4) := rfl
 
 /-- Folded projection of the upper Mul witness block from the explicit row layout. -/
 private theorem populatedRowAt_mulUpper_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).c_times_quotient_upper =
-      ProvableType.varFromOffset (F := ZMod p) Circuits.Types.MulOperation
+      Clean.varFromOffset (F := ZMod p) Circuits.Types.MulOperation
         (offset + 1 + 4 + 4 + 4 + 4 + 45) := rfl
 
 /-- Folded projection of the quotient-complement witness vector. -/
@@ -390,13 +392,13 @@ theorem populatedRowAt_remNegValue_eq (input : Var Inputs (ZMod p)) (offset : �
 theorem populatedRowAt_cNegOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).c_neg_operation =
       varFromOffset (F := ZMod p) Circuits.Types.AddOperation (offset + 179) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 /-- Folded projection of the complete remainder-negation operation. -/
 theorem populatedRowAt_remNegOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).rem_neg_operation =
       varFromOffset (F := ZMod p) Circuits.Types.AddOperation (offset + 183) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 /-- Folded projections of the reordered unsigned-less-than witness. -/
 theorem populatedRowAt_ltComparisonLimbs_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
@@ -513,22 +515,22 @@ theorem populatedRowAt_quotMsb_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
 theorem populatedRowAt_bMsbOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).b_msb =
       varFromOffset (F := ZMod p) Circuits.Types.U16MSBOperation (offset + 206) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 theorem populatedRowAt_cMsbOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).c_msb =
       varFromOffset (F := ZMod p) Circuits.Types.U16MSBOperation (offset + 207) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 theorem populatedRowAt_remMsbOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).rem_msb =
       varFromOffset (F := ZMod p) Circuits.Types.U16MSBOperation (offset + 208) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 theorem populatedRowAt_quotMsbOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).quot_msb =
       varFromOffset (F := ZMod p) Circuits.Types.U16MSBOperation (offset + 209) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 theorem populatedRowAt_ltBit_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).remainder_lt_operation.u16_compare_operation.bit =
@@ -542,7 +544,7 @@ putting the raw `Eval.eval (varFromOffset MulOperation ...)` term in downstream 
 the elaborator normalize the entire generated struct during `whnf`. -/
 @[expose, irreducible] def evaluatedMulBlock (env : Environment (ZMod p)) (offset : ℕ) :
     Circuits.Types.MulOperation (ZMod p) :=
-  Eval.eval env (ProvableType.varFromOffset (F := ZMod p) Circuits.Types.MulOperation offset)
+  Eval.eval env (Clean.varFromOffset (F := ZMod p) Circuits.Types.MulOperation offset)
 
 /-- Component-wise evaluation of the committed DivRem row. This is the whole-chip counterpart of
 the compact comparison input's evaluator: consumers rewrite it before projecting fields instead
@@ -709,7 +711,7 @@ theorem eval_divRemCols_ctq_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).c_times_quotient[i] =
       Expression.eval env cols.c_times_quotient[i] := by
   rw [eval_divRemCols_ctq_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.c_times_quotient i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.c_times_quotient i hi).symm
 
 theorem eval_divRemCols_carry_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -717,7 +719,7 @@ theorem eval_divRemCols_carry_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).carry[i] =
       Expression.eval env cols.carry[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.carry i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.carry i hi).symm
 
 theorem eval_divRemCols_remainderComp_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -725,7 +727,7 @@ theorem eval_divRemCols_remainderComp_getElem_verifier {F : Type} [FiniteField F
     (Eval.eval env cols).remainder_comp[i] =
       Expression.eval env cols.remainder_comp[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.remainder_comp i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.remainder_comp i hi).symm
 
 theorem eval_divRemCols_remainder_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -733,7 +735,7 @@ theorem eval_divRemCols_remainder_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).remainder[i] =
       Expression.eval env cols.remainder[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.remainder i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.remainder i hi).symm
 
 theorem eval_divRemCols_quotient_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -741,7 +743,7 @@ theorem eval_divRemCols_quotient_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).quotient[i] =
       Expression.eval env cols.quotient[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.quotient i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.quotient i hi).symm
 
 theorem eval_divRemCols_absRemainder_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -749,7 +751,7 @@ theorem eval_divRemCols_absRemainder_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).abs_remainder[i] =
       Expression.eval env cols.abs_remainder[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.abs_remainder i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.abs_remainder i hi).symm
 
 theorem eval_divRemCols_absC_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -757,7 +759,7 @@ theorem eval_divRemCols_absC_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).abs_c[i] =
       Expression.eval env cols.abs_c[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.abs_c i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.abs_c i hi).symm
 
 theorem eval_divRemCols_remNeg_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F)) :
@@ -1155,7 +1157,7 @@ to identify the State-bus payload. -/
 
 /-- The chip's output is the explicit row layout. Whole-machine proofs rewrite this once (pre-order,
 `simp [↓ output_eq_populatedRowAt, …]`) and then read fields through the `populatedRowAt_*_eq`
-projections, instead of reducing the populate program under `ProvableStruct.eval`. -/
+projections, instead of reducing the populate program under `ProvableStruct.Clean.eval`. -/
 theorem output_eq_populatedRowAt (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (elaborated (p := p)).output input offset = populatedRowAt input offset := rfl
 

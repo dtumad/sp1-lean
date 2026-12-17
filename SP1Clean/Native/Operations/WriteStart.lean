@@ -12,6 +12,8 @@ an empty packet starts at exactly 2^48. The comparison uses a full four-limb des
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteStart
 open Circuit
 

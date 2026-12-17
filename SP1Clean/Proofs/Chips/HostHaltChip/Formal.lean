@@ -10,6 +10,8 @@ used only by local completeness; no external Exit value or handler-success fact 
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHaltChip
 
 open Circuit

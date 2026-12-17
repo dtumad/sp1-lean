@@ -18,6 +18,8 @@ cells come from Clean's exportable zero-test and bit-decomposition witness progr
 
 public section
 
+open Clean
+
 namespace SP1Clean.WritePermissionProvider
 
 open Circuit SP1Clean.Semantics
@@ -73,16 +75,16 @@ theorem populate?_isSome_iff (image : ProgramImage) (address : ℕ) :
   simpa only [populate?, Option.isSome_map] using image.writableIntervalAt?_isSome_iff address
 
 /-- Reuse the memory selector's field expressions for both inclusive permission endpoints. -/
-@[expose] def intervalFE (image : ProgramImage) (address : fields 3 (Witgen.FExpr (ZMod p))) :
-    WritePermissionInterval (Witgen.FExpr (ZMod p)) :=
+@[expose] def intervalFE (image : ProgramImage) (address : fields 3 (Clean.FExpr (ZMod p))) :
+    WritePermissionInterval (Clean.FExpr (ZMod p)) :=
   ⟨Vector.ofFn fun i => InitialMemoryLookup.selectFE (Address.asWord address)
       (fun interval => (WritePermissionInterval.encode (p := p) interval).lower[i]) image.writableIntervals,
     Vector.ofFn fun i => InitialMemoryLookup.selectFE (Address.asWord address)
       (fun interval => (WritePermissionInterval.encode (p := p) interval).upper[i]) image.writableIntervals⟩
 
 /-- The exported selector chooses the same interval as the semantic permission search. -/
-theorem intervalFE_eval (ctx : Witgen.Ctx (ZMod p)) (image : ProgramImage)
-    (address : fields 3 (Witgen.FExpr (ZMod p))) (value : fields 3 (ZMod p))
+theorem intervalFE_eval (ctx : Clean.Ctx (ZMod p)) (image : ProgramImage)
+    (address : fields 3 (Clean.FExpr (ZMod p))) (value : fields 3 (ZMod p))
     (evaluates : ∀ (i : ℕ) (_ : i < 3), address[i].eval ctx = value[i])
     (bounded : Address.Bounded value) (interval : MemoryInterval)
     (found : image.writableIntervalAt? (Address.toNat value) = some interval) :
@@ -104,14 +106,14 @@ theorem intervalFE_eval (ctx : Witgen.Ctx (ZMod p)) (image : ProgramImage)
     rfl
   rw [Witgen.StructEval.eval_eq_eval]
   simp only [intervalFE, circuit_norm, ProvableStruct.toComponents,
-    ProvableStruct.fromComponents, Witgen.eval_fields', Vector.map_ofFn]
+    ProvableStruct.fromComponents, Clean.eval_fields', Vector.map_ofFn]
   congr 1 <;> ext i hi <;>
     simpa only [Vector.getElem_ofFn, Function.comp_apply, WritePermissionInterval.encode] using fieldEval _
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Permission selection depends only on the address, including malformed addresses. -/
 @[computable_witnesses_law] theorem intervalFE_congr (env env' : ProverEnvironment (ZMod p))
-    (image : ProgramImage) (address : fields 3 (Witgen.FExpr (ZMod p)))
+    (image : ProgramImage) (address : fields 3 (Clean.FExpr (ZMod p)))
     (h : ∀ (i : ℕ) (_ : i < 3), address[i].eval {env} = address[i].eval {env := env'}) :
     Witgen.eval {env} (intervalFE image address) =
       Witgen.eval {env := env'} (intervalFE image address) := by
@@ -120,7 +122,7 @@ omit [Fact (2 ^ 17 < p)] in
     interval_cases i <;> simp only [Address.asWord, circuit_norm, h]
   rw [Witgen.StructEval.eval_eq_eval, Witgen.StructEval.eval_eq_eval]
   simp only [intervalFE, circuit_norm, ProvableStruct.toComponents,
-    ProvableStruct.fromComponents, Witgen.eval_fields', Vector.map_ofFn]
+    ProvableStruct.fromComponents, Clean.eval_fields', Vector.map_ofFn]
   constructor <;> ext i hi <;>
     simpa only [Vector.getElem_ofFn, Function.comp_apply] using
       InitialMemoryLookup.selectFE_congr {env} {env := env'} _ _ _ inputEval
@@ -128,7 +130,7 @@ omit [Fact (2 ^ 17 < p)] in
 /-- Select and authenticate the interval for one active byte request. -/
 @[expose] def activeMain (image : ProgramImage) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let interval ← witness (var := Var WritePermissionInterval)
-    (intervalFE image (input.address.map Witgen.FExpr.expr))
+    (intervalFE image (input.address.map Clean.FExpr.expr))
   image.writePermissionTable.channel.pull ⟨interval, 1⟩
   assertion (Gadgets.ToBits.rangeCheck 16 (by have := Fact.out (p := 2 ^ 17 < p); omega)) input.address[0]
   assertion (Gadgets.ToBits.rangeCheck 16 (by have := Fact.out (p := 2 ^ 17 < p); omega)) input.address[1]
@@ -166,8 +168,8 @@ instance activeElaborated (image : ProgramImage) :
   completeness := by
     circuit_proof_start [activeMain, Gadgets.ToBits.rangeCheck, AddressOrder.circuit, StaticTable.channel]
     have inputEval (i : ℕ) (hi : i < 3) :
-        (input_var_address.map Witgen.FExpr.expr)[i].eval { env := env } = input_address[i] := by
-      simpa only [Vector.getElem_map, Witgen.FExpr.eval, circuit_norm] using
+        (input_var_address.map Clean.FExpr.expr)[i].eval { env := env } = input_address[i] := by
+      simpa only [Vector.getElem_map, Witgen.FExprOver.eval, circuit_norm] using
         congrArg (fun address : fields 3 (ZMod p) => address[i]) h_input
     obtain ⟨interval, found⟩ := Option.isSome_iff_exists.mp
       ((image.writableIntervalAt?_isSome_iff (Address.toNat input_address)).mpr h_assumptions.2)

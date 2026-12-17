@@ -16,6 +16,8 @@ The fixed target table has a distinct export name from the incoming memory table
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalRamValue
 
 open Circuit Semantics Channels

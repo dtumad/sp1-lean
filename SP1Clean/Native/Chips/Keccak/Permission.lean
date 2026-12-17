@@ -7,6 +7,8 @@ public import SP1Clean.FormalModel.Contracts.WritePermission
 
 public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak.Permission
 open Circuit Air.Flat Semantics
 variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 24 < p)]

@@ -13,6 +13,8 @@ zero head and the all-ones return. Every auxiliary clock witness is computed by 
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintLengthChip
 
 open Circuit HostHintQueue

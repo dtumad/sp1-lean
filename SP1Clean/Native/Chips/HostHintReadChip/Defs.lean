@@ -15,6 +15,8 @@ consumer tables to cover the whole write. This row itself performs no physical M
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintReadChip
 
 open Circuit

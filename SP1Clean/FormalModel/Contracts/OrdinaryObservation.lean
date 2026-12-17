@@ -17,6 +17,8 @@ it, and each row carries it unchanged, so the tables need no static parameter.
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit Channels

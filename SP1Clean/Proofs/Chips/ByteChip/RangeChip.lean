@@ -37,6 +37,8 @@ Sibling: `Proofs/Chips/ByteChip/ByteChip.lean` (the `ByteChip` provider, opcodes
 
 public section
 
+open Clean
+
 namespace SP1Clean.RangeChip
 
 open Circuit

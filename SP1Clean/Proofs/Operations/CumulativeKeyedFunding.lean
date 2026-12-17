@@ -13,6 +13,8 @@ its own source work. The fixed terminal table supplies its actual keys and ceili
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat
 attribute [local instance 2000] FiniteField.instDecidableEq

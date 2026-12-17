@@ -13,6 +13,8 @@ describes every accepted padding row; it is not restricted to the canonical zero
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.LtOperationSigned
 
 /-- Inputs for signed or unsigned comparison of two 64-bit words. -/

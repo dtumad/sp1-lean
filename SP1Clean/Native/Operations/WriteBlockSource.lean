@@ -12,6 +12,8 @@ Clean multiplicity column; the contents always come from the two public host end
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics
 

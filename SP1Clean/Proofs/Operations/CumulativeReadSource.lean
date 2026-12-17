@@ -14,6 +14,8 @@ lookups, and the added occurrence retains the original activity even on padding.
 
 public section
 
+open Clean
+
 namespace SP1Clean.CumulativeBudget.ReadSource
 open Circuit Air.Flat WriteEffects
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)

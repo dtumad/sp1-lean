@@ -11,6 +11,8 @@ This equation is used by the physical consumer; no separately supplied word-requ
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadStep
 
 open Circuit Channels

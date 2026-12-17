@@ -13,6 +13,8 @@ and a preceding key smaller than the record's key. No internal address-gadget co
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrderedFinalProvider
 
 open Circuit SP1Clean.Channels SP1Clean.Semantics

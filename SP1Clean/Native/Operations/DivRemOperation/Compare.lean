@@ -40,6 +40,8 @@ The assertion arguments are verbatim from the corresponding assertion blocks of
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemCompare
 
 open Circuit

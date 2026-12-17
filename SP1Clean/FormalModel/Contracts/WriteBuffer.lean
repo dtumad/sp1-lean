@@ -11,6 +11,8 @@ The endpoints and cursor carry word indices. The exclusive upper index at the en
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteBuffer
 
 /-- Shared state of one read-only walk at an incoming ECALL clock. -/

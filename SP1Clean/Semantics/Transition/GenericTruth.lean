@@ -19,6 +19,8 @@ Two conventions are load-bearing:
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Semantics
 
 open Sail LeanRV64D LeanRV64D.Functions

@@ -8,6 +8,8 @@ import SP1Clean.Proofs.Chips.LoadByteStaticChip.FixedTable
 
 public section
 
+open Clean
+
 namespace SP1Clean.LoadByteStaticChip
 
 open Circuit

@@ -8,6 +8,8 @@ import Clean.Utils.Tactics.ProvableStructDeriving
 
 public section
 
+open Clean
+
 namespace SP1Clean
 
 open Semantics

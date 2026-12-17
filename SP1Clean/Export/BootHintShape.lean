@@ -12,6 +12,8 @@ ignores that row when there are no nodes.
 
 public section
 
+open Clean
+
 namespace SP1Clean.Export.BootHintShape
 open Circuit Gadgets BootHintSpans BootHintCuts BootHintBalance
 

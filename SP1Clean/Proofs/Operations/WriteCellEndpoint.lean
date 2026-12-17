@@ -6,6 +6,8 @@ public import SP1Clean.Native.Operations.WriteCellEndpoint
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteBuffer.Endpoint
 open Circuit
 
@@ -112,7 +114,7 @@ private theorem checks (ceil : Bool) (i : Endpoint (ZMod p)) (d : AddressDiv8.Ou
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_div (env : Environment (ZMod p)) (i : Var Endpoint (ZMod p)) :
-    ProvableStruct.eval env (division i) = division (ProvableStruct.eval env i) := by
+    ProvableStruct.Clean.eval env (division i) = division (ProvableStruct.Clean.eval env i) := by
   rcases i with ⟨_, _, _⟩
   simp only [division, low, circuit_norm]
 

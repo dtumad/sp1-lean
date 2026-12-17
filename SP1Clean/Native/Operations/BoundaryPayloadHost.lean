@@ -14,6 +14,8 @@ Each row emits exactly one contribution at the retirement's canonical clock.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat WitnessGeneration WriteEffects
 
@@ -115,16 +117,16 @@ theorem Host.header_write (r : Host (ZMod p)) (write : r.hint = 0) :
 omit [Fact (2^24 < p)] in
 /-- Evaluating the published host header commutes with choosing its physical clock encoding. -/
 theorem Host.eval_header (env : Environment (ZMod p)) (r : Var Host (ZMod p)) :
-    ProvableStruct.eval env r.header = (eval env r).header := by
+    ProvableStruct.Clean.eval env r.header = (eval env r).header := by
   simp only [Host.header,choose,ClockParts.low24,ClockParts.high24,ClockParts.address,circuit_norm]
 
 omit [Fact (2^24 < p)] in
 private theorem eval_spent (env : Environment (ZMod p)) (r : Var Host (ZMod p)) (g : Var DispatchFlags (ZMod p)) :
-    ProvableStruct.eval env (r.spent g) = (eval env r).spent (eval env g) := by simp only [Host.spent,Host.scaleLength,DispatchFlags.hook,circuit_norm]
+    ProvableStruct.Clean.eval env (r.spent g) = (eval env r).spent (eval env g) := by simp only [Host.spent,Host.scaleLength,DispatchFlags.hook,circuit_norm]
 
 omit [Fact (2^24 < p)] in
 private theorem eval_made (env : Environment (ZMod p)) (r : Var Host (ZMod p)) (g : Var DispatchFlags (ZMod p)) :
-    ProvableStruct.eval env (r.made g) = (eval env r).made (eval env g) := by simp only [Host.made,Host.scaleLength,circuit_norm]
+    ProvableStruct.Clean.eval env (r.made g) = (eval env r).made (eval env g) := by simp only [Host.made,Host.scaleLength,circuit_norm]
 
 omit [Fact (2^24 < p)] in
 private theorem eval_asWord (env : Environment (ZMod p)) (a : fields 3 (Expression (ZMod p))) :

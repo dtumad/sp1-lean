@@ -12,6 +12,8 @@ Memory grounding, independently of the remaining host-effect obligations.
 
 public section
 
+open Clean
+
 namespace SP1Clean.CoreSyscallChip
 
 open Circuit Air.Flat
@@ -33,7 +35,7 @@ theorem profile_of_constraints (input : Var SyscallInstrsChip.Inputs (ZMod p))
         SyscallCodeGuard.main_interactions, List.not_mem_nil, IsEmpty.forall_iff, implies_true])
   convert spec.1 using 1
   have memoryEval (memory : Circuits.Types.RegisterAccessCols (Expression (ZMod p))) :
-      (ProvableStruct.eval env memory).prev_value = memory.prev_value.map (Expression.eval env) := by
+      (ProvableStruct.Clean.eval env memory).prev_value = memory.prev_value.map (Expression.eval env) := by
     cases memory
     simp only [circuit_norm]
   cases input

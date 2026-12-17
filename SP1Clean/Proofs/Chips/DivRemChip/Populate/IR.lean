@@ -13,6 +13,8 @@ shape, and the width-32 embedded family (values `< 2^32` inside the u64 sort, wi
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit
@@ -23,48 +25,48 @@ variable (selectors : Vector (Expression (ZMod p)) 7)
 section IRCalculus
 
 /-- Two's-complement negation at width 64 (`-t ≡ t·(2^64 − 1)`; the u64 wrap supplies the mod). -/
-@[expose] def negU (x : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  x * (18446744073709551615 : Witgen.U64Expr (ZMod p))
+@[expose] def negU (x : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  x * (18446744073709551615 : Clean.U64Expr (ZMod p))
 
 /-- Two's-complement magnitude at width 64 (`bvAbs`). -/
-@[expose] def absU (x : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def absU (x : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
   .ite (x <? (9223372036854775808 : ℕ)) x (negU x)
 
 /-- Signed division at width 64, in `BitVec.toNat_sdiv`'s four-case shape. -/
-@[expose] def sdivU (x y : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def sdivU (x y : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
   .ite (x <? (9223372036854775808 : ℕ))
     (.ite (y <? (9223372036854775808 : ℕ)) (x / y) (negU (x / negU y)))
     (.ite (y <? (9223372036854775808 : ℕ)) (negU (negU x / y)) (negU x / negU y))
 
 /-- Signed remainder at width 64, in `BitVec.toNat_srem`'s four-case shape. -/
-@[expose] def sremU (x y : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def sremU (x y : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
   .ite (x <? (9223372036854775808 : ℕ))
     (.ite (y <? (9223372036854775808 : ℕ)) (x % y) (x % negU y))
     (.ite (y <? (9223372036854775808 : ℕ)) (negU (negU x % y)) (negU (negU x % negU y)))
 
 /-- Two's-complement negation at width 32 (values `< 2^32`; explicit wrap). -/
-@[expose] def neg32U (x : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  (x * (4294967295 : Witgen.U64Expr (ZMod p))) % (4294967296 : Witgen.U64Expr (ZMod p))
+@[expose] def neg32U (x : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  (x * (4294967295 : Clean.U64Expr (ZMod p))) % (4294967296 : Clean.U64Expr (ZMod p))
 
 /-- Signed division at width 32 (embedded; operands `< 2^32`). -/
-@[expose] def sdiv32U (x y : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def sdiv32U (x y : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
   .ite (x <? (2147483648 : ℕ))
     (.ite (y <? (2147483648 : ℕ)) (x / y) (neg32U (x / neg32U y)))
     (.ite (y <? (2147483648 : ℕ)) (neg32U (neg32U x / y)) (neg32U x / neg32U y))
 
 /-- Signed remainder at width 32 (embedded). -/
-@[expose] def srem32U (x y : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def srem32U (x y : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
   .ite (x <? (2147483648 : ℕ))
     (.ite (y <? (2147483648 : ℕ)) (x % y) (x % neg32U y))
     (.ite (y <? (2147483648 : ℕ)) (neg32U (neg32U x % y)) (neg32U (neg32U x % neg32U y)))
 
 /-- The low 32 bits (`setWidth 32`). -/
-@[expose] def low32U (x : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  x % (4294967296 : Witgen.U64Expr (ZMod p))
+@[expose] def low32U (x : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  x % (4294967296 : Clean.U64Expr (ZMod p))
 
 /-- Sign-extension of an embedded 32-bit value to 64 bits (input `< 2^32`). -/
-@[expose] def sext32U (x : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  .ite (x <? (2147483648 : ℕ)) x (x + (18446744069414584320 : Witgen.U64Expr (ZMod p)))
+@[expose] def sext32U (x : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  .ite (x <? (2147483648 : ℕ)) x (x + (18446744069414584320 : Clean.U64Expr (ZMod p)))
 
 end IRCalculus
 
@@ -75,7 +77,7 @@ omit [Fact (2 ^ 24 < p)]
 variable (env : ProverEnvironment (ZMod p))
 
 /-- `negU` is `BitVec` negation at width 64. -/
-theorem negU_toNat (x : Witgen.U64Expr (ZMod p)) {bx : BitVec 64}
+theorem negU_toNat (x : Clean.U64Expr (ZMod p)) {bx : BitVec 64}
     (hx : ((x.eval { env := env })).toNat = bx.toNat) :
     ((negU x).eval { env := env }).toNat = (-bx).toNat := by
   have hlt := bx.isLt
@@ -83,7 +85,7 @@ theorem negU_toNat (x : Witgen.U64Expr (ZMod p)) {bx : BitVec 64}
   omega
 
 /-- `absU` is `bvAbs` at width 64. -/
-theorem absU_toNat (x : Witgen.U64Expr (ZMod p)) {bx : BitVec 64}
+theorem absU_toNat (x : Clean.U64Expr (ZMod p)) {bx : BitVec 64}
     (hx : ((x.eval { env := env })).toNat = bx.toNat) :
     ((absU x).eval { env := env }).toNat = (bvAbs bx).toNat := by
   have hlt := bx.isLt
@@ -96,7 +98,7 @@ theorem absU_toNat (x : Witgen.U64Expr (ZMod p)) {bx : BitVec 64}
     exact negU_toNat env x hx
 
 /-- `sdivU` is `BitVec.sdiv` at width 64 (case-aligned with `BitVec.toNat_sdiv`). -/
-theorem sdivU_toNat (x y : Witgen.U64Expr (ZMod p)) {bx bY : BitVec 64}
+theorem sdivU_toNat (x y : Clean.U64Expr (ZMod p)) {bx bY : BitVec 64}
     (hx : ((x.eval { env := env })).toNat = bx.toNat)
     (hy : ((y.eval { env := env })).toNat = bY.toNat) :
     ((sdivU x y).eval { env := env }).toNat = (bx.sdiv bY).toNat := by
@@ -130,7 +132,7 @@ theorem sdivU_toNat (x y : Witgen.U64Expr (ZMod p)) {bx bY : BitVec 64}
     simp only [circuit_norm, hnx, hny, BitVec.udiv_eq, BitVec.toNat_udiv]
 
 /-- `sremU` is `BitVec.srem` at width 64 (case-aligned with `BitVec.toNat_srem`). -/
-theorem sremU_toNat (x y : Witgen.U64Expr (ZMod p)) {bx bY : BitVec 64}
+theorem sremU_toNat (x y : Clean.U64Expr (ZMod p)) {bx bY : BitVec 64}
     (hx : ((x.eval { env := env })).toNat = bx.toNat)
     (hy : ((y.eval { env := env })).toNat = bY.toNat) :
     ((sremU x y).eval { env := env }).toNat = (bx.srem bY).toNat := by
@@ -164,7 +166,7 @@ theorem sremU_toNat (x y : Witgen.U64Expr (ZMod p)) {bx bY : BitVec 64}
     simp only [circuit_norm, hnx, hny, BitVec.toNat_umod]
 
 /-- `neg32U` is `BitVec` negation at width 32 (embedded values). -/
-theorem neg32U_toNat (x : Witgen.U64Expr (ZMod p)) {bx : BitVec 32}
+theorem neg32U_toNat (x : Clean.U64Expr (ZMod p)) {bx : BitVec 32}
     (hx : ((x.eval { env := env })).toNat = bx.toNat) :
     ((neg32U x).eval { env := env }).toNat = (-bx).toNat := by
   have hlt := bx.isLt
@@ -172,7 +174,7 @@ theorem neg32U_toNat (x : Witgen.U64Expr (ZMod p)) {bx : BitVec 32}
   omega
 
 /-- `sdiv32U` is `BitVec.sdiv` at width 32 (embedded). -/
-theorem sdiv32U_toNat (x y : Witgen.U64Expr (ZMod p)) {bx bY : BitVec 32}
+theorem sdiv32U_toNat (x y : Clean.U64Expr (ZMod p)) {bx bY : BitVec 32}
     (hx : ((x.eval { env := env })).toNat = bx.toNat)
     (hy : ((y.eval { env := env })).toNat = bY.toNat) :
     ((sdiv32U x y).eval { env := env }).toNat = (bx.sdiv bY).toNat := by
@@ -206,7 +208,7 @@ theorem sdiv32U_toNat (x y : Witgen.U64Expr (ZMod p)) {bx bY : BitVec 32}
     simp only [circuit_norm, hnx, hny, BitVec.udiv_eq, BitVec.toNat_udiv]
 
 /-- `srem32U` is `BitVec.srem` at width 32 (embedded). -/
-theorem srem32U_toNat (x y : Witgen.U64Expr (ZMod p)) {bx bY : BitVec 32}
+theorem srem32U_toNat (x y : Clean.U64Expr (ZMod p)) {bx bY : BitVec 32}
     (hx : ((x.eval { env := env })).toNat = bx.toNat)
     (hy : ((y.eval { env := env })).toNat = bY.toNat) :
     ((srem32U x y).eval { env := env }).toNat = (bx.srem bY).toNat := by
@@ -240,13 +242,13 @@ theorem srem32U_toNat (x y : Witgen.U64Expr (ZMod p)) {bx bY : BitVec 32}
     simp only [circuit_norm, hnx, hny, BitVec.toNat_umod]
 
 /-- `low32U` is `setWidth 32` (embedded). -/
-theorem low32U_toNat (x : Witgen.U64Expr (ZMod p)) {bx : BitVec 64}
+theorem low32U_toNat (x : Clean.U64Expr (ZMod p)) {bx : BitVec 64}
     (hx : ((x.eval { env := env })).toNat = bx.toNat) :
     ((low32U x).eval { env := env }).toNat = (bx.setWidth 32).toNat := by
   simp only [low32U, circuit_norm, hx, BitVec.toNat_setWidth]
 
 /-- `sext32U` is `signExtend 64` of an embedded 32-bit value. -/
-theorem sext32U_toNat (x : Witgen.U64Expr (ZMod p)) {bx : BitVec 32}
+theorem sext32U_toNat (x : Clean.U64Expr (ZMod p)) {bx : BitVec 32}
     (hx : ((x.eval { env := env })).toNat = bx.toNat) :
     ((sext32U x).eval { env := env }).toNat = (bx.signExtend 64).toNat := by
   have hlt := bx.isLt
@@ -265,20 +267,20 @@ end IRCalculusEval
 section WordAndFlags
 
 /-- The u64 pack of a committed word (`Word.toBitVec64`'s value as IR). -/
-@[expose] def wordU (b : Word (Expression (ZMod p))) : Witgen.U64Expr (ZMod p) :=
-  Witgen.U64Expr.val (.expr b[0]) + Witgen.U64Expr.val (.expr b[1]) * 65536
-    + Witgen.U64Expr.val (.expr b[2]) * 4294967296
-    + Witgen.U64Expr.val (.expr b[3]) * 281474976710656
+@[expose] def wordU (b : Word (Expression (ZMod p))) : Clean.U64Expr (ZMod p) :=
+  Clean.U64Expr.val (.expr b[0]) + Clean.U64Expr.val (.expr b[1]) * 65536
+    + Clean.U64Expr.val (.expr b[2]) * 4294967296
+    + Clean.U64Expr.val (.expr b[3]) * 281474976710656
 
 /-- The seven supplied selector leaves (`[div, rem, remu, divw, remw, divuw, remuw]`). -/
-@[expose] def selectorF (k : Fin 7) : Witgen.FExpr (ZMod p) := .expr selectors[k]
+@[expose] def selectorF (k : Fin 7) : Clean.FExpr (ZMod p) := .expr selectors[k]
 
 /-- The eight derived variant flags, mirroring `selectorFlags`' encoding (`is_divu` is
 `1 − Σ(the seven)`; the IR has no subtraction, so the complement is `1 + (−1)·Σ`). -/
-@[expose] def flagF : ℕ → Witgen.FExpr (ZMod p)
+@[expose] def flagF : ℕ → Clean.FExpr (ZMod p)
   | 0 => selectorF selectors 0
   | 1 => .const (1 : ZMod p) + .const (-1 : ZMod p)
-      * ((selectorF selectors 0 : Witgen.FExpr (ZMod p)) + selectorF selectors 1 + selectorF selectors 2 + selectorF selectors 3 + selectorF selectors 4
+      * ((selectorF selectors 0 : Clean.FExpr (ZMod p)) + selectorF selectors 1 + selectorF selectors 2 + selectorF selectors 3 + selectorF selectors 4
         + selectorF selectors 5 + selectorF selectors 6)
   | 2 => selectorF selectors 1
   | 3 => selectorF selectors 2
@@ -298,7 +300,7 @@ variable (env : ProverEnvironment (ZMod p))
 
 /-- Evaluating a derived flag is the corresponding `selectorFlags` cell. -/
 theorem flagF_eval (k : ℕ) (hk : k < 8) :
-    Witgen.FExpr.eval { env := env } (flagF selectors k) = (selectorFlags (Eval.eval env.toEnvironment selectors))[k]'hk := by
+    Witgen.FExprOver.eval { env := env } (flagF selectors k) = (selectorFlags (Eval.eval env.toEnvironment selectors))[k]'hk := by
   interval_cases k <;>
     (simp only [flagF, selectorF, selectorFlags, circuit_norm, Vector.getElem_mk,
       List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ])
@@ -329,29 +331,29 @@ end WordEvalP
 section Dispatch
 
 /-- RISC-V's divide-by-zero quotient (`allOnes 64`). -/
-@[expose] def allOnesU : Witgen.U64Expr (ZMod p) := (18446744073709551615 : Witgen.U64Expr (ZMod p))
+@[expose] def allOnesU : Clean.U64Expr (ZMod p) := (18446744073709551615 : Clean.U64Expr (ZMod p))
 
 /-- The quotient bit pattern as IR (`quotBits`' dispatch verbatim: the W-classes divide the
 embedded low 32 bits and sign-extend, divisor-zero gives `allOnes`). -/
-@[expose] def quotBitsU (b c : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  .ite (((flagF selectors 4 : Witgen.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
+@[expose] def quotBitsU (b c : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  .ite (((flagF selectors 4 : Clean.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
     (.ite (low32U c =? (0 : ℕ)) allOnesU (sext32U (sdiv32U (low32U b) (low32U c))))
-    (.ite (((flagF selectors 6 : Witgen.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p))
+    (.ite (((flagF selectors 6 : Clean.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p))
       (.ite (low32U c =? (0 : ℕ)) allOnesU (sext32U (low32U b / low32U c)))
-      (.ite (((flagF selectors 0 : Witgen.FExpr (ZMod p)) + flagF selectors 2) =? (1 : ZMod p))
+      (.ite (((flagF selectors 0 : Clean.FExpr (ZMod p)) + flagF selectors 2) =? (1 : ZMod p))
         (.ite (c =? (0 : ℕ)) allOnesU (sdivU b c))
         (.ite (c =? (0 : ℕ)) allOnesU (b / c))))
 
 /-- The remainder bit pattern as IR (`remBits`' dispatch: divisor-zero gives the sign-extended
 low-32 dividend on the W-classes, the dividend itself on the 64-bit ones). -/
-@[expose] def remBitsU (b c : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  .ite (((flagF selectors 4 : Witgen.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
+@[expose] def remBitsU (b c : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  .ite (((flagF selectors 4 : Clean.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
     (.ite (low32U c =? (0 : ℕ)) (sext32U (low32U b))
       (sext32U (srem32U (low32U b) (low32U c))))
-    (.ite (((flagF selectors 6 : Witgen.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p))
+    (.ite (((flagF selectors 6 : Clean.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p))
       (.ite (low32U c =? (0 : ℕ)) (sext32U (low32U b))
         (sext32U (low32U b % low32U c)))
-      (.ite (((flagF selectors 0 : Witgen.FExpr (ZMod p)) + flagF selectors 2) =? (1 : ZMod p))
+      (.ite (((flagF selectors 0 : Clean.FExpr (ZMod p)) + flagF selectors 2) =? (1 : ZMod p))
         (.ite (c =? (0 : ℕ)) b (sremU b c))
         (.ite (c =? (0 : ℕ)) b (b % c))))
 
@@ -429,9 +431,9 @@ theorem remBitsU_toNat (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p)
   · exact sext32U_toNat env _ (srem32U_toNat env _ _ hlo32b hlo32c)
   · exact sext32U_toNat env _ hlo32b
   · refine sext32U_toNat env _ ?_
-    have e1 : Witgen.U64Expr.eval { env := env } ((low32U (wordU B)).mod (low32U (wordU C)))
-        = Witgen.U64Expr.eval { env := env } (low32U (wordU B))
-          % Witgen.U64Expr.eval { env := env } (low32U (wordU C)) := rfl
+    have e1 : Witgen.U64ExprOver.eval { env := env } ((low32U (wordU B)).mod (low32U (wordU C)))
+        = Witgen.U64ExprOver.eval { env := env } (low32U (wordU B))
+          % Witgen.U64ExprOver.eval { env := env } (low32U (wordU C)) := rfl
     rw [e1, UInt64.toNat_mod, hlo32b, hlo32c, BitVec.umod_eq, BitVec.toNat_umod]
   · exact hb
   · exact sremU_toNat env _ _ hb hc

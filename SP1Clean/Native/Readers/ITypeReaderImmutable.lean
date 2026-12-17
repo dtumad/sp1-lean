@@ -24,6 +24,8 @@ standalone reader assertion. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.ITypeReaderImmutable
 
 open Circuit

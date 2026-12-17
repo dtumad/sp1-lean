@@ -21,6 +21,8 @@ The semantic contract is independent of the generated Rust-to-Lean migration ora
 
 public section
 
+open Clean
+
 namespace SP1Clean.ShiftLeftChip
 
 open Circuit
@@ -126,22 +128,22 @@ theorem completeness :
     exact hpc
   have ec0 : Expression.eval env.toEnvironment input_var_adapter_op_c_memory_prev_value[0]
       = input_adapter_op_c_memory_prev_value[0] := by
-    rw [ProvableType.getElem_eval_fields, hcpv]
+    rw [ProvableType.Clean.getElem_eval_fields, hcpv]
   have heb : ∀ (k : ℕ) (hk : k < 4),
       Expression.eval env.toEnvironment (input_var_adapter_op_b_memory_prev_value[k]'hk)
         = input_adapter_op_b_memory_prev_value[k]'hk := by
     intro k hk
-    rw [ProvableType.getElem_eval_fields, hbpv]
+    rw [ProvableType.Clean.getElem_eval_fields, hbpv]
   have heb0 := heb 0 (by norm_num)
   have heb1 := heb 1 (by norm_num)
   have heb2 := heb 2 (by norm_num)
   have heb3 := heb 3 (by norm_num)
   have epc0 : Expression.eval env.toEnvironment input_var_state_pc[0] = input_state_pc[0] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   have epc1 : Expression.eval env.toEnvironment input_var_state_pc[1] = input_state_pc[1] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   have epc2 : Expression.eval env.toEnvironment input_var_state_pc[2] = input_state_pc[2] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   simp only [circuit_norm] at h_env_a h_env_cb h_env_v h_env_s h_env_lo h_env_hi h_env_lr
   simp only [circuit_norm] at h_env_msb h_env_fl
   -- The witness stream is the exportable IR; the family eval lemmas rewrite each pinned
@@ -354,7 +356,7 @@ private theorem main_exposedChannelsLawful (input : Var Inputs (ZMod p)) (offset
 omit [Fact (2 ^ 17 < p)] in
 private theorem inputAgreement {input : Var Inputs (ZMod p)}
     {env env' : ProverEnvironment (ZMod p)}
-    (h : ProvableStruct.eval env.toEnvironment input = ProvableStruct.eval env'.toEnvironment input) :
+    (h : ProvableStruct.Clean.eval env.toEnvironment input = ProvableStruct.Clean.eval env'.toEnvironment input) :
     (∀ (i : ℕ) (_ : i < 4),
       Expression.eval env.toEnvironment input.op_b_val[i] =
         Expression.eval env'.toEnvironment input.op_b_val[i]) ∧
@@ -370,13 +372,13 @@ private theorem inputAgreement {input : Var Inputs (ZMod p)}
   refine ⟨?_, ?_, ?_, Inputs.eval_congr_isSllw h, ?_⟩
   · intro i hi
     have hv := congrArg (fun r : Inputs (ZMod p) => r.op_b_val) h
-    change (ProvableStruct.eval env.toEnvironment input).adapter.op_b_memory.prev_value =
-      (ProvableStruct.eval env'.toEnvironment input).adapter.op_b_memory.prev_value at hv
+    change (ProvableStruct.Clean.eval env.toEnvironment input).adapter.op_b_memory.prev_value =
+      (ProvableStruct.Clean.eval env'.toEnvironment input).adapter.op_b_memory.prev_value at hv
     rw [eval_opBPrev, eval_opBPrev] at hv
     simpa only [Inputs.op_b_val, Vector.getElem_map] using congrArg (fun v : Word (ZMod p) => v[i]) hv
   · have hv := congrArg (fun r : Inputs (ZMod p) => r.op_c_val) h
-    change (ProvableStruct.eval env.toEnvironment input).adapter.op_c_memory.prev_value =
-      (ProvableStruct.eval env'.toEnvironment input).adapter.op_c_memory.prev_value at hv
+    change (ProvableStruct.Clean.eval env.toEnvironment input).adapter.op_c_memory.prev_value =
+      (ProvableStruct.Clean.eval env'.toEnvironment input).adapter.op_c_memory.prev_value at hv
     rw [eval_opCPrev, eval_opCPrev] at hv
     simpa only [Inputs.op_c_val, Vector.getElem_map] using congrArg (fun v : Word (ZMod p) => v[0]) hv
   · intro i hi
@@ -414,7 +416,7 @@ output is the native `Columns` row struct. Soundness is proved (assembled from t
               | exact sllwMsbIR_congr env env' _ _ _ hi.1 hi.2.1 hi.2.2.1
               | exact sllwImmIR_congr env env' _ _ hi.2.2.2.1 hi.2.2.2.2
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = elaborated.localLength input :=
           elaborated.localLength_eq input n
         rw [length_eq, localLength_eq] at h_agrees
@@ -482,7 +484,7 @@ theorem lookups_empty :
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 
 /-- The ShiftLeft chip as a flat-AIR component: one circuit, checked independently on each row.

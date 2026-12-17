@@ -14,6 +14,8 @@ selectors. Writes to `x0` route to the separate AluX0 family.
 
 public section
 
+open Clean
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}

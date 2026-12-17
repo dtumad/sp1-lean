@@ -13,6 +13,8 @@ as the released AIR. The bound follows for every satisfying row assignment over 
 
 public section
 
+open Clean
+
 namespace SP1Clean.JumpLink
 open Circuit Semantics
 

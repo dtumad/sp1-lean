@@ -15,6 +15,8 @@ of the accepted certificates, independent of the AIR equations and witness gener
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.LtOperationUnsigned
 
 /-- Inputs for the native unsigned word comparison gadget. -/

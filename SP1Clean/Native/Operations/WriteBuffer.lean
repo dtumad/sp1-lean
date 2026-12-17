@@ -14,6 +14,8 @@ cursor, reads one aligned guest word at the same clock, and produces its exact s
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteBuffer
 
 open Circuit

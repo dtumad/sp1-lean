@@ -11,6 +11,8 @@ logical read, preserving the physical interaction count used by the balance argu
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamReadChip
 
 open Circuit

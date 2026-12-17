@@ -11,6 +11,8 @@ Rust comparisons test the instruction and profile boundaries separately.
 
 public section
 
+open Clean
+
 namespace SP1Clean.CoreSyscallChip
 
 open Circuit

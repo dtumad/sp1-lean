@@ -15,6 +15,8 @@ No table or interaction is required.
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddressSuccessor
 open Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]

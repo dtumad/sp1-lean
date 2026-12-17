@@ -11,6 +11,8 @@ One gated host receipt is appended to the original instruction interactions.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCallChip
 
 open Circuit Channels

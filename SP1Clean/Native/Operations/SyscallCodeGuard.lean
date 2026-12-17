@@ -16,6 +16,8 @@ there is no fixed provider or channel assumption at this boundary.
 
 public section
 
+open Clean
+
 namespace SP1Clean.SyscallCodeGuard
 
 open Circuit Semantics

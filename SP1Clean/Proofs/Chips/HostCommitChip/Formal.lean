@@ -13,6 +13,8 @@ assumed by this component.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCommitChip
 
 open Circuit Channels

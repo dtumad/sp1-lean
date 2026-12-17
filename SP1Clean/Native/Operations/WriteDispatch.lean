@@ -15,6 +15,8 @@ records from the consumed reply ordinal, including empty requests and zero-retur
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit
 

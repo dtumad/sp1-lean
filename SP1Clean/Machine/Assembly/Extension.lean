@@ -7,6 +7,8 @@ public import ToClean.Air.AppendedTables
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Machine
 
 open Air.Flat Circuit

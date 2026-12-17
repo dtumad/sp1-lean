@@ -17,6 +17,8 @@ The proof-oriented Clean implementation, composed with the native MSB gadget. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddwOperation
 
 open Circuit

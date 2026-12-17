@@ -14,6 +14,8 @@ in reverse order so that the first returned buffer becomes the new queue head.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteAllocation
 
 open WriteEffects Semantics.HintQueue

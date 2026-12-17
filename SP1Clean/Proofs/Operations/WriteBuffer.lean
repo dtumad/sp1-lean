@@ -12,6 +12,8 @@ byte address. A header pins both ends by exact unwrapped addition of its origina
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteBuffer
 open Circuit Semantics
 
@@ -70,7 +72,7 @@ private theorem step_checks (s : Step (ZMod p)) (valid : s.Valid) {d : AddressDi
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_division (env : Environment (ZMod p)) (s : Var Step (ZMod p)) :
-    ProvableStruct.eval env s.division = (ProvableStruct.eval env s).division := by
+    ProvableStruct.Clean.eval env s.division = (ProvableStruct.Clean.eval env s).division := by
   rcases s with ⟨⟨_,_,_⟩,_,_,_⟩
   simp only [Step.division, Address.asWord, circuit_norm]
 
@@ -176,13 +178,13 @@ private theorem span_checks (s : Span (ZMod p)) (valid : s.Valid) :
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_first (env : Environment (ZMod p)) (s : Var Span (ZMod p)) :
-    ProvableStruct.eval env s.startEndpoint = (ProvableStruct.eval env s).startEndpoint := by
+    ProvableStruct.Clean.eval env s.startEndpoint = (ProvableStruct.Clean.eval env s).startEndpoint := by
   rcases s with ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩
   simp only [Span.startEndpoint, circuit_norm]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_last (env : Environment (ZMod p)) (s : Var Span (ZMod p)) :
-    ProvableStruct.eval env s.endEndpoint = (ProvableStruct.eval env s).endEndpoint := by
+    ProvableStruct.Clean.eval env s.endEndpoint = (ProvableStruct.Clean.eval env s).endEndpoint := by
   rcases s with ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩
   simp only [Span.endEndpoint, circuit_norm]
 

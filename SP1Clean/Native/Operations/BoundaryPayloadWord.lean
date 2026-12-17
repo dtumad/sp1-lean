@@ -11,6 +11,8 @@ each lane counts the nonzero bytes for the old or new side of a real RAM transfe
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload.WordCount
 open Circuit
 
@@ -75,7 +77,7 @@ instance elaborated : ElaboratedCircuit (ZMod p) Word field main := by elaborate
     funext i
     rw [← decoded]
     apply congrArg (fun x : ZMod p => 1-x)
-    simpa only [Fin.getElem_fin,ProvableType.getElem_eval_fields] using flags i
+    simpa only [Fin.getElem_fin,ProvableType.Clean.getElem_eval_fields] using flags i
   completeness := by
     circuit_proof_start [main, WriteEffects.WordOctets.circuit, Gadgets.IsZeroField.circuit]
     exact h_assumptions

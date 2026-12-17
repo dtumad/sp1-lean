@@ -14,6 +14,8 @@ totals on a separate summary channel. Intermediate sums carry no public ceiling.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat WitnessGeneration
 

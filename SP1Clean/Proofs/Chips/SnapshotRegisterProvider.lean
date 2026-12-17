@@ -19,6 +19,8 @@ are represented by an empty table; the separate fixed provider retains all 32 re
 
 public section
 
+open Clean
+
 namespace SP1Clean.SnapshotRegisterProvider
 
 open Circuit SP1Clean.Semantics SP1Clean.Channels

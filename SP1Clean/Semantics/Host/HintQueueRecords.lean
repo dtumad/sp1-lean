@@ -17,6 +17,8 @@ node inventories. New allocations require a separate authenticated provider.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Semantics.HintQueue
 
 open SP1Clean.Semantics

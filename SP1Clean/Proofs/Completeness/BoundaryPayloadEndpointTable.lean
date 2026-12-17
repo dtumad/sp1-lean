@@ -13,6 +13,8 @@ retirements. Both complete payload measurements belong to the public context.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat WitnessGeneration
 

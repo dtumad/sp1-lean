@@ -12,6 +12,8 @@ word. The next shard can then number its source nodes from its own public snapsh
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintSnapshot.Seal
 
 open Circuit Air.Flat Semantics HostHintQueue

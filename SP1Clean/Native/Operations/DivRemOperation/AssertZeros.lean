@@ -20,6 +20,8 @@ existing fully-qualified reference is unchanged. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit

@@ -22,6 +22,8 @@ fix is a `ShiftBounds` lemma applied symbolically, not a bigger budget. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.ShiftLeftCore
 
 open SP1Clean (Word HWord)

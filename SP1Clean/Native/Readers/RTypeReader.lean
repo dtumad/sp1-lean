@@ -44,6 +44,8 @@ makes completeness hold for any `clk_low`. The `is_real` binary gate stays on th
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.RTypeReader
 
 open Circuit
@@ -62,7 +64,7 @@ theorem eval_cols {F : Type} [FiniteField F]
          op_b_memory := Eval.eval env cols.op_b_memory,
          op_c := Eval.eval env cols.op_c,
          op_c_memory := Eval.eval env cols.op_c_memory } : Circuits.Types.RTypeReader F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- Component-wise evaluation of one nested register-access block. -/
@@ -72,7 +74,7 @@ theorem eval_registerAccessCols {F : Type} [FiniteField F]
       ({ prev_value := Eval.eval env cols.prev_value,
          access_timestamp := Eval.eval env cols.access_timestamp } :
         Circuits.Types.RegisterAccessCols F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- Component-wise evaluation of the innermost register timestamp block. -/
@@ -82,7 +84,7 @@ theorem eval_registerAccessTimestamp {F : Type} [FiniteField F]
       ({ prev_low := Eval.eval env cols.prev_low,
          diff_low_limb := Eval.eval env cols.diff_low_limb } :
         Circuits.Types.RegisterAccessTimestamp F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-! The six per-operand timestamp projections below all cross the same two folded boundaries

@@ -15,6 +15,8 @@ and chronology follow from the signed ensemble ledgers.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat
 

@@ -16,6 +16,8 @@ no padding, and each present row supplies exactly one initial record.
 
 public section
 
+open Clean
+
 namespace SP1Clean.SnapshotRamProvider
 
 open Circuit SP1Clean.Semantics SP1Clean.Channels

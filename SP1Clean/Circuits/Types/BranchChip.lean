@@ -12,6 +12,8 @@ These types and evaluation lemmas are independent of circuit implementations.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.BranchChip
 
 open Circuit
@@ -85,7 +87,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
          isBeq := Eval.eval env input.isBeq, isBne := Eval.eval env input.isBne,
          isBlt := Eval.eval env input.isBlt, isBge := Eval.eval env input.isBge,
          isBltu := Eval.eval env input.isBltu, isBgeu := Eval.eval env input.isBgeu } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Evaluate derived activity without unfolding the completed circuit. -/
 @[circuit_norm ←] theorem eval_inputIsReal {F : Type} [FiniteField F]
@@ -97,8 +99,8 @@ theorem eval_inputs {F : Type} [FiniteField F]
 /-- Evaluation of derived activity at the struct boundary. -/
 @[circuit_norm ←] theorem eval_isReal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).is_real = Expression.eval env input.is_real := by
-  rw [← ProvableStruct.eval_eq_eval]
+    (ProvableStruct.Clean.eval env input).is_real = Expression.eval env input.is_real := by
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   exact eval_inputIsReal env input
 
 theorem eval_columns {F : Type} [FiniteField F]
@@ -116,6 +118,6 @@ theorem eval_columns {F : Type} [FiniteField F]
          is_branching := Eval.eval env cols.is_branching,
          compare_operation := Eval.eval env cols.compare_operation } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 end SP1Clean.BranchChip

@@ -12,6 +12,8 @@ conditions are semantic. Node and final-word contents still need ledger authenti
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintReadChip
 
 open Circuit
@@ -29,7 +31,7 @@ private theorem eval_asWord (env : Environment (ZMod p)) (address : fields 3 (Ex
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_endStep (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
-    ProvableStruct.eval env input.endStep = (ProvableStruct.eval env input).endStep := by
+    ProvableStruct.Clean.eval env input.endStep = (ProvableStruct.Clean.eval env input).endStep := by
   rcases input with ⟨call, previous, node, span, lastIndex, lastValue⟩
   rcases node with ⟨pointer, tail, length⟩
   rcases span with ⟨start, quotients, length, last, count⟩

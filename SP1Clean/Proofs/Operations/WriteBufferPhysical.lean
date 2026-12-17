@@ -15,6 +15,8 @@ Clean's guard checks the entire selected input receipt. Both row types keep zero
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteBuffer
 open Circuit Air.Flat Channels
 open scoped Classical
@@ -123,7 +125,7 @@ abbrev SpanRow := ProvablePair Span field
 abbrev WordRow := ProvablePair Step field
 
 /-- The installed packet domain uses full absolute clocks and full cell indices as hint keys. -/
-@[expose] def hintKey {F : Type} (limbs : fields 3 (Expression F)) : Witgen.U64Expr F :=
+@[expose] def hintKey {F : Type} (limbs : fields 3 (Expression F)) : Clean.U64Expr F :=
   limbs[0].val + limbs[1].val * 65536 + limbs[2].val * 4294967296
 
 /-- Span rows answer the exact original WRITE packet. -/

@@ -13,6 +13,8 @@ occurrences on the same private channels as the corresponding active rows.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Channels
 open scoped Classical

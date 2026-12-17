@@ -15,6 +15,8 @@ and emits the next cursor. The first word of each buffer also reads its node met
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintSnapshot
 
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue

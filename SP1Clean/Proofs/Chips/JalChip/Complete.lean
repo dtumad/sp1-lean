@@ -14,6 +14,8 @@ relates the generated additions to the event's target and link.
 
 public section
 
+open Clean
+
 namespace SP1Clean.JalChip
 
 open SP1Clean.TraceGen

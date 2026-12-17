@@ -12,6 +12,8 @@ readout are independent of the byte-channel implementation; padding leaves the b
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.U16toU8OperationSafe
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

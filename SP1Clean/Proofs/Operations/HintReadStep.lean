@@ -11,6 +11,8 @@ are supplied by a proof argument.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadStep
 
 open Circuit

@@ -7,6 +7,8 @@ public import SP1Clean.Native.Operations.WriteCursorBoundary
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics
 open scoped Classical
@@ -17,7 +19,7 @@ open scoped Classical
 
 private theorem dispatch_cursors (r : Var Dispatch SP1Field) (n : Nat) (env : Environment SP1Field) :
     ((dispatchMain r).operations n).interactionValuesWith cursorChannel.toRaw env =
-      let d := ProvableStruct.eval env r
+      let d := ProvableStruct.Clean.eval env r
       [cursorChannel.pulledValue d.previous,cursorChannel.pushedValue (d.next d.flags)] := by
   have raw : ((dispatchMain r).operations n).interactionsWith cursorChannel.toRaw =
       [(cursorChannel.pulled r.previous).toRaw,(cursorChannel.pushed (r.next r.flags)).toRaw] := by
@@ -39,7 +41,7 @@ theorem dispatch_cursors_at (env : Environment SP1Field) :
   rw [Guarded.main_interactionValuesWith]
   change (((dispatchMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   rw [dispatch_cursors]
-  have proj (i : Var I SP1Field) : ProvableStruct.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
+  have proj (i : Var I SP1Field) : ProvableStruct.Clean.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
   simp only [List.map_cons,List.map_nil,Channel.pushedValue,Channel.pulledValue,Channel.pushedIfValue,Channel.pulledIfValue,
     mul_one,Guarded.eval_activity,proj,input,I,eval_varFromOffset_valueFromOffset,dispatchCursors]
 
@@ -70,7 +72,7 @@ theorem close_cursor_at (source target : ExecutionSnapshot) (env : Environment S
     rcases c with ⟨_,_,_,_,_⟩
     simp only [CloseInput.source,circuit_norm]
   rw [Operations.interactionValuesWith_eq_filter,Operations.interactionValues,close_interactions source target]
-  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,decode,ProvableType.eval_const,eval_varFromOffset_valueFromOffset]
+  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,decode,ProvableType.Clean.eval_const,eval_varFromOffset_valueFromOffset]
   simp [Channel.pulledValue,Channel.pushedIfValue,cursorChannel,closeChannel,Channel.toRaw]
 
 /-- The constraints of a closing row force the unit multiplicity of its outgoing ticket. -/
@@ -89,7 +91,7 @@ theorem close_ticket_at (source target : ExecutionSnapshot) (env : Environment S
   rw [eval_sub,sub_eq_zero] at ticket count
   have unit : Expression.eval env input.count = 1 := count.trans ticket
   rw [Operations.interactionValuesWith_eq_filter,Operations.interactionValues,close_interactions source target]
-  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,ProvableType.eval_const]
+  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,ProvableType.Clean.eval_const]
   simp [Channel.pulledValue,Channel.pushedIfValue,Channel.pushedValue,cursorChannel,closeChannel,Channel.toRaw,input] at unit ⊢
   exact unit
 

@@ -15,6 +15,8 @@ coordination pair cancels internally; the private cursor accounts for the entire
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadWordChip
 
 open Circuit

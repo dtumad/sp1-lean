@@ -13,6 +13,8 @@ four Byte pulls remain separate obligations, discharged in the enclosing physica
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit Channels Air.Flat

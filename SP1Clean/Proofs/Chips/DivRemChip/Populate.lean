@@ -34,6 +34,8 @@ populated **ungated** (SP1 calls `is_c_0.populate` on padding rows too). -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit

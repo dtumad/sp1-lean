@@ -13,6 +13,8 @@ with an outgoing snapshot. That semantic binding requires the ordered allocation
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintQueueBoundary
 
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue
@@ -56,7 +58,7 @@ theorem values (hints : List Bytes) (final : State (ZMod p)) (offset : ℕ) (env
     ((main hints final ()).operations offset).interactionValuesWith stateChannel.toRaw env =
       [stateChannel.pushedValue (initial hints), stateChannel.pulledValue final] := by
   simp only [Operations.interactionValuesWith, interactions, List.map_cons, List.map_nil,
-    Channel.eval_pushed, Channel.eval_pulled, ProvableType.eval_const]
+    Channel.eval_pushed, Channel.eval_pulled, ProvableType.Clean.eval_const]
 
 /-- Static raw-operation laws, including every channel, justify the singleton adapter. -/
 @[expose] def closed (hints : List Bytes) (final : State (ZMod p)) : ClosedVerifier (ZMod p) where

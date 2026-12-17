@@ -11,6 +11,8 @@ numeric address. These are accounting channels; they assert no value or historic
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.FinalMemoryValue
 
 open Circuit Channels

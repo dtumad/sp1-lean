@@ -10,6 +10,8 @@ and the returned x5 word. WRITE obtains x12 from the read-only observer at this 
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCallChip
 
 open Circuit Channels

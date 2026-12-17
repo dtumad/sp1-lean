@@ -13,6 +13,8 @@ outside this semantic boundary.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.LtChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

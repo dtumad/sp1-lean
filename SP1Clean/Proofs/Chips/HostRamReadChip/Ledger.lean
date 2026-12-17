@@ -13,6 +13,8 @@ internally; exactly one unit-weight read message remains.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamReadChip
 
 open Circuit Channels

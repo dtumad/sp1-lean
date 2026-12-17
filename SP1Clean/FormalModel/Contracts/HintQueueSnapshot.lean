@@ -11,6 +11,8 @@ last word of each buffer, including the mandatory padding of an empty or aligned
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.HostHintSnapshot
 
 open Semantics Semantics.HintQueue

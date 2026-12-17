@@ -15,6 +15,8 @@ avoids repeating the dispatch proof under every result, sign and comparison cell
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit
@@ -34,7 +36,7 @@ theorem flagF_congr (hselectors : ∀ i (hi : i < 7), Expression.eval env.toEnvi
 
 /-- The remainder dispatch agrees when the operand and selector values agree. -/
 theorem remBitsU_congr (hselectors : ∀ i (hi : i < 7), Expression.eval env.toEnvironment selectors[i] =
-      Expression.eval env'.toEnvironment selectors[i]) (b c : Witgen.U64Expr (ZMod p))
+      Expression.eval env'.toEnvironment selectors[i]) (b c : Clean.U64Expr (ZMod p))
     (hb : b.eval { env := env } = b.eval { env := env' })
     (hc : c.eval { env := env } = c.eval { env := env' }) :
     (remBitsU selectors b c).eval { env := env } = (remBitsU selectors b c).eval { env := env' } := by
@@ -42,7 +44,7 @@ theorem remBitsU_congr (hselectors : ∀ i (hi : i < 7), Expression.eval env.toE
     circuit_norm, -Witgen.u64Wrap, hb, hc, hselectors]
 
 private theorem quotBitsU_congr (hselectors : ∀ i (hi : i < 7), Expression.eval env.toEnvironment selectors[i] =
-      Expression.eval env'.toEnvironment selectors[i]) (b c : Witgen.U64Expr (ZMod p))
+      Expression.eval env'.toEnvironment selectors[i]) (b c : Clean.U64Expr (ZMod p))
     (hb : b.eval { env := env } = b.eval { env := env' })
     (hc : c.eval { env := env } = c.eval { env := env' }) :
     (quotBitsU selectors b c).eval { env := env } = (quotBitsU selectors b c).eval { env := env' } := by
@@ -57,7 +59,7 @@ private theorem wordU_congr (w : Word (Expression (ZMod p)))
     h 2 (by decide), h 3 (by decide)]
 
 /-- A packed value determines all four result limbs, without a premise on the original reads. -/
-private theorem wordFOfU64_congr {x : Witgen.U64Expr (ZMod p)}
+private theorem wordFOfU64_congr {x : Clean.U64Expr (ZMod p)}
     (hx : x.eval { env := env } = x.eval { env := env' }) (i : ℕ) (hi : i < 4) :
     ((wordFOfU64 x)[i]).eval { env := env } = ((wordFOfU64 x)[i]).eval { env := env' } :=
   (wordFOfU64_eval env x (bv := (x.eval { env := env' }).toBitVec)
@@ -65,45 +67,45 @@ private theorem wordFOfU64_congr {x : Witgen.U64Expr (ZMod p)}
     (wordFOfU64_eval env' x (bv := (x.eval { env := env' }).toBitVec) rfl i hi).symm
 
 /-- Assemble a flattened witness from its cell equalities. -/
-private theorem fieldsCongr {n : ℕ} {v : Vector (Witgen.FExpr (ZMod p)) n}
+private theorem fieldsCongr {n : ℕ} {v : Vector (Clean.FExpr (ZMod p)) n}
     (cells : ∀ i (hi : i < n), v[i].eval { env := env } = v[i].eval { env := env' }) :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields n) v).eval env =
-      (Witgen.WitgenIR.ofCompositeFExpr (value := fields n) v).eval env' := by
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields n) v).eval env =
+      (Clean.WitgenIR.ofCompositeFExpr (value := fields n) v).eval env' := by
   apply Vector.ext
   intro i hi
-  exact (Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields v env i hi).trans
-    ((cells i hi).trans (Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields v env' i hi).symm)
+  exact (Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields v env i hi).trans
+    ((cells i hi).trans (Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields v env' i hi).symm)
 
-private theorem singletonCongr {x : Witgen.FExpr (ZMod p)}
+private theorem singletonCongr {x : Clean.FExpr (ZMod p)}
     (hx : x.eval { env := env } = x.eval { env := env' }) :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields 1) #v[x]).eval env =
-      (Witgen.WitgenIR.ofCompositeFExpr (value := fields 1) #v[x]).eval env' := by
-  rw [Witgen.WitgenIR.eval_ofCompositeFExpr_one, Witgen.WitgenIR.eval_ofCompositeFExpr_one, hx]
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields 1) #v[x]).eval env =
+      (Clean.WitgenIR.ofCompositeFExpr (value := fields 1) #v[x]).eval env' := by
+  rw [Clean.WitgenIR.eval_ofCompositeFExpr_one, Clean.WitgenIR.eval_ofCompositeFExpr_one, hx]
 
-private theorem iteOneCongr {test yes no : Witgen.FExpr (ZMod p)}
+private theorem iteOneCongr {test yes no : Clean.FExpr (ZMod p)}
     (ht : test.eval { env := env } = test.eval { env := env' })
     (hy : yes.eval { env := env } = yes.eval { env := env' })
     (hn : no.eval { env := env } = no.eval { env := env' }) :
-    (Witgen.FExpr.ite (test =? (1 : ZMod p)) yes no).eval { env := env } =
-      (Witgen.FExpr.ite (test =? (1 : ZMod p)) yes no).eval { env := env' } := by
+    (Clean.FExpr.ite (test =? (1 : ZMod p)) yes no).eval { env := env } =
+      (Clean.FExpr.ite (test =? (1 : ZMod p)) yes no).eval { env := env' } := by
   have hgate :
-      (Witgen.BExpr.feq test (.const 1)).eval { env := env } = true ↔
-      (Witgen.BExpr.feq test (.const 1)).eval { env := env' } = true := by
-    simp only [Witgen.BExpr.eval_feq_iff, Witgen.FExpr.eval, ht]
+      (Clean.BExpr.feq test (.const 1)).eval { env := env } = true ↔
+      (Clean.BExpr.feq test (.const 1)).eval { env := env' } = true := by
+    simp only [Clean.BExpr.eval_feq_iff, Witgen.FExprOver.eval, ht]
   exact if_congr hgate hy hn
 
-private theorem absU_congr {x : Witgen.U64Expr (ZMod p)}
+private theorem absU_congr {x : Clean.U64Expr (ZMod p)}
     (h : x.eval { env := env } = x.eval { env := env' }) :
     (absU x).eval { env := env } = (absU x).eval { env := env' } := by
   simp only [absU, negU, circuit_norm, -Witgen.u64Wrap, h]
 
 private theorem flattenCongr {M : TypeMap} [ProvableType M] {n : ℕ}
-    (x : M (Witgen.FExpr (ZMod p))) (sz : size M = n)
+    (x : M (Clean.FExpr (ZMod p))) (sz : size M = n)
     (h : Witgen.eval { env := env } x = Witgen.eval { env := env' } x) :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields n) ((toElements x).cast sz)).eval env =
-      (Witgen.WitgenIR.ofCompositeFExpr (value := fields n) ((toElements x).cast sz)).eval env' := by
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields n) ((toElements x).cast sz)).eval env =
+      (Clean.WitgenIR.ofCompositeFExpr (value := fields n) ((toElements x).cast sz)).eval env' := by
   subst n
-  rw [Witgen.WitgenIR.eval_ofCompositeFExpr_fields, Witgen.WitgenIR.eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.eval_ofCompositeFExpr_fields, Clean.WitgenIR.eval_ofCompositeFExpr_fields]
   exact (Witgen.toElements_eval { env := env } x).trans ((congrArg toElements h).trans
     (Witgen.toElements_eval { env := env' } x).symm)
 
@@ -160,16 +162,16 @@ private theorem compUCongr :
 include hB hC hselectors in
 /-- Environment-locality of the `quotient_comp` site. -/
 theorem quotCompCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (quotCompFE selectors B C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (quotCompFE selectors B C)).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (quotCompFE selectors B C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (quotCompFE selectors B C)).eval env' :=
   fieldsCongr env env' (wordFOfU64_congr env env'
     (quotCompBitsCongr selectors env env' B C hB hC hselectors))
 
 include hB hC hselectors in
 /-- Environment-locality of the result-word site. -/
 theorem aCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (aFE selectors B C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (aFE selectors B C)).eval env' := by
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (aFE selectors B C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (aFE selectors B C)).eval env' := by
   apply fieldsCongr env env'
   intro i hi
   have hq := wordFOfU64_congr env env' (quotBitsCongr selectors env env' B C hB hC hselectors) i hi
@@ -189,23 +191,23 @@ private theorem compFCongr (i : ℕ) (hi : i < 4) :
 include hB hselectors in
 /-- Environment-locality of the committed `b` operand site. -/
 theorem bCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (compF selectors B)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (compF selectors B)).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (compF selectors B)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (compF selectors B)).eval env' :=
   fieldsCongr env env' (compFCongr selectors env env' B hB hselectors)
 
 include hC hselectors in
 /-- Environment-locality of the committed `c` operand site. -/
 theorem cCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (compF selectors C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (compF selectors C)).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (compF selectors C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (compF selectors C)).eval env' :=
   fieldsCongr env env' (compFCongr selectors env env' C hC hselectors)
 
 include hB hir hselectors in
 /-- Environment-locality of the flattened `is_overflow_b` struct site. -/
 theorem ovbCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) ((toElements (ovbFE selectors ir B)).cast
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) ((toElements (ovbFE selectors ir B)).cast
         (show size Circuits.Types.IsEqualWordOperation = 11 from rfl))).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) ((toElements (ovbFE selectors ir B)).cast
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) ((toElements (ovbFE selectors ir B)).cast
         (show size Circuits.Types.IsEqualWordOperation = 11 from rfl))).eval env' := by
   refine flattenCongr env env' (ovbFE selectors ir B) rfl ?_
   refine Witgen.gateFE_congr _ _ _ _ ?_ (Witgen.iteFE_congr _ _ _ _ _ ?_
@@ -225,9 +227,9 @@ theorem ovbCongr :
 include hC hir hselectors in
 /-- Environment-locality of the flattened `is_overflow_c` struct site. -/
 theorem ovcCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) ((toElements (ovcFE selectors ir C)).cast
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) ((toElements (ovcFE selectors ir C)).cast
         (show size Circuits.Types.IsEqualWordOperation = 11 from rfl))).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) ((toElements (ovcFE selectors ir C)).cast
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) ((toElements (ovcFE selectors ir C)).cast
         (show size Circuits.Types.IsEqualWordOperation = 11 from rfl))).eval env' := by
   refine flattenCongr env env' (ovcFE selectors ir C) rfl ?_
   refine Witgen.gateFE_congr _ _ _ _ ?_ (Witgen.iteFE_congr _ _ _ _ _ ?_
@@ -247,17 +249,17 @@ theorem ovcCongr :
 /-- A result cell selected from the overflow struct is the same gated dispatch on
 the two corresponding comparison cells. -/
 private theorem gateIteCell {M : TypeMap} [ProvableType M]
-    (active choice : Witgen.BExpr (ZMod p)) (x y : M (Witgen.FExpr (ZMod p)))
+    (active choice : Clean.BExpr (ZMod p)) (x y : M (Clean.FExpr (ZMod p)))
     (i : ℕ) (hi : i < size M) :
     (toElements (Witgen.gateFE active (Witgen.iteFE choice x y)))[i] =
-      Witgen.FExpr.ite active (.ite choice (toElements x)[i] (toElements y)[i]) (.const 0) := by
+      Clean.FExpr.ite active (.ite choice (toElements x)[i] (toElements y)[i]) (.const 0) := by
   simp only [Witgen.gateFE, Witgen.iteFE, ProvableType.toElements_fromElements,
     Vector.getElem_map, Vector.getElem_zip]
 
 include hB hir hselectors in
 private theorem ovbResCongr :
-    Witgen.FExpr.eval { env := env } (ovbResFE selectors ir B)
-      = Witgen.FExpr.eval { env := env' } (ovbResFE selectors ir B) := by
+    Witgen.FExprOver.eval { env := env } (ovbResFE selectors ir B)
+      = Witgen.FExprOver.eval { env := env' } (ovbResFE selectors ir B) := by
   have cell := Witgen.cell_congr_of_ofCompositeFExpr_congr
     (ovbCongr selectors env env' B ir hB hir hselectors) 10 (by decide)
   simp only [ovbFE, Vector.getElem_cast, gateIteCell] at cell
@@ -265,8 +267,8 @@ private theorem ovbResCongr :
 
 include hC hir hselectors in
 private theorem ovcResCongr :
-    Witgen.FExpr.eval { env := env } (ovcResFE selectors ir C)
-      = Witgen.FExpr.eval { env := env' } (ovcResFE selectors ir C) := by
+    Witgen.FExprOver.eval { env := env } (ovcResFE selectors ir C)
+      = Witgen.FExprOver.eval { env := env' } (ovcResFE selectors ir C) := by
   have cell := Witgen.cell_congr_of_ofCompositeFExpr_congr
     (ovcCongr selectors env env' C ir hC hir hselectors) 10 (by decide)
   simp only [ovcFE, Vector.getElem_cast, gateIteCell] at cell
@@ -313,8 +315,8 @@ private theorem remNegCongr :
 include hB hC hir hselectors in
 /-- Environment-locality of the `scal` site. -/
 theorem scalCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (scalFE selectors ir B C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (scalFE selectors ir B C)).eval env' := by
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (scalFE selectors ir B C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (scalFE selectors ir B C)).eval env' := by
   have hovb := ovbResCongr selectors env env' B ir hB hir hselectors
   have hovc := ovcResCongr selectors env env' C ir hC hir hselectors
   have hb := operandMsbCongr selectors env env' B hB hselectors
@@ -355,8 +357,8 @@ theorem ctqCongr :
 include hC hselectors in
 /-- Environment-locality of the `is_c_0` site. -/
 theorem isC0Congr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (isC0FE selectors C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (isC0FE selectors C)).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (isC0FE selectors C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (isC0FE selectors C)).eval env' :=
   flattenCongr env env' (IsZeroWordOperation.populateFE (compF selectors C)) rfl
     (IsZeroWordOperation.populateFE_congr env env' _ (compFCongr selectors env env' C hC hselectors))
 
@@ -371,16 +373,16 @@ private theorem absCCellCongr (i : ℕ) (hi : i < 4) :
 include hC hselectors in
 /-- Environment-locality of the `abs_c` site. -/
 theorem absCCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (absCFE selectors C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (absCFE selectors C)).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (absCFE selectors C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (absCFE selectors C)).eval env' :=
   fieldsCongr env env' (absCCellCongr selectors env env' C hC hselectors)
 
 include hB hC hselectors in
 /-- Cell-level environment-locality of `abs_remainder` (feeds `scanF_congr`). -/
 private theorem absRemCellCongr :
     ∀ (j : ℕ) (_ : j < 4),
-      Witgen.FExpr.eval { env := env } (absRemFE selectors B C)[j]
-        = Witgen.FExpr.eval { env := env' } (absRemFE selectors B C)[j] := by
+      Witgen.FExprOver.eval { env := env } (absRemFE selectors B C)[j]
+        = Witgen.FExprOver.eval { env := env' } (absRemFE selectors B C)[j] := by
   intro i hi
   have hr := remBitsCongr selectors env env' B C hB hC hselectors
   have hrc := remCompBitsCongr selectors env env' B C hB hC hselectors
@@ -392,15 +394,15 @@ private theorem absRemCellCongr :
 include hB hC hselectors in
 /-- Environment-locality of the `abs_remainder` site. -/
 theorem absRemCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (absRemFE selectors B C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (absRemFE selectors B C)).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (absRemFE selectors B C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (absRemFE selectors B C)).eval env' :=
   fieldsCongr env env' (absRemCellCongr selectors env env' B C hB hC hselectors)
 
 include hB hC hselectors in
 /-- Environment-locality of the `remainder_comp` site. -/
 theorem remCompCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (remCompFE selectors B C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (remCompFE selectors B C)).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (remCompFE selectors B C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (remCompFE selectors B C)).eval env' :=
   fieldsCongr env env' (wordFOfU64_congr env env'
     (remCompBitsCongr selectors env env' B C hB hC hselectors))
 
@@ -408,8 +410,8 @@ include hC hselectors in
 /-- Cell-level environment-locality of `max_abs_c_or_1` (feeds `scanF_congr`). -/
 private theorem maxAbsCellCongr :
     ∀ (j : ℕ) (_ : j < 4),
-      Witgen.FExpr.eval { env := env } (maxAbsFE selectors C)[j]
-        = Witgen.FExpr.eval { env := env' } (maxAbsFE selectors C)[j] := by
+      Witgen.FExprOver.eval { env := env } (maxAbsFE selectors C)[j]
+        = Witgen.FExprOver.eval { env := env' } (maxAbsFE selectors C)[j] := by
   have hc := compUCongr selectors env env' C hC hselectors
   have hu : (absCU selectors C).eval { env := env } = (absCU selectors C).eval { env := env' } := by
     simp only [absCU, circuit_norm, signedSumCongr selectors env env' hselectors, absU_congr env env' hc, hc]
@@ -421,15 +423,15 @@ private theorem maxAbsCellCongr :
 include hC hselectors in
 /-- Environment-locality of the `max_abs_c_or_1` site. -/
 theorem maxAbsCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (maxAbsFE selectors C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (maxAbsFE selectors C)).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (maxAbsFE selectors C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (maxAbsFE selectors C)).eval env' :=
   fieldsCongr env env' (maxAbsCellCongr selectors env env' C hC hselectors)
 
 include hC hir hselectors in
 /-- Environment-locality of the `c_neg_operation` site. -/
 theorem wCnegCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (wCnegFE selectors ir C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (wCnegFE selectors ir C)).eval env' := by
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (wCnegFE selectors ir C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (wCnegFE selectors ir C)).eval env' := by
   apply fieldsCongr env env'
   intro i hi
   simp only [wCnegFE, Vector.getElem_ofFn]
@@ -442,8 +444,8 @@ theorem wCnegCongr :
 include hC hir hselectors in
 /-- Environment-locality of the remainder-check gate cell. -/
 private theorem ltGateCongr :
-    Witgen.FExpr.eval { env := env } (ltGateFE selectors ir C)
-      = Witgen.FExpr.eval { env := env' } (ltGateFE selectors ir C) := by
+    Witgen.FExprOver.eval { env := env } (ltGateFE selectors ir C)
+      = Witgen.FExprOver.eval { env := env' } (ltGateFE selectors ir C) := by
   have hz := IsZeroWordOperation.populateFE_congr env env' (compF selectors C)
     (compFCongr selectors env env' C hC hselectors)
   simp only [ltGateFE, circuit_norm, hir, hz]
@@ -451,8 +453,8 @@ private theorem ltGateCongr :
 include hB hC hir hselectors in
 /-- Environment-locality of the `misc` site. -/
 theorem miscCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (miscFE selectors ir B C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (miscFE selectors ir B C)).eval env' := by
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (miscFE selectors ir B C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (miscFE selectors ir B C)).eval env' := by
   have hc := cNegCongr selectors env env' C hC hselectors
   have hr := remNegCongr selectors env env' B C hB hC hselectors
   have hgate := ltGateCongr selectors env env' C ir hC hir hselectors
@@ -527,8 +529,8 @@ theorem bitCongr :
 include hB hC hselectors in
 /-- Environment-locality of the `remainder` site. -/
 theorem remCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (remFE selectors B C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (remFE selectors B C)).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (remFE selectors B C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (remFE selectors B C)).eval env' :=
   fieldsCongr env env' (wordFOfU64_congr env env'
     (remBitsCongr selectors env env' B C hB hC hselectors))
 
@@ -551,37 +553,37 @@ theorem wRnegCongr :
 include hB hC hselectors in
 /-- Environment-locality of the `quotient` site. -/
 theorem quotCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (quotFE selectors B C)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (quotFE selectors B C)).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (quotFE selectors B C)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (quotFE selectors B C)).eval env' :=
   fieldsCongr env env' (wordFOfU64_congr env env'
     (quotBitsCongr selectors env env' B C hB hC hselectors))
 
 include hB hselectors in
 /-- Environment-locality of the `b_msb` cell site. -/
 theorem bMsbCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (#v[bMsbFE selectors B])).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (#v[bMsbFE selectors B])).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (#v[bMsbFE selectors B])).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (#v[bMsbFE selectors B])).eval env' :=
   singletonCongr env env' (operandMsbCongr selectors env env' B hB hselectors)
 
 include hC hselectors in
 /-- Environment-locality of the `c_msb` cell site. -/
 theorem cMsbCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (#v[cMsbFE selectors C])).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (#v[cMsbFE selectors C])).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (#v[cMsbFE selectors C])).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (#v[cMsbFE selectors C])).eval env' :=
   singletonCongr env env' (operandMsbCongr selectors env env' C hC hselectors)
 
 include hB hC hselectors in
 /-- Environment-locality of the `rem_msb` cell site. -/
 theorem remMsbCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (#v[remMsbFE selectors B C])).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (#v[remMsbFE selectors B C])).eval env' :=
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (#v[remMsbFE selectors B C])).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (#v[remMsbFE selectors B C])).eval env' :=
   singletonCongr env env' (remMsbCellCongr selectors env env' B C hB hC hselectors)
 
 include hB hC hselectors in
 /-- Environment-locality of the `quot_msb` cell site. -/
 theorem quotMsbCongr :
-    (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (#v[quotMsbFE selectors B C])).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (value := fields _) (#v[quotMsbFE selectors B C])).eval env' := by
+    (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (#v[quotMsbFE selectors B C])).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (value := fields _) (#v[quotMsbFE selectors B C])).eval env' := by
   have hq := wordFOfU64_congr env env' (quotBitsCongr selectors env env' B C hB hC hselectors)
   exact singletonCongr env env' (iteOneCongr env env' (no := 0)
     (wSumCongr selectors env env' hselectors)

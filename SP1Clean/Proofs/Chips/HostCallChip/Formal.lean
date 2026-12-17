@@ -11,6 +11,8 @@ Its outgoing receipt is computed entirely from the same row's inputs.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCallChip
 
 open Circuit Channels

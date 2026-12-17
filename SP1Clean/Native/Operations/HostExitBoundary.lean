@@ -13,6 +13,8 @@ The endpoint circuit has no witness cells and does not infer status from the num
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostExitBoundary
 
 open Circuit Air.Flat
@@ -56,7 +58,7 @@ theorem values (source target : Option (BitVec 32)) (offset : ℕ) (env : Enviro
         [((channel (p := p)).pulledIf (.const (if source = none ∧ target.isSome then 1 else 0))
           (const (encode (target.getD 0)))).toRaw] := by simp only [main, circuit_norm]
     rw [Operations.interactionValuesWith, raw]
-    simp only [List.map_cons, List.map_nil, Channel.eval_pulledIf, ProvableType.eval_const,
+    simp only [List.map_cons, List.map_nil, Channel.eval_pulledIf, ProvableType.Clean.eval_const,
       ↓reduceIte, CircuitType.eval_expr, Expression.eval]
   · simp [main, Operations.interactionValuesWith, Operations.interactionsWith,
       circuit_norm, ChannelInteraction.toRaw, Ne.symm same, same]

@@ -10,6 +10,8 @@ use these lemmas without depending on extracted Rust column types or faithfulnes
 
 public section
 
+open Clean
+
 namespace SP1Clean.SyscallInstrsChip.Ledger
 
 open Circuit

@@ -13,6 +13,8 @@ calculations are locally range-checked and have no shared lookup-channel traffic
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit
 
@@ -68,7 +70,7 @@ private theorem div_checks (r : Group (ZMod p)) (honest : r.HonestCoordinates) :
 
 omit [Fact (2^17 < p)] in
 private theorem eval_division (env : Environment (ZMod p)) (r : Var Group (ZMod p)) :
-    ProvableStruct.eval env r.division = (ProvableStruct.eval env r).division := by
+    ProvableStruct.Clean.eval env r.division = (ProvableStruct.Clean.eval env r).division := by
   cases r
   simp only [Group.division,Address.asWord,circuit_norm]
 

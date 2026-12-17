@@ -14,6 +14,8 @@ complete terminal receipt that authenticates optional outgoing status.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHaltChip
 
 open Circuit

@@ -8,6 +8,8 @@ import ToClean.Circuit.EmittedInteraction
 
 public section
 
+open Clean
+
 namespace SP1Clean.WritePacket
 open Circuit Air.Flat
 open scoped Classical

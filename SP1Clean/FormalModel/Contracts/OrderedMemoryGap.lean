@@ -11,6 +11,8 @@ walk supplies each requested edge. Its structural channel grants no absence prop
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrderedMemoryGap
 
 /-- Previous and current ranks, retaining the fourth limb of the final sentinel. -/

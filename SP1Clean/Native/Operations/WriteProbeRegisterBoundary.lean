@@ -15,6 +15,8 @@ prover-owned multiplicities; both version endpoints and both words come from the
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe
 
 open Circuit Air.Flat Semantics

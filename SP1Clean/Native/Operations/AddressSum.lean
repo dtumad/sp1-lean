@@ -12,6 +12,8 @@ whose previous values come from a private channel.
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddressSum
 open Circuit
 

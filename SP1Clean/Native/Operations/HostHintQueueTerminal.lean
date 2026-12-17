@@ -15,6 +15,8 @@ the transfer occur once, even if the private cursor is identical to the public c
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.HostHintQueueTerminal
 
 open Circuit Air.Flat HostHintQueue
@@ -104,9 +106,9 @@ theorem values (target : State (ZMod p)) (input : Var Inputs (ZMod p)) (offset :
       [stateChannel.pulledValue (cursor target (eval env input).high (eval env input).low),
        stateChannel.pushedIfValue (eval env input).count target] := by
   simp only [Operations.interactionValuesWith, interactions, List.map_cons, List.map_nil, Channel.eval_pulled,
-    Channel.eval_pushedIf, ProvableType.eval_const]
-  have eq : ProvableStruct.eval env (const target) = target := by
-    rw [← ProvableStruct.eval_eq_eval, ProvableType.eval_const]
+    Channel.eval_pushedIf, ProvableType.Clean.eval_const]
+  have eq : ProvableStruct.Clean.eval env (const target) = target := by
+    rw [← ProvableStruct.Clean.eval_eq_eval, ProvableType.Clean.eval_const]
   simp only [cursor, circuit_norm, eq]
 
 omit [Fact (2 ^ 25 < p)] in

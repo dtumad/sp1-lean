@@ -20,6 +20,8 @@ The chip passes its write-access clock (`recombined_clk + 4`) as `clk_low`.
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.RegisterWrite
 
 open Circuit

@@ -12,6 +12,8 @@ cyclic assumption about globally valid channel providers.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintNodeOccupancy
 open Circuit Air.Flat Semantics Semantics.HintQueue
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]

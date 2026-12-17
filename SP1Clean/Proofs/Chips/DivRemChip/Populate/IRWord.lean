@@ -15,6 +15,8 @@ handles those evals rest on. Deliberately **not** `@[circuit_norm]`. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit
@@ -25,13 +27,13 @@ variable (selectors : Vector (Expression (ZMod p)) 7)
 section WordUnpack
 
 /-- The four u16 limbs of a u64-sorted value, as field-sorted cells (`wordOfBits`' IR twin). -/
-@[expose] def wordFOfU64 (x : Witgen.U64Expr (ZMod p)) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def wordFOfU64 (x : Clean.U64Expr (ZMod p)) : Vector (Clean.FExpr (ZMod p)) 4 :=
   #v[(x % 65536).toField, (x >>> 16 % 65536).toField,
      (x >>> 32 % 65536).toField, (x >>> 48 % 65536).toField]
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating a limb of the unpack is the corresponding `wordOfBits` limb. -/
-theorem wordFOfU64_eval (env : ProverEnvironment (ZMod p)) (x : Witgen.U64Expr (ZMod p))
+theorem wordFOfU64_eval (env : ProverEnvironment (ZMod p)) (x : Clean.U64Expr (ZMod p))
     {bv : BitVec 64} (hx : ((x.eval { env := env })).toNat = bv.toNat)
     (i : ℕ) (hi : i < 4) :
     ((wordFOfU64 x)[i]).eval { env := env } = (wordOfBits (p := p) bv)[i] := by
@@ -129,13 +131,13 @@ section CompU
 
 /-- The computational operand's u64 value, dispatched on the variant class (`cComp`'s bit
 pattern, over any u64-sorted operand pack). -/
-@[expose] def compU (x : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  .ite (((flagF selectors 4 : Witgen.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
+@[expose] def compU (x : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  .ite (((flagF selectors 4 : Clean.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
     (sext32U (low32U x))
-    (.ite (((flagF selectors 6 : Witgen.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p)) (low32U x) x)
+    (.ite (((flagF selectors 6 : Clean.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p)) (low32U x) x)
 
 /-- Evaluating the operand dispatch is `cComp`'s bit pattern. -/
-theorem compU_toNat (env : ProverEnvironment (ZMod p)) (x : Witgen.U64Expr (ZMod p))
+theorem compU_toNat (env : ProverEnvironment (ZMod p)) (x : Clean.U64Expr (ZMod p))
     {vC : Word (ZMod p)} (hx : ((x.eval { env := env })).toNat = (Word.toBitVec64 vC).toNat)
     (hUC : vC.isU64) :
     ((compU selectors x).eval { env := env }).toNat
@@ -154,7 +156,7 @@ theorem compU_toNat (env : ProverEnvironment (ZMod p)) (x : Witgen.U64Expr (ZMod
   · exact hx
 
 /-- `bComp`'s bit pattern, same dispatch (`bComp_eq_cComp`). -/
-theorem compU_toNat_b (env : ProverEnvironment (ZMod p)) (x : Witgen.U64Expr (ZMod p))
+theorem compU_toNat_b (env : ProverEnvironment (ZMod p)) (x : Clean.U64Expr (ZMod p))
     {vB : Word (ZMod p)} (hx : ((x.eval { env := env })).toNat = (Word.toBitVec64 vB).toNat)
     (hUB : vB.isU64) :
     ((compU selectors x).eval { env := env }).toNat
@@ -168,13 +170,13 @@ section CompBits
 
 /-- The computational quotient's bit pattern as IR (`quotCompBits`: the low 32 bits
 zero-extended for the unsigned W-variants, `quotBits` otherwise). -/
-@[expose] def quotCompBitsU (b c : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  .ite (((flagF selectors 6 : Witgen.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p))
+@[expose] def quotCompBitsU (b c : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  .ite (((flagF selectors 6 : Clean.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p))
     (low32U (quotBitsU selectors b c)) (quotBitsU selectors b c)
 
 /-- The computational remainder's bit pattern as IR (`remCompBits`). -/
-@[expose] def remCompBitsU (b c : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  .ite (((flagF selectors 6 : Witgen.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p))
+@[expose] def remCompBitsU (b c : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  .ite (((flagF selectors 6 : Clean.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p))
     (low32U (remBitsU selectors b c)) (remBitsU selectors b c)
 
 variable (env : ProverEnvironment (ZMod p))
@@ -219,19 +221,19 @@ section CompF
 
 /-- The committed computational-operand word as field cells (`cComp`'s limbs: the raw limbs
 below 32 bits, the class-dispatched fill above). -/
-@[expose] def compF (w : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def compF (w : Word (Expression (ZMod p))) : Vector (Clean.FExpr (ZMod p)) 4 :=
   let m := U16MSBOperation.populate_msbF (.expr w[1])
-  let fill : Witgen.FExpr (ZMod p) :=
-    .ite (((flagF selectors 4 : Witgen.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
+  let fill : Clean.FExpr (ZMod p) :=
+    .ite (((flagF selectors 4 : Clean.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
       (m * (65535 : ZMod p))
-      (.ite (((flagF selectors 6 : Witgen.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p)) 0 0)
+      (.ite (((flagF selectors 6 : Clean.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p)) 0 0)
   #v[.expr w[0], .expr w[1],
-     .ite (((flagF selectors 4 : Witgen.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
+     .ite (((flagF selectors 4 : Clean.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
        (m * (65535 : ZMod p))
-       (.ite (((flagF selectors 6 : Witgen.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p)) 0 (.expr w[2])),
-     .ite (((flagF selectors 4 : Witgen.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
+       (.ite (((flagF selectors 6 : Clean.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p)) 0 (.expr w[2])),
+     .ite (((flagF selectors 4 : Clean.FExpr (ZMod p)) + flagF selectors 5) =? (1 : ZMod p))
        (m * (65535 : ZMod p))
-       (.ite (((flagF selectors 6 : Witgen.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p)) 0 (.expr w[3]))]
+       (.ite (((flagF selectors 6 : Clean.FExpr (ZMod p)) + flagF selectors 7) =? (1 : ZMod p)) 0 (.expr w[3]))]
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating a committed operand limb is the corresponding `cComp` limb. -/

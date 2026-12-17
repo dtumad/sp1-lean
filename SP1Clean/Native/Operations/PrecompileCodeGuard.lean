@@ -12,6 +12,8 @@ The second 16-bit limb selects the Keccak encoding. At an active row it is eithe
 
 public section
 
+open Clean
+
 namespace SP1Clean.Native.PrecompileCodeGuard
 
 open Circuit SP1Clean.Semantics

@@ -33,6 +33,8 @@ the trace-level multiset balance against the `ByteChip` receiver. -/
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean
 
 open SP1Clean (ByteOpcode)

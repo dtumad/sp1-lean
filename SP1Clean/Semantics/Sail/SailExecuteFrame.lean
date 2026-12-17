@@ -12,6 +12,8 @@ Instruction families discharge its direct-execution and preservation obligations
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Advance
 open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
 open SP1Clean.Semantics SP1Clean.TryStepReduction

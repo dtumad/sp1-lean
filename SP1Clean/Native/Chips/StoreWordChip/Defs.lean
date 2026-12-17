@@ -27,6 +27,8 @@ half of the read `prev_value`, leaving the other half equal to `prev_value`. The
 
 public section
 
+open Clean
+
 namespace SP1Clean.StoreWordChip
 
 open Circuit
@@ -74,7 +76,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
          memory_access := Eval.eval env input.memory_access
          offset_bit := Eval.eval env input.offset_bit
          store_value := Eval.eval env input.store_value } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 
 /-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
@@ -144,7 +146,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          store_value := Eval.eval env cols.store_value
          is_real := Eval.eval env cols.is_real } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Semantic contract, composed from the sub-circuits' `Spec`s. The `AddressOperation` address identity +
 offset booleans, the `MemoryAccess` timestamp monotonicity (whose `new_value` is `store_value`), the

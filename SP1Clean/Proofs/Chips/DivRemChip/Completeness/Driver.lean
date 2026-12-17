@@ -29,13 +29,15 @@ delegating to a `CompareComplete` / `CoreComplete` / `SubSpecs` helper.
 (`is_diff_zero → 4× is_zero_limb → {inverse, result}`) into a deeply-nested record whose `toElements`
 is intractable (a `circuit_norm` fixed point that can't be re-folded). The fix: the chip is the only
 caller that passes these cols as an explicit `fromElements w` (Mul uses a `witness` result; Add/Lt/
-U16MSB use struct literals), so bumping `ProvableType.eval_fromElements` to top `circuit_norm` priority
+U16MSB use struct literals), so bumping `ProvableType.Clean.eval_fromElements` to top `circuit_norm` priority
 (below) intercepts `eval (fromElements w)` and rewrites it to the **flat** `fromElements (w.map env)`
 *before* `eval_eq_eval` (`@[circuit_norm ↓ high]`) can decompose it — selectively, touching only these
 five cols. Each pin then closes by `simp only [toElements_fromElements, getElem_map/mapRange,
 circuit_norm]`. The circuit and its witness layout remain unchanged. -/
 
 public section
+
+open Clean
 
 namespace SP1Clean.DivRemChip
 
@@ -51,7 +53,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 -- → `fromElements (w.map env)` (flat) BEFORE `eval_eq_eval` (`@[circuit_norm ↓ high]`) decomposes it into
 -- the intractable nested record. Selective: Mul uses a `witness` result, Add/Lt/U16MSB use struct literals,
 -- so none of them match `fromElements`. Lets the 13 `eqb/eqc/eqb2/eqc2/isc0` cols pins close fast.
-attribute [local circuit_norm ↓ 100000] ProvableType.eval_fromElements
+attribute [local circuit_norm ↓ 100000] ProvableType.Clean.eval_fromElements
 
 
 /-- Completeness: `main`'s honest `Populate` witnesses from explicit selector inputs satisfy every constraint under `ProverAssumptions`. -/
@@ -146,11 +148,11 @@ theorem completeness :
   rw [← hFdef] at hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum
   -- per-element eval facts for input vectors
   have epc0 : Expression.eval env.toEnvironment input_var_state_pc[0] = input_state_pc[0] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   have epc1 : Expression.eval env.toEnvironment input_var_state_pc[1] = input_state_pc[1] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   have epc2 : Expression.eval env.toEnvironment input_var_state_pc[2] = input_state_pc[2] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   have hz : ∀ w : ZMod p, input_adapter_op_a_0 * w = 0 := fun w => by rw [hop_a_0, zero_mul]
   -- one-hot machinery
   have he2sum := (flagSums_bool hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum).1
@@ -165,10 +167,10 @@ theorem completeness :
   -- `getElem_eval_ofCompositeFExpr_fields` exposes each pin's payload cell, these close it to the populate value
   have hbpvE : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment
       input_var_adapter_op_b_memory_prev_value[i] = B[i] := by
-    intro i hi; rw [ProvableType.getElem_eval_fields, hbpv]
+    intro i hi; rw [ProvableType.Clean.getElem_eval_fields, hbpv]
   have hcpvE : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment
       input_var_adapter_op_c_memory_prev_value[i] = C[i] := by
-    intro i hi; rw [ProvableType.getElem_eval_fields, hcpv]
+    intro i hi; rw [ProvableType.Clean.getElem_eval_fields, hcpv]
   have hfALL : ∀ (k : ℕ) (_ : k < 8),
       (selectorFlags (Eval.eval env.toEnvironment input_var_selectors))[k] = 0 ∨ (selectorFlags (Eval.eval env.toEnvironment input_var_selectors))[k] = 1 := by
     intro k hk
@@ -432,8 +434,8 @@ theorem completeness :
     have h := h_env_ovb i
     dsimp only [] at h
     refine h.trans ?_
-    exact ((Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields _ env ↑i i.isLt).trans
-      ((congrArg (Witgen.FExpr.eval { env := env }) (Vector.getElem_cast _)).trans
+    exact ((Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields _ env ↑i i.isLt).trans
+      ((congrArg (Witgen.FExprOver.eval { env := env }) (Vector.getElem_cast _)).trans
         ((Witgen.getElem_eval_toElements { env := env } _ ↑i hsz).trans
           (congrArg (fun s => (toElements s)[(↑i : ℕ)]'hsz) (eOVB.trans (by rw [hFlags])))))).trans
       (SubSpecs.eqWordWitnessElements_get (ovbWitness input_is_real B F) i).symm
@@ -446,8 +448,8 @@ theorem completeness :
     have h := h_env_ovc i
     dsimp only [] at h
     refine h.trans ?_
-    exact ((Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields _ env ↑i i.isLt).trans
-      ((congrArg (Witgen.FExpr.eval { env := env }) (Vector.getElem_cast _)).trans
+    exact ((Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields _ env ↑i i.isLt).trans
+      ((congrArg (Witgen.FExprOver.eval { env := env }) (Vector.getElem_cast _)).trans
         ((Witgen.getElem_eval_toElements { env := env } _ ↑i hsz).trans
           (congrArg (fun s => (toElements s)[(↑i : ℕ)]'hsz) (eOVC.trans (by rw [hFlags])))))).trans
       (SubSpecs.eqWordWitnessElements_get (ovcWitness input_is_real C F) i).symm
@@ -457,7 +459,7 @@ theorem completeness :
         (SubSpecs.isZeroWitnessElements (p := p) isc0Witness).get i := by
     intro i
     have h := h_env_isc0 i
-    rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields _ _ _ i.isLt, eISC0 ↑i i.isLt, hFlags] at h
+    rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields _ _ _ i.isLt, eISC0 ↑i i.isLt, hFlags] at h
     exact h.trans (SubSpecs.isZeroWitnessElements_get isc0Witness i).symm
   -- derived gate facts
   have hirnwbin : env.get (i₀ + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 4) = 0

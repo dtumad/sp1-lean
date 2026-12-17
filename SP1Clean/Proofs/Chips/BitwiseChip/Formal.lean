@@ -19,6 +19,8 @@ bundled `circuit`. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.BitwiseChip
 
 open Circuit
@@ -500,23 +502,23 @@ the three chip-owned variant flags. -/
 omit [Fact (2 ^ 17 < p)] in
 private theorem payload_congr (input : Var Inputs (ZMod p))
     (env env' : ProverEnvironment (ZMod p))
-    (h_input : ProvableStruct.eval env.toEnvironment input =
-      ProvableStruct.eval env'.toEnvironment input) :
-    (Witgen.WitgenIR.ofCompositeFExpr (BitwiseU16Operation.populateFE input.op_b_val input.op_c_val
+    (h_input : ProvableStruct.Clean.eval env.toEnvironment input =
+      ProvableStruct.Clean.eval env'.toEnvironment input) :
+    (Clean.WitgenIR.ofCompositeFExpr (BitwiseU16Operation.populateFE input.op_b_val input.op_c_val
       (input.isXor * 2 + input.isOr * 1 + input.isAnd * 0))).eval env =
-      (Witgen.WitgenIR.ofCompositeFExpr (BitwiseU16Operation.populateFE input.op_b_val input.op_c_val
+      (Clean.WitgenIR.ofCompositeFExpr (BitwiseU16Operation.populateFE input.op_b_val input.op_c_val
       (input.isXor * 2 + input.isOr * 1 + input.isAnd * 0))).eval env' := by
   refine BitwiseU16Operation.populateIR_congr env env' _ _ _
     (fun i hi => ?_) (fun i hi => ?_) ?_
   · have hv := congrArg (fun r : Inputs (ZMod p) => r.op_b_val) h_input
-    simpa only [eval_opBVal, eval_opCVal, ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
+    simpa only [eval_opBVal, eval_opCVal, ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
   · have hv := congrArg (fun r : Inputs (ZMod p) => r.op_c_val) h_input
-    simpa only [eval_opBVal, eval_opCVal, ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
+    simpa only [eval_opBVal, eval_opCVal, ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
   · have hx := congrArg (fun r : Inputs (ZMod p) => r.isXor) h_input
     have ho := congrArg (fun r : Inputs (ZMod p) => r.isOr) h_input
     have ha := congrArg (fun r : Inputs (ZMod p) => r.isAnd) h_input
     simp only [Inputs.eval_isXor, Inputs.eval_isOr, Inputs.eval_isAnd,
-      ProvableType.eval_field] at hx ho ha
+      ProvableType.Clean.eval_field] at hx ho ha
     simp only [circuit_norm, hx, ho, ha]
 
 /-- The Bitwise chip row as a `GeneralFormalCircuit`: flag-gated RV64 `and`/`or`/`xor` semantic contract,
@@ -538,7 +540,7 @@ the native `Columns` row. -/
             first
               | exact payload_congr input env env' h_input
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = 16 :=
           (elaborated.localLength_eq input n).trans (by rfl)
         rw [length_eq] at h_agrees
@@ -684,7 +686,7 @@ theorem lookups_empty :
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 
 /-- The Bitwise chip as a flat-AIR component: one circuit, checked independently on each row.

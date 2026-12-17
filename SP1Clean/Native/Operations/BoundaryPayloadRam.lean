@@ -14,6 +14,8 @@ microstep. Both word populations are computed inside the row.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat WitnessGeneration
 

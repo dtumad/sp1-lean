@@ -11,6 +11,8 @@ rows, including unused slots, and prevents changing a word or flag to match a co
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.CommitmentDeclaration
 
 open Circuit Air.Flat Semantics

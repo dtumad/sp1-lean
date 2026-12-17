@@ -13,6 +13,8 @@ when this count is zero.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintNodeOccupancy
 
 open Circuit Air.Flat Semantics Semantics.HintQueue

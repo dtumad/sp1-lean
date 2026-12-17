@@ -22,6 +22,8 @@ Implements SP1's `UType` `eval` (`crates/core/machine/src/utype/mod.rs`). -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.UTypeChip
 
 open Circuit
@@ -100,7 +102,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
       ({ is_real := Eval.eval env input.is_real, state := Eval.eval env input.state,
          adapter := Eval.eval env input.adapter,
          is_auipc := Eval.eval env input.is_auipc } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Component-wise evaluation of UType's completed output row. -/
 theorem eval_columns {F : Type} [FiniteField F]
@@ -111,7 +113,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          addend := Eval.eval env cols.addend,
          add_operation := Eval.eval env cols.add_operation,
          is_auipc := Eval.eval env cols.is_auipc } : Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-! ### Operand evaluation for witness input agreement
 
@@ -122,24 +124,24 @@ counter for AUIPC), so the pieces to project are the program counter and the J-t
 
 @[circuit_norm ←] theorem eval_statePc {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).state.pc
+    (ProvableStruct.Clean.eval env input).state.pc
       = Eval.eval env input.state.pc := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.CPUState.eval_cols]
 
 @[circuit_norm ←] theorem eval_opBImm {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_b_imm
+    (ProvableStruct.Clean.eval env input).adapter.op_b_imm
       = Eval.eval env input.adapter.op_b_imm := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.JTypeReader.eval_cols]
 
 theorem eval_opA0 {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_a_0
+    (ProvableStruct.Clean.eval env input).adapter.op_a_0
       = Expression.eval env input.adapter.op_a_0 := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.JTypeReader.eval_cols]
-  exact ProvableType.eval_field env _
+  exact ProvableType.Clean.eval_field env _
 
 end SP1Clean.UTypeChip

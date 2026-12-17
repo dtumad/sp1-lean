@@ -13,6 +13,8 @@ verify complete word coverage on those ledgers.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadSpan
 
 open Circuit Air.Flat Channels

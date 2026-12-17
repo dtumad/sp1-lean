@@ -13,6 +13,8 @@ the comparison exact even if the public allocation exceeds the field characteris
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintQueue.PrivateSource.Budget
 open Circuit Gadgets Semantics
 variable {n b : Nat}
@@ -47,7 +49,7 @@ private def bounds {R : Type} [Zero R] (select : (Nat → SP1Field) → Vector R
 def circuit (n b : Nat) (limit : Fin (2^48)) : FormalAssertion SP1Field (Suffix.State n b) :=
   (countAtMost n b limit.val).conjunction (AddressOrder.circuit.contramap
     (bounds PrefixMask.selectExpr limit) (bounds PrefixMask.select limit) (fun env s => by
-      rw [ProvableStruct.eval_eq_eval]
+      rw [ProvableStruct.Clean.eval_eq_eval]
       simp only [bounds,circuit_norm,AddressOrder.Inputs.mk.injEq]
       exact ⟨Suffix.eval_atRoot env s.2 _,by simpa only [circuit_norm] using eval_allowance env limit s⟩))
 

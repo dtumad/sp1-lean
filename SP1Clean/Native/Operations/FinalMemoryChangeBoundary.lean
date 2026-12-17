@@ -11,6 +11,8 @@ The closed verifier adapter invokes it exactly once. No witness chooses its keys
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalMemoryChangeBoundary
 
 open Circuit Air.Flat Semantics FinalMemoryChange
@@ -72,7 +74,7 @@ theorem values (keys : List (Key (ZMod p))) (offset : ℕ) (env : Environment (Z
           List.map_cons, ↓reduceIte, List.cons.injEq]
         constructor
         · exact (Channel.eval_pulled (channel := channel) (msg := const key) (env := env)).trans
-            (congrArg channel.pulledValue (show eval env (const key) = key from ProvableType.eval_const))
+            (congrArg channel.pulledValue (show eval env (const key) = key from ProvableType.Clean.eval_const))
         · simpa only [Operations.interactionValuesWith, Channel.pulled, ↓reduceIte] using ih
   · induction keys with
     | nil => simp [Operations.interactionValuesWith, circuit_norm, same]

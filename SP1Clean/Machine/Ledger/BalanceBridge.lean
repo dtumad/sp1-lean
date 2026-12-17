@@ -30,6 +30,8 @@ witness ↔ access-list correspondence itself — is the decode seam
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.LookupAccessList
 
 section Directed

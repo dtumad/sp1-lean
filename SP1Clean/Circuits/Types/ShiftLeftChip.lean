@@ -12,6 +12,8 @@ are independent of circuit implementations and witness generation.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.ShiftLeftChip
 
 open Circuit
@@ -80,7 +82,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
     Eval.eval env input =
       ({ state := Eval.eval env input.state, adapter := Eval.eval env input.adapter,
          isSll := Eval.eval env input.isSll, isSllw := Eval.eval env input.isSllw } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 theorem eval_columns {F : Type} [FiniteField F]
@@ -97,7 +99,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          sllw_msb := Eval.eval env cols.sllw_msb,
          is_sll := Eval.eval env cols.is_sll, is_sllw := Eval.eval env cols.is_sllw,
          is_sllw_imm := Eval.eval env cols.is_sllw_imm } : Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 @[circuit_norm ←] theorem eval_inputIsReal {F : Type} [FiniteField F]
@@ -109,8 +111,8 @@ theorem eval_columns {F : Type} [FiniteField F]
 /-- Activity evaluation at the struct boundary. -/
 @[circuit_norm ←] theorem eval_isReal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).is_real = Expression.eval env input.is_real := by
-  rw [← ProvableStruct.eval_eq_eval]
+    (ProvableStruct.Clean.eval env input).is_real = Expression.eval env input.is_real := by
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   exact eval_inputIsReal env input
 
 end SP1Clean.ShiftLeftChip

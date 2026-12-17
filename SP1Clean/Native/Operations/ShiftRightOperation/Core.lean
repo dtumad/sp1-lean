@@ -17,6 +17,8 @@ original operation order.
 
 public section
 
+open Clean
+
 namespace SP1Clean.ShiftRightChip
 
 variable {p : ℕ} [Fact p.Prime]

@@ -13,6 +13,8 @@ end marker. The final variant retains the current cell instead of encoding a one
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadStep
 
 open Circuit

@@ -12,6 +12,8 @@ publishes one tagged key when selected and retains the disabled physical interac
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalMemoryChange
 
 open Circuit Channels

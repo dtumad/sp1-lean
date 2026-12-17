@@ -11,6 +11,8 @@ unused by this call and stay unrestricted. All fields are supplied by the matche
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostNoopChip
 
 open Circuit

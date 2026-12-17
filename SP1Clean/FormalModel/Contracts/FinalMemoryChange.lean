@@ -13,6 +13,8 @@ of the same record; selection cannot substitute another address or omit the vali
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalMemoryChange
 
 open Circuit Channels Semantics

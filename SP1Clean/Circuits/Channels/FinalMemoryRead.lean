@@ -13,6 +13,8 @@ The verifier's setup therefore uses only the source snapshot and the slot budget
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.FinalMemoryChange
 open Circuit Semantics
 

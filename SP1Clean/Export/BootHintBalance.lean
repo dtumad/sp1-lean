@@ -16,6 +16,8 @@ positions even when the number of slots exceeds the field characteristic.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Export.BootHintBalance
 open Circuit
 

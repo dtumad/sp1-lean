@@ -13,6 +13,8 @@ untraced word observations.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamReadChip
 
 open Circuit Channels Semantics

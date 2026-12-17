@@ -7,6 +7,8 @@ public import Clean.Gadgets.Bits
 
 public section
 
+open Clean
+
 namespace SP1Clean.ClockParts
 
 open Circuit

@@ -12,6 +12,8 @@ recognized path; the upper pair must also vanish for stdout and stderr.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteDescriptor
 open Circuit Semantics
 

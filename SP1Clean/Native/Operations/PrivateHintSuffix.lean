@@ -13,6 +13,8 @@ gates its length, so even nonempty data in a vacant node contributes zero.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintQueue.PrivateSource.Suffix
 open Circuit Gadgets Air.Flat Semantics Semantics.HintQueue HintNodeOccupancy
 
@@ -80,7 +82,7 @@ private theorem eval_lengthAt (env : Environment SP1Field) (q : Var (Input n b) 
   have buf := congrArg Prod.fst (getElem_eval_vector (α := ByteBuffer.Input b) env q.2 i.val i.isLt)
   simp only [circuit_norm] at buf
   ext j hj
-  simp only [ProvableType.getElem_eval_fields,lengthAt,Vector.getElem_ofFn,circuit_norm,PrefixMask.eval_selectExpr,buf]
+  simp only [ProvableType.Clean.getElem_eval_fields,lengthAt,Vector.getElem_ofFn,circuit_norm,PrefixMask.eval_selectExpr,buf]
 
 private theorem lengthAt_eq {q : Input n b SP1Field} (valid : Valid q) (i : Fin n) :
     lengthAt PrefixMask.select q i = lengthEncoding (increment (hints q) i.val) := by
@@ -108,7 +110,7 @@ private def step {R : Type} [Zero R] [Mul R] (select : (Nat → SP1Field) → Ve
 
 private def stepCircuit (b : Nat) (i : Fin n) : FormalAssertion SP1Field (State n b) :=
   AddressSum.circuit.contramap (step PrefixMask.selectExpr i) (step PrefixMask.select i) (fun env x => by
-    rw [ProvableStruct.eval_eq_eval]
+    rw [ProvableStruct.Clean.eval_eq_eval]
     simp only [step,circuit_norm,AddressSum.Inputs.mk.injEq]
     exact ⟨eval_atRoot env x.2 _,by simpa only [circuit_norm] using eval_lengthAt env x.1 i⟩)
 
@@ -252,7 +254,7 @@ private def eligible {R : Type} [One R] (q : Input n b R) (i : Fin (n+1)) : R :=
 private theorem eval_receipt (env : Environment SP1Field) (ts : Var (TotalsAt n) SP1Field) (i : Fin (n+1)) :
     eval env (receipt Expression.const ts i) = receipt id (eval env ts) i := by
   have ptr : eval env ((Address.ofNat (p := SP1Prime) i.val).map Expression.const) = Address.ofNat i.val := by
-    rw [← ProvableType.const_fields,ProvableType.eval_const]
+    rw [← ProvableType.Clean.const_fields,ProvableType.Clean.eval_const]
   simp only [receipt,circuit_norm,ptr,eval_atRoot,Vector.map_id_fun,id_eq]
 
 /-- Pointer zero is always eligible. Every other receipt uses the original node's occupancy bit. -/
@@ -262,7 +264,7 @@ def rows (n b : Nat) : FiniteLookup.TaggedRows SP1Field (State n b) Receipt (n+1
   eval_wires env s i := by
     simp only [circuit_norm]
     apply Prod.ext
-    · rw [← ProvableStruct.eval_eq_eval,eval_receipt]
+    · rw [← ProvableStruct.Clean.eval_eq_eval,eval_receipt]
     · refine Fin.cases ?_ (fun j => ?_) i <;> simp [eligible,circuit_norm]
 
 private theorem eligible_iff {q : Input n b SP1Field} (valid : Valid q) (i : Fin (n+1)) :

@@ -13,6 +13,8 @@ actual multiplicity. Both publish the identical immutable padded word to future 
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteAllocation.Words
 open Circuit WriteEffects Semantics.HintQueue
 

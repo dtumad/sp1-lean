@@ -11,6 +11,8 @@ This contract contains no circuit implementation or generated Rust oracle.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.IsZeroOperation
 
 /-- Inputs for the native field-zero test. -/

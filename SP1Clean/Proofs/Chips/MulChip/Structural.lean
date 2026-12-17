@@ -10,6 +10,8 @@ timestamp consumers do not depend on MUL's expensive arithmetic completeness the
 
 public section
 
+open Clean
+
 namespace SP1Clean.MulChip
 
 open Circuit

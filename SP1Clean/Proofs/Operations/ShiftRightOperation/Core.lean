@@ -15,6 +15,8 @@ combined gate is available to Clean's shallow channel-law proof.
 
 public section
 
+open Clean
+
 namespace SP1Clean.ShiftRightCore
 
 open Circuit

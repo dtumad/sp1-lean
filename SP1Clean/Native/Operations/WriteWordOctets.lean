@@ -15,6 +15,8 @@ of the authenticated read.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects.WordOctets
 open Circuit Gadgets
 

@@ -14,6 +14,8 @@ the immediate copy under their respective gates.
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddwChip
 
 open SP1Clean.TraceGen

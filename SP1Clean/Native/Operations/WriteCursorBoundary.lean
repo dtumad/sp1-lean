@@ -14,6 +14,8 @@ The terminal ticket is separate from internal cursor traffic so no intervening W
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics
 open scoped Classical
@@ -52,9 +54,9 @@ theorem cursorBoundary_values (initial outgoing : StreamCursor (ZMod p)) (n : Na
     ((cursorBoundaryMain initial outgoing ()).operations n).interactionValuesWith ch env =
       [cursorChannel.pushedValue initial, closeChannel.pulledValue outgoing].filter (fun e => decide (e.channel = ch)) := by
   have pos : (cursorChannel.pushed (const initial)).toRaw.eval env = cursorChannel.pushedValue initial := by
-    rw [Channel.eval_pushed, ProvableType.eval_const]
+    rw [Channel.eval_pushed, ProvableType.Clean.eval_const]
   have neg : (closeChannel.pulled (const outgoing)).toRaw.eval env = closeChannel.pulledValue outgoing := by
-    rw [Channel.eval_pulled, ProvableType.eval_const]
+    rw [Channel.eval_pulled, ProvableType.Clean.eval_const]
   let raw := [(cursorChannel.pushed (const initial)).toRaw, (closeChannel.pulled (const outgoing)).toRaw]
   have values : raw.map (fun i => i.eval env) = [cursorChannel.pushedValue initial, closeChannel.pulledValue outgoing] := by
     simp only [raw, List.map_cons, List.map_nil, pos, neg]

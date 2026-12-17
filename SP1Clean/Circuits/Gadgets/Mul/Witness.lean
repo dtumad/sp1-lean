@@ -18,6 +18,8 @@ evaluation proofs implement the same assignment for circuit composition and expo
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.MulOperation
 
 open Circuit
@@ -76,44 +78,44 @@ the gated `product_msb` touch the field sort. Deliberately **not** `@[circuit_no
 
 /-- The 16-entry sign/zero-extended byte stream of a word, as u64-sorted IR (the `extStream`
 twin): eight operand bytes (`lᵢ % 256`, `lᵢ / 256`) then eight sign-fill bytes (`sgn · 255`). -/
-def streamF (w : Word (Expression (ZMod p))) (sgn : Witgen.U64Expr (ZMod p)) (i : ℕ) :
-    Witgen.U64Expr (ZMod p) :=
+def streamF (w : Word (Expression (ZMod p))) (sgn : Clean.U64Expr (ZMod p)) (i : ℕ) :
+    Clean.U64Expr (ZMod p) :=
   [w[0].val % 256, w[0].val / 256, w[1].val % 256, w[1].val / 256,
    w[2].val % 256, w[2].val / 256, w[3].val % 256, w[3].val / 256,
    sgn * 255, sgn * 255, sgn * 255, sgn * 255,
    sgn * 255, sgn * 255, sgn * 255, sgn * 255].getD i 0
 
 /-- The `b`-operand sign selector (`(is_mulh.val + is_mulhsu.val) · msb`), u64-sorted. -/
-def bsgnF (is_mulh is_mulhsu b3 : Expression (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  (Witgen.U64Expr.val (.expr is_mulh) + Witgen.U64Expr.val (.expr is_mulhsu))
-    * (Witgen.U64Expr.val (.expr b3) / 32768 % 2)
+def bsgnF (is_mulh is_mulhsu b3 : Expression (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  (Clean.U64Expr.val (.expr is_mulh) + Clean.U64Expr.val (.expr is_mulhsu))
+    * (Clean.U64Expr.val (.expr b3) / 32768 % 2)
 
 /-- The `c`-operand sign selector (`is_mulh.val · msb`), u64-sorted. -/
-def csgnF (is_mulh c3 : Expression (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  Witgen.U64Expr.val (.expr is_mulh) * (Witgen.U64Expr.val (.expr c3) / 32768 % 2)
+def csgnF (is_mulh c3 : Expression (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  Clean.U64Expr.val (.expr is_mulh) * (Clean.U64Expr.val (.expr c3) / 32768 % 2)
 
 /-- The byte cross-product at limb `k` (the `cpNat` twin), as a fold over the same index order. -/
-def cpF (bS cS : ℕ → Witgen.U64Expr (ZMod p)) (k : ℕ) : Witgen.U64Expr (ZMod p) :=
+def cpF (bS cS : ℕ → Clean.U64Expr (ZMod p)) (k : ℕ) : Clean.U64Expr (ZMod p) :=
   (List.range (k + 1)).foldr (fun i acc => bS i * cS (k - i) + acc) 0
 
 /-- The accumulated schoolbook chain (the `MulCarryChain.chainM` twin, authoring-time recursion
 producing closed terms at each concrete limb). -/
-def chainF (bS cS : ℕ → Witgen.U64Expr (ZMod p)) : ℕ → Witgen.U64Expr (ZMod p)
+def chainF (bS cS : ℕ → Clean.U64Expr (ZMod p)) : ℕ → Clean.U64Expr (ZMod p)
   | 0 => cpF bS cS 0
   | i + 1 => cpF bS cS (i + 1) + chainF bS cS i / 256
 
 /-- The witnessed carry cell at limb `k`, as IR. -/
-def carryF (bS cS : ℕ → Witgen.U64Expr (ZMod p)) (k : ℕ) : Witgen.FExpr (ZMod p) :=
+def carryF (bS cS : ℕ → Clean.U64Expr (ZMod p)) (k : ℕ) : Clean.FExpr (ZMod p) :=
   (chainF bS cS k / 256).toField
 
 /-- The witnessed product byte at limb `k`, as IR. -/
-def productF (bS cS : ℕ → Witgen.U64Expr (ZMod p)) (k : ℕ) : Witgen.FExpr (ZMod p) :=
+def productF (bS cS : ℕ → Clean.U64Expr (ZMod p)) (k : ℕ) : Clean.FExpr (ZMod p) :=
   (chainF bS cS k % 256).toField
 
 /-- The witness-IR twin of `populate`, over the chip's input expressions (`is_mulh`/`is_mulhsu`/
 `is_mulw` are the chip's witnessed flag cells). -/
 def populateFE (b c : Word (Expression (ZMod p))) (is_mulh is_mulhsu is_mulw : Expression (ZMod p)) :
-    Circuits.Types.MulOperation (Witgen.FExpr (ZMod p)) :=
+    Circuits.Types.MulOperation (Clean.FExpr (ZMod p)) :=
   let bS := streamF b (bsgnF is_mulh is_mulhsu b[3])
   let cS := streamF c (csgnF is_mulh c[3])
   { carry := Vector.ofFn fun k : Fin 16 => carryF bS cS k.val,
@@ -126,7 +128,7 @@ def populateFE (b c : Word (Expression (ZMod p))) (is_mulh is_mulhsu is_mulw : E
     c_msb := U16MSBOperation.populate_msbF (.expr c[3]),
     product_msb := ⟨.ite (is_mulw =? (1 : ZMod p))
       (U16MSBOperation.populate_msbF
-        (productF bS cS 2 + productF bS cS 3 * (256 : Witgen.FExpr (ZMod p))))
+        (productF bS cS 2 + productF bS cS 3 * (256 : Clean.FExpr (ZMod p))))
       0⟩,
     b_sign_extend := (.expr is_mulh + .expr is_mulhsu) * U16MSBOperation.populate_msbF (.expr b[3]),
     c_sign_extend := .expr is_mulh * U16MSBOperation.populate_msbF (.expr c[3]) }
@@ -138,8 +140,8 @@ omit [Fact (2 ^ 24 < p)]
 /-- Evaluating the stream twin is `extStream` at the evaluated limbs (per index; indices past the
 sixteen entries default to `0` on both sides). The limb bounds keep the u64-sorted `val`s from
 wrapping, and `sgn ≤ 1` keeps the sign-fill bytes at `≤ 255`. -/
-private lemma streamF_eval (ctx : Witgen.Ctx (ZMod p))
-    (w : Word (Expression (ZMod p))) (sgn : Witgen.U64Expr (ZMod p)) (vw : Word (ZMod p))
+private lemma streamF_eval (ctx : Clean.Ctx (ZMod p))
+    (w : Word (Expression (ZMod p))) (sgn : Clean.U64Expr (ZMod p)) (vw : Word (ZMod p))
     (sgnv : ℕ)
     (hW : ∀ (i : ℕ) (_ : i < 4), Expression.eval ctx.env.toEnvironment w[i] = vw[i])
     (hU : ∀ (i : ℕ) (_ : i < 4), vw[i].val < 2 ^ 16)
@@ -171,11 +173,11 @@ private lemma streamF_eval (ctx : Witgen.Ctx (ZMod p))
 /-- The bounded fold bridge: evaluating the term-level sum fold is the ℕ sum fold, with the
 partial-sum bound threaded so every u64 wrap discharges (each term is a byte product `≤ 65025`,
 at most sixteen terms). -/
-private lemma foldr_eval (ctx : Witgen.Ctx (ZMod p)) (l : List ℕ)
-    (f : ℕ → Witgen.U64Expr (ZMod p)) (g : ℕ → ℕ)
+private lemma foldr_eval (ctx : Clean.Ctx (ZMod p)) (l : List ℕ)
+    (f : ℕ → Clean.U64Expr (ZMod p)) (g : ℕ → ℕ)
     (hf : ∀ i ∈ l, ((f i).eval ctx).toNat = g i) (hb : ∀ i ∈ l, g i ≤ 65025)
     (hlen : l.length ≤ 16) :
-    ((l.foldr (fun i acc => f i + acc) (0 : Witgen.U64Expr (ZMod p))).eval ctx).toNat
+    ((l.foldr (fun i acc => f i + acc) (0 : Clean.U64Expr (ZMod p))).eval ctx).toNat
         = l.foldr (fun i acc => g i + acc) 0 ∧
       l.foldr (fun i acc => g i + acc) 0 ≤ l.length * 65025 := by
   induction l with
@@ -192,8 +194,8 @@ private lemma foldr_eval (ctx : Witgen.Ctx (ZMod p)) (l : List ℕ)
       omega
     constructor
     · have ihEq' := ihEq
-      simp only [Witgen.U64Expr.add_def] at ihEq'
-      simp only [List.foldr_cons, Witgen.U64Expr.add_def, Witgen.U64Expr.eval,
+      simp only [Clean.U64Expr.add_def] at ihEq'
+      simp only [List.foldr_cons, Clean.U64Expr.add_def, Witgen.U64ExprOver.eval,
         UInt64.toNat_add, hhd, ihEq']
       exact Nat.mod_eq_of_lt (by omega)
     · simp only [List.foldr_cons, List.length_cons]
@@ -219,8 +221,8 @@ private lemma sum_range_eq_foldr (g : ℕ → ℕ) (n : ℕ) :
     omega
 
 /-- Evaluating the convolution twin is `cpNat` at the evaluated streams (for `k < 16`). -/
-private lemma cpF_eval (ctx : Witgen.Ctx (ZMod p))
-    (bS cS : ℕ → Witgen.U64Expr (ZMod p)) (bv cv : ℕ → ℕ)
+private lemma cpF_eval (ctx : Clean.Ctx (ZMod p))
+    (bS cS : ℕ → Clean.U64Expr (ZMod p)) (bv cv : ℕ → ℕ)
     (hbS : ∀ i : ℕ, ((bS i).eval ctx).toNat = bv i)
     (hcS : ∀ i : ℕ, ((cS i).eval ctx).toNat = cv i)
     (hbb : ∀ i : ℕ, bv i ≤ 255) (hcb : ∀ i : ℕ, cv i ≤ 255) (k : ℕ) (hk : k < 16) :
@@ -229,7 +231,7 @@ private lemma cpF_eval (ctx : Witgen.Ctx (ZMod p))
     (fun i => bv i * cv (k - i))
     (fun i _ => by
       have hprod : bv i * cv (k - i) ≤ 65025 := Nat.mul_le_mul (hbb i) (hcb (k - i))
-      simp only [Witgen.U64Expr.eval, UInt64.toNat_mul, hbS i, hcS (k - i)]
+      simp only [Witgen.U64ExprOver.eval, UInt64.toNat_mul, hbS i, hcS (k - i)]
       exact Nat.mod_eq_of_lt (by omega))
     (fun i _ => Nat.mul_le_mul (hbb i) (hcb (k - i)))
     (by simp; omega)
@@ -255,8 +257,8 @@ private lemma chainM_le (cp : ℕ → ℕ) (n : ℕ)
 
 /-- Evaluating the chain twin is `chainM` at the evaluated streams (induction over the limb; the
 chain stays below `2^21`, so no u64 wrap fires). -/
-private lemma chainF_eval (ctx : Witgen.Ctx (ZMod p))
-    (bS cS : ℕ → Witgen.U64Expr (ZMod p)) (bv cv : ℕ → ℕ)
+private lemma chainF_eval (ctx : Clean.Ctx (ZMod p))
+    (bS cS : ℕ → Clean.U64Expr (ZMod p)) (bv cv : ℕ → ℕ)
     (hbS : ∀ i : ℕ, ((bS i).eval ctx).toNat = bv i)
     (hcS : ∀ i : ℕ, ((cS i).eval ctx).toNat = cv i)
     (hbb : ∀ i : ℕ, bv i ≤ 255) (hcb : ∀ i : ℕ, cv i ≤ 255) :
@@ -279,42 +281,42 @@ private lemma chainF_eval (ctx : Witgen.Ctx (ZMod p))
     have hprev := ihn (by omega)
     have hchle := chainM_le (MulCarryChain.cpNat bv cv) n fun i hi => hcp i (by omega)
     have hcpb := hcp (n + 1) (by omega)
-    simp only [chainF, MulCarryChain.chainM, Witgen.U64Expr.add_def,
-      Witgen.U64Expr.div_def, Witgen.U64Expr.eval, UInt64.toNat_add, UInt64.toNat_div,
+    simp only [chainF, MulCarryChain.chainM, Clean.U64Expr.add_def,
+      Clean.U64Expr.div_def, Witgen.U64ExprOver.eval, UInt64.toNat_add, UInt64.toNat_div,
       UInt64.toNat_ofNat, hcpn, hprev]
     rw [Nat.mod_eq_of_lt (show (256 : ℕ) < 2 ^ 64 by omega)]
     simp only [MulCarryChain.cpBound] at hcpb hchle
     exact Nat.mod_eq_of_lt (by omega)
 
 /-- Evaluating a carry cell is the witnessed `schoolCarry`-shaped cast. -/
-private lemma carryF_eval (ctx : Witgen.Ctx (ZMod p))
-    (bS cS : ℕ → Witgen.U64Expr (ZMod p)) (bv cv : ℕ → ℕ)
+private lemma carryF_eval (ctx : Clean.Ctx (ZMod p))
+    (bS cS : ℕ → Clean.U64Expr (ZMod p)) (bv cv : ℕ → ℕ)
     (hbS : ∀ i : ℕ, ((bS i).eval ctx).toNat = bv i)
     (hcS : ∀ i : ℕ, ((cS i).eval ctx).toNat = cv i)
     (hbb : ∀ i : ℕ, bv i ≤ 255) (hcb : ∀ i : ℕ, cv i ≤ 255) (k : ℕ) (hk : k < 16) :
     (carryF bS cS k).eval ctx
       = ((MulCarryChain.carry (MulCarryChain.cpNat bv cv) k : ℕ) : ZMod p) := by
   have hch := chainF_eval ctx bS cS bv cv hbS hcS hbb hcb k hk
-  simp only [carryF, MulCarryChain.carry, Witgen.U64Expr.div_def,
-    Witgen.U64Expr.toField, Witgen.FExpr.eval, Witgen.U64Expr.eval, UInt64.toNat_div,
+  simp only [carryF, MulCarryChain.carry, Clean.U64Expr.div_def,
+    Clean.U64Expr.toField, Witgen.FExprOver.eval, Witgen.U64ExprOver.eval, UInt64.toNat_div,
     UInt64.toNat_ofNat, hch, FiniteField.fromNat_F]
 
 /-- Evaluating a product cell is the witnessed `schoolProduct`-shaped cast. -/
-private lemma productF_eval (ctx : Witgen.Ctx (ZMod p))
-    (bS cS : ℕ → Witgen.U64Expr (ZMod p)) (bv cv : ℕ → ℕ)
+private lemma productF_eval (ctx : Clean.Ctx (ZMod p))
+    (bS cS : ℕ → Clean.U64Expr (ZMod p)) (bv cv : ℕ → ℕ)
     (hbS : ∀ i : ℕ, ((bS i).eval ctx).toNat = bv i)
     (hcS : ∀ i : ℕ, ((cS i).eval ctx).toNat = cv i)
     (hbb : ∀ i : ℕ, bv i ≤ 255) (hcb : ∀ i : ℕ, cv i ≤ 255) (k : ℕ) (hk : k < 16) :
     (productF bS cS k).eval ctx
       = ((MulCarryChain.product (MulCarryChain.cpNat bv cv) k : ℕ) : ZMod p) := by
   have hch := chainF_eval ctx bS cS bv cv hbS hcS hbb hcb k hk
-  simp only [productF, MulCarryChain.product, Witgen.U64Expr.mod_def,
-    Witgen.U64Expr.toField, Witgen.FExpr.eval, Witgen.U64Expr.eval, UInt64.toNat_mod,
+  simp only [productF, MulCarryChain.product, Clean.U64Expr.mod_def,
+    Clean.U64Expr.toField, Witgen.FExprOver.eval, Witgen.U64ExprOver.eval, UInt64.toNat_mod,
     UInt64.toNat_ofNat, hch, FiniteField.fromNat_F]
 
 /-- Evaluating the `b` sign selector is `populate`'s `bsgn` (the flag binarities keep the u64
 `val`s from wrapping and give `bsgn ≤ 1`; the limb bound feeds the msb split). -/
-private lemma bsgnF_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh is_mulhsu b3 : Expression (ZMod p))
+private lemma bsgnF_eval (ctx : Clean.Ctx (ZMod p)) (is_mulh is_mulhsu b3 : Expression (ZMod p))
     (vh vhsu v3 : ZMod p)
     (hh : Expression.eval ctx.env.toEnvironment is_mulh = vh)
     (hhsu : Expression.eval ctx.env.toEnvironment is_mulhsu = vhsu)
@@ -332,9 +334,9 @@ private lemma bsgnF_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh is_mulhsu b3 : Exp
     · simp
     · rw [ZMod.val_one_eq_one_mod]
       exact Nat.mod_le _ _
-  simp only [bsgnF, Witgen.U64Expr.add_def, Witgen.U64Expr.mul_def,
-    Witgen.U64Expr.div_def, Witgen.U64Expr.mod_def, Witgen.U64Expr.eval,
-    Witgen.FExpr.eval, UInt64.toNat_add, UInt64.toNat_mul, UInt64.toNat_div, UInt64.toNat_mod,
+  simp only [bsgnF, Clean.U64Expr.add_def, Clean.U64Expr.mul_def,
+    Clean.U64Expr.div_def, Clean.U64Expr.mod_def, Witgen.U64ExprOver.eval,
+    Witgen.FExprOver.eval, UInt64.toNat_add, UInt64.toNat_mul, UInt64.toNat_div, UInt64.toNat_mod,
     UInt64.toNat_ofNat', UInt64.toNat_ofNat, hh, hhsu, h3, FiniteField.val_F]
   have e1 : vh.val % 2 ^ 64 = vh.val := Nat.mod_eq_of_lt (by omega)
   have e2 : vhsu.val % 2 ^ 64 = vhsu.val := Nat.mod_eq_of_lt (by omega)
@@ -348,7 +350,7 @@ private lemma bsgnF_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh is_mulhsu b3 : Exp
     omega)
 
 /-- Evaluating the `c` sign selector is `populate`'s `csgn`. -/
-private lemma csgnF_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh c3 : Expression (ZMod p))
+private lemma csgnF_eval (ctx : Clean.Ctx (ZMod p)) (is_mulh c3 : Expression (ZMod p))
     (vh v3 : ZMod p)
     (hh : Expression.eval ctx.env.toEnvironment is_mulh = vh)
     (h3 : Expression.eval ctx.env.toEnvironment c3 = v3)
@@ -359,9 +361,9 @@ private lemma csgnF_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh c3 : Expression (Z
     · simp
     · rw [ZMod.val_one_eq_one_mod]
       exact Nat.mod_le _ _
-  simp only [csgnF, Witgen.U64Expr.mul_def,
-    Witgen.U64Expr.div_def, Witgen.U64Expr.mod_def, Witgen.U64Expr.eval,
-    Witgen.FExpr.eval, UInt64.toNat_mul, UInt64.toNat_div, UInt64.toNat_mod,
+  simp only [csgnF, Clean.U64Expr.mul_def,
+    Clean.U64Expr.div_def, Clean.U64Expr.mod_def, Witgen.U64ExprOver.eval,
+    Witgen.FExprOver.eval, UInt64.toNat_mul, UInt64.toNat_div, UInt64.toNat_mod,
     UInt64.toNat_ofNat', UInt64.toNat_ofNat, hh, h3, FiniteField.val_F]
   have e1 : vh.val % 2 ^ 64 = vh.val := Nat.mod_eq_of_lt (by omega)
   have e3 : v3.val % 2 ^ 64 = v3.val := Nat.mod_eq_of_lt (by omega)
@@ -544,7 +546,7 @@ omit [Fact (2 ^ 24 < p)] in
 private lemma lowByteFE_eval (env : ProverEnvironment (ZMod p))
     (e : Expression (ZMod p)) (v : ZMod p)
     (he : Expression.eval env.toEnvironment e = v) (hv : v.val < 2 ^ 16) :
-    Witgen.FExpr.eval { env := env } ((e.val % 256).toField) = ((v.val % 256 : ℕ) : ZMod p) := by
+    Witgen.FExprOver.eval { env := env } ((e.val % 256).toField) = ((v.val % 256 : ℕ) : ZMod p) := by
   simp only [circuit_norm, he]
 
 /-- Whole-struct evaluation: the witness IR evaluates to `populate` (with the evaluated words and
@@ -597,40 +599,40 @@ theorem populateFE_eval (env : ProverEnvironment (ZMod p))
   have hcb := extStream_le hc0 hc1 hc2 hc3 hcsgnb
   -- the schoolbook cells
   have hcar : ∀ (k : ℕ), k < 16 →
-      Witgen.FExpr.eval { env := env } (carryF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k)
+      Witgen.FExprOver.eval { env := env } (carryF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k)
         = ((schoolCarry vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) k : ℕ) : ZMod p) :=
     fun k hk => carryF_eval { env := env } _ _ _ _ hbS hcS hbb hcb k hk
   have hprod : ∀ (k : ℕ), k < 16 →
-      Witgen.FExpr.eval { env := env } (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k)
+      Witgen.FExprOver.eval { env := env } (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k)
         = ((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) k : ℕ) : ZMod p) :=
     fun k hk => productF_eval { env := env } _ _ _ _ hbS hcS hbb hcb k hk
   -- the three MSB / sign-extend cells
-  have hexprB3 : Witgen.FExpr.eval { env := env } (Witgen.FExpr.expr b[3]) = vb[3] := by
+  have hexprB3 : Witgen.FExprOver.eval { env := env } (Clean.FExpr.expr b[3]) = vb[3] := by
     simp only [circuit_norm, hB 3 (by omega)]
-  have hexprC3 : Witgen.FExpr.eval { env := env } (Witgen.FExpr.expr c[3]) = vc[3] := by
+  have hexprC3 : Witgen.FExprOver.eval { env := env } (Clean.FExpr.expr c[3]) = vc[3] := by
     simp only [circuit_norm, hC 3 (by omega)]
-  have hbmsb : Witgen.FExpr.eval { env := env } (U16MSBOperation.populate_msbF (.expr b[3]))
+  have hbmsb : Witgen.FExprOver.eval { env := env } (U16MSBOperation.populate_msbF (.expr b[3]))
       = U16MSBOperation.populate_msb vb[3] := by
     rw [U16MSBOperation.populate_msbF_eval { env := env } _ (by rw [hexprB3]; exact hb3),
       hexprB3]
-  have hcmsb : Witgen.FExpr.eval { env := env } (U16MSBOperation.populate_msbF (.expr c[3]))
+  have hcmsb : Witgen.FExprOver.eval { env := env } (U16MSBOperation.populate_msbF (.expr c[3]))
       = U16MSBOperation.populate_msb vc[3] := by
     rw [U16MSBOperation.populate_msbF_eval { env := env } _ (by rw [hexprC3]; exact hc3),
       hexprC3]
-  have hbse : Witgen.FExpr.eval { env := env }
-      ((Witgen.FExpr.expr is_mulh + Witgen.FExpr.expr is_mulhsu)
+  have hbse : Witgen.FExprOver.eval { env := env }
+      ((Clean.FExpr.expr is_mulh + Clean.FExpr.expr is_mulhsu)
         * U16MSBOperation.populate_msbF (.expr b[3]))
       = (vh + vhsu) * U16MSBOperation.populate_msb vb[3] := by
     simp only [circuit_norm, hh, hhsu, hbmsb]
-  have hcse : Witgen.FExpr.eval { env := env }
-      (Witgen.FExpr.expr is_mulh * U16MSBOperation.populate_msbF (.expr c[3]))
+  have hcse : Witgen.FExprOver.eval { env := env }
+      (Clean.FExpr.expr is_mulh * U16MSBOperation.populate_msbF (.expr c[3]))
       = vh * U16MSBOperation.populate_msb vc[3] := by
     simp only [circuit_norm, hh, hcmsb]
   -- the gated product-MSB cell
   have hsp2b : schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 ≤ 255 := Nat.le_of_lt_succ (Nat.mod_lt _ (by omega))
   have hsp3b : schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 ≤ 255 := Nat.le_of_lt_succ (Nat.mod_lt _ (by omega))
-  have hp23 : Witgen.FExpr.eval { env := env }
-      (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 2 + productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 3 * (256 : Witgen.FExpr (ZMod p)))
+  have hp23 : Witgen.FExprOver.eval { env := env }
+      (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 2 + productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 3 * (256 : Clean.FExpr (ZMod p)))
       = ((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 + schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 * 256 : ℕ) : ZMod p) := by
     simp only [circuit_norm, hprod 2 (by omega), hprod 3 (by omega)]
     push_cast
@@ -638,9 +640,9 @@ theorem populateFE_eval (env : ProverEnvironment (ZMod p))
   have hvalb : (((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 + schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 * 256 : ℕ) : ZMod p)).val < 2 ^ 16 := by
     rw [ZMod.val_natCast_of_lt (by have hp : 2 ^ 24 < p := Fact.out; omega)]
     omega
-  have hpm : Witgen.FExpr.eval { env := env }
+  have hpm : Witgen.FExprOver.eval { env := env }
       (U16MSBOperation.populate_msbF
-        (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 2 + productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 3 * (256 : Witgen.FExpr (ZMod p))))
+        (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 2 + productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 3 * (256 : Clean.FExpr (ZMod p))))
       = U16MSBOperation.populate_msb
           (((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 + schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 * 256 : ℕ) : ZMod p)) := by
     rw [U16MSBOperation.populate_msbF_eval { env := env } _ (by rw [hp23]; exact hvalb), hp23]
@@ -652,7 +654,7 @@ theorem populateFE_eval (env : ProverEnvironment (ZMod p))
   rw [show (Witgen.eval { env := env } (populateFE b c is_mulh is_mulhsu is_mulw) :
           Circuits.Types.MulOperation (ZMod p))
         = fromElements ((toElements (populateFE b c is_mulh is_mulhsu is_mulw)).map
-            (Witgen.FExpr.eval { env := env })) from rfl,
+            (Witgen.FExprOver.eval { env := env })) from rfl,
     ProvableType.toElements_fromElements, Vector.getElem_map]
   interval_cases i
   · rw [toElements_cell_carry (populateFE b c is_mulh is_mulhsu is_mulw) 0 (by omega),
@@ -837,7 +839,7 @@ theorem populateFE_eval_cell (env : ProverEnvironment (ZMod p))
     (hb : vb.isU64) (hc : vc.isU64)
     (hhb : vh = 0 ∨ vh = 1) (hhsub : vhsu = 0 ∨ vhsu = 1)
     (hsum : vh.val + vhsu.val ≤ 1) (j : ℕ) (hj : j < 45) :
-    Witgen.FExpr.eval { env := env }
+    Witgen.FExprOver.eval { env := env }
         ((toElements (populateFE b c is_mulh is_mulhsu is_mulw))[j]'(by
           have h45 : size Circuits.Types.MulOperation = 45 := rfl
           omega))
@@ -853,7 +855,7 @@ theorem populateFE_eval_cell (env : ProverEnvironment (ZMod p))
   rw [show (Witgen.eval { env := env } (populateFE b c is_mulh is_mulhsu is_mulw) :
           Circuits.Types.MulOperation (ZMod p))
         = fromElements ((toElements (populateFE b c is_mulh is_mulhsu is_mulw)).map
-            (Witgen.FExpr.eval { env := env })) from rfl,
+            (Witgen.FExprOver.eval { env := env })) from rfl,
     ProvableType.toElements_fromElements] at h
   simpa [Vector.getElem_map] using h
 
@@ -870,14 +872,14 @@ bounds). One twin per shape, mirroring the eval ladder. -/
 private lemma lowByteFE_congr (env env' : ProverEnvironment (ZMod p))
     (e : Expression (ZMod p))
     (he : Expression.eval env.toEnvironment e = Expression.eval env'.toEnvironment e) :
-    Witgen.FExpr.eval { env := env } ((e.val % 256).toField)
-      = Witgen.FExpr.eval { env := env' } ((e.val % 256).toField) := by
+    Witgen.FExprOver.eval { env := env } ((e.val % 256).toField)
+      = Witgen.FExprOver.eval { env := env' } ((e.val % 256).toField) := by
   simp only [circuit_norm, -Witgen.u64Wrap, he]
 
 /-- Congruence for the additive byte-product fold. -/
-private lemma foldr_congr (ctx ctx' : Witgen.Ctx (ZMod p)) (l : List ℕ)
-    (f : ℕ → Witgen.U64Expr (ZMod p))
-    {f' : ℕ → Witgen.U64Expr (ZMod p)}
+private lemma foldr_congr (ctx ctx' : Clean.Ctx (ZMod p)) (l : List ℕ)
+    (f : ℕ → Clean.U64Expr (ZMod p))
+    {f' : ℕ → Clean.U64Expr (ZMod p)}
     (hf : ∀ i ∈ l, (f i).eval ctx = (f' i).eval ctx') :
     ((l.foldr (fun i acc => f i + acc) 0).eval ctx)
       = ((l.foldr (fun i acc => f' i + acc) 0).eval ctx') := by
@@ -885,13 +887,13 @@ private lemma foldr_congr (ctx ctx' : Witgen.Ctx (ZMod p)) (l : List ℕ)
   | nil => rfl
   | cons a t ih =>
     have ih' := ih fun i hi => hf i (List.mem_cons_of_mem _ hi)
-    simp only [Witgen.U64Expr.add_def] at ih'
-    simp only [List.foldr_cons, Witgen.U64Expr.add_def, Witgen.U64Expr.eval,
+    simp only [Clean.U64Expr.add_def] at ih'
+    simp only [List.foldr_cons, Clean.U64Expr.add_def, Witgen.U64ExprOver.eval,
       hf a (List.mem_cons_self ..), ih']
 
 /-- Congruence for the byte stream. -/
-private lemma streamF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
-    (w : Word (Expression (ZMod p))) (sgn : Witgen.U64Expr (ZMod p))
+private lemma streamF_congr (ctx ctx' : Clean.Ctx (ZMod p))
+    (w : Word (Expression (ZMod p))) (sgn : Clean.U64Expr (ZMod p))
     (hW : ∀ (i : ℕ) (_ : i < 4), Expression.eval ctx.env.toEnvironment w[i]
       = Expression.eval ctx'.env.toEnvironment w[i])
     (hsgn : sgn.eval ctx = sgn.eval ctx') :
@@ -912,51 +914,51 @@ private lemma streamF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
     rfl
 
 /-- Congruence for the byte cross-product. -/
-private lemma cpF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
-    (bS cS : ℕ → Witgen.U64Expr (ZMod p))
-    {bS' cS' : ℕ → Witgen.U64Expr (ZMod p)}
+private lemma cpF_congr (ctx ctx' : Clean.Ctx (ZMod p))
+    (bS cS : ℕ → Clean.U64Expr (ZMod p))
+    {bS' cS' : ℕ → Clean.U64Expr (ZMod p)}
     (hbS : ∀ i : ℕ, (bS i).eval ctx = (bS' i).eval ctx')
     (hcS : ∀ i : ℕ, (cS i).eval ctx = (cS' i).eval ctx') (k : ℕ) :
     (cpF bS cS k).eval ctx = (cpF bS' cS' k).eval ctx' := by
   simp only [cpF]
   exact foldr_congr ctx ctx' _ _ fun i _ => by
-    simp only [Witgen.U64Expr.eval, hbS i, hcS (k - i)]
+    simp only [Witgen.U64ExprOver.eval, hbS i, hcS (k - i)]
 
 /-- Congruence for the accumulated chain. -/
-private lemma chainF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
-    (bS cS : ℕ → Witgen.U64Expr (ZMod p))
-    {bS' cS' : ℕ → Witgen.U64Expr (ZMod p)}
+private lemma chainF_congr (ctx ctx' : Clean.Ctx (ZMod p))
+    (bS cS : ℕ → Clean.U64Expr (ZMod p))
+    {bS' cS' : ℕ → Clean.U64Expr (ZMod p)}
     (hbS : ∀ i : ℕ, (bS i).eval ctx = (bS' i).eval ctx')
     (hcS : ∀ i : ℕ, (cS i).eval ctx = (cS' i).eval ctx') (k : ℕ) :
     (chainF bS cS k).eval ctx = (chainF bS' cS' k).eval ctx' := by
   induction k with
   | zero => exact cpF_congr ctx ctx' bS cS hbS hcS 0
   | succ n ih =>
-    simp only [chainF, Witgen.U64Expr.add_def, Witgen.U64Expr.div_def, Witgen.U64Expr.eval,
+    simp only [chainF, Clean.U64Expr.add_def, Clean.U64Expr.div_def, Witgen.U64ExprOver.eval,
       cpF_congr ctx ctx' bS cS hbS hcS (n + 1), ih]
 
 /-- Congruence for a carry cell. -/
-private lemma carryF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
-    (bS cS : ℕ → Witgen.U64Expr (ZMod p))
-    {bS' cS' : ℕ → Witgen.U64Expr (ZMod p)}
+private lemma carryF_congr (ctx ctx' : Clean.Ctx (ZMod p))
+    (bS cS : ℕ → Clean.U64Expr (ZMod p))
+    {bS' cS' : ℕ → Clean.U64Expr (ZMod p)}
     (hbS : ∀ i : ℕ, (bS i).eval ctx = (bS' i).eval ctx')
     (hcS : ∀ i : ℕ, (cS i).eval ctx = (cS' i).eval ctx') (k : ℕ) :
     (carryF bS cS k).eval ctx = (carryF bS' cS' k).eval ctx' := by
-  simp only [carryF, Witgen.U64Expr.toField, Witgen.FExpr.eval, Witgen.U64Expr.div_def,
-    Witgen.U64Expr.eval, chainF_congr ctx ctx' bS cS hbS hcS k]
+  simp only [carryF, Clean.U64Expr.toField, Witgen.FExprOver.eval, Clean.U64Expr.div_def,
+    Witgen.U64ExprOver.eval, chainF_congr ctx ctx' bS cS hbS hcS k]
 
 /-- Congruence for a product cell. -/
-private lemma productF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
-    (bS cS : ℕ → Witgen.U64Expr (ZMod p))
-    {bS' cS' : ℕ → Witgen.U64Expr (ZMod p)}
+private lemma productF_congr (ctx ctx' : Clean.Ctx (ZMod p))
+    (bS cS : ℕ → Clean.U64Expr (ZMod p))
+    {bS' cS' : ℕ → Clean.U64Expr (ZMod p)}
     (hbS : ∀ i : ℕ, (bS i).eval ctx = (bS' i).eval ctx')
     (hcS : ∀ i : ℕ, (cS i).eval ctx = (cS' i).eval ctx') (k : ℕ) :
     (productF bS cS k).eval ctx = (productF bS' cS' k).eval ctx' := by
-  simp only [productF, Witgen.U64Expr.toField, Witgen.FExpr.eval, Witgen.U64Expr.mod_def,
-    Witgen.U64Expr.eval, chainF_congr ctx ctx' bS cS hbS hcS k]
+  simp only [productF, Clean.U64Expr.toField, Witgen.FExprOver.eval, Clean.U64Expr.mod_def,
+    Witgen.U64ExprOver.eval, chainF_congr ctx ctx' bS cS hbS hcS k]
 
 /-- Congruence for the `b` sign selector. -/
-private lemma bsgnF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
+private lemma bsgnF_congr (ctx ctx' : Clean.Ctx (ZMod p))
     (is_mulh is_mulhsu b3 : Expression (ZMod p))
     (hh : Expression.eval ctx.env.toEnvironment is_mulh
       = Expression.eval ctx'.env.toEnvironment is_mulh)
@@ -968,7 +970,7 @@ private lemma bsgnF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
   simp only [bsgnF, circuit_norm, -Witgen.u64Wrap, hh, hhsu, h3]
 
 /-- Congruence for the `c` sign selector. -/
-private lemma csgnF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
+private lemma csgnF_congr (ctx ctx' : Clean.Ctx (ZMod p))
     (is_mulh c3 : Expression (ZMod p))
     (hh : Expression.eval ctx.env.toEnvironment is_mulh
       = Expression.eval ctx'.env.toEnvironment is_mulh)
@@ -991,8 +993,8 @@ private lemma csgnF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
       = Expression.eval env'.toEnvironment is_mulhsu)
     (hW : Expression.eval env.toEnvironment is_mulw
       = Expression.eval env'.toEnvironment is_mulw) :
-    (Witgen.WitgenIR.ofCompositeFExpr (populateFE b c is_mulh is_mulhsu is_mulw)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (populateFE b c is_mulh is_mulhsu is_mulw)).eval env' := by
+    (Clean.WitgenIR.ofCompositeFExpr (populateFE b c is_mulh is_mulhsu is_mulw)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (populateFE b c is_mulh is_mulhsu is_mulw)).eval env' := by
   have hbsgnC := bsgnF_congr { env := env } { env := env' } is_mulh is_mulhsu b[3]
     hH hHSU (hB 3 (by omega))
   have hcsgnC := csgnF_congr { env := env } { env := env' } is_mulh c[3]
@@ -1001,20 +1003,20 @@ private lemma csgnF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
     (bsgnF is_mulh is_mulhsu b[3]) hB hbsgnC
   have hcSC := streamF_congr { env := env } { env := env' } c
     (csgnF is_mulh c[3]) hC hcsgnC
-  have hcarC : ∀ k : ℕ, Witgen.FExpr.eval { env := env } (carryF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k)
-      = Witgen.FExpr.eval { env := env' } (carryF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k) :=
+  have hcarC : ∀ k : ℕ, Witgen.FExprOver.eval { env := env } (carryF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k)
+      = Witgen.FExprOver.eval { env := env' } (carryF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k) :=
     carryF_congr { env := env } { env := env' } _ _ hbSC hcSC
-  have hprodC : ∀ k : ℕ, Witgen.FExpr.eval { env := env } (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k)
-      = Witgen.FExpr.eval { env := env' } (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k) :=
+  have hprodC : ∀ k : ℕ, Witgen.FExprOver.eval { env := env } (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k)
+      = Witgen.FExprOver.eval { env := env' } (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) k) :=
     productF_congr { env := env } { env := env' } _ _ hbSC hcSC
   have hmsbBC := U16MSBOperation.populate_msbF_congr { env := env } { env := env' }
     (.expr b[3]) (by simpa [circuit_norm] using hB 3 (by omega))
   have hmsbCC := U16MSBOperation.populate_msbF_congr { env := env } { env := env' }
     (.expr c[3]) (by simpa [circuit_norm] using hC 3 (by omega))
   have hpmC := U16MSBOperation.populate_msbF_congr { env := env } { env := env' }
-    (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 2 + productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 3 * (256 : Witgen.FExpr (ZMod p)))
+    (productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 2 + productF (streamF b (bsgnF is_mulh is_mulhsu b[3])) (streamF c (csgnF is_mulh c[3])) 3 * (256 : Clean.FExpr (ZMod p)))
     (by simp only [circuit_norm, -Witgen.u64Wrap, hprodC 2, hprodC 3])
-  rw [Witgen.WitgenIR.eval_ofCompositeFExpr, Witgen.WitgenIR.eval_ofCompositeFExpr]
+  rw [Clean.WitgenIR.eval_ofCompositeFExpr, Clean.WitgenIR.eval_ofCompositeFExpr]
   refine congrArg toElements ?_
   refine (ProvableType.ext_iff _ _).mpr fun i hi => ?_
   have hi45 : i < 45 := by
@@ -1023,11 +1025,11 @@ private lemma csgnF_congr (ctx ctx' : Witgen.Ctx (ZMod p))
   rw [show (Witgen.eval { env := env } (populateFE b c is_mulh is_mulhsu is_mulw) :
           Circuits.Types.MulOperation (ZMod p))
         = fromElements ((toElements (populateFE b c is_mulh is_mulhsu is_mulw)).map
-            (Witgen.FExpr.eval { env := env })) from rfl,
+            (Witgen.FExprOver.eval { env := env })) from rfl,
     show (Witgen.eval { env := env' } (populateFE b c is_mulh is_mulhsu is_mulw) :
           Circuits.Types.MulOperation (ZMod p))
         = fromElements ((toElements (populateFE b c is_mulh is_mulhsu is_mulw)).map
-            (Witgen.FExpr.eval { env := env' })) from rfl,
+            (Witgen.FExprOver.eval { env := env' })) from rfl,
     ProvableType.toElements_fromElements, ProvableType.toElements_fromElements,
     Vector.getElem_map, Vector.getElem_map]
   interval_cases i
@@ -1180,26 +1182,26 @@ input `Expression`s — for composing chips whose Mul structs multiply witnessed
 
 /-- The 16-entry sign/zero-extended byte stream of a word, as u64-sorted IR (the `extStream`
 twin): eight operand bytes (`lᵢ % 256`, `lᵢ / 256`) then eight sign-fill bytes (`sgn · 255`). -/
-def streamFW (w : Vector (Witgen.FExpr (ZMod p)) 4) (sgn : Witgen.U64Expr (ZMod p)) (i : ℕ) :
-    Witgen.U64Expr (ZMod p) :=
+def streamFW (w : Vector (Clean.FExpr (ZMod p)) 4) (sgn : Clean.U64Expr (ZMod p)) (i : ℕ) :
+    Clean.U64Expr (ZMod p) :=
   [w[0].val % 256, w[0].val / 256, w[1].val % 256, w[1].val / 256,
    w[2].val % 256, w[2].val / 256, w[3].val % 256, w[3].val / 256,
    sgn * 255, sgn * 255, sgn * 255, sgn * 255,
    sgn * 255, sgn * 255, sgn * 255, sgn * 255].getD i 0
 
 /-- The `b`-operand sign selector (`(is_mulh.val + is_mulhsu.val) · msb`), u64-sorted. -/
-def bsgnFW (is_mulh is_mulhsu b3 : Witgen.FExpr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  (Witgen.U64Expr.val is_mulh + Witgen.U64Expr.val is_mulhsu)
-    * (Witgen.U64Expr.val b3 / 32768 % 2)
+def bsgnFW (is_mulh is_mulhsu b3 : Clean.FExpr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  (Clean.U64Expr.val is_mulh + Clean.U64Expr.val is_mulhsu)
+    * (Clean.U64Expr.val b3 / 32768 % 2)
 
 /-- The `c`-operand sign selector (`is_mulh.val · msb`), u64-sorted. -/
-def csgnFW (is_mulh c3 : Witgen.FExpr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  Witgen.U64Expr.val is_mulh * (Witgen.U64Expr.val c3 / 32768 % 2)
+def csgnFW (is_mulh c3 : Clean.FExpr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  Clean.U64Expr.val is_mulh * (Clean.U64Expr.val c3 / 32768 % 2)
 
 /-- The witness-IR twin of `populate`, over the chip's input expressions (`is_mulh`/`is_mulhsu`/
 `is_mulw` are the chip's witnessed flag cells). -/
-def populateFEW (b c : Vector (Witgen.FExpr (ZMod p)) 4) (is_mulh is_mulhsu is_mulw : Witgen.FExpr (ZMod p)) :
-    Circuits.Types.MulOperation (Witgen.FExpr (ZMod p)) :=
+def populateFEW (b c : Vector (Clean.FExpr (ZMod p)) 4) (is_mulh is_mulhsu is_mulw : Clean.FExpr (ZMod p)) :
+    Circuits.Types.MulOperation (Clean.FExpr (ZMod p)) :=
   let bS := streamFW b (bsgnFW is_mulh is_mulhsu b[3])
   let cS := streamFW c (csgnFW is_mulh c[3])
   { carry := Vector.ofFn fun k : Fin 16 => carryF bS cS k.val,
@@ -1212,7 +1214,7 @@ def populateFEW (b c : Vector (Witgen.FExpr (ZMod p)) 4) (is_mulh is_mulhsu is_m
     c_msb := U16MSBOperation.populate_msbF c[3],
     product_msb := ⟨.ite (is_mulw =? (1 : ZMod p))
       (U16MSBOperation.populate_msbF
-        (productF bS cS 2 + productF bS cS 3 * (256 : Witgen.FExpr (ZMod p))))
+        (productF bS cS 2 + productF bS cS 3 * (256 : Clean.FExpr (ZMod p))))
       0⟩,
     b_sign_extend := (is_mulh + is_mulhsu) * U16MSBOperation.populate_msbF b[3],
     c_sign_extend := is_mulh * U16MSBOperation.populate_msbF c[3] }
@@ -1221,10 +1223,10 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating the stream twin is `extStream` at the evaluated limbs (per index; indices past the
 sixteen entries default to `0` on both sides). The limb bounds keep the u64-sorted `val`s from
 wrapping, and `sgn ≤ 1` keeps the sign-fill bytes at `≤ 255`. -/
-private lemma streamFW_eval (ctx : Witgen.Ctx (ZMod p))
-    (w : Vector (Witgen.FExpr (ZMod p)) 4) (sgn : Witgen.U64Expr (ZMod p)) (vw : Word (ZMod p))
+private lemma streamFW_eval (ctx : Clean.Ctx (ZMod p))
+    (w : Vector (Clean.FExpr (ZMod p)) 4) (sgn : Clean.U64Expr (ZMod p)) (vw : Word (ZMod p))
     (sgnv : ℕ)
-    (hW : ∀ (i : ℕ) (_ : i < 4), Witgen.FExpr.eval ctx w[i] = vw[i])
+    (hW : ∀ (i : ℕ) (_ : i < 4), Witgen.FExprOver.eval ctx w[i] = vw[i])
     (hU : ∀ (i : ℕ) (_ : i < 4), vw[i].val < 2 ^ 16)
     (hsgn : ((sgn.eval ctx)).toNat = sgnv) (hs1 : sgnv ≤ 1) :
     ∀ i : ℕ, ((streamFW w sgn i).eval ctx).toNat
@@ -1254,11 +1256,11 @@ private lemma streamFW_eval (ctx : Witgen.Ctx (ZMod p))
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating the `b` sign selector is `populate`'s `bsgn` (the flag binarities keep the u64
 `val`s from wrapping and give `bsgn ≤ 1`; the limb bound feeds the msb split). -/
-private lemma bsgnFW_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh is_mulhsu b3 : Witgen.FExpr (ZMod p))
+private lemma bsgnFW_eval (ctx : Clean.Ctx (ZMod p)) (is_mulh is_mulhsu b3 : Clean.FExpr (ZMod p))
     (vh vhsu v3 : ZMod p)
-    (hh : Witgen.FExpr.eval ctx is_mulh = vh)
-    (hhsu : Witgen.FExpr.eval ctx is_mulhsu = vhsu)
-    (h3 : Witgen.FExpr.eval ctx b3 = v3)
+    (hh : Witgen.FExprOver.eval ctx is_mulh = vh)
+    (hhsu : Witgen.FExprOver.eval ctx is_mulhsu = vhsu)
+    (h3 : Witgen.FExprOver.eval ctx b3 = v3)
     (hhb : vh = 0 ∨ vh = 1) (hhsub : vhsu = 0 ∨ vhsu = 1) (h3b : v3.val < 65536) :
     ((bsgnFW is_mulh is_mulhsu b3).eval ctx).toNat
       = (vh.val + vhsu.val) * (v3.val / 32768 % 2) := by
@@ -1272,8 +1274,8 @@ private lemma bsgnFW_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh is_mulhsu b3 : Wi
     · simp
     · rw [ZMod.val_one_eq_one_mod]
       exact Nat.mod_le _ _
-  simp only [bsgnFW, Witgen.U64Expr.add_def, Witgen.U64Expr.mul_def,
-    Witgen.U64Expr.div_def, Witgen.U64Expr.mod_def, Witgen.U64Expr.eval,
+  simp only [bsgnFW, Clean.U64Expr.add_def, Clean.U64Expr.mul_def,
+    Clean.U64Expr.div_def, Clean.U64Expr.mod_def, Witgen.U64ExprOver.eval,
     UInt64.toNat_add, UInt64.toNat_mul, UInt64.toNat_div, UInt64.toNat_mod,
     UInt64.toNat_ofNat', UInt64.toNat_ofNat, hh, hhsu, h3, FiniteField.val_F]
   have e1 : vh.val % 2 ^ 64 = vh.val := Nat.mod_eq_of_lt (by omega)
@@ -1289,10 +1291,10 @@ private lemma bsgnFW_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh is_mulhsu b3 : Wi
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating the `c` sign selector is `populate`'s `csgn`. -/
-private lemma csgnFW_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh c3 : Witgen.FExpr (ZMod p))
+private lemma csgnFW_eval (ctx : Clean.Ctx (ZMod p)) (is_mulh c3 : Clean.FExpr (ZMod p))
     (vh v3 : ZMod p)
-    (hh : Witgen.FExpr.eval ctx is_mulh = vh)
-    (h3 : Witgen.FExpr.eval ctx c3 = v3)
+    (hh : Witgen.FExprOver.eval ctx is_mulh = vh)
+    (h3 : Witgen.FExprOver.eval ctx c3 = v3)
     (hhb : vh = 0 ∨ vh = 1) (h3b : v3.val < 65536) :
     ((csgnFW is_mulh c3).eval ctx).toNat = vh.val * (v3.val / 32768 % 2) := by
   have hh1 : vh.val ≤ 1 := by
@@ -1300,8 +1302,8 @@ private lemma csgnFW_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh c3 : Witgen.FExpr
     · simp
     · rw [ZMod.val_one_eq_one_mod]
       exact Nat.mod_le _ _
-  simp only [csgnFW, Witgen.U64Expr.mul_def,
-    Witgen.U64Expr.div_def, Witgen.U64Expr.mod_def, Witgen.U64Expr.eval,
+  simp only [csgnFW, Clean.U64Expr.mul_def,
+    Clean.U64Expr.div_def, Clean.U64Expr.mod_def, Witgen.U64ExprOver.eval,
     UInt64.toNat_mul, UInt64.toNat_div, UInt64.toNat_mod,
     UInt64.toNat_ofNat', UInt64.toNat_ofNat, hh, h3, FiniteField.val_F]
   have e1 : vh.val % 2 ^ 64 = vh.val := Nat.mod_eq_of_lt (by omega)
@@ -1317,9 +1319,9 @@ private lemma csgnFW_eval (ctx : Witgen.Ctx (ZMod p)) (is_mulh c3 : Witgen.FExpr
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating a low-byte cell (`(e.val % 256).toField`) is the witnessed byte cast. -/
 private lemma lowByteFW_eval (env : ProverEnvironment (ZMod p))
-    (e : Witgen.FExpr (ZMod p)) (v : ZMod p)
-    (he : Witgen.FExpr.eval { env := env } e = v) (hv : v.val < 2 ^ 16) :
-    Witgen.FExpr.eval { env := env } ((e.val % 256).toField) = ((v.val % 256 : ℕ) : ZMod p) := by
+    (e : Clean.FExpr (ZMod p)) (v : ZMod p)
+    (he : Witgen.FExprOver.eval { env := env } e = v) (hv : v.val < 2 ^ 16) :
+    Witgen.FExprOver.eval { env := env } ((e.val % 256).toField) = ((v.val % 256 : ℕ) : ZMod p) := by
   simp only [circuit_norm, he]
 
 /-- Whole-struct evaluation: the witness IR evaluates to `populate` (with the evaluated words and
@@ -1327,15 +1329,15 @@ flags abstracted). The `isU64` bounds keep the u64-sorted byte streams from wrap
 binarities plus the one-hot sum bound keep the sign selectors binary (SP1's `is_mulh`/`is_mulhsu`
 are mutually exclusive opcode flags). -/
 theorem populateFEWW_eval (env : ProverEnvironment (ZMod p))
-    (b c : Vector (Witgen.FExpr (ZMod p)) 4) (is_mulh is_mulhsu is_mulw : Witgen.FExpr (ZMod p))
+    (b c : Vector (Clean.FExpr (ZMod p)) 4) (is_mulh is_mulhsu is_mulw : Clean.FExpr (ZMod p))
     (vb vc : Word (ZMod p)) (vh vhsu vw : ZMod p)
-    (hvb : #v[Witgen.FExpr.eval { env := env } b[0], Witgen.FExpr.eval { env := env } b[1],
-              Witgen.FExpr.eval { env := env } b[2], Witgen.FExpr.eval { env := env } b[3]] = vb)
-    (hvc : #v[Witgen.FExpr.eval { env := env } c[0], Witgen.FExpr.eval { env := env } c[1],
-              Witgen.FExpr.eval { env := env } c[2], Witgen.FExpr.eval { env := env } c[3]] = vc)
-    (hh : Witgen.FExpr.eval { env := env } is_mulh = vh)
-    (hhsu : Witgen.FExpr.eval { env := env } is_mulhsu = vhsu)
-    (hw : Witgen.FExpr.eval { env := env } is_mulw = vw)
+    (hvb : #v[Witgen.FExprOver.eval { env := env } b[0], Witgen.FExprOver.eval { env := env } b[1],
+              Witgen.FExprOver.eval { env := env } b[2], Witgen.FExprOver.eval { env := env } b[3]] = vb)
+    (hvc : #v[Witgen.FExprOver.eval { env := env } c[0], Witgen.FExprOver.eval { env := env } c[1],
+              Witgen.FExprOver.eval { env := env } c[2], Witgen.FExprOver.eval { env := env } c[3]] = vc)
+    (hh : Witgen.FExprOver.eval { env := env } is_mulh = vh)
+    (hhsu : Witgen.FExprOver.eval { env := env } is_mulhsu = vhsu)
+    (hw : Witgen.FExprOver.eval { env := env } is_mulw = vw)
     (hb : vb.isU64) (hc : vc.isU64)
     (hhb : vh = 0 ∨ vh = 1) (hhsub : vhsu = 0 ∨ vhsu = 1)
     (hsum : vh.val + vhsu.val ≤ 1) :
@@ -1343,9 +1345,9 @@ theorem populateFEWW_eval (env : ProverEnvironment (ZMod p))
       = populate vb vc vh vhsu vw := by
   obtain ⟨hb0, hb1, hb2, hb3⟩ := Word.lt_cases_of_isU64 hb
   obtain ⟨hc0, hc1, hc2, hc3⟩ := Word.lt_cases_of_isU64 hc
-  have hB : ∀ (i : ℕ) (h : i < 4), Witgen.FExpr.eval { env := env } b[i] = vb[i] := by
+  have hB : ∀ (i : ℕ) (h : i < 4), Witgen.FExprOver.eval { env := env } b[i] = vb[i] := by
     intro i h; rw [← hvb]; interval_cases i <;> simp
-  have hC : ∀ (i : ℕ) (h : i < 4), Witgen.FExpr.eval { env := env } c[i] = vc[i] := by
+  have hC : ∀ (i : ℕ) (h : i < 4), Witgen.FExprOver.eval { env := env } c[i] = vc[i] := by
     intro i h; rw [← hvc]; interval_cases i <;> simp
   have hbU : ∀ (i : ℕ) (_ : i < 4), vb[i].val < 2 ^ 16 := by
     intro i hi; interval_cases i; exacts [hb0, hb1, hb2, hb3]
@@ -1372,40 +1374,40 @@ theorem populateFEWW_eval (env : ProverEnvironment (ZMod p))
   have hcb := extStream_le hc0 hc1 hc2 hc3 hcsgnb
   -- the schoolbook cells
   have hcar : ∀ (k : ℕ), k < 16 →
-      Witgen.FExpr.eval { env := env } (carryF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) k)
+      Witgen.FExprOver.eval { env := env } (carryF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) k)
         = ((schoolCarry vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) k : ℕ) : ZMod p) :=
     fun k hk => carryF_eval { env := env } _ _ _ _ hbS hcS hbb hcb k hk
   have hprod : ∀ (k : ℕ), k < 16 →
-      Witgen.FExpr.eval { env := env } (productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) k)
+      Witgen.FExprOver.eval { env := env } (productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) k)
         = ((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) k : ℕ) : ZMod p) :=
     fun k hk => productF_eval { env := env } _ _ _ _ hbS hcS hbb hcb k hk
   -- the three MSB / sign-extend cells
-  have hexprB3 : Witgen.FExpr.eval { env := env } b[3] = vb[3] := by
+  have hexprB3 : Witgen.FExprOver.eval { env := env } b[3] = vb[3] := by
     simp only [circuit_norm, hB 3 (by omega)]
-  have hexprC3 : Witgen.FExpr.eval { env := env } c[3] = vc[3] := by
+  have hexprC3 : Witgen.FExprOver.eval { env := env } c[3] = vc[3] := by
     simp only [circuit_norm, hC 3 (by omega)]
-  have hbmsb : Witgen.FExpr.eval { env := env } (U16MSBOperation.populate_msbF b[3])
+  have hbmsb : Witgen.FExprOver.eval { env := env } (U16MSBOperation.populate_msbF b[3])
       = U16MSBOperation.populate_msb vb[3] := by
     rw [U16MSBOperation.populate_msbF_eval { env := env } _ (by rw [hexprB3]; exact hb3),
       hexprB3]
-  have hcmsb : Witgen.FExpr.eval { env := env } (U16MSBOperation.populate_msbF c[3])
+  have hcmsb : Witgen.FExprOver.eval { env := env } (U16MSBOperation.populate_msbF c[3])
       = U16MSBOperation.populate_msb vc[3] := by
     rw [U16MSBOperation.populate_msbF_eval { env := env } _ (by rw [hexprC3]; exact hc3),
       hexprC3]
-  have hbse : Witgen.FExpr.eval { env := env }
+  have hbse : Witgen.FExprOver.eval { env := env }
       ((is_mulh + is_mulhsu)
         * U16MSBOperation.populate_msbF b[3])
       = (vh + vhsu) * U16MSBOperation.populate_msb vb[3] := by
     simp only [circuit_norm, hh, hhsu, hbmsb]
-  have hcse : Witgen.FExpr.eval { env := env }
+  have hcse : Witgen.FExprOver.eval { env := env }
       (is_mulh * U16MSBOperation.populate_msbF c[3])
       = vh * U16MSBOperation.populate_msb vc[3] := by
     simp only [circuit_norm, hh, hcmsb]
   -- the gated product-MSB cell
   have hsp2b : schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 ≤ 255 := Nat.le_of_lt_succ (Nat.mod_lt _ (by omega))
   have hsp3b : schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 ≤ 255 := Nat.le_of_lt_succ (Nat.mod_lt _ (by omega))
-  have hp23 : Witgen.FExpr.eval { env := env }
-      (productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 2 + productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 3 * (256 : Witgen.FExpr (ZMod p)))
+  have hp23 : Witgen.FExprOver.eval { env := env }
+      (productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 2 + productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 3 * (256 : Clean.FExpr (ZMod p)))
       = ((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 + schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 * 256 : ℕ) : ZMod p) := by
     simp only [circuit_norm, hprod 2 (by omega), hprod 3 (by omega)]
     push_cast
@@ -1413,9 +1415,9 @@ theorem populateFEWW_eval (env : ProverEnvironment (ZMod p))
   have hvalb : (((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 + schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 * 256 : ℕ) : ZMod p)).val < 2 ^ 16 := by
     rw [ZMod.val_natCast_of_lt (by have hp : 2 ^ 24 < p := Fact.out; omega)]
     omega
-  have hpm : Witgen.FExpr.eval { env := env }
+  have hpm : Witgen.FExprOver.eval { env := env }
       (U16MSBOperation.populate_msbF
-        (productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 2 + productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 3 * (256 : Witgen.FExpr (ZMod p))))
+        (productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 2 + productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 3 * (256 : Clean.FExpr (ZMod p))))
       = U16MSBOperation.populate_msb
           (((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 + schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 * 256 : ℕ) : ZMod p)) := by
     rw [U16MSBOperation.populate_msbF_eval { env := env } _ (by rw [hp23]; exact hvalb), hp23]
@@ -1427,7 +1429,7 @@ theorem populateFEWW_eval (env : ProverEnvironment (ZMod p))
   rw [show (Witgen.eval { env := env } (populateFEW b c is_mulh is_mulhsu is_mulw) :
           Circuits.Types.MulOperation (ZMod p))
         = fromElements ((toElements (populateFEW b c is_mulh is_mulhsu is_mulw)).map
-            (Witgen.FExpr.eval { env := env })) from rfl,
+            (Witgen.FExprOver.eval { env := env })) from rfl,
     ProvableType.toElements_fromElements, Vector.getElem_map]
   interval_cases i
   · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 0 (by omega),
@@ -1600,11 +1602,11 @@ theorem populateFEWW_eval (env : ProverEnvironment (ZMod p))
 omit [Fact (2 ^ 24 < p)] in
 /-- Operand equality in two witness contexts transports multiplication payloads, including
 contexts whose local variables name shared intermediate values. No range bounds are needed. -/
-theorem populateFEW_congr (ctx ctx' : Witgen.Ctx (ZMod p))
-    (b c : Vector (Witgen.FExpr (ZMod p)) 4)
-    (is_mulh is_mulhsu is_mulw : Witgen.FExpr (ZMod p))
-    {b' c' : Vector (Witgen.FExpr (ZMod p)) 4}
-    {is_mulh' is_mulhsu' is_mulw' : Witgen.FExpr (ZMod p)}
+theorem populateFEW_congr (ctx ctx' : Clean.Ctx (ZMod p))
+    (b c : Vector (Clean.FExpr (ZMod p)) 4)
+    (is_mulh is_mulhsu is_mulw : Clean.FExpr (ZMod p))
+    {b' c' : Vector (Clean.FExpr (ZMod p)) 4}
+    {is_mulh' is_mulhsu' is_mulw' : Clean.FExpr (ZMod p)}
     (hB : ∀ (i : ℕ) (_ : i < 4), b[i].eval ctx = b'[i].eval ctx')
     (hC : ∀ (i : ℕ) (_ : i < 4), c[i].eval ctx = c'[i].eval ctx')
     (hH : is_mulh.eval ctx = is_mulh'.eval ctx')
@@ -1618,8 +1620,8 @@ theorem populateFEW_congr (ctx ctx' : Witgen.Ctx (ZMod p))
   have hcsgn : (csgnFW is_mulh c[3]).eval ctx
       = (csgnFW is_mulh' c'[3]).eval ctx' := by
     simp only [csgnFW, circuit_norm, -Witgen.u64Wrap, hH, hC 3 (by omega)]
-  have stream_congr (w w' : Vector (Witgen.FExpr (ZMod p)) 4)
-      (sgn sgn' : Witgen.U64Expr (ZMod p))
+  have stream_congr (w w' : Vector (Clean.FExpr (ZMod p)) 4)
+      (sgn sgn' : Clean.U64Expr (ZMod p))
       (hw : ∀ (i : ℕ) (_ : i < 4), w[i].eval ctx = w'[i].eval ctx')
       (hs : sgn.eval ctx = sgn'.eval ctx') (i : ℕ) :
       (streamFW w sgn i).eval ctx = (streamFW w' sgn' i).eval ctx' := by
@@ -1628,7 +1630,7 @@ theorem populateFEW_congr (ctx ctx' : Witgen.Ctx (ZMod p))
         simp only [streamFW, List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ,
           Option.getD_some, circuit_norm, -Witgen.u64Wrap,
           hw 0 (by omega), hw 1 (by omega), hw 2 (by omega), hw 3 (by omega), hs]
-    · have hz (v : Vector (Witgen.FExpr (ZMod p)) 4) (s : Witgen.U64Expr (ZMod p)) :
+    · have hz (v : Vector (Clean.FExpr (ZMod p)) 4) (s : Clean.U64Expr (ZMod p)) :
           streamFW v s i = 0 := by
         simp only [streamFW]
         rw [List.getD_eq_default]

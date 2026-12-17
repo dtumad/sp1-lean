@@ -16,6 +16,8 @@ evidence used by the local proof.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.U16MSBOperation
 
 open Circuit
@@ -90,14 +92,14 @@ beside their own `populateIR` (the opacity doctrine, see `AddOperation/Populate.
 
 /-- The `FExpr` twin of `populate_msb`: the high bit of a 16-bit operand, as the u64-sort division
 `x.val / 2^15`. -/
-def populate_msbF (x : Witgen.FExpr (ZMod p)) : Witgen.FExpr (ZMod p) :=
+def populate_msbF (x : Clean.FExpr (ZMod p)) : Clean.FExpr (ZMod p) :=
   (x.val / 32768).toField
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Evaluating the `FExpr` twin is exactly `populate_msb` on the evaluated operand. The 16-bit
 bound keeps the u64-sorted `val` from wrapping, so the IR's division agrees with `populate_msb`'s
 ℕ division. -/
-theorem populate_msbF_eval (ctx : Witgen.Ctx (ZMod p)) (x : Witgen.FExpr (ZMod p))
+theorem populate_msbF_eval (ctx : Clean.Ctx (ZMod p)) (x : Clean.FExpr (ZMod p))
     (hx : (x.eval ctx).val < 2 ^ 16) :
     (populate_msbF x).eval ctx = populate_msb (x.eval ctx) := by
   simp only [populate_msbF, populate_msb, circuit_norm, FiniteField.fromNat]
@@ -105,7 +107,7 @@ theorem populate_msbF_eval (ctx : Witgen.Ctx (ZMod p)) (x : Witgen.FExpr (ZMod p
 omit [Fact (2 ^ 17 < p)] in
 /-- Environment-locality of the `FExpr` twin (the `ComputableWitnesses` counterpart of
 `populate_msbF_eval` — a congruence, so it needs no bounds). -/
-theorem populate_msbF_congr (ctx ctx' : Witgen.Ctx (ZMod p)) (x : Witgen.FExpr (ZMod p))
+theorem populate_msbF_congr (ctx ctx' : Clean.Ctx (ZMod p)) (x : Clean.FExpr (ZMod p))
     (hx : x.eval ctx = x.eval ctx') :
     (populate_msbF x).eval ctx = (populate_msbF x).eval ctx' := by
   simp only [populate_msbF, circuit_norm, -Witgen.u64Wrap, hx]

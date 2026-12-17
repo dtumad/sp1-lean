@@ -12,6 +12,8 @@ opcodes use an explicit tag witness, so out-of-range values cannot alias the enu
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean
 
 variable {p : ℕ}

@@ -16,6 +16,8 @@ reassembles the 64-bit value. Everything is field-generic over `ZMod p` with
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean
 
 variable {p : ℕ}

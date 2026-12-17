@@ -14,6 +14,8 @@ satisfies the two ungated operand range checks.
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddChip
 
 open SP1Clean.TraceGen

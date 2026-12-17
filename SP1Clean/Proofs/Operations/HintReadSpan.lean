@@ -11,6 +11,8 @@ positive count includes final padding; actual row coverage is the consumer ledge
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadSpan
 
 open Circuit
@@ -86,7 +88,7 @@ private theorem part_checks (input : Inputs (ZMod p)) (valid : Spec input)
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_startDivision (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
-    ProvableStruct.eval env input.startDivision = (ProvableStruct.eval env input).startDivision := by
+    ProvableStruct.Clean.eval env input.startDivision = (ProvableStruct.Clean.eval env input).startDivision := by
   rcases input with ⟨start, startQuotients, length, last, count⟩
   simp only [Inputs.startDivision, Address.asWord, circuit_norm]
 
@@ -103,13 +105,13 @@ private theorem eval_minimum (env : Environment (ZMod p)) :
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_rounded (env : Environment (ZMod p)) (output : Var AddressDiv8.Output (ZMod p)) :
-    Eval.eval env output.rounded = (ProvableStruct.eval env output).rounded := by
+    Eval.eval env output.rounded = (ProvableStruct.Clean.eval env output).rounded := by
   rcases output with ⟨quotient, remainder, rounded⟩
   simp only [circuit_norm]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_quotient (env : Environment (ZMod p)) (output : Var AddressDiv8.Output (ZMod p)) :
-    Eval.eval env output.quotient = (ProvableStruct.eval env output).quotient := by
+    Eval.eval env output.quotient = (ProvableStruct.Clean.eval env output).quotient := by
   rcases output with ⟨quotient, remainder, rounded⟩
   simp only [circuit_norm]
 

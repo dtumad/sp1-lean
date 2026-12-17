@@ -7,6 +7,8 @@ public import SP1Clean.Proofs.Operations.WritePlacementPlans
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat
 open scoped Classical
@@ -22,7 +24,7 @@ by their selected window. Every other row retains two zero-count occurrences. -/
 
 private theorem dispatch_positions (r : Var Dispatch SP1Field) (n : Nat) (env : Environment SP1Field) :
     ((dispatchMain r).operations n).interactionValuesWith positionChannel.toRaw env =
-      let d := ProvableStruct.eval env r
+      let d := ProvableStruct.Clean.eval env r
       [positionChannel.pushedValue (d.start d.flags),positionChannel.pulledValue (d.finish d.flags)] := by
   have raw : ((dispatchMain r).operations n).interactionsWith positionChannel.toRaw =
       [(positionChannel.pushed (r.start r.flags)).toRaw,(positionChannel.pulled (r.finish r.flags)).toRaw] := by
@@ -44,13 +46,13 @@ theorem dispatch_positions_at (env : Environment SP1Field) :
   rw [Guarded.main_interactionValuesWith]
   change (((dispatchMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   rw [dispatch_positions]
-  have proj (i : Var I SP1Field) : ProvableStruct.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
+  have proj (i : Var I SP1Field) : ProvableStruct.Clean.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
   simp only [List.map_cons,List.map_nil,Channel.pushedValue,Channel.pulledValue,Channel.pushedIfValue,Channel.pulledIfValue,
     mul_one,Guarded.eval_activity,proj,input,I,eval_varFromOffset_valueFromOffset,dispatchPositions]
 
 private theorem group_positions (r : Var Group SP1Field) (n : Nat) (env : Environment SP1Field) :
     ((groupMain r).operations n).interactionValuesWith positionChannel.toRaw env =
-      let g := ProvableStruct.eval env r
+      let g := ProvableStruct.Clean.eval env r
       [positionChannel.pulledIfValue g.plan.nonempty g.previous,positionChannel.pushedIfValue g.plan.nonempty g.next] := by
   have raw : ((groupMain r).operations n).interactionsWith positionChannel.toRaw =
       [(positionChannel.pulledIf r.plan.nonempty r.previous).toRaw,(positionChannel.pushedIf r.plan.nonempty r.next).toRaw] := by
@@ -72,7 +74,7 @@ theorem group_positions_at (env : Environment SP1Field) :
   rw [Guarded.main_interactionValuesWith]
   change (((groupMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   rw [group_positions]
-  have proj (i : Var I SP1Field) : ProvableStruct.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
+  have proj (i : Var I SP1Field) : ProvableStruct.Clean.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
   simp only [List.map_cons,List.map_nil,Channel.pulledIfValue,Channel.pushedIfValue,Guarded.eval_activity,proj,input,I,
     eval_varFromOffset_valueFromOffset,groupPositions]
 

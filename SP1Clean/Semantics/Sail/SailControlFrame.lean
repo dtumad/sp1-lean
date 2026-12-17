@@ -12,6 +12,8 @@ execution are not additional premises. Trap outcomes cannot masquerade as normal
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.BranchSail
 open LeanRV64D
 

@@ -13,6 +13,8 @@ All selectors and bit witnesses are computed by the composed Clean gadgets.
 
 public section
 
+open Clean
+
 namespace SP1Clean.ClockOrder
 
 open Circuit

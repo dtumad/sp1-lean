@@ -12,6 +12,8 @@ is unchanged because the wrapper retains the original table name and input layou
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HaltPadding
 
 open Circuit Air.Flat

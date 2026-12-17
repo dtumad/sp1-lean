@@ -12,6 +12,8 @@ clock, even when the order of receipts inside the group is arbitrary.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 

@@ -11,6 +11,8 @@ word computes the partial-quotient columns required by the circuit.
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddressDiv8
 
 open Circuit
@@ -119,7 +121,7 @@ private theorem populate_checks (value : Word (ZMod p)) (word : Word.isU64 value
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_output (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
-    ProvableStruct.eval env input.output = (ProvableStruct.eval env input).output := by
+    ProvableStruct.Clean.eval env input.output = (ProvableStruct.Clean.eval env input).output := by
   rcases input with ⟨value, quotients⟩
   simp only [Inputs.output, Inputs.rest, circuit_norm]
 

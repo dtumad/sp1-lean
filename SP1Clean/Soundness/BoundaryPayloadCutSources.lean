@@ -12,6 +12,8 @@ list at every cut of an accepting history.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Multiset.RankedGrounding
 

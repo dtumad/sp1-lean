@@ -14,6 +14,8 @@ the destination is `x0`, the builder sets `op_a_0` and supplies a zero result.
 
 public section
 
+open Clean
+
 namespace SP1Clean.UTypeChip
 
 open SP1Clean.TraceGen

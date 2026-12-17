@@ -14,6 +14,8 @@ index/address bounds, which a complete permitted span supplies.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadWordChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]

@@ -45,6 +45,8 @@ black box, à la `Clean/Gadgets/Keccak/KeccakRound.lean`). -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.RegisterAccessTimestamp
 
 open Circuit

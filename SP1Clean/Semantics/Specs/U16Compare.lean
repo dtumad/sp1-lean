@@ -10,6 +10,8 @@ Result bits are binary even on padding; operand range assumptions apply only to 
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.U16CompareOperation
 
 variable {p : ℕ} [Fact p.Prime]

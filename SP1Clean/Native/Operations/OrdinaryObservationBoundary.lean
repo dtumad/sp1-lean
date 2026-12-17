@@ -18,6 +18,8 @@ balance.
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit
@@ -129,10 +131,10 @@ chain has one terminal row, so its physical height needs no padding. -/
     channel := stateChannel
     trigger := .push
     guard message :=
-      let candidate : TerminalInputs (Witgen.FExpr (ZMod p)) :=
+      let candidate : TerminalInputs (Clean.FExpr (ZMod p)) :=
         fromElements (Vector.ofFn fun column => .hintGet (terminalName mode) (size TerminalInputs) 0 column)
-      .and ((Witgen.FExpr.hintGet terminalModeHint 1 0 0 : Witgen.FExpr (ZMod p)) =?
-        Witgen.FExpr.const (mode.sentinel : ZMod p))
+      .and ((Clean.FExpr.hintGet terminalModeHint 1 0 0 : Clean.FExpr (ZMod p)) =?
+        Clean.FExpr.const (mode.sentinel : ZMod p))
         (Witgen.HintIndex.messageEq candidate.previous message)
     input message := do
       let carryLow ← Witgen.letU (message.pc[0].val / 65536)

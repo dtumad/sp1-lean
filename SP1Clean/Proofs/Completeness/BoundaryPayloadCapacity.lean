@@ -13,6 +13,8 @@ the two receiver tables, the contribution groups and the retirement updates.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Air.Flat.WitnessGeneration
 

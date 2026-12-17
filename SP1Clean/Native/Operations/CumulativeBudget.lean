@@ -13,6 +13,8 @@ resources whose physical inventories establish a 48-bit total, including WRITE r
 
 public section
 
+open Clean
+
 namespace SP1Clean.CumulativeBudget
 open Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

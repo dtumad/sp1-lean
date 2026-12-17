@@ -15,6 +15,8 @@ omitted, never wrapped; completeness states the needed position bound explicitly
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Semantics.HintQueue
 
 open SP1Clean.Semantics

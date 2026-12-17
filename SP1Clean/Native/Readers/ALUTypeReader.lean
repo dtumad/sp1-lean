@@ -37,6 +37,8 @@ inputs; the `is_real` binary gate stays on the chip. Released-SP1 agreement is t
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.ALUTypeReader
 
 open Circuit
@@ -56,7 +58,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
          wv0 := Eval.eval env input.wv0, wv1 := Eval.eval env input.wv1,
          wv2 := Eval.eval env input.wv2, wv3 := Eval.eval env input.wv3 } :
         Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- Component-wise evaluation of the nested register-access block. -/
@@ -66,7 +68,7 @@ theorem eval_accessCols {F : Type} [FiniteField F]
       ({ prev_value := Eval.eval env cols.prev_value,
          access_timestamp := Eval.eval env cols.access_timestamp } :
         Circuits.Types.RegisterAccessCols F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- Component-wise evaluation of the canonical immediate-capable ALU reader row.  Chip-level
@@ -82,7 +84,7 @@ theorem eval_cols {F : Type} [FiniteField F]
          op_c := Eval.eval env cols.op_c,
          op_c_memory := Eval.eval env cols.op_c_memory,
          imm_c := Eval.eval env cols.imm_c } : Circuits.Types.ALUTypeReader F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- Evaluation of the destination-zero routing flag through the folded ALU reader row. -/
@@ -199,8 +201,8 @@ theorem eval_opCPrev_eq_opC_of_mainConstraints
     exact sub_eq_zero.mp constrained
   apply Vector.ext
   intro i hi
-  have left := ProvableType.getElem_eval_fields env input.cols.op_c_memory.prev_value i hi
-  have right := ProvableType.getElem_eval_fields env input.cols.op_c i hi
+  have left := ProvableType.Clean.getElem_eval_fields env input.cols.op_c_memory.prev_value i hi
+  have right := ProvableType.Clean.getElem_eval_fields env input.cols.op_c i hi
   exact left.symm.trans ((limb ⟨i, hi⟩).trans right)
 
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by

@@ -15,6 +15,8 @@ actual weights, including padding rows of weight zero.
 
 public section
 
+open Clean
+
 namespace SP1Clean.FixedProgramProvider.EventCount
 
 open Circuit Air.Flat Semantics

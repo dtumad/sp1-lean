@@ -33,6 +33,8 @@ The `.program`/`.memory` interactions' meaning is the trace-level multiset balan
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.JTypeReader
 
 open Circuit
@@ -52,7 +54,7 @@ theorem eval_cols {F : Type} [FiniteField F]
          op_a_0 := Eval.eval env cols.op_a_0,
          op_b_imm := Eval.eval env cols.op_b_imm,
          op_c_imm := Eval.eval env cols.op_c_imm } : Circuits.Types.JTypeReader F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- Compose a single `RegisterAccessCols` for op_a (write at `clk_low + 4`) for the timestamp byte checks;

@@ -13,6 +13,8 @@ use the complete byte certificate, including unrestricted padding columns.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.BitwiseU16Operation
 
 open Circuit

@@ -12,6 +12,8 @@ by the row proofs. -/
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 variable {p : ℕ} [Fact p.Prime]

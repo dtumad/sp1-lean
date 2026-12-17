@@ -19,6 +19,8 @@ preserves each non-receipt channel; it need not preserve balance on a channel wh
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.FinalReceiptEnsemble
 
 open Circuit Air.Flat Channels
@@ -287,7 +289,7 @@ theorem project_balancedChannel (channel : RawChannel (ZMod p))
 omit [Fact p.Prime] in
 /-- Read the last input column without expanding the provider's complete variable vector. -/
 theorem activity_eq : activity (p := p) (Input := Input) = .var ⟨size Input⟩ := by
-  simp only [activity, varFromOffset_pair, ProvableType.varFromOffset_field, Nat.zero_add]
+  simp only [activity, varFromOffset_pair, ProvableType.Clean.varFromOffset_field, Nat.zero_add]
 
 /-- Complete physical records retain their multiplicities, including disabled occurrences. -/
 @[expose] def physicalRecords : List (ZMod p × MemoryMsg (ZMod p)) :=

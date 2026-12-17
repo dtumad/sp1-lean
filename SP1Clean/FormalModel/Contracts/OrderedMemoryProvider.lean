@@ -11,6 +11,8 @@ state the value semantics; the control key always names the actual decoded Memor
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrderedMemoryProvider
 
 open SP1Clean.Channels SP1Clean.Semantics

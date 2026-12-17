@@ -6,6 +6,8 @@ public import Clean.Circuit.Expression
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.TraceGen
 
 /-- One family's event encoding and inactive input, both valid under arbitrary prover data. -/

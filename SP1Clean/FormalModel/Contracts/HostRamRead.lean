@@ -11,6 +11,8 @@ timestamp. Released VERIFY makes no RAM requests.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamReadChip
 
 open Circuit

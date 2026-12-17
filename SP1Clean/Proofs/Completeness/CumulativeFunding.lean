@@ -12,6 +12,8 @@ Both balances below are raw signed field equations on the actual padded rows.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat
 attribute [local instance 2000] FiniteField.instDecidableEq

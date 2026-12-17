@@ -15,6 +15,8 @@ a single-conjunct local `Spec`. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.ShiftRightChip.SoundSrl
 
 open Circuit

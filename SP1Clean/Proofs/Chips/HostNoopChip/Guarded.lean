@@ -14,6 +14,8 @@ opcode and return constraint, as well as the physical handoff multiplicity.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostNoopChip
 open Circuit Air.Flat
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]

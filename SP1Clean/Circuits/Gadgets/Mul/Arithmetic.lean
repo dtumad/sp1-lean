@@ -17,6 +17,8 @@ contracts; circuit constraints, byte-channel implementation and witness generati
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.MulOperation
 
 open Circuit

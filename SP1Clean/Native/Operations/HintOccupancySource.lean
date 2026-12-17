@@ -13,6 +13,8 @@ may serve many allocations, each reading the same original suffix.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.HintNodeOccupancy
 open Circuit Air.Flat Semantics Semantics.HintQueue
 

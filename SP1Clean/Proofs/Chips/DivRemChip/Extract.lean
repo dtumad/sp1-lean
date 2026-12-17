@@ -13,6 +13,8 @@ on symbolic inputs. Chip soundness instantiates those facts on the committed row
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open SP1Clean

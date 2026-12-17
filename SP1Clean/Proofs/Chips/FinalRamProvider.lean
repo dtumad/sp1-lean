@@ -15,6 +15,8 @@ of Memory authentication; values, timestamps, and last-access meaning follow fro
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalRamProvider
 
 open Circuit SP1Clean.Semantics SP1Clean.Channels

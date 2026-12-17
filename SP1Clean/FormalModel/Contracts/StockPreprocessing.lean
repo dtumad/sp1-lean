@@ -14,6 +14,8 @@ determined before any execution or shard witness exists.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.FormalModel.StockPreprocessing
 
 open Semantics StockBasefold Circuit

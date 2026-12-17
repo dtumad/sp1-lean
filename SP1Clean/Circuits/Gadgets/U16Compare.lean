@@ -15,6 +15,8 @@ evidence used by the local proof.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.U16CompareOperation
 
 open Circuit

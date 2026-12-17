@@ -12,6 +12,8 @@ builds each fixed row at its public ordinal, independently of the claimed totals
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat WitnessGeneration
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)

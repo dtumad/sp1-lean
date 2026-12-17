@@ -25,6 +25,8 @@ proves. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.SubOperation
 
 open Circuit Witgen

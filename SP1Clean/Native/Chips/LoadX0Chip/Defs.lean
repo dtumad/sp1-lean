@@ -32,6 +32,8 @@ pin `op_a_0 = is_real`, i.e. `op_a = x0` on real rows). Output is the extracted 
 
 public section
 
+open Clean
+
 namespace SP1Clean.LoadX0Chip
 
 open Circuit
@@ -95,7 +97,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
          adapter := Eval.eval env input.adapter
          memory_access := Eval.eval env input.memory_access
          offset_bit := Eval.eval env input.offset_bit } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 
 /-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
@@ -191,7 +193,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          is_lwu := Eval.eval env cols.is_lwu
          is_ld := Eval.eval env cols.is_ld } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Semantic contract, composed from the sub-circuits' `Spec`s. The `AddressOperation` address identity,
 the `MemoryAccess` timestamp monotonicity (a read), the `ITypeReaderImmutable` adapter facts (op_a/op_b

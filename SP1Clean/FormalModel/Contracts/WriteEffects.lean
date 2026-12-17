@@ -11,6 +11,8 @@ use the same pair of receipts.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 
 /-- The result of dispatch stays attached to the original packet. -/

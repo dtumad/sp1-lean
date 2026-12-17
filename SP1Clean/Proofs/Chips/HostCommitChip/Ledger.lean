@@ -11,6 +11,8 @@ These projections do not supply the bank's initial/final endpoints or prove glob
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCommitChip
 
 open Circuit Channels

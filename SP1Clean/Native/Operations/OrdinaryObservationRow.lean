@@ -12,6 +12,8 @@ padding inert on every channel while retaining the original number of occurrence
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit Channels

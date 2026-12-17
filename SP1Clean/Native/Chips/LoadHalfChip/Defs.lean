@@ -30,6 +30,8 @@ is derived by `Soundness/TypedMemory.lean`. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.LoadHalfChip
 
 open Circuit
@@ -83,7 +85,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
          offset_bit := Eval.eval env input.offset_bit
          selected_half := Eval.eval env input.selected_half
          msb := Eval.eval env input.msb } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 
 /-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
@@ -177,7 +179,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          is_lh := Eval.eval env cols.is_lh
          is_lhu := Eval.eval env cols.is_lhu } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Semantic contract, composed from the sub-circuits' `Spec`s plus the four offset-selection equations,
 the `op_a != x0` flag, the `is_lhu·msb` zero-extension gate, and the `is_lh`/`is_lhu`/`is_real` binaries. -/

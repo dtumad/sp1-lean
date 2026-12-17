@@ -14,6 +14,8 @@ requiring every slot to occur, or inferring occurrence from a flag.
 
 public section
 
+open Clean
+
 namespace SP1Clean.CommitmentDeclaration
 
 open Circuit Semantics

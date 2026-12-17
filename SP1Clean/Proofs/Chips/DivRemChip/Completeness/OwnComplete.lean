@@ -25,6 +25,8 @@ Glue,Euclid}.lean`. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit
@@ -125,7 +127,7 @@ private lemma eval_getElem {n : ℕ} {env : Environment (ZMod p)}
     {v : Vector (Expression (ZMod p)) n} {w : Vector (ZMod p) n}
     (h : Eval.eval env v = w) (i : ℕ) (hi : i < n) :
     Expression.eval env (v[i]'hi) = w[i]'hi := by
-  rw [ProvableType.getElem_eval_fields, h]
+  rw [ProvableType.Clean.getElem_eval_fields, h]
 
 /-- Every own-assert (`ownAsserts colsV`) evaluates to `0` at the honest populate witnesses, given the
 per-column eval pins. -/

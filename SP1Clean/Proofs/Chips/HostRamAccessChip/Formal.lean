@@ -10,6 +10,8 @@ clock component. No caller supplies a previous-record high-clock bound to soundn
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamAccessChip
 
 open Circuit Channels

@@ -27,6 +27,8 @@ SP1's `Jalr` `air.rs:eval`. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.JalrChip
 
 open Circuit
@@ -123,7 +125,7 @@ private theorem eval_inputs {F : Type} [FiniteField F]
          state := Eval.eval env input.state,
          adapter := Eval.eval env input.adapter } :
         Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Component-wise evaluation of the completed JALR row. -/
 theorem eval_columns {F : Type} [FiniteField F]
@@ -136,7 +138,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          op_a_operation := Eval.eval env cols.op_a_operation,
          lsb := Eval.eval env cols.lsb } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-! ### Operand evaluation for witness input agreement
 
@@ -147,32 +149,32 @@ to an immediate (I-type, like Addi), while the link value adds the program count
 
 @[circuit_norm ←] theorem eval_rs1Prev {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_b_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_b_memory.prev_value
       = Eval.eval env input.adapter.op_b_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ITypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
 @[circuit_norm ←] theorem eval_opCImm {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_c_imm
+    (ProvableStruct.Clean.eval env input).adapter.op_c_imm
       = Eval.eval env input.adapter.op_c_imm := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ITypeReader.eval_cols]
 
 theorem eval_opA0 {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_a_0
+    (ProvableStruct.Clean.eval env input).adapter.op_a_0
       = Expression.eval env input.adapter.op_a_0 := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ITypeReader.eval_cols]
-  exact ProvableType.eval_field env _
+  exact ProvableType.Clean.eval_field env _
 
 @[circuit_norm ←] theorem eval_statePc {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).state.pc
+    (ProvableStruct.Clean.eval env input).state.pc
       = Eval.eval env input.state.pc := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.CPUState.eval_cols]
 
 end SP1Clean.JalrChip

@@ -15,6 +15,8 @@ A separate Boolean activity field guards the entire row for physical padding.
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalRamCheck
 
 open Circuit Semantics Channels

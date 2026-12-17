@@ -7,6 +7,8 @@ public import SP1Clean.Proofs.Operations.HintRecordPublications
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat
 open scoped Classical
@@ -51,7 +53,7 @@ theorem Dispatch.Valid.allocation_gates {r : Dispatch SP1Field} (v : r.Valid) :
 
 private theorem dispatch_metadata_values (r : Var Dispatch SP1Field) (n : Nat) (env : Environment SP1Field) :
     ((dispatchMain r).operations n).interactionValuesWith recordChannel.toRaw env =
-      (ProvableStruct.eval env r).metadataReads.map (recordChannel.pulledIfValue (ProvableStruct.eval env r).flags.hook) := by
+      (ProvableStruct.Clean.eval env r).metadataReads.map (recordChannel.pulledIfValue (ProvableStruct.Clean.eval env r).flags.hook) := by
   have raw : ((dispatchMain r).operations n).interactionsWith recordChannel.toRaw =
       [(recordChannel.pulledIf r.flags.hook (r.metadata 2 #v[r.request.route,0,0])).toRaw,
        (recordChannel.pulledIf r.flags.hook (r.metadata 0 r.length)).toRaw,
@@ -75,7 +77,7 @@ theorem dispatch_metadata_at (env : Environment SP1Field) :
   rw [Guarded.main_interactionValuesWith]
   change (((dispatchMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   rw [dispatch_metadata_values,List.map_map]
-  have proj (i : Var I SP1Field) : ProvableStruct.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
+  have proj (i : Var I SP1Field) : ProvableStruct.Clean.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
   simp only [Channel.pulledIfValue,Function.comp_def,Guarded.eval_activity,proj,input,eval_varFromOffset_valueFromOffset,I]
   rfl
 
@@ -87,7 +89,7 @@ open scoped Classical
 
 private theorem step_metadata_values (r : Var Step SP1Field) (n : Nat) (env : Environment SP1Field) :
     ((stepMain r).operations n).interactionValuesWith recordChannel.toRaw env =
-      [recordChannel.pulledIfValue (1-(ProvableStruct.eval env r).direct) (ProvableStruct.eval env r).metadata] := by
+      [recordChannel.pulledIfValue (1-(ProvableStruct.Clean.eval env r).direct) (ProvableStruct.Clean.eval env r).metadata] := by
   have raw : ((stepMain r).operations n).interactionsWith recordChannel.toRaw =
       [(recordChannel.pulledIf (1-r.direct) r.metadata).toRaw] := by
     rw [step_ledger _ _ _ (by simp [recordChannel,Channels.byteChannel,circuit_norm])]
@@ -109,7 +111,7 @@ theorem step_metadata_at (env : Environment SP1Field) :
   rw [Guarded.main_interactionValuesWith]
   change (((stepMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   rw [step_metadata_values]
-  have proj (i : Var I SP1Field) : ProvableStruct.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
+  have proj (i : Var I SP1Field) : ProvableStruct.Clean.eval env i.1 = (eval env i).1 := by simp only [I,circuit_norm]
   simp only [List.map_cons,List.map_nil,Channel.pulledIfValue,Guarded.eval_activity,proj,input,
     eval_varFromOffset_valueFromOffset,I]
 

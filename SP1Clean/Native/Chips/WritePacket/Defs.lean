@@ -12,6 +12,8 @@ checked on every row before either clock is recombined.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WritePacket
 
 open Circuit

@@ -19,6 +19,8 @@ these pulls. Endpoint binding and exhaustive ordering are separate global obliga
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit Channels

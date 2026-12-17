@@ -12,6 +12,8 @@ clock throughout. A queue ticket binds direct and returned allocations to the co
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 
 /-- State threaded through WRITE calls in increasing execution-clock order. -/

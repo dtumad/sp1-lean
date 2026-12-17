@@ -13,6 +13,8 @@ stamps after matching is sufficient to recover the sole registered terminal's va
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat
 attribute [local instance 2000] FiniteField.instDecidableEq

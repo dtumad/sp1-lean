@@ -15,6 +15,8 @@ name is an ensemble parameter, allowing independent initialization and finalizat
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrderedBoundary
 
 open Circuit

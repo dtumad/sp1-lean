@@ -12,6 +12,8 @@ multiplicities come from the same activity bit and the actual child reader colum
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintNodeOccupancy
 
 open Circuit Air.Flat Semantics

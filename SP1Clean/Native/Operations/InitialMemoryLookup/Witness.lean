@@ -13,6 +13,8 @@ one search expression. Evaluation is related to the existing semantic interval s
 
 public section
 
+open Clean
+
 namespace SP1Clean.InitialMemoryLookup
 
 open Circuit Witgen Semantics
@@ -54,11 +56,11 @@ private theorem containsFE_eval (ctx : Ctx (ZMod p)) (address : Word (FExpr (ZMo
     (containsFE address interval).eval ctx = decide (interval.Contains (Word.toNat value)) := by
   have low := lessThanFE_eval ctx address ((interval.encode (p := p)).lower.map FExpr.const)
     value (interval.encode (p := p)).lower evaluates
-    (by intro i hi; simp only [Vector.getElem_map, FExpr.eval])
+    (by intro i hi; simp only [Vector.getElem_map, FExprOver.eval])
     bounded (isU64_bitVecToWord _)
   have high := lessThanFE_eval ctx address ((interval.encode (p := p)).upper.map FExpr.const)
     value (interval.encode (p := p)).upper evaluates
-    (by intro i hi; simp only [Vector.getElem_map, FExpr.eval])
+    (by intro i hi; simp only [Vector.getElem_map, FExprOver.eval])
     bounded (isU64_bitVecToWord _)
   have endpoints := interval.encode_endpoints (p := p) lower upper
   change (!(lessThanFE address _).eval ctx && (lessThanFE address _).eval ctx) = _
@@ -76,12 +78,12 @@ private theorem containsFE_congr (ctx ctx' : Ctx (ZMod p))
   have low := (LtOperationUnsigned.scanF_congr ctx ctx' address
     ((interval.encode (p := p)).lower.map FExpr.const)
     (cc' := (interval.encode (p := p)).lower.map FExpr.const) h
-    (by intros; simp only [Vector.getElem_map, FExpr.eval])).1
+    (by intros; simp only [Vector.getElem_map, FExprOver.eval])).1
   have high := (LtOperationUnsigned.scanF_congr ctx ctx' address
     ((interval.encode (p := p)).upper.map FExpr.const)
     (cc' := (interval.encode (p := p)).upper.map FExpr.const) h
-    (by intros; simp only [Vector.getElem_map, FExpr.eval])).1
-  simp only [containsFE, lessThanFE, BExpr.eval, low 0, low 1, high 0, high 1]
+    (by intros; simp only [Vector.getElem_map, FExprOver.eval])).1
+  simp only [containsFE, lessThanFE, BExprOver.eval, low 0, low 1, high 0, high 1]
 
 /-- Select one fixed-row field, defaulting to zero outside every interval. -/
 @[expose] def selectFE (address : Word (FExpr (ZMod p)))
@@ -100,7 +102,7 @@ theorem selectFE_congr (ctx ctx' : Ctx (ZMod p))
   induction rows with
   | nil => rfl
   | cons row rows ih =>
-      simp only [selectFE, FExpr.eval, containsFE_congr ctx ctx' address row h, ih]
+      simp only [selectFE, FExprOver.eval, containsFE_congr ctx ctx' address row h, ih]
 
 /-- The shared interval selector agrees with finite semantic search for every selected field. -/
 theorem selectFE_eval (ctx : Ctx (ZMod p)) (address : Word (FExpr (ZMod p)))
@@ -119,8 +121,8 @@ theorem selectFE_eval (ctx : Ctx (ZMod p)) (address : Word (FExpr (ZMod p)))
         endpoints.1 endpoints.2
       have tail := ih (fun row member => bounds row (List.mem_cons_of_mem _ member))
       by_cases inside : interval.Contains (Word.toNat value)
-      · simp [selectFE, FExpr.eval, condition, inside]
-      · simp [selectFE, FExpr.eval, condition, inside, tail]
+      · simp [selectFE, FExprOver.eval, condition, inside]
+      · simp [selectFE, FExprOver.eval, condition, inside, tail]
 
 /-- Select an encoded interval column using the surrounding vector loop's index. -/
 private def selectColumnFE (address : Word (FExpr (ZMod p))) :
@@ -151,7 +153,7 @@ private theorem selectColumnFE_eval (ctx : Ctx (ZMod p)) (address : Word (FExpr 
   induction rows with
   | nil => rfl
   | cons interval rest ih =>
-      simp only [selectColumnFE, selectFE, FExpr.eval, U64Expr.eval,
+      simp only [selectColumnFE, selectFE, FExprOver.eval, U64ExprOver.eval,
         UInt64.toNat_ofNat', Nat.mod_eq_of_lt small, ih]
       split
       · exact (evalList_const ctx (toElements (interval.encode (p := p))).toList ctx.idx
@@ -187,7 +189,7 @@ omit [Fact (2 ^ 17 < p)] in
     intervalIR_eval_cell env' memory limit address ⟨i, hi⟩]
   apply selectFE_congr
   intro j hj
-  simpa only [Vector.getElem_map, FExpr.eval, ProvableType.getElem_eval_fields] using
+  simpa only [Vector.getElem_map, FExprOver.eval, ProvableType.Clean.getElem_eval_fields] using
     congrArg (fun value : Word (ZMod p) => value[j]) h
 
 /-- The compact witness program selects exactly the semantic interval row. -/
@@ -209,6 +211,6 @@ theorem intervalIR_eval (env : ProverEnvironment (ZMod p)) (memory : ByteMemory)
     rw [found]
     rfl
   · intro i hi
-    simpa only [Vector.getElem_map, FExpr.eval] using evaluates i hi
+    simpa only [Vector.getElem_map, FExprOver.eval] using evaluates i hi
 
 end SP1Clean.InitialMemoryLookup

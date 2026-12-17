@@ -14,6 +14,8 @@ observer clock. All word positions belonging to the packet use its incoming cloc
 
 public section
 
+open Clean
+
 namespace SP1Clean.WritePacket
 
 /-- One outgoing packet and the timestamp parts shared by its incoming sources. -/

@@ -15,6 +15,8 @@ host handler must authorize the bytes and assemble its full before/after call tr
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintNodeAllocate
 
 open Circuit

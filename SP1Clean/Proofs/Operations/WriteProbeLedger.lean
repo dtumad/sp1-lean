@@ -15,6 +15,8 @@ guest State/Memory interaction enters the row.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteProbe
 
 open Circuit Air.Flat
@@ -89,7 +91,7 @@ the whole read receipt, including its four-limb value, before accepting a privat
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_read (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
-    Eval.eval env input.read = (ProvableStruct.eval env input).read := by
+    Eval.eval env input.read = (ProvableStruct.Clean.eval env input).read := by
   rcases input with ⟨⟨_, _, _, _, _⟩, _, _, _⟩
   simp only [Inputs.read, circuit_norm]
 
@@ -105,7 +107,7 @@ private theorem version_values (input : Var Inputs (ZMod p)) (offset : ℕ) (env
 
 private theorem read_values (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
     ((main input).operations offset).interactionValuesWith readChannel.toRaw env =
-      [readChannel.pushedValue (ProvableStruct.eval env input).read] := by
+      [readChannel.pushedValue (ProvableStruct.Clean.eval env input).read] := by
   have occurrences : ((main input).operations offset).interactionsWith readChannel.toRaw =
       [(readChannel.pushed input.read).toRaw] := by
     rw [Operations.interactionsWith, main_interactions]
@@ -126,7 +128,7 @@ theorem guarded_versions (input : Var RowInput (ZMod p)) (offset : ℕ) (env : E
 /-- The matching receipt reuses the selected address and value and binds the full incoming clock. -/
 theorem guarded_reads (input : Var RowInput (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
     ((guarded.main input).operations offset).interactionValuesWith readChannel.toRaw env =
-      [readChannel.pushedIfValue (env input.2) (ProvableStruct.eval env input.1).read] := by
+      [readChannel.pushedIfValue (env input.2) (ProvableStruct.Clean.eval env input.1).read] := by
   change ((Guarded.main circuit guardSupported input).operations offset).interactionValuesWith _ env = _
   rw [Guarded.main_interactionValuesWith]
   simp only [circuit, read_values, List.map_cons, List.map_nil, Channel.pushedValue,
@@ -149,7 +151,7 @@ theorem component_reads (env : Environment (ZMod p)) :
       [readChannel.pushedIfValue (valueFromOffset RowInput 0 env).2 (valueFromOffset RowInput 0 env).1.read] := by
   rw [Operations.interactionValuesWith, Component.interactionsWith_eq]
   change ((guarded.main (varFromOffset RowInput 0)).operations (size RowInput)).interactionValuesWith readChannel.toRaw env = _
-  have projection (vars : Var RowInput (ZMod p)) : ProvableStruct.eval env vars.1 = (eval env vars).1 := by
+  have projection (vars : Var RowInput (ZMod p)) : ProvableStruct.Clean.eval env vars.1 = (eval env vars).1 := by
     simp only [circuit_norm]
   have eq := guarded_reads (varFromOffset RowInput 0) (size RowInput) env
   simpa only [Guarded.eval_activity, projection, eval_varFromOffset_valueFromOffset] using eq

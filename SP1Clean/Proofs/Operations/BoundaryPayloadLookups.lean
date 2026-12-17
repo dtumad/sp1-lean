@@ -11,6 +11,8 @@ This permits the native witness installer to unify the tables' prover data.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat
 

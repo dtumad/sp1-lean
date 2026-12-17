@@ -16,6 +16,8 @@ comparison, branch bit and next PC. `WellFormedBranch` permits reading `x0` and
 
 public section
 
+open Clean
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}

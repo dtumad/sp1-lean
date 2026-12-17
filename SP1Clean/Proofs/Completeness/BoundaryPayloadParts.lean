@@ -12,6 +12,8 @@ are needed to prove that every intermediate representation fits.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 

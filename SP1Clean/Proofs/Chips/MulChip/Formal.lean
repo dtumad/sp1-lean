@@ -14,6 +14,8 @@ import ToClean.Circuit.InteractionRecovery
 
 public section
 
+open Clean
+
 namespace SP1Clean.MulChip
 
 open Circuit
@@ -235,7 +237,7 @@ theorem completeness :
   -- `RegisterWrite` `isU64` bullet's `product`/`product_msb` field reads (sidesteps any manual
   -- `toElements`/`Vector.getElem_append_*`/cast reasoning about `MulOperation`'s 9-field layout).
   have hcols_eq : Eval.eval env.toEnvironment
-      (ProvableStruct.varFromOffset Circuits.Types.MulOperation i₀ : Var Circuits.Types.MulOperation (ZMod p))
+      (ProvableStruct.Clean.varFromOffset Circuits.Types.MulOperation i₀ : Var Circuits.Types.MulOperation (ZMod p))
       = MulOperation.populate input_adapter_op_b_memory_prev_value input_adapter_op_c_memory_prev_value
           (input_isMulh) (input_isMulhsu) (input_isMulw) :=
     (ProvableType.ext_iff (α := Circuits.Types.MulOperation) _ _).mpr (fun i hi =>
@@ -375,19 +377,19 @@ from the five chip-owned variant flags. -/
 omit [Fact (2 ^ 24 < p)] in
 private theorem payload_congr (input : Var Inputs (ZMod p))
     (env env' : ProverEnvironment (ZMod p))
-    (h_input : ProvableStruct.eval env.toEnvironment input =
-      ProvableStruct.eval env'.toEnvironment input) :
-    (Witgen.WitgenIR.ofCompositeFExpr (MulOperation.populateFE input.op_b_val input.op_c_val input.isMulh input.isMulhsu input.isMulw)).eval env =
-      (Witgen.WitgenIR.ofCompositeFExpr (MulOperation.populateFE input.op_b_val input.op_c_val input.isMulh input.isMulhsu input.isMulw)).eval env' := by
+    (h_input : ProvableStruct.Clean.eval env.toEnvironment input =
+      ProvableStruct.Clean.eval env'.toEnvironment input) :
+    (Clean.WitgenIR.ofCompositeFExpr (MulOperation.populateFE input.op_b_val input.op_c_val input.isMulh input.isMulhsu input.isMulw)).eval env =
+      (Clean.WitgenIR.ofCompositeFExpr (MulOperation.populateFE input.op_b_val input.op_c_val input.isMulh input.isMulhsu input.isMulw)).eval env' := by
   refine MulOperation.populateIR_congr env env' _ _ _ _ _
     (fun i hi => ?_) (fun i hi => ?_) ?_ ?_ ?_
   · have hv := congrArg (fun r : Inputs (ZMod p) => r.op_b_val) h_input
-    simpa only [eval_opBVal, eval_opCVal, ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
+    simpa only [eval_opBVal, eval_opCVal, ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
   · have hv := congrArg (fun r : Inputs (ZMod p) => r.op_c_val) h_input
-    simpa only [eval_opBVal, eval_opCVal, ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
-  · simpa only [Inputs.eval_isMulh, ProvableType.eval_field] using congrArg (fun r : Inputs (ZMod p) => r.isMulh) h_input
-  · simpa only [Inputs.eval_isMulhsu, ProvableType.eval_field] using congrArg (fun r : Inputs (ZMod p) => r.isMulhsu) h_input
-  · simpa only [Inputs.eval_isMulw, ProvableType.eval_field] using congrArg (fun r : Inputs (ZMod p) => r.isMulw) h_input
+    simpa only [eval_opBVal, eval_opCVal, ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
+  · simpa only [Inputs.eval_isMulh, ProvableType.Clean.eval_field] using congrArg (fun r : Inputs (ZMod p) => r.isMulh) h_input
+  · simpa only [Inputs.eval_isMulhsu, ProvableType.Clean.eval_field] using congrArg (fun r : Inputs (ZMod p) => r.isMulhsu) h_input
+  · simpa only [Inputs.eval_isMulw, ProvableType.Clean.eval_field] using congrArg (fun r : Inputs (ZMod p) => r.isMulw) h_input
 
 /-- The `Mul` chip row as a `GeneralFormalCircuit`: flag-gated RV64 `mul`/`mulh`/`mulhu`/`mulhsu`/`mulw`
 semantic contract; output is the native `Columns` row. Soundness and completeness are both proved
@@ -412,10 +414,10 @@ above (the former 4.31-migration completeness seam is closed). -/
                 have hs := congrArg (fun r : Inputs (ZMod p) => r.isMulhsu) h_input
                 have hw := congrArg (fun r : Inputs (ZMod p) => r.isMulw) h_input
                 simp only [Inputs.eval_isMul, Inputs.eval_isMulh, Inputs.eval_isMulhu,
-                  Inputs.eval_isMulhsu, Inputs.eval_isMulw, ProvableType.eval_field] at hm hh hu hs hw
+                  Inputs.eval_isMulhsu, Inputs.eval_isMulw, ProvableType.Clean.eval_field] at hm hh hu hs hw
                 apply Vector.ext
                 intro i hi
-                simp only [Witgen.WitgenIR.getElem_eval_ofExprs]
+                simp only [Clean.WitgenIR.getElem_eval_ofExprs]
                 interval_cases i <;> simp only [circuit_norm, hm, hh, hu, hs, hw]
                 · rw [h_agree.get_eq (by omega), h_agree.get_eq (by omega),
                     h_agree.get_eq (by omega), h_agree.get_eq (by omega)]
@@ -426,7 +428,7 @@ above (the former 4.31-migration completeness seam is closed). -/
                 · rw [h_agree.get_eq (by omega), h_agree.get_eq (by omega),
                     h_agree.get_eq (by omega), h_agree.get_eq (by omega), h_agree.get_eq (by omega)]
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = 49 :=
           (elaborated.localLength_eq input n).trans (by rfl)
         rw [length_eq] at h_agrees
@@ -554,7 +556,7 @@ theorem lookups_empty :
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 
 /-- The Mul chip as a flat-AIR component: one circuit, checked independently on each row.

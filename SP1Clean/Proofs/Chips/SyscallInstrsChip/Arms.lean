@@ -11,6 +11,8 @@ is the whole point of the decomposition — see the module docstring of
 
 public section
 
+open Clean
+
 namespace SP1Clean.SyscallInstrsChip
 
 open Circuit

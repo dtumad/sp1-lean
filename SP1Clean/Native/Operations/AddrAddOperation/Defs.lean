@@ -16,6 +16,8 @@ The proof-oriented Clean implementation of 48-bit address addition. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddrAddOperation
 
 open Circuit

@@ -6,6 +6,8 @@ public import SP1Clean.FormalModel.Contracts.WriteProbe
 
 public section
 
+open Clean
+
 namespace SP1Clean.WritePacket
 
 /-- Values consumed together by the buffer and host-effect verifier. -/

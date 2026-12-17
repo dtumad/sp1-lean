@@ -13,6 +13,8 @@ Setup depends on the two public capacities alone.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintQueue.PrivateSource
 open Circuit Gadgets Air.Flat Semantics.HintQueue
 
@@ -41,7 +43,7 @@ private theorem eval_wordActive (env : Environment SP1Field) (mask : fields byte
 private theorem eval_lanes (env : Environment SP1Field) (data : fields bytes (Expression SP1Field)) (j : Nat) :
     eval env (lanes data j) = lanes (eval env data) j := by
   ext i hi
-  rw [← ProvableType.getElem_eval_fields]
+  rw [← ProvableType.Clean.getElem_eval_fields]
   simp only [lanes, Vector.getElem_ofFn, ByteBuffer.eval_read]
 
 private theorem eval_word (env : Environment SP1Field) (bs : Vector (Expression SP1Field) 8) :
@@ -53,7 +55,7 @@ private theorem eval_record (env : Environment SP1Field) (ptr j : Nat) (b : Byte
     eval env (record .const ptr j b) = record id ptr j (eval env b) := by
   have addr (k : Nat) : eval env ((Address.ofNat (p := SP1Prime) k).map Expression.const) =
         Address.ofNat (p := SP1Prime) k := by
-    rw [← ProvableType.const_fields, ProvableType.eval_const]
+    rw [← ProvableType.Clean.const_fields, ProvableType.Clean.eval_const]
   simp only [record, circuit_norm, eval_word, eval_lanes, eval_wordActive, addr, Vector.map_id_fun, id_eq]
 
 private theorem eval_candidate (env : Environment SP1Field) (q : Input nodes bytes (Expression SP1Field)) (s) :
@@ -62,11 +64,11 @@ private theorem eval_candidate (env : Environment SP1Field) (q : Input nodes byt
   have buf := getElem_eval_vector (α := ByteBuffer.Input bytes) env q.2 i.val i.isLt
   simp only [candidate, circuit_norm]
   apply Prod.ext
-  · rw [← ProvableStruct.eval_eq_eval, eval_record]
+  · rw [← ProvableStruct.Clean.eval_eq_eval, eval_record]
     exact congrArg (record id _ _) buf
   · unfold eligible
     split
-    · simp only [circuit_norm, eval_wordActive, ProvableType.getElem_eval_fields]
+    · simp only [circuit_norm, eval_wordActive, ProvableType.Clean.getElem_eval_fields]
       have head := congrArg Prod.fst buf
       simpa only [circuit_norm] using congrArg (fun flags => (eval env q.1)[i.val] * wordActive flags j.val) head
     · rfl

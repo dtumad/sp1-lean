@@ -14,6 +14,8 @@ from guest RAM by the upper two address limbs.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteProbe
 
 open Circuit

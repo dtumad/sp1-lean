@@ -28,6 +28,8 @@ Released Rust comparisons check complete rows, assertions and interactions.
 
 public section
 
+open Clean
+
 namespace SP1Clean.ShiftLeftChip
 
 open Circuit
@@ -272,8 +274,8 @@ private theorem postWitness_constraints_decompose
           (List.map (Expression.eval env)
             ((Readers.ALUTypeReader.main
               (postWitnessReaderInput input witnesses)).operations offset).constraints) ∧
-       (ProvableStruct.eval env input).is_real *
-          ((ProvableStruct.eval env input).is_real - 1) = 0 ∧
+       (ProvableStruct.Clean.eval env input).is_real *
+          ((ProvableStruct.Clean.eval env input).is_real - 1) = 0 ∧
        List.Forall (· = 0)
           (List.map (Expression.eval env)
             ((Gadgets.Equality.main (M := field)
@@ -560,7 +562,7 @@ theorem interactionsWith_main_byte_eq
     Readers.ALUTypeReader.byteInteractions, Readers.RegisterAccessCols.byteInteractions,
     shiftRangeByteInteractionsRaw,
     exposedByteInteractions, postWitnessReaderInput, witnessPrefix,
-    Circuit.output, exposedGate, ProvableType.varFromOffset_fields,
+    Circuit.output, exposedGate, ProvableType.Clean.varFromOffset_fields,
     Vector.getElem_mapRange,
     List.map_cons, List.map_nil, List.cons_append,
     List.nil_append, Nat.reduceAdd, Nat.add_assoc]
@@ -811,8 +813,8 @@ theorem constraints_decompose
             ((Readers.ALUTypeReader.main
               (aluReaderInput input offset)).operations
                 (offset + 31)).constraints) ∧
-       (ProvableStruct.eval env input).is_real *
-          ((ProvableStruct.eval env input).is_real - 1) = 0 ∧
+       (ProvableStruct.Clean.eval env input).is_real *
+          ((ProvableStruct.Clean.eval env input).is_real - 1) = 0 ∧
        List.Forall (· = 0)
           (List.map (Expression.eval env)
             ((Gadgets.Equality.main (M := field)
@@ -839,7 +841,7 @@ theorem constraints_decompose
   rw [postWitnessReaderInput_witnessPrefixOutput]
   simp only [witnessPrefix, Circuit.output, aluReaderInput,
     coreInput, Readers.CPUState.circuit,
-    ProvableType.varFromOffset_fields, Vector.getElem_mapRange,
+    ProvableType.Clean.varFromOffset_fields, Vector.getElem_mapRange,
     Inputs.is_real,
     Nat.add_assoc, Nat.reduceAdd]
 
@@ -912,25 +914,25 @@ pattern) — the `ComputableWitnesses` proof projects the struct-level input agr
 
 @[circuit_norm ←] theorem eval_opBPrev {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_b_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_b_memory.prev_value
       = Vector.map (Expression.eval env) input.adapter.op_b_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ALUTypeReader.eval_cols, Readers.ALUTypeReader.eval_accessCols]
-  exact ProvableType.eval_fields env _
+  exact ProvableType.Clean.eval_fields env _
 
 @[circuit_norm ←] theorem eval_opCPrev {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_c_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_c_memory.prev_value
       = Vector.map (Expression.eval env) input.adapter.op_c_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ALUTypeReader.eval_cols, Readers.ALUTypeReader.eval_accessCols]
-  exact ProvableType.eval_fields env _
+  exact ProvableType.Clean.eval_fields env _
 
 theorem eval_immC {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.imm_c
+    (ProvableStruct.Clean.eval env input).adapter.imm_c
       = Expression.eval env input.adapter.imm_c := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ALUTypeReader.eval_cols, CircuitType.eval_expr]
 
 theorem eval_inputAdapter {F : Type} [FiniteField F]

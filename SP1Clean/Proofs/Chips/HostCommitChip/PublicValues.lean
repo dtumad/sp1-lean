@@ -7,6 +7,8 @@ import Mathlib.Tactic.IntervalCases
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostCommitChip
 open Circuit Channels
 variable {p : ℕ} [Fact p.Prime]

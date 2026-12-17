@@ -13,6 +13,8 @@ The source snapshot and the ordering channel are instance parameters, independen
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrderedSnapshotProvider
 
 open Circuit SP1Clean.Semantics SP1Clean.Channels

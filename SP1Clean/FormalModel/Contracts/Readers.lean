@@ -20,6 +20,8 @@ the independent operation contracts. -/
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Readers
 
 /-- Component-wise evaluation of a register-access column block. -/
@@ -29,7 +31,7 @@ namespace SP1Clean.Readers
       ({ prev_value := Eval.eval env cols.prev_value
          access_timestamp := Eval.eval env cols.access_timestamp } :
         Circuits.Types.RegisterAccessCols F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Component-wise evaluation of the I-type adapter row shared by loads and stores.  Keeping this
 folded avoids repeatedly unfolding the derived `ProvableStruct` instance in parent-chip proofs. -/
@@ -43,7 +45,7 @@ folded avoids repeatedly unfolding the derived `ProvableStruct` instance in pare
          op_b_memory := Eval.eval env cols.op_b_memory
          op_c_imm := Eval.eval env cols.op_c_imm } :
         Circuits.Types.ITypeReader F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 end SP1Clean.Readers
 

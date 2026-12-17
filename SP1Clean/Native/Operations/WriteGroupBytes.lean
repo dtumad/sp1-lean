@@ -14,6 +14,8 @@ between them. Ignored WRITE calls still require their genuine input word.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit
 

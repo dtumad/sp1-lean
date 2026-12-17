@@ -15,6 +15,8 @@ The queue supplies canonical limbs. The comparison uses local cells and adds no 
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintSnapshot.Seal.Allocations
 open Circuit Air.Flat Semantics
 

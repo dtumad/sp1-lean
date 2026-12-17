@@ -7,6 +7,8 @@ import ToClean.Circuit.InteractionRecovery
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.CPUState
 open SP1Clean.Channels Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

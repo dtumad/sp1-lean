@@ -28,6 +28,8 @@ the shape matches the load/store chips cell-for-cell. All fifteen cells are inpu
 
 public section
 
+open Clean
+
 namespace SP1Clean.MemoryBumpChip
 
 open Circuit

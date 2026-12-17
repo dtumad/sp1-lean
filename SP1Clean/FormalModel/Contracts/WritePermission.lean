@@ -12,6 +12,8 @@ requests with fixed-table providers. Instruction rows need no local permission p
 
 public section
 
+open Clean
+
 namespace SP1Clean.WritePermissionProvider
 
 open SP1Clean.Semantics

@@ -15,6 +15,8 @@ folded at proof boundaries; `Circuits/Gadgets/Mul` supplies its bundled correctn
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.MulOperation
 
 open Circuit

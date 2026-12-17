@@ -17,6 +17,8 @@ of this decomposition. The bundled implementation is `DivRemCompare.circuit`.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.DivRemCompare
 
 open Circuit

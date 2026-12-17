@@ -8,6 +8,8 @@ public import SP1Clean.Math.SP1Field
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean
 open Circuit Air.Flat Semantics HostHintQueue
 
@@ -19,8 +21,8 @@ namespace WriteAllocation
 
 private theorem open_queue_values (r : Var Open SP1Field) (env : Environment SP1Field) (n : Nat) :
     ((openMain r).operations n).interactionValuesWith stateChannel.toRaw env =
-      [stateChannel.pulledValue (ProvableStruct.eval env r).previous,
-       stateChannel.pushedValue (ProvableStruct.eval env r).outgoing] := by
+      [stateChannel.pulledValue (ProvableStruct.Clean.eval env r).previous,
+       stateChannel.pushedValue (ProvableStruct.Clean.eval env r).outgoing] := by
   have occurrences : ((openMain r).operations n).interactionsWith stateChannel.toRaw =
       [(stateChannel.pulled r.previous).toRaw,(stateChannel.pushed r.outgoing).toRaw] := by
     rw [open_ledger]
@@ -42,7 +44,7 @@ theorem openInput_queue (env : Environment SP1Field) :
   rw [Guarded.main_interactionValuesWith]
   change (((openMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   rw [open_queue_values]
-  have project (i : Var (ProvablePair Open field) SP1Field) : ProvableStruct.eval env i.1 = (eval env i).1 := by
+  have project (i : Var (ProvablePair Open field) SP1Field) : ProvableStruct.Clean.eval env i.1 = (eval env i).1 := by
     simp only [circuit_norm]
   simp only [List.map_cons, List.map_nil, Channel.pulledValue, Channel.pushedValue,Channel.pulledIfValue,
     Channel.pushedIfValue,mul_one,Guarded.eval_activity,project,input,eval_varFromOffset_valueFromOffset,queueValues,I]
@@ -89,7 +91,7 @@ private theorem checked_queue (hints : List Bytes) (env : Environment SP1Field)
   rw [Operations.interactionValuesWith,Component.interactionsWith_eq]
   change (((main hints r).operations (size Inputs)).interactionsWith stateChannel.toRaw).map _ = _
   rw [occurrences,← cells]
-  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,ProvableType.eval_const]
+  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,ProvableType.Clean.eval_const]
   simp only [enabled,Channel.pushedIfValue,Channel.pushedValue,circuit_norm]
 
 /-- The unique checked seal consumes the genuine final global state and reproduces

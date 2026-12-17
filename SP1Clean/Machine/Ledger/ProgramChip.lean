@@ -25,6 +25,8 @@ row** — identical to the byte argument. -/
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.ProgramChip
 
 open SP1Clean

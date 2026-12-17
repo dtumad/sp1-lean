@@ -13,6 +13,8 @@ and RAM reads or HINT_READ's writes.
 
 public section
 
+open Clean
+
 namespace SP1Clean.CoreSyscallChip
 
 open Circuit

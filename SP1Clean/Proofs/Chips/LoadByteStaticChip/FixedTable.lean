@@ -11,6 +11,8 @@ Its finite contents and membership are independent of prover-supplied table data
 
 public section
 
+open Clean
+
 namespace SP1Clean.LoadByteStaticChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

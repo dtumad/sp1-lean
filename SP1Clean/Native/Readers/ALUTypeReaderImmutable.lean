@@ -29,6 +29,8 @@ pulls). Released instruction comparisons exercise the immutable adapter through 
 
 public section
 
+open Clean
+
 namespace SP1Clean.Readers.ALUTypeReaderImmutable
 
 open Circuit

@@ -14,6 +14,8 @@ cells. The shared addition table indexes all clock cells together with the resou
 
 public section
 
+open Clean
+
 namespace SP1Clean.CumulativeBudget.HintSource
 open Circuit Air.Flat
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)] (names : Names)

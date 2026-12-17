@@ -14,6 +14,8 @@ Physical padding contributes a zero-weight occurrence with the original row inta
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe
 
 open Circuit Air.Flat Channels

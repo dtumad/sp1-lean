@@ -7,6 +7,8 @@ public import SP1Clean.Proofs.Operations.WriteEffects
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat
 open scoped Classical

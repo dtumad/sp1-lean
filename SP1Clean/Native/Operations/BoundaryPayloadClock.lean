@@ -12,6 +12,8 @@ allow zero operands and never touch the private chronology.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat WitnessGeneration
 

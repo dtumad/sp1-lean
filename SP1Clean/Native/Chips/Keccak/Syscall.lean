@@ -9,6 +9,8 @@ public import SP1Clean.Native.Witgen.StateDemand
 
 public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak.Syscall
 
 open Circuit

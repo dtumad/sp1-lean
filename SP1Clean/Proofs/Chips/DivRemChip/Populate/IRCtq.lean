@@ -20,6 +20,8 @@ Everything stays in the u64 sort; only the final `.toField` casts commit the lim
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit
@@ -31,7 +33,7 @@ section CtqIR
 
 /-- The high 64 bits of the full 64×64 unsigned product (`⌊x·y / 2^64⌋`), by the textbook
 four-half decomposition. Every intermediate stays below `2^64`. -/
-@[expose] def umulhU (x y : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def umulhU (x y : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
   (x >>> 32) * (y >>> 32)
     + ((x >>> 32) * (y % 4294967296)) >>> 32
     + ((x % 4294967296) * (y >>> 32)) >>> 32
@@ -41,22 +43,22 @@ four-half decomposition. Every intermediate stays below `2^64`. -/
 
 /-- The high 64-bit slice of the sign-dispatched 128-bit product: `umulhU` on the unsigned
 classes, minus the two's-complement corrections on the signed ones. -/
-@[expose] def ctqHiU (q c : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  .ite (((flagF selectors 0 : Witgen.FExpr (ZMod p)) + flagF selectors 2 + flagF selectors 4 + flagF selectors 5) =? (1 : ZMod p))
+@[expose] def ctqHiU (q c : Clean.U64Expr (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  .ite (((flagF selectors 0 : Clean.FExpr (ZMod p)) + flagF selectors 2 + flagF selectors 4 + flagF selectors 5) =? (1 : ZMod p))
     (umulhU q c + negU ((q >>> 63) * c) + negU ((c >>> 63) * q))
     (umulhU q c)
 
 /-- u16 limb `k` of the 128-bit product, u64-sorted: the wrapping low product for `k < 4`, the
 `ctqHiU` slice above. -/
-@[expose] def ctqLimbU (q c : Witgen.U64Expr (ZMod p)) (k : ℕ) : Witgen.U64Expr (ZMod p) :=
+@[expose] def ctqLimbU (q c : Clean.U64Expr (ZMod p)) (k : ℕ) : Clean.U64Expr (ZMod p) :=
   if k < 4 then (q * c) >>> (16 * k) % 65536
   else ctqHiU selectors q c >>> (16 * (k - 4)) % 65536
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Product limbs depend on the evaluated operands and selectors, including when the operands
 name shared local steps in different witness contexts. -/
-theorem ctqLimbU_congr (ctx ctx' : Witgen.Ctx (ZMod p))
-    (q c q' c' : Witgen.U64Expr (ZMod p))
+theorem ctqLimbU_congr (ctx ctx' : Clean.Ctx (ZMod p))
+    (q c q' c' : Clean.U64Expr (ZMod p))
     (hq : q.eval ctx = q'.eval ctx') (hc : c.eval ctx = c'.eval ctx')
     (hselectors : ∀ i (hi : i < 7), Expression.eval ctx.env.toEnvironment selectors[i] =
       Expression.eval ctx'.env.toEnvironment selectors[i]) (k : ℕ) :
@@ -105,7 +107,7 @@ variable (env : ProverEnvironment (ZMod p))
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating the four-half decomposition is `⌊x·y / 2^64⌋` of the evaluated operands (no
 intermediate wraps: halves are `< 2^32`, so every product and carry sum stays below `2^64`). -/
-theorem umulhU_toNat (x y : Witgen.U64Expr (ZMod p)) {xv yv : ℕ}
+theorem umulhU_toNat (x y : Clean.U64Expr (ZMod p)) {xv yv : ℕ}
     (hx : ((x.eval { env := env })).toNat = xv) (hy : ((y.eval { env := env })).toNat = yv) :
     ((umulhU x y).eval { env := env }).toNat = xv * yv / 2 ^ 64 := by
   have hxlt : xv < 2 ^ 64 := hx ▸ (x.eval { env := env }).toNat_lt
@@ -130,7 +132,7 @@ theorem umulhU_toNat (x y : Witgen.U64Expr (ZMod p)) {xv yv : ℕ}
 the wrapping product (`ctqProd_setWidth`), the high four the `umulhU` slice with the signed
 classes' two's-complement corrections — the `mulh`-from-`umulh` identity, discharged here per
 sign case. -/
-theorem ctqLimbU_toNat (q c : Witgen.U64Expr (ZMod p)) (B C : Word (ZMod p))
+theorem ctqLimbU_toNat (q c : Clean.U64Expr (ZMod p)) (B C : Word (ZMod p))
     (hq : ((q.eval { env := env })).toNat
       = (Word.toBitVec64 (populateQuotComp B C (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat)
     (hc : ((c.eval { env := env })).toNat
@@ -201,7 +203,7 @@ theorem ctqLimbU_toNat (q c : Witgen.U64Expr (ZMod p)) (B C : Word (ZMod p))
   rcases Nat.lt_or_ge k 4 with hk4 | hk4
   · -- low limbs: the wrapping 64-bit product
     rw [ctqLimbNat, show ctqLimbU selectors q c k = (q * c) >>> (16 * k) % 65536 from ite_eq_left hk4]
-    have hpush : (((q * c) >>> (16 * k) % 65536 : Witgen.U64Expr (ZMod p)).eval
+    have hpush : (((q * c) >>> (16 * k) % 65536 : Clean.U64Expr (ZMod p)).eval
         { env := env }).toNat = qN * cN % 2 ^ 64 / 2 ^ (16 * k) % 65536 := by
       simp only [circuit_norm, hq, hc, Nat.shiftRight_eq_div_pow]
     rw [hpush]
@@ -235,7 +237,7 @@ theorem ctqLimbU_toNat (q c : Witgen.U64Expr (ZMod p)) (B C : Word (ZMod p))
           rw [hmq, hmc] <;> omega
       · exact hH
   -- assemble: shift the high value into the limb
-    have hpush : ((ctqHiU selectors q c >>> (16 * (k - 4)) % 65536 : Witgen.U64Expr (ZMod p)).eval
+    have hpush : ((ctqHiU selectors q c >>> (16 * (k - 4)) % 65536 : Clean.U64Expr (ZMod p)).eval
         { env := env }).toNat
         = (ctqProd B C (selectorFlags (Eval.eval env.toEnvironment selectors))).toNat / 2 ^ 64 / 2 ^ (16 * (k - 4)) % 65536 := by
       simp only [circuit_norm, hHiEval, Nat.shiftRight_eq_div_pow]
@@ -247,11 +249,11 @@ theorem ctqLimbU_toNat (q c : Witgen.U64Expr (ZMod p)) (B C : Word (ZMod p))
     norm_num
 
 /-- The committed limb cell: the u64 limb cast to the field sort. -/
-@[expose] def ctqLimbF (q c : Witgen.U64Expr (ZMod p)) (k : ℕ) : Witgen.FExpr (ZMod p) :=
+@[expose] def ctqLimbF (q c : Clean.U64Expr (ZMod p)) (k : ℕ) : Clean.FExpr (ZMod p) :=
   (ctqLimbU selectors q c k).toField
 
 /-- Evaluating a committed limb cell is the corresponding `populateCtq` cell. -/
-theorem ctqLimbF_eval (q c : Witgen.U64Expr (ZMod p)) (B C : Word (ZMod p))
+theorem ctqLimbF_eval (q c : Clean.U64Expr (ZMod p)) (B C : Word (ZMod p))
     (hq : ((q.eval { env := env })).toNat
       = (Word.toBitVec64 (populateQuotComp B C (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat)
     (hc : ((c.eval { env := env })).toNat

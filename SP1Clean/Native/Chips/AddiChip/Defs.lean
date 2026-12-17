@@ -27,6 +27,8 @@ The `is_real`-gated semantic `Spec` (RV64 `add` identity on `cols.add_operation.
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddiChip
 
 open Circuit
@@ -84,7 +86,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
     Eval.eval env input =
       ({ is_real := Eval.eval env input.is_real, state := Eval.eval env input.state,
          adapter := Eval.eval env input.adapter } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Component-wise evaluation of Addi's completed output row. -/
 theorem eval_columns {F : Type} [FiniteField F]
@@ -93,7 +95,7 @@ theorem eval_columns {F : Type} [FiniteField F]
       ({ is_real := Eval.eval env cols.is_real, state := Eval.eval env cols.state,
          adapter := Eval.eval env cols.adapter,
          add_operation := Eval.eval env cols.add_operation } : Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_inputState {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -116,17 +118,17 @@ is the immediate, sitting directly on the reader row. -/
 
 @[circuit_norm ←] theorem eval_opBVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_b_val
+    (ProvableStruct.Clean.eval env input).op_b_val
       = Eval.eval env input.op_b_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_b_val, eval_inputs, Readers.ITypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
 @[circuit_norm ←] theorem eval_opCVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_c_val
+    (ProvableStruct.Clean.eval env input).op_c_val
       = Eval.eval env input.op_c_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_c_val, eval_inputs, Readers.ITypeReader.eval_cols]
 
 end SP1Clean.AddiChip

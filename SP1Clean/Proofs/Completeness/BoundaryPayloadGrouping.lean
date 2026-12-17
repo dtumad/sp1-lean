@@ -13,6 +13,8 @@ of its removals and additions before updating the complete boundary size.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 

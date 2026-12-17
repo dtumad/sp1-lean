@@ -13,6 +13,8 @@ the 25 final words at round 24, and performs paired accesses at times t and t+1.
 
 public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak.Controller
 open Circuit Circuits.Types
 

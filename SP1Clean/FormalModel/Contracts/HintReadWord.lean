@@ -12,6 +12,8 @@ row leaves the last address in the cursor; the count still advances past the fin
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintReadWordChip
 
 open Circuit

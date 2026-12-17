@@ -14,6 +14,8 @@ occurrences. It allocates no assertion channel; it joins the verifier through
 
 public section
 
+open Clean
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit Air.Flat
@@ -51,7 +53,7 @@ theorem endpoint_values (initial outgoing : State (ZMod p)) (offset : ℕ) (env 
   by_cases same : channel = stateChannel.toRaw
   · subst channel
     simp only [Operations.interactionValuesWith, endpoint_interactions, List.map_cons, List.map_nil,
-      Channel.eval_pulled, Channel.eval_pushed, ProvableType.eval_const, ↓reduceIte]
+      Channel.eval_pulled, Channel.eval_pushed, ProvableType.Clean.eval_const, ↓reduceIte]
   · simp only [endpointMain, Operations.interactionValuesWith, Operations.interactionsWith,
       circuit_norm, ChannelInteraction.toRaw, List.filter_cons, List.filter_nil, Ne.symm same,
       decide_false, Bool.false_eq_true, ↓reduceIte, List.map_nil, ite_eq_right same]

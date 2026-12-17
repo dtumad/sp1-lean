@@ -16,6 +16,8 @@ in the naturals, including when a public limit exceeds the three-limb representa
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintNodeOccupancy
 
 open Circuit Semantics Semantics.HintQueue

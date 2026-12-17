@@ -11,6 +11,8 @@ The enclosing guarded component controls physical demand padding.
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostNoopChip
 
 open Circuit

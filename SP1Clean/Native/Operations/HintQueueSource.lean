@@ -12,6 +12,8 @@ Later allocations require their own providers.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.HostHintQueue
 
 open Circuit Air.Flat SP1Clean.Semantics SP1Clean.Semantics.HintQueue

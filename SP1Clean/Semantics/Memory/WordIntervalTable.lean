@@ -11,6 +11,8 @@ word. An active span can use one row precisely when every aligned word in it has
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Semantics
 
 open SP1Clean.Semantics

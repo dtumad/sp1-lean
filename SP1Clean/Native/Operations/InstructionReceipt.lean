@@ -13,6 +13,8 @@ Ordered receipt consumption, count and endpoint binding remain separate ensemble
 
 public section
 
+open Clean
+
 namespace SP1Clean.InstructionReceipt
 
 open Circuit Channels

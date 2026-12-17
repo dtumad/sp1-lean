@@ -11,6 +11,8 @@ the exact summary consumed by the retirement.
 
 public section
 
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
 

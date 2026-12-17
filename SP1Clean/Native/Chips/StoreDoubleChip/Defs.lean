@@ -31,6 +31,8 @@ reader's `Spec`. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.StoreDoubleChip
 
 open Circuit
@@ -78,20 +80,20 @@ theorem eval_inputs {F : Type} [FiniteField F]
          state := Eval.eval env input.state
          adapter := Eval.eval env input.adapter
          memory_access := Eval.eval env input.memory_access } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_addressInput {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
     Eval.eval env (addressInput input) = addressInput (Eval.eval env input) := by
   simp only [addressInput, Inputs.op_b_val, Inputs.op_c_imm, eval_inputs]
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   simp only [ProvableStruct.structEvalLiteralProc]
   rw [Readers.evalITypeColumns]
   repeat' rw [Readers.evalRegisterAccessColumns]
   simp only [Expression.eval]
   congr
   all_goals simp
-  rw [← ProvableStruct.eval_eq_eval, eval_inputs]
+  rw [← ProvableStruct.Clean.eval_eq_eval, eval_inputs]
 
 /-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
 @[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
@@ -149,7 +151,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          memory_access := Eval.eval env cols.memory_access
          is_real := Eval.eval env cols.is_real } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Semantic contract, composed from the sub-circuits' `Spec`s. The `AddressOperation` address identity,
 the `MemoryAccess` timestamp monotonicity (whose `new_value` is the rs2 word — the store meaning), the

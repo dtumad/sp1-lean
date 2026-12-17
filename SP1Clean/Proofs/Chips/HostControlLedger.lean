@@ -14,6 +14,8 @@ follow from raw constraints and, for HALT, the enclosing ensemble's Byte guarant
 
 public section
 
+open Clean
+
 namespace SP1Clean
 
 open Circuit Channels Air.Flat

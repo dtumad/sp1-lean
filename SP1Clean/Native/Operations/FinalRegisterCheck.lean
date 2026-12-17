@@ -15,6 +15,8 @@ disables the entire row for padding without dropping any physical interaction.
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalRegisterCheck
 
 open Circuit Semantics Channels

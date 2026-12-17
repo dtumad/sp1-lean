@@ -11,6 +11,8 @@ by a fixed interval lookup or a range-check circuit. The comparison itself has n
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddressOrder
 
 structure Inputs (F : Type) where

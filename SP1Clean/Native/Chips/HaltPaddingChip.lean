@@ -13,6 +13,8 @@ The wrapper preserves every old interaction and adds one zero-selector constrain
 
 public section
 
+open Clean
+
 namespace SP1Clean.HaltPaddingChip
 
 open Circuit Air.Flat

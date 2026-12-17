@@ -12,6 +12,8 @@ supplied snapshot, independently of prover data or the instruction trace.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Semantics
 
 open SP1Clean.Semantics

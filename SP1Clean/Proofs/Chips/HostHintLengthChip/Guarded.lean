@@ -14,6 +14,8 @@ all physical interaction sites with zero multiplicity and has no constraint on t
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.HostHintLengthChip
 open Circuit HostHintQueue Air.Flat
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]

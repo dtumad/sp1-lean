@@ -17,6 +17,8 @@ True`, so the pull/push pair owes nothing on either side. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.StateBumpChip
 
 open Circuit

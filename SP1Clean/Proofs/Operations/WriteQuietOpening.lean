@@ -15,6 +15,8 @@ Padding keeps the physical occurrences at zero weight.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteProbe.QuietOpening
 
 open Circuit Air.Flat Semantics
@@ -63,10 +65,10 @@ abbrev RowInput := ProvablePair Inputs field
 @[expose] def guarded (memory : ByteMemory) : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Guarded.circuit (circuit memory) (guardSupported memory)
 
-private def packed (a : Var (fields 3) (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+private def packed (a : Var (fields 3) (ZMod p)) : Clean.U64Expr (ZMod p) :=
   a[0].val + a[1].val * 65536 + a[2].val * 4294967296
 
-private def hint (v : Var Version (ZMod p)) : (ProvablePair QuietRange.Inputs field) (Witgen.FExpr (ZMod p)) :=
+private def hint (v : Var Version (ZMod p)) : (ProvablePair QuietRange.Inputs field) (Clean.FExpr (ZMod p)) :=
   Witgen.HintIndex.inputKeys (Input := ProvablePair QuietRange.Inputs field)
     "sp1.native.write_quiet_opening" [packed v.firstKey,packed v.lastKey]
 

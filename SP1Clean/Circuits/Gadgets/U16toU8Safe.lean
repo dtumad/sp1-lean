@@ -17,6 +17,8 @@ The low-byte witness constructor and bundled assertion share the pure decomposit
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.U16toU8OperationSafe
 
 open Circuit

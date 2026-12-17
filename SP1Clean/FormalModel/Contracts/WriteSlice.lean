@@ -12,6 +12,8 @@ or two destination blocks. No field occurrence is indexed by an uncontrolled wit
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 
 /-- Fixed lane masks and destination extents for one interval within a guest word. -/

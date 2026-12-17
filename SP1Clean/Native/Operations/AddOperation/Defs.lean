@@ -16,6 +16,8 @@ with adapters for their physical layouts.
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddOperation
 
 open Circuit

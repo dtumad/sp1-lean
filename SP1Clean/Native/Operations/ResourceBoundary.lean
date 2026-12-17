@@ -13,6 +13,8 @@ with six interactions on a fresh channel, preserving every existing channel ledg
 
 public section
 
+open Clean
+
 namespace SP1Clean.ResourceBoundary
 open Circuit Air.Flat Semantics
 
@@ -75,6 +77,6 @@ theorem checks_iff (limits : ResourceLimits) (source target : ExecutionSnapshot)
     · have invalid := mt (checkBounds_iff limits source target).mpr valid
       simp [main, circuit_norm, seval, valid, Spec, invalid]
   exact (raw (varFromOffset SP1PublicIO 0) (size SP1PublicIO) (Environment.fromInput input data)).trans
-    (by rw [ProvableType.eval_fromInput_varFromOffset_zero])
+    (by rw [ProvableType.Clean.eval_fromInput_varFromOffset_zero])
 
 end SP1Clean.ResourceBoundary

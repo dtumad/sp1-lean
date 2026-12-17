@@ -14,6 +14,8 @@ the later call tables must account for every row through the coordination channe
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamAccessChip
 
 open Circuit Channels

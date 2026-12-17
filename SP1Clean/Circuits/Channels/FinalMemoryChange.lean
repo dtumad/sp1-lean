@@ -14,6 +14,8 @@ final record. Decoding is a left inverse on all semantic locations, including lo
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.FinalMemoryChange
 
 open Circuit Semantics

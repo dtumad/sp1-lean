@@ -19,6 +19,8 @@ identities) lives in `FormalModel/Contracts/Chips.lean`; `Assumptions`/`ProverAs
 
 public section
 
+open Clean
+
 namespace SP1Clean.UTypeChip
 
 open Circuit
@@ -315,7 +317,7 @@ composing the witnessed `AddOperation` gadget and the J-type reader; output is t
                   intro j hj
                   have hv := congrArg (fun r : Inputs (ZMod p) => r.state.pc) h_input
                   simp only [eval_statePc] at hv
-                  simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 3 => v[j]) hv
+                  simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 3 => v[j]) hv
                 have hsel : Expression.eval env.toEnvironment input.is_auipc
                     = Expression.eval env'.toEnvironment input.is_auipc := by
                   have hv := Inputs.eval_congr_is_auipc h_input
@@ -324,9 +326,9 @@ composing the witnessed `AddOperation` gadget and the J-type reader; output is t
                 -- `circuit_norm` here would reach the whole inline `main` (no `populateIR` opacity boundary)
                 -- and blow the budget.
                 apply Vector.ext; intro i hi
-                simp only [Witgen.WitgenIR.eval, Witgen.evalSteps, Witgen.VExpr.eval, Vector.getElem_map]
+                simp only [Clean.WitgenIR.eval, Witgen.evalSteps, Witgen.VExpr.eval, Vector.getElem_map]
                 interval_cases i <;>
-                  simp [Witgen.FExpr.eval, hsel, hpc 0 (by omega), hpc 1 (by omega), hpc 2 (by omega)]
+                  simp [Witgen.FExprOver.eval, hsel, hpc 0 (by omega), hpc 1 (by omega), hpc 2 (by omega)]
               | -- the result word
                 have hpc : ∀ (j : ℕ) (hj : j < 3),
                     Expression.eval env.toEnvironment input.state.pc[j]
@@ -334,7 +336,7 @@ composing the witnessed `AddOperation` gadget and the J-type reader; output is t
                   intro j hj
                   have hv := congrArg (fun r : Inputs (ZMod p) => r.state.pc) h_input
                   simp only [eval_statePc] at hv
-                  simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 3 => v[j]) hv
+                  simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 3 => v[j]) hv
                 have hsel : Expression.eval env.toEnvironment input.is_auipc
                     = Expression.eval env'.toEnvironment input.is_auipc := by
                   have hv := Inputs.eval_congr_is_auipc h_input
@@ -349,9 +351,9 @@ composing the witnessed `AddOperation` gadget and the J-type reader; output is t
                     simp [Expression.eval, hsel, hpc 0 (by omega), hpc 1 (by omega), hpc 2 (by omega)]
                 · have hv := congrArg (fun r : Inputs (ZMod p) => r.adapter.op_b_imm) h_input
                   simp only [eval_opBImm] at hv
-                  simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
+                  simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = 7 :=
           (elaborated.localLength_eq input n).trans (by rfl)
         rw [length_eq] at h_agrees
@@ -518,7 +520,7 @@ theorem lookups_empty :
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 
 /-- The UType chip as a flat-AIR component: one circuit, checked independently on each row.

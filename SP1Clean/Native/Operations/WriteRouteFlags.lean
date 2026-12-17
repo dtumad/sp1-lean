@@ -11,6 +11,8 @@ classifier maps every remaining recognized tag to one of the seven hooks.
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit
 

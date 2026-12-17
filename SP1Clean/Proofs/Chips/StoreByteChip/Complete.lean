@@ -15,6 +15,8 @@ between the merged limb and the old limb, scaled by 256 for a high-byte update.
 
 public section
 
+open Clean
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]

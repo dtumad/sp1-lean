@@ -17,6 +17,8 @@ therefore supplies every representable cut for that key.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe
 
 open Circuit Air.Flat Channels Semantics

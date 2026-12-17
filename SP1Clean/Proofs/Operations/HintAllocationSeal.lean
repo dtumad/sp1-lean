@@ -17,6 +17,8 @@ establishes canonical allocation limbs.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.HostHintSnapshot.Seal.Allocations
 open Circuit Air.Flat Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

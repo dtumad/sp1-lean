@@ -13,6 +13,8 @@ one capacity bound. Matching these rows to the host call and its bytes remains A
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintNodeAllocate
 
 open Circuit Semantics Semantics.HintQueue

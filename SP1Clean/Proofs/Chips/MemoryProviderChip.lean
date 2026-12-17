@@ -37,6 +37,8 @@ The Program-bus sibling is `Proofs/Chips/ProgramProviderChip.lean`; the byte-bus
 
 public section
 
+open Clean
+
 namespace SP1Clean.MemoryProviderChip
 
 open Circuit

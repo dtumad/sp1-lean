@@ -10,6 +10,8 @@ The same receipt retains the Memory bus's 24-bit clock limbs before conversion t
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteProbe
 
 /-- A read-back edge in the original Memory ledger. Clock limbs are the original 24-bit bus cells. -/

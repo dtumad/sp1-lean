@@ -16,6 +16,8 @@ out of `Formal.lean` so the soundness/completeness proofs read against named lem
 
 public section
 
+open Clean
+
 namespace SP1Clean.ShiftRightChip
 
 open SP1Clean.Channels (byteChannel)

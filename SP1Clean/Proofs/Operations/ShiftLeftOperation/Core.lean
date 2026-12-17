@@ -13,6 +13,8 @@ The native circuit emits the chip-local constraint tail. Its folded public contr
 
 public section
 
+open Clean
+
 namespace SP1Clean.ShiftLeftCore
 
 open Circuit

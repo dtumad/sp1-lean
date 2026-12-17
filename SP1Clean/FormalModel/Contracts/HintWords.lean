@@ -11,6 +11,8 @@ byte binding; complete consumers must request every required word, including fin
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostHintQueue
 
 open Circuit Semantics.HintQueue

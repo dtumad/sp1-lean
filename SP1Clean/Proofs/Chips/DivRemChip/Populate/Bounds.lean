@@ -12,6 +12,8 @@ cells are boolean on u16 limbs. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit

@@ -7,6 +7,8 @@ public import SP1Clean.FormalModel.Contracts.FinalRamValue
 
 public section
 
+open Clean
+
 namespace SP1Clean.FinalRamCheck
 
 open Circuit Semantics

@@ -30,6 +30,8 @@ folded at this boundary (the repo's opacity doctrine), and only `populateIR_eval
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddOperation
 
 open Circuit Witgen
@@ -203,7 +205,7 @@ section FW
 /-- The four sum limbs over **computed** operand words (`Vector (FExpr) 4` cells) — the
 FExpr-word twin of `populateIR`'s cells, for gated composition (`DivRemChip`'s negation words).
 Returned as raw cells so composing sites can gate each limb. -/
-@[expose] def populateFW (a b : Vector (Witgen.FExpr (ZMod p)) 4) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def populateFW (a b : Vector (Clean.FExpr (ZMod p)) 4) : Vector (Clean.FExpr (ZMod p)) 4 :=
   let s0 : U64Expr (ZMod p) := a[0].val + b[0].val
   let s1 : U64Expr (ZMod p) := a[1].val + b[1].val + s0 / 65536
   let s2 : U64Expr (ZMod p) := a[2].val + b[2].val + s1 / 65536
@@ -214,9 +216,9 @@ Returned as raw cells so composing sites can gate each limb. -/
 omit [Fact (2 ^ 17 < p)] in
 /-- Evaluating a sum limb is the corresponding `populate` limb. -/
 theorem populateFW_eval (env : ProverEnvironment (ZMod p))
-    (a b : Vector (Witgen.FExpr (ZMod p)) 4) (va vb : Word (ZMod p))
-    (hA : ∀ (i : ℕ) (_ : i < 4), Witgen.FExpr.eval { env := env } a[i] = va[i])
-    (hB : ∀ (i : ℕ) (_ : i < 4), Witgen.FExpr.eval { env := env } b[i] = vb[i])
+    (a b : Vector (Clean.FExpr (ZMod p)) 4) (va vb : Word (ZMod p))
+    (hA : ∀ (i : ℕ) (_ : i < 4), Witgen.FExprOver.eval { env := env } a[i] = va[i])
+    (hB : ∀ (i : ℕ) (_ : i < 4), Witgen.FExprOver.eval { env := env } b[i] = vb[i])
     (ha : va.isU64) (hb : vb.isU64) (i : ℕ) (hi : i < 4) :
     ((populateFW a b)[i]).eval { env := env } = (populate va vb)[i] := by
   obtain ⟨ha0, ha1, ha2, ha3⟩ := Word.lt_cases_of_isU64 ha
@@ -229,13 +231,13 @@ theorem populateFW_eval (env : ProverEnvironment (ZMod p))
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Sum limbs depend only on the evaluated operands, including across local IR contexts. -/
-theorem populateFW_congr (ctx ctx' : Witgen.Ctx (ZMod p))
-    (a b : Vector (Witgen.FExpr (ZMod p)) 4)
-    {a' b' : Vector (Witgen.FExpr (ZMod p)) 4}
+theorem populateFW_congr (ctx ctx' : Clean.Ctx (ZMod p))
+    (a b : Vector (Clean.FExpr (ZMod p)) 4)
+    {a' b' : Vector (Clean.FExpr (ZMod p)) 4}
     (hA : ∀ (i : ℕ) (_ : i < 4),
-      Witgen.FExpr.eval ctx a[i] = Witgen.FExpr.eval ctx' a'[i])
+      Witgen.FExprOver.eval ctx a[i] = Witgen.FExprOver.eval ctx' a'[i])
     (hB : ∀ (i : ℕ) (_ : i < 4),
-      Witgen.FExpr.eval ctx b[i] = Witgen.FExpr.eval ctx' b'[i])
+      Witgen.FExprOver.eval ctx b[i] = Witgen.FExprOver.eval ctx' b'[i])
     (i : ℕ) (hi : i < 4) :
     ((populateFW a b)[i]).eval ctx = ((populateFW a' b')[i]).eval ctx' := by
   interval_cases i <;>

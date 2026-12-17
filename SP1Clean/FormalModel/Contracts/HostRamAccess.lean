@@ -12,6 +12,8 @@ new words. Which cells a call needs and which writes it permits are separate hos
 
 public section
 
+open Clean
+
 namespace SP1Clean.HostRamAccessChip
 
 open Circuit Channels

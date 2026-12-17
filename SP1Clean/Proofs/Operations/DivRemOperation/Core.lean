@@ -23,6 +23,8 @@ each constraint back from the same conjuncts. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemCore
 
 open Circuit
@@ -39,7 +41,7 @@ private lemma eval_getElem {n : ℕ} {env : Environment (ZMod p)}
     {v : Vector (Expression (ZMod p)) n} {w : Vector (ZMod p) n}
     (h : Eval.eval env v = w) (i : ℕ) (hi : i < n) :
     Expression.eval env v[i] = w[i] := by
-  rw [ProvableType.getElem_eval_fields, h]
+  rw [ProvableType.Clean.getElem_eval_fields, h]
 
 omit [Fact (2 ^ 24 < p)] in
 /-- **Var↔value transport for the own-assert tail.** Mapping `Expression.eval` over the

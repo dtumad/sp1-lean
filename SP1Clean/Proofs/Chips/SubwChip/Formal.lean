@@ -14,6 +14,8 @@ import ToClean.Circuit.InteractionRecovery
 
 public section
 
+open Clean
+
 namespace SP1Clean.SubwChip
 
 open Circuit
@@ -285,7 +287,7 @@ theorem lookups_empty :
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 
 /-- The Subw chip as a flat-AIR component: one circuit, checked independently on each row.

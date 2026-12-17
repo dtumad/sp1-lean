@@ -13,6 +13,8 @@ no physical table. State limb bounds and ordered Memory boundaries belong to the
 
 public section
 
+open Clean
+
 namespace SP1Clean.LocalSourceBoundary
 
 open Circuit Air.Flat Semantics
@@ -100,6 +102,6 @@ theorem checks_iff (image : ProgramImage) (source : ExecutionSnapshot)
     · have invalid := mt (checkExecutionSource_iff image source).mpr valid
       simp [main, circuit_norm, seval, valid, Spec, invalid]
   exact (raw (varFromOffset SP1PublicIO 0) (size SP1PublicIO) (Environment.fromInput input data)).trans
-    (by rw [ProvableType.eval_fromInput_varFromOffset_zero])
+    (by rw [ProvableType.Clean.eval_fromInput_varFromOffset_zero])
 
 end SP1Clean.LocalSourceBoundary

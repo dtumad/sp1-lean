@@ -12,6 +12,8 @@ A precise byte selection can be generated from an authenticated address and payl
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat
 

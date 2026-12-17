@@ -12,6 +12,8 @@ queue operation; the host handler must separately authenticate the allocated byt
 
 public section
 
+open Clean
+
 namespace SP1Clean.HintNodeAllocate
 
 open SP1Clean.Semantics

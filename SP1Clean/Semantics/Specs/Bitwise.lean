@@ -13,6 +13,8 @@ meaning. Padding leaves all byte columns free.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.BitwiseU16Operation
 
 open Circuit

@@ -42,6 +42,8 @@ Each opcode lives in its own sub-namespace so its `main`/`Spec`/`circuit` stay i
 
 public section
 
+open Clean
+
 namespace SP1Clean.ByteChip
 
 open Circuit

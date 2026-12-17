@@ -14,6 +14,8 @@ proof assembles the selected limbs into the RV64 result. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.ShiftLeftChip.SoundSll
 
 open Circuit

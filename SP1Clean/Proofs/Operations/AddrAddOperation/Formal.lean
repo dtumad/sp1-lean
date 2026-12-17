@@ -16,6 +16,8 @@ circuit (`main`/`elaborated`) in `Defs`, and the `populate` witness in `Populate
 
 public section
 
+open Clean
+
 namespace SP1Clean.AddrAddOperation
 
 open Circuit

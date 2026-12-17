@@ -19,6 +19,8 @@ permission-provider comparisons test the added native boundary.
 
 public section
 
+open Clean
+
 namespace SP1Clean.ProtectedStore
 
 open Circuit

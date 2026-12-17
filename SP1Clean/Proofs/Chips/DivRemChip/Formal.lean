@@ -27,6 +27,8 @@ is proved in `Completeness/Driver.lean` (relocated there for proof isolation, no
 
 public section
 
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit
@@ -490,18 +492,18 @@ onto these. -/
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 private theorem eval_opBPrev {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_b_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_b_memory.prev_value
       = Eval.eval env input.adapter.op_b_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.RTypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 private theorem eval_opCPrev {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_c_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_c_memory.prev_value
       = Eval.eval env input.adapter.op_c_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.RTypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
@@ -510,8 +512,8 @@ omit [Fact (2 ^ 24 < p)] in
 struct-level input agreement. -/
 private theorem inputFacts {env env' : ProverEnvironment (ZMod p)}
     {input : Var Inputs (ZMod p)}
-    (h_input : ProvableStruct.eval env.toEnvironment input
-      = ProvableStruct.eval env'.toEnvironment input) :
+    (h_input : ProvableStruct.Clean.eval env.toEnvironment input
+      = ProvableStruct.Clean.eval env'.toEnvironment input) :
     (∀ (i : ℕ) (_ : i < 4),
         Expression.eval env.toEnvironment input.adapter.op_b_memory.prev_value[i]
           = Expression.eval env'.toEnvironment input.adapter.op_b_memory.prev_value[i]) ∧
@@ -527,14 +529,14 @@ private theorem inputFacts {env env' : ProverEnvironment (ZMod p)}
   · have hv := congrArg
       (fun r : Inputs (ZMod p) => r.adapter.op_b_memory.prev_value) h_input
     rw [eval_opBPrev env.toEnvironment input, eval_opBPrev env'.toEnvironment input] at hv
-    simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]'hi) hv
+    simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]'hi) hv
   · have hv := congrArg
       (fun r : Inputs (ZMod p) => r.adapter.op_c_memory.prev_value) h_input
     rw [eval_opCPrev env.toEnvironment input, eval_opCPrev env'.toEnvironment input] at hv
-    simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]'hi) hv
+    simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]'hi) hv
   · exact Inputs.eval_congr_is_real h_input
   · have hv := Inputs.eval_congr_selectors h_input
-    simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 7 => v[i]'hi) hv
+    simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 7 => v[i]'hi) hv
 
 end Orientation
 
@@ -629,25 +631,25 @@ the public reader/selection/eight-case contract. The disclosed whole-chip seams 
           exact quotCongr input.selectors env env' _ _ hB hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          simpa only [Witgen.WitgenIR.eval_ofCompositeFExpr_one] using
+          simpa only [Clean.WitgenIR.eval_ofCompositeFExpr_one] using
             congrArg Vector.toArray (bMsbCongr input.selectors env env' _ hB hselectors)
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          simpa only [Witgen.WitgenIR.eval_ofCompositeFExpr_one] using
+          simpa only [Clean.WitgenIR.eval_ofCompositeFExpr_one] using
             congrArg Vector.toArray (cMsbCongr input.selectors env env' _ hC hselectors)
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          simpa only [Witgen.WitgenIR.eval_ofCompositeFExpr_one] using
+          simpa only [Clean.WitgenIR.eval_ofCompositeFExpr_one] using
             congrArg Vector.toArray (remMsbCongr input.selectors env env' _ _ hB hC hselectors)
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          simpa only [Witgen.WitgenIR.eval_ofCompositeFExpr_one] using
+          simpa only [Clean.WitgenIR.eval_ofCompositeFExpr_one] using
             congrArg Vector.toArray (quotMsbCongr input.selectors env env' _ _ hB hC hselectors)
         all_goals
           intro _
           exact Subcircuit.computableWitnesses_of_localLength_zero _ _ _ _ rfl
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = 210 :=
           (elaborated.localLength_eq input n).trans (by rfl)
         rw [length_eq] at h_agrees
@@ -658,8 +660,8 @@ the public reader/selection/eight-case contract. The disclosed whole-chip seams 
           | apply Vector.ext
             intro i hi
             simp (disch := omega) only [circuit_norm, h_agrees.get_eq]
-          | rw [← ProvableStruct.eval_eq_eval, ← ProvableStruct.eval_eq_eval,
-                ProvableType.eval_fromElements, ProvableType.eval_fromElements]
+          | rw [← ProvableStruct.Clean.eval_eq_eval, ← ProvableStruct.Clean.eval_eq_eval,
+                ProvableType.Clean.eval_fromElements, ProvableType.Clean.eval_fromElements]
             apply congrArg fromElements
             apply Vector.ext
             intro i hi
@@ -751,7 +753,7 @@ selectors and timestamps are zero, and the low limb of the divisor is one. -/
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real) paddingInputs
 
 /-- The DivRem chip as a flat-AIR component: one circuit, checked independently on each row.

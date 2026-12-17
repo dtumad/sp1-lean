@@ -12,6 +12,8 @@ two rows at the public read-byte and padded-write-word ceilings.
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat WitnessGeneration
 attribute [local instance 2000] FiniteField.instDecidableEq

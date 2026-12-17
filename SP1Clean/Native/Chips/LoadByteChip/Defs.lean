@@ -29,6 +29,8 @@ lookups, so this chip emits them directly via `byteChannel.pullIf` (witnessing n
 
 public section
 
+open Clean
+
 namespace SP1Clean.LoadByteChip
 
 open Circuit
@@ -84,7 +86,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
          selected_limb_low_byte := Eval.eval env input.selected_limb_low_byte
          selected_byte := Eval.eval env input.selected_byte
          msb := Eval.eval env input.msb } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 
 @[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
@@ -192,7 +194,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          is_lb := Eval.eval env cols.is_lb
          is_lbu := Eval.eval env cols.is_lbu } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Semantic contract. The spine sub-`Spec`s, the (real-row-gated) byte bounds, the (LB-gated) sign-bit
 fact, the four limb-selection equations, the byte-mux equation, the `op_a != x0` flag, the `is_lbu·msb`

@@ -13,6 +13,8 @@ every unused lane must be zero. The physical word and both block encodings use t
 
 public section
 
+open Clean
+
 namespace SP1Clean.WriteAllocation.Words
 open Circuit
 
