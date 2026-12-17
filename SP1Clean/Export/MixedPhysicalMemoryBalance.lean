@@ -92,7 +92,7 @@ theorem interior_balance (msg : Array SP1Field) :
     obtain ⟨id,atId,used⟩ := List.mem_flatMap.mp h
     have later : 6 ≤ WriteSourceRegistry.position id := by
       rcases WriteMixedSourceTables.finalizer_or_later id with ⟨ram,rfl⟩ | later
-      · cases ram <;> exact False.elim (by revert atId; decide)
+      · simp [interior] at atId
       · exact later
     have pos := WriteMixedSourceTables.sourcesForKeys_registered run routed data hint requested id
     have good := (WriteMixedSourceTables.sourcesForKeys_valid run routed data hint requested id).1

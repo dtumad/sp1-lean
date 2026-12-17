@@ -33,7 +33,7 @@ private theorem evaluated_width (c : Component SP1Field) (env : Environment SP1F
 private theorem width (id : Source) (atId : id ∈ interior) : (original (p := SP1Prime) id).channelWidth memoryChannel.toRaw = 2 * perRow (p := SP1Prime) id := by
   let env := Environment.fromArray (#[] : Array SP1Field) (.empty SP1Field)
   cases id with
-  | finalizer ram => cases ram <;> exact False.elim (by revert atId; decide)
+  | finalizer _ => simp [interior] at atId
   | ordinary id =>
     change ((ProtectedOrdinaryReceipt.component id).operations.interactionsWith memoryChannel.toRaw).length = _
     rw [ProtectedOrdinaryReceipt.interactions id _ (ne_of_apply_ne RawChannel.name (by decide)),ProtectedOrdinaryReceipt.provider_interactions id _
@@ -103,7 +103,15 @@ theorem capacity : (ledger run routed (registerRequests needed) data hint).lengt
         unfold n
         ac_rfl
       _ = _ := by rw [List.sum_map_mul_left]
-  have perm : ([Source.finalizer false,Source.finalizer true] ++ interior).Perm sources := by decide
+  have perm : ([Source.finalizer false,Source.finalizer true] ++ interior).Perm sources := by
+    let instructions := InstructionChipId.all.map Source.ordinary
+    let hosts : List Source := [.host .ecall,.host (.word false),.host (.word true)]
+    let ends : List Source := [.finalizer false,.finalizer true]
+    have move := (List.perm_append_comm (l₁ := ends) (l₂ := interior)).trans (List.Perm.append_right ends
+        (show interior.Perm ((instructions ++ hosts) ++ [.refresh]) by
+          simpa only [interior,instructions,hosts,List.append_assoc,List.cons_append,List.nil_append]
+            using List.perm_append_comm (l₁ := [Source.refresh]) (l₂ := instructions ++ hosts)))
+    simpa only [sources,instructions,hosts,ends,List.append_assoc,List.cons_append,List.nil_append] using move
   have total := (perm.map n).sum_eq
   simp only [List.map_append,List.map_cons,List.map_nil,List.sum_append,List.sum_cons,List.sum_nil,add_zero] at total
   have certificate := (WriteMixedSourceTables.point_source_capacity run routed needed data hint).1
