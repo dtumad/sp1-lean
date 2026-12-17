@@ -1,6 +1,8 @@
 module
 
-import SP1Clean.Semantics.Host.HostIO
+meta import Mathlib.Algebra.Group.Nat.Defs
+meta import SP1Clean.Semantics.Host.HostIO
+public import SP1Clean.Semantics.Host.HostIO
 
 /-! # Executable regressions for the native host I/O contract
 
@@ -19,7 +21,7 @@ private def policy : HostMemoryPolicy := ⟨fun _ => false, NativeLayout.guestMe
 private def bytes (length : ℕ) : Bytes :=
   (List.range length).map (fun index => BitVec.ofNat 8 (index + 1))
 
-private def hintCase (length : ℕ) : Bool :=
+def hintCase (length : ℕ) : Bool :=
   let host : HostIO := ⟨[bytes length, [99]], [42]⟩
   let old : ByteMemory := ⟨[(65535, 77), (65536 + 8 * (length / 8 + 1), 88)]⟩
   match host.readHint old policy 65536 length with

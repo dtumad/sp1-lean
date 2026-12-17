@@ -1,5 +1,9 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1CleanTest.Core.InitialMemoryLookup
+meta import SP1Clean.Native.Operations.InitialMemoryRead
 public import SP1Clean.Native.Operations.InitialMemoryRead
 public import SP1CleanTest.Core.InitialMemoryLookup
 
@@ -16,13 +20,13 @@ namespace SP1CleanTest.Core.InitialMemoryRead
 
 open Circuit SP1Clean SP1Clean.Semantics SP1Clean.InitialMemoryRead
 
-private def memory : ByteMemory := ⟨[(7, 42), (0, 13), (65535, 255), (65536, 17)]⟩
+def memory : ByteMemory := ⟨[(7, 42), (0, 13), (65535, 255), (65536, 17)]⟩
 
 /-- info: exportable ✓ (740 witness cells) -/
 #guard_msgs in
 #assert_exportable (circuit (p := SP1Clean.SP1Prime) memory)
 
-private def evaluate (address : ℕ) (wrongOffset : Bool := false) : Bool × BitVec 64 :=
+def evaluate (address : ℕ) (wrongOffset : Bool := false) : Bool × BitVec 64 :=
   let input : Word SP1Field := SP1Clean.Semantics.bitVecToWord (BitVec.ofNat 64 address)
   let vars := varFromOffset Word 0
   let program := main memory vars

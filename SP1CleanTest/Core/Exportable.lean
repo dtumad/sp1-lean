@@ -1,5 +1,33 @@
 module
 
+meta import Clean.Circuit.Theorems
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Chips.AddChip.Formal
+meta import SP1Clean.Proofs.Chips.AddiChip.Formal
+meta import SP1Clean.Proofs.Chips.AddwChip.Formal
+meta import SP1Clean.Proofs.Chips.AluX0Chip.Formal
+meta import SP1Clean.Proofs.Chips.BitwiseChip.Formal
+meta import SP1Clean.Proofs.Chips.BranchChip.Formal
+meta import SP1Clean.Proofs.Chips.DivRemChip.Formal
+meta import SP1Clean.Proofs.Chips.JalChip.Formal
+meta import SP1Clean.Proofs.Chips.JalrChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadByteChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadDoubleChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadWordChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
+meta import SP1Clean.Proofs.Chips.LtChip.Formal
+meta import SP1Clean.Proofs.Chips.MulChip.Formal
+meta import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
+meta import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreByteChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreDoubleChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreWordChip.Formal
+meta import SP1Clean.Proofs.Chips.SubChip.Formal
+meta import SP1Clean.Proofs.Chips.SubwChip.Formal
+meta import SP1Clean.Proofs.Chips.UTypeChip.Formal
 public import SP1Clean.Math.SP1Field
 import SP1Clean.Proofs.Chips.AddChip.Formal
 public import Clean.Circuit.Theorems

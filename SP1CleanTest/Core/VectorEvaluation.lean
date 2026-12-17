@@ -1,8 +1,9 @@
 module
 
-import SP1Clean.Circuits.Channels.BusMessages
-import SP1Clean.Circuits.Types.BitwiseChip
-import SP1Clean.Circuits.Types.LtChip
+public import Clean.Utils.FiniteField
+public import SP1Clean.Circuits.Channels.BusMessages
+public import SP1Clean.Circuits.Types.BitwiseChip
+public import SP1Clean.Circuits.Types.LtChip
 import SP1Clean.Proofs.Chips.DivRemChip.Defs
 import Clean.Utils.Tactics
 

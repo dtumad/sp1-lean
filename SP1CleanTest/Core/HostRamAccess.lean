@@ -1,5 +1,11 @@
 module
 
+meta import Clean.Air.Balance
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
+meta import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
+meta import SP1Clean.Semantics.ISA.Decode
 public import Clean.Air.Balance
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
 public import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
@@ -35,7 +41,7 @@ private def memoryValid (values : List SP1Field) : Bool :=
     low.val < 2 ^ 24 && [a, b, c, d].all (fun limb => limb.val < 65536)
   | _ => false
 
-private def evaluate (input : Inputs SP1Field) : Bool × List (String × List SP1Field × SP1Field) :=
+def evaluate (input : Inputs SP1Field) : Bool × List (String × List SP1Field × SP1Field) :=
   let program := HostRamAccessChip.main (varFromOffset Inputs 0)
   let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   let operations := (program.operations (size Inputs)).toFlat
@@ -53,7 +59,7 @@ private def evaluate (input : Inputs SP1Field) : Bool × List (String × List SP
     interaction.channel.name != "SP1Byte").map fun interaction =>
       (interaction.channel.name, (interaction.msg.map env).toList, (interaction.eval env).signedMult))
 
-private def row (address : ℕ) (previousHigh previousLow high low0 low1 : SP1Field) : Inputs SP1Field :=
+def row (address : ℕ) (previousHigh previousLow high low0 low1 : SP1Field) : Inputs SP1Field :=
   let key : Word SP1Field := bitVecToWord (BitVec.ofNat 64 address)
   populate ⟨previousHigh, previousLow, key[0], key[1], key[2], #v[1, 2, 3, 4]⟩
     high low0 low1 #v[5, 6, 7, 8]

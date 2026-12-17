@@ -1,5 +1,8 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Operations.WriteEffects
+meta import SP1CleanTest.Core.ComponentExport
 public import SP1Clean.Proofs.Operations.WriteEffects
 public import SP1CleanTest.Core.ComponentExport
 public import Clean.Circuit.WitnessExport
@@ -28,7 +31,7 @@ theorem lowersToRust : (ComponentExport.exportRust (WriteEffects.WordOctets.circ
     (ComponentExport.exportRust (WriteEffects.wordComponent (p := SP1Prime)).circuit).isOk = true := by
   native_decide
 
-private def evaluate (input : Word SP1Field) : Bool × Vector SP1Field 8 :=
+def evaluate (input : Word SP1Field) : Bool × Vector SP1Field 8 :=
   let program := WriteEffects.WordOctets.main (varFromOffset Word 0)
   let env := (program.proverEnvironment (.empty _) (.empty _) input.toList).toEnvironment
   let ops := (program.operations 4).toFlat

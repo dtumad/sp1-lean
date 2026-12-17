@@ -12,31 +12,31 @@ public section
 namespace SP1CleanTest.Core.ResourceUsage
 open SP1Clean.Semantics LeanRV64D
 
-private def memory : ByteMemory := ⟨[(32, 7), (32, 9), (33, 0), (64, 8)]⟩
+def memory : ByteMemory := ⟨[(32, 7), (32, 9), (33, 0), (64, 8)]⟩
 
 /-- Shadowed writes, explicit zero bytes and excluded keys contribute no canonical payload. -/
 theorem canonicalMemory : memory.supportBelow 64 = {32} := by decide +kernel
 
-private def context : HostReadContext := ⟨fun index => if index = 12 then some 17 else some 0,
+def context : HostReadContext := ⟨fun index => if index = 12 then some 17 else some 0,
   fun _ => some 0⟩
-private def verify : HostExecution := ⟨.verifyProof, 70000, 70000, 0, ⟨{}, none⟩⟩
-private def write : HostExecution := ⟨.write, 1, 70000, 2, ⟨{}, none⟩⟩
-private def readHint : HostExecution :=
+def verify : HostExecution := ⟨.verifyProof, 70000, 70000, 0, ⟨{}, none⟩⟩
+def write : HostExecution := ⟨.write, 1, 70000, 2, ⟨{}, none⟩⟩
+def readHint : HostExecution :=
   ⟨.hintRead, 70000, 8, 241, ⟨{}, some ⟨70000, hintWriteBytes [1, 2, 3, 4, 5, 6, 7, 8]⟩⟩⟩
 
 /-- VERIFY ignores overlapping pointers; WRITE observes x12; aligned hints still pad. -/
 theorem hostDemand : verify.readByteCount context = 0 ∧
     write.readByteCount context = 17 ∧ readHint.writeByteCount = 16 := by decide +kernel
 
-private def oldHost : HostState := { io.hints := [[7]] }
-private def hook : HostExecution :=
+def oldHost : HostState := { io.hints := [[7]] }
+def hook : HostExecution :=
   ⟨.write, 15, 70000, 2, ⟨{ oldHost with io.hints := [[], [1, 2], [7]] }, none⟩⟩
 
 /-- Empty fresh hints allocate nodes; allocation is not the final queue length. -/
 theorem hookAllocation : oldHost.executionResources context hook .allocatedHints = 2 ∧
     hook.effect.state.io.hints.length = 3 := by decide +kernel
 
-private def peakLimits (count bytes : ℕ) : ResourceLimits :=
+def peakLimits (count bytes : ℕ) : ResourceLimits :=
   { ResourceLimits.native 17 with liveHints := count, liveHintBytes := bytes }
 
 /-- A later prepend after two pops points into an older suffix. The largest queue survives
@@ -49,7 +49,9 @@ theorem queueHistoryPeaks :
       let (_,second) ← HintQueue.pop? expanded.1 first
       let final := HintQueue.prepend expanded.1 second [[9]]
       return [peakLimits 3 3,peakLimits 2 3,peakLimits 3 2].map (HintQueue.checkOccupancies · final.1)
-    checks = some [true,false,false] := by decide +kernel
+    checks = some [true,false,false] := by
+  simp only [HintQueue.checkOccupancies, ← Array.all_toList]
+  decide +kernel
 
 /-- An entry cannot charge a forward pointer or itself as a tail. -/
 theorem invalidQueuePointer : HintQueue.occupancies #[⟨[],1⟩] = none := by decide +kernel

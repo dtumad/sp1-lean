@@ -1,5 +1,8 @@
 module
 
+meta import SP1Clean.Export.BootHintPorts
+meta import SP1CleanTest.Alignment.Core.LocalAssertion
+meta import ToClean.Air.EnsembleCheck
 public import SP1Clean.Export.BootHintPorts
 import SP1CleanTest.Alignment.Core.LocalAssertion
 import ToClean.Air.EnsembleCheck
@@ -16,7 +19,7 @@ open Air.Flat Circuit Gadgets SP1Clean SP1Clean.Export BootHintSpans
 private def tape := ByteChunks.append
   (ByteChunks.pack (p := SP1Prime) 3 [[10, 11]]) (ByteChunks.pack 4 [[], [12]])
 
-private def balanced (ss : List (Span SP1Field)) : Bool :=
+def balanced (ss : List (Span SP1Field)) : Bool :=
   let w := ByteChunks.weights tape
   let ports := BootHintCuts.ports [1, 1, 1, 0] (ss.map (const (M := Span))) (const (M := fields 8) w)
   checkLogUpBalance (ports.map (AbstractInteraction.eval (Environment.fromArray #[] (.empty SP1Field))))

@@ -1,5 +1,10 @@
 module
 
+public import SP1Clean.FormalModel.Contracts.HintQueue
+public import SP1Clean.FormalModel.Contracts.HintQueueSnapshot
+meta import SP1Clean.Proofs.Completeness.HintSnapshotTables
+meta import SP1Clean.Proofs.Operations.HintQueueSnapshot
+meta import ToClean.Air.EnsembleCheck
 import SP1Clean.Proofs.Completeness.HintSnapshotTables
 import SP1Clean.Proofs.Operations.HintQueueSnapshot
 public import SP1Clean.Math.SP1Field
@@ -40,7 +45,7 @@ private def inputs : List (Inputs SP1Field) :=
 example : (inputsFor (p := SP1Prime) store 4 target).map (toElements (M := Inputs)) =
     inputs.map (toElements (M := Inputs)) := by native_decide
 
-private def check (rows : List (Inputs SP1Field)) (terminal : HostHintQueue.State SP1Field) : Bool := Id.run do
+def check (rows : List (Inputs SP1Field)) (terminal : HostHintQueue.State SP1Field) : Bool := Id.run do
   let reader := component (p := SP1Prime) target
   let fixed := reader.FixedRowsMatch (rows.map fun r => reader.buildRow r (.empty SP1Field) (.empty SP1Field))
   let all := rows.map (evaluated reader) ++ [evaluated (Seal.component target) (1, terminal, 1)]

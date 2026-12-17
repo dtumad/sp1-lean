@@ -1,5 +1,8 @@
 module
 
+meta import Clean.Air.WitnessGeneration
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Native.Witgen.StateDemand
 public import SP1Clean.Native.Witgen.StateDemand
 public import SP1Clean.Math.SP1Field
 public import Clean.Air.WitnessGeneration

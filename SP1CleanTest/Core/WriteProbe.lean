@@ -1,5 +1,10 @@
 module
 
+meta import Clean.Air.WitnessGeneration
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Operations.WriteProbeLedger
+meta import SP1Clean.Proofs.Operations.WriteQuietOpening
 public import SP1Clean.Proofs.Operations.WriteProbeLedger
 import SP1Clean.Proofs.Operations.WriteQuietOpening
 public import SP1Clean.Math.SP1Field
@@ -24,13 +29,13 @@ open Circuit SP1Clean SP1Clean.WriteProbe
 #guard_msgs in
 #assert_exportable (guarded (p := SP1Prime))
 
-private def version (key lower upper : ℕ) (value : Word SP1Field) : Version SP1Field :=
+def version (key lower upper : ℕ) (value : Word SP1Field) : Version SP1Field :=
   Version.atKey (Address.ofNat key) (Address.ofNat lower) (Address.ofNat upper) value
 
-private def read (key clock : ℕ) (value : Word SP1Field) : Read SP1Field := ⟨Address.ofNat key, Address.ofNat clock, value⟩
+def read (key clock : ℕ) (value : Word SP1Field) : Read SP1Field := ⟨Address.ofNat key, Address.ofNat clock, value⟩
 
 /-- Check the actual AIR assertions and the two expected signed messages. -/
-private def evaluate (input : RowInput SP1Field) (supplied : Version SP1Field) (requested : Read SP1Field) (expectedMultiplicity : SP1Field := 1) :
+def evaluate (input : RowInput SP1Field) (supplied : Version SP1Field) (requested : Read SP1Field) (expectedMultiplicity : SP1Field := 1) :
     Bool × Bool :=
   let program := guarded.main (varFromOffset RowInput 0)
   let env := (program.proverEnvironment (.empty _) (.empty _) (toElements input).toList).toEnvironment
@@ -45,11 +50,11 @@ private def evaluate (input : RowInput SP1Field) (supplied : Version SP1Field) (
   (assertions, messages == [((versionChannel (p := SP1Prime)).name, .pull, expectedMultiplicity, (toElements supplied).toArray),
     ((readChannel (p := SP1Prime)).name, .push, expectedMultiplicity, (toElements requested).toArray)])
 
-private def check (candidate : Version SP1Field) (time : ℕ) (supplied : Version SP1Field) (requested : Read SP1Field) : Bool × Bool :=
+def check (candidate : Version SP1Field) (time : ℕ) (supplied : Version SP1Field) (requested : Read SP1Field) : Bool × Bool :=
   evaluate (populate candidate requested.key (Address.ofNat time), 1) supplied requested
 
-private def held : Word SP1Field := #v[7, 11, 23, 65535]
-private def forged : Word SP1Field := #v[7, 11, 24, 65535]
+def held : Word SP1Field := #v[7, 11, 23, 65535]
+def forged : Word SP1Field := #v[7, 11, 24, 65535]
 
 /-- Genesis includes zero. Both interior endpoints and the final 48-bit clock are accepted. -/
 theorem acceptsLegalProbes :
@@ -163,7 +168,7 @@ source requests stay at unit weight and a forged value at the same endpoints is 
 example : countQuiet = .ok (1,1,1,3,true) := by native_decide
 
 /-- Run the registered demand guard with actual private index pages and canonical row inputs. -/
-private def routing (request : Read SP1Field) : Except String Bool := do
+def routing (request : Read SP1Field) : Except String Bool := do
   let clock : UInt64 := 2 ^ 32 + 17
   let ram : UInt64 := 2 ^ 40 + 8
   let input (key time : UInt64) (value : Word SP1Field) : RowInput SP1Field :=

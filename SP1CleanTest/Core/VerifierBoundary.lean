@@ -17,8 +17,8 @@ namespace SP1CleanTest.VerifierBoundary
 open Circuit Air.Flat
 open SP1Clean
 
-private abbrev Fp := ZMod 7
-private instance : Fact (Nat.Prime 7) := ⟨by decide⟩
+abbrev Fp := ZMod 7
+local instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 private def physical : Table Fp where
   component := {
@@ -32,7 +32,7 @@ private def physical : Table Fp where
   table := [#[3]]
   data := { tables := fun name arity =>
     if name = "retained" then #[rowPrefix arity #[3]] else #[], publicInput := #[] }
-  data_consistent := rfl
+  data_consistent := by rfl
   length_le := by decide
   uniform_width := by
     intro row member
@@ -40,7 +40,7 @@ private def physical : Table Fp where
     rfl
   fixed_rows_match := by trivial
 
-private def base : Ensemble Fp unit where
+def base : Ensemble Fp unit where
   tables := [physical.component]
   unique_names := by simp
   channels := [HostExitBoundary.channel.toRaw]
@@ -53,24 +53,24 @@ private def base : Ensemble Fp unit where
   verifier_channels := by simp [Verifier.Program.channels, Verifier.Program.channelsWithGuarantees,
     Verifier.Program.channelsWithRequirements, Verifier.Program.operations, circuit_norm]
 
-private def original : EnsembleWitness base :=
+def original : EnsembleWitness base :=
   EnsembleWitness.ofTables base [physical] () rfl
 
 private theorem registered (source target : Option (BitVec 32)) :
     (HostExitBoundary.closed (p := 7) source target).circuit.channels ⊆ base.channels := by
   simp [base, HostExitBoundary.closed, HostExitBoundary.circuit, circuit_norm]
 
-private def candidate (source target : Option (BitVec 32)) :
-    EnsembleWitness ((HostExitBoundary.closed source target).install base (registered source target)) :=
+def candidate (source target : Option (BitVec 32)) :
+    EnsembleWitness ((HostExitBoundary.closed source target).install base (by exact registered source target)) :=
   EnsembleWitness.ofTables _ [physical] () rfl
 
 /-- Installing verifier checks never adds the old synthetic singleton to physical rows. -/
 theorem samePhysicalRows (source target : Option (BitVec 32)) :
-    (candidate source target).tables = original.tables := rfl
+    (candidate source target).tables = original.tables := by rfl
 
 /-- Canonical data remains identical at every name and arity, including the retained input row. -/
 theorem sameCanonicalData (source target : Option (BitVec 32)) :
-    (candidate source target).data = original.data := rfl
+    (candidate source target).data = original.data := by rfl
 
 /-- The added assertion always contributes two occurrences, even when its value is zero. -/
 theorem assertionOccurrences (source target : Option (BitVec 32)) :

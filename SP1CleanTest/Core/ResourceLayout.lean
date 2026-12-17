@@ -15,9 +15,9 @@ public section
 namespace SP1CleanTest.Core.ResourceLayout
 open SP1Clean.Semantics
 
-private def window : AddressRange := ⟨24, 56⟩
-private def policy : HostMemoryPolicy := ⟨fun address => address == 55, window⟩
-private def context : HostReadContext := ⟨fun _ => none, fun _ => some 9⟩
+def window : AddressRange := ⟨24, 56⟩
+def policy : HostMemoryPolicy := ⟨fun address => address == 55, window⟩
+def context : HostReadContext := ⟨fun _ => none, fun _ => some 9⟩
 
 /-- Empty reads may name the upper endpoint, but not addresses outside the range. -/
 theorem emptyEdges :

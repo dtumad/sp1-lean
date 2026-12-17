@@ -1,5 +1,10 @@
 module
 
+meta import Clean.Air.WitnessGeneration.Validation
+meta import SP1CleanTest.Core.ComponentExport
+meta import ToClean.Air.EnsembleCheck
+meta import ToClean.Air.StaticProvider
+meta import ToClean.Circuit.StaticTable
 public import SP1CleanTest.Core.ComponentExport
 public import SP1Clean.Math.SP1Field
 public import ToClean.Air.StaticProvider
@@ -45,7 +50,7 @@ private theorem height_bounded (fixture : Fixture) : (table fixture).height < UI
     Verifier.pull (table fixture).channel ⟨requests[1], 1⟩
 
 @[expose] def ensemble (fixture : Fixture) : Ensemble SP1Clean.SP1Field Requests where
-  tables := [(table fixture).component (height_bounded fixture)]
+  tables := [(table fixture).component (by exact height_bounded fixture)]
   unique_names := by simp
   channels := [(table fixture).channel.toRaw]
   verifier := verifier fixture
@@ -63,7 +68,7 @@ private theorem height_bounded (fixture : Fixture) : (table fixture).height < UI
     simpa using member
 
 @[expose] def emptyEnsemble (fixture : Fixture) : Ensemble SP1Clean.SP1Field unit where
-  tables := [(table fixture).component (height_bounded fixture)]
+  tables := [(table fixture).component (by exact height_bounded fixture)]
   unique_names := by simp
   channels := [(table fixture).channel.toRaw]
   unique_channel_names := by simp

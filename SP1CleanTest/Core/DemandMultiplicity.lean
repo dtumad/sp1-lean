@@ -1,5 +1,8 @@
 module
 
+meta import Clean.Air.WitnessGeneration
+meta import Clean.Air.WitnessGeneration.Generation
+meta import SP1Clean.Math.SP1Field
 public import Clean.Air.WitnessGeneration
 import Clean.Utils.Tactics
 public import SP1Clean.Math.SP1Field

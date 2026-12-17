@@ -20,7 +20,6 @@ public section
 
 namespace SP1CleanTest.Core.WriteAllocationExport
 open Circuit Air.Flat SP1Clean Semantics Semantics.HintQueue WriteAllocation WriteEffects
-open ComponentExport (SP1Field)
 
 private def guest : Bytes := [16,32,48,64,80,96,112,128,144]
 private def aligned : Bytes := [1,2,3,4,5,6,7,8]

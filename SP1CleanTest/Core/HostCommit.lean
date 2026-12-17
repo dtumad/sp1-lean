@@ -1,5 +1,10 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Chips.HostCommitChip.Bridge
+meta import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
+meta import SP1Clean.Proofs.Chips.HostCommitChip.Populate
+meta import SP1CleanTest.Core.HostChecks
 public import SP1CleanTest.Core.HostChecks
 public import Clean.Circuit.WitnessExport
 import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
@@ -23,20 +28,20 @@ open Circuit Air.Flat SP1Clean SP1Clean.HostCommitChip SP1Clean.Semantics
 
 open HostChecks
 
-private def evaluate (deferred : Bool) (slot : Fin 8) (input : Inputs SP1Field)
+def evaluate (deferred : Bool) (slot : Fin 8) (input : Inputs SP1Field)
     (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (HostCommitChip.main deferred slot (varFromOffset Inputs 0))
     (toElements input).toList corrupt
 
-private def word (value : ℕ) : Word SP1Field :=
+def word (value : ℕ) : Word SP1Field :=
   Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
-private def call (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : HostCallChip.Message SP1Field :=
+def call (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : HostCallChip.Message SP1Field :=
   ⟨0, clock, codeWord deferred, slotWord slot, word value, codeWord deferred⟩
 
-private def genesis : HostCommitChip.State SP1Field := ⟨0, 0, Vector.replicate 8 0⟩
+def genesis : HostCommitChip.State SP1Field := ⟨0, 0, Vector.replicate 8 0⟩
 
-private def row (deferred : Bool) (slot : Fin 8) (value : ℕ) : Inputs SP1Field :=
+def row (deferred : Bool) (slot : Fin 8) (value : ℕ) : Inputs SP1Field :=
   HostCommitChip.populate deferred (call deferred slot 1 value) genesis
 
 private def instruction (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : SyscallInstrsChip.Inputs SP1Field :=
@@ -58,15 +63,15 @@ private def instruction (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : S
       op_b_cmp := ⟨1⟩, op_c_cmp := ⟨if value / 65536 < 32512 then 1 else 0⟩, is_real := 1 }
   input
 
-private def instructionEvaluation (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : Bool × Ledger :=
+def instructionEvaluation (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : Bool × Ledger :=
   evaluateProgram (HostCallChip.main (varFromOffset SyscallInstrsChip.Inputs 0))
     (toElements (instruction deferred slot clock value)).toList
 
-private def balance (ledger : Ledger) : Bool :=
+def balance (ledger : Ledger) : Bool :=
   ledger.all fun key =>
     ((ledger.filter (fun item => item.1 == key.1 && item.2.1 == key.2.1)).map (·.2.2)).sum == 0
 
-private def handoff (ledger : Ledger) : Ledger :=
+def handoff (ledger : Ledger) : Ledger :=
   ledger.filter fun item => item.1 == "sp1.native.host_call" || item.1 == "SP1PublicValues"
 
 /-- All sixteen routed components execute genuine nonzero rows, including each value boundary. -/
@@ -107,7 +112,7 @@ theorem jointLedgers : [false, true].all (fun deferred => (List.finRange 8).all 
       let target := evaluate deferred slot (row deferred slot value)
       source.1 && target.1 && balance (handoff (source.2 ++ target.2))) = true := by native_decide
 
-private def overwrite (deferred : Bool) (slot : Fin 8) : Bool :=
+def overwrite (deferred : Bool) (slot : Fin 8) : Bool :=
   let first := row deferred slot 65537
   let second := HostCommitChip.populate deferred (call deferred slot 265 131075) (first.next slot)
   let a := evaluate deferred slot first

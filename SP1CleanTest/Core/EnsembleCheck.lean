@@ -1,5 +1,8 @@
 module
 
+meta import SP1Clean.Math.SP1Field
+meta import ToClean.Air.EnsembleCheck
+meta import ToClean.Air.PublicVerifier
 public import ToClean.Air.EnsembleCheck
 public import ToClean.Air.TableBuild
 public import SP1Clean.Math.SP1Field

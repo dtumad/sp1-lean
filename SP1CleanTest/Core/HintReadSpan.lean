@@ -1,5 +1,10 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Operations.HintReadSpanLedger
+meta import SP1Clean.Proofs.Operations.HintReadSpanPopulate
+meta import SP1CleanTest.Core.HintSourceExport
+meta import SP1CleanTest.Core.HostChecks
 public import SP1CleanTest.Core.HintSourceExport
 public import SP1CleanTest.Core.HostChecks
 public import Clean.Circuit.WitnessExport
@@ -20,16 +25,16 @@ namespace SP1CleanTest.Core.HintReadSpan
 
 open Circuit Air.Flat SP1Clean Semantics HostChecks
 
-private def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
-private def row (address length : ℕ) : SP1Clean.HintReadSpan.Inputs SP1Field :=
+def row (address length : ℕ) : SP1Clean.HintReadSpan.Inputs SP1Field :=
   SP1Clean.HintReadSpan.populate (Address.ofNat address) (word length)
 
-private def checked (input : SP1Clean.HintReadSpan.Inputs SP1Field) (corrupt : Option ℕ := none) : Bool × Ledger :=
+def checked (input : SP1Clean.HintReadSpan.Inputs SP1Field) (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (SP1Clean.HintReadSpan.main (varFromOffset SP1Clean.HintReadSpan.Inputs 0))
     (toElements input).toList corrupt
 
-private def divisionOutput (value : Word SP1Field) : Bool × AddressDiv8.Output SP1Field :=
+def divisionOutput (value : Word SP1Field) : Bool × AddressDiv8.Output SP1Field :=
   let input := AddressDiv8.populate value
   let program := AddressDiv8.main (varFromOffset AddressDiv8.Inputs 0)
   let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment

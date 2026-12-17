@@ -1,5 +1,10 @@
 module
 
+meta import Clean.Air.WitnessGeneration.Validation
+meta import SP1Clean.Native.Operations.FinalRegisterValue
+meta import SP1Clean.Proofs.Chips.SnapshotRegisterProvider
+meta import SP1CleanTest.Core.ComponentExport
+meta import ToClean.Air.EnsembleCheck
 public import SP1CleanTest.Core.ComponentExport
 public import SP1Clean.Proofs.Chips.SnapshotRegisterProvider
 public import SP1Clean.Native.Operations.FinalRegisterValue

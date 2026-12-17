@@ -1,6 +1,7 @@
 module
 
-import SP1CleanTest.TraceGenTests.Conformance
+public import Mathlib.Algebra.Field.Defs
+public import SP1CleanTest.TraceGenTests.Conformance
 
 /-! # Event → input-column mirrors for the trace-generation conformance layer.
 

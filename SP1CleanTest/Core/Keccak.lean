@@ -1,5 +1,6 @@
 module
 
+meta import SP1Clean.Proofs.Completeness.KeccakRows
 public import SP1Clean.Semantics.Execution.KeccakReplay
 import SP1Clean.Proofs.Completeness.KeccakRows
 import SP1Clean.FormalModel.Shard

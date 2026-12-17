@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.FormalModel.Shard
+meta import SP1Clean.Semantics.Execution.SparseTape
 public import SP1Clean.Semantics.Execution.SparseTape
 public import SP1Clean.FormalModel.Shard
 public import SP1Clean.Math.SP1Field

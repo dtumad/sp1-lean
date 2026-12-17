@@ -1,6 +1,6 @@
 module
 
-import SP1Clean.Proofs.Chips.ProgramProviderChip
+public import SP1Clean.Proofs.Chips.ProgramProviderChip
 public import SP1Clean.Proofs.Chips.MemoryProviderChip
 public import SP1Clean.Proofs.Chips.MemoryFinalizeChip
 public import Clean.Air.OrderedChannel
@@ -20,7 +20,7 @@ open Circuit Air.Flat SP1Clean SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-private def program (PublicIO : TypeMap) [ProvableType PublicIO] :
+def program (PublicIO : TypeMap) [ProvableType PublicIO] :
     SoundEnsemble (ZMod p) PublicIO Balance.logUp :=
   SoundEnsemble.empty (ZMod p) PublicIO Balance.logUp
     |>.addChannel programChannel.toRaw
@@ -38,11 +38,11 @@ private def memory (PublicIO : TypeMap) [ProvableType PublicIO] :
         (by simp [circuit_norm, MemoryProviderChip.component, MemoryProviderChip.circuit]) (by simp [circuit_norm])
     |>.markFinished memoryChannel.toRaw
 
-private def boundary (PublicIO : TypeMap) [ProvableType PublicIO] :
+def boundary (PublicIO : TypeMap) [ProvableType PublicIO] :
     SoundEnsemble (ZMod p) PublicIO Balance.logUp :=
   memory (p := p) PublicIO
     |>.addTable MemoryFinalizeChip.component
-        (by simp [circuit_norm, MemoryFinalizeChip.component, MemoryFinalizeChip.circuit, memory])
+        (by exact List.Subset.refl _)
         (by simp [circuit_norm, MemoryFinalizeChip.component, MemoryFinalizeChip.circuit, memory])
         (by simp [circuit_norm, MemoryFinalizeChip.component, MemoryFinalizeChip.circuit,
           MemoryProviderChip.component, MemoryProviderChip.circuit, memory])
@@ -57,10 +57,10 @@ theorem memoryFinished (PublicIO : TypeMap) [ProvableType PublicIO] :
 
 theorem boundaryComponents (PublicIO : TypeMap) [ProvableType PublicIO] :
     (boundary (p := p) PublicIO).tables =
-      [MemoryFinalizeChip.component, MemoryProviderChip.component] := rfl
+      [MemoryFinalizeChip.component, MemoryProviderChip.component] := by rfl
 
 theorem boundaryNames (PublicIO : TypeMap) [ProvableType PublicIO] :
     ((boundary (p := p) PublicIO).tables.map (·.circuit.name)) =
-      ["sp1.native.memory_finalize", "sp1.native.memory_init"] := rfl
+      ["sp1.native.memory_finalize", "sp1.native.memory_init"] := by rfl
 
 end SP1CleanTest.ProviderEnsemble

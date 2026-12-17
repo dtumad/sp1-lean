@@ -1,5 +1,6 @@
 module
 
+meta import ToClean.Examples.Counter
 public import ToClean.Examples.Counter
 
 /-! # Executable checks of the complete counter example

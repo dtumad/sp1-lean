@@ -1,5 +1,13 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Native.Operations.FinalMemoryChangeBoundary
+meta import SP1Clean.Native.Operations.FinalMemoryReceipt
+meta import SP1Clean.Native.Operations.FinalRamCheck
+meta import SP1Clean.Native.Operations.FinalRegisterCheck
+meta import SP1Clean.Proofs.Chips.OrderedFinalProvider
+meta import SP1CleanTest.Core.StaticMembership
 public import Clean.Air.Balance
 public import SP1Clean.Native.Operations.FinalRegisterValue
 public import SP1Clean.Native.Operations.FinalRamValue
@@ -10,7 +18,7 @@ import SP1Clean.Native.Operations.FinalMemoryChangeBoundary
 public import SP1Clean.Proofs.Chips.OrderedFinalProvider
 public import SP1Clean.Math.SP1Field
 public import Clean.Circuit.WitnessExport
-import SP1CleanTest.Core.StaticMembership
+public import SP1CleanTest.Core.StaticMembership
 
 /-! # Native target-value checks and complete-record handoff
 
@@ -26,7 +34,7 @@ namespace SP1CleanTest.Core.FinalMemoryValue
 
 open Circuit SP1Clean SP1Clean.Semantics
 
-private def target : MemorySnapshot where
+def target : MemorySnapshot where
   registers := (Vector.replicate 32 0).set 1 123 |>.set 31 0xffffffffffffffff
   memory := ⟨[(65536, 9), (65539, 0), (65543, 17), (65539, 99), (2 ^ 48 - 1, 255)]⟩
 
@@ -52,7 +60,7 @@ private def localConstraints (snapshot : MemorySnapshot) (env : Environment SP1F
       else false
     | .witness .. | .interact .. => true
 
-private def evaluate {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
+def evaluate {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
     (snapshot : MemorySnapshot) (circuit : GeneralFormalCircuit SP1Field Input Output) (input : Input SP1Field) :
     Bool × List (String × List SP1Field × SP1Field) :=
   let program := circuit.main (varFromOffset Input 0)
@@ -72,31 +80,31 @@ private def evaluate {Input Output : TypeMap} [ProvableType Input] [ProvableType
         interaction.channel.name == "SP1FinalMemoryChange").map
       fun interaction => (interaction.channel.name, (interaction.msg.map env).toList, (interaction.eval env).signedMult))
 
-private def balanced (rows : List (Bool × List (String × List SP1Field × SP1Field))) : Bool :=
+def balanced (rows : List (Bool × List (String × List SP1Field × SP1Field))) : Bool :=
   let interactions := rows.flatMap Prod.snd
   rows.all Prod.fst && decide (interactions.length < SP1Prime) &&
     interactions.all fun (channel, message, _) =>
       ((interactions.filter fun entry => entry.1 == channel && entry.2.1 == message).map (·.2.2)).sum == 0
 
-private def word (value : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 64 value)
+def word (value : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 64 value)
 
-private def record (address value clock : ℕ) : Channels.MemoryMsg SP1Field :=
+def record (address value clock : ℕ) : Channels.MemoryMsg SP1Field :=
   ⟨((clock / 2 ^ 24 : ℕ) : SP1Field), ((clock % 2 ^ 24 : ℕ) : SP1Field), (word address)[0], (word address)[1],
     (word address)[2], word value⟩
 
-private def register : Channels.MemoryMsg SP1Field := record 1 123 (2 ^ 24 + 8)
-private def ram : Channels.MemoryMsg SP1Field := record 65536 (target.memory.readWord 65536).toNat 264
+def register : Channels.MemoryMsg SP1Field := record 1 123 (2 ^ 24 + 8)
+def ram : Channels.MemoryMsg SP1Field := record 65536 (target.memory.readWord 65536).toNat 264
 
-private def registerRow (value : Channels.MemoryMsg SP1Field) := evaluate target (FinalRegisterValue.circuit target) value
+def registerRow (value : Channels.MemoryMsg SP1Field) := evaluate target (FinalRegisterValue.circuit target) value
 
-private def ramRow (snapshot : MemorySnapshot) (value : Channels.MemoryMsg SP1Field) :=
+def ramRow (snapshot : MemorySnapshot) (value : Channels.MemoryMsg SP1Field) :=
   evaluate snapshot (FinalRamValue.circuit snapshot) value
 
-private def registerReceipt := evaluate target
+def registerReceipt := evaluate target
   (FinalMemoryReceipt.circuit false OrderedFinalProvider.registerCircuit)
   (OrderedMemoryProvider.populate register 0 1)
 
-private def ramReceipt := evaluate target
+def ramReceipt := evaluate target
   (FinalMemoryReceipt.circuit true OrderedFinalProvider.ramCircuit)
   (OrderedMemoryProvider.populate ram 2 65536)
 
@@ -146,16 +154,16 @@ theorem receiptAccounting :
      balanced [ramReceipt, registerRow register], balanced []] =
       [true, false, false, false, false, true] := by native_decide
 
-private def source : MemorySnapshot :=
+def source : MemorySnapshot :=
   { target with registers := target.registers.set 1 17, memory := target.memory.write 65536 10 }
 
-private def registerCheck (value : Channels.MemoryMsg SP1Field) (selected : SP1Field) :=
+def registerCheck (value : Channels.MemoryMsg SP1Field) (selected : SP1Field) :=
   evaluate target (FinalRegisterCheck.circuit target) (⟨value, selected⟩, 1)
 
-private def ramCheck (value : Channels.MemoryMsg SP1Field) (selected : SP1Field) :=
+def ramCheck (value : Channels.MemoryMsg SP1Field) (selected : SP1Field) :=
   evaluate target (FinalRamCheck.circuit target) (⟨value, selected⟩, 1)
 
-private def changes (before after : MemorySnapshot) :=
+def changes (before after : MemorySnapshot) :=
   evaluate after (FinalMemoryChangeBoundary.closed (p := SP1Prime) before after).circuit ()
 
 /-- All three accounting channels are checked on real rows, including the verifier-owned

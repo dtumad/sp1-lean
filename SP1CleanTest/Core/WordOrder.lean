@@ -1,5 +1,8 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Native.Operations.WordOrder
 public import SP1Clean.Native.Operations.WordOrder
 public import SP1Clean.Math.SP1Field
 public import Clean.Circuit.WitnessExport
@@ -23,7 +26,7 @@ open Circuit SP1Clean
 #guard_msgs in
 #assert_exportable (SP1Clean.WordOrder.circuit (p := SP1Prime) true)
 
-private def accepts (strict : Bool) (lo hi : Word SP1Field) : Bool :=
+def accepts (strict : Bool) (lo hi : Word SP1Field) : Bool :=
   let inputs := ProvablePair Word Word
   let program := SP1Clean.WordOrder.main strict (varFromOffset inputs 0)
   let env := (program.proverEnvironment (.empty _) (.empty _) (lo.toList ++ hi.toList)).toEnvironment

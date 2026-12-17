@@ -1,5 +1,6 @@
 module
 
+public import Clean.Backends.Program
 import ToClean.Air.EnsembleProjection
 public import ToClean.Air.MessageFilter
 import ToClean.Air.ExpressionScope
@@ -18,8 +19,8 @@ namespace SP1CleanTest.CanonicalProjection
 
 open Circuit Air.Flat
 
-private abbrev Fp := ZMod 7
-private instance : Fact (Nat.Prime 7) := ⟨by decide⟩
+abbrev Fp := ZMod 7
+local instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 /-- These fixtures inspect projection only; their demand trigger is disabled. -/
 private def generation (width : ℕ) : WitnessGeneration.Generation Fp (fields width) :=
@@ -43,9 +44,9 @@ private def table (name : String) (row : Array Fp) : Table Fp where
     obtain rfl := List.mem_singleton.mp member
     rfl
   fixed_rows_match := by trivial
-  data_consistent := rfl
+  data_consistent := by rfl
 
-private def source : Ensemble Fp unit where
+def source : Ensemble Fp unit where
   tables := [component "wide" 3, component "retained" 1, component "removed" 1]
   unique_names := by decide
   channels := []
@@ -56,7 +57,7 @@ private def source : Ensemble Fp unit where
     rcases member with rfl | rfl | rfl <;> exact List.Subset.refl _
   verifier_channels := by simp [circuit_norm]
 
-private def target : Ensemble Fp unit where
+def target : Ensemble Fp unit where
   tables := [component "narrow" 1, component "retained" 1]
   unique_names := by decide
   channels := []
@@ -67,11 +68,11 @@ private def target : Ensemble Fp unit where
     rcases member with rfl | rfl <;> exact List.Subset.refl _
   verifier_channels := by simp [circuit_norm]
 
-private def original : EnsembleWitness source :=
+def original : EnsembleWitness source :=
   EnsembleWitness.ofTables source
     [table "wide" #[1, 2, 3], table "retained" #[4], table "removed" #[5]] () rfl
 
-private def projected : EnsembleWitness target :=
+def projected : EnsembleWitness target :=
   original.projectPrefix target (by decide)
     (by intro index; fin_cases index <;> decide)
     (by intro index; fin_cases index <;> rfl)
@@ -108,7 +109,7 @@ private def checkedComponent : Component Fp where
     soundness := by circuit_proof_start; simpa only [← h_input, circuit_norm] using h_holds
     completeness := by circuit_proof_start; simpa only [← h_input, circuit_norm] using h_assumptions }
 
-private def checkedTarget : Ensemble Fp unit where
+def checkedTarget : Ensemble Fp unit where
   tables := [component "wide" 3, checkedComponent]
   unique_names := by decide
   channels := []
@@ -119,7 +120,7 @@ private def checkedTarget : Ensemble Fp unit where
     rcases member with rfl | rfl <;> exact List.Subset.refl _
   verifier_channels := by simp [circuit_norm]
 
-private def checkedProjection : EnsembleWitness checkedTarget :=
+def checkedProjection : EnsembleWitness checkedTarget :=
   original.projectPrefix checkedTarget (by decide)
     (by intro index; fin_cases index <;> exact le_rfl)
     (by intro index; fin_cases index <;> rfl)
@@ -147,7 +148,7 @@ theorem changedCircuitRejectsRow : ¬ checkedProjection.Constraints := by
     Component.rowOperations, checkedComponent, circuit_norm] at checked
   exact (by decide : (4 : Fp) ≠ 0) checked
 
-private def repeated : Table Fp where
+def repeated : Table Fp where
   component := component "repeated" 1
   table := [#[1], #[0], #[1]]
   data := { tables := fun _ arity => ([#[1], #[0], #[1]].map (rowPrefix arity)).toArray, publicInput := #[] }
@@ -157,7 +158,7 @@ private def repeated : Table Fp where
     simp only [List.mem_cons, List.not_mem_nil, or_false] at member
     rcases member with rfl | rfl | rfl <;> rfl
   fixed_rows_match := by trivial
-  data_consistent := rfl
+  data_consistent := by rfl
 
 /-- Filtering retains repeated physical occurrences rather than deduplicating their values. -/
 theorem repeatedRows :

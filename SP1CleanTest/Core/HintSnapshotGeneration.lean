@@ -1,5 +1,11 @@
 module
 
+meta import Clean.Air.WitnessGeneration
+meta import SP1Clean.Native.Operations.HintAllocationSeal
+meta import SP1Clean.Native.Operations.HintQueueSource
+meta import SP1Clean.Native.Operations.HintQueueWordSource
+meta import SP1Clean.Proofs.Completeness.HintSnapshotTables
+meta import SP1CleanTest.Core.ComponentExport
 import SP1Clean.Proofs.Completeness.HintSnapshotTables
 import SP1Clean.Native.Operations.HintAllocationSeal
 public import SP1Clean.Native.Operations.HintQueueSource

@@ -1,5 +1,9 @@
 module
 
+meta import Clean.Air.WitnessGeneration
+meta import Clean.Air.WitnessGeneration.Tally
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Chips.MemoryFinalizeChip
 public import SP1Clean.Proofs.Chips.MemoryFinalizeChip
 public import SP1Clean.Math.SP1Field
 public import Clean.Air.WitnessGeneration

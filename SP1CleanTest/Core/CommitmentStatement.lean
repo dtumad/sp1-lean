@@ -1,6 +1,6 @@
 module
 
-import SP1Clean.Semantics.Execution.CommitmentStatement
+public import SP1Clean.Semantics.Execution.CommitmentStatement
 import SP1Clean.Semantics.Host.HostExecution
 public import SP1Clean.Math.SP1Field
 
@@ -16,7 +16,7 @@ namespace SP1CleanTest.Core.CommitmentStatement
 
 open SP1Clean.Semantics SP1Clean.Machine
 
-private def statement : CommitmentStatement :=
+def statement : CommitmentStatement :=
   ⟨Vector.replicate 8 7, Vector.replicate 8 9, true, true⟩
 
 private def declaration (deferred : Bool) (slot value : ℕ) : ExecutionEvent :=

@@ -1,5 +1,10 @@
 module
 
+meta import SP1CleanTest.Core.ComponentExport
+meta import SP1CleanTest.Core.EnsembleCheck
+meta import ToClean.Air.MessageIndex
+meta import Clean.Air.WitnessGeneration
+meta import Clean.Backends.Program
 public import SP1CleanTest.Core.ComponentExport
 public import ToClean.Air.MessageIndex
 public import SP1CleanTest.Core.EnsembleCheck
@@ -16,7 +21,7 @@ public section
 namespace SP1CleanTest.Core.EnsembleExport
 
 open Air.Flat Circuit
-open EnsembleCheck (SP1Clean.SP1Field values verifier)
+open EnsembleCheck (values verifier)
 
 /-- A fixed allowed value, its request count and a constrained generated square. -/
 @[expose] def provider : GeneralFormalCircuit SP1Clean.SP1Field fieldPair field where

@@ -1,5 +1,8 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Native.Operations.InitialMemoryLookup
 public import SP1Clean.Native.Operations.InitialMemoryLookup
 public import SP1Clean.Math.SP1Field
 public import Clean.Circuit.WitnessExport
@@ -18,7 +21,7 @@ namespace SP1CleanTest.Core.InitialMemoryLookup
 open Circuit SP1Clean SP1Clean.Semantics SP1Clean.InitialMemoryLookup
 open SP1Clean.Semantics
 
-private def memory : ByteMemory := ⟨[(7, 42), (0, 13), (7, 9), (15, 255)]⟩
+def memory : ByteMemory := ⟨[(7, 42), (0, 13), (7, 9), (15, 255)]⟩
 
 /-- info: exportable ✓ (89 witness cells) -/
 #guard_msgs in
@@ -41,7 +44,7 @@ private def memory : ByteMemory := ⟨[(7, 42), (0, 13), (7, 9), (15, 255)]⟩
 
 /-- Mutations replace the selected interval and recompute honest comparison columns. This lets
 containment failures remain distinct from forged fixed-row payloads. -/
-private def check (image : ByteMemory) (limit address : ℕ)
+def check (image : ByteMemory) (limit address : ℕ)
     (replacement : Option MemoryInterval := none) : Bool × SP1Field :=
   let input : Word SP1Field := bitVecToWord (BitVec.ofNat 64 address)
   let vars : Var Word SP1Field := varFromOffset Word 0

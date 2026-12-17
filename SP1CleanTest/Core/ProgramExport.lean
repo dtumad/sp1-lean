@@ -1,5 +1,9 @@
 module
 
+meta import Clean.Air.WitnessGeneration.Validation
+meta import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
+meta import SP1CleanTest.Core.ComponentExport
+meta import ToClean.Air.SlotChannelScan
 public import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
 public import SP1CleanTest.Core.ComponentExport
 public import ToClean.Air.SlotChannelScan
@@ -19,7 +23,6 @@ public section
 namespace SP1CleanTest.Core.ProgramExport
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Channels
-open ComponentExport (SP1Field)
 
 /-- Individual public fetch requests, retaining repeats. -/
 abbrev Requests (n : ℕ) := ProvableVector ProgramMsg n

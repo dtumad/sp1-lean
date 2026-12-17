@@ -1,5 +1,9 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Completeness.WriteGroupRows
+meta import ToClean.Air.EnsembleCheck
 public import SP1Clean.Proofs.Operations.WriteBufferPhysical
 public import SP1Clean.Proofs.Completeness.WriteGroupRows
 public import SP1Clean.Math.SP1Field
@@ -25,9 +29,9 @@ open Circuit SP1Clean SP1Clean.WriteBuffer Semantics Air.Flat
 #guard_msgs in
 #assert_exportable (wordComponent (p := SP1Prime)).circuit
 
-private def natWord (n : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 64 n)
+def natWord (n : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 64 n)
 
-private def header (clock address length : ℕ) : WritePacket.Header SP1Field :=
+def header (clock address length : ℕ) : WritePacket.Header SP1Field :=
   ⟨Address.ofNat clock, natWord 13, natWord address, natWord length⟩
 
 private def byteRange (i : Interaction SP1Field) : Bool :=
@@ -37,7 +41,7 @@ private def byteRange (i : Interaction SP1Field) : Bool :=
     | _ => false
   else true
 
-private def evalRow (c : Component SP1Field) (input : c.Input SP1Field) : Bool × List (Interaction SP1Field) :=
+def evalRow (c : Component SP1Field) (input : c.Input SP1Field) : Bool × List (Interaction SP1Field) :=
   let program := c.circuit.main (varFromOffset c.Input 0)
   let env := (program.proverEnvironment (.empty _) (.empty _) (toElements input).toList).toEnvironment
   let ops := (program.operations (size c.Input)).toFlat
@@ -48,7 +52,7 @@ private def evalRow (c : Component SP1Field) (input : c.Input SP1Field) : Bool �
     | _ => true
   (localChecks && messages.all byteRange, messages)
 
-private def checkRows (h : WritePacket.Header SP1Field) (span : Span SP1Field) (rows : List (Step SP1Field))
+def checkRows (h : WritePacket.Header SP1Field) (span : Span SP1Field) (rows : List (Step SP1Field))
     (expected : List (WriteProbe.Read SP1Field)) (effects : WritePacket.Header SP1Field := h)
     (observed : List (WriteProbe.Read SP1Field) := expected) : Bool :=
   let evaluated := evalRow spanComponent (span, 1) :: rows.map (fun r => evalRow wordComponent (r, 1))
@@ -62,7 +66,7 @@ private def checkRows (h : WritePacket.Header SP1Field) (span : Span SP1Field) (
     checks (wordChannel (p := SP1Prime)).name (observed.map wordChannel.pulledValue) &&
     checks (WriteProbe.readChannel (p := SP1Prime)).name (expected.map WriteProbe.readChannel.pushedValue)
 
-private def fixture (clock address length : ℕ) : Span SP1Field × List (Step SP1Field) × List (WriteProbe.Read SP1Field) :=
+def fixture (clock address length : ℕ) : Span SP1Field × List (Step SP1Field) × List (WriteProbe.Read SP1Field) :=
   let h := header clock address length
   let indices := List.range ((address % 8 + length + 7) / 8)
   let rows := indices.map fun i => Step.populate h.clock (address / 8 + i) (natWord (700 + i))
@@ -111,7 +115,7 @@ theorem excludesOverflow :
       (fun (address, length) => !(evalRow spanComponent (Span.populate (header 7 address length), 1)).1) = true := by
   native_decide
 
-private def acrossBlocks : WriteEffects.Group SP1Field :=
+def acrossBlocks : WriteEffects.Group SP1Field :=
   let octets : WriteEffects.Octets SP1Field := ⟨Address.ofNat 65536, Address.ofNat 17, #v[90,91,92,93,7,8,9,10]⟩
   WriteEffects.Group.populate octets 1 (Address.ofNat 0) 4 4 7 ((List.range 11).map (BitVec.ofNat 8))
 

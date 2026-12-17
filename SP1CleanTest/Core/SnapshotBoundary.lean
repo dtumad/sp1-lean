@@ -1,5 +1,10 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Chips.OrderedSnapshotProvider
+meta import SP1CleanTest.Core.StaticMembership
+meta import ToClean.Air.FiniteLookup
 public import Clean.Air.Balance
 public import SP1Clean.Proofs.Chips.OrderedSnapshotProvider
 public import SP1Clean.Math.SP1Field
@@ -19,7 +24,7 @@ namespace SP1CleanTest.Core.SnapshotBoundary
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics
 
-private def snapshot : MemorySnapshot :=
+def snapshot : MemorySnapshot :=
   ⟨Vector.ofFn (fun index => BitVec.ofNat 64 (index.val * 0x123456789abcdef)),
     ⟨[(65536, 42), (65543, 171), (131071, 255), (2 ^ 48 - 1, 197)]⟩⟩
 
@@ -33,7 +38,7 @@ private def byteValid (values : List SP1Field) : Bool :=
       opcode == (op.idx : SP1Field) && decide (op.constrain a b c)
   | _ => false
 
-private def evaluate {Input : TypeMap} [ProvableType Input]
+def evaluate {Input : TypeMap} [ProvableType Input]
     (program : Var Input SP1Field → Circuit SP1Field (Var Channels.MemoryMsg SP1Field))
     (input : Input SP1Field) : Bool × List SP1Field :=
   let circuit := program (varFromOffset Input 0)
@@ -53,7 +58,7 @@ private def evaluate {Input : TypeMap} [ProvableType Input]
         (InitialMemoryLookup.membership_height_lt_uint64 snapshot.memory "sp1.native.initial_memory"),
     (toElements (ProvableType.eval env (circuit.output (size Input)))).toList)
 
-private def name : String := "SP1NativeSourceMemoryOrder"
+def name : String := "SP1NativeSourceMemoryOrder"
 
 /-- info: exportable ✓ (128 witness cells) -/
 #guard_msgs in

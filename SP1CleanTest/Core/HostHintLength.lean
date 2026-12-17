@@ -1,5 +1,11 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Chips.HostHintLengthChip.Bridge
+meta import SP1Clean.Proofs.Chips.HostHintLengthChip.Ledger
+meta import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
+meta import SP1CleanTest.Core.HintSourceExport
+meta import SP1CleanTest.Core.HostChecks
 import SP1CleanTest.Core.HintSourceExport
 public import SP1CleanTest.Core.HostChecks
 public import Clean.Circuit.WitnessExport
@@ -22,40 +28,40 @@ namespace SP1CleanTest.Core.HostHintLength
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics HostChecks
 
-private def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
-private def host (hints : List Bytes) : HostState :=
+def host (hints : List Bytes) : HostState :=
   { io := ⟨hints, [4, 5]⟩, committed := Vector.replicate 8 17, deferred := Vector.replicate 8 19,
     stdout := [6], stderr := [7], requests := [⟨15, [8, 9]⟩] }
 
-private def context : HostReadContext where
+def context : HostReadContext where
   register index := if index == 5 then some 240 else if index == 10 then some (2 ^ 64 - 1)
     else if index == 11 then some 12 else none
   byte _ := none
 
-private def policy : HostPolicy := ⟨{ readOnly := fun _ => false }, SP1Prime⟩
+def policy : HostPolicy := ⟨{ readOnly := fun _ => false }, SP1Prime⟩
 
-private def input (hints : List Bytes) (previousClock clock : ℕ := 0) : HostHintLengthChip.Inputs SP1Field :=
+def input (hints : List Bytes) (previousClock clock : ℕ := 0) : HostHintLengthChip.Inputs SP1Field :=
   let (store, head) := HintQueue.ofList hints
   HostHintLengthChip.populate store head previousClock clock
     (((host hints).run policy context).getD ⟨.hintLength, 0, 0, 0, ⟨host hints, none⟩⟩)
 
-private def evaluate (empty : Bool) (row : HostHintLengthChip.Inputs SP1Field)
+def evaluate (empty : Bool) (row : HostHintLengthChip.Inputs SP1Field)
     (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (HostHintLengthChip.main empty (varFromOffset HostHintLengthChip.Inputs 0))
     (toElements row).toList corrupt
 
-private def source (hints : List Bytes) (row : HintQueue.NodeRecord SP1Field) : Bool × Ledger :=
+def source (hints : List Bytes) (row : HintQueue.NodeRecord SP1Field) : Bool × Ledger :=
   HintSourceExport.observe (HintSourceExport.nodes hints) row
 
-private def selected (names : List String) (ledger : Ledger) : Ledger :=
+def selected (names : List String) (ledger : Ledger) : Ledger :=
   ledger.filter (fun item => names.contains item.1)
 
-private def balanced (ledger : Ledger) : Bool :=
+def balanced (ledger : Ledger) : Bool :=
   ledger.length < SP1Prime && ledger.all fun key =>
     ((ledger.filter (fun item => item.1 == key.1 && item.2.1 == key.2.1)).map (·.2.2)).sum == 0
 
-private def instruction (result : Word SP1Field) : Bool × Ledger :=
+def instruction (result : Word SP1Field) : Bool × Ledger :=
   let row : SyscallInstrsChip.Inputs SP1Field :=
     { state := ⟨0, 0, 1, #v[0, 1, 0]⟩
       op_a := 5, op_a_memory := ⟨word 240, ⟨0, 4⟩⟩, op_a_0 := 0
@@ -71,12 +77,12 @@ private def instruction (result : Word SP1Field) : Bool × Ledger :=
   evaluateProgram (HostCallChip.main (varFromOffset SyscallInstrsChip.Inputs 0))
     (toElements row).toList
 
-private def endpoints (row : HostHintLengthChip.Inputs SP1Field) : Bool × Ledger :=
+def endpoints (row : HostHintLengthChip.Inputs SP1Field) : Bool × Ledger :=
   evaluateProgram (do
     HostHintQueue.stateChannel.push (const row.previous)
     HostHintQueue.stateChannel.pull (const row.next)) []
 
-private def joint (hints : List Bytes) : Bool :=
+def joint (hints : List Bytes) : Bool :=
   let row := input hints 0 1
   let handler := evaluate hints.isEmpty row
   let origin := if hints.isEmpty then (true, []) else source hints row.node

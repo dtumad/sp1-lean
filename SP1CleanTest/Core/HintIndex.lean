@@ -1,5 +1,10 @@
 module
 
+meta import Clean.Air.WitnessGeneration
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Native.Operations.CumulativeTables
+meta import SP1Clean.Proofs.Chips.HaltChip.Formal
+meta import SP1Clean.Proofs.Chips.HintReadWordChip.Populate
 public import ToClean.Air.HintIndex
 import SP1Clean.Native.Operations.CumulativeTables
 import SP1Clean.Proofs.Chips.HintReadWordChip.Populate
@@ -14,7 +19,7 @@ public section
 
 namespace SP1CleanTest.Core.HintIndex
 
-open Air.Flat.WitnessGeneration
+open SP1Clean Air.Flat.WitnessGeneration
 
 @[expose] def entries : List (UInt64 × Vector SP1Field 2) :=
   [(0, #v[7, 11]), (1, #v[13, 17]), (256, #v[19, 23]),

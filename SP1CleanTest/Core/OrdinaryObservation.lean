@@ -1,5 +1,9 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Native.Operations.OrdinaryObservationBoundary
+meta import SP1Clean.Proofs.Operations.OrdinaryObservation
+meta import SP1CleanTest.Core.HostChecks
 public import SP1CleanTest.Core.HostChecks
 public import Clean.Circuit.WitnessExport
 public import SP1Clean.Proofs.Operations.OrdinaryObservation
@@ -17,18 +21,18 @@ namespace SP1CleanTest.Core.OrdinaryObservation
 
 open Circuit Air.Flat SP1Clean SP1Clean.OrdinaryObservation HostChecks
 
-private def word (value : ℕ) : Word SP1Field :=
+def word (value : ℕ) : Word SP1Field :=
   Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
-private def initial (enabled : Bool) (value : ℕ) : State SP1Field :=
+def initial (enabled : Bool) (value : ℕ) : State SP1Field :=
   ⟨0, 0, word value, #v[13, 7, 0], if enabled then 1 else 0⟩
 
-private def receipt (high low : SP1Field) : Channels.StateMsg SP1Field := ⟨high, low, 65536, 1, 0⟩
+def receipt (high low : SP1Field) : Channels.StateMsg SP1Field := ⟨high, low, 65536, 1, 0⟩
 
-private def evaluate (input : Inputs SP1Field) (corrupt : Option ℕ := none) :=
+def evaluate (input : Inputs SP1Field) (corrupt : Option ℕ := none) :=
   evaluateProgram (main (varFromOffset Inputs 0)) (toElements input).toList corrupt
 
-private def first (enabled : Bool) (counter : ℕ) : Inputs SP1Field :=
+def first (enabled : Bool) (counter : ℕ) : Inputs SP1Field :=
   populate (initial enabled counter) (receipt 0 17)
 
 /-- Enabled/inhibited retirement, each carry boundary and full u64 wrap use the real program. -/
@@ -65,14 +69,14 @@ private def balance (ledger : Ledger) : Bool :=
   ledger.all fun key =>
     ((ledger.filter (fun item => item.1 == key.1 && item.2.1 == key.2.1)).map (·.2.2)).sum == 0
 
-private def accepts (start finish : State SP1Field) (inputs : List (Inputs SP1Field)) : Bool :=
+def accepts (start finish : State SP1Field) (inputs : List (Inputs SP1Field)) : Bool :=
   let evaluated := inputs.map (evaluate ·)
   let ledger := (evaluated.flatMap (·.2)).filter (fun item => item.1 == "SP1OrdinaryObservation")
   evaluated.all (·.1) && balance (ledger ++
     [("SP1OrdinaryObservation", (toElements start).toList, 1),
      ("SP1OrdinaryObservation", (toElements finish).toList, -1)])
 
-private def terminalAccepts (mode : Mode) (input : TerminalInputs SP1Field) (outgoing : State SP1Field) : Bool :=
+def terminalAccepts (mode : Mode) (input : TerminalInputs SP1Field) (outgoing : State SP1Field) : Bool :=
   let evaluated := evaluateProgram ((terminal mode).main (varFromOffset TerminalInputs 0))
     (toElements input).toList
   evaluated.1 && balance (evaluated.2 ++
@@ -94,7 +98,7 @@ theorem terminalCarry :
       check #v[65536, 65535, 0] #v[0, 0, 1] &&
       check #v[0, 0, 1] #v[0, 0, 1]) = true := by native_decide
 
-private def nextPcSnapshot (pc : BitVec 64) : Semantics.SailSnapshot :=
+def nextPcSnapshot (pc : BitVec 64) : Semantics.SailSnapshot :=
   let registers : Semantics.SailRegisterFile.Map := ∅
   { registers := registers.insert .nextPC pc |>.insert .minstret_increment true
       |>.insert .mip 0 |>.insert .written_event_index none
@@ -138,7 +142,7 @@ theorem cost : [false, true].all (fun enabled =>
 #guard_msgs in
 #assert_exportable (circuit (p := SP1Prime))
 
-private def evaluateRow (row : RowInput SP1Field) :=
+def evaluateRow (row : RowInput SP1Field) :=
   evaluateProgram (guardedCircuit.main (varFromOffset RowInput 0)) (toElements row).toList
 
 /-- A padded fourth row can accompany three live observations. Enabling the padding or

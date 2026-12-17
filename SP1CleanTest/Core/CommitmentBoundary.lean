@@ -1,5 +1,10 @@
 module
 
+public import SP1Clean.Semantics.Execution.CommitmentStatement
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Native.Operations.CommitmentBoundary
+meta import SP1Clean.Native.Operations.CommitmentStatement
+meta import ToClean.Air.TableBuild
 public import SP1Clean.Math.SP1Field
 import SP1Clean.Native.Operations.CommitmentBoundary
 import SP1Clean.Native.Operations.CommitmentStatement
@@ -17,7 +22,7 @@ namespace SP1CleanTest.Core.CommitmentBoundary
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics
 
-private def statement : CommitmentStatement :=
+def statement : CommitmentStatement :=
   ⟨Vector.replicate 8 0x89abcdef,
     Vector.replicate 8 (BitVec.ofNat 32 (SP1Prime - 1)), true, false⟩
 

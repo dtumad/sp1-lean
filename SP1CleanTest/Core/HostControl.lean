@@ -1,5 +1,10 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Chips.HostControlLedger
+meta import SP1Clean.Proofs.Chips.HostControlPopulate
+meta import SP1Clean.Proofs.Chips.HostHaltChip.Bridge
+meta import SP1CleanTest.Core.HostChecks
 public import SP1CleanTest.Core.HostChecks
 public import Clean.Circuit.WitnessExport
 import SP1Clean.Proofs.Chips.HostControlLedger
@@ -23,17 +28,17 @@ namespace SP1CleanTest.Core.HostControl
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics HostChecks
 
-private def word (value : ℕ) : Word SP1Field :=
+def word (value : ℕ) : Word SP1Field :=
   Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
-private def call (halt : Bool) (arg1 arg2 : ℕ) : HostCallChip.Message SP1Field :=
+def call (halt : Bool) (arg1 arg2 : ℕ) : HostCallChip.Message SP1Field :=
   ⟨0, 1, word (if halt then 0 else 3), word arg1, word arg2, 0⟩
 
-private def evaluateHalt (input : HostCallChip.Message SP1Field) (corrupt : Option ℕ := none) : Bool × Ledger :=
+def evaluateHalt (input : HostCallChip.Message SP1Field) (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (HostHaltChip.main (varFromOffset HostHaltChip.Inputs 0))
     (toElements (HostHaltChip.populate input)).toList corrupt
 
-private def evaluateEnter (input : HostCallChip.Message SP1Field) : Bool × Ledger :=
+def evaluateEnter (input : HostCallChip.Message SP1Field) : Bool × Ledger :=
   evaluateProgram (HostNoopChip.main .enter (varFromOffset HostNoopChip.Inputs 0)) (toElements input).toList
 
 private def instruction (halt : Bool) (arg1 arg2 : ℕ) : SyscallInstrsChip.Inputs SP1Field :=
@@ -55,14 +60,14 @@ private def instruction (halt : Bool) (arg1 arg2 : ℕ) : SyscallInstrsChip.Inpu
       op_c_cmp := ⟨if arg2 / 65536 < 32512 then 1 else 0⟩, is_real := 1 }
   input
 
-private def sourceChecked (halt : Bool) (arg1 arg2 : ℕ) : Bool × Ledger :=
+def sourceChecked (halt : Bool) (arg1 arg2 : ℕ) : Bool × Ledger :=
   evaluateProgram (HostCallChip.main (varFromOffset SyscallInstrsChip.Inputs 0))
     (toElements (instruction halt arg1 arg2)).toList
 
-private def selected (channel : String) (ledger : Ledger) : Ledger :=
+def selected (channel : String) (ledger : Ledger) : Ledger :=
   ledger.filter (fun item => item.1 == channel)
 
-private def balanced (ledger : Ledger) : Bool :=
+def balanced (ledger : Ledger) : Bool :=
   ledger.length < SP1Prime && ledger.all fun key =>
     ((ledger.filter (fun item => item.1 == key.1 && item.2.1 == key.2.1)).map (·.2.2)).sum == 0
 
@@ -90,7 +95,7 @@ theorem rejectsMalformed :
     [0, 31, 63].all (fun index => !(evaluateHalt (call true 65536 0) (some index)).1) = true := by
   native_decide
 
-private def joint (halt : Bool) (arg1 arg2 : ℕ) : Bool :=
+def joint (halt : Bool) (arg1 arg2 : ℕ) : Bool :=
   let source := sourceChecked halt arg1 arg2
   let target := if halt then evaluateHalt (call true arg1 arg2) else evaluateEnter (call false arg1 arg2)
   let host := "sp1.native.host_call"
@@ -117,19 +122,19 @@ theorem handoffTampering : [false, true].all (fun halt =>
       source.1 && target.1 && !balanced (selected "sp1.native.host_call" (source.2 ++ target.2))) = true := by
   native_decide
 
-private def host : HostState :=
+def host : HostState :=
   { io := ⟨[[1, 2], []], [3, 4]⟩
     committed := Vector.replicate 8 17, deferred := Vector.replicate 8 19
     stdout := [5], stderr := [6]
     requests := [⟨15, [7, 8]⟩] }
 
-private def context (input : HostCallChip.Message SP1Field) : HostReadContext where
+def context (input : HostCallChip.Message SP1Field) : HostReadContext where
   register index := if index == 5 then some (Word.toBitVec64 input.code)
     else if index == 10 then some (Word.toBitVec64 input.arg1)
     else if index == 11 then some (Word.toBitVec64 input.arg2) else none
   byte _ := none
 
-private def policy : HostPolicy := ⟨{ readOnly := fun _ => false }, SP1Prime⟩
+def policy : HostPolicy := ⟨{ readOnly := fun _ => false }, SP1Prime⟩
 
 /-- Dispatch preserves every unrelated host field, emits no RAM write, and cannot resume after HALT. -/
 theorem interpreterEffects :
@@ -150,7 +155,7 @@ theorem interpreterEffects :
 (across the clock-limb boundary), pulling exactly the canonical message. A `def` rather than an
 inline statement: `let`s in a theorem type become `have`s, and the kernel then unfolds the
 interpreter to identify the two spellings. -/
-private def compiledControl (halt : Bool) (arg1 : ℕ) : Bool :=
+def compiledControl (halt : Bool) (arg1 : ℕ) : Bool :=
   let input := call halt arg1 (2 ^ 64 - 1)
   match host.run policy (context input) with
   | none => false

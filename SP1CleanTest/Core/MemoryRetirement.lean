@@ -1,6 +1,7 @@
 module
 
-import SP1Clean.Semantics.Execution.MemoryRetirement
+meta import SP1Clean.Semantics.Execution.MemoryRetirement
+public import SP1Clean.Semantics.Execution.MemoryRetirement
 
 /-! # Sparse RAM retirement at every released memory width -/
 
@@ -9,7 +10,7 @@ public section
 namespace SP1CleanTest.Core.MemoryRetirement
 open SP1Clean.Semantics LeanRV64D
 
-private def source : SailSnapshot where
+def source : SailSnapshot where
   registers := ((((∅ : SailRegisterFile.Map).insert Register.PC 65536).insert Register.x1 70000).insert
     Register.x2 0x8887868584838281).insert Register.minstret 5
   memory := ⟨[(70000, 0x81), (70001, 0x82), (70002, 0x83), (70003, 0x84), (70004, 0x85),

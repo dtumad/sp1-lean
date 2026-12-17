@@ -19,7 +19,6 @@ public section
 namespace SP1CleanTest.Core.HintSourceExport
 
 open Circuit Air.Flat SP1Clean Semantics HintQueue
-open ComponentExport (SP1Field)
 
 /-- A production fixed inventory and its existing semantic channel. -/
 structure Source (Row : TypeMap) [ProvableType Row] where

@@ -1,5 +1,8 @@
 module
 
+meta import SP1Clean.Native.Operations.SyscallCodeGuard
+meta import SP1CleanTest.Core.ComponentExport
+meta import ToClean.Air.TableBuild
 public import SP1Clean.Native.Operations.SyscallCodeGuard
 public import SP1CleanTest.Core.ComponentExport
 public import ToClean.Air.TableBuild

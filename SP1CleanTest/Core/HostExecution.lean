@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Semantics.Host.HostReplay
 public import SP1Clean.Semantics.Host.HostSail
 public import SP1Clean.Semantics.Host.HostReplay
 public import SP1Clean.Math.SP1Field
@@ -16,19 +18,19 @@ namespace SP1CleanTest.Core.HostExecution
 
 open SP1Clean SP1Clean.Semantics LeanRV64D
 
-private def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
+def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
 
-private def context (code arg1 arg2 : BitVec 64) (length : Option (BitVec 64) := none)
+def context (code arg1 arg2 : BitVec 64) (length : Option (BitVec 64) := none)
     (memory : List (ℕ × BitVec 8) := []) : HostReadContext where
   register := fun index =>
     if index = 5 then some code else if index = 10 then some arg1 else
     if index = 11 then some arg2 else if index = 12 then length else none
   byte := fun address => (memory.find? (·.1 == address)).map Prod.snd
 
-private def buffer : List (ℕ × BitVec 8) :=
+def buffer : List (ℕ × BitVec 8) :=
   (List.range 64).map fun index => (65536 + index, BitVec.ofNat 8 index)
 
-private def run (host : HostState) (kind : SyscallKind) (arg1 arg2 : BitVec 64)
+def run (host : HostState) (kind : SyscallKind) (arg1 arg2 : BitVec 64)
     (length : Option (BitVec 64) := none) : Option SP1Clean.Semantics.HostExecution :=
   host.run policy (context kind.code arg1 arg2 length buffer)
 
@@ -61,7 +63,7 @@ theorem descriptorDispatch :
     (run { io.hints := [[9]] } .write 14 65537 (some 2)).map (·.effect.state.io.hints) =
       some [[1, 2], [9]] := by native_decide
 
-private def hookHost : HostState :=
+def hookHost : HostState :=
   { io := ⟨[[9]], [42]⟩, replies := [⟨⟨15, [1, 2]⟩, [[3], [4]]⟩] }
 
 /-- Replies bind both descriptor and observed bytes, are consumed once, and preserve queue order. -/
@@ -99,10 +101,10 @@ theorem terminality :
     SyscallKind.all.all (fun kind => (run { exitCode := some 0 } kind 0 0).isNone) = true ∧
     (run {} .hintLength 0 0).map (·.result) = some (BitVec.allOnes 64) := by native_decide
 
-private def hintBytes (length : ℕ) : Bytes :=
+def hintBytes (length : ℕ) : Bytes :=
   (List.range length).map (fun index => BitVec.ofNat 8 (index + 1))
 
-private def hintMemory (length : ℕ) : Bool :=
+def hintMemory (length : ℕ) : Bool :=
   match run { io.hints := [hintBytes length, [99]] } .hintRead 65536 (BitVec.ofNat 64 length) with
   | none => false
   | some execution =>
@@ -125,7 +127,7 @@ theorem paddedHintMemory : [0, 7, 8, 9].all hintMemory = true ∧
     run { io.hints := [[1]] } .hintRead 65537 1 = none ∧
     run { io.hints := [[1]] } .hintRead 65536 2 = none := by native_decide
 
-private def sailSource : SailState :=
+def sailSource : SailState :=
   let regs := (default : SailState).regs.insert Register.PC 65536
   let regs := (regs.insert Register.x5 241).insert Register.x10 65552
   let regs := (regs.insert Register.x11 2).insert Register.x12 88
@@ -135,7 +137,7 @@ private def sailSource : SailState :=
       [(65536, 0x73), (65537, 0), (65538, 0), (65539, 0),
         (65551, 77), (65552, 99), (65560, 66)] }
 
-private def sailApplication : Bool :=
+def sailApplication : Bool :=
   match ({ io.hints := [[7, 8]] } : HostState).run policy (.ofSail sailSource) with
   | none => false
   | some execution =>
@@ -166,7 +168,7 @@ theorem nativeMemoryCeiling : [0, 7, 8, 9].all (fun length =>
           target.mem.get? (2 ^ 48 + 1) == none) = true ∧
     run { io.hints := [hintBytes 8] } .hintRead (2 ^ 48 - 8) 8 = none := by native_decide
 
-private def ecallProgram : GuestProgram where
+def ecallProgram : GuestProgram where
   rom := [(65536, 0x73)]
   pc_start := 65536
   memImage := []
@@ -175,7 +177,7 @@ private def ecallProgram : GuestProgram where
   rom_in_window := by simp
   rom_full_width := by simp
 
-private def committedStep : Bool :=
+def committedStep : Bool :=
   match ({ io.hints := [[7, 8]] } : HostState).step policy ecallProgram 8 sailSource with
   | none => false
   | some (host, target, event) =>
@@ -189,7 +191,7 @@ theorem committedDispatch : committedStep = true ∧
       { sailSource with regs := sailSource.regs.insert Register.PC 65540 }).isNone = true := by
   native_decide
 
-private def ioSequence : Option (HostState × Option (BitVec 8) × Option (BitVec 8)) := do
+def ioSequence : Option (HostState × Option (BitVec 8) × Option (BitVec 8)) := do
   let written ← run {} .write 14 65537 (some 2)
   let length ← run written.effect.state .hintLength 0 0
   let read ← run length.effect.state .hintRead 65552 length.result
@@ -212,13 +214,13 @@ private def continuationSource : HostState :=
     stdout := [11, 12]
     stderr := [13] }
 
-private def continuationTarget : HostState :=
+def continuationTarget : HostState :=
   { continuationSource with
     io.hints := [[3]]
     committed := continuationSource.committed.set 7 99
     deferred := continuationSource.deferred.set 0 123 }
 
-private def continuationRun : Option HostState :=
+def continuationRun : Option HostState :=
   ([(SyscallKind.enterUnconstrained, 0, 0), (.hintLength, 0, 0), (.hintRead, 65536, 2),
     (.commit, 7, 88), (.commitDeferred, 0, 123), (.commit, 7, 99)] :
       List (SyscallKind × BitVec 64 × BitVec 64)).foldlM

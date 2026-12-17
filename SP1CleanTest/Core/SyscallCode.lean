@@ -1,5 +1,8 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Chips.CoreSyscallChip.Formal
 public import SP1Clean.Proofs.Chips.CoreSyscallChip.Formal
 public import SP1Clean.Math.SP1Field
 public import Clean.Circuit.WitnessExport
@@ -17,7 +20,7 @@ namespace SP1CleanTest.Core.SyscallCode
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics
 
-private def accepts (input : SyscallCodeGuard.Inputs SP1Field) : Bool :=
+def accepts (input : SyscallCodeGuard.Inputs SP1Field) : Bool :=
   let program := SyscallCodeGuard.main (varFromOffset SyscallCodeGuard.Inputs 0)
   let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   (program.operations (size SyscallCodeGuard.Inputs)).toFlat.all fun operation =>
@@ -40,7 +43,7 @@ theorem rejectedCodes :
 /-- Padding imposes no code bound, but still checks that its gate is boolean. -/
 theorem padding : accepts ⟨#v[65536, 91, 123, 90000], 0⟩ = true := by native_decide
 
-private def chipGuardAccepts (code : Word SP1Field) : Bool :=
+def chipGuardAccepts (code : Word SP1Field) : Bool :=
   let input : SyscallInstrsChip.Inputs SP1Field :=
     { (fromElements (Vector.replicate (size SyscallInstrsChip.Inputs) 0)) with
       op_a_memory := ⟨code, ⟨0, 0⟩⟩, is_real := 1 }

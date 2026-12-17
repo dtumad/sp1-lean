@@ -19,7 +19,6 @@ public section
 namespace SP1CleanTest.Core.WritePermissionExport
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics
-open ComponentExport (SP1Field)
 
 /-- Three byte addresses, with every native address limb retained. -/
 abbrev Requests := ProvableVector (fields 3) 3

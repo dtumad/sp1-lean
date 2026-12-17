@@ -1,5 +1,7 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1CleanTest.Core.HintReadFixtures
 public import Clean.Circuit.WitnessExport
 public import SP1CleanTest.Core.HintReadFixtures
 
