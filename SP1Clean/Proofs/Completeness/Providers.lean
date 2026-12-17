@@ -176,39 +176,57 @@ end Casts
 
 /-! ## The six byte-table providers
 
-All six take the same occurrence type and prove the same two byte bounds; `MSB` uses only the
-first. -/
+Five providers share a counted pair of byte operands. `MSB` commits only the first operand
+and its count. -/
 
 namespace ByteChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-namespace U8Range
+namespace PairInputs
 
-/-- The `U8Range` provider's row for one byte-table occurrence. -/
+/-- The operand columns and count committed by each two-operand byte provider. -/
 def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
   ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
+
+/-- Keep repeated keys and zero-count padding in their original order. -/
+def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
+  entries.map ofEntry
+
+/-- Well-formed operands remain bytes after the field cast. Recovering the count separately
+requires `ByteEntry.MultiplicityFits`. -/
+theorem byteBounds_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed) :
+    (ofEntry (p := p) e).b.val < 2 ^ 8 ∧ (ofEntry (p := p) e).c.val < 2 ^ 8 :=
+  ⟨val_natCast_lt h.1 (by norm_num), val_natCast_lt h.2 (by norm_num)⟩
+
+/-- Every row supplied to the prover has two byte operands. -/
+theorem byteBounds_of_mem_traceInputs {entries : List TraceGen.ByteEntry}
+    (h : ∀ e ∈ entries, e.WellFormed) :
+    ∀ input ∈ traceInputs (p := p) entries, input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8 := by
+  intro input hin
+  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
+  exact byteBounds_of_entry (p := p) (h e he)
+
+end PairInputs
+
+namespace U8Range
+
+open PairInputs (ofEntry traceInputs)
 
 /-- The `U8Range` provider as a flat-AIR component. A plain `def`, deliberately not an `abbrev`
 (see the note on `AddChip.component`). -/
 def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
-/-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
-  entries.map ofEntry
-
 /-- A well-formed occurrence builds a row the honest prover can complete. -/
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint :=
-  ⟨val_natCast_lt h.1 (by norm_num), val_natCast_lt h.2 (by norm_num)⟩
+  PairInputs.byteBounds_of_entry (p := p) h
 
 theorem proverAssumptions_of_mem_traceInputs {entries : List TraceGen.ByteEntry}
     (h : ∀ e ∈ entries, e.WellFormed) (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) entries, circuit.ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_entry (h e he) data hint
+    ∀ input ∈ traceInputs (p := p) entries, circuit.ProverAssumptions input data hint :=
+  PairInputs.byteBounds_of_mem_traceInputs (p := p) h
 
 theorem traceTable_constraints (entries : List TraceGen.ByteEntry) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (h : ∀ e ∈ entries, e.WellFormed)
@@ -302,28 +320,20 @@ end MSB
 
 namespace AndByte
 
-/-- The `AND` provider's row for one byte-table occurrence. -/
-def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
-  ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
+open PairInputs (ofEntry traceInputs)
 
 /-- The `AND` provider as a flat-AIR component. -/
 def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
-/-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
-  entries.map ofEntry
-
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint :=
-  ⟨val_natCast_lt h.1 (by norm_num), val_natCast_lt h.2 (by norm_num)⟩
+  PairInputs.byteBounds_of_entry (p := p) h
 
 theorem proverAssumptions_of_mem_traceInputs {entries : List TraceGen.ByteEntry}
     (h : ∀ e ∈ entries, e.WellFormed) (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) entries, circuit.ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_entry (h e he) data hint
+    ∀ input ∈ traceInputs (p := p) entries, circuit.ProverAssumptions input data hint :=
+  PairInputs.byteBounds_of_mem_traceInputs (p := p) h
 
 theorem traceTable_constraints (entries : List TraceGen.ByteEntry) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (h : ∀ e ∈ entries, e.WellFormed)
@@ -359,28 +369,20 @@ end AndByte
 
 namespace OrByte
 
-/-- The `OR` provider's row for one byte-table occurrence. -/
-def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
-  ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
+open PairInputs (ofEntry traceInputs)
 
 /-- The `OR` provider as a flat-AIR component. -/
 def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
-/-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
-  entries.map ofEntry
-
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint :=
-  ⟨val_natCast_lt h.1 (by norm_num), val_natCast_lt h.2 (by norm_num)⟩
+  PairInputs.byteBounds_of_entry (p := p) h
 
 theorem proverAssumptions_of_mem_traceInputs {entries : List TraceGen.ByteEntry}
     (h : ∀ e ∈ entries, e.WellFormed) (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) entries, circuit.ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_entry (h e he) data hint
+    ∀ input ∈ traceInputs (p := p) entries, circuit.ProverAssumptions input data hint :=
+  PairInputs.byteBounds_of_mem_traceInputs (p := p) h
 
 theorem traceTable_constraints (entries : List TraceGen.ByteEntry) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (h : ∀ e ∈ entries, e.WellFormed)
@@ -416,28 +418,20 @@ end OrByte
 
 namespace XorByte
 
-/-- The `XOR` provider's row for one byte-table occurrence. -/
-def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
-  ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
+open PairInputs (ofEntry traceInputs)
 
 /-- The `XOR` provider as a flat-AIR component. -/
 def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
-/-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
-  entries.map ofEntry
-
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint :=
-  ⟨val_natCast_lt h.1 (by norm_num), val_natCast_lt h.2 (by norm_num)⟩
+  PairInputs.byteBounds_of_entry (p := p) h
 
 theorem proverAssumptions_of_mem_traceInputs {entries : List TraceGen.ByteEntry}
     (h : ∀ e ∈ entries, e.WellFormed) (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) entries, circuit.ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_entry (h e he) data hint
+    ∀ input ∈ traceInputs (p := p) entries, circuit.ProverAssumptions input data hint :=
+  PairInputs.byteBounds_of_mem_traceInputs (p := p) h
 
 theorem traceTable_constraints (entries : List TraceGen.ByteEntry) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (h : ∀ e ∈ entries, e.WellFormed)
@@ -473,28 +467,20 @@ end XorByte
 
 namespace Ltu
 
-/-- The `LTU` provider's row for one byte-table occurrence. -/
-def ofEntry (e : TraceGen.ByteEntry) : PairInputs (ZMod p) :=
-  ⟨(e.b : ZMod p), (e.c : ZMod p), (e.multiplicity : ZMod p)⟩
+open PairInputs (ofEntry traceInputs)
 
 /-- The `LTU` provider as a flat-AIR component. -/
 def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
-/-- The rows a list of occurrences builds. -/
-def traceInputs (entries : List TraceGen.ByteEntry) : List (PairInputs (ZMod p)) :=
-  entries.map ofEntry
-
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint :=
-  ⟨val_natCast_lt h.1 (by norm_num), val_natCast_lt h.2 (by norm_num)⟩
+  PairInputs.byteBounds_of_entry (p := p) h
 
 theorem proverAssumptions_of_mem_traceInputs {entries : List TraceGen.ByteEntry}
     (h : ∀ e ∈ entries, e.WellFormed) (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) entries, circuit.ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_entry (h e he) data hint
+    ∀ input ∈ traceInputs (p := p) entries, circuit.ProverAssumptions input data hint :=
+  PairInputs.byteBounds_of_mem_traceInputs (p := p) h
 
 theorem traceTable_constraints (entries : List TraceGen.ByteEntry) (data : ProverData (ZMod p))
     (hint : ProverHint (ZMod p)) (h : ∀ e ∈ entries, e.WellFormed)

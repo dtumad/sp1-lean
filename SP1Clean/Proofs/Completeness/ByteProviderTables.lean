@@ -12,12 +12,9 @@ def component (id : Id) : Component (ZMod p) := providerTableFor (slot id)
 
 /-- Populate the registered component's own input columns. -/
 def input : (id : Id) → (slot id).Occurrence → (component (p := p) id).Input (ZMod p)
-  | .inl .u8Range => ByteChip.U8Range.ofEntry
+  | .inl .u8Range | .inl .andByte | .inl .orByte | .inl .xorByte | .inl .ltu =>
+    ByteChip.PairInputs.ofEntry
   | .inl .msb => ByteChip.MSB.ofEntry
-  | .inl .andByte => ByteChip.AndByte.ofEntry
-  | .inl .orByte => ByteChip.OrByte.ofEntry
-  | .inl .xorByte => ByteChip.XorByte.ofEntry
-  | .inl .ltu => ByteChip.Ltu.ofEntry
   | .inr _ => RangeChip.ofEntry
 
 omit [Fact p.Prime] [Fact (2^25 < p)] in

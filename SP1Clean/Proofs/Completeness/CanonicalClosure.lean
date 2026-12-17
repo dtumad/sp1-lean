@@ -150,18 +150,18 @@ theorem u8Range_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (bounded : entries.length ≤ UInt64.size)
     (consistent : data.tables (ByteChip.U8Range.component (p := p)).circuit.name (size (ByteChip.U8Range.component (p := p)).Input) =
-      ((ByteChip.U8Range.traceInputs entries).map toElements).toArray)
+      ((ByteChip.PairInputs.traceInputs entries).map toElements).toArray)
     (hwf : ∀ e ∈ entries, e.WellFormed) :
     tableCleanAccesses (Table.build (ByteChip.U8Range.component (p := p))
-        (ByteChip.U8Range.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
+        (ByteChip.PairInputs.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
       entries.map fun e => actualProviderAccess (p := p) (u8RangeAccess e) e.multiplicity := by
   refine tableCleanAccesses_build_map_singleton (ByteChip.U8Range.component (p := p)) entries
-    ByteChip.U8Range.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
+    ByteChip.PairInputs.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
   rw [u8Range_buildRow_cleanAccesses]
   have hb := (hwf e he).1
   have hc := (hwf e he).2
   simp only [actualProviderAccess, withFieldMultiplicity, u8RangeAccess,
-    ByteChip.U8Range.ofEntry,
+    ByteChip.PairInputs.ofEntry,
     val_ofNat_small (p := p) (n := 3) (by norm_num), val_zero_zmod,
     val_natCast_eq (p := p) (by omega : e.b < 2 ^ 24),
     val_natCast_eq (p := p) (by omega : e.c < 2 ^ 24)]
@@ -186,16 +186,16 @@ theorem and_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (bounded : entries.length ≤ UInt64.size)
     (consistent : data.tables (ByteChip.AndByte.component (p := p)).circuit.name (size (ByteChip.AndByte.component (p := p)).Input) =
-      ((ByteChip.AndByte.traceInputs entries).map toElements).toArray)
+      ((ByteChip.PairInputs.traceInputs entries).map toElements).toArray)
     (hwf : ∀ e ∈ entries, e.WellFormed) :
     tableCleanAccesses (Table.build (ByteChip.AndByte.component (p := p))
-        (ByteChip.AndByte.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
+        (ByteChip.PairInputs.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
       entries.map fun e => actualProviderAccess (p := p) (andAccess e) e.multiplicity := by
   refine tableCleanAccesses_build_map_singleton (ByteChip.AndByte.component (p := p)) entries
-    ByteChip.AndByte.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [and_buildRow_cleanAccesses _ _ _
-    ⟨val_natCast_lt (hwf e he).1 (by norm_num), val_natCast_lt (hwf e he).2 (by norm_num)⟩]
-  simp only [actualProviderAccess, withFieldMultiplicity, andAccess, ByteChip.AndByte.ofEntry,
+    ByteChip.PairInputs.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
+  rw [and_buildRow_cleanAccesses (ByteChip.PairInputs.ofEntry e) data hint
+    (ByteChip.PairInputs.byteBounds_of_entry (p := p) (hwf e he))]
+  simp only [actualProviderAccess, withFieldMultiplicity, andAccess, ByteChip.PairInputs.ofEntry,
     val_zero_zmod,
     val_natCast_eq (p := p) (by have := (hwf e he).1; omega : e.b < 2 ^ 24),
     val_natCast_eq (p := p) (by have := (hwf e he).2; omega : e.c < 2 ^ 24)]
@@ -204,16 +204,16 @@ theorem or_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (bounded : entries.length ≤ UInt64.size)
     (consistent : data.tables (ByteChip.OrByte.component (p := p)).circuit.name (size (ByteChip.OrByte.component (p := p)).Input) =
-      ((ByteChip.OrByte.traceInputs entries).map toElements).toArray)
+      ((ByteChip.PairInputs.traceInputs entries).map toElements).toArray)
     (hwf : ∀ e ∈ entries, e.WellFormed) :
     tableCleanAccesses (Table.build (ByteChip.OrByte.component (p := p))
-        (ByteChip.OrByte.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
+        (ByteChip.PairInputs.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
       entries.map fun e => actualProviderAccess (p := p) (orAccess e) e.multiplicity := by
   refine tableCleanAccesses_build_map_singleton (ByteChip.OrByte.component (p := p)) entries
-    ByteChip.OrByte.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [or_buildRow_cleanAccesses _ _ _
-    ⟨val_natCast_lt (hwf e he).1 (by norm_num), val_natCast_lt (hwf e he).2 (by norm_num)⟩]
-  simp only [actualProviderAccess, withFieldMultiplicity, orAccess, ByteChip.OrByte.ofEntry,
+    ByteChip.PairInputs.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
+  rw [or_buildRow_cleanAccesses (ByteChip.PairInputs.ofEntry e) data hint
+    (ByteChip.PairInputs.byteBounds_of_entry (p := p) (hwf e he))]
+  simp only [actualProviderAccess, withFieldMultiplicity, orAccess, ByteChip.PairInputs.ofEntry,
     val_one_zmod,
     val_natCast_eq (p := p) (by have := (hwf e he).1; omega : e.b < 2 ^ 24),
     val_natCast_eq (p := p) (by have := (hwf e he).2; omega : e.c < 2 ^ 24)]
@@ -222,16 +222,16 @@ theorem xor_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (bounded : entries.length ≤ UInt64.size)
     (consistent : data.tables (ByteChip.XorByte.component (p := p)).circuit.name (size (ByteChip.XorByte.component (p := p)).Input) =
-      ((ByteChip.XorByte.traceInputs entries).map toElements).toArray)
+      ((ByteChip.PairInputs.traceInputs entries).map toElements).toArray)
     (hwf : ∀ e ∈ entries, e.WellFormed) :
     tableCleanAccesses (Table.build (ByteChip.XorByte.component (p := p))
-        (ByteChip.XorByte.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
+        (ByteChip.PairInputs.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
       entries.map fun e => actualProviderAccess (p := p) (xorAccess e) e.multiplicity := by
   refine tableCleanAccesses_build_map_singleton (ByteChip.XorByte.component (p := p)) entries
-    ByteChip.XorByte.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [xor_buildRow_cleanAccesses _ _ _
-    ⟨val_natCast_lt (hwf e he).1 (by norm_num), val_natCast_lt (hwf e he).2 (by norm_num)⟩]
-  simp only [actualProviderAccess, withFieldMultiplicity, xorAccess, ByteChip.XorByte.ofEntry,
+    ByteChip.PairInputs.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
+  rw [xor_buildRow_cleanAccesses (ByteChip.PairInputs.ofEntry e) data hint
+    (ByteChip.PairInputs.byteBounds_of_entry (p := p) (hwf e he))]
+  simp only [actualProviderAccess, withFieldMultiplicity, xorAccess, ByteChip.PairInputs.ofEntry,
     val_ofNat_small (p := p) (n := 2) (by norm_num),
     val_natCast_eq (p := p) (by have := (hwf e he).1; omega : e.b < 2 ^ 24),
     val_natCast_eq (p := p) (by have := (hwf e he).2; omega : e.c < 2 ^ 24)]
@@ -240,16 +240,16 @@ theorem ltu_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (bounded : entries.length ≤ UInt64.size)
     (consistent : data.tables (ByteChip.Ltu.component (p := p)).circuit.name (size (ByteChip.Ltu.component (p := p)).Input) =
-      ((ByteChip.Ltu.traceInputs entries).map toElements).toArray)
+      ((ByteChip.PairInputs.traceInputs entries).map toElements).toArray)
     (hwf : ∀ e ∈ entries, e.WellFormed) :
     tableCleanAccesses (Table.build (ByteChip.Ltu.component (p := p))
-        (ByteChip.Ltu.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
+        (ByteChip.PairInputs.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
       entries.map fun e => actualProviderAccess (p := p) (ltuAccess e) e.multiplicity := by
   refine tableCleanAccesses_build_map_singleton (ByteChip.Ltu.component (p := p)) entries
-    ByteChip.Ltu.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [ltu_buildRow_cleanAccesses _ _ _
-    ⟨val_natCast_lt (hwf e he).1 (by norm_num), val_natCast_lt (hwf e he).2 (by norm_num)⟩]
-  simp only [actualProviderAccess, withFieldMultiplicity, ltuAccess, ByteChip.Ltu.ofEntry,
+    ByteChip.PairInputs.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
+  rw [ltu_buildRow_cleanAccesses (ByteChip.PairInputs.ofEntry e) data hint
+    (ByteChip.PairInputs.byteBounds_of_entry (p := p) (hwf e he))]
+  simp only [actualProviderAccess, withFieldMultiplicity, ltuAccess, ByteChip.PairInputs.ofEntry,
     val_ofNat_small (p := p) (n := 4) (by norm_num), val_ite_bit,
     val_natCast_eq (p := p) (by have := (hwf e he).1; omega : e.b < 2 ^ 24),
     val_natCast_eq (p := p) (by have := (hwf e he).2; omega : e.c < 2 ^ 24)]

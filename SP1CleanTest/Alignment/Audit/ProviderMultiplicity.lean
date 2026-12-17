@@ -58,20 +58,20 @@ def bytePadding : TraceGen.ByteEntry := ⟨17, 34, 0⟩
 def byteAggregate : TraceGen.ByteEntry := ⟨17, 34, 7⟩
 
 def bytePaddingTable : Table (ZMod SP1Prime) :=
-  Table.build ByteChip.U8Range.component (ByteChip.U8Range.traceInputs [bytePadding]) (data ByteChip.U8Range.component (ByteChip.U8Range.traceInputs [bytePadding])) hint (by decide) (by trivial) (Component.inputData_consistent _ _ _)
+  Table.build ByteChip.U8Range.component (ByteChip.PairInputs.traceInputs [bytePadding]) (data ByteChip.U8Range.component (ByteChip.PairInputs.traceInputs [bytePadding])) hint (by decide) (by trivial) (Component.inputData_consistent _ _ _)
 
 def byteAggregateTable : Table (ZMod SP1Prime) :=
-  Table.build ByteChip.U8Range.component (ByteChip.U8Range.traceInputs [byteAggregate]) (data ByteChip.U8Range.component (ByteChip.U8Range.traceInputs [byteAggregate])) hint (by decide) (by trivial) (Component.inputData_consistent _ _ _)
+  Table.build ByteChip.U8Range.component (ByteChip.PairInputs.traceInputs [byteAggregate]) (data ByteChip.U8Range.component (ByteChip.PairInputs.traceInputs [byteAggregate])) hint (by decide) (by trivial) (Component.inputData_consistent _ _ _)
 
 theorem bytePaddingTable_constraints : bytePaddingTable.Constraints := by
-  refine ByteChip.U8Range.traceTable_constraints [bytePadding] (data ByteChip.U8Range.component (ByteChip.U8Range.traceInputs [bytePadding])) hint ?_ (by decide) (Component.inputData_consistent _ _ _)
+  refine ByteChip.U8Range.traceTable_constraints [bytePadding] (data ByteChip.U8Range.component (ByteChip.PairInputs.traceInputs [bytePadding])) hint ?_ (by decide) (Component.inputData_consistent _ _ _)
   intro e he
   simp only [List.mem_singleton] at he
   subst e
   norm_num [bytePadding, TraceGen.ByteEntry.WellFormed]
 
 theorem byteAggregateTable_constraints : byteAggregateTable.Constraints := by
-  refine ByteChip.U8Range.traceTable_constraints [byteAggregate] (data ByteChip.U8Range.component (ByteChip.U8Range.traceInputs [byteAggregate])) hint ?_ (by decide) (Component.inputData_consistent _ _ _)
+  refine ByteChip.U8Range.traceTable_constraints [byteAggregate] (data ByteChip.U8Range.component (ByteChip.PairInputs.traceInputs [byteAggregate])) hint ?_ (by decide) (Component.inputData_consistent _ _ _)
   intro e he
   simp only [List.mem_singleton] at he
   subst e

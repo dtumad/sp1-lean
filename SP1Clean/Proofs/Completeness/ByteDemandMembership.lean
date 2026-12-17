@@ -157,31 +157,31 @@ theorem byte_request_has_provider (r : ByteRow (ZMod p)) (m : ZMod p) (data : Pr
   cases op with
   | AND =>
     have wf := operand (by decide)
-    obtain ⟨t,id,sat,guarantees,ledger⟩ := realize ByteChip.AndByte.component ByteChip.AndByte.ofEntry
+    obtain ⟨t,id,sat,guarantees,ledger⟩ := realize ByteChip.AndByte.component ByteChip.PairInputs.ofEntry
       TraceGen.ByteEntry.WellFormed andAccess TraceGen.ByteEntry.multiplicity entry wf data
       (fun _ => trivial) (ByteChip.AndByte.proverAssumptions_of_entry wf) (and_traceTable_actualAccesses [entry])
     exact ⟨.inl .andByte,t,id,sat,guarantees,ledger.trans (congrArg List.singleton (paid _ (and_round _ _ selected served)))⟩
   | OR =>
     have wf := operand (by decide)
-    obtain ⟨t,id,sat,guarantees,ledger⟩ := realize ByteChip.OrByte.component ByteChip.OrByte.ofEntry
+    obtain ⟨t,id,sat,guarantees,ledger⟩ := realize ByteChip.OrByte.component ByteChip.PairInputs.ofEntry
       TraceGen.ByteEntry.WellFormed orAccess TraceGen.ByteEntry.multiplicity entry wf data
       (fun _ => trivial) (ByteChip.OrByte.proverAssumptions_of_entry wf) (or_traceTable_actualAccesses [entry])
     exact ⟨.inl .orByte,t,id,sat,guarantees,ledger.trans (congrArg List.singleton (paid _ (or_round _ _ selected served)))⟩
   | XOR =>
     have wf := operand (by decide)
-    obtain ⟨t,id,sat,guarantees,ledger⟩ := realize ByteChip.XorByte.component ByteChip.XorByte.ofEntry
+    obtain ⟨t,id,sat,guarantees,ledger⟩ := realize ByteChip.XorByte.component ByteChip.PairInputs.ofEntry
       TraceGen.ByteEntry.WellFormed xorAccess TraceGen.ByteEntry.multiplicity entry wf data
       (fun _ => trivial) (ByteChip.XorByte.proverAssumptions_of_entry wf) (xor_traceTable_actualAccesses [entry])
     exact ⟨.inl .xorByte,t,id,sat,guarantees,ledger.trans (congrArg List.singleton (paid _ (xor_round _ _ selected served)))⟩
   | U8Range =>
     have wf := operand (by decide)
-    obtain ⟨t,id,sat,guarantees,ledger⟩ := realize ByteChip.U8Range.component ByteChip.U8Range.ofEntry
+    obtain ⟨t,id,sat,guarantees,ledger⟩ := realize ByteChip.U8Range.component ByteChip.PairInputs.ofEntry
       TraceGen.ByteEntry.WellFormed u8RangeAccess TraceGen.ByteEntry.multiplicity entry wf data
       (fun _ => trivial) (ByteChip.U8Range.proverAssumptions_of_entry wf) (u8Range_traceTable_actualAccesses [entry])
     exact ⟨.inl .u8Range,t,id,sat,guarantees,ledger.trans (congrArg List.singleton (paid _ (u8Range_round _ _ selected served)))⟩
   | LTU =>
     have wf := operand (by decide)
-    obtain ⟨t,id,sat,guarantees,ledger⟩ := realize ByteChip.Ltu.component ByteChip.Ltu.ofEntry
+    obtain ⟨t,id,sat,guarantees,ledger⟩ := realize ByteChip.Ltu.component ByteChip.PairInputs.ofEntry
       TraceGen.ByteEntry.WellFormed ltuAccess TraceGen.ByteEntry.multiplicity entry wf data
       (fun _ => trivial) (ByteChip.Ltu.proverAssumptions_of_entry wf) (ltu_traceTable_actualAccesses [entry])
     exact ⟨.inl .ltu,t,id,sat,guarantees,ledger.trans (congrArg List.singleton (paid _ (ltu_round _ _ selected served)))⟩

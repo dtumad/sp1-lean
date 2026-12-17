@@ -382,12 +382,12 @@ theorem instructionTables_constraints (wf : trace.WellFormed) :
 /-- Provider inputs use the same identities as the soundness component registry. -/
 def providerInputsFor : (id : ProviderTableId) →
     List ((Soundness.providerTableFor (p := p) id).Input (ZMod p))
-  | .byte .u8Range => ByteChip.U8Range.traceInputs (trace.providerOccurrences (.byte .u8Range))
+  | .byte .u8Range => ByteChip.PairInputs.traceInputs (trace.providerOccurrences (.byte .u8Range))
   | .byte .msb => ByteChip.MSB.traceInputs (trace.providerOccurrences (.byte .msb))
-  | .byte .andByte => ByteChip.AndByte.traceInputs (trace.providerOccurrences (.byte .andByte))
-  | .byte .orByte => ByteChip.OrByte.traceInputs (trace.providerOccurrences (.byte .orByte))
-  | .byte .xorByte => ByteChip.XorByte.traceInputs (trace.providerOccurrences (.byte .xorByte))
-  | .byte .ltu => ByteChip.Ltu.traceInputs (trace.providerOccurrences (.byte .ltu))
+  | .byte .andByte => ByteChip.PairInputs.traceInputs (trace.providerOccurrences (.byte .andByte))
+  | .byte .orByte => ByteChip.PairInputs.traceInputs (trace.providerOccurrences (.byte .orByte))
+  | .byte .xorByte => ByteChip.PairInputs.traceInputs (trace.providerOccurrences (.byte .xorByte))
+  | .byte .ltu => ByteChip.PairInputs.traceInputs (trace.providerOccurrences (.byte .ltu))
   | .range width => RangeChip.traceInputs (trace.providerOccurrences (.range width))
   | .program => ProgramProviderChip.traceInputs (trace.providerOccurrences .program)
   | .memoryInit => MemoryProviderChip.traceInputs (trace.providerOccurrences .memoryInit)
