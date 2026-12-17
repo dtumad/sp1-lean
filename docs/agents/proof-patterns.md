@@ -46,6 +46,9 @@ tree. Preserve the DivRem export-size and sharing regression when changing its w
 
 ## Field, word and arithmetic seams
 
+- Keep generic chip proofs over `ZMod p`. For the installed field, import
+  [`SP1Clean.Math.SP1Field`](../../SP1Clean/Math/SP1Field.lean) and use
+  `SP1Clean.SP1Field` for the type and `SP1Clean.SP1Prime` for the characteristic.
 - `Word` is a Vector abbreviation. Use `Word.toBitVec64 w` when dot notation cannot find the
   intended namespace.
 - Normalize `a + -b` versus `a - b` deliberately before matching gate hypotheses. Use

@@ -84,6 +84,11 @@ of the accepted execution through the ordered physical CPU rows and the committe
 
 `python3 scripts/check_capstone_contract.py` builds the checked roots and compares their types
 and semantic definition dependencies with the [reviewed manifest](snapshots/capstone-contract.json).
+The [traversal](../scripts/capstoneContract.lean) follows local types, definition bodies
+and constructors, including private dependencies. It uses the owning module to identify
+local declarations. It rejects unsafe or partial declarations reached this way.
+The separate axiom scan also follows theorem proofs.
+
 An intentional semantic change needs review before `--update`; changing trust policy does not
 update this record. Declaration-name presence in prose is not a semantic check.
 

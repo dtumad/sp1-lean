@@ -1,6 +1,8 @@
 # Library examples
 
-From a [prepared checkout](contributing.md), run all examples or select one:
+From a [prepared checkout](contributing.md), run the ADD, branch and LoadByte
+examples together or select one by name. The [counter](#a-small-complete-machine)
+has a separate driver and needs no generated model.
 
 ```sh
 python3 scripts/check_examples.py
@@ -109,8 +111,9 @@ keys and three malformed rows. On the 64-active-plus-one-inactive workload:
 
 The fixed table has 256 rows. These are counts for the dedicated-provider assembly, not backend
 timings, R1CS costs or a whole-machine speedup. Executable tests close Byte balance; State,
-Memory and Program remain visible demand. The universal assembly transport theorem carries its
-own full balance premises.
+Memory and Program remain visible demand. The [assembly transport theorem](../SP1Clean/Proofs/Completeness/LoadByteStatic.lean)
+`SP1Clean.Soundness.LoadByteStatic.assembly_acceptance` carries its own full balance
+premises.
 
 ## A small complete machine
 
@@ -128,8 +131,8 @@ an empty 16-to-16 trace; the verifier's public checks reject it. A trace of `n` 
 `2*n + 2` State occurrences and four additional public-check occurrences, including for `n = 0`.
 
 ```sh
-lake build --wfail --iofail SP1CleanTest.Alignment.Examples.Counter
-lake env lean scripts/counterExample.lean
+python3 scripts/run_bounded.py build SP1CleanTest.Alignment.Examples.Counter
+python3 scripts/run_bounded.py --expect "Compiled 2 -> 5:" run lake env lean scripts/counterExample.lean
 ```
 
 The [standalone table example](machine-tables.md) takes the same counter through the

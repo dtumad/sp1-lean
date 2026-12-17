@@ -11,6 +11,7 @@ Install the Lean toolchain named in [lean-toolchain](../lean-toolchain) and Git.
 | `SP1CleanTest`, `sp1Checks` | The model and checked-in Rust comparison data |
 | Rust, WASM and generator comparisons | The corresponding external toolchains |
 
+For imports in a Lean file, see [Choosing a Lean import](architecture.md#choosing-a-lean-import).
 The [default index check](../scripts/check_lean_default.py) follows transitive imports.
 After changing dependencies, run `python3 scripts/check_lean_default.py --write` and review
 the changes. Only the highest modules in each independent branch need a direct import.
